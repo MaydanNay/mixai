@@ -1,0 +1,13 @@
+# Игнорируем стандартные файлы и папки
+.venv/
+__pycache__/
+
+# Игнорируем файлы с расширением .log
+*.log
+
+# Игнорируем дополнительные папки
+_in_development/
+bouquets_recipes_images/
+bouquets_showcase_images/
+items_catalog_images/
+user_images/
