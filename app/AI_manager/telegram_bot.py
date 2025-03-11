@@ -66,25 +66,41 @@ def format_order_message(order_data):
     user_instagram = md(order_data.get("user_instagram", "Не указан"))
     user_gender = md(order_data.get("user_gender", "Не указан"))
     
-    message_text = (
-        "*Новый заказ*\n\n"
-        "*Данные клиента:*\n"
-        f"👤 *Имя клиента:* {client_name}\n"
-        f"📞 *Телефон:* {client_phone}\n"
-        f"📸 *Instagram:* {user_instagram}\n\n"
-        "*Доставка:*\n"
-        f"🏠 *Адрес доставки:* {delivery_address}\n"
-        f"⏰ *Время доставки:* {delivery_time}\n\n"
+    # Общая информация о заказе
+    base = (
+        "*Поступил новый заказ*\n\n"
+        "👤 *Данные клиента:*\n"
+        f"  - Имя клиента: {client_name}\n"
+        f"  - Телефон: {client_phone}\n\n"
+    )
+
+    # Информация по типу заказа
+    if order_type == "Доставка":
+        delivery_info = (
+            "🚚 *Доставка:*\n"
+            f"  - Адрес доставки: {delivery_address}\n"
+            f"  - Время доставки: {delivery_time}\n\n"
+        )
+    elif order_type == "Самовывоз":
+        delivery_info = "🚚 *Самовывоз:*\n\n"
+    else:
+        delivery_info = ""
+
+    # Детали заказа
+    order_details = (
         "*Состав заказа:*\n"
         f"💐 *Букет:* {bouquet_name}\n"
-        f"   Количество: {bouquet_quantity}\n"
-        f"   Цена: {bouquet_price}\n\n"
+        f"  - Количество: {bouquet_quantity}\n"
+        f"  - Цена: {bouquet_price}\n\n"
         f"🍫 *Дополнительный продукт:* {additional_product_name}\n"
-        f"   Количество: {additional_product_quantity}\n"
-        f"   Цена: {additional_product_price}\n\n"
-        f"💳 *Общая стоимость:* {total_cost}\n"
-        f"🚚 *Тип заказа:* {order_type}\n\n"
+        f"  - Количество: {additional_product_quantity}\n"
+        f"  - Цена: {additional_product_price}\n\n"
+        f"💳 *Общая стоимость: {total_cost}*\n"
     )
+
+    # Финальное сообщение
+    message_text = base + delivery_info + order_details
+
     return message_text
 
 async def process_order_queue():
