@@ -9,7 +9,7 @@ from web.manager_office.auth_manager.cabinet import cabinet
 from web.manager_office.auth_manager.forgot_password import forgot_password
 
 auth_router = APIRouter()
-templates = Jinja2Templates(directory="templates/auth_manager")
+templates = Jinja2Templates(directory="web/manager_office/templates")
 
 def validate_phone(phone: str) -> bool:
     try:

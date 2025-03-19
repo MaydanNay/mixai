@@ -1,15 +1,17 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Добавлено для мобильных устройств -->
-    <title>Регистрация менеджера</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css" />
-    <link rel="stylesheet" href="/static/css/auth_dark.css">
-    <link rel="stylesheet" href="/static/css/intl-tel-custom.css">
-    <link rel="icon" href="/static/favicon/favicon.ico" type="image/x-icon">
-</head>
-<body>
+{% extends "base.html" %}
+
+{% block title %}Регистрация менеджера{% endblock %}
+
+{% block styles %}
+    <!-- Подключаем CSS библиотеки intl-tel-input -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css">
+    <!-- Подключаем кастомный стиль для темного оформления -->
+    <link rel="stylesheet" href="/manager/public/css/auth_dark.css">
+{% endblock %}
+
+{% block content %}
+<div class="content-wrapper">
+
     <div class="container">
         <h1>Регистрация<br>менеджера</h1>
         {% if error %}
@@ -36,12 +38,12 @@
         <p>Уже зарегистрированы? <a href="/manager/login">Войти</a></p>
     </div>
 
-    <!-- Подключаем скрипты плагина intl-tel-input -->
+    <!-- Подключаем скрипты библиотеки intl-tel-input -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js"></script>
-    
-    <!-- Подключаем общий JS для номера телефона -->
-    <script src="/static/js/phone_input.js"></script>
+
+    <!-- Подключаем общий JS для работы с полем номера телефона -->
+    <script src="/public/js/phone_input.js"></script>
     <script>
         // Инициализация для страницы регистрации:
         initPhoneInput({
@@ -51,5 +53,6 @@
             fallbackCountry: "KZ"
         });
     </script>
-</body>
-</html>
+    
+</div>
+{% endblock %}

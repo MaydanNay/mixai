@@ -1,14 +1,15 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Для мобильных устройств -->
-    <title>Авторизация менеджера</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css" />
-    <link rel="stylesheet" href="/static/css/auth_dark.css">
-    <link rel="icon" href="/static/favicon/favicon.ico" type="image/x-icon">
-</head>
-<body>
+{% extends "base.html" %}
+
+{% block title %}Авторизация менеджера{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css">
+    <link rel="stylesheet" href="/manager/public/css/auth_dark.css">
+{% endblock %}
+
+{% block content %}
+<div class="content-wrapper">
+
     <div class="container">
         <h1>Авторизация<br>менеджера</h1>
         {% if error %}
@@ -28,20 +29,21 @@
         <p>Нет аккаунта? <a href="/manager/register">Зарегистрироваться</a></p>
     </div>
 
-    <!-- Подключаем скрипты плагина intl-tel-input -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js"></script>
-    
-    <!-- Подключаем общий JS для номера телефона -->
-    <script src="/static/js/phone_input.js"></script>
-    <script>
-        // Инициализация для страницы авторизации:
-        initPhoneInput({
-            inputSelector: "#phone",
-            formId: "loginForm",
-            initialCountry: "KZ",
-            fallbackCountry: "KZ"
-        });
-    </script>
-</body>
-</html>
+        <!-- Подключаем скрипты плагина intl-tel-input -->
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js"></script>
+        
+        <!-- Подключаем общий JS для номера телефона -->
+        <script src="/public/js/phone_input.js"></script>
+        <script>
+            // Инициализация для страницы авторизации:
+            initPhoneInput({
+                inputSelector: "#phone",
+                formId: "loginForm",
+                initialCountry: "KZ",
+                fallbackCountry: "KZ"
+            });
+        </script>
+        
+</div>
+{% endblock %}

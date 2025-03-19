@@ -5,11 +5,13 @@ import logging
 from datetime import datetime, timezone, timedelta
 
 from database.db_connection import db_conn
+from src.bot.AI_CRM_Specialist.crm.pasiflora.api.pasiflora_connection import pasiflora_connection
 
 class PasifloraToken():
     def __init__(self, bot_id: str, crm_username: str, crm_password: str):
         self.logger = logging.getLogger(__name__)
         self.bot_id = bot_id
+        self.interval = 1 * 60
         
         # Данные для авторизации Pasiflora
         self.username = crm_username
@@ -175,6 +177,7 @@ class PasifloraToken():
         """
         Цикл авторизации, который периодически проверяет и обновляет токены.
         """
+        asyncio.create_task(self.periodic_pasiflora_task())
         while True:
             try:
                 if not self.refresh_token or self.is_refresh_token_expired():
@@ -189,5 +192,13 @@ class PasifloraToken():
                         await self.login()
             except Exception as e:
                 self.logger.error(f"Необработанная ошибка в цикле авторизации: {e}")
-            self.logger.info("Итерация завершена, ожидаем 30 секунд перед следующей проверкой")
-            await asyncio.sleep(30)
+            self.logger.info("Итерация завершена, ожидаем 60 секунд перед следующей проверкой")
+            await asyncio.sleep(self.interval)
+
+    async def periodic_pasiflora_task(self):
+        """
+        Периодически обновляет данные подключения к API Pasiflora.
+        """
+        while True:
+            auth_data = await pasiflora_connection(self.bot_id)
+            await asyncio.sleep(self.interval)

@@ -2,8 +2,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-# Указываем, что шаблоны находятся в папке "templates"
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory="web/shared/templates")
 
 def home(router: APIRouter):
     @router.get("/", response_class=HTMLResponse)

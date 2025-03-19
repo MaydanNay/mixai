@@ -1,0 +1,108 @@
+/* Общие стили для body */
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #101010; /* Фон */
+    display: flex;
+    justify-content: center;
+    align-items: flex-start; /* Чтобы мобильный виджет начинался сверху */
+    min-height: 100vh; /* Минимальная высота для активации скролла */
+    overflow-x: hidden; /* Убираем горизонтальный скролл */
+    font-family: 'Montserrat', sans-serif;
+    scrollbar-width: thin; /* Для Firefox — тонкий скролл */
+    scrollbar-color: #3B3B3B #101010; /* Цвет ползунка и фона */
+    color: #fff; /* Добавляем белый цвет шрифта */
+}
+
+/* Фоновый блок, всегда позади (занимает весь экран) */
+.background {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #101010;
+}
+
+.mobile-container {
+    width: 420px; /* Ширина мобильного виджета */
+    background-color: #101010; /* Фон виджета */
+    border-radius: 20px;
+    box-shadow: 
+        -3px -3px 0 #000000, 
+         2px 2px 0 #3B3B3B; 
+    margin-top: 50px ; /* Расстояние сверху */
+    margin-bottom: 50px;
+    overflow: hidden; /* Убираем скролл внутри мобильного виджета */
+    position: relative;
+    box-sizing: border-box; /* Для корректных расчётов размеров */
+}
+
+button {
+    width: 100%;
+    max-width: 300px;
+    padding: 16px 20px;
+    margin: 30px auto 40px auto;
+    display: block;
+    text-align: center;
+    background-color: #CFCFCF;
+    color: #000;
+    border: none;
+    border-radius: 40px;
+    font-size: 15px;
+    font-family: 'Montserrat', sans-serif;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    font-weight: 600;
+}
+  
+button:hover {
+background-color: #d9d9d9;
+transform: scale(1.05);
+}
+
+button:active {
+background-color: #888888;
+transform: scale(0.95);
+}
+
+/* Обёртка для контента, центрирует содержимое по вертикали и горизонтали */
+.content-wrapper {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* Базовый контейнер для основных блоков (например, "Создать AI-сотрудника") */
+.container {
+    width: 420px;
+    border-radius: 20px;
+    padding: 20px;
+    text-align: center;
+    box-sizing: border-box;
+    margin: 20px;
+}
+
+#page-title {
+    color: #5D5D5D;
+    background-color: #1C1C1C;
+    border: 1px solid #252525;
+    width: 80%;
+    border-radius: 40px; /* Скругление 40px */
+    padding: 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    outline: none;
+    font-weight: 600;
+}
+
+input, textarea {
+    padding: 10px;
+    outline: none;
+}
+
+input:focus, textarea:focus {
+    box-shadow: 0 0 5px #000000;
+}

@@ -1,11 +1,7 @@
 import os
 import logging
-from dotenv import load_dotenv
 
 from database.db_connection import db_conn
-
-# # Загрузка переменных окружения
-# load_dotenv('config/.env', override=True)
 
 async def add_bot():
     bot_id = "676f0fb65532f652c20a8d8a"

@@ -1,10 +1,9 @@
 import logging
-
 from database.db_connection import db_conn
 
 async def pasiflora_connection(bot_id):
     """
-    Возвращает данные для подключения к API Pasiflora.
+    Извлекает данные подключения к API Pasiflora один раз.
     """
     try:
         pool = await db_conn.init_db_pool()

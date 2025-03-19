@@ -30,8 +30,8 @@ async def startup(app: FastAPI):
     # Подключаем роутер к приложению
     app.include_router(router)
 
-    # await auth_manager(auth_router)
-    # app.include_router(auth_router, prefix="/manager")
+    await auth_manager(auth_router)
+    app.include_router(auth_router, prefix="/manager")
 
     # Основная инициализация
     app.mount("/public", StaticFiles(directory="web/shared/public"), name="public")

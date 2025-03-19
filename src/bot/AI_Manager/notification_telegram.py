@@ -1,6 +1,6 @@
 import logging
 
-from aiogram import Bot, types
+from aiogram import Bot
 from aiogram.enums import ParseMode
 from aiogram.utils.text_decorations import markdown_decoration as md
 
