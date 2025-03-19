@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Добавлено для мобильных устройств -->
+    <title>Регистрация менеджера</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css" />
+    <link rel="stylesheet" href="/static/css/auth_dark.css">
+    <link rel="stylesheet" href="/static/css/intl-tel-custom.css">
+    <link rel="icon" href="/static/favicon/favicon.ico" type="image/x-icon">
+</head>
+<body>
+    <div class="container">
+        <h1>Регистрация<br>менеджера</h1>
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+        <form id="registerForm" method="post" action="/manager/register">
+            <label for="username">Имя пользователя:</label>
+            <input type="text" id="username" name="username" required>
+            
+            <label for="phone">Номер телефона:</label>
+            <input type="tel" id="phone" name="phone" required placeholder="">
+            
+            <label for="password">Пароль:</label>
+            <input type="password" id="password" name="password" required>
+            
+            <label for="confirm_password">Подтверждение пароля:</label>
+            <input type="password" id="confirm_password" name="confirm_password" required>
+            
+            <label for="city">Город:</label>
+            <input type="text" id="city" name="city" required>
+            
+            <button type="submit">Зарегистрироваться</button>
+        </form>
+        <p>Уже зарегистрированы? <a href="/manager/login">Войти</a></p>
+    </div>
+
+    <!-- Подключаем скрипты плагина intl-tel-input -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js"></script>
+    
+    <!-- Подключаем общий JS для номера телефона -->
+    <script src="/static/js/phone_input.js"></script>
+    <script>
+        // Инициализация для страницы регистрации:
+        initPhoneInput({
+            inputSelector: "#phone",
+            formId: "registerForm",
+            initialCountry: "KZ",
+            fallbackCountry: "KZ"
+        });
+    </script>
+</body>
+</html>

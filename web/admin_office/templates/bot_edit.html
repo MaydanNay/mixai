@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Редактирование информации о бизнесе - {{ data.bot_id }}</title>
+  <link rel="stylesheet" href="/static/css/style_bot.css">
+  <link rel="icon" href="/static/favicon/favicon.ico" type="image/x-icon">
+</head>
+<body>
+  <div class="container">
+    {% if message %}
+      <p class="message">{{ message }}</p>
+    {% endif %}
+    <h1>Редактировать информацию о бизнесе (Bot ID: {{ data.bot_id }})</h1>
+    <form action="/bot_id/edit/{{ data.bot_id }}" method="post">
+      <label for="ai">Вид AI-сотрудника (рус):</label>
+      <select id="ai" name="ai" required>
+        <option value="AI-консультант" {% if data.ai == "AI-консультант" %}selected{% endif %}>AI-консультант</option>
+        <option value="AI-продавец" {% if data.ai == "AI-продавец" %}selected{% endif %}>AI-продавец</option>
+      </select>
+      
+      <label for="ai_en">Вид AI-сотрудника (англ):</label>
+      <select id="ai_en" name="ai_en" required>
+        <option value="AI-consultant" {% if data.ai_en == "AI-consultant" %}selected{% endif %}>AI-consultant</option>
+        <option value="AI-salesperson" {% if data.ai_en == "AI-salesperson" %}selected{% endif %}>AI-salesperson</option>
+      </select>
+      
+      <label for="name">Название компании:</label>
+      <input type="text" id="name" name="name" value="{{ data.name }}" required>
+      
+      <label for="niche">Ниша компании:</label>
+      <input type="text" id="niche" name="niche" value="{{ data.niche }}" required>
+      
+      <label for="info_business">Чем занимается компания:</label>
+      <textarea id="info_business" name="info_business" rows="3" required>{{ data.info_business }}</textarea>
+      
+      <label for="product_name">Название продукта:</label>
+      <input type="text" id="product_name" name="product_name" value="{{ data.product_name }}" required>
+      
+      <label for="kaspi_red">Информация по Kaspi Red:</label>
+      <select id="kaspi_red" name="kaspi_red" required>
+        <option value="Да" {% if data.kaspi_red == "Да" %}selected{% endif %}>Да</option>
+        <option value="Нет" {% if data.kaspi_red == "Нет" %}selected{% endif %}>Нет</option>
+      </select>
+      
+      <label for="product">Описание продукта, преимущества и т.д.:</label>
+      <textarea id="product" name="product" rows="3" required>{{ data.product }}</textarea>
+      
+      <label for="product_details">Дополнительные детали о продукте:</label>
+      <textarea id="product_details" name="product_details" rows="3" required>{{ data.product_details }}</textarea>
+      
+      <label for="pay">Способы оплаты:</label>
+      <input type="text" id="pay" name="pay" value="{{ data.pay }}" required>
+      
+      <label for="working_time">Режим работы:</label>
+      <input type="text" id="working_time" name="working_time" value="{{ data.working_time }}" required>
+      
+      <label for="phone">Контактный телефон:</label>
+      <input type="tel" id="phone" name="phone" value="{{ data.phone }}" required>
+      
+      <label for="wa">Ссылка на WhatsApp:</label>
+      <input type="url" id="wa" name="wa" value="{{ data.wa }}" required>
+      
+      <label for="web">Ссылка на сайт:</label>
+      <input type="url" id="web" name="web" value="{{ data.web }}" required>
+      
+      <label for="mxrkz_web">Ссылка на сайт внутри mxr:</label>
+      <input type="url" id="mxrkz_web" name="mxrkz_web" value="{{ data.mxrkz_web }}" required>
+      
+      <label for="insta">Ссылка на Instagram:</label>
+      <input type="url" id="insta" name="insta" value="{{ data.insta }}" required>
+      
+      <button type="submit">Обновить информацию</button>
+    </form>
+  </div>
+</body>
+</html>

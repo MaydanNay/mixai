@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Информация о бизнесе - {{ data.bot_id }}</title>
+  <link rel="stylesheet" href="/static/css/style_bot.css">
+  <link rel="icon" href="/static/favicon/favicon.ico" type="image/x-icon">
+</head>
+<body>
+  <div class="container">
+    {% if message %}
+      <p class="message">{{ message }}</p>
+    {% endif %}
+    <h1>Информация о бизнесе (Bot ID: {{ data.bot_id }})</h1>
+    <ul>
+      <li><strong>AI (рус):</strong> {{ data.ai }}</li>
+      <li><strong>AI (англ):</strong> {{ data.ai_en }}</li>
+      <li><strong>Название компании:</strong> {{ data.name }}</li>
+      <li><strong>Ниша компании:</strong> {{ data.niche }}</li>
+      <li><strong>Чем занимается компания:</strong> {{ data.info_business }}</li>
+      <li><strong>Название продукта:</strong> {{ data.product_name }}</li>
+      <li><strong>Kaspi Red:</strong> {{ data.kaspi_red }}</li>
+      <li><strong>Описание продукта:</strong> {{ data.product }}</li>
+      <li><strong>Дополнительные детали:</strong> {{ data.product_details }}</li>
+      <li><strong>Способы оплаты:</strong> {{ data.pay }}</li>
+      <li><strong>Режим работы:</strong> {{ data.working_time }}</li>
+      <li><strong>Телефон:</strong> {{ data.phone }}</li>
+      <li><strong>WhatsApp:</strong> {{ data.wa }}</li>
+      <li><strong>Сайт:</strong> <a href="{{ data.web }}">{{ data.web }}</a></li>
+      <li><strong>Сайт внутри mxr:</strong> <a href="{{ data.mxrkz_web }}">{{ data.mxrkz_web }}</a></li>
+      <li><strong>Instagram:</strong> <a href="{{ data.insta }}">{{ data.insta }}</a></li>
+    </ul>
+    <!-- Кнопка для редактирования -->
+    <a class="btn" href="/bot/edit/{{ data.bot_id }}">Редактировать</a>
+  </div>
+</body>
+</html>

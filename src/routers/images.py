@@ -1,0 +1,36 @@
+import os
+import logging
+from fastapi.responses import FileResponse
+from fastapi import APIRouter, HTTPException
+
+def images(router: APIRouter):
+    """
+    Маршрут для обработки запросов на получение изображений.
+    """
+    # Определяем пути к директориям с изображениями
+    IMAGE_FOLDERS = {
+        'user_images': os.path.join(os.getcwd(), 'images', 'user_images'),
+        'bouquets_recipes_images': os.path.join(os.getcwd(), 'images', 'bouquets_recipes_images'),
+        'bouquets_showcase_images': os.path.join(os.getcwd(), 'images','bouquets_showcase_images'),
+        'items_catalog_images': os.path.join(os.getcwd(), 'images','items_catalog_images')
+    }
+
+    @router.get("/images/{folder}/{file_name:path}")
+    async def images(folder: str, file_name: str):
+        """
+        Публикуй изображения из указанной категории.
+        """
+        if folder not in IMAGE_FOLDERS:
+            raise HTTPException(status_code=404, detail="Неверная категория изображений")
+        
+        directory = IMAGE_FOLDERS[folder]
+        file_path = os.path.join(directory, file_name)
+        if not os.path.exists(file_path):
+            logging.error(f"Файл не найден: {file_path}")
+            raise HTTPException(status_code=404, detail="Файл не найден")
+        
+        try:
+            return FileResponse(file_path)
+        except Exception as e:
+            logging.error(f"Ошибка при отправке файла: {e}")
+            raise HTTPException(status_code=404, detail=str(e))

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Главная страница{% endblock %}
+
+{% block content %}
+
+  <!-- Обёртка для контента, центрирует содержимое -->
+  <div class="content-wrapper">
+    <!-- Блок с кнопкой создания AI-сотрудника -->
+    <div class="container">
+      <h1>Создать AI-сотрудника</h1>
+      <!-- Кнопка, которая при клике перенаправляет на /bot/create -->
+      <button type="button" class="btn" onclick="window.location.href='/bot/create';">Создать</button>
+    </div>
+  </div>
+
+{% endblock %}

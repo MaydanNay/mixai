@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Главная страница{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600,700,800,900" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="icon" href="/static/favicon/favicon.ico" type="image/x-icon">
+</head>
+<body>
+    <!-- Фоновый блок всегда сзади -->
+    <div class="background">
+        <div class="mobile-container">
+            {% block content %}
+            {% endblock %}
+        </div>
+    </div>
+</body>
+</html>
