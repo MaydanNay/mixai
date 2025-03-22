@@ -6,8 +6,8 @@ CREATE TABLE IF NOT EXISTS managers.managers (
     token VARCHAR(255) NOT NULL UNIQUE,
     username VARCHAR(255) NOT NULL,
     phone VARCHAR(20) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL,
-    city VARCHAR(50) NOT NULL
+    email VARCHAR(255) NOT NULL,
+    password TEXT NOT NULL
 );
 """
 

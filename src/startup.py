@@ -4,11 +4,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 from create_bot import add_bot
 from database._db_init import init_db
-from web.manager_office.auth_manager.auth_manager import auth_router, auth_manager
+from web.manager_office.auth_manager import auth_router, auth_manager
 
 from src.routers.router import router
 from src.poll_new_bots import poll_new_bots
@@ -37,12 +36,10 @@ async def startup(app: FastAPI):
     app.mount("/public", StaticFiles(directory="web/shared/public"), name="public")
     
     # Инициализация для менеджерского кабинета:
-    app.mount("/manager/public", StaticFiles(directory="web/manager_office"), name="manager_public")
-    manager_templates = Jinja2Templates(directory="web/manager_office")
+    app.mount("/manager/public", StaticFiles(directory="web/manager_office/public"), name="manager_public")
 
     # Инициализация для админского кабинета:
     app.mount("/admin/public", StaticFiles(directory="web/admin_office"), name="admin_public")
-    admin_templates = Jinja2Templates(directory="web/admin_office")
 
     # Запускаем фоновую задачу для опроса новых клиентов
     asyncio.create_task(poll_new_bots(interval=30))

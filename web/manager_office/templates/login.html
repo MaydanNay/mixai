@@ -1,49 +1,46 @@
 {% extends "base.html" %}
 
-{% block title %}Авторизация менеджера{% endblock %}
+{% block title %}
+Авторизация менеджера
+{% endblock %}
 
 {% block styles %}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css">
-    <link rel="stylesheet" href="/manager/public/css/auth_dark.css">
 {% endblock %}
 
 {% block content %}
-<div class="content-wrapper">
 
-    <div class="container">
-        <h1>Авторизация<br>менеджера</h1>
-        {% if error %}
-            <p class="error">{{ error }}</p>
-        {% endif %}
-        <form id="loginForm" method="post" action="/manager/login">
-            <label for="phone">Номер телефона:</label>
-            <input type="tel" id="phone" name="phone" required placeholder="" value="{{ phone }}">
-            
-            <label for="password">Пароль:</label>
-            <input type="password" id="password" name="password" required value="{{ password }}">
-            
-            <button type="submit">Войти</button>
-        </form>
-        <!-- Новая ссылка "Забыл пароль?" -->
-        <p><a href="/manager/forgot-password">Забыл пароль?</a></p>
-        <p>Нет аккаунта? <a href="/manager/register">Зарегистрироваться</a></p>
+    <h1>Авторизация менеджера</h1>
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <!-- Форма заполнения -->
+    <form id="loginForm" method="post" action="/manager/login">
+        <!-- Поле для ввода номера телефона -->
+        <label>
+            <input type="tel" id="phone" name="phone" placeholder="Номер телефона" required>
+        </label>
+
+        <!-- Ввод пароля -->
+        <label class="password-input">
+            <input type="password" id="password" name="password" placeholder="Пароль" required>
+            <span class="toggle-password" onclick="togglePasswordVisibility('password', 'passwordIcon')">
+                <img id="passwordIcon" src="/public/images/on.ico">
+            </span>
+        </label>
+
+        <!-- Основная кнопка -->
+        <button type="submit">Войти</button>
+    </form>
+
+    <!-- Дополнительная кнопка -->
+    <div class="transitions">
+        <div class="forgot-password">  
+            <p>Забыл пароль? <a href="/manager/forgot-password">Да :(</a></p>
+        </div>
+        <div class="no-account"> 
+            <p>Ещё нет страницы? <a href="/manager/register"> Зарегистрироваться</a></p>
+        </div>
     </div>
 
-        <!-- Подключаем скрипты плагина intl-tel-input -->
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js"></script>
-        
-        <!-- Подключаем общий JS для номера телефона -->
-        <script src="/public/js/phone_input.js"></script>
-        <script>
-            // Инициализация для страницы авторизации:
-            initPhoneInput({
-                inputSelector: "#phone",
-                formId: "loginForm",
-                initialCountry: "KZ",
-                fallbackCountry: "KZ"
-            });
-        </script>
-        
-</div>
 {% endblock %}

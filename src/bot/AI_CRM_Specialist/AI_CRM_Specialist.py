@@ -3,7 +3,7 @@ import asyncio
 
 from database.db_connection import db_conn
 from src.bot.AI_CRM_Specialist.crm.pasiflora.pasiflora import pasiflora
-from src.bot.AI_CRM_Specialist.crm.pasiflora.api.pasiflora_token import PasifloraToken
+from src.bot.AI_CRM_Specialist.crm.pasiflora.APIs.pasiflora_token import PasifloraToken
 
 async def AI_CRM_specialist(bot_id: str, bot_name: str, crm: str, crm_username: str, crm_password: str):
     """

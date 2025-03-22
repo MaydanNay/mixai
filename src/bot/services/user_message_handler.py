@@ -5,8 +5,8 @@ from collections import deque
 from typing import Any, Dict, List, Optional
 from tenacity import retry, wait_exponential, stop_after_attempt, RetryError
 
+from src.bot.sendpulse.api.sendpulse import sendpulse
 from src.bot.utils.process_user_image import url_image
-from src.bot.sendpulse.api.SendPulseAPI import sendpulse
 from src.bot.AI_Consultant.AI_consultant import AI_consultant
 
 # Тип для пакета пользователя

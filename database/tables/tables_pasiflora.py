@@ -3,6 +3,7 @@ import logging
 # Создание таблицы specifications
 CREATE_specifications_TABLE = """
 CREATE TABLE IF NOT EXISTS pasiflora.specifications (
+    bot_id TEXT,
     key TEXT PRIMARY KEY,
     id TEXT,
     resource_type TEXT,
@@ -38,6 +39,7 @@ CREATE TABLE IF NOT EXISTS pasiflora.specifications (
 # Создание таблицы bouquets_showcase
 CREATE_bouquets_showcase_TABLE = """
 CREATE TABLE IF NOT EXISTS pasiflora.bouquets_showcase (
+    bot_id TEXT,
     id TEXT PRIMARY KEY,
     title TEXT,
     description TEXT,
@@ -73,6 +75,7 @@ CREATE TABLE IF NOT EXISTS pasiflora.bouquets_showcase (
 # Создание таблицы categories
 CREATE_categories_TABLE = """
 CREATE TABLE IF NOT EXISTS pasiflora.categories (
+    bot_id TEXT,
     id TEXT PRIMARY KEY,
     type TEXT,
     title TEXT,
@@ -92,6 +95,7 @@ CREATE TABLE IF NOT EXISTS pasiflora.categories (
 # Создание таблицы items_catalog
 CREATE_items_catalog_TABLE = """
 CREATE TABLE IF NOT EXISTS pasiflora.items_catalog (
+    bot_id TEXT,
     id TEXT PRIMARY KEY,
     type TEXT,
     item_id TEXT,
@@ -115,6 +119,7 @@ CREATE TABLE IF NOT EXISTS pasiflora.items_catalog (
 # Создание таблицы customers
 CREATE_customers_TABLE = """
 CREATE TABLE IF NOT EXISTS pasiflora.customers (
+    bot_id TEXT,
     id TEXT PRIMARY KEY,
     title TEXT,
     birthday TIMESTAMPTZ,
@@ -142,6 +147,7 @@ CREATE TABLE IF NOT EXISTS pasiflora.customers (
 # Создание таблицы ordes_list
 CREATE_orders_TABLE = """
 CREATE TABLE IF NOT EXISTS pasiflora.orders (
+    bot_id TEXT,
     id TEXT PRIMARY KEY,
     order_type TEXT,
     status TEXT,

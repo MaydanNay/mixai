@@ -4,8 +4,8 @@ from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query
 
 from database.db_queries_bot import bot_db
-from src.bot.sendpulse.bot_service.whatsapp_service import whatsapp_service
-from src.bot.sendpulse.bot_service.instagram_service import instagram_service
+from src.bot.sendpulse.services.whatsapp_service import whatsapp_service
+from src.bot.sendpulse.services.instagram_service import instagram_service
 from src.bot.services.user_message_handler import UserMessageHandler, process_callback
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id

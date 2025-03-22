@@ -2,15 +2,15 @@ import asyncio
 import logging
 
 from database.db_connection import db_conn
+from src.bot.AI_CRM_Specialist.crm.pasiflora.database.db_cache import cache_pasiflora
 
-from src.bot.AI_CRM_Specialist.crm.pasiflora.orders import init_orders
-from src.bot.AI_CRM_Specialist.crm.pasiflora.customers import init_customers
-from src.bot.AI_CRM_Specialist.crm.pasiflora.categories import init_categories
-from src.bot.AI_CRM_Specialist.crm.pasiflora.db.db_cache import cache_pasiflora
-from src.bot.AI_CRM_Specialist.crm.pasiflora.items_catalog import init_items_catalog
-from src.bot.AI_CRM_Specialist.crm.pasiflora.bouquets_showcase import init_bouquets_showcase
-from src.bot.AI_CRM_Specialist.crm.pasiflora.bouquets_composition import init_bouquets_compositions
-from src.bot.AI_CRM_Specialist.crm.pasiflora.bouquets_specifications import init_bouquets_specifications
+from src.bot.AI_CRM_Specialist.crm.pasiflora.APIs.GET.orders import init_orders
+from src.bot.AI_CRM_Specialist.crm.pasiflora.APIs.GET.customers import init_customers
+from src.bot.AI_CRM_Specialist.crm.pasiflora.APIs.GET.categories import init_categories
+from src.bot.AI_CRM_Specialist.crm.pasiflora.APIs.GET.items_catalog import init_items_catalog
+from src.bot.AI_CRM_Specialist.crm.pasiflora.APIs.GET.bouquets_showcase import init_bouquets_showcase
+from src.bot.AI_CRM_Specialist.crm.pasiflora.APIs.GET.bouquets_composition import init_bouquets_compositions
+from src.bot.AI_CRM_Specialist.crm.pasiflora.APIs.GET.bouquets_specifications import init_bouquets_specifications
 
 # Обёртка для выполнения корутины с перезапуском при возникновении исключения
 async def run_with_restart(coro_func, task_name: str, loop_task: bool = True):

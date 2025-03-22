@@ -1,58 +1,62 @@
 {% extends "base.html" %}
 
-{% block title %}Регистрация менеджера{% endblock %}
+{% block title %}
+Регистрация менеджера
+{% endblock %}
 
 {% block styles %}
-    <!-- Подключаем CSS библиотеки intl-tel-input -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css">
-    <!-- Подключаем кастомный стиль для темного оформления -->
-    <link rel="stylesheet" href="/manager/public/css/auth_dark.css">
 {% endblock %}
 
 {% block content %}
-<div class="content-wrapper">
 
-    <div class="container">
-        <h1>Регистрация<br>менеджера</h1>
-        {% if error %}
-            <p class="error">{{ error }}</p>
-        {% endif %}
-        <form id="registerForm" method="post" action="/manager/register">
-            <label for="username">Имя пользователя:</label>
-            <input type="text" id="username" name="username" required>
-            
-            <label for="phone">Номер телефона:</label>
-            <input type="tel" id="phone" name="phone" required placeholder="">
-            
-            <label for="password">Пароль:</label>
-            <input type="password" id="password" name="password" required>
-            
-            <label for="confirm_password">Подтверждение пароля:</label>
-            <input type="password" id="confirm_password" name="confirm_password" required>
-            
-            <label for="city">Город:</label>
-            <input type="text" id="city" name="city" required>
-            
-            <button type="submit">Зарегистрироваться</button>
-        </form>
-        <p>Уже зарегистрированы? <a href="/manager/login">Войти</a></p>
-    </div>
+    <h1>Регистрация менеджера</h1>
+    <p>Зарабатывай на наших решениях</p>
 
-    <!-- Подключаем скрипты библиотеки intl-tel-input -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js"></script>
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
 
-    <!-- Подключаем общий JS для работы с полем номера телефона -->
-    <script src="/public/js/phone_input.js"></script>
-    <script>
-        // Инициализация для страницы регистрации:
-        initPhoneInput({
-            inputSelector: "#phone",
-            formId: "registerForm",
-            initialCountry: "KZ",
-            fallbackCountry: "KZ"
-        });
-    </script>
+    <!-- Форма заполнения -->
+    <form id="registerForm" method="post" action="/manager/register">
+        <!-- Поле для ввода никнейма -->
+        <label class="nickname-label">
+            <span class="fixed-text">mxr.kz/</span>
+            <input type="text" id="nickname" name="username" placeholder="придумай ник" required>
+        </label>                                           
+        
+        <!-- Поле для ввода номера телефона -->
+        <label>
+            <input type="tel" id="phone" name="phone" placeholder="Номер телефона" required>
+        </label>
+
+        <!-- Поле для ввода email -->
+        <label>
+            <input type="email" id="email" name="email" placeholder="Email" required>
+        </label>
+
+        <!-- Поле для ввода пароля -->
+        <label class="password-input">
+            <input type="password" id="password" name="password" placeholder="Пароль" required>
+            <span class="toggle-password" onclick="togglePasswordVisibility('password', 'passwordIcon')">
+                <img id="passwordIcon" src="/public/images/on.ico">
+            </span>
+        </label>
+        
+        <!-- Поле для повторного ввода пароля -->
+        <label class="password-input">
+            <input type="password" id="confirm_password" name="confirm_password" placeholder="Повторить пароль" required>
+            <span class="toggle-password" onclick="togglePasswordVisibility('confirm_password', 'confirmPasswordIcon')">
+                <img id="confirmPasswordIcon" src="/public/images/on.ico">
+            </span>
+        </label>
+
+        <!-- Основная кнопка -->
+        <button type="submit">Зарегистрироваться</button>
+    </form>
     
-</div>
+    <!-- Дополнительная кнопка -->
+    <div class="existing-account">
+        <p>Уже есть аккаунт? <a href="/manager/login"> Допустим</a></p>
+    </div>
+        
 {% endblock %}

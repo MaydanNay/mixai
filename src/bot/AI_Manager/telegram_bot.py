@@ -13,7 +13,7 @@ from database.db_connection import db_conn
 
 from src.bot.AI_Manager.auth_telegram import bot_config
 from src.bot.AI_Manager.notification_telegram import send_notification
-from src.bot.AI_CRM_Specialist.crm.pasiflora.services.create_new_order import process_order_data
+from src.bot.AI_CRM_Specialist.crm.pasiflora.APIs.POST.create_new_order import process_order_data
 
 # Глобальный order_queue можно оставить, но желательно, чтобы заказы фильтровались по bot_id
 order_queue = asyncio.Queue()
