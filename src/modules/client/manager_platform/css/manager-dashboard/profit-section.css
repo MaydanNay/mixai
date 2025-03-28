@@ -1,0 +1,74 @@
+/* Раздел с прибылью */
+.profit-section {
+    padding: 20px;
+    box-sizing: border-box;
+    padding-bottom: 1px;
+}
+
+.profit-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: #CFCFCF;
+    text-align: center;
+}
+
+.profit-box {
+    background-color: #1C1C1C;
+    border-radius: 30px;
+    padding: 18px 20px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.profit-box span {
+    font-size: 14px;
+    font-weight: 600;
+    color: #949494;
+}
+
+.profit-amount {
+    font-size: 15px;
+    font-weight: 600;
+    color: #5B9D5D;
+}
+
+/* Кнопка "Мои клиенты" */
+.clients-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #CFCFCF;
+    color: #1C1C1C;
+    border: none;
+    border-radius: 30px;
+    padding: 18px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.3s;
+    width: 100%;
+}
+
+.clients-button:hover {
+    background-color: #1C1C1C;
+    color: #949494;;
+}
+
+.right-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 10px;
+}
+
+.right-icon img {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+}

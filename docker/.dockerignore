@@ -1,0 +1,7 @@
+__pycache__
+*.pyc
+.venv
+.private
+.support.txt
+.logs
+*.log

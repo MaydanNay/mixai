@@ -1,0 +1,16 @@
+from fastapi import APIRouter
+from fastapi.templating import Jinja2Templates
+
+from src.modules.client.manager_platform.controllers.manager_profile import manager_profile
+from src.modules.client.manager_platform.controllers.manager_dashboard import manager_dashboard
+from src.modules.client.manager_platform.controllers.manager_notifications import manager_notifications
+
+# Создаем экземпляр APIRouter
+manager_router = APIRouter()
+templates = Jinja2Templates(directory="src/modules/client/manager_platform/html")
+
+# Регистрируем маршруты для роли manager
+manager_profile(manager_router, templates)
+manager_dashboard(manager_router, templates)
+manager_notifications(manager_router, templates)
+

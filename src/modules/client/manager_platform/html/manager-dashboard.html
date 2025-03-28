@@ -1,0 +1,72 @@
+{% extends "manager-base.html" %}
+
+{% block title %}MixAI | Кабинет менеджера{% endblock %}
+
+<!-- Блок для дополнительных стилей в дочерних шаблонах -->
+{% block extra_css %}
+    <link rel="stylesheet" href="/manager/css/manager-dashboard/basic.css">
+    <link rel="stylesheet" href="/manager/css/manager-dashboard/header.css">
+    <link rel="stylesheet" href="/manager/css/manager-dashboard/profit-section.css">
+    <link rel="stylesheet" href="/manager/css/manager-dashboard/add-client-section.css">
+    <link rel="stylesheet" href="/manager/css/manager-dashboard/education-section.css">
+
+{% endblock %}
+
+<!-- Подключение основной контент для этой страницы -->
+{% block content %}
+    <div class="header">
+        <div class="header-title">Кабинет менеджера</div>
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/manager-notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" />
+            </button>
+            <div class="user-avatar" id="user-avatar">
+                <img src="{{ avatar_image_path if avatar_image_path else '/common/images/default-avatar.png' }}" alt="Аватарка">
+            </div> 
+        </div>
+    </div>
+    
+    <!-- РАЗДЕЛ С ПРИБЫЛЬЮ -->
+    <div class="profit-section">
+        <div class="profit-title">Общая прибыль в месяц</div>
+        <div class="profit-box">
+            <span>Моя прибыль</span>
+            <div class="profit-amount">0 ₸</div>
+        </div>
+        <!-- Кнопка "Мои клиенты" -->
+        <button class="clients-button">
+            Мои клиенты (0)
+            <span class="right-icon">
+                <img src="/common/images/right.svg">
+            </span>
+        </button> 
+    </div>
+
+    <!-- РАЗДЕЛ "ДОБАВИТЬ КЛИЕНТА" -->
+    <div class="add-client-section">
+        <p class="add-client-info">
+            Добавьте нового клиента и расширьте свою базу – чем больше клиентов, тем выше ваш доход.
+        </p>
+        <button class="add-client-card">
+            <img class="add-client-image" src="/common/images/add_client.svg" alt="Добавить клиента">
+            <span class="add-client-text">Добавить<br>клиента</span>
+            <span class="add-icon">
+                <img src="/common/images/add.svg">
+            </span>
+        </button>
+    </div>
+
+    <!-- ОБУЧАЮЩИЙ МАТЕРИАЛ -->
+    <h2 class="education-header">Обучающий материал</h2>
+    <div class="education-section">
+        <div class="education-card who-we-are">Кто мы?</div>
+        <div class="education-card how-to-earn">Как зарабатывать?</div>
+        <div class="education-card scripts">Скрипты</div>
+        <div class="education-card how-to-use">А как этим пользоваться?</div>
+    </div>
+{% endblock %}
+
+<!-- Блок для дополнительных скриптов в дочерних шаблонах -->
+{% block extra_js %}
+    <script src="/manager/js/openProfile.js"></script>
+{% endblock %}

@@ -1,0 +1,32 @@
+version: '3'
+services:
+  app:
+    build:
+      context: .  # Контекст сборки — корень проекта
+      dockerfile: docker/Dockerfile  # Путь к Dockerfile в поддиректории
+    ports:
+      - "8080:8080"  # Порт приложения из app.py
+    depends_on:
+      - db  # Зависимость от сервиса базы данных
+    environment:
+      - DB_NAME=central_db
+      - DB_USER=maydan
+      - DB_PASSWORD=maydan2000223
+      - DB_HOST=db  # Имя сервиса базы данных в Docker Compose
+      - DB_PORT=5432
+    volumes:
+      - ./config/.env:/app/config/.env  # Монтируем .env файл для app.py
+
+  db:
+    image: postgres:14  # Используем PostgreSQL 14 (можно изменить версию)
+    environment:
+      POSTGRES_USER: maydan
+      POSTGRES_PASSWORD: maydan2000223
+      POSTGRES_DB: central_db
+    ports:
+      - "5432:5432"  # Открываем порт для доступа к базе снаружи
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # Том для сохранения данных
+
+volumes:
+  postgres_data:  # Определяем том для базы данных

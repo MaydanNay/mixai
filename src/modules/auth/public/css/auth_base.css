@@ -1,0 +1,159 @@
+html, body {
+    overflow-x: hidden;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 600;
+        overflow-x: hidden;
+        scrollbar-width: thin; 
+        scrollbar-color: #3B3B3B #101010; 
+
+        background-color: #101010;
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-attachment: fixed;
+        background-position: center;
+    }
+
+    /* Если браузер поддерживает webp */
+    body.webp {background-image: 
+        url('/common/images/background.webp');
+    }
+
+    /* Если браузер не поддерживает webp */
+    body.no-webp {background-image: 
+        url('/common/images/background.png');
+}
+
+
+
+/* Cкроллбар */
+::-webkit-scrollbar {
+    width: 10px; 
+    height: 12px; 
+  }
+    
+  ::-webkit-scrollbar-thumb {
+    background: #1C1C1C; 
+    border-radius: 10px; 
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: #717171; 
+}
+
+
+
+/* Логотип над мобильным контейнером */
+.logo-container {
+    display: flex;
+    flex-direction: column; 
+    align-items: center; 
+    text-align: center; 
+    position: absolute; 
+    top: 5%; 
+    left: 50%; 
+    transform: translateX(-50%); 
+  }
+  
+  .logo {
+    width: 55px; 
+    height: auto;
+    margin-bottom: 10px; 
+  }
+  
+  .logo-text {
+    color: #9DA0A3; 
+    font-size: 14px; 
+    font-weight: 600; 
+    max-width: 180px; 
+    line-height: 1.2; 
+    margin: 0; 
+    word-wrap: break-word; 
+}
+
+
+
+/* Мобильный контейнер (имитация "экрана" мобильного устройства) */
+.mobile-container {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background-color: #101010;
+    border-radius: 30px 30px 0 0;
+    box-shadow: 
+        -3px 0 0 #000000, 
+        2px 2px 0 #3B3B3B;
+    margin-top: 180px;
+    overflow: hidden;
+    position: relative;
+    padding: 27px;
+    padding-top: 60px;
+    box-sizing: border-box;
+    z-index: 1;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Медиазапрос для устройств с очень узким экраном */
+@media (max-width: 320px) {
+    .mobile-container {
+        width: 95%;              /* чуть больше ширина для узких экранов */
+        padding: 20px 10px;       /* уменьшенные отступы */
+    }
+}
+
+/* Медиазапрос для устройств с ограниченной высотой */
+@media (max-height: 600px) {
+    .mobile-container {
+        min-height: auto;         /* убираем жесткую минимальную высоту */
+        height: auto;             /* высота под содержимое */
+        padding: 15px;            /* уменьшаем внутренние отступы для экономии места */
+    }
+}
+
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        text-shadow: 0 0 10px #fff202;
+    }
+    50% {
+        transform: scale(1.1);
+        text-shadow: 0 0 20px #fff202;
+    }
+    100% {
+        transform: scale(1);
+        text-shadow: 0 0 10px #d9b205;
+    }
+}
