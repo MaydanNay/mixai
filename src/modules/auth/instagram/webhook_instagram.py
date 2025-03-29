@@ -53,7 +53,6 @@ def webhook_instagram(private_router: APIRouter):
         if hub_verify_token != SECRET_TOKEN:
             logging.error("Неверный verify token при верификации")
             return JSONResponse(status_code=403, content={"status": "error", "message": "Неверный verify token"})
-        # При успешной проверке возвращаем challenge как plain text
         return PlainTextResponse(content=hub_challenge, status_code=200)
 
     # POST-запрос для получения уведомлений от Instagram
@@ -82,11 +81,9 @@ def webhook_instagram(private_router: APIRouter):
             logging.error("Некорректный формат данных: отсутствуют 'object' или 'entry'")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Некорректный формат данных"})
 
-        # Предположим, что instagram_service умеет обрабатывать структуру Instagram webhook
         bot_service = "instagram"
+
         try:
-            # instagram_service должна извлечь необходимые данные: bot_id, bot_name, user_id, user_name,
-            # а также текст сообщения или другие параметры (например, user_text_message, user_url_image и т.д.)
             (bot_id, bot_name, user_id, user_name,
              user_text_message, user_audio_transcription,
              user_url_image, user_url_share, user_url_story, user_message_id) = instagram_service(data, bot_service)
