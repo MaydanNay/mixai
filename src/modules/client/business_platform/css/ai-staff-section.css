@@ -56,6 +56,7 @@
 
 /* Кнопка "Подключить" */
 .connect-button {
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -69,13 +70,23 @@
     cursor: pointer;
     text-align: center;
     transition: background-color 0.3s;
-    width: 100%;
     }
 
     .connect-button:hover {
         background-color: #1C1C1C;
         color: #949494;;
 }
+
+#instagram {
+    margin-top: 10px;
+    background-color: #b86cd8;
+    color: #1C1C1C;
+    }
+
+    #instagram:hover {
+            background-color: #1C1C1C;
+            color: #949494;;
+    }
 
 .right-icon {
     display: flex;
