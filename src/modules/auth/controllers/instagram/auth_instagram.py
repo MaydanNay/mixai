@@ -39,7 +39,7 @@ async def save_instagram_token(instagram_user_id: str, long_lived_access_token: 
     RETURNING id;
     """
     try:
-        result = await db_conn.execute_query(query, (instagram_user_id, encrypted_token, expires_in))
+        result = await db_conn.execute_query(query, (str(instagram_user_id), encrypted_token, expires_in))
         logger.info(f"Токен успешно сохранён для пользователя {instagram_user_id} (ID записи: {result}).")
         return result
     except Exception as e:
