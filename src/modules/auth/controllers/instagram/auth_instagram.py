@@ -56,7 +56,7 @@ async def get_long_lived_token(short_lived_token: str):
     }
     # async with httpx.AsyncClient() as client:
     with httpx.Client() as client:
-        response = await client.get(long_lived_url, params=params)
+        response = client.get(long_lived_url, params=params)
     if response.status_code == 200:
         logger.info("Долгосрочный токен успешно получен.")
         return response.json()
