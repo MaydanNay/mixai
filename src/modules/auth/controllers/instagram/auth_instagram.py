@@ -25,21 +25,21 @@ cipher = Fernet(ENCRYPTION_KEY)
 state_store = {}
 
 # Функция сохранения токена Instagram в БД (сохраняется только долгосрочный токен)
-async def save_instagram_token(instagram_user_id: str, long_lived_access_token: str, expires_in: int):
+async def save_instagram_token(instagram_user_id: str, access_token: str, expires_in: int):
 
     # Шифруем токен перед сохранением
-    encrypted_token = cipher.encrypt(long_lived_access_token.encode())
+    encrypted_access_token = cipher.encrypt(access_token.encode())
     query = """
-    INSERT INTO meta.instagram_tokens (instagram_user_id, long_lived_access_token, expires_in)
+    INSERT INTO meta.instagram_tokens (instagram_user_id, access_token, expires_in)
     VALUES ($1, $2, $3)
     ON CONFLICT (instagram_user_id) DO UPDATE 
-      SET long_lived_access_token = EXCLUDED.long_lived_access_token,
+      SET access_token = EXCLUDED.access_token,
           expires_in = EXCLUDED.expires_in,
           updated_at = CURRENT_TIMESTAMP
     RETURNING id;
     """
     try:
-        result = await db_conn.execute_query(query, (str(instagram_user_id), str(encrypted_token), expires_in))
+        result = await db_conn.execute_query(query, (str(instagram_user_id), str(encrypted_access_token), expires_in))
         logger.info(f"Токен успешно сохранён для пользователя {instagram_user_id} (ID записи: {result}).")
         return result
     except Exception as e:
@@ -47,16 +47,15 @@ async def save_instagram_token(instagram_user_id: str, long_lived_access_token: 
         raise
 
 # Асинхронная функция для получения долгосрочного токена на основе короткоживущего токена
-async def get_long_lived_token(short_lived_token: str):
-    long_lived_url = "https://graph.instagram.com/access_token"
+async def get_long_lived_token(access_token: str):
+    url = "https://graph.instagram.com/access_token"
     params = {
         "grant_type": "ig_exchange_token",
         "client_secret": INSTAGRAM_APP_SECRET,
-        "access_token": short_lived_token,
+        "access_token": access_token,
     }
-    # async with httpx.AsyncClient() as client:
-    with httpx.Client() as client:
-        response = client.get(long_lived_url, params=params)
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url, params=params)
     if response.status_code == 200:
         logger.info("Долгосрочный токен успешно получен.")
         return response.json()
@@ -83,7 +82,7 @@ async def refresh_long_lived_token(long_lived_token: str):
 # Функция, которая периодически проверяет и обновляет токены
 # (В продакшене следует использовать планировщик, например, APScheduler или Celery)
 async def refresh_tokens_periodically():
-    query = "SELECT instagram_user_id, long_lived_access_token, expires_in FROM meta.instagram_tokens;"
+    query = "SELECT instagram_user_id, access_token, expires_in FROM meta.instagram_tokens;"
     try:
         tokens = await db_conn.execute_query(query)
         for token in tokens:
@@ -186,16 +185,16 @@ def auth_instagram(private_router: APIRouter):
         token_data = response.json()
         
         # Получаем долгосрочный токен на основе короткоживущего токена
-        long_lived_token = await get_long_lived_token(token_data["access_token"])
-        if not long_lived_token:
+        access_token_data = await get_long_lived_token(token_data["access_token"])
+        if not access_token_data:
             logger.error("Не удалось получить долгосрочный токен.")
             raise HTTPException(status_code=500, detail="Не удалось получить долгосрочный токен")
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(
             instagram_user_id=token_data.get("user_id", ""),  # Убедитесь, что user_id возвращается API или получите его отдельно
-            long_lived_access_token=long_lived_token["access_token"],
-            expires_in=long_lived_token["expires_in"]
+            access_token=access_token_data["access_token"],
+            expires_in=access_token_data["expires_in"]
         )
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)

@@ -11,7 +11,6 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.managers (
     email VARCHAR(255),
     password TEXT,
     city VARCHAR(100),
-    birthdate DATE,
     cover_image_path TEXT,
     avatar_image_path TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
