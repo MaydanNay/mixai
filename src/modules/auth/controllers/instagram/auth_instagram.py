@@ -54,7 +54,8 @@ async def get_long_lived_token(short_lived_token: str):
         "client_secret": INSTAGRAM_APP_SECRET,
         "access_token": short_lived_token,
     }
-    async with httpx.AsyncClient() as client:
+    # async with httpx.AsyncClient() as client:
+    with httpx.Client() as client:
         response = await client.get(long_lived_url, params=params)
     if response.status_code == 200:
         logger.info("Долгосрочный токен успешно получен.")
@@ -174,6 +175,13 @@ def auth_instagram(private_router: APIRouter):
         if response.status_code != 200:
             logger.error(f"Не удалось получить Access Token: {response.text}")
             raise HTTPException(status_code=response.status_code, detail="Не удалось получить Access Token")
+        
+        # Используем синхронный запрос
+        # with httpx.Client() as client:
+        #     response = client.post(token_url, data=payload)
+        # if response.status_code != 200:
+        #     logger.error(f"Не удалось получить Access Token: {response.text}")
+        #     raise HTTPException(status_code=response.status_code, detail="Не удалось получить Access Token")
 
         token_data = response.json()
         
