@@ -67,14 +67,14 @@ def auth_instagram(private_router: APIRouter):
             raise HTTPException(status_code=response.status_code, detail="Не удалось получить Access Token")
 
         token_data = response.json()
-        
+
         # Пример получения долгосрочного токена
         long_lived_token = get_long_lived_token(token_data["access_token"])
         if long_lived_token:
             token_data["long_lived_access_token"] = long_lived_token["access_token"]
             token_data["expires_in"] = long_lived_token["expires_in"]
 
-        return JSONResponse(content=token_data)
+        return RedirectResponse(url=f"/business/dashboard", status_code=303)
 
 # Функция для получения долгосрочного токена
 def get_long_lived_token(short_lived_token: str):
