@@ -33,7 +33,6 @@ html, body {
 }
 
 
-
 /* Cкроллбар */
 ::-webkit-scrollbar {
     width: 10px; 
@@ -48,7 +47,6 @@ html, body {
   ::-webkit-scrollbar-thumb:hover {
     background: #717171; 
 }
-
 
 
 /* Логотип над мобильным контейнером */
@@ -78,7 +76,6 @@ html, body {
     margin: 0; 
     word-wrap: break-word; 
 }
-
 
 
 /* Мобильный контейнер (имитация "экрана" мобильного устройства) */

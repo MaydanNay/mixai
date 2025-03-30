@@ -1,5 +1,6 @@
 import os
 import logging
+from logging.handlers import TimedRotatingFileHandler
 
 class LoggingConfigurator:
     def __init__(self):
@@ -23,8 +24,9 @@ class LoggingConfigurator:
           - Устанавливает глобальный уровень логирования DEBUG.
           - Удаляет все ранее добавленные обработчики.
           - Добавляет консольный обработчик (INFO и выше).
-          - Добавляет файловый обработчик для startup.log (INFO и выше).
-          - Добавляет файловый обработчик для developer.log (только DEBUG).
+          - Добавляет файловые обработчики с ротацией:
+              * startup.log: INFO и выше, ротация ежедневно, хранение 7 файлов.
+              * developer.log: только DEBUG, ротация ежедневно, хранение 7 файлов.
         """
         logger = logging.getLogger()
         logger.setLevel(logging.DEBUG)
@@ -39,14 +41,26 @@ class LoggingConfigurator:
         console_handler.setFormatter(self.formatter)
         logger.addHandler(console_handler)
 
-        # Обработчик для логов приложения: INFO и выше (записывается в файл startup.log)
-        file_handler = logging.FileHandler(self.app_log_file, encoding='utf-8')
+        # Обработчик для логов приложения: INFO и выше (startup.log)
+        file_handler = TimedRotatingFileHandler(
+            self.app_log_file,
+            when='D',
+            interval=1,
+            backupCount=7,
+            encoding='utf-8'
+        )
         file_handler.setLevel(logging.INFO)
         file_handler.setFormatter(self.formatter_file)
         logger.addHandler(file_handler)
 
-        # Обработчик для логов DEBUG: только DEBUG (записывается в файл developer.log)
-        dev_handler = logging.FileHandler(self.developer_log_file, encoding='utf-8')
+        # Обработчик для логов DEBUG: только DEBUG (developer.log)
+        dev_handler = TimedRotatingFileHandler(
+            self.developer_log_file,
+            when='D',
+            interval=1,
+            backupCount=7,
+            encoding='utf-8'
+        )
         dev_handler.setLevel(logging.DEBUG)
         dev_handler.setFormatter(self.formatter_file)
         dev_handler.addFilter(self.DebugFilter())

@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
 from src.database.db_queries_bot import bot_db
-from src.modules.auth.instagram.instagram_service import instagram_service
+from src.modules.auth.controllers.instagram.instagram_service import instagram_service
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id

@@ -2,11 +2,14 @@ import os
 import uvicorn
 from fastapi import FastAPI
 from dotenv import load_dotenv
-from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from src.server.startup import startup
 from src.config.logging_config import log
+from src.server.middleware.core import core_middleware
+from src.server.middleware.exception import handle_exceptions
+from src.server.middleware.rate_limit import RateLimitMiddleware
+from src.server.middleware.gzip_middleware import gzip_middleware
 
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
@@ -14,18 +17,21 @@ load_dotenv('src/config/.env', override=True)
 # Запускаем логирование и приложение
 log.setup()
 app = FastAPI(lifespan=startup)
-# app.add_middleware(CORSMiddleware, allow_origins=["*"])
 
-# Добавляем middleware для обработки CORS, чтобы фронтенд мог обращаться к серверу
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # В продакшене укажите конкретный origin
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# SessionMiddleware: настройка сессий
+app.add_middleware(SessionMiddleware, secret_key=os.getenv("SECRET_KEY"),max_age=604800)
 
-app.add_middleware(SessionMiddleware, secret_key=os.getenv("SECRET_KEY"), max_age=604800)
+# Настраиваем стандартные middleware
+core_middleware(app)
+
+# Добавляем GZip middleware
+gzip_middleware(app)
+
+# Добавляем Rate Limit middleware
+app.add_middleware(RateLimitMiddleware)
+
+# Регистрируем middleware для обработки исключений как глобальный middleware
+app.middleware("http")(handle_exceptions)
 
 #  /\_/\  
 # ( o.o )
