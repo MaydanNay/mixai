@@ -25,8 +25,8 @@ async def poll_new_bots(interval: int = 30):
                     
                     # Создаем задачи для AI_manager и AI_CRM_specialist
                     # task_manager = asyncio.create_task(AI_manager(bot_id))
-                    # task_crm = asyncio.create_task(AI_CRM_specialist(bot_id, bot_name, crm, crm_username, crm_password))
-                    # running_tasks[bot_id] = (task_crm)
+                    task_crm = asyncio.create_task(AI_CRM_specialist(bot_id, bot_name, crm, crm_username, crm_password))
+                    running_tasks[bot_id] = (task_crm)
 
                     logging.debug(f"Запущены фоновые задачи для bot_id: {bot_id}")
         except Exception as e:

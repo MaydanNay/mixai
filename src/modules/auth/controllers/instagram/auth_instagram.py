@@ -111,6 +111,19 @@ def auth_instagram(private_router: APIRouter):
         scope = ("instagram_business_basic,instagram_business_manage_messages,"
                  "instagram_business_manage_comments,instagram_business_content_publish,"
                  "instagram_business_manage_insights")
+        
+        # https://www.instagram.com/oauth/authorize
+        # &force_authentication=1
+        # &client_id=742101708780929
+        # &redirect_uri=https://mxr.kz/auth/instagram/callback
+        # &response_type=code
+        # &scope=instagram_business_basic%2C
+        # instagram_business_manage_messages%2C
+        # instagram_business_manage_comments%2C
+        # instagram_business_content_publish%2C
+        # instagram_business_manage_insights
+        
+        
         state = secrets.token_urlsafe(16)
         state_store["current"] = state
         auth_url = (
