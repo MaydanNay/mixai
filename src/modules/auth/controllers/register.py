@@ -56,7 +56,7 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
                 else "Менеджер с таким номером уже существует"
             )
             request.session["error"] = error_msg
-            return RedirectResponse(url=f"/{role}/register-{role}", status_code=303)
+            return RedirectResponse(url=f"/{role}/register", status_code=303)
 
         # Генерация токена и хэширование пароля
         unique_token = str(uuid.uuid4())
@@ -66,16 +66,16 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
 
         if role == "business":
             insert_query = """
-                INSERT INTO managers_and_businesses.businesses (manager, token, role, username, phone, email, password)
+                INSERT INTO managers_and_businesses.businesses (manager, user_id, role, username, phone, email, password)
                 VALUES ($1, $2, $3, $4, $5, $6, $7)
-                RETURNING id, manager, token, role, username, email, phone;
+                RETURNING id, manager, user_id, role, username, email, phone;
             """
             params = (None, unique_token, role, username, phone, email, hashed_password)
         else:
             insert_query = """
-                INSERT INTO managers_and_businesses.managers (token, role, username, phone, email, password)
+                INSERT INTO managers_and_businesses.managers (user_id, role, username, phone, email, password)
                 VALUES ($1, $2, $3, $4, $5, $6)
-                RETURNING id, token, role, username, email, phone;
+                RETURNING id, user_id, role, username, email, phone;
             """
             params = (unique_token, role, username, phone, email, hashed_password)
 

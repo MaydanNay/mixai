@@ -82,9 +82,9 @@ document.addEventListener("DOMContentLoaded", function () {
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
         const formData = new FormData();
-        formData.append('business_name', document.getElementById('business-name').value);
+        formData.append('username', document.getElementById('business-name').value);
         formData.append('full_name', document.getElementById('full-name').value);
-        formData.append('phone_number', document.getElementById('phone-number').value);
+        formData.append('phone', document.getElementById('phone').value);
         formData.append('email', document.getElementById('email').value);
         formData.append('city', document.getElementById('city').value);
         if (avatarInput.files[0]) formData.append('avatar_image', avatarInput.files[0]);

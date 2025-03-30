@@ -1,13 +1,13 @@
 from pydantic import BaseModel, EmailStr, field_validator
 
 class BusinessProfileForm(BaseModel):
-    business_name: str
+    username: str
     full_name: str
-    phone_number: str
+    phone: str
     email: EmailStr
     city: str
 
-    @field_validator("phone_number")
+    @field_validator("phone")
     def validate_phone(cls, v):
         v = v.strip()
         # Если номер уже начинается с '+', оставляем как есть

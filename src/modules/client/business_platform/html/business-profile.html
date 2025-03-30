@@ -12,7 +12,6 @@
 
 <!-- Подключение основной контент для этой страницы -->
 {% block content %}
-    <!-- Шапка (header) -->
     <div class="header">
         <div class="header-title">Учетная запись</div>
         <div class="header-right">
@@ -39,20 +38,20 @@
         <!-- Аватар профиля -->
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image_path if avatar_image_path else '/common/images/default-avatar.png' }}" alt="Avatar" class="avatar">
+                <img src="{{ avatar_image_path if avatar_image_path else '/common/images/defult-avatar.svg' }}" alt="Avatar" class="avatar">
             </label>
         </div>
 
         <!-- Информация о профиле -->
         <div class="profile-info">
-            <h2 class="business-name">{{ business_name }}</h2>
+            <h2 class="business-name">{{ username }}</h2>
             <div class="profile-field">
                 <span class="field-label">ФИО</span>
                 <span class="field-value">{{ full_name }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Номер телефона</span>
-                <span class="field-value">{{ phone_number }}</span>
+                <span class="field-value">{{ phone }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Email</span>

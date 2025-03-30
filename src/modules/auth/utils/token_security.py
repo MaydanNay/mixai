@@ -52,7 +52,7 @@ async def get_current_user_optional(access_token: str = Cookie(None)) -> Optiona
         return None
     
     user = await db_conn.execute_query(user_query, params=(phone,))
-    if not user or user[0].get("token") != token_id:
+    if not user or user[0].get("user_id") != token_id:
         return None
     
     user_record = user[0]

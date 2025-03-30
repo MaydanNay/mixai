@@ -2,14 +2,14 @@ from datetime import date
 from pydantic import BaseModel, EmailStr, field_validator
 
 class ManagerProfileForm(BaseModel):
-    nickname: str
+    username: str
     full_name: str
-    phone_number: str
+    phone: str
     email: EmailStr
     city: str
     birthdate: date
 
-    @field_validator("phone_number")
+    @field_validator("phone")
     def validate_phone(cls, v):
         v = v.strip()
         # Если номер уже начинается с '+', оставляем как есть

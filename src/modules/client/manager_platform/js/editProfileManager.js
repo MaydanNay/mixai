@@ -4,7 +4,7 @@ function updateDeleteButtons() {
     const removeAvatarBtn = document.getElementById('remove-avatar-btn');
     const removeCoverBtn = document.getElementById('remove-cover-btn');
 
-    removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.png") ? "none" : "flex";
+    removeAvatarBtn.style.display = avatarImage.src.includes("defult-avatar.svg") ? "none" : "flex";
     removeCoverBtn.style.display = (coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none") ? "flex" : "none";
 }
 
@@ -17,12 +17,11 @@ document.addEventListener("DOMContentLoaded", async function () {
         const profile = await response.json();
 
         // Заполнение полей формы
-        document.getElementById("nickname").value = profile.nickname || "";
+        document.getElementById("username").value = profile.username || "";
         document.getElementById("full-name").value = profile.full_name || "";
-        document.getElementById("phone-number").value = profile.phone_number || "";
+        document.getElementById("phone").value = profile.phone || "";
         document.getElementById("email").value = profile.email || "";
         document.getElementById("city").value = profile.city || "";
-        document.getElementById("birthdate").value = profile.birthdate || "";
 
         // Установка изображений
         const avatarImage = document.querySelector('.avatar');
@@ -30,7 +29,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (profile.avatar_image_path) {
             avatarImage.src = profile.avatar_image_path;
         } else {
-            avatarImage.src = "/common/images/default-avatar.png";
+            avatarImage.src = "/common/images/defult-avatar.svg";
         }
         if (profile.cover_image_path) {
             coverElement.style.backgroundImage = `url(${profile.cover_image_path})`;

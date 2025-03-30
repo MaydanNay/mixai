@@ -1,12 +1,11 @@
+import io
 import os
-import shutil
 import logging
-from datetime import date
+from PIL import Image
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, Form, HTTPException, logger
 
 from src.database.db_connection import db_conn
-from src.modules.client.manager_platform.controllers.model_profile import ManagerProfileForm
 from src.modules.auth.utils.token_security import get_current_user_optional
 
 # Папка для сохранения изображений
@@ -17,6 +16,7 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 logger = logging.getLogger(__name__)
 
 def manager_profile(manager_router: APIRouter, templates):
+
     # GET-логаут 
     @manager_router.get("/logout")
     async def logout(response: Response):
@@ -27,35 +27,21 @@ def manager_profile(manager_router: APIRouter, templates):
     # POST-запрос на обновление профиля
     @manager_router.post("/update-manager-profile")
     async def update_manager_profile(
-        nickname: str = Form(...),
+        username: str = Form(...),
         full_name: str = Form(...),
-        phone_number: str = Form(...),
+        phone: str = Form(...),
         email: str = Form(...),
         city: str = Form(...),
-        birthdate: date = Form(...),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
         current_user: dict = Depends(get_current_user_optional)
     ):
-        user_id = current_user["id"]
+        user_id = str(current_user["id"])
         logger.info(f"Обновление профиля для user_id: {user_id}")
-
-        # # Валидация данных с помощью Pydantic
-        # try:
-        #     form = ManagerProfileForm(
-        #         nickname=nickname,
-        #         full_name=full_name,
-        #         phone_number=phone_number,
-        #         email=email,
-        #         city=city,
-        #         birthdate=birthdate
-        #     )
-        # except ValueError as e:
-        #     raise HTTPException(status_code=400, detail=str(e))
 
         # Получение текущих путей изображений
         current_profile = await db_conn.execute_query(
-            "SELECT cover_image_path, avatar_image_path FROM managers_and_businesses.managers_profiles WHERE user_id = $1",
+            "SELECT cover_image_path, avatar_image_path FROM managers_and_businesses.managers WHERE user_id = $1",
             (user_id,)
         )
         current_cover = current_profile[0]["cover_image_path"] if current_profile else None
@@ -66,25 +52,66 @@ def manager_profile(manager_router: APIRouter, templates):
 
         # Сохранение обложки, если загружена
         if cover_image:
-            os.makedirs(UPLOAD_DIR, exist_ok=True)
-            cover_image_filename = f"cover_{user_id}_{cover_image.filename}"
-            cover_image_path = os.path.join(UPLOAD_DIR, cover_image_filename)
             try:
-                with open(cover_image_path, "wb") as buffer:
-                    shutil.copyfileobj(cover_image.file, buffer)
+                # Чтение содержимого файла
+                cover_bytes = await cover_image.read()
+                image = Image.open(io.BytesIO(cover_bytes))
+
+                # Если изображение в режиме отличном от RGB, конвертировать
+                if image.mode != "RGB":
+                    image = image.convert("RGB")
+
+                # Если разрешение превышает 1280x720, уменьшаем в 2 раза
+                if image.width > 1280 or image.height > 720:
+                    new_width = image.width // 2
+                    new_height = image.height // 2
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+                # Создаём буфер для сохранения изображения в формате WebP
+                output_buffer = io.BytesIO()
+                image.save(output_buffer, format="WEBP", quality=85, method=6)
+                output_buffer.seek(0)
+
+                # Формируем имя файла с расширением .webp
+                cover_image_filename = f"cover_{user_id}_{os.path.splitext(cover_image.filename)[0]}.webp"
+                cover_image_full_path = os.path.join(UPLOAD_DIR, cover_image_filename)
+
+                # Записываем результат на диск
+                with open(cover_image_full_path, "wb") as f:
+                    f.write(output_buffer.read())
                 cover_image_path = f"/uploads_manager/{cover_image_filename}"
             except Exception as e:
                 logger.error(f"Ошибка при сохранении обложки: {str(e)}")
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении обложки: {str(e)}")
 
-        # Сохранение аватара, если загружен
+        # Обработка и сохранение аватара с изменением размера до 200x200 и конвертацией в WebP
         if avatar_image:
-            os.makedirs(UPLOAD_DIR, exist_ok=True)
-            avatar_image_filename = f"avatar_{user_id}_{avatar_image.filename}"
-            avatar_image_path = os.path.join(UPLOAD_DIR, avatar_image_filename)
             try:
-                with open(avatar_image_path, "wb") as buffer:
-                    shutil.copyfileobj(avatar_image.file, buffer)
+                avatar_bytes = await avatar_image.read()
+                image = Image.open(io.BytesIO(avatar_bytes))
+
+                # Если изображение в режиме отличном от RGB, конвертировать
+                if image.mode != "RGB":
+                    image = image.convert("RGB")
+
+                # Если разрешение превышает 512x512, уменьшаем в 3 раза
+                if image.width > 512 or image.height > 512:
+                    new_width = image.width // 4
+                    new_height = image.height // 4
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+                # Создаём буфер для сохранения изображения в формате WebP
+                output_buffer = io.BytesIO()
+                image.save(output_buffer, format="WEBP", quality=85, method=6)
+                output_buffer.seek(0)
+                
+                # Формируем имя файла с расширением .webp
+                avatar_image_filename = f"avatar_{user_id}_{os.path.splitext(avatar_image.filename)[0]}.webp"
+                avatar_image_full_path = os.path.join(UPLOAD_DIR, avatar_image_filename)
+                
+                # Записываем результат на диск
+                with open(avatar_image_full_path, "wb") as f:
+                    f.write(output_buffer.read())
                 avatar_image_path = f"/uploads_manager/{avatar_image_filename}"
             except Exception as e:
                 logger.error(f"Ошибка при сохранении аватара: {str(e)}")
@@ -92,23 +119,21 @@ def manager_profile(manager_router: APIRouter, templates):
 
         # Обновление профиля в базе данных
         query = """
-            INSERT INTO managers_and_businesses.managers_profiles 
-            (user_id, nickname, full_name, phone_number, email, city, birthdate, cover_image_path, avatar_image_path, updated_at)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+            INSERT INTO managers_and_businesses.managers 
+            (user_id, username, full_name, phone, email, city, cover_image_path, avatar_image_path, updated_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
             ON CONFLICT (user_id) 
             DO UPDATE SET 
-                nickname = EXCLUDED.nickname,
+                username = EXCLUDED.username,
                 full_name = EXCLUDED.full_name,
-                phone_number = EXCLUDED.phone_number,
+                phone = EXCLUDED.phone,
                 email = EXCLUDED.email,
                 city = EXCLUDED.city,
-                birthdate = EXCLUDED.birthdate,
                 cover_image_path = EXCLUDED.cover_image_path,
                 avatar_image_path = EXCLUDED.avatar_image_path,
                 updated_at = NOW()
         """
-        # params = (user_id, form.nickname, form.full_name, form.phone_number, form.email, form.city, form.birthdate, cover_image_path, manager_avatar_image_path)
-        params = (user_id, nickname, full_name, phone_number, email, city, birthdate, cover_image_path, avatar_image_path)
+        params = (user_id, username, full_name, phone, email, city, cover_image_path, avatar_image_path)
 
         try:
             await db_conn.execute_query(query, params, fetch=False)
@@ -121,10 +146,10 @@ def manager_profile(manager_router: APIRouter, templates):
 
     @manager_router.get("/manager-profile-data")
     async def get_manager_profile_data(current_user: dict = Depends(get_current_user_optional)):
-        user_id = current_user["id"]
+        user_id = str(current_user["id"])
         query = """
-            SELECT nickname, full_name, phone_number, email, city, birthdate, cover_image_path, avatar_image_path
-            FROM managers_and_businesses.managers_profiles
+            SELECT username, full_name, phone, email, city, cover_image_path, avatar_image_path
+            FROM managers_and_businesses.managers
             WHERE user_id = $1
         """
         try:
@@ -132,12 +157,11 @@ def manager_profile(manager_router: APIRouter, templates):
             if result:
                 return result[0]
             return {
-                "nickname": "",
+                "username": "",
                 "full_name": "",
-                "phone_number": "",
+                "phone": "",
                 "email": "",
                 "city": "",
-                "birthdate": "",
                 "cover_image_path": None,
                 "avatar_image_path": None
             }
@@ -148,10 +172,10 @@ def manager_profile(manager_router: APIRouter, templates):
 
     @manager_router.get("/manager-profile", response_class=HTMLResponse)
     async def manager_profile(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        user_id = current_user["id"]
+        user_id = str(current_user["id"])
         query = """
-            SELECT nickname, full_name, phone_number, email, city, birthdate, cover_image_path, avatar_image_path
-            FROM managers_and_businesses.managers_profiles
+            SELECT username, full_name, phone, email, city, cover_image_path, avatar_image_path
+            FROM managers_and_businesses.managers
             WHERE user_id = $1
         """
         try:
@@ -160,26 +184,25 @@ def manager_profile(manager_router: APIRouter, templates):
                 profile = result[0]
                 return templates.TemplateResponse("manager-profile.html", {
                     "request": request,
-                    "nickname": profile['nickname'],
+                    "username": profile['username'],
                     "full_name": profile['full_name'],
-                    "phone_number": profile['phone_number'],
+                    "phone": profile['phone'],
                     "email": profile['email'],
                     "city": profile['city'],
-                    "birthdate": profile['birthdate'],
                     "cover_image_path": profile['cover_image_path'],
                     "avatar_image_path": profile['avatar_image_path']
                 })
-            return templates.TemplateResponse("manager-profile.html", {
-                "request": request,
-                "nickname": "Никнейм",
-                "full_name": "Найманов Майдан",
-                "phone_number": "+77024383624",
-                "email": "themixreality.com@gmail.com",
-                "city": "Алмата",
-                "birthdate": "",
-                "cover_image_path": None,
-                "avatar_image_path": None
-            })
+            else:
+                return templates.TemplateResponse("manager-profile.html", {
+                    "request": request,
+                    "username": "Никнейм",
+                    "full_name": "Найманов Майдан",
+                    "phone": "+77024383624",
+                    "email": "themixreality.com@gmail.com",
+                    "city": "Алмата",
+                    "cover_image_path": None,
+                    "avatar_image_path": None
+                })
         except Exception as e:
             logger.error(f"Ошибка базы данных: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
@@ -187,16 +210,16 @@ def manager_profile(manager_router: APIRouter, templates):
 
     @manager_router.post("/manager-delete-avatar")
     async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
-        user_id = current_user["id"]
+        user_id = str(current_user["id"])
         result = await db_conn.execute_query(
-            "SELECT 1 FROM managers_and_businesses.managers_profiles WHERE user_id = $1",
+            "SELECT 1 FROM managers_and_businesses.managers WHERE user_id = $1",
             (user_id,)
         )
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         query = """
-            UPDATE managers_and_businesses.managers_profiles
+            UPDATE managers_and_businesses.managers
             SET avatar_image_path = NULL
             WHERE user_id = $1
         """
@@ -211,16 +234,16 @@ def manager_profile(manager_router: APIRouter, templates):
 
     @manager_router.post("/manager-delete-cover")
     async def delete_cover(current_user: dict = Depends(get_current_user_optional)):
-        user_id = current_user["id"]
+        user_id = str(current_user["id"])
         result = await db_conn.execute_query(
-            "SELECT 1 FROM managers_and_businesses.managers_profiles WHERE user_id = $1",
+            "SELECT 1 FROM managers_and_businesses.managers WHERE user_id = $1",
             (user_id,)
         )
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         query = """
-            UPDATE managers_and_businesses.managers_profiles
+            UPDATE managers_and_businesses.managers
             SET cover_image_path = NULL
             WHERE user_id = $1
         """

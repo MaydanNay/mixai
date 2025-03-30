@@ -79,7 +79,6 @@ def create_forgot_password_router(auth_router: APIRouter, templates):
         request.session["role"] = role
         return RedirectResponse(url="/forgot-password/success?role=business", status_code=303)
     
-
     # Эндпоинт для менеджера
     endpoint_manager = "/manager/forgot-password"
 

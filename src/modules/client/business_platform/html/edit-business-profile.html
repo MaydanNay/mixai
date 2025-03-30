@@ -38,7 +38,7 @@
 
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image_path if avatar_image_path else '/common/images/default-avatar.png' }}" alt="Default Avatar" class="avatar">
+                <img src="{{ avatar_image_path if avatar_image_path else '/common/images/defult-avatar.svg' }}" alt="Default Avatar" class="avatar">
                 <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
             </label>
             
@@ -50,9 +50,9 @@
         </div>
 
         <form class="edit-form" id="edit-profile-form">
-            <input type="text" id="business-name" placeholder="Название бизнеса" value="{{ business_name }}">
+            <input type="text" id="business-name" placeholder="Название бизнеса" value="{{ username }}">
             <input type="text" id="full-name" placeholder="ФИО владельца бизнеса" value="{{ full_name }}">
-            <input type="text" id="phone-number" placeholder="Номер телефона владельца бизнеса" value="{{ phone_number }}">
+            <input type="text" id="phone" placeholder="Номер телефона владельца бизнеса" value="{{ phone }}">
             <input type="email" id="email" placeholder="Email" value="{{ email }}">
             <input type="text" id="city" placeholder="Город" value="{{ city }}">
             <button type="submit">Сохранить</button>

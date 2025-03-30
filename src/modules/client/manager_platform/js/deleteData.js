@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const response = await fetch("/manager-delete-avatar", { method: "POST" });
             if (response.ok) {
-                avatarImage.src = "/common/images/default-avatar.png";
+                avatarImage.src = "/common/images/defult-avatar.svg";
                 avatarInput.value = "";
                 removeAvatarBtn.style.display = "none";
             } else {

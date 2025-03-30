@@ -17,9 +17,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         const profile = await response.json();
 
         // Заполнение полей формы
-        document.getElementById("business-name").value = profile.business_name || "";
+        document.getElementById("business-name").value = profile.username || "";
         document.getElementById("full-name").value = profile.full_name || "";
-        document.getElementById("phone-number").value = profile.phone_number || "";
+        document.getElementById("phone").value = profile.phone || "";
         document.getElementById("email").value = profile.email || "";
         document.getElementById("city").value = profile.city || "";
 

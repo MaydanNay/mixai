@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def create_login_router(auth_router: APIRouter, templates, role: str) -> APIRouter:
+    
     # GET
     @auth_router.get(f"/{role}/login", response_class=HTMLResponse)
     async def get_login(request: Request):
@@ -48,7 +49,7 @@ def create_login_router(auth_router: APIRouter, templates, role: str) -> APIRout
         access_token = create_access_token(data={"sub": phone, "role": role, "jti": unique_token})
         logger.debug(f"Обновление токена для {role}: phone={phone}, новый token={unique_token}")
 
-        update_query = f"UPDATE managers_and_businesses.{table} SET token = $1 WHERE phone = $2;"
+        update_query = f"UPDATE managers_and_businesses.{table} SET user_id = $1 WHERE phone = $2;"
         await db_conn.execute_query(update_query, params=(unique_token, phone))
 
         response = RedirectResponse(url=f"/{role}/dashboard", status_code=303)
