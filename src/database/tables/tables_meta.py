@@ -5,7 +5,7 @@ CREATE_instagram_tokens_TABLE = """
 CREATE TABLE IF NOT EXISTS meta.instagram_tokens (
     id SERIAL PRIMARY KEY,
     user_id TEXT UNIQUE,
-    instagram_user_id VARCHAR(255),
+    instagram_user_id VARCHAR(255) UNIQUE,
     access_token TEXT NOT NULL,
     long_lived_access_token TEXT,
     expires_in INTEGER,
