@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Функция для обновления видимости кнопок удаления
     function updateDeleteButtons() {
-        removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.png") ? "none" : "flex";
+        removeAvatarBtn.style.display = avatarImage.src.includes("defult-avatar.svg") ? "none" : "flex";
         removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none" ? "flex" : "none";
     }
     updateDeleteButtons();
@@ -49,7 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const response = await fetch('/business-delete-avatar', { method: 'POST' });
             if (response.ok) {
-                avatarImage.src = "/common/images/default-avatar.png";
+                avatarImage.src = "/common/images/defult-avatar.svg";
                 avatarInput.value = "";
                 updateDeleteButtons();
             } else {

@@ -108,21 +108,11 @@ def auth_instagram(private_router: APIRouter):
     # Эндпоинт для начала OAuth-процесса
     @private_router.get("/auth/instagram")
     def instagram_auth():
-        scope = ("instagram_business_basic,instagram_business_manage_messages,"
-                 "instagram_business_manage_comments,instagram_business_content_publish,"
-                 "instagram_business_manage_insights")
-        
-        # https://www.instagram.com/oauth/authorize
-        # &force_authentication=1
-        # &client_id=742101708780929
-        # &redirect_uri=https://mxr.kz/auth/instagram/callback
-        # &response_type=code
-        # &scope=instagram_business_basic%2C
-        # instagram_business_manage_messages%2C
-        # instagram_business_manage_comments%2C
-        # instagram_business_content_publish%2C
-        # instagram_business_manage_insights
-        
+        scope = (
+            "instagram_business_basic,instagram_business_manage_messages,"
+            "instagram_business_manage_comments,instagram_business_content_publish,"
+            "instagram_business_manage_insights"
+            )
         
         state = secrets.token_urlsafe(16)
         state_store["current"] = state
@@ -167,20 +157,11 @@ def auth_instagram(private_router: APIRouter):
             "code": code,
         }
 
-        # Используем синхронный запрос здесь, так как API Instagram не поддерживает асинхронный вызов через httpx напрямую.
-        # Можно заменить на httpx, если это необходимо.
         async with httpx.AsyncClient() as client:
             response = await client.post(token_url, data=payload)
         if response.status_code != 200:
             logger.error(f"Не удалось получить Access Token: {response.text}")
             raise HTTPException(status_code=response.status_code, detail="Не удалось получить Access Token")
-        
-        # Используем синхронный запрос
-        # with httpx.Client() as client:
-        #     response = client.post(token_url, data=payload)
-        # if response.status_code != 200:
-        #     logger.error(f"Не удалось получить Access Token: {response.text}")
-        #     raise HTTPException(status_code=response.status_code, detail="Не удалось получить Access Token")
 
         token_data = response.json()
         

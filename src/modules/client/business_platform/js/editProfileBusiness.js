@@ -4,7 +4,7 @@ function updateDeleteButtons() {
     const removeAvatarBtn = document.getElementById('remove-avatar-btn');
     const removeCoverBtn = document.getElementById('remove-cover-btn');
 
-    removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.png") ? "none" : "flex";
+    removeAvatarBtn.style.display = avatarImage.src.includes("defult-avatar.svg") ? "none" : "flex";
     removeCoverBtn.style.display = (coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none") ? "flex" : "none";
 }
 
@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (profile.avatar_image_path) {
             avatarImage.src = profile.avatar_image_path;
         } else {
-            avatarImage.src = "/common/images/default-avatar.png";
+            avatarImage.src = "/common/images/defult-avatar.svg";
         }
         if (profile.cover_image_path) {
             coverElement.style.backgroundImage = `url(${profile.cover_image_path})`;

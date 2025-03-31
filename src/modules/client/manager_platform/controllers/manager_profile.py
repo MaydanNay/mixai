@@ -9,7 +9,7 @@ from src.database.db_connection import db_conn
 from src.modules.auth.utils.token_security import get_current_user_optional
 
 # Папка для сохранения изображений
-UPLOAD_DIR = ".uploads_manager"
+UPLOAD_DIR = ".temp/uploads_manager"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 # Настройка логирования
@@ -67,6 +67,18 @@ def manager_profile(manager_router: APIRouter, templates):
                     new_height = image.height // 2
                     image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
 
+                # Если разрешение превышает 2560×1440, уменьшаем в 4 раза
+                elif image.width > 2560 or image.height > 1440:
+                    new_width = image.width // 3
+                    new_height = image.height // 3
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+                # Если разрешение превышает 3840×2160, уменьшаем в 6 раза
+                elif image.width > 3840 or image.height > 2160:
+                    new_width = image.width // 4
+                    new_height = image.height // 4
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
                 # Создаём буфер для сохранения изображения в формате WebP
                 output_buffer = io.BytesIO()
                 image.save(output_buffer, format="WEBP", quality=85, method=6)
@@ -96,6 +108,12 @@ def manager_profile(manager_router: APIRouter, templates):
 
                 # Если разрешение превышает 512x512, уменьшаем в 3 раза
                 if image.width > 512 or image.height > 512:
+                    new_width = image.width // 2
+                    new_height = image.height // 2
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+                # Если разрешение превышает 1080x1080, уменьшаем в 4 раза
+                elif image.width > 1080 or image.height > 1080:
                     new_width = image.width // 4
                     new_height = image.height // 4
                     image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)

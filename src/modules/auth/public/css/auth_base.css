@@ -22,14 +22,21 @@ html, body {
         background-position: center;
     }
 
-    /* Если браузер поддерживает webp */
-    body.webp {background-image: 
-        url('/common/images/background.webp');
+    body {
+        background-size: cover; /* Заполняет весь экран */
+        background-position: center; /* Центрирует фон */
+        background-repeat: no-repeat; /* Отключает повторение */
+        min-height: 100vh; /* Минимальная высота 100% экрана */
     }
-
+    
+    /* Если браузер поддерживает webp */
+    body.webp {
+        background-image: url('/common/images/background.webp');
+    }
+    
     /* Если браузер не поддерживает webp */
-    body.no-webp {background-image: 
-        url('/common/images/background.png');
+    body.no-webp {
+        background-image: url('/common/images/background.png');
 }
 
 
