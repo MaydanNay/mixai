@@ -6,7 +6,7 @@ import asyncio
 import logging
 
 from src.database.db_queries_bot import bot_db
-from src.modules.sendpulse.sendpulse_api import sendpulse
+# from src.modules.sendpulse.sendpulse_api import sendpulse
 from src.modules.bot.AI_Consultant.tools import tools_list
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.services.openai_synchronizer import OpenAIConnector

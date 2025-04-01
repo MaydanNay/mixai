@@ -5,7 +5,7 @@ from collections import deque
 from typing import Any, Dict, List, Optional
 from tenacity import retry, wait_exponential, stop_after_attempt, RetryError
 
-from src.modules.sendpulse.sendpulse_api import sendpulse
+# from src.modules.sendpulse.sendpulse_api import sendpulse
 from src.modules.bot.utils.process_user_image import url_image
 from src.modules.bot.AI_Consultant.AI_consultant import AI_consultant
 
@@ -14,9 +14,9 @@ UserBatch = Dict[str, Any]
 UserBatchesDict = Dict[str, Dict[str, Any]]
 
 # Вспомогательная функция для повторного запроса к sendpulse.get_list_message_by_id
-@retry(wait=wait_exponential(multiplier=1, min=2, max=10), stop=stop_after_attempt(3))
-async def get_processed_message_with_retry(user_id: str, message_id: str) -> Optional[str]:
-    return await sendpulse.get_list_message_by_id(user_id, message_id)
+# @retry(wait=wait_exponential(multiplier=1, min=2, max=10), stop=stop_after_attempt(3))
+# async def get_processed_message_with_retry(user_id: str, message_id: str) -> Optional[str]:
+#     return await sendpulse.get_list_message_by_id(user_id, message_id)
 
 # Вспомогательная функция для повторного запроса к url_image
 @retry(wait=wait_exponential(multiplier=1, min=2, max=10), stop=stop_after_attempt(3))
@@ -143,17 +143,17 @@ class UserMessageHandler:
             if user_audio_transcription:
                 current_batch["messages"].append(user_audio_transcription)
 
-            if user_message_id is not None:
-                try:
-                    processed_message = await get_processed_message_with_retry(user_id, user_message_id)
-                    if processed_message is not None:
-                        current_batch["messages"].append(
-                            f"Твое предыдущее сообщение, на который я ответил: {processed_message}"
-                        )
-                except RetryError as e:
-                    logging.error(f"[{user_id}] Повторные попытки получения сообщения по ID {user_message_id} исчерпаны: {e}")
-                except Exception as e:
-                    logging.error(f"[{user_id}] Ошибка при получении сообщения по ID {user_message_id}: {e}")
+            # if user_message_id is not None:
+            #     try:
+            #         processed_message = await get_processed_message_with_retry(user_id, user_message_id)
+            #         if processed_message is not None:
+            #             current_batch["messages"].append(
+            #                 f"Твое предыдущее сообщение, на который я ответил: {processed_message}"
+            #             )
+            #     except RetryError as e:
+            #         logging.error(f"[{user_id}] Повторные попытки получения сообщения по ID {user_message_id} исчерпаны: {e}")
+            #     except Exception as e:
+            #         logging.error(f"[{user_id}] Ошибка при получении сообщения по ID {user_message_id}: {e}")
 
             if user_url_image or user_url_share or user_url_story:
                 try:
