@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import httpx
@@ -97,6 +98,7 @@ async def send_message_user(user_id, assistant_text, assistant_image, assistant_
     async with httpx.AsyncClient() as client:
         # Отправляем каждое сообщение отдельно
         for msg in messages:
+            await asyncio.sleep(0.5)
             response = await client.post(url, headers=headers, json=msg)
             logger.info(f"Отправка сообщения: {msg}")
             logger.info(f"Статус код: {response.status_code}")
