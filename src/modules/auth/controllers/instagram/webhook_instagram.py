@@ -82,15 +82,18 @@ def webhook_instagram(private_router: APIRouter):
             return JSONResponse(status_code=400, content={"status": "error", "message": "Некорректный формат данных"})
 
         bot_service = data.get("object")
-        entry = data.get("entry")
-        bot_id = entry.get("id")
-        messaging = entry.get("messaging")
-
-        user_id = messaging.get("sender")
-        timestamp = messaging.get("timestamp")
-        message = messaging.get("message")
-        user_message_id = message.get("mid")
-        user_text_message = message.get("text")
+        entry = data.get("entry", [])
+        if entry:
+            entry0 = entry[0]  # Берем первый элемент списка
+            bot_id = entry0.get("id")
+            messaging_list = entry0.get("messaging", [])
+            if messaging_list:
+                messaging0 = messaging_list[0]  # Берем первый элемент списка
+                user_id = messaging0.get("sender", {}).get("id")
+                timestamp = messaging0.get("timestamp")
+                message = messaging0.get("message", {})
+                user_message_id = message.get("mid")
+                user_text_message = message.get("text")
 
         logging.info(f'{bot_service} поступило сообщение от {user_id}')
 
