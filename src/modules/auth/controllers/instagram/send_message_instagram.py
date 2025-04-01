@@ -1,6 +1,7 @@
 import logging
 import os
 import httpx
+import ast
 from cryptography.fernet import Fernet
 
 from src.database.db_connection import db_conn
@@ -25,9 +26,17 @@ async def get_access_token(instagram_user_id):
     
     # Извлекаем первую запись
     row = tokens[0]
-    # Предполагается, что row — кортеж из трех значений: instagram_user_id, encrypted_token, expires_in
     _instagram_user_id, encrypted_token, expires_in = row
     logger.info(f"Зашифрованный токен: {encrypted_token}")
+    
+    # Если токен получен в виде строки, преобразуем его в bytes
+    if isinstance(encrypted_token, str):
+        try:
+            # Преобразование строкового представления байтов в настоящий объект bytes
+            encrypted_token = ast.literal_eval(encrypted_token)
+        except Exception as e:
+            logger.error(f"Не удалось преобразовать токен из строки в байты: {e}")
+            raise
     
     access_token = cipher.decrypt(encrypted_token).decode()
     logger.info(f"Дешифрованный токен: {access_token}")
@@ -35,8 +44,8 @@ async def get_access_token(instagram_user_id):
     return access_token
 
 async def send_message_user(user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
-    # Пример instagram_user_id, возможно, его нужно передавать в аргументах функции
-    instagram_user_id = 9653126878086230
+    # Здесь instagram_user_id может быть передан или определён как константа
+    instagram_user_id = 3126878086230
 
     access_token = await get_access_token(instagram_user_id)
     headers = {
