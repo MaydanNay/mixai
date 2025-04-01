@@ -155,8 +155,7 @@ class AI_consultant(OpenAIConnector):
                 
                 # Отправляем случайное сообщение пользователю
                 random_message = random.choice(random_messages)
-                # await asyncio.to_thread(sendpulse.send_message_user, user_id, random_message, None)
-                await asyncio.to_thread(send_message_user, bot_id, user_id, random_message, None)
+                await send_message_user(bot_id, user_id, random_message, None)
 
                 requires_action = run_data.required_action.submit_tool_outputs.model_dump()
                 tool_actions = requires_action["tool_calls"]
@@ -194,7 +193,7 @@ class AI_consultant(OpenAIConnector):
                     logging.info(f"Пользователь запросил изображение: {image_request}")
 
                 # await asyncio.to_thread(sendpulse.send_message_user, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
-                await asyncio.to_thread(send_message_user, bot_id, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
+                await send_message_user(bot_id, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
                 
                 logging.info(f"Отправка сообщения пользователю {user_id}: {assistant_message}\n")
             except Exception as e:
