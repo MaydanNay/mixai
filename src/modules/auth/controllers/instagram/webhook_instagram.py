@@ -7,7 +7,6 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
 from src.database.db_queries_bot import bot_db
-from src.modules.auth.controllers.instagram.instagram_service import instagram_service
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id
@@ -43,7 +42,7 @@ def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> boo
 
 def webhook_instagram(private_router: APIRouter):
 
-    # GET-запрос для верификации подписки от Instagram (Meta)
+    # GET-запрос для верификации подписки от Instagram
     @private_router.get('/webhook-instagram')
     async def verify_webhook(
         hub_mode: str = Query(..., alias="hub.mode"),
@@ -96,7 +95,6 @@ def webhook_instagram(private_router: APIRouter):
                 user_text_message = message.get("text")
 
         logging.info(f'{bot_service} поступило сообщение от {user_id}')
-
         
         # try:
         #     (bot_id, bot_name, user_id, user_name,
@@ -108,14 +106,13 @@ def webhook_instagram(private_router: APIRouter):
         
         bot_name = ""
         user_name = ""
-
-        # Сохраняем данные в БД
-        background_tasks.add_task(save_db, bot_id, bot_name, bot_service, user_id, user_name)
-
-        user_audio_transcription = None
         user_url_image = None
         user_url_share = None
         user_url_story = None
+        user_audio_transcription = None
+
+        # Сохраняем данные в БД
+        background_tasks.add_task(save_db, bot_id, bot_name, bot_service, user_id, user_name)
 
         # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
         try:

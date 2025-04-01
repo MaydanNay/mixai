@@ -1,4 +1,3 @@
-import json
 import logging
 import requests
 
@@ -13,7 +12,7 @@ assistant_image = ""
 # ID получателя
 user_id = ""
 
-def send_message_user(user_id, assistant_text, assistant_image):
+def send_message_user(bot_token, user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json"
@@ -33,11 +32,41 @@ def send_message_user(user_id, assistant_text, assistant_image):
             "recipient": {
                 "id": user_id
             },
-            "message" :{
-                "attachment":{
-                    "type":"image",
-                    "payload":{
+            "message": {
+                "attachment": {
+                    "type": "image",
+                    "payload": {
                         "url": assistant_image,
+                    }
+                }
+            }
+        }
+
+    if assistant_audio or assistant_video:
+        messages = {
+            "recipient": {
+                "id": user_id
+            },
+            "message" : {
+                "attachment":{
+                    "type": "audio",  # Or set to video 
+                    "payload": {
+                        "url": assistant_audio or assistant_video,
+                    }
+                }
+            }
+        }
+
+    if assistant_post:
+        messages ={
+           "recipient": {
+               "id": user_id
+           },
+           "message": {
+              "attachment": {
+                    "type": "MEDIA_SHARE",
+                    "payload": {
+                    "id": assistant_post,
                     }
                 }
             }

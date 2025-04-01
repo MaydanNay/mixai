@@ -26,7 +26,7 @@ state_store = {}
 
 # Функция сохранения токена Instagram в БД (сохраняется только долгосрочный токен)
 async def save_instagram_token(instagram_user_id: str, access_token: str, expires_in: int):
-    logger.info(access_token)
+    
     # Шифруем токен перед сохранением
     encrypted_access_token = cipher.encrypt(access_token.encode())
     query = """
@@ -64,11 +64,11 @@ async def get_long_lived_token(access_token: str):
         return None
 
 # Асинхронная функция для обновления долгосрочного токена
-async def refresh_long_lived_token(long_lived_token: str):
+async def refresh_long_lived_token(access_token: str):
     url = "https://graph.instagram.com/refresh_access_token"
     params = {
         "grant_type": "ig_refresh_token",
-        "access_token": long_lived_token,
+        "access_token": access_token,
     }
     async with httpx.AsyncClient() as client:
         response = await client.get(url, params=params)
@@ -90,8 +90,8 @@ async def refresh_tokens_periodically():
 
             # Если осталось менее 15 дней, обновляем токен
             if expires_in < 15 * 24 * 60 * 60:
-                decrypted_token = cipher.decrypt(encrypted_token).decode()
-                refreshed = await refresh_long_lived_token(decrypted_token)
+                access_token = cipher.decrypt(encrypted_token).decode()
+                refreshed = await refresh_long_lived_token(access_token)
                 if refreshed:
                     await save_instagram_token(
                         instagram_user_id=instagram_user_id,
@@ -164,6 +164,7 @@ def auth_instagram(private_router: APIRouter):
             raise HTTPException(status_code=response.status_code, detail="Не удалось получить Access Token")
 
         token_data = response.json()
+        logger.info(token_data)
         
         # Получаем долгосрочный токен на основе короткоживущего токена
         access_token_data = await get_long_lived_token(token_data["access_token"])
