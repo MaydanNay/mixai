@@ -38,7 +38,6 @@ assistant_image = ""
 user_id = ""
 
 async def send_message_user(user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
-    logger.info(f"в send_messages: {instagram_user_id}")
     
     instagram_user_id = 3126878086230
 
