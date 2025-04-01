@@ -92,6 +92,8 @@ def webhook_instagram(private_router: APIRouter):
         user_message_id = message.get("mid")
         user_text_message = message.get("text")
 
+        logging.info(f'{bot_service} поступило сообщение от {user_id}')
+
         
         # try:
         #     (bot_id, bot_name, user_id, user_name,

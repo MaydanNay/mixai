@@ -30,5 +30,3 @@ def send_message_user(user_id, assistant_text, assistant_image):
     # Вывод результата запроса
     logging.info("Статус код:", response.status_code)
     logging.info("Ответ сервера:", response.text)
-
-send_message_user(user_id, assistant_text, assistant_image)
