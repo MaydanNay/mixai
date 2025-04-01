@@ -1,7 +1,6 @@
 import logging
-import requests
 import os
-import logging
+import httpx
 from cryptography.fernet import Fernet
 
 from src.database.db_connection import db_conn
@@ -14,31 +13,29 @@ logger = logging.getLogger(__name__)
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
 
-# URL и токен авторизации
+# URL для отправки сообщений
 url = "https://graph.instagram.com/v21.0/me/messages"
-# token = "IGAAKi8AS9NYFBZAE84UV9lQnJIQ0d3LXZAsV2F2VlhUU2NQRl9QcnktS3hoZAk1rRk9GbTZALUVd0SnB0X3M5dXpKaVdPWHJCSjNLdlRDenE4YjJZAYlNVSmdIVXNkY1FlSGE0cXNfUjZAPYmtXV3cwQ09Sd2JR"
 
 async def get_access_token(instagram_user_id):
     query = "SELECT instagram_user_id, access_token, expires_in FROM meta.instagram_tokens WHERE instagram_user_id = $1;"
     tokens = await db_conn.execute_query(query, (str(instagram_user_id),))
-
-    instagram_user_id, encrypted_token, expires_in = tokens
-    logger.info(encrypted_token)
-
+    
+    if not tokens:
+        raise ValueError(f"Токен не найден для instagram_user_id: {instagram_user_id}")
+    
+    # Извлекаем первую запись
+    row = tokens[0]
+    # Предполагается, что row — кортеж из трех значений: instagram_user_id, encrypted_token, expires_in
+    _instagram_user_id, encrypted_token, expires_in = row
+    logger.info(f"Зашифрованный токен: {encrypted_token}")
+    
     access_token = cipher.decrypt(encrypted_token).decode()
-    logger.info(access_token)
-
+    logger.info(f"Дешифрованный токен: {access_token}")
+    
     return access_token
 
-# Текст сообщения
-assistant_text = ""
-assistant_image = ""
-
-# ID получателя
-user_id = ""
-
 async def send_message_user(user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
-    
+    # Пример instagram_user_id, возможно, его нужно передавать в аргументах функции
     instagram_user_id = 3126878086230
 
     access_token = await get_access_token(instagram_user_id)
@@ -50,10 +47,10 @@ async def send_message_user(user_id, assistant_text, assistant_image, assistant_
     messages = {
         "recipient": {
             "id": user_id
-            },
+        },
         "message": {
             "text": assistant_text
-            }
+        }
     }
     
     if assistant_image:
@@ -76,9 +73,9 @@ async def send_message_user(user_id, assistant_text, assistant_image, assistant_
             "recipient": {
                 "id": user_id
             },
-            "message" : {
-                "attachment":{
-                    "type": "audio",  # Or set to video 
+            "message": {
+                "attachment": {
+                    "type": "audio",  # Или "video", если требуется
                     "payload": {
                         "url": assistant_audio or assistant_video,
                     }
@@ -87,23 +84,22 @@ async def send_message_user(user_id, assistant_text, assistant_image, assistant_
         }
 
     if assistant_post:
-        messages ={
-           "recipient": {
-               "id": user_id
-           },
-           "message": {
-              "attachment": {
+        messages = {
+            "recipient": {
+                "id": user_id
+            },
+            "message": {
+                "attachment": {
                     "type": "MEDIA_SHARE",
                     "payload": {
-                    "id": assistant_post,
+                        "id": assistant_post,
                     }
                 }
             }
         }
 
-    # Отправка POST-запроса
-    response = requests.post(url, headers=headers, json=messages)
+    async with httpx.AsyncClient() as client:
+        response = await client.post(url, headers=headers, json=messages)
 
-    # Вывод результата запроса
-    logging.info(f"Статус код: {response.status_code}")
-    logging.info(f"Ответ сервера: {response.text}")
+    logger.info(f"Статус код: {response.status_code}")
+    logger.info(f"Ответ сервера: {response.text}")
