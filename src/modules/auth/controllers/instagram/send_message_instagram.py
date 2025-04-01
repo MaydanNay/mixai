@@ -44,8 +44,7 @@ async def get_access_token(instagram_user_id):
     return access_token
 
 async def send_message_user(user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
-    # Здесь instagram_user_id может быть передан или определён как константа
-    instagram_user_id = 3126878086230
+    instagram_user_id = 9653126878086230
 
     access_token = await get_access_token(instagram_user_id)
     headers = {
