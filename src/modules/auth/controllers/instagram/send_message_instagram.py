@@ -13,7 +13,7 @@ assistant_image = ""
 # ID получателя
 user_id = 411647108449751
 
-def send_message_user(user_id, assistant_text):
+def send_message_user(user_id, assistant_text, assistant_image):
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json"
