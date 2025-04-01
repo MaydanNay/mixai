@@ -11,17 +11,17 @@ from src.modules.auth.controllers.instagram.instagram_service import instagram_s
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id
-# _bot_handlers = {}
+_bot_handlers = {}
 
 # Секретный токен, используемый как verify_token для Instagram webhook
 SECRET_TOKEN = os.getenv('SECRET_TOKEN')
 
-# async def get_bot_handler(bot_id: str) -> UserMessageHandler:
-#     if bot_id not in _bot_handlers:
-#         handler = UserMessageHandler(bot_id, batch_timeout=7, process_callback=process_callback)
-#         await handler.start()
-#         _bot_handlers[bot_id] = handler
-#     return _bot_handlers[bot_id]
+async def get_bot_handler(bot_id: str) -> UserMessageHandler:
+    if bot_id not in _bot_handlers:
+        handler = UserMessageHandler(bot_id, batch_timeout=7, process_callback=process_callback)
+        await handler.start()
+        _bot_handlers[bot_id] = handler
+    return _bot_handlers[bot_id]
 
 # async def save_db(bot_id, bot_name, bot_service, user_id, user_name):
 #     try:
@@ -81,8 +81,18 @@ def webhook_instagram(private_router: APIRouter):
             logging.error("Некорректный формат данных: отсутствуют 'object' или 'entry'")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Некорректный формат данных"})
 
-        bot_service = "instagram"
+        bot_service = data.get("object")
+        entry = data.get("entry")
+        bot_id = entry.get("id")
+        messaging = entry.get("messaging")
 
+        user_id = messaging.get("sender")
+        timestamp = messaging.get("timestamp")
+        message = messaging.get("message")
+        user_message_id = message.get("mid")
+        user_text_message = message.get("text")
+
+        
         # try:
         #     (bot_id, bot_name, user_id, user_name,
         #      user_text_message, user_audio_transcription,
@@ -93,17 +103,20 @@ def webhook_instagram(private_router: APIRouter):
 
         # Сохраняем данные в БД
         # background_tasks.add_task(save_db, bot_id, bot_name, bot_service, user_id, user_name)
+        user_audio_transcription = None
+        user_url_image = None
+        user_url_share = None
+        user_url_story = None
 
-
-        # # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
-        # try:
-        #     bot_handler = await get_bot_handler(bot_id)
-        #     await bot_handler.add_message(
-        #         user_id, user_text_message, user_audio_transcription, 
-        #         user_url_image, user_url_share, user_url_story, user_message_id
-        #     )
-        # except Exception as add_msg_err:
-        #     logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
-        #     return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
+        # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
+        try:
+            bot_handler = await get_bot_handler(bot_id)
+            await bot_handler.add_message(
+                user_id, user_text_message, user_audio_transcription, 
+                user_url_image, user_url_share, user_url_story, user_message_id
+            )
+        except Exception as add_msg_err:
+            logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
+            return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
 
         return JSONResponse(status_code=200, content={"status": "success", "message": "Сообщение добавлено в пакет"})

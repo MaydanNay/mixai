@@ -3,17 +3,6 @@ import logging
 def instagram_service(data, service):
     """
     Обрабатывает данные, полученные от Instagram, и извлекает информацию о пользователе и содержимом сообщения.
-
-    Возвращаемое значение:
-        tuple: Кортеж, содержащий:
-            - user_id (str): Идентификатор пользователя.
-            - user_name (str): Имя пользователя.
-            - user_message (str): Текстовое сообщение.
-            - audio_transcription (str): Текст транскрибированного аудио-сообщения.
-            - user_image (str): URL изображения.
-            - user_share (str): URL поста (share).
-            - user_story (str): URL истории.
-            - message_id (str): Идентификатор сообщения, на которое был дан ответ.
     """
     try:
         # Инициализация переменных

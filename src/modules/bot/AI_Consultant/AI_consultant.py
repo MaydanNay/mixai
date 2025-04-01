@@ -15,6 +15,8 @@ from src.modules.bot.AI_Consultant.process_order import order_data_collection
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
 from src.modules.bot.AI_CRM_Specialist.crm.pasiflora.database.db_cache import cache_pasiflora
 
+from src.modules.auth.controllers.instagram.send_message_instagram import send_message_user
+
 class AI_consultant(OpenAIConnector):
     def __init__(self, instructions: str = None, tools: list = None) -> None:
         instructions = str(data_instructions)
@@ -154,7 +156,8 @@ class AI_consultant(OpenAIConnector):
                 
                 # Отправляем случайное сообщение пользователю
                 random_message = random.choice(random_messages)
-                await asyncio.to_thread(sendpulse.send_message_user, user_id, random_message, None)
+                # await asyncio.to_thread(sendpulse.send_message_user, user_id, random_message, None)
+                await asyncio.to_thread(send_message_user, user_id, random_message, None)
 
                 requires_action = run_data.required_action.submit_tool_outputs.model_dump()
                 tool_actions = requires_action["tool_calls"]
@@ -191,7 +194,9 @@ class AI_consultant(OpenAIConnector):
                 if image_request:
                     logging.info(f"Пользователь запросил изображение: {image_request}")
 
-                await asyncio.to_thread(sendpulse.send_message_user, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
+                # await asyncio.to_thread(sendpulse.send_message_user, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
+                await asyncio.to_thread(send_message_user, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
+                
                 logging.info(f"Отправка сообщения пользователю {user_id}: {assistant_message}\n")
             except Exception as e:
                 logging.exception(f"Ошибка при отправке сообщения пользователю {user_id}: {e}")

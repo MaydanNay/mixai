@@ -14,7 +14,7 @@ def instagram_service(data, bot_service):
     user_id = None
     user_name = None
     user_text_message = None
-    user_audio_transcription = None  # Если аудио передается, его транскрипция может быть здесь
+    user_audio_transcription = None
     user_url_image = None
     user_url_share = None
     user_url_story = None
@@ -27,15 +27,16 @@ def instagram_service(data, bot_service):
         value = change.get("value", {})
 
         if field == "comments":
-            # Для события комментариев предполагаем наличие следующих полей:
             user_text_message = value.get("comment_text")
             user_message_id = value.get("comment_id")
             user_id = value.get("user_id")
             user_name = value.get("user_name")
+
         elif field == "mentions":
             user_text_message = value.get("mention_text")
             user_id = value.get("user_id")
             user_name = value.get("user_name")
+
         elif field == "live_comments":
             user_text_message = value.get("live_comment_text")
             user_message_id = value.get("comment_id")
