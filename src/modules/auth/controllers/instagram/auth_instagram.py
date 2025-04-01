@@ -26,7 +26,7 @@ state_store = {}
 
 # Функция сохранения токена Instagram в БД (сохраняется только долгосрочный токен)
 async def save_instagram_token(instagram_user_id: str, access_token: str, expires_in: int):
-
+    logger.info(access_token)
     # Шифруем токен перед сохранением
     encrypted_access_token = cipher.encrypt(access_token.encode())
     query = """
