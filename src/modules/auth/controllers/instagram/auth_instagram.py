@@ -116,7 +116,7 @@ async def get_instagram_profile(user_id: str, access_token: str):
 #     else:
 #         logger.error(f"Ошибка получения публикаций: {response.text}")
 #         return None
-
+#  9653126878086230
 
 # Функция для отправки сообщения владельцу аккаунта Instagram
 async def send_message_to_owner(access_token: str, message_text: str):
