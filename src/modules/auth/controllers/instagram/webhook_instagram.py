@@ -23,15 +23,15 @@ async def get_bot_handler(bot_id: str) -> UserMessageHandler:
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
 
-# async def save_db(bot_id, bot_name, bot_service, user_id, user_name):
-#     try:
-#         await bot_db.insert_bots(bot_id, bot_name, bot_service)
-#     except Exception as db_err:
-#         logging.error(f"Ошибка сохранения данных бота: {db_err}")
-#     try:
-#         await bot_db.insert_bot_users(bot_id, user_id, user_name)
-#     except Exception as bg_task_err:
-#         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
+async def save_db(bot_id, bot_name, bot_service, user_id, user_name):
+    try:
+        await bot_db.insert_bots(bot_id, bot_name, bot_service)
+    except Exception as db_err:
+        logging.error(f"Ошибка сохранения данных бота: {db_err}")
+    try:
+        await bot_db.insert_bot_users(bot_id, user_id, user_name)
+    except Exception as bg_task_err:
+        logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
 def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
     """
@@ -71,10 +71,10 @@ def webhook_instagram(private_router: APIRouter):
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
 
         # Если подпись передана, проверяем её
-        if x_hub_signature_256:
-            if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
-                logging.error("Неверная подпись X-Hub-Signature-256")
-                return JSONResponse(status_code=403, content={"status": "error", "message": "Неверная подпись"})
+        # if x_hub_signature_256:
+        #     if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
+        #         logging.error("Неверная подпись X-Hub-Signature-256")
+        #         return JSONResponse(status_code=403, content={"status": "error", "message": "Неверная подпись"})
 
         # Для Instagram API ожидается структура с ключами "object" и "entry"
         if "object" not in data or "entry" not in data:
@@ -102,9 +102,13 @@ def webhook_instagram(private_router: APIRouter):
         # except Exception as handler_err:
         #     logging.error(f"Ошибка обработки данных Instagram: {handler_err}")
         #     return JSONResponse(status_code=500, content={"status": "error", "message": f"Ошибка обработки данных: {handler_err}"})
+        
+        bot_name = ""
+        user_name = ""
 
         # Сохраняем данные в БД
-        # background_tasks.add_task(save_db, bot_id, bot_name, bot_service, user_id, user_name)
+        background_tasks.add_task(save_db, bot_id, bot_name, bot_service, user_id, user_name)
+
         user_audio_transcription = None
         user_url_image = None
         user_url_share = None
