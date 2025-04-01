@@ -20,7 +20,7 @@ url = "https://graph.instagram.com/v21.0/me/messages"
 
 async def get_access_token(instagram_user_id):
     query = "SELECT instagram_user_id, access_token, expires_in FROM meta.instagram_tokens WHERE instagram_user_id = $1;"
-    tokens = await db_conn.execute_query(query, instagram_user_id)
+    tokens = await db_conn.execute_query(query, (str(instagram_user_id),))
 
     instagram_user_id, encrypted_token, expires_in = tokens
     logger.info(encrypted_token)
@@ -37,8 +37,10 @@ assistant_image = ""
 # ID получателя
 user_id = ""
 
-async def send_message_user(instagram_user_id, user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
+async def send_message_user(user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
     logger.info(f"в send_messages: {instagram_user_id}")
+    
+    instagram_user_id = 3126878086230
 
     access_token = await get_access_token(instagram_user_id)
     headers = {

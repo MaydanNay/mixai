@@ -8,6 +8,8 @@ from fastapi import APIRouter, HTTPException, Query
 
 from src.database.db_connection import db_conn
 
+# user_id = 3126878086230
+
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -84,7 +86,7 @@ async def refresh_long_lived_token(access_token: str):
 async def refresh_tokens_periodically(instagram_user_id):
     query = "SELECT instagram_user_id, access_token, expires_in FROM meta.instagram_tokens WHERE instagram_user_id = $1;"
     try:
-        tokens = await db_conn.execute_query(query, str(instagram_user_id),)
+        tokens = await db_conn.execute_query(query, (str(instagram_user_id),))
         for token in tokens:
             instagram_user_id, encrypted_token, expires_in = token
 
