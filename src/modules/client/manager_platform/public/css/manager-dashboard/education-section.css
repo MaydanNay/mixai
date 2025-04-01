@@ -13,11 +13,11 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 15px;
     margin-bottom: 20px;
+    justify-content: center;
 }
 
 .education-card {
     position: relative;
-    width: 140px;
     height: 88px;
     overflow: hidden;
     border-radius: 25px;

@@ -1,8 +1,9 @@
 import os
-import logging
 import json
 import hmac
+import httpx
 import hashlib
+import logging
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
@@ -15,12 +16,16 @@ _bot_handlers = {}
 # Секретный токен, используемый как verify_token для Instagram webhook
 SECRET_TOKEN = os.getenv('SECRET_TOKEN')
 
+# Токен доступа для работы с Instagram Graph API
+INSTAGRAM_ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN')
+
 async def get_bot_handler(bot_id: str) -> UserMessageHandler:
     if bot_id not in _bot_handlers:
         handler = UserMessageHandler(bot_id, batch_timeout=7, process_callback=process_callback)
         await handler.start()
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
+
 
 async def save_db(bot_id, bot_name, bot_service, user_id, user_name):
     try:
@@ -32,6 +37,7 @@ async def save_db(bot_id, bot_name, bot_service, user_id, user_name):
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
+
 def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
     """
     Проверяет подпись X-Hub-Signature-256, если она присутствует.
@@ -40,8 +46,32 @@ def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> boo
     expected_signature = f"sha256={computed_hmac}"
     return hmac.compare_digest(expected_signature, signature_header)
 
-def webhook_instagram(private_router: APIRouter):
 
+async def fetch_instagram_profile(user_id: str) -> dict:
+    """
+    Получает информацию о профиле пользователя Instagram по идентификатору пользователя.
+    """
+    url = f"https://graph.instagram.com/v22.0/{user_id}"
+    params = {
+        "fields": "name,username,profile_pic,follower_count,is_user_follow_business,is_business_follow_user",
+        "access_token": INSTAGRAM_ACCESS_TOKEN
+    }
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(url, params=params)
+        if response.status_code == 200:
+            profile_data = response.json()
+            logging.info(f"Получена информация о профиле пользователя {user_id}: {profile_data}")
+            return profile_data
+        else:
+            logging.error(f"Ошибка получения профиля для {user_id}: {response.status_code} {response.text}")
+            return {}
+    except Exception as e:
+        logging.error(f"Исключение при получении профиля пользователя {user_id}: {e}")
+        return {}
+
+
+def webhook_instagram(private_router: APIRouter):
     # GET-запрос для верификации подписки от Instagram
     @private_router.get('/webhook-instagram')
     async def verify_webhook(
@@ -69,7 +99,7 @@ def webhook_instagram(private_router: APIRouter):
             logging.error(f"Ошибка при разборе JSON: {json_err}")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
 
-        # Если подпись передана, проверяем её
+        # Если подпись передана, можно проверить её (закомментировано, если не требуется)
         # if x_hub_signature_256:
         #     if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
         #         logging.error("Неверная подпись X-Hub-Signature-256")
@@ -82,32 +112,41 @@ def webhook_instagram(private_router: APIRouter):
 
         bot_service = data.get("object")
         entry = data.get("entry", [])
-        if entry:
-            entry0 = entry[0]
-            bot_id = entry0.get("id")
-            messaging_list = entry0.get("messaging", [])
-            if messaging_list:
-                messaging0 = messaging_list[0]
-                user_id = messaging0.get("sender", {}).get("id")
-                timestamp = messaging0.get("timestamp")
-                message = messaging0.get("message", {})
-                user_message_id = message.get("mid")
-                user_text_message = message.get("text")
+        if not entry:
+            logging.error("Список entry пуст")
+            return JSONResponse(status_code=400, content={"status": "error", "message": "Список entry пуст"})
 
+        entry0 = entry[0]
+        bot_id = entry0.get("id")
+        messaging_list = entry0.get("messaging", [])
+        if not messaging_list:
+            logging.error("Список messaging пуст")
+            return JSONResponse(status_code=400, content={"status": "error", "message": "Список messaging пуст"})
+
+        messaging0 = messaging_list[0]
+        user_id = messaging0.get("sender", {}).get("id")
+        timestamp = messaging0.get("timestamp")
+        message = messaging0.get("message", {})
+        user_message_id = message.get("mid")
+        user_text_message = message.get("text")
+        
+        # Если message содержит флаг is_echo, то сообщение отправлено ботом, пропускаем его
+        if message.get("is_echo"):
+            logging.info("Эхо-сообщение, обработка пропущена.")
+            return JSONResponse(status_code=200, content={"status": "success", "message": "Эхо-сообщение пропущено"})
+
+        # Дополнительная проверка: если sender.id совпадает с bot_id, пропускаем
         if user_id == bot_id:
             logging.info("Сообщение от бота, обработка пропущена.")
             return JSONResponse(status_code=200, content={"status": "success", "message": "Сообщение от бота пропущено"})
 
         logging.info(f'{bot_service} поступило сообщение от {user_id}')
         
-        # try:
-        #     (bot_id, bot_name, user_id, user_name,
-        #      user_text_message, user_audio_transcription,
-        #      user_url_image, user_url_share, user_url_story, user_message_id) = instagram_service(data, bot_service)
-        # except Exception as handler_err:
-        #     logging.error(f"Ошибка обработки данных Instagram: {handler_err}")
-        #     return JSONResponse(status_code=500, content={"status": "error", "message": f"Ошибка обработки данных: {handler_err}"})
-        
+        # Получаем информацию о профиле пользователя Instagram
+        profile_info = await fetch_instagram_profile(user_id)
+        logging.info(profile_info)
+
+        # Пример значений, если они отсутствуют
         bot_name = ""
         user_name = ""
         user_url_image = None

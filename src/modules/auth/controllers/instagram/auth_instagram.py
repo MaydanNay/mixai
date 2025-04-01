@@ -8,8 +8,6 @@ from fastapi import APIRouter, HTTPException, Query
 
 from src.database.db_connection import db_conn
 
-# user_id = 3126878086230
-
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -106,7 +104,6 @@ async def refresh_tokens_periodically(instagram_user_id):
 
 # Функция для авторизации Instagram
 def auth_instagram(private_router: APIRouter):
-
     # Эндпоинт для начала OAuth-процесса
     @private_router.get("/auth/instagram")
     def instagram_auth():

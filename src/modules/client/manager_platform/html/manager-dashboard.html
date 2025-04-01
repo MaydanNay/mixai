@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/manager/css/manager-dashboard/profit-section.css">
     <link rel="stylesheet" href="/manager/css/manager-dashboard/add-client-section.css">
     <link rel="stylesheet" href="/manager/css/manager-dashboard/education-section.css">
-
+    <link rel="stylesheet" href="/common/modal/modal.css">
 {% endblock %}
 
 <!-- Подключение основной контент для этой страницы -->
@@ -71,10 +71,34 @@
         <div class="education-card how-to-use">
             <img src="/manager/images/how_to_use.svg" alt="А как этим пользоваться?">
         </div>
-    </div>            
+    </div>
+
+    <!-- Модальное окно -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+        <!-- Кнопка закрытия -->
+        <button class="close-button" id="close-button">
+            <img src="/common/images/close.svg" alt="Закрыть" />
+        </button>
+    
+        <!-- Заголовок или любой другой текст -->
+        <h2 class="modal-title">
+            Мы во всю строчим код!<br>
+            Скоро всё заработает!
+        </h2>
+    
+        <!-- Гифка в центре -->
+        <img 
+            src="/common/images/ea8b137fbc46bea2f12cc9087e57053d.gif" 
+            alt="Cat coding" 
+            class="modal-gif"
+        />
+        </div>
+    </div>
 {% endblock %}
 
 <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
     <script src="/manager/js/openProfile.js"></script>
+    <script src="/common/modal/modal.js"></script>
 {% endblock %}
