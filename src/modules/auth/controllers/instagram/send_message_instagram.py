@@ -21,8 +21,8 @@ def send_message_user(user_id, assistant_text, assistant_image):
 
     messages = [
         {
-        "message": json.dumps({"text": assistant_text}),
-        "recipient": json.dumps({"id": user_id})
+        "message": {"text": assistant_text},
+        "recipient": {"id": user_id}
     }
     ]
     if assistant_image:
