@@ -84,7 +84,7 @@ async def refresh_long_lived_token(access_token: str):
 async def refresh_tokens_periodically(instagram_user_id):
     query = "SELECT instagram_user_id, access_token, expires_in FROM meta.instagram_tokens WHERE instagram_user_id = $1;"
     try:
-        tokens = await db_conn.execute_query(query, instagram_user_id)
+        tokens = await db_conn.execute_query(query, str(instagram_user_id),)
         for token in tokens:
             instagram_user_id, encrypted_token, expires_in = token
 
