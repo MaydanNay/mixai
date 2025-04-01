@@ -18,16 +18,15 @@ cipher = Fernet(ENCRYPTION_KEY)
 # URL для отправки сообщений
 url = "https://graph.instagram.com/v21.0/me/messages"
 
-async def get_access_token(instagram_user_id):
-    query = "SELECT instagram_user_id, access_token, expires_in FROM meta.instagram_tokens WHERE instagram_user_id = $1;"
-    tokens = await db_conn.execute_query(query, (str(instagram_user_id),))
-    
+async def get_access_token(auth_instagram_id):
+    query = "SELECT auth_instagram_id, access_token, expires_in FROM meta.instagram_business WHERE auth_instagram_id = $1;"
+    tokens = await db_conn.execute_query(query, (str(auth_instagram_id),))
     if not tokens:
-        raise ValueError(f"Токен не найден для instagram_user_id: {instagram_user_id}")
+        raise ValueError(f"Токен не найден для auth_instagram_id: {auth_instagram_id}")
     
     # Извлекаем первую запись
     row = tokens[0]
-    _instagram_user_id, encrypted_token, expires_in = row
+    auth_instagram_id, encrypted_token, expires_in = row
     logger.info(f"Зашифрованный токен: {encrypted_token}")
     
     # Если токен получен в виде строки, преобразуем его в bytes
@@ -44,10 +43,9 @@ async def get_access_token(instagram_user_id):
     
     return access_token
 
-async def send_message_user(user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
-    instagram_user_id = 9653126878086230
+async def send_message_user(auth_instagram_id, user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
 
-    access_token = await get_access_token(instagram_user_id)
+    access_token = await get_access_token(auth_instagram_id)
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json"

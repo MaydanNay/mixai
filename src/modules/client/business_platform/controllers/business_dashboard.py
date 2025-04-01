@@ -35,7 +35,7 @@ def business_dashboard(business_router: APIRouter, templates):
         # Проверяем наличие Instagram-токена в БД
         query_token = """
             SELECT access_token 
-            FROM meta.instagram_tokens
+            FROM meta.instagram_business
             WHERE user_id = $1
         """
         token_result = await db_conn.execute_query(query_token, (user_id,))
