@@ -83,11 +83,11 @@ def webhook_instagram(private_router: APIRouter):
         bot_service = data.get("object")
         entry = data.get("entry", [])
         if entry:
-            entry0 = entry[0]  # Берем первый элемент списка
+            entry0 = entry[0]
             bot_id = entry0.get("id")
             messaging_list = entry0.get("messaging", [])
             if messaging_list:
-                messaging0 = messaging_list[0]  # Берем первый элемент списка
+                messaging0 = messaging_list[0]
                 user_id = messaging0.get("sender", {}).get("id")
                 timestamp = messaging0.get("timestamp")
                 message = messaging0.get("message", {})

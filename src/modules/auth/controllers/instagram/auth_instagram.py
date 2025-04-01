@@ -81,10 +81,10 @@ async def refresh_long_lived_token(access_token: str):
 
 # Функция, которая периодически проверяет и обновляет токены
 # (В продакшене следует использовать планировщик, например, APScheduler или Celery)
-async def refresh_tokens_periodically():
-    query = "SELECT instagram_user_id, access_token, expires_in FROM meta.instagram_tokens;"
+async def refresh_tokens_periodically(instagram_user_id):
+    query = "SELECT instagram_user_id, access_token, expires_in FROM meta.instagram_tokens WHERE instagram_user_id = $1;"
     try:
-        tokens = await db_conn.execute_query(query)
+        tokens = await db_conn.execute_query(query, instagram_user_id)
         for token in tokens:
             instagram_user_id, encrypted_token, expires_in = token
 
@@ -172,15 +172,18 @@ def auth_instagram(private_router: APIRouter):
             logger.error("Не удалось получить долгосрочный токен.")
             raise HTTPException(status_code=500, detail="Не удалось получить долгосрочный токен")
 
+        instagram_user_id = token_data.get("user_id", "")
+        logger.info(f"user_id в auth: {instagram_user_id}")
+
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(
-            instagram_user_id=token_data.get("user_id", ""),  # Убедитесь, что user_id возвращается API или получите его отдельно
+            instagram_user_id=instagram_user_id,
             access_token=access_token_data["access_token"],
             expires_in=access_token_data["expires_in"]
         )
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
-        await refresh_tokens_periodically()
+        await refresh_tokens_periodically(instagram_user_id)
 
         logger.info("Перенаправление на дашборд бизнеса.")
         return RedirectResponse(url="/business/dashboard", status_code=303)
