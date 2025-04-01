@@ -19,14 +19,20 @@ def send_message_user(user_id, assistant_text, assistant_image):
         "Content-Type": "application/json"
     }
 
-    messages = [
-        {
-        "message": {"text": assistant_text},
-        "recipient": {"id": user_id}
+    messages = {
+        "recipient": {
+            "id": user_id
+            },
+        "message": {
+            "text": assistant_text
+            }
     }
-    ]
+    
     if assistant_image:
-        messages.append({
+        messages = {
+            "recipient": {
+                "id": user_id
+            },
             "message" :{
                 "attachment":{
                     "type":"image",
@@ -35,8 +41,7 @@ def send_message_user(user_id, assistant_text, assistant_image):
                     }
                 }
             }
-        })
-
+        }
 
     # Отправка POST-запроса
     response = requests.post(url, headers=headers, json=messages)
