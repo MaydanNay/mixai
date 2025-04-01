@@ -7,13 +7,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const messageInput = document.getElementById("message-input");
     const sendBtn = document.querySelector(".send-button");
 
-    // Отправка сообщения по нажатию Enter (без Shift)
-    messageInput.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            sendMessage();
-        }
-    });
 
     // Обработчик кнопки "Прикрепить"
     attachButton.addEventListener("click", function () {
@@ -93,3 +86,5 @@ document.addEventListener("DOMContentLoaded", function () {
     // Обработчик кнопки "Отправить"
     sendBtn.addEventListener("click", sendMessage);
 });
+
+

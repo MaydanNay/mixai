@@ -40,7 +40,7 @@ body {
 
 /* Мобильный контейнер */
 .mobile-container {
-    width: 420px; /* Ширина макета */
+    width: 420px;
     min-height: 100vh;
     background-color: #101010;
     border-radius: 20px;

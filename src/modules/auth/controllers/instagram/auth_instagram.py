@@ -95,7 +95,7 @@ async def refresh_tokens_periodically():
                 if refreshed:
                     await save_instagram_token(
                         instagram_user_id=instagram_user_id,
-                        long_lived_access_token=refreshed["access_token"],
+                        refresh_tokens=refreshed["access_token"],
                         expires_in=refreshed["expires_in"]
                     )
                     logger.info(f"Токен обновлён для пользователя {instagram_user_id}.")

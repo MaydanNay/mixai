@@ -17,7 +17,7 @@
     align-items: center;
     position: relative;
     padding: 10px;
-    background: #222; /* Цвет фона */
+    background: #222;
     border-radius: 20px;
     overflow: hidden;
 }
@@ -163,6 +163,8 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+
+
 
 /* 4) Кнопка «Отправить» (вторая строка, третий столбец) */
 .send-button {

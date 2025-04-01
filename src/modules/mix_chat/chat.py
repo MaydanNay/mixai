@@ -20,4 +20,4 @@ def chat(bot_router: APIRouter, templates):
     # Эндпоинт для обработки GET-запросов
     @bot_router.get("/chat")
     async def chat_get(request: Request):
-        return templates.TemplateResponse("index.html", {"request": request})
+        return templates.TemplateResponse("chat.html", {"request": request})

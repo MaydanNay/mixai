@@ -22,7 +22,7 @@ async def init_routes(app: FastAPI):
     
     # Инициализация bot 
     app.include_router(bot_router)
-    app.mount("/chat", StaticFiles(directory="src/modules/bot/dialog"), name="chat")
+    app.mount("/chat", StaticFiles(directory="src/modules/mix_chat/public"), name="chat")
     
     # Инициализация auth 
     app.include_router(auth_router)
@@ -34,7 +34,7 @@ async def init_routes(app: FastAPI):
     
     # Инициализация manager
     app.include_router(manager_router)
-    app.mount("/manager", StaticFiles(directory="src/modules/client/manager_platform"), name="manager")
+    app.mount("/manager", StaticFiles(directory="src/modules/client/manager_platform/public"), name="manager")
     
     # Инициализация bussiness
     app.include_router(business_router)

@@ -1,4 +1,4 @@
-// Обеспечиваем глобальную доступность переменных и функций
+// Глобальные переменные и вспомогательные функции
 window.attachedFiles = []; // Глобальная переменная для прикреплённых файлов
 
 window.resizeInput = function(element) {
@@ -7,20 +7,20 @@ window.resizeInput = function(element) {
 };
 
 window.openMediaModal = function(files, index) {
-  // Реализуйте показ модального окна с выбранным медиа-файлом
+  // Заглушка для показа медиа (замените на нужную функциональность)
   alert("Открытие медиа: " + files[index].url);
 };
 
-// Основная функция отправки сообщения
+// Асинхронная функция отправки сообщения
 async function sendMessage() {
   const messageInput = document.getElementById("message-input");
   const chatMessages = document.querySelector(".chat-messages");
   const text = messageInput.value.trim();
 
-  // Проверяем, есть ли текст или прикрепленные файлы
+  // Если нет текста и прикреплённых файлов, ничего не делаем
   if (!text && window.attachedFiles.length === 0) return;
 
-  // Создаем элемент сообщения пользователя
+  // Создаём элемент нового сообщения (сообщение пользователя)
   const newMessage = document.createElement("div");
   newMessage.classList.add("chat-message", "user");
   const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -37,7 +37,7 @@ async function sendMessage() {
     newMessage.appendChild(timeNode);
   }
 
-  // Добавляем прикрепленные файлы (если есть)
+  // Добавляем прикреплённые файлы (если есть)
   const messageFiles = window.attachedFiles.slice();
   messageFiles.forEach((fileData, index) => {
     const isImage = fileData.type.startsWith("image");
@@ -54,18 +54,20 @@ async function sendMessage() {
     newMessage.appendChild(mediaElement);
   });
 
-  // Добавляем сообщение в конец контейнера (внизу)
+  // Добавляем сообщение пользователя в чат и прокручиваем вниз
   chatMessages.appendChild(newMessage);
-  // Прокручиваем контейнер до низа, чтобы новое сообщение было видно
   chatMessages.scrollTop = chatMessages.scrollHeight;
 
-  // Очищаем поле ввода и прикрепленные файлы
+  // Очищаем поле ввода и прикреплённые файлы
   messageInput.value = "";
   window.attachedFiles = [];
-  document.getElementById("attached-media-container").innerHTML = "";
+  const attachedMediaContainer = document.getElementById("attached-media-container");
+  if (attachedMediaContainer) {
+    attachedMediaContainer.innerHTML = "";
+  }
   window.resizeInput(messageInput);
 
-  // Отправляем сообщение на сервер, если есть текст
+  // Если есть текст, отправляем его на сервер и обрабатываем ответ
   if (text) {
     try {
       const response = await fetch('/chat', {
@@ -82,15 +84,15 @@ async function sendMessage() {
 
       const data = await response.json();
       const aiResponse = data.response;
+      const aiTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-      // Создаем элемент для ответа чат-бота
+      // Создаём элемент сообщения чат-бота (AI)
       const aiMessage = document.createElement("div");
       aiMessage.classList.add("chat-message", "ai");
       aiMessage.innerHTML = `
-          <span class="message-text">${aiResponse}</span>
-          <span class="message-time">${currentTime}</span>
+        <span class="message-text">${aiResponse}</span>
+        <span class="message-time">${aiTime}</span>
       `;
-      // Добавляем ответ в конец списка сообщений
       chatMessages.appendChild(aiMessage);
       chatMessages.scrollTop = chatMessages.scrollHeight;
     } catch (error) {
@@ -103,3 +105,24 @@ async function sendMessage() {
     }
   }
 }
+
+// Привязываем обработчик нажатия клавиши Enter после загрузки DOM
+document.addEventListener("DOMContentLoaded", () => {
+  const messageInput = document.getElementById("message-input");
+  if (messageInput) {
+    messageInput.addEventListener("keydown", function(event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault(); // Предотвращаем перенос строки
+        sendMessage();
+      }
+    });
+  } else {
+    console.error("Элемент с id 'message-input' не найден");
+  }
+});
+
+// Прокручиваем область сообщений вниз после полной загрузки страницы
+window.addEventListener('load', () => {
+  const chatMessages = document.getElementById('chat-messages');
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+});
