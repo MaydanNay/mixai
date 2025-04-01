@@ -52,62 +52,52 @@ async def send_message_user(user_id, assistant_text, assistant_image, assistant_
         "Content-Type": "application/json"
     }
 
-    messages = {
-        "recipient": {
-            "id": user_id
-        },
-        "message": {
-            "text": assistant_text
-        }
-    }
-    
+    # Формируем список сообщений для отправки
+    messages = []
+
+    if assistant_text:
+        messages.append({
+            "recipient": {"id": user_id},
+            "message": {"text": assistant_text}
+        })
+
     if assistant_image:
-        messages = {
-            "recipient": {
-                "id": user_id
-            },
+        messages.append({
+            "recipient": {"id": user_id},
             "message": {
                 "attachment": {
                     "type": "image",
-                    "payload": {
-                        "url": assistant_image,
-                    }
+                    "payload": {"url": assistant_image}
                 }
             }
-        }
+        })
 
     if assistant_audio or assistant_video:
-        messages = {
-            "recipient": {
-                "id": user_id
-            },
+        messages.append({
+            "recipient": {"id": user_id},
             "message": {
                 "attachment": {
-                    "type": "audio",  # Или "video", если требуется
-                    "payload": {
-                        "url": assistant_audio or assistant_video,
-                    }
+                    "type": "audio",  # или "video"
+                    "payload": {"url": assistant_audio or assistant_video}
                 }
             }
-        }
+        })
 
     if assistant_post:
-        messages = {
-            "recipient": {
-                "id": user_id
-            },
+        messages.append({
+            "recipient": {"id": user_id},
             "message": {
                 "attachment": {
                     "type": "MEDIA_SHARE",
-                    "payload": {
-                        "id": assistant_post,
-                    }
+                    "payload": {"id": assistant_post}
                 }
             }
-        }
+        })
 
     async with httpx.AsyncClient() as client:
-        response = await client.post(url, headers=headers, json=messages)
-
-    logger.info(f"Статус код: {response.status_code}")
-    logger.info(f"Ответ сервера: {response.text}")
+        # Отправляем каждое сообщение отдельно
+        for msg in messages:
+            response = await client.post(url, headers=headers, json=msg)
+            logger.info(f"Отправка сообщения: {msg}")
+            logger.info(f"Статус код: {response.status_code}")
+            logger.info(f"Ответ сервера: {response.text}")
