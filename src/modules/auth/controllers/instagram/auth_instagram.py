@@ -125,7 +125,7 @@ async def send_message_to_owner(access_token: str, message_text: str):
         "Content-Type": "application/json"
     }
     payload = {
-        "recipient": {"id": 9653126878086230},
+        "recipient": {"id": "9653126878086230"},
         "message": {"text": message_text}
     }
     async with httpx.AsyncClient() as client:
