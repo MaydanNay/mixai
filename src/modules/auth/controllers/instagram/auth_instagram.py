@@ -26,7 +26,6 @@ state_store = {}
 
 # Функция сохранения токена Instagram в БД (сохраняется только долгосрочный токен)
 async def save_instagram_token(instagram_user_id: str, access_token: str, expires_in: int):
-    
     # Шифруем токен перед сохранением
     encrypted_access_token = cipher.encrypt(access_token.encode())
     query = """
@@ -46,6 +45,7 @@ async def save_instagram_token(instagram_user_id: str, access_token: str, expire
         logger.error(f"Ошибка при сохранении токена для пользователя {instagram_user_id}: {e}")
         raise
 
+
 # Асинхронная функция для получения долгосрочного токена на основе короткоживущего токена
 async def get_long_lived_token(access_token: str):
     url = "https://graph.instagram.com/access_token"
@@ -63,6 +63,7 @@ async def get_long_lived_token(access_token: str):
         logger.error(f"Не удалось получить долгосрочный токен: {response.text}")
         return None
 
+
 # Асинхронная функция для обновления долгосрочного токена
 async def refresh_long_lived_token(access_token: str):
     url = "https://graph.instagram.com/refresh_access_token"
@@ -78,6 +79,43 @@ async def refresh_long_lived_token(access_token: str):
     else:
         logger.error(f"Не удалось обновить долгосрочный токен: {response.text}")
         return None
+
+
+# Функция для получения информации о профиле пользователя Instagram
+async def get_instagram_profile(user_id: str, access_token: str):
+    url = f"https://graph.instagram.com/{user_id}"
+    params = {
+        "fields": "id,username,account_type,media_count",
+        "access_token": access_token
+    }
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url, params=params)
+    if response.status_code == 200:
+        profile_data = response.json()
+        logger.info(f"Информация о профиле: {profile_data}")
+        return profile_data
+    else:
+        logger.error(f"Ошибка получения информации о профиле: {response.text}")
+        return None
+
+
+# Функция для получения списка публикаций пользователя Instagram (реализована, но закомментирована)
+# async def get_instagram_media(user_id: str, access_token: str):
+#     url = f"https://graph.instagram.com/{user_id}/media"
+#     params = {
+#         "fields": "id,caption,media_type,media_url,permalink,timestamp",
+#         "access_token": access_token
+#     }
+#     async with httpx.AsyncClient() as client:
+#         response = await client.get(url, params=params)
+#     if response.status_code == 200:
+#         media_data = response.json()
+#         logger.info(f"Список публикаций: {media_data}")
+#         return media_data
+#     else:
+#         logger.error(f"Ошибка получения публикаций: {response.text}")
+#         return None
+
 
 # Функция, которая периодически проверяет и обновляет токены
 # (В продакшене следует использовать планировщик, например, APScheduler или Celery)
@@ -95,12 +133,13 @@ async def refresh_tokens_periodically(instagram_user_id):
                 if refreshed:
                     await save_instagram_token(
                         instagram_user_id=instagram_user_id,
-                        refresh_tokens=refreshed["access_token"],
+                        access_token=refreshed["access_token"],
                         expires_in=refreshed["expires_in"]
                     )
                     logger.info(f"Токен обновлён для пользователя {instagram_user_id}.")
     except Exception as e:
         logger.error(f"Ошибка при обновлении токенов: {e}")
+
 
 # Функция для авторизации Instagram
 def auth_instagram(private_router: APIRouter):
@@ -172,13 +211,21 @@ def auth_instagram(private_router: APIRouter):
             raise HTTPException(status_code=500, detail="Не удалось получить долгосрочный токен")
 
         instagram_user_id = token_data.get("user_id", "")
-        logger.info(f"user_id в auth: {instagram_user_id}")
+        access_token=access_token_data["access_token"]
+        expires_in=access_token_data["expires_in"]
+
+        # Получаем информацию о профиле пользователя Instagram
+        profile_info = await get_instagram_profile(instagram_user_id, access_token)
+        logging.info(profile_info)
+
+        # Пример вызова функции для получения списка публикаций
+        # media_list = await get_instagram_media(instagram_user_id, access_token_data["access_token"])
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(
             instagram_user_id=instagram_user_id,
-            access_token=access_token_data["access_token"],
-            expires_in=access_token_data["expires_in"]
+            access_token=access_token,
+            expires_in=expires_in
         )
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
