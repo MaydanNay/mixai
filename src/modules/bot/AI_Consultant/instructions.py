@@ -89,14 +89,6 @@ data_instructions = "\n".join([
     SALES_FUNNEL
 ])
 
-# Вывод итоговой инструкции (или сохранение в файл для последующей передачи AI)
-print(data_instructions)
-
-
-
-
-
-
 
 
 

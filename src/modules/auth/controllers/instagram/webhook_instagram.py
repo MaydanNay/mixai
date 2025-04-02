@@ -108,7 +108,6 @@ def webhook_instagram(private_router: APIRouter):
 
         bot_service = data.get("object")
         entry = data.get("entry", [])
-        logging.info(json.dumps(entry, indent=4, ensure_ascii=False))
         if not entry:
             logging.error("Список entry пуст")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Список entry пуст"})
