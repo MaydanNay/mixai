@@ -113,6 +113,8 @@ def auth_instagram(private_router: APIRouter):
         access_token = access_token_data["access_token"]
         expires_in = access_token_data["expires_in"]
 
+        logger.info(f"Долгосрочный токен {access_token}")
+        
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await fetch_instagram_profile(access_token, auth_instagram_id)
         business_name = profile_info.get("username")
