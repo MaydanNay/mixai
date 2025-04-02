@@ -23,6 +23,14 @@ INSTAGRAM_REDIRECT_URI = os.getenv("INSTAGRAM_REDIRECT_URI")
 # Временное хранилище для state (в реальном приложении рекомендуется использовать Redis или другой механизм)
 state_store = {}
 
+# INFO - {
+# 'access_token': 'IGAAKi8AS9NYFBZAE84LUN2Ry16Mjh4WHJUcnp0cTFFSjZAUTjdYUTFLeFJaT09vbkdLNXZAxaWRTd01uZADZAwd0tLN3VmYUFsU1FTMVN6eDRmdUItUlZA4WjF3T05NV0tUZA1dmcUlweEU5RVZAVNm9qX0YtOHlmVEdCMnB4dnB4d05oR29SR05JQi1rUGhR', 
+# 'user_id': 10026967780648289, 
+# 'permissions': ['instagram_business_basic', 'instagram_business_manage_messages', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']
+# }
+# INFO - HTTP Request: GET https://graph.instagram.com/10026967780648289?fields=id%2Cusername%2Caccount_type%2Cmedia_count&access_token=IGAAKi8AS9NYFBZAE56V2ZAhdkVkeXN4bmdEZA2x3dU5sa2lLM2NDQ2lfR19wb042dlVHOWp5T0JJZAW1jSm9XX1VlZAVJRRXNhWnZAGenJQWk41ak5TX29kcl9YNGFuR19YNDhaa3pScW1XLWk2RzNlbjc4dWhn "HTTP/1.1 200 OK"
+# INFO - Информация о профиле: {'id': '10026967780648289', 'username': 'halapeniyo', 'account_type': 'BUSINESS', 'media_count': 0}
+
 # Асинхронная функция для получения долгосрочного токена на основе короткоживущего токена
 async def get_long_lived_token(access_token: str):
     url = "https://graph.instagram.com/access_token"

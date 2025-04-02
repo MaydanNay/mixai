@@ -13,11 +13,11 @@ ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
 
 async def send_message_user(
-        user_id, assistant_text=None, assistant_image=None, 
+        access_token = None, user_id = None, 
+        assistant_text=None, assistant_image=None, 
         assistant_audio=None, assistant_video=None, assistant_post=None
     ):
-    access_token = ""
-    
+
     # URL для отправки сообщений
     url = "https://graph.instagram.com/v21.0/me/messages"
 
