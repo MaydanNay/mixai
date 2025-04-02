@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, HTTPException, Query
 
 from src.modules.auth.controllers.instagram.send_message_instagram import send_message_user
-from src.modules.auth.controllers.instagram.fetch_instagram_profile import get_instagram_profile
+from src.modules.auth.controllers.instagram.fetch_instagram_profile import fetch_instagram_profile
 from src.modules.auth.controllers.instagram.refresh_token import save_instagram_token, refresh_tokens_periodically
 
 # Настройка логирования
@@ -114,7 +114,7 @@ def auth_instagram(private_router: APIRouter):
         expires_in = access_token_data["expires_in"]
 
         # Получаем информацию о профиле пользователя Instagram
-        profile_info = await get_instagram_profile(auth_instagram_id, access_token)
+        profile_info = await fetch_instagram_profile(access_token, auth_instagram_id)
         business_name = profile_info.get("username")
 
         # Пример вызова функции для получения списка публикаций
@@ -124,9 +124,9 @@ def auth_instagram(private_router: APIRouter):
         await save_instagram_token(auth_instagram_id, business_name, access_token, expires_in)
 
         # Отправляем сообщение MixAI для подтверждения
-        # user_id = 1265939834295003
-        # user_id = "17841469658549096"
-        await send_message_user(access_token, auth_instagram_id, "Я успешно подключил Instagram в MixAI!")
+        user_id = "1265939834295003"
+        user_id = "17841469658549096"
+        await send_message_user(access_token, user_id, "Я успешно подключил Instagram в MixAI!")
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
         await refresh_tokens_periodically(auth_instagram_id)

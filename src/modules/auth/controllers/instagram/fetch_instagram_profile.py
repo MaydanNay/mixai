@@ -1,3 +1,4 @@
+import json
 import httpx
 import logging
 
@@ -15,7 +16,8 @@ async def fetch_instagram_profile(access_token: str, user_id: str) -> dict:
             response = await client.get(url, params=params)
         if response.status_code == 200:
             profile_data = response.json()
-            logging.info(f"Получена информация о профиле пользователя {user_id}: {profile_data}")
+            logging.info(f"Получена информация о профиле пользователя {user_id}: {json.dumps(profile_data, indent=4, ensure_ascii=False)}")
+
             return profile_data
         else:
             logging.error(f"Ошибка получения профиля для {user_id}: {response.status_code} {response.text}")
@@ -25,22 +27,22 @@ async def fetch_instagram_profile(access_token: str, user_id: str) -> dict:
         return {}
 
 
-# Функция для получения информации о профиле пользователя Instagram
-async def get_instagram_profile(user_id: str, access_token: str):
-    url = f"https://graph.instagram.com/{user_id}"
-    params = {
-        "fields": "id,username,account_type,media_count",
-        "access_token": access_token
-    }
-    async with httpx.AsyncClient() as client:
-        response = await client.get(url, params=params)
-    if response.status_code == 200:
-        profile_data = response.json()
-        logging.info(f"Информация о профиле: {profile_data}")
-        return profile_data
-    else:
-        logging.error(f"Ошибка получения информации о профиле: {response.text}")
-        return None
+# # Функция для получения информации о профиле пользователя Instagram
+# async def get_instagram_profile(user_id: str, access_token: str):
+#     url = f"https://graph.instagram.com/{user_id}"
+#     params = {
+#         "fields": "id,username,account_type,media_count",
+#         "access_token": access_token
+#     }
+#     async with httpx.AsyncClient() as client:
+#         response = await client.get(url, params=params)
+#     if response.status_code == 200:
+#         profile_data = response.json()
+#         logging.info(f"Информация о профиле: {profile_data}")
+#         return profile_data
+#     else:
+#         logging.error(f"Ошибка получения информации о профиле: {response.text}")
+#         return None
 
 
 # Функция для получения списка публикаций пользователя Instagram (реализована, но закомментирована)
