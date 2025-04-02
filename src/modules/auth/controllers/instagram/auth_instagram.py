@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, HTTPException, Query
 
 from src.modules.auth.controllers.instagram.send_message_instagram import send_message_user
-from src.modules.auth.controllers.instagram.fetch_instagram_profile import fetch_instagram_profile
+from src.modules.auth.controllers.instagram.fetch_instagram_profile import get_instagram_profile
 from src.modules.auth.controllers.instagram.refresh_token import save_instagram_token, refresh_tokens_periodically
 
 # Настройка логирования
@@ -114,9 +114,9 @@ def auth_instagram(private_router: APIRouter):
         expires_in = access_token_data["expires_in"]
 
         logger.info(f"Долгосрочный токен {access_token}")
-        
+
         # Получаем информацию о профиле пользователя Instagram
-        profile_info = await fetch_instagram_profile(access_token, auth_instagram_id)
+        profile_info = await get_instagram_profile(access_token, auth_instagram_id)
         business_name = profile_info.get("username")
 
         # Пример вызова функции для получения списка публикаций
