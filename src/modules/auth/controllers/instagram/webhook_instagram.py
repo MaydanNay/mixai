@@ -36,6 +36,7 @@ async def save_db_bots(bot_id, bot_name, bot_service):
     except Exception as db_err:
         logging.error(f"Ошибка сохранения данных бота: {db_err}")
 
+
 async def save_db(bot_id, bot_name, bot_service, user_id, user_name):
     try:
         await bot_db.insert_bots(bot_id, bot_name, bot_service)
@@ -54,6 +55,7 @@ def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> boo
     computed_hmac = hmac.new(key=secret.encode('utf-8'), msg=raw_body, digestmod=hashlib.sha256).hexdigest()
     expected_signature = f"sha256={computed_hmac}"
     return hmac.compare_digest(expected_signature, signature_header)
+
 
 async def update_webhook_instagram_id_by_business_name(business_name: str, webhook_id: str):
     query = """
