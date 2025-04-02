@@ -10,6 +10,7 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
+from src.modules.auth.controllers.instagram.fetch_instagram_profile import fetch_instagram_profile
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id
 _bot_handlers = {}
@@ -18,7 +19,7 @@ _bot_handlers = {}
 SECRET_TOKEN = os.getenv('SECRET_TOKEN')
 
 # Токен доступа для работы с Instagram Graph API
-access_token = INSTAGRAM_ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN')
+access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN')
 
 async def get_bot_handler(bot_id: str) -> UserMessageHandler:
     if bot_id not in _bot_handlers:
@@ -27,6 +28,12 @@ async def get_bot_handler(bot_id: str) -> UserMessageHandler:
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
 
+
+async def save_db_bots(bot_id, bot_name, bot_service):
+    try:
+        await bot_db.insert_bots(bot_id, bot_name, bot_service)
+    except Exception as db_err:
+        logging.error(f"Ошибка сохранения данных бота: {db_err}")
 
 async def save_db(bot_id, bot_name, bot_service, user_id, user_name):
     try:
@@ -46,31 +53,6 @@ def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> boo
     computed_hmac = hmac.new(key=secret.encode('utf-8'), msg=raw_body, digestmod=hashlib.sha256).hexdigest()
     expected_signature = f"sha256={computed_hmac}"
     return hmac.compare_digest(expected_signature, signature_header)
-
-
-async def fetch_instagram_profile(access_token: str, user_id: str) -> dict:
-    """
-    Получает информацию о профиле пользователя Instagram по идентификатору пользователя.
-    """
-    url = f"https://graph.instagram.com/v22.0/{user_id}"
-    params = {
-        "fields": "name,username,profile_pic,follower_count,is_user_follow_business,is_business_follow_user",
-        "access_token": access_token
-    }
-    try:
-        async with httpx.AsyncClient() as client:
-            response = await client.get(url, params=params)
-        if response.status_code == 200:
-            profile_data = response.json()
-            logging.info(f"Получена информация о профиле пользователя {user_id}: {profile_data}")
-            return profile_data
-        else:
-            logging.error(f"Ошибка получения профиля для {user_id}: {response.status_code} {response.text}")
-            return {}
-    except Exception as e:
-        logging.error(f"Исключение при получении профиля пользователя {user_id}: {e}")
-        return {}
-
 
 async def update_webhook_instagram_id_by_business_name(business_name: str, webhook_id: str):
     query = """
@@ -129,11 +111,6 @@ def webhook_instagram(private_router: APIRouter):
 
         entry0 = entry[0]
         bot_id = entry0.get("id")
-        business_info = await fetch_instagram_profile(bot_id)
-        if business_info:
-            business_name = business_info.get("username")
-            # Обновляем запись в таблице, сопоставляя по business_name
-            await update_webhook_instagram_id_by_business_name(business_name, bot_id)
 
         messaging_list = entry0.get("messaging", [])
         if not messaging_list:
@@ -149,18 +126,20 @@ def webhook_instagram(private_router: APIRouter):
         
         # Если message содержит флаг is_echo, то сообщение отправлено ботом, пропускаем его
         if message.get("is_echo"):
+            business_info = await fetch_instagram_profile(access_token, bot_id)
+            if business_info:
+                business_name = business_info.get("username")
+                
+                # Обновляем запись в таблице
+                await update_webhook_instagram_id_by_business_name(business_name, bot_id)
+                await save_db_bots(bot_id, business_name, bot_service)
             logging.info("Эхо-сообщение, обработка пропущена.")
             return JSONResponse(status_code=200, content={"status": "success", "message": "Эхо-сообщение пропущено"})
-
-        # Дополнительная проверка: если sender.id совпадает с bot_id, пропускаем
-        if sender_id == bot_id:
-            logging.info("Сообщение от бота, обработка пропущена.")
-            return JSONResponse(status_code=200, content={"status": "success", "message": "Сообщение от бота пропущено"})
 
         logging.info(f'{bot_service} поступило сообщение от {sender_id}')
         
         # Получаем информацию о профиле пользователя Instagram
-        profile_info = await fetch_instagram_profile(sender_id)
+        profile_info = await fetch_instagram_profile(access_token, sender_id)
         logging.info(profile_info)
 
         # Пример значений, если они отсутствуют
