@@ -132,7 +132,7 @@ def auth_instagram(private_router: APIRouter):
         await save_instagram_token(auth_instagram_id, business_name, access_token, expires_in)
 
         user_id = "17841469658549096"
-        user_id = "1265939834295003"
+        # user_id = "1265939834295003"
 
         # Отправляем сообщение владельцу аккаунта
         await send_message_user(access_token, user_id, "Я успешно подключил Instagram в MixAI!")
