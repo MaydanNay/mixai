@@ -21,7 +21,7 @@ SECRET_TOKEN = os.getenv('SECRET_TOKEN')
 # Токен доступа для работы с Instagram Graph API
 access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN')
 # access_token = "IGAAKi8AS9NYFBZAE44TGpvWmNpc2dpT1lybnpiU0JFdHNHTVo5SGpHOTFWbDJKU0NtWFRTd2VobVZAiakxZAWFk5dkNtdlI4UnpxUnk2RkpqOUg2alBDYmprOGxCTkhtTXNnX1NUZATNfQ1NKaXVHMzhrVTE4cDg1V085N1RoZAHRxeTN4Y3lVT2ItRDVR"
-
+access_token = "IGAAKi8AS9NYFBZAE96WmRKbG9Odk5pNTNXbE4xak9FYTdxb3BfSENrOUtCNDltYnFQUldpeDBVMU0wZAnYwaUJnNmdqRmNNSHJ6RnNjUW5pTU5nY3FfTzNBVUZAaUlhyRkVhcVNrT2hxamRCRHlhWWduYnNn"
 async def get_bot_handler(bot_id: str, access_token: str) -> UserMessageHandler:
     if bot_id not in _bot_handlers:
         handler = UserMessageHandler(bot_id, batch_timeout=7, process_callback=process_callback, access_token=access_token)
