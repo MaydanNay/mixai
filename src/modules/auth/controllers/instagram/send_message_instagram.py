@@ -1,11 +1,8 @@
-import asyncio
-import logging
 import os
 import httpx
-import ast
+import asyncio
+import logging
 from cryptography.fernet import Fernet
-
-from src.database.db_connection import db_conn
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -15,37 +12,15 @@ logger = logging.getLogger(__name__)
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
 
-# URL для отправки сообщений
-url = "https://graph.instagram.com/v21.0/me/messages"
+async def send_message_user(
+        user_id, assistant_text=None, assistant_image=None, 
+        assistant_audio=None, assistant_video=None, assistant_post=None
+    ):
+    access_token = ""
+    
+    # URL для отправки сообщений
+    url = "https://graph.instagram.com/v21.0/me/messages"
 
-async def get_access_token(auth_instagram_id):
-    query = "SELECT auth_instagram_id, access_token, expires_in FROM meta.instagram_business WHERE auth_instagram_id = $1;"
-    tokens = await db_conn.execute_query(query, (str(auth_instagram_id),))
-    if not tokens:
-        raise ValueError(f"Токен не найден для auth_instagram_id: {auth_instagram_id}")
-    
-    # Извлекаем первую запись
-    row = tokens[0]
-    auth_instagram_id, encrypted_token, expires_in = row
-    logger.info(f"Зашифрованный токен: {encrypted_token}")
-    
-    # Если токен получен в виде строки, преобразуем его в bytes
-    if isinstance(encrypted_token, str):
-        try:
-            # Преобразование строкового представления байтов в настоящий объект bytes
-            encrypted_token = ast.literal_eval(encrypted_token)
-        except Exception as e:
-            logger.error(f"Не удалось преобразовать токен из строки в байты: {e}")
-            raise
-    
-    access_token = cipher.decrypt(encrypted_token).decode()
-    logger.info(f"Дешифрованный токен: {access_token}")
-    
-    return access_token
-
-async def send_message_user(auth_instagram_id, user_id, assistant_text, assistant_image, assistant_audio=None, assistant_video=None, assistant_post=None):
-
-    access_token = await get_access_token(auth_instagram_id)
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json"

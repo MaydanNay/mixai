@@ -93,7 +93,7 @@ def webhook_instagram(private_router: APIRouter):
             logging.error(f"Ошибка при разборе JSON: {json_err}")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
 
-        # Если подпись передана, можно проверить её (закомментировано, если не требуется)
+        # # Если подпись передана, можно проверить её
         # if x_hub_signature_256:
         #     if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
         #         logging.error("Неверная подпись X-Hub-Signature-256")
@@ -106,6 +106,7 @@ def webhook_instagram(private_router: APIRouter):
 
         bot_service = data.get("object")
         entry = data.get("entry", [])
+        logging.info(json.dumps(entry, indent=4, ensure_ascii=False))
         if not entry:
             logging.error("Список entry пуст")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Список entry пуст"})

@@ -23,3 +23,39 @@ async def fetch_instagram_profile(access_token: str, user_id: str) -> dict:
     except Exception as e:
         logging.error(f"Исключение при получении профиля пользователя {user_id}: {e}")
         return {}
+
+
+# Функция для получения информации о профиле пользователя Instagram
+async def get_instagram_profile(user_id: str, access_token: str):
+    url = f"https://graph.instagram.com/{user_id}"
+    params = {
+        "fields": "id,username,account_type,media_count",
+        "access_token": access_token
+    }
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url, params=params)
+    if response.status_code == 200:
+        profile_data = response.json()
+        logging.info(f"Информация о профиле: {profile_data}")
+        return profile_data
+    else:
+        logging.error(f"Ошибка получения информации о профиле: {response.text}")
+        return None
+
+
+# Функция для получения списка публикаций пользователя Instagram (реализована, но закомментирована)
+# async def get_instagram_media(user_id: str, access_token: str):
+#     url = f"https://graph.instagram.com/{user_id}/media"
+#     params = {
+#         "fields": "id,caption,media_type,media_url,permalink,timestamp",
+#         "access_token": access_token
+#     }
+#     async with httpx.AsyncClient() as client:
+#         response = await client.get(url, params=params)
+#     if response.status_code == 200:
+#         media_data = response.json()
+#         logger.info(f"Список публикаций: {media_data}")
+#         return media_data
+#     else:
+#         logger.error(f"Ошибка получения публикаций: {response.text}")
+#         return None
