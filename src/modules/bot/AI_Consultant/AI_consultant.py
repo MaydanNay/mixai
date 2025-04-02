@@ -17,7 +17,8 @@ from src.modules.bot.AI_CRM_Specialist.crm.pasiflora.database.db_cache import ca
 from src.modules.auth.controllers.instagram.send_message_instagram import send_message_user
 
 class AI_consultant(OpenAIConnector):
-    def __init__(self, instructions: str = None, tools: list = None) -> None:
+    def __init__(self, access_token, instructions: str = None, tools: list = None) -> None:
+        self.access_token = access_token
         instructions = str(data_instructions)
         assistant_id: str = os.getenv('AI_Consultant')
         super().__init__(assistant_id, instructions, tools or tools_list)
@@ -155,7 +156,7 @@ class AI_consultant(OpenAIConnector):
                 
                 # Отправляем случайное сообщение пользователю
                 random_message = random.choice(random_messages)
-                await send_message_user(user_id, random_message, None)
+                await send_message_user(self.access_token, user_id, random_message, None)
 
                 requires_action = run_data.required_action.submit_tool_outputs.model_dump()
                 tool_actions = requires_action["tool_calls"]
@@ -193,7 +194,7 @@ class AI_consultant(OpenAIConnector):
                     logging.info(f"Пользователь запросил изображение: {image_request}")
 
                 # await asyncio.to_thread(sendpulse.send_message_user, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
-                await send_message_user(user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
+                await send_message_user(self.access_token, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
                 
                 logging.info(f"Отправка сообщения пользователю {user_id}: {assistant_message}\n")
             except Exception as e:

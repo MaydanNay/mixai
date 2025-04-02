@@ -24,7 +24,7 @@ async def get_image_url_with_retry(user_id: str, user_image: Optional[str], user
     return await url_image(user_id, user_image, user_share, user_story)
 
 class UserMessageHandler:
-    def __init__(self, bot_id: str, batch_timeout: int = 5, process_callback: Optional[Any] = None, cleanup_timeout: int = 2 * 60) -> None:
+    def __init__(self, bot_id: str, batch_timeout: int = 5, process_callback: Optional[Any] = None, access_token: str = None, cleanup_timeout: int = 2 * 60) -> None:
         """
         Инициализирует менеджер пакетов для конкретного bot_id.
         
@@ -44,6 +44,7 @@ class UserMessageHandler:
         self.cleanup_timeout = cleanup_timeout
         self.process_callback = process_callback
         self.processor_task: Optional[asyncio.Task] = None
+        self.access_token = access_token
 
     async def start(self) -> None:
         """
@@ -108,7 +109,7 @@ class UserMessageHandler:
             user_data["batch_start"] = None
 
     async def add_message(
-        self, 
+        self,
         user_id: str, 
         user_text_message: Optional[str] = None, 
         user_audio_transcription: Optional[str] = None,
@@ -263,7 +264,7 @@ class UserMessageHandler:
                     try:
                         content = self.get_combined_content(batch)
                         if self.process_callback:
-                            asyncio.create_task(self.process_callback(self.bot_id, user_id, content))
+                            asyncio.create_task(self.process_callback(self.access_token, self.bot_id, user_id, content))
                         else:
                             logging.info(f"[{user_id}] Нет callback для обработки пакета.")
                     except Exception as e:
@@ -301,7 +302,7 @@ class UserMessageHandler:
             await asyncio.sleep(1)
         logging.info("Ожидание завершения пакетов завершено по таймауту.")
 
-async def process_callback(bot_id: str, user_id: str, content: List[Dict[str, Any]]) -> Any:
+async def process_callback(access_token: str, bot_id: str, user_id: str, content: List[Dict[str, Any]]) -> Any:
     """
     Callback для обработки пакета сообщений.
     Модифицирует сообщение, добавляя дату и время, затем отправляет пакет в AI-консультант.
@@ -324,6 +325,6 @@ async def process_callback(bot_id: str, user_id: str, content: List[Dict[str, An
         content.insert(0, {"type": "text", "text": f"Сегодня {current_date}, текущее время {current_time}."})
 
     logging.info(f"[bot_id={bot_id} user_id={user_id}] Callback: получен пакет: {content}")
-    ai_consultant = AI_consultant()
+    ai_consultant = AI_consultant(access_token)
     response = await ai_consultant.dispatch_user_message(bot_id, user_id, content)
     return response

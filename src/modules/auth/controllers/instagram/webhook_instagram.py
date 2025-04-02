@@ -22,9 +22,9 @@ SECRET_TOKEN = os.getenv('SECRET_TOKEN')
 access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN')
 # access_token = "IGAAKi8AS9NYFBZAE44TGpvWmNpc2dpT1lybnpiU0JFdHNHTVo5SGpHOTFWbDJKU0NtWFRTd2VobVZAiakxZAWFk5dkNtdlI4UnpxUnk2RkpqOUg2alBDYmprOGxCTkhtTXNnX1NUZATNfQ1NKaXVHMzhrVTE4cDg1V085N1RoZAHRxeTN4Y3lVT2ItRDVR"
 
-async def get_bot_handler(bot_id: str) -> UserMessageHandler:
+async def get_bot_handler(bot_id: str, access_token: str) -> UserMessageHandler:
     if bot_id not in _bot_handlers:
-        handler = UserMessageHandler(bot_id, batch_timeout=7, process_callback=process_callback)
+        handler = UserMessageHandler(bot_id, batch_timeout=7, process_callback=process_callback, access_token=access_token)
         await handler.start()
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
@@ -157,7 +157,7 @@ def webhook_instagram(private_router: APIRouter):
 
         # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
         try:
-            bot_handler = await get_bot_handler(access_token)
+            bot_handler = await get_bot_handler(bot_id, access_token)
             await bot_handler.add_message(
                 sender_id, user_text_message, user_audio_transcription, 
                 user_url_image, user_url_share, user_url_story, user_message_id
