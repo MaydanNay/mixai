@@ -13,8 +13,8 @@ ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
 
 async def send_message_user(
-        access_token = None, user_id = None, 
-        assistant_text=None, assistant_image=None, 
+        access_token, user_id, 
+        assistant_text, assistant_image=None, 
         assistant_audio=None, assistant_video=None, assistant_post=None
     ):
 
@@ -67,9 +67,9 @@ async def send_message_user(
                 }
             }
         })
-
+        
+    # Отправляем каждое сообщение отдельно
     async with httpx.AsyncClient() as client:
-        # Отправляем каждое сообщение отдельно
         for msg in messages:
             await asyncio.sleep(0.5)
             response = await client.post(url, headers=headers, json=msg)

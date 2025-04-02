@@ -5,7 +5,6 @@ import logging
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, HTTPException, Query
 
-from src.database.db_connection import db_conn
 from src.modules.auth.controllers.instagram.send_message_instagram import send_message_user
 from src.modules.auth.controllers.instagram.fetch_instagram_profile import get_instagram_profile
 from src.modules.auth.controllers.instagram.refresh_token import save_instagram_token, refresh_tokens_periodically
@@ -42,9 +41,11 @@ async def get_long_lived_token(access_token: str):
 
 # Функция для авторизации Instagram
 def auth_instagram(private_router: APIRouter):
-    # Эндпоинт для начала OAuth-процесса
     @private_router.get("/auth/instagram")
-    def instagram_auth():
+    async def instagram_auth():
+        """
+        Эндпоинт для начала OAuth-процесса
+        """
         scope = (
             "instagram_business_basic,instagram_business_manage_messages,"
             "instagram_business_manage_comments,instagram_business_content_publish,"

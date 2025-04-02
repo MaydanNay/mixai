@@ -144,7 +144,6 @@ def webhook_instagram(private_router: APIRouter):
         profile_info = await fetch_instagram_profile(access_token, sender_id)
         logging.info(profile_info)
 
-        # Пример значений, если они отсутствуют
         bot_name = ""
         user_name = ""
         user_url_image = None
