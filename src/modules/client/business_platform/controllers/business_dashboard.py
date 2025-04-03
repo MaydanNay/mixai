@@ -42,7 +42,7 @@ def business_dashboard(business_router: APIRouter, templates):
             FROM meta.instagram_business
             WHERE auth_instagram_id = $1
         """
-        token_result = await db_conn.execute_query(query_token, (user_id,))
+        token_result = await db_conn.execute_query(query_token, (auth_instagram_id,))
         instagram_connected = True if token_result else False
 
         return templates.TemplateResponse("business-dashboard.html", {
