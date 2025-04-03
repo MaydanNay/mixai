@@ -87,7 +87,7 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
             return RedirectResponse(url=f"/{role}/register", status_code=303)
 
         response = RedirectResponse(url=f"/{role}/dashboard", status_code=303)
-        response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax")
+        response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=60*60*24*30, secure=False, samesite="lax")
         return response
 
     return auth_router

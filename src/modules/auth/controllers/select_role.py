@@ -16,5 +16,5 @@ def select_role(auth_router: APIRouter, templates):
             return RedirectResponse(url="/select-role", status_code=303)
         
         response = RedirectResponse(url=f"/{role}/register", status_code=303)
-        response.set_cookie(key="role", value=role, httponly=True, samesite="lax")
+        response.set_cookie(key="role", value=role, httponly=True, max_age=60*60*24*30, samesite="lax")
         return response

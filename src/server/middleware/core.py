@@ -22,3 +22,4 @@ def core_middleware(app):
     #     same_site="lax",
     #     httponly=True
     # )
+

@@ -22,6 +22,11 @@ def business_dashboard(business_router: APIRouter, templates):
             logging.info("Доступ в личный кабинет бизнеса доступен только business")
             return RedirectResponse(url=f"/business/login", status_code=303)
         
+        # Извлечение значений из cookies
+        access_token_instagram = request.cookies.get("access_token_instagram")
+        auth_instagram_id = request.cookies.get("auth_instagram_id")
+        logging.info(f"Cookie - access_token: {access_token_instagram}, auth_instagram_id: {auth_instagram_id}")
+        
         # Получаем данные профиля, чтобы узнать, установлен ли аватар
         query_avatar = """
             SELECT avatar_image_path 
