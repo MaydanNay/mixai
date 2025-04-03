@@ -5,7 +5,6 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.utils.token_security import get_current_user_optional
 
-
 def business_dashboard(business_router: APIRouter, templates):
     @business_router.get("/business/dashboard", response_class=HTMLResponse)
     async def get_business_dashboard(request: Request, current_user: dict = Depends(get_current_user_optional)):

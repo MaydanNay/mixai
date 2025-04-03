@@ -141,9 +141,14 @@ def webhook_instagram(private_router: APIRouter):
         
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await fetch_instagram_profile(access_token, sender_id)
-        logging.info(f"Данные из Instagram: {json.dumps(profile_info, indent=4, ensure_ascii=False)}")
+        user_id = profile_info.get("id")
+        user_name = profile_info.get("name")
+        username = profile_info.get("username")
+        profile_url = profile_info.get("profile_pic")
+        follower_count = profile_info.get("follower_count")
+        is_user_follow_business = profile_info.get("is_user_follow_business")
+        is_business_follow_user = profile_info.get("is_business_follow_user")
 
-        user_name = ""
         user_url_image = None
         user_url_share = None
         user_url_story = None

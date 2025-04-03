@@ -46,19 +46,19 @@
 
         <!-- Кнопка подключения Instagram -->
         {% if instagram_connected %}
-        <button class="connect-button" id="instagram" disabled>
-            Instagram подключен
-            <span class="right-icon">
-                <img src="/common/images/right.svg">
-            </span>
-        </button>
+            <button class="connect-button" id="instagram_connected" disabled>
+                Instagram подключен
+                <!-- <span class="right-icon">
+                    <img src="/common/images/right.svg">
+                </span> -->
+            </button>
         {% else %}
-        <button class="connect-button" id="instagram" onclick="window.location.href='/auth/instagram'">
-            Подключить Instagram
-            <span class="right-icon">
-                <img src="/common/images/right.svg">
-            </span>
-        </button>
+            <button class="connect-button" id="instagram_is_not_connected" onclick="window.location.href='/auth/instagram'">
+                Подключить Instagram
+                <span class="right-icon">
+                    <img src="/common/images/right.svg">
+                </span>
+            </button>
         {% endif %}
 
     </div>
