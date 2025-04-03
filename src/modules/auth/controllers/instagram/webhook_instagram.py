@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
-from src.modules.auth.controllers.instagram.fetch_instagram_profile import fetch_instagram_profile
+from src.modules.auth.controllers.instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id
 _bot_handlers = {}
@@ -39,11 +39,7 @@ async def save_db_bots(bot_id, bot_name, bot_service):
         logging.error(f"Ошибка сохранения данных бота: {db_err}")
 
 
-async def save_db(bot_id, bot_name, bot_service, user_id, user_name):
-    try:
-        await bot_db.insert_bots(bot_id, bot_name, bot_service)
-    except Exception as db_err:
-        logging.error(f"Ошибка сохранения данных бота: {db_err}")
+async def save_db(bot_id, user_id, user_name):
     try:
         await bot_db.insert_bot_users(bot_id, user_id, user_name)
     except Exception as bg_task_err:
@@ -70,7 +66,6 @@ async def update_webhook_instagram_id_by_business_name(business_name: str, webho
 
 
 def webhook_instagram(private_router: APIRouter):
-    # GET-запрос для верификации подписки от Instagram
     @private_router.get('/webhook-instagram')
     async def verify_webhook(
         hub_mode: str = Query(..., alias="hub.mode"),
@@ -131,23 +126,23 @@ def webhook_instagram(private_router: APIRouter):
         
         # Если message содержит флаг is_echo, то сообщение отправлено ботом, пропускаем его
         if message.get("is_echo"):
-            business_info = await fetch_instagram_profile(access_token, bot_id)
+            business_info = await get_instagram_profile(access_token, bot_id)
             if business_info:
                 business_name = business_info.get("username")
-                
-                # Обновляем запись в таблице
-                await update_webhook_instagram_id_by_business_name(business_name, bot_id)
-                await save_db_bots(bot_id, business_name, bot_service)
-            logging.info("Эхо-сообщение, обработка пропущена.")
+                try:
+                    await update_webhook_instagram_id_by_business_name(business_name, bot_id)
+                    await save_db_bots(bot_id, business_name, bot_service)
+                    logging.info("webhook_id сохранен в БД")
+                except Exception as e:
+                    logging.error(f"Ошибка при обновлении webhook_id: {e}")
             return JSONResponse(status_code=200, content={"status": "success", "message": "Эхо-сообщение пропущено"})
 
         logging.info(f'{bot_service} поступило сообщение от {sender_id}')
         
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await fetch_instagram_profile(access_token, sender_id)
-        logging.info(profile_info)
+        logging.info(f"Данные из Instagram: {json.dumps(profile_info, indent=4, ensure_ascii=False)}")
 
-        bot_name = ""
         user_name = ""
         user_url_image = None
         user_url_share = None
@@ -155,7 +150,7 @@ def webhook_instagram(private_router: APIRouter):
         user_audio_transcription = None
 
         # Сохраняем данные в БД
-        background_tasks.add_task(save_db, bot_id, bot_name, bot_service, sender_id, user_name)
+        background_tasks.add_task(save_db, bot_id, sender_id, user_name)
 
         # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
         try:
