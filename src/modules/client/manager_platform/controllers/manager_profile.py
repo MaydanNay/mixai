@@ -16,8 +16,6 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 logger = logging.getLogger(__name__)
 
 def manager_profile(manager_router: APIRouter, templates):
-
-    # GET-логаут 
     @manager_router.get("/logout")
     async def logout(response: Response):
         redirect_response = RedirectResponse(url="/select-role", status_code=302)
@@ -36,7 +34,7 @@ def manager_profile(manager_router: APIRouter, templates):
         avatar_image: UploadFile = File(None),
         current_user: dict = Depends(get_current_user_optional)
     ):
-        user_id = str(current_user["id"])
+        user_id = str(current_user["user_id"])
         logger.info(f"Обновление профиля для user_id: {user_id}")
 
         # Получение текущих путей изображений
@@ -137,19 +135,16 @@ def manager_profile(manager_router: APIRouter, templates):
 
         # Обновление профиля в базе данных
         query = """
-            INSERT INTO managers_and_businesses.managers 
-            (user_id, username, full_name, phone, email, city, cover_image_path, avatar_image_path, updated_at)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
-            ON CONFLICT (user_id) 
-            DO UPDATE SET 
-                username = EXCLUDED.username,
-                full_name = EXCLUDED.full_name,
-                phone = EXCLUDED.phone,
-                email = EXCLUDED.email,
-                city = EXCLUDED.city,
-                cover_image_path = EXCLUDED.cover_image_path,
-                avatar_image_path = EXCLUDED.avatar_image_path,
+            UPDATE managers_and_businesses.managers
+            SET username = $2,
+                full_name = $3,
+                phone = $4,
+                email = $5,
+                city = $6,
+                cover_image_path = $7,
+                avatar_image_path = $8,
                 updated_at = NOW()
+            WHERE user_id = $1
         """
         params = (user_id, username, full_name, phone, email, city, cover_image_path, avatar_image_path)
 
@@ -164,7 +159,7 @@ def manager_profile(manager_router: APIRouter, templates):
 
     @manager_router.get("/manager-profile-data")
     async def get_manager_profile_data(current_user: dict = Depends(get_current_user_optional)):
-        user_id = str(current_user["id"])
+        user_id = str(current_user["user_id"])
         query = """
             SELECT username, full_name, phone, email, city, cover_image_path, avatar_image_path
             FROM managers_and_businesses.managers
@@ -190,7 +185,7 @@ def manager_profile(manager_router: APIRouter, templates):
 
     @manager_router.get("/manager-profile", response_class=HTMLResponse)
     async def manager_profile(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        user_id = str(current_user["id"])
+        user_id = str(current_user["user_id"])
         query = """
             SELECT username, full_name, phone, email, city, cover_image_path, avatar_image_path
             FROM managers_and_businesses.managers
@@ -228,7 +223,7 @@ def manager_profile(manager_router: APIRouter, templates):
 
     @manager_router.post("/manager-delete-avatar")
     async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
-        user_id = str(current_user["id"])
+        user_id = str(current_user["user_id"])
         result = await db_conn.execute_query(
             "SELECT 1 FROM managers_and_businesses.managers WHERE user_id = $1",
             (user_id,)
@@ -252,7 +247,7 @@ def manager_profile(manager_router: APIRouter, templates):
 
     @manager_router.post("/manager-delete-cover")
     async def delete_cover(current_user: dict = Depends(get_current_user_optional)):
-        user_id = str(current_user["id"])
+        user_id = str(current_user["user_id"])
         result = await db_conn.execute_query(
             "SELECT 1 FROM managers_and_businesses.managers WHERE user_id = $1",
             (user_id,)

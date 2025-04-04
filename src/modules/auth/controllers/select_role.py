@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from src.modules.auth.utils.cookie_utils import set_cookies
+
 def select_role(auth_router: APIRouter, templates):
     
     # GET - отображение страницы выбора роли
@@ -16,5 +18,6 @@ def select_role(auth_router: APIRouter, templates):
             return RedirectResponse(url="/select-role", status_code=303)
         
         response = RedirectResponse(url=f"/{role}/register", status_code=303)
-        response.set_cookie(key="role", value=role, httponly=True, max_age=60*60*24*30, samesite="lax")
+        await set_cookies(response, {"role": role})
+        
         return response

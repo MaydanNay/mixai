@@ -9,7 +9,7 @@ from src.database.db_queries_bot import bot_db
 from src.modules.bot.AI_Consultant.tools import tools_list
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.services.openai_synchronizer import OpenAIConnector
-from src.modules.bot.AI_Consultant.instructions import data_instructions
+from src.modules.bot.views.controllers.instructions import data_instructions
 from src.modules.bot.AI_Consultant.process_order import order_data_collection
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
 from src.modules.bot.AI_CRM_Specialist.crm.pasiflora.database.db_cache import cache_pasiflora

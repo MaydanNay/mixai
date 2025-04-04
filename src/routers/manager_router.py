@@ -7,7 +7,7 @@ from src.modules.client.manager_platform.controllers.manager_notifications impor
 
 # Создаем экземпляр APIRouter
 manager_router = APIRouter()
-templates = Jinja2Templates(directory="src/modules/client/manager_platform/html")
+templates = Jinja2Templates(directory="src/modules/client/manager_platform/public/html")
 
 # Регистрируем маршруты для роли manager
 manager_profile(manager_router, templates)

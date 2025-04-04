@@ -9,13 +9,13 @@ from src.modules.auth.controllers.forgot_password import create_forgot_password_
 
 # Создаем экземпляр APIRouter
 auth_router = APIRouter()
-templates = Jinja2Templates(directory="src/modules/auth/html")
+templates = Jinja2Templates(directory="src/modules/auth/public/html")
 
 # Добавляем еще несколько директорий
 templates.env.loader = ChoiceLoader([
-    FileSystemLoader("src/modules/auth/html"),
-    FileSystemLoader("src/modules/client/business_platform/html"),
-    FileSystemLoader("src/modules/client/manager_platform/html")
+    FileSystemLoader("src/modules/auth/public/html"),
+    FileSystemLoader("src/modules/client/business_platform/public/html"),
+    FileSystemLoader("src/modules/client/manager_platform/public/html")
 ])
 
 # Регистрируем маршруты авторизации

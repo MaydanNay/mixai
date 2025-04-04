@@ -5,6 +5,7 @@ from fastapi import APIRouter, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
+from src.modules.auth.utils.cookie_utils import set_cookies
 from src.modules.auth.utils.auth_validators import AuthValidator
 from src.modules.auth.utils.token_security import create_access_token
 
@@ -60,7 +61,7 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
 
         # Генерация токена и хэширование пароля
         unique_token = str(uuid.uuid4())
-        access_token = create_access_token(data={"sub": phone, "role": role, "jti": unique_token})
+        access_token = create_access_token(data={"sub": phone, "role": role, "user_id": unique_token, "jti": unique_token})
         logger.debug(f"Сгенерирован уникальный токен: {unique_token} для phone={phone}")
         hashed_password = pwd_context.hash(password)
 
@@ -81,13 +82,14 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
 
         try:
             result = await db_conn.execute_query(insert_query, params=params)
-            logger.info(f"Успешная регистрация: id={result[0].get('id')}, phone={phone}")
+            logger.info(f"Успешная регистрация: user_id={result[0].get('user_id')}, phone={phone}")
         except Exception as e:
-            request.session["error"] = "Ошибка при регистрации: " + str(e)
+            request.session["error"] = f"Ошибка при регистрации: {str(e)}"
             return RedirectResponse(url=f"/{role}/register", status_code=303)
 
         response = RedirectResponse(url=f"/{role}/dashboard", status_code=303)
-        response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=60*60*24*30, secure=False, samesite="lax")
+        await set_cookies(response, {"access_token": access_token})
+        
         return response
 
     return auth_router

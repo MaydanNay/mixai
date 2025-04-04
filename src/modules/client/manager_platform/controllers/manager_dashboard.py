@@ -12,7 +12,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
             request.session["error"] = "Произошла ошибка, current_user пустой, повторите попытку позже"
             return RedirectResponse(url=f"/manager/login", status_code=303)
 
-        user_id = str(current_user["id"])
+        user_id = str(current_user["user_id"])
         if user_id == None:
             logging.info("Произошла ошибка в получении user_id, повторите попытку позже")
             return RedirectResponse(url=f"/manager/login", status_code=303)

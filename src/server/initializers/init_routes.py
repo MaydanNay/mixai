@@ -8,6 +8,7 @@ from src.routers.admin_router import admin_router
 from src.routers.private_router import private_router
 from src.routers.manager_router import manager_router
 from src.routers.business_router import business_router
+from src.routers.chat_router import chat_router
 
 async def init_routes(app: FastAPI):
     # Инициализация private
@@ -18,10 +19,14 @@ async def init_routes(app: FastAPI):
 
     # Инициализация web 
     app.include_router(web_router)
-    app.mount("/web", StaticFiles(directory="src/modules/web"), name="web")
-    
+    app.mount("/web", StaticFiles(directory="src/modules/web/public"), name="web")
+
     # Инициализация bot 
     app.include_router(bot_router)
+    app.mount("/bot", StaticFiles(directory="src/modules/bot/views/public"), name="bot")
+    
+    # Инициализация chat 
+    app.include_router(chat_router)
     app.mount("/chat", StaticFiles(directory="src/modules/mix_chat/public"), name="chat")
     
     # Инициализация auth 
@@ -38,7 +43,7 @@ async def init_routes(app: FastAPI):
     
     # Инициализация bussiness
     app.include_router(business_router)
-    app.mount("/business", StaticFiles(directory="src/modules/client/business_platform"), name="business")
+    app.mount("/business", StaticFiles(directory="src/modules/client/business_platform/public"), name="business")
 
     # Инициализация для хранения изображений профиля
     app.mount("/uploads", StaticFiles(directory=".temp/uploads"), name="uploads")

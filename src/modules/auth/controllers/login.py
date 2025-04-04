@@ -6,20 +6,18 @@ from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
+from src.modules.auth.utils.cookie_utils import set_cookies
 from src.modules.auth.utils.token_security import create_access_token
 
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def create_login_router(auth_router: APIRouter, templates, role: str) -> APIRouter:
-    
-    # GET
     @auth_router.get(f"/{role}/login", response_class=HTMLResponse)
     async def get_login(request: Request):
         error = request.session.pop("error", None)
         return templates.TemplateResponse(f"{role}_platform/login-{role}.html", {"request": request, "error": error})
 
-    # POST
     @auth_router.post(f"/{role}/login")
     async def post_login(
         request: Request,
@@ -46,14 +44,15 @@ def create_login_router(auth_router: APIRouter, templates, role: str) -> APIRout
             return RedirectResponse(url=f"/{role}/login", status_code=303)
 
         unique_token = str(uuid.uuid4())
-        access_token = create_access_token(data={"sub": phone, "role": role, "jti": unique_token})
+        access_token = create_access_token(data={"sub": phone, "role": role, "user_id": unique_token,"jti": unique_token})
         logger.debug(f"Обновление токена для {role}: phone={phone}, новый token={unique_token}")
 
         update_query = f"UPDATE managers_and_businesses.{table} SET user_id = $1 WHERE phone = $2;"
         await db_conn.execute_query(update_query, params=(unique_token, phone))
 
         response = RedirectResponse(url=f"/{role}/dashboard", status_code=303)
-        response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=60*60*24*30, secure=False, samesite="lax")
+        await set_cookies(response, {"access_token": access_token})
+
         return response
 
     return auth_router

@@ -7,7 +7,7 @@ from src.modules.client.business_platform.controllers.bussiness_notifications im
 
 # Создаем экземпляры APIRouter
 business_router = APIRouter()
-templates = Jinja2Templates(directory="src/modules/client/business_platform/html")
+templates = Jinja2Templates(directory="src/modules/client/business_platform/public/html")
 
 # Регистрируем маршруты роли business
 business_profile(business_router, templates)
