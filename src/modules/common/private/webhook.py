@@ -4,8 +4,8 @@ from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query
 
 from src.database.db_queries_bot import bot_db
-from src.modules.sendpulse.services.whatsapp_service import whatsapp_service
-from src.modules.sendpulse.services.instagram_service import instagram_service
+from src.modules.connections.sendpulse.services.whatsapp_service import whatsapp_service
+from src.modules.connections.sendpulse.services.instagram_service import instagram_service
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id
@@ -28,7 +28,7 @@ async def get_bot_handler(bot_id: str) -> UserMessageHandler:
     Если обработчик уже существует, функция сразу возвращает его.
     """
     if bot_id not in _bot_handlers:
-        handler = UserMessageHandler(bot_id, batch_timeout=7, process_callback=process_callback)
+        handler = UserMessageHandler(bot_id, process_callback=process_callback)
         await handler.start()
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
@@ -42,7 +42,7 @@ async def save_db(bot_id, bot_name, bot_service, user_id, user_name):
     except Exception as db_err:
         logging.error(f"Ошибка сохранения данных бота: {db_err}")
     try:
-        await bot_db.insert_bot_users(bot_id, user_id, user_name)
+        await bot_db.insert_bot_customers(bot_id, user_id, user_name)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 

@@ -77,6 +77,12 @@
         color: #949494;;
 }
 
+#instagram_conn {
+    margin-top: 10px;
+    background-color: #91e1a0;
+    color: #1C1C1C;
+}
+
 #instagram_is_not_connected {
     margin-top: 10px;
     background-color: #b86cd8;
@@ -88,11 +94,23 @@
             color: #949494;;
 }
 
-#instagram_conn {
+#pasiflora_conn {
     margin-top: 10px;
-    background-color: #6cd880;
+    background-color: #91e1a0;
     color: #1C1C1C;
 }
+
+#pasiflora_is_not_connected {
+    margin-top: 10px;
+    background-color: #2ce8d2;
+    color: #1C1C1C;
+    }
+
+    #pasiflora_is_not_connected:hover {
+            background-color: #1C1C1C;
+            color: #949494;;
+}
+
 
 .right-icon {
     display: flex;

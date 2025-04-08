@@ -19,13 +19,13 @@
 
     <div class="profile-edit-container">
         <div class="profile-cover-image" style="
-                background-image: url('{{ cover_image_path }}');
+                background-image: url('{{ cover_image }}');
                 background-size: cover;
                 background-position: center;
                 background-repeat: no-repeat;">
             <input type="file" id="cover-upload" accept="image/*" style="display: none;">
 
-            {% if cover_image_path %}
+            {% if cover_image %}
                 <button class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
             {% else %}
                 <button class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
@@ -38,11 +38,11 @@
 
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ manager_avatar_image_path if manager_avatar_image_path else '/common/images/defult-avatar.svg' }}" alt="Default Avatar" class="avatar">
+                <img src="{{ manager_avatar_image if manager_avatar_image else '/common/images/default-avatar.svg' }}" alt="Default Avatar" class="avatar">
                 <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
             </label>
             
-            {% if manager_avatar_image_path %}
+            {% if manager_avatar_image %}
                 <button class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
             {% else %}
                 <button class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
@@ -51,7 +51,7 @@
 
         <form class="edit-form" id="edit-profile-form">
             <input type="text" id="username" placeholder="Никнейм" value="{{ username }}">
-            <input type="text" id="full-name" placeholder="ФИО" value="{{ full_name }}">
+            <input type="text" id="fullname" placeholder="ФИО" value="{{ fullname }}">
             <input type="text" id="phone" placeholder="Номер телефона" value="{{ phone }}">
             <input type="email" id="email" placeholder="Email" value="{{ email }}">
             <input type="text" id="city" placeholder="Город" value="{{ city }}">
@@ -64,7 +64,6 @@
 {% block extra_js %}
     <script src="/manager/js/editProfileManager.js"></script>
     <script src="/manager/js/saveData.js"></script>
-    <!-- <script src="/manager/js/deleteData.js"></script> -->
 {% endblock %}
 
 

@@ -3,7 +3,7 @@ from pydantic import BaseModel, EmailStr, field_validator
 
 class ManagerProfileForm(BaseModel):
     username: str
-    full_name: str
+    fullname: str
     phone: str
     email: EmailStr
     city: str

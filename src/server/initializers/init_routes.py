@@ -4,11 +4,11 @@ from fastapi.staticfiles import StaticFiles
 from src.routers.web_router import web_router
 from src.routers.bot_router import bot_router
 from src.routers.auth_router import auth_router
+from src.routers.chat_router import mixs_router
 from src.routers.admin_router import admin_router
 from src.routers.private_router import private_router
 from src.routers.manager_router import manager_router
 from src.routers.business_router import business_router
-from src.routers.chat_router import chat_router
 
 async def init_routes(app: FastAPI):
     # Инициализация private
@@ -26,12 +26,13 @@ async def init_routes(app: FastAPI):
     app.mount("/bot", StaticFiles(directory="src/modules/bot/views/public"), name="bot")
     
     # Инициализация chat 
-    app.include_router(chat_router)
-    app.mount("/chat", StaticFiles(directory="src/modules/mix_chat/public"), name="chat")
+    app.include_router(mixs_router)
+    app.mount("/chat", StaticFiles(directory="src/modules/mixs/chat/public"), name="chat")
+    app.mount("/calendar", StaticFiles(directory="src/modules/mixs/calendar/public"), name="calendar")
     
     # Инициализация auth 
     app.include_router(auth_router)
-    app.mount("/auth", StaticFiles(directory="src/modules/auth/public"), name="auth")
+    app.mount("/auth", StaticFiles(directory="src/modules/auth/auth_mixai/public"), name="auth")
     
     # Инициализация admin
     app.include_router(admin_router)
@@ -46,5 +47,5 @@ async def init_routes(app: FastAPI):
     app.mount("/business", StaticFiles(directory="src/modules/client/business_platform/public"), name="business")
 
     # Инициализация для хранения изображений профиля
-    app.mount("/uploads", StaticFiles(directory=".temp/uploads"), name="uploads")
-    app.mount("/uploads_manager", StaticFiles(directory=".temp/uploads_manager"), name="uploads_manager")
+    app.mount("/uploads_business", StaticFiles(directory=".uploads/business_profile"), name="uploads_business")
+    app.mount("/uploads_manager", StaticFiles(directory=".uploads/manager_profile"), name="uploads_manager")

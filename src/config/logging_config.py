@@ -6,6 +6,7 @@ class LoggingConfigurator:
     def __init__(self):
         self.logs_dir = os.path.join(os.getcwd(), 'logs')
         os.makedirs(self.logs_dir, exist_ok=True)
+        
         self.app_log_file = os.path.join(self.logs_dir, 'startup.log')
         self.developer_log_file = os.path.join(self.logs_dir, 'developer.log')
         self.formatter = logging.Formatter('%(levelname)s - %(message)s')

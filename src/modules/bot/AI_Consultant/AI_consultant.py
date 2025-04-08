@@ -6,105 +6,25 @@ import asyncio
 import logging
 
 from src.database.db_queries_bot import bot_db
-from src.modules.bot.AI_Consultant.tools import tools_list
+from src.modules.bot.config.tools_config import Tools
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.services.openai_synchronizer import OpenAIConnector
-from src.modules.bot.views.controllers.instructions import data_instructions
-from src.modules.bot.AI_Consultant.process_order import order_data_collection
+from src.modules.bot.AI_Consultant.run_instructions import run_instructions
+from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
-from src.modules.bot.AI_CRM_Specialist.crm.pasiflora.database.db_cache import cache_pasiflora
-
-from src.modules.auth.controllers.instagram.send_message_instagram import send_message_user
 
 class AI_consultant(OpenAIConnector):
-    def __init__(self, access_token, instructions: str = None, tools: list = None) -> None:
+    def __init__(self, access_token: str, crm: str, instructions: str = None, tools: list = None) -> None:
         self.access_token = access_token
-        instructions = str(data_instructions)
+
+        if tools is None:
+            self.tools_instance = Tools(crm)
+            tools = self.tools_instance.tools
+
+        instructions = run_instructions
         assistant_id: str = os.getenv('AI_Consultant')
-        super().__init__(assistant_id, instructions, tools or tools_list)
+        super().__init__(assistant_id, instructions, tools)
 
-    async def process_tool_actions(self, tool_actions: list) -> list:
-        """
-        Обработка действий инструментов. 
-        """
-        tools_output: list = []
-        for action in tool_actions:
-            func_name: str = action['function']['name']
-            arguments = json.loads(action['function']['arguments'])
-            logging.info(f"Запуск функции {func_name}")
-
-            if func_name == "get_bouquets_showcase":
-                output = await cache_pasiflora.get_bouquet_cache()
-                tools_output.append({
-                    'tool_call_id': action['id'],
-                    'output': json.dumps(output)
-                })
-                logging.info(f"Ответ от функции: {json.dumps(output, indent=4, ensure_ascii=False)}")
-
-            elif func_name == "get_bouquets_recipes":
-                output = await cache_pasiflora.get_spec_cache()
-                tools_output.append({
-                    'tool_call_id': action['id'],
-                    'output': json.dumps(output)
-                })
-                logging.info(f"Ответ от функции: {json.dumps(output, indent=4, ensure_ascii=False)}")
-
-            elif func_name == "get_items_catalog":
-                output = await cache_pasiflora.get_items_catalog(category=arguments["category"])
-                if isinstance(output, set):
-                    tools_output.append({
-                        'tool_call_id': action['id'],
-                        'output': json.dumps({"error": list(output)})
-                    })
-                else:
-                    tools_output.append({
-                        'tool_call_id': action['id'],
-                        'output': json.dumps(output)
-                    })
-                logging.info(f"Ответ от функции: {json.dumps(output, indent=4, ensure_ascii=False)}")
-
-            elif func_name == "order_data_collection":
-                output = await order_data_collection(
-                    bouquet_name=arguments["bouquet_name"],
-                    bouquet_quantity=arguments["bouquet_quantity"],
-                    bouquet_price=arguments["bouquet_price"],
-                    variant_bouquet_title=arguments["variant_bouquet_title"],
-                    variant_bouquet_data=arguments["variant_bouquet_data"],
-                    additional_product_name=arguments["additional_product_name"],
-                    additional_product_quantity=arguments["additional_product_quantity"],
-                    additional_product_price=arguments["additional_product_price"],
-                    description_order=arguments["description_order"],
-                    delivery=arguments["delivery"],
-                    delivery_address=arguments.get("delivery_address", ""),
-                    delivery_street=arguments.get("delivery_street", ""),
-                    delivery_house=arguments.get("delivery_house", ""),
-                    delivery_building=arguments.get("delivery_building", ""),
-                    delivery_apartment=arguments.get("delivery_apartment", ""),
-                    delivery_comments=arguments.get("delivery_comments", ""),
-                    delivery_contact=arguments.get("delivery_contact", ""),
-                    delivery_phone=arguments.get("delivery_phone", ""),
-                    delivery_datetime=arguments["delivery_datetime"],
-                    total_cost=arguments["total_cost"],
-                    user_name=arguments["user_name"],
-                    user_phone=arguments["user_phone"],
-                    user_instagram=arguments["user_instagram"],
-                    user_gender=arguments["user_gender"],
-                )
-                logging.info(f"Ответ от функции: {json.dumps(output, indent=4, ensure_ascii=False)}")
-                if isinstance(output, set):
-                    tools_output.append({
-                        'tool_call_id': action['id'],
-                        'output': json.dumps({"error": list(output)})
-                    })
-                else:
-                    tools_output.append({
-                        'tool_call_id': action['id'],
-                        'output': json.dumps(output)
-                    })
-            else:
-                logging.warning(f"Неизвестный инструмент: {func_name}")
-            logging.info(f"Функция {func_name} завершила выполнение\n")
-        return tools_output
 
     async def run_assistant(self, bot_id: str, user_id: str, content: str, timeout: int = 60) -> str:
         """
@@ -139,10 +59,11 @@ class AI_consultant(OpenAIConnector):
 
             elif run_data.status == "requires_action":
                 random_messages = [
-                    "Сейчас пару секунд", 
-                    "Одну минуту", 
+                    "Сейчас пару секунд",
+                    "Одну минуту",
+                    "Одну минуточку", 
                     "Сейчас проверю", 
-                    "Минуточку, уточняю информацию", 
+                    "Минуточку, уточню информацию", 
                     "Секундочку, посмотрю данные", 
                     "Один момент, проверяю", 
                     "Пожалуйста, подождите немного", 
@@ -160,7 +81,7 @@ class AI_consultant(OpenAIConnector):
 
                 requires_action = run_data.required_action.submit_tool_outputs.model_dump()
                 tool_actions = requires_action["tool_calls"]
-                tools_output = await self.process_tool_actions(tool_actions)
+                tools_output = await self.tools_instance.process_tool_actions(tool_actions)
                 await self.submit_tool_outputs(thread_id, run_id, tools_output)
             
             elif run_data.status in ["failed", "cancelled", "expired"]:
@@ -168,6 +89,7 @@ class AI_consultant(OpenAIConnector):
             else:
                 logging.info("Ожидание завершения запуска ассистента...")
         raise TimeoutError("Таймаут ожидания ответа ассистента.")
+
 
     async def dispatch_user_message(self, bot_id: str, user_id: str, content: str, timeout: int = 60) -> str:
         """
@@ -193,7 +115,6 @@ class AI_consultant(OpenAIConnector):
                 if image_request:
                     logging.info(f"Пользователь запросил изображение: {image_request}")
 
-                # await asyncio.to_thread(sendpulse.send_message_user, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
                 await send_message_user(self.access_token, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
                 
                 logging.info(f"Отправка сообщения пользователю {user_id}: {assistant_message}\n")
@@ -202,5 +123,5 @@ class AI_consultant(OpenAIConnector):
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
         
-        await bot_db.insert_bot_user_messages(user_id=user_id, user_message=content, response_assistant=assistant_messages)
+        await bot_db.insert_bot_customer_messages(user_id=user_id, user_message=content, response_assistant=assistant_messages)
         return assistant_response

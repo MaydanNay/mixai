@@ -6,6 +6,7 @@ from openai import AsyncOpenAI
 from datetime import datetime, timedelta, timezone
 
 from src.database.db_connection import db_conn
+from src.modules.bot.utils.retry import retry_async
 
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
@@ -25,90 +26,99 @@ class OpenAIConnector:
             logging.error("OPENAI_KEY environment variable is not set.")
             raise ValueError("OPENAI_KEY environment variable is not set.")
         self.client: AsyncOpenAI = AsyncOpenAI(api_key=self.openai_key)
-        
         self.db_conn = db_conn
-    
-    def get_client(self) -> AsyncOpenAI:
-        return self.client
 
-    async def _retry(self, func, *args, retries=3, delay=1, **kwargs):
+    async def create_assistant(self, bot_name: str, instructions: str, model: str) -> dict:
         """
-        Вспомогательная функция для повторных попыток выполнения асинхронных операций.
+        Создает ассистента через OpenAI API и возвращает результат.
+        Данный метод определен в базовом классе и может быть использован или переопределен в подклассах.
         """
-        current_delay = delay
-        for attempt in range(1, retries + 1):
-            try:
-                return await func(*args, **kwargs)
-            except Exception as e:
-                logging.error(f"Ошибка при выполнении {func.__name__}, попытка {attempt}/{retries}: {e}")
-                if attempt == retries:
-                    raise
-                await asyncio.sleep(current_delay)
-                current_delay *= 2
+        try:
+            assistant = await retry_async(
+                self.client.beta.assistants.create,
+                name=bot_name,
+                instructions=instructions,
+                tools=[{"type": "file_search"}],
+                tool_resources={"file_search": {"vector_store_ids": ["vs_123"]}},
+                model=model
+            )
+            return assistant
+        except Exception as e:
+            logging.error(f"Ошибка при создании ассистента: {e}")
+            raise
 
-    async def get_or_create_thread(self, bot_id: str, user_id: str) -> str:
+    async def update_assistant(self, assistant_id: str, new_instructions: str) -> dict:
         """
-        Получает или создаёт thread_id для указанных bot_id и user_id.
+        Обновляет ассистента через OpenAI API с новыми инструкциями.
+        Данный метод определен в базовом классе и может быть использован или переопределен в подклассах.
+        """
+        try:
+            updated_assistant = await retry_async(
+                self.client.beta.assistants.update,
+                assistant_id=assistant_id,
+                instructions=new_instructions
+            )
+            logging.info(f"Ассистент успешно обновлен: {updated_assistant}")
+            return updated_assistant
+        except Exception as e:
+            logging.error(f"Ошибка при обновлении ассистента: {e}")
+            raise
 
-        Порядок действий:
-        1. Проверяет наличие thread_id в кэше (с использованием асинхронной блокировки).
-        2. Если в кэше нет, ищет запись в БД:
-        - Если запись найдена и её время создания менее 14 дней – возвращает существующий thread_id.
-        - Если запись найдена, но она старше 14 дней – создаёт новый thread через API, обновляет БД.
-        3. Если записи в БД нет – создаёт новый thread через API и вставляет новую запись в БД.
-        4. Обновляет кэш новым значением thread_id и возвращает его.
+    async def get_or_create_thread(self, bot_id: str, customer_id: str) -> str:
         """
-        cache_key = (bot_id, user_id)
+        Получает или создаёт thread_id для указанных bot_id и customer_id.
+        """
+        cache_key = (bot_id, customer_id)
 
         # Проверяем кэш с использованием асинхронной блокировки
         async with self.thread_lock:
             if cache_key in self.user_threads:
-                logging.info(f"[bot_id={bot_id} user_id={user_id}] Thread ID найден в кеше: {self.user_threads[cache_key]}")
+                logging.info(f"[bot_id={bot_id} customer_id={customer_id}] Thread ID найден в кеше: {self.user_threads[cache_key]}")
                 return self.user_threads[cache_key]
 
-        # Выбираем запись из БД с учетом bot_id и user_id
-        query: str = "SELECT thread_id, created_at FROM bots.bot_users WHERE bot_id = $1 AND user_id = $2;"
-        result = await self.db_conn.execute_query(query, (bot_id, user_id), fetch=True)
+        # Выбираем запись из БД с учетом bot_id и customer_id
+        query: str = "SELECT thread_id, created_at FROM bots.bot_customers WHERE bot_id = $1 AND customer_id = $2;"
+        result = await self.db_conn.execute_query(query, (bot_id, customer_id), fetch=True)
         if result and result[0][0]:
             thread_id: str = result[0][0]
             created_at = result[0][1]
 
             # Если запись старше 14 дней, создаем новый thread
             if created_at < datetime.now(timezone.utc) - timedelta(days=14):
-                logging.info(f"[bot_id={bot_id} user_id={user_id}] Старый thread (created_at > 14 дней), создается новый thread_id.")
+                logging.info(f"[bot_id={bot_id} customer_id={customer_id}] Старый thread (created_at > 14 дней), создается новый thread_id.")
                 try:
-                    thread = await self._retry(self.get_client().beta.threads.create)
+                    thread = await retry_async(self.client.beta.threads.create)
                     thread_id = thread.id
-                    logging.info(f"[bot_id={bot_id} user_id={user_id}] Создан новый thread: {thread_id}")
+                    logging.info(f"[bot_id={bot_id} customer_id={customer_id}] Создан новый thread: {thread_id}")
                     
                     sql_query = '''
-                    UPDATE bots.bot_users
+                    UPDATE bots.bot_customers
                     SET thread_id = $3, updated_at = CURRENT_TIMESTAMP
-                    WHERE bot_id = $1 AND user_id = $2;
+                    WHERE bot_id = $1 AND customer_id = $2;
                     '''
-                    await self.db_conn.execute_query(sql_query, (bot_id, user_id, thread_id))
+                    await self.db_conn.execute_query(sql_query, (bot_id, customer_id, thread_id))
                 except Exception as e:
-                    logging.error(f"[bot_id={bot_id} user_id={user_id}] Ошибка при создании нового thread через API: {e}")
+                    logging.error(f"[bot_id={bot_id} customer_id={customer_id}] Ошибка при создании нового thread через API: {e}")
                     raise RuntimeError(f"Ошибка создания thread: {e}")
             else:
-                logging.info(f"[bot_id={bot_id} user_id={user_id}] Thread ID найден в БД и он актуален: {thread_id}")
+                logging.info(f"[bot_id={bot_id} customer_id={customer_id}] Thread ID найден в БД и он актуален: {thread_id}")
         else:
             try:
                 # Если записи нет, создаем новый thread
-                thread = await self._retry(self.get_client().beta.threads.create)
+                thread = await retry_async(self.client.beta.threads.create)
                 thread_id = thread.id
-                logging.info(f"[bot_id={bot_id} user_id={user_id}] Создан новый thread: {thread_id}")
+                logging.info(f"[bot_id={bot_id} customer_id={customer_id}] Создан новый thread: {thread_id}")
 
                 sql_query = '''
-                INSERT INTO bots.bot_users (bot_id, user_id, thread_id, created_at, updated_at)
+                INSERT INTO bots.bot_customers (bot_id, customer_id, thread_id, created_at, updated_at)
                 VALUES ($1, $2, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                ON CONFLICT (bot_id, user_id)
+                ON CONFLICT (bot_id, customer_id)
                 DO UPDATE SET thread_id = EXCLUDED.thread_id,
                               updated_at = CURRENT_TIMESTAMP;
                 '''
-                await self.db_conn.execute_query(sql_query, (bot_id, user_id, thread_id))
+                await self.db_conn.execute_query(sql_query, (bot_id, customer_id, thread_id))
             except Exception as e:
-                logging.error(f"[bot_id={bot_id} user_id={user_id}] Ошибка при создании thread через API: {e}")
+                logging.error(f"[bot_id={bot_id} customer_id={customer_id}] Ошибка при создании thread через API: {e}")
                 raise RuntimeError(f"Ошибка создания thread: {e}")
             
         # Обновляем кэш
@@ -121,7 +131,7 @@ class OpenAIConnector:
         Отправляет сообщение пользователя на в определенный thread_id.
         """
         try:
-            await self._retry(self.get_client().beta.threads.messages.create, thread_id, role="user", content=content)
+            await retry_async(self.client.beta.threads.messages.create, thread_id, role="user", content=content)
         except Exception as e:
             logging.error(f"[thread_id={thread_id}] Ошибка при отправке сообщения: {e}")
             raise
@@ -131,8 +141,8 @@ class OpenAIConnector:
         Запускает ассистента для обработки сообщения пользователя в определенном thread_id.
         """
         try:
-            run = await self._retry(
-                self.get_client().beta.threads.runs.create,
+            run = await retry_async(
+                self.client.beta.threads.runs.create,
                 thread_id,
                 assistant_id=self.assistant_id,
                 instructions=self.instructions,
@@ -148,23 +158,23 @@ class OpenAIConnector:
         Извлекает статус запуска ассистента для дальнейшей проверки.
         """
         try:
-            run_data = await self._retry(
-                self.get_client().beta.threads.runs.retrieve,
+            run_data = await retry_async(
+                self.client.beta.threads.runs.retrieve,
                 thread_id=thread_id,
                 run_id=run_id
             )
             return run_data
         except Exception as e:
             logging.error(f"[thread_id={thread_id} run_id={run_id}] Ошибка при получении статуса запуска: {e}")
-            raise
-        
+            raise   
+
     async def submit_tool_outputs(self, thread_id: str, run_id: str, tools_output: list) -> None:
         """
         Отправляет результаты выполнения инструментов для указанного thread_id и run_id.
         """
         try:
-            await self._retry(
-                self.get_client().beta.threads.runs.submit_tool_outputs,
+            await retry_async(
+                self.client.beta.threads.runs.submit_tool_outputs,
                 thread_id=thread_id,
                 run_id=run_id,
                 tool_outputs=tools_output

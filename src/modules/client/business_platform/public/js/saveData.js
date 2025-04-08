@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Функция для обновления видимости кнопок удаления
     function updateDeleteButtons() {
-        removeAvatarBtn.style.display = avatarImage.src.includes("defult-avatar.svg") ? "none" : "flex";
+        removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
         removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none" ? "flex" : "none";
     }
     updateDeleteButtons();
@@ -49,7 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const response = await fetch('/business-delete-avatar', { method: 'POST' });
             if (response.ok) {
-                avatarImage.src = "/common/images/defult-avatar.svg";
+                avatarImage.src = "/common/images/default-avatar.svg";
                 avatarInput.value = "";
                 updateDeleteButtons();
             } else {
@@ -82,11 +82,13 @@ document.addEventListener("DOMContentLoaded", function () {
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
         const formData = new FormData();
-        formData.append('username', document.getElementById('business-name').value);
-        formData.append('full_name', document.getElementById('full-name').value);
+        formData.append('username', document.getElementById('username').value);
+        formData.append('mxr', document.getElementById('mxr').value);
+        formData.append('fullname', document.getElementById('fullname').value);
         formData.append('phone', document.getElementById('phone').value);
         formData.append('email', document.getElementById('email').value);
         formData.append('city', document.getElementById('city').value);
+
         if (avatarInput.files[0]) formData.append('avatar_image', avatarInput.files[0]);
         if (coverInput.files[0]) formData.append('cover_image', coverInput.files[0]);
 

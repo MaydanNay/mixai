@@ -37,7 +37,7 @@
 //         try {
 //             const response = await fetch("/manager-delete-avatar", { method: "POST" });
 //             if (response.ok) {
-//                 avatarImage.src = "/common/images/defult-avatar.svg";
+//                 avatarImage.src = "/common/images/default-avatar.svg";
 //                 avatarInput.value = "";
 //                 removeAvatarBtn.style.display = "none";
 //             } else {

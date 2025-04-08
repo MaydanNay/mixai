@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>День {{ day }}/{{ month }}/{{ year }}</title>
+  <link rel="stylesheet" href="/calendar/css/calendar.css">
+</head>
+<body>
+  <div class="mobile-container">
+    <nav>
+      <a href="/calendar?view=month&year={{ year }}&month={{ month }}&day={{ day }}">Месяц</a>
+      <a href="/calendar?view=week&year={{ year }}&month={{ month }}&day={{ day }}">Неделя</a>
+      <a href="/calendar?view=day&year={{ year }}&month={{ month }}&day={{ day }}">День</a>
+    </nav>
+    <h1>День {{ day }}/{{ month }}/{{ year }}</h1>
+    {% set key = (year, month, day) %}
+    {% if key in events %}
+      <ul class="events">
+        {% for event in events[key] %}
+          <li>
+            {{ event.time }} - <strong>{{ event.title }}</strong><br>
+            {{ event.description }}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Нет событий.</p>
+    {% endif %}
+    <a class="add-link" href="/calendar/add?year={{ year }}&month={{ month }}&day={{ day }}">Добавить событие</a>
+  </div>
+</body>
+</html>

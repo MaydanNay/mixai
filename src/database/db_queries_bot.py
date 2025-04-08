@@ -8,40 +8,40 @@ class QueriesBotDatabase:
     def __init__(self, db = None) -> None:
         self.db = db_conn if db is None else db
 
-    async def insert_bot_user_messages(self, user_id: str, user_message: json, response_assistant: json) -> None:
+    async def insert_bot_customer_messages(self, customer_id: str, customer_message: json, assistant_response: json) -> None:
         """
-        Добавляет данные в таблицу bot_user_messages.
+        Добавляет данные в таблицу bot_customer_messages.
         """
         try:
-            user_message_json: str = json.dumps(user_message, ensure_ascii=False)
-            response_assistant_json: str = json.dumps(response_assistant, ensure_ascii=False)
+            customer_message_json: str = json.dumps(customer_message, ensure_ascii=False)
+            assistant_response_json: str = json.dumps(assistant_response, ensure_ascii=False)
             query: str = '''
-            INSERT INTO bots.bot_user_messages 
-                (user_id, user_message, response_assistant)
+            INSERT INTO bots.bot_customer_messages 
+                (customer_id, customer_message, assistant_response)
             VALUES 
                 ($1, $2::jsonb, $3::jsonb);
             '''
-            await self.db.execute_query(query, (user_id, user_message_json, response_assistant_json))
-            logging.debug(f"Запись в bot_user_messages для user_id={user_id} успешно добавлена")
+            await self.db.execute_query(query, (customer_id, customer_message_json, assistant_response_json))
+            logging.debug(f"Запись в bot_customer_messages для customer_id={customer_id} успешно добавлена")
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
-    async def insert_bot_users(self, bot_id: str, user_id: str, user_name: str) -> None:
+    async def insert_bot_customers(self, bot_id: str, customer_id: str, customer_name: str) -> None:
         """
-        Добавляет данные в таблицу bot_users.
+        Добавляет данные в таблицу bot_customers.
         """
         try:
             query: str = '''
-            INSERT INTO bots.bot_users 
-                (bot_id, user_id, user_name)
+            INSERT INTO bots.bot_customers 
+                (bot_id, customer_id, customer_name)
             VALUES 
                 ($1, $2, $3)
-            ON CONFLICT (bot_id, user_id) DO NOTHING;
+            ON CONFLICT (bot_id, customer_id) DO NOTHING;
             '''
-            await self.db.execute_query(query, (bot_id, user_id, user_name))
-            logging.debug(f"Запись в bot_users для bot_id={bot_id} и user_id={user_id} успешно добавлена")
+            await self.db.execute_query(query, (bot_id, customer_id, customer_name))
+            logging.debug(f"Запись в bot_customers для bot_id={bot_id} и customer_id={customer_id} успешно добавлена")
         except Exception as e:
-            logging.exception(f"Ошибка при вставке данных в bot_users: {e}")
+            logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
 
     async def insert_bots(self, bot_id: str, bot_name: str, bot_service: str) -> None:
         """
@@ -61,7 +61,7 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при вставке/обновлении данных в bots: {e}")
 
-    async def insert_bot_telegram_data(
+    async def insert_bot_telegram(
         self,
         bot_id: str,
         telegram_token: str,
@@ -70,10 +70,10 @@ class QueriesBotDatabase:
         telegram_channel_id: str
         ) -> None:
         """
-        Добавляет и обновляет данные в таблице bot_telegram_data.
+        Добавляет и обновляет данные в таблице bot_telegram.
         """
         query: str = """
-            INSERT INTO bots.bot_telegram_data (
+            INSERT INTO bots.bot_telegram (
                 bot_id,
                 telegram_token,
                 telegram_personal_chat_id,
@@ -93,17 +93,17 @@ class QueriesBotDatabase:
                 (bot_id, telegram_token, telegram_personal_chat_id, telegram_group_id, telegram_channel_id),
                 fetch=False
             )
-            logging.debug(f"Данные для bot_id {bot_id} успешно вставлены/обновлены в bot_telegram_data.")
+            logging.debug(f"Данные для bot_id {bot_id} успешно вставлены/обновлены в bot_telegram.")
         except Exception as e:
             logging.error(f"Ошибка при вставке данных для bot_id {bot_id}: {e}")
 
-    async def get_bot_telegram_data(self, bot_id: str) -> Dict[str, Any]:
+    async def get_bot_telegram(self, bot_id: str) -> Dict[str, Any]:
         """
-        Извлекает данные из таблицы bot_telegram_data.
+        Извлекает данные из таблицы bot_telegram.
         """
         query: str = """
             SELECT telegram_token, telegram_personal_chat_id, telegram_group_id, telegram_channel_id
-            FROM bots.bot_telegram_data
+            FROM services.bot_telegram
             WHERE bot_id = $1;
         """
         rows = await self.db.execute_query(query, (bot_id,), fetch=True)

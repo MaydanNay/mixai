@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
-from src.modules.auth.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 def manager_dashboard(manager_router: APIRouter, templates):
     @manager_router.get("/manager/dashboard", response_class=HTMLResponse)
@@ -12,9 +12,9 @@ def manager_dashboard(manager_router: APIRouter, templates):
             request.session["error"] = "Произошла ошибка, current_user пустой, повторите попытку позже"
             return RedirectResponse(url=f"/manager/login", status_code=303)
 
-        user_id = str(current_user["user_id"])
-        if user_id == None:
-            logging.info("Произошла ошибка в получении user_id, повторите попытку позже")
+        manager_id = str(current_user["manager_id"])
+        if manager_id == None:
+            logging.info("Произошла ошибка в получении manager_id, повторите попытку позже")
             return RedirectResponse(url=f"/manager/login", status_code=303)
         
         role = current_user.get("role")
@@ -24,15 +24,15 @@ def manager_dashboard(manager_router: APIRouter, templates):
         
         # Получаем данные профиля, чтобы узнать, установлен ли аватар
         query = """
-            SELECT avatar_image_path 
+            SELECT manager_profile_avatar_image 
             FROM managers_and_businesses.managers
-            WHERE user_id = $1
+            WHERE manager_id = $1
         """
-        result = await db_conn.execute_query(query, (user_id,))
-        avatar_image_path = result[0]["avatar_image_path"] if result and result[0]["avatar_image_path"] else None
+        result = await db_conn.execute_query(query, (manager_id,))
+        avatar_image = result[0]["manager_profile_avatar_image"] if result and result[0]["manager_profile_avatar_image"] else None
 
         return templates.TemplateResponse("manager-dashboard.html", {
             "request": request,
             "user": current_user,
-            "avatar_image_path": avatar_image_path
+            "avatar_image": avatar_image
         })

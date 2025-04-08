@@ -19,13 +19,13 @@
 
     <div class="profile-edit-container">
         <div class="profile-cover-image" style="
-                background-image: url('{{ cover_image_path }}');
+                background-image: url('{{ cover_image }}');
                 background-size: cover;
                 background-position: center;
                 background-repeat: no-repeat;">
             <input type="file" id="cover-upload" accept="image/*" style="display: none;">
 
-            {% if cover_image_path %}
+            {% if cover_image %}
                 <button class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
             {% else %}
                 <button class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
@@ -38,11 +38,11 @@
 
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image_path if avatar_image_path else '/common/images/defult-avatar.svg' }}" alt="Default Avatar" class="avatar">
+                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Default Avatar" class="avatar">
                 <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
             </label>
             
-            {% if avatar_image_path %}
+            {% if avatar_image %}
                 <button class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
             {% else %}
                 <button class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
@@ -50,8 +50,9 @@
         </div>
 
         <form class="edit-form" id="edit-profile-form">
-            <input type="text" id="business-name" placeholder="Название бизнеса" value="{{ username }}">
-            <input type="text" id="full-name" placeholder="ФИО владельца бизнеса" value="{{ full_name }}">
+            <input type="text" id="username" placeholder="Название бизнеса" value="{{ username }}">
+            <input type="text" id="mxr" placeholder="mxr.kz/" value="{{ mxr }}">
+            <input type="text" id="fullname" placeholder="ФИО владельца бизнеса" value="{{ fullname }}">
             <input type="text" id="phone" placeholder="Номер телефона владельца бизнеса" value="{{ phone }}">
             <input type="email" id="email" placeholder="Email" value="{{ email }}">
             <input type="text" id="city" placeholder="Город" value="{{ city }}">
@@ -63,6 +64,5 @@
 <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
     <script src="/business/js/saveData.js"></script>
-    <!-- <script src="/business/js/deleteData.js"></script> -->
     <script src="/business/js/editProfileBusiness.js"></script>
 {% endblock %}

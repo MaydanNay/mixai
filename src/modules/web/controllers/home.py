@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from src.modules.auth.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key")
@@ -26,10 +26,10 @@ def home(web_router: APIRouter, templates: Jinja2Templates):
             elif role == "business":
                 return RedirectResponse(url="/business/dashboard", status_code=303)
             else:
-                logging.info("Неизвестная роль: %s", role)
+                logging.info(f"Неизвестная роль: {role}")
                 return RedirectResponse(url="/select-role", status_code=303)
         else:
-            access_token = request.cookies.get("access_token")
+            access_token = request.cookies.get(f"access_token")
             if access_token:
                 try:
                     payload = jwt.decode(access_token, SECRET_KEY, algorithms=[ALGORITHM])

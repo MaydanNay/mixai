@@ -24,15 +24,7 @@ async def get_image_url_with_retry(user_id: str, user_image: Optional[str], user
     return await url_image(user_id, user_image, user_share, user_story)
 
 class UserMessageHandler:
-    def __init__(self, bot_id: str, batch_timeout: int = 5, process_callback: Optional[Any] = None, access_token: str = None, cleanup_timeout: int = 2 * 60) -> None:
-        """
-        Инициализирует менеджер пакетов для конкретного bot_id.
-        
-        :param bot_id: Идентификатор бота.
-        :param batch_timeout: время (в секундах), в течение которого сообщения объединяются в пакет.
-        :param process_callback: callback для обработки сформированного пакета.
-        :param cleanup_timeout: время неактивности (в секундах) для очистки данных пользователя.
-        """
+    def __init__(self, bot_id: str, process_callback: Optional[Any] = None, access_token: str = None, cleanup_timeout: int = 2 * 60) -> None:
         self.bot_id: str = bot_id
         self.user_batches: UserBatchesDict = {}
         self.last_activity: Dict[str, float] = {}
@@ -40,7 +32,7 @@ class UserMessageHandler:
         self.lock = asyncio.Lock()
         self.condition = asyncio.Condition(self.lock)
 
-        self.batch_timeout = batch_timeout
+        self.batch_timeout = 5
         self.cleanup_timeout = cleanup_timeout
         self.process_callback = process_callback
         self.processor_task: Optional[asyncio.Task] = None

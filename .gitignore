@@ -14,4 +14,5 @@ logs/
 
 # Игнорируем дополнительные файлы
 support.txt
+pattern.txt
 

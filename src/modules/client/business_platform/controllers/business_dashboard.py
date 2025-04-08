@@ -1,45 +1,43 @@
 import logging
+from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
-from src.modules.auth.utils.token_security import get_current_user_optional
-
-def business_dashboard(business_router: APIRouter, templates):
+from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+    
+def business_dashboard(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/dashboard", response_class=HTMLResponse)
     async def get_business_dashboard(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
             request.session["error"] = "Произошла ошибка, current_user пустой, повторите попытку позже"
             return RedirectResponse(url=f"/business/login", status_code=303)
 
-        user_id = str(current_user["user_id"])
-        if user_id == None:
-            logging.info("Произошла ошибка в получении user_id, повторите попытку позже")
-            return RedirectResponse(url=f"/business/login", status_code=303)
-        
+        # Проверяем, является ли пользователь бизнесом
         role = current_user.get("role")
         if role != "business":
             logging.info("Доступ в личный кабинет бизнеса доступен только business")
             return RedirectResponse(url=f"/business/login", status_code=303)
         
+        # # Проверяем, есть ли у пользователя business_id
+        # business_id = current_user.get("business_id")
+        # if business_id == None:
+        #     logging.info("Произошла ошибка в получении business_id, повторите попытку позже")
+        #     return RedirectResponse(url=f"/business/login", status_code=303)
+        
+        # Получаем данные профиля, чтобы узнать, установлен ли аватар
+        avatar_image = current_user.get("business_profile_avatar_image")
+        if avatar_image is None:
+            avatar_image = '/common/images/default-avatar.svg'
+
         # Извлечение значений из cookies
         access_token_instagram = request.cookies.get("access_token_instagram")
         auth_instagram_id = request.cookies.get("auth_instagram_id")
-        logging.info(f"Cookie - access_token: {access_token_instagram}, auth_instagram_id: {auth_instagram_id}")
         
-        # Получаем данные профиля, чтобы узнать, установлен ли аватар
-        query_avatar = """
-            SELECT avatar_image_path 
-            FROM managers_and_businesses.businesses
-            WHERE user_id = $1
-        """
-        result_avatar = await db_conn.execute_query(query_avatar, (user_id,))
-        avatar_image_path = result_avatar[0]["avatar_image_path"] if result_avatar and result_avatar[0]["avatar_image_path"] else None
-
         # Проверяем наличие Instagram-токена в БД
         query_token = """
-            SELECT access_token 
-            FROM meta.instagram_business
+            SELECT instagram_access_token 
+            FROM services.instagram_business
             WHERE auth_instagram_id = $1
         """
         token_result = await db_conn.execute_query(query_token, (auth_instagram_id,))
@@ -48,6 +46,6 @@ def business_dashboard(business_router: APIRouter, templates):
         return templates.TemplateResponse("business-dashboard.html", {
             "request": request,
             "user": current_user,
-            "avatar_image_path": avatar_image_path,
+            "avatar_image": avatar_image,
             "instagram_connected": instagram_connected
         })

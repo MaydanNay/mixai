@@ -27,7 +27,7 @@
     <div class="profile-container">
         <!-- Обложка профиля -->
         <div class="profile-cover-image" style="
-            background-image: url('{{ cover_image_path }}');
+            background-image: url('{{ cover_image }}');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;">
@@ -38,7 +38,7 @@
         <!-- Аватар профиля -->
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image_path if avatar_image_path else '/common/images/defult-avatar.svg' }}" alt="Avatar" class="avatar">
+                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
             </label>
         </div>
 
@@ -47,7 +47,7 @@
             <h2 class="username">{{ username }}</h2>
             <div class="profile-field">
                 <span class="field-label">ФИО</span>
-                <span class="field-value">{{ full_name }}</span>
+                <span class="field-value">{{ fullname }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Номер телефона</span>
