@@ -125,13 +125,14 @@ async def setup_tables_managers_and_businesses(db_conn):
     """
     Создает таблицы в БД внутри схемы managers, если они еще не существуют.
     """
+    await db_conn.execute_query(CREATE_update_at_FUNCTION)
+
     await db_conn.execute_query(CREATE_managers_TABLE)
     await db_conn.execute_query(CREATE_managers_TRIGGER)
 
     await db_conn.execute_query(CREATE_businesses_TABLE)
     await db_conn.execute_query(CREATE_businesses_TRIGGER)
 
-    await db_conn.execute_query(CREATE_update_at_FUNCTION)
 
     await db_conn.execute_query(ALTER_managers_TABLE)
     await db_conn.execute_query(ALTER_businesses_TABLE)
