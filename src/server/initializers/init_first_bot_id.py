@@ -19,7 +19,7 @@ async def add_bot():
     # Запрос для таблицы bots.bots
     query_bots = """
         INSERT INTO bots.bots (
-            business_id, business_name, bot_id, bot_name, bot_service, assistant_id, crm
+            business_id, business_name, bot_id, bot_service, assistant_id, assistant_name, crm
         ) VALUES ($1, $2, $3, $4, $5, $6, $7)
         ON CONFLICT (bot_id) DO UPDATE 
         SET assistant_id = EXCLUDED.assistant_id,
@@ -38,20 +38,20 @@ async def add_bot():
     """
     
     # Запрос для таблицы services.bot_telegram
-    query_bot_telegram = """
-        INSERT INTO services.bot_telegram (
-            business_id, business_name, bot_id, telegram_token, telegram_group_id
-        ) VALUES ($1, $2, $3, $4, $5)
-        ON CONFLICT (bot_id) DO UPDATE
-        SET telegram_token = EXCLUDED.telegram_token,
-            telegram_group_id = EXCLUDED.telegram_group_id;
-    """
+    # query_bot_telegram = """
+    #     INSERT INTO services.bot_telegram (
+    #         business_id, business_name, bot_id, telegram_token, telegram_group_id
+    #     ) VALUES ($1, $2, $3, $4, $5)
+    #     ON CONFLICT (bot_id) DO UPDATE
+    #     SET telegram_token = EXCLUDED.telegram_token,
+    #         telegram_group_id = EXCLUDED.telegram_group_id;
+    # """
     
     try:
         # Выполняем запрос для bots.bots
         await db_conn.execute_query(
             query_bots,
-            params=(business_id, business_name, bot_id, bot_name, bot_service, assistant_id, crm),
+            params=(business_id, business_name, bot_id, bot_service, assistant_id, bot_name, crm),
             fetch=False
         )
         # Выполняем запрос для bots.bot_crm
@@ -61,11 +61,11 @@ async def add_bot():
             fetch=False
         )
         # Выполняем запрос для bots.bot_telegram_data
-        await db_conn.execute_query(
-            query_bot_telegram,
-            params=(business_id, business_name, bot_id, telegram_token, telegram_group_id),
-            fetch=False
-        )
+        # await db_conn.execute_query(
+        #     query_bot_telegram,
+        #     params=(business_id, business_name, bot_id, telegram_token, telegram_group_id),
+        #     fetch=False
+        # )
         print("Bot added successfully.")
     except Exception as e:
         logging.exception("Ошибка при добавлении бота в базу данных")
