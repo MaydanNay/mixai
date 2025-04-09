@@ -145,7 +145,7 @@ class OpenAIConnector:
                 self.client.beta.threads.runs.create,
                 thread_id,
                 assistant_id=self.assistant_id,
-                instructions=self.instructions,
+                # instructions=self.instructions,
                 # tools=self.tools
             )
             return run.id
