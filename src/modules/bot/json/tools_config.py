@@ -13,12 +13,8 @@ class Tools:
     def __init__(self, crm: str):
         self.tools = {}
         if crm == "pasiflora":
-            self.tools = {
-                "get_items": tool_get_items,
-                "get_showcase": tool_get_showcase,
-                "get_specifications": tool_get_specifications,
-                "order_data_collection": tool_order_data_collection
-            }
+            self.tools = tool_get_items + tool_get_showcase + tool_get_specifications + tool_order_data_collection
+
         elif crm == "poster":
             logging.info("Poster еще не реализован")
         else:
