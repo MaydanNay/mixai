@@ -29,7 +29,7 @@ async def poll_new_bots(interval: int = 30):
 
                     # Создаем задачи для работы соцсетей и CRM
                     # task_manager = asyncio.create_task(AI_manager(bot_id))
-                    task_crm = asyncio.create_task(run_bot_crm_process(bot_id, bot_name, crm, crm_username, crm_password))
+                    task_crm = asyncio.create_task(run_bot_crm_process(bot_id, crm, crm_username, crm_password))
                     running_tasks[bot_id] = (task_crm)
 
                     logging.debug(f"Запущены фоновые задачи для bot_id: {bot_id}")
