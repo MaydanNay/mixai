@@ -20,10 +20,26 @@ CREATE TABLE IF NOT EXISTS bots.bots(
 );
 '''
 
-# Создание таблицы bots
-CREATE_bots_INDEX = '''
-CREATE UNIQUE INDEX IF NOT EXISTS bots_bot_id_key ON bots.bots("bot_id");
-'''
+# # Создание таблицы bots
+# CREATE_bots_INDEX = '''
+# CREATE UNIQUE INDEX IF NOT EXISTS bots_bot_id_key ON bots.bots("bot_id");
+# '''
+
+# # Создание таблицы bot_customers
+# CREATE_bot_customers_TABLE = '''
+# CREATE TABLE IF NOT EXISTS bots.bot_customers(
+#     business_id text,
+#     business_name text,
+#     bot_id text NOT NULL,
+#     bot_name text,
+#     customer_id text NOT NULL,
+#     customer_name text,
+#     thread_id text,
+#     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+#     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+#     CONSTRAINT bot_users_bot_id_fkey FOREIGN key(bot_id) REFERENCES bots.bots(bot_id)
+# );
+# '''
 
 # Создание таблицы bot_customers
 CREATE_bot_customers_TABLE = '''
@@ -37,7 +53,6 @@ CREATE TABLE IF NOT EXISTS bots.bot_customers(
     thread_id text,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT bot_users_bot_id_fkey FOREIGN key(bot_id) REFERENCES bots.bots(bot_id)
 );
 '''
 
@@ -116,7 +131,7 @@ async def setup_tables_bots(db_conn):
     Создает таблицы в БД внутри схемы bots, если они еще не существуют.
     """
     await db_conn.execute_query(CREATE_bots_TABLE)
-    await db_conn.execute_query(CREATE_bots_INDEX)
+    # await db_conn.execute_query(CREATE_bots_INDEX)
 
     await db_conn.execute_query(CREATE_bot_customers_TABLE)
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
