@@ -13,12 +13,12 @@ async def get_all_bots(refresh: bool = False):
     """
     global _bots_cache
     if refresh or not _bots_cache:
-        query = "SELECT bot_id, bot_name, crm FROM bots.bots"
+        query = "SELECT bot_id, assistant_name, crm FROM bots.bots"
         try:
             records = await db_conn.execute_query(query, fetch=True)
             _bots_cache = {
                 record['bot_id']: {
-                    'bot_name': record['bot_name'],
+                    'bot_name': record['assistant_name'],
                     'crm': record['crm'],
                 } for record in records
             }
