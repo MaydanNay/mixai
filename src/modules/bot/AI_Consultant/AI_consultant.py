@@ -6,7 +6,7 @@ import asyncio
 import logging
 
 from src.database.db_queries_bot import bot_db
-from src.modules.bot.config.tools_config import Tools
+from src.modules.bot.json.tools_config import Tools
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.services.openai_synchronizer import OpenAIConnector
 from src.modules.bot.AI_Consultant.run_instructions import run_instructions
@@ -14,7 +14,7 @@ from src.modules.connections.instagram.send_message_instagram import send_messag
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
 
 class AI_consultant(OpenAIConnector):
-    def __init__(self, access_token: str, crm: str=None, instructions: str = None, tools: list = None) -> None:
+    def __init__(self, access_token: str, crm: str, instructions: str = None, tools: list = None) -> None:
         self.access_token = access_token
 
         if tools is None:

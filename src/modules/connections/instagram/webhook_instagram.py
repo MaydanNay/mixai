@@ -30,20 +30,12 @@ async def get_bot_handler(bot_id: str, access_token: str) -> UserMessageHandler:
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
 
-
-async def save_db_bots(bot_id, assistant_name, bot_service):
+async def save_db(bot_id, business_name, bot_service, customer_id, customer_name):
     try:
-        await bot_db.insert_bots(bot_id, assistant_name, bot_service)
-    except Exception as db_err:
-        logging.error(f"Ошибка сохранения данных бота: {db_err}")
-
-
-async def save_db(bot_id, customer_id, customer_name):
-    try:
+        await bot_db.insert_bots(bot_id, business_name, bot_service)
         await bot_db.insert_bot_customers(bot_id, customer_id, customer_name)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
-
 
 def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
     """
@@ -53,12 +45,10 @@ def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> boo
     expected_signature = f"sha256={computed_hmac}"
     return hmac.compare_digest(expected_signature, signature_header)
 
-
 async def update_webhook_instagram_id_by_business_name(business_name: str, webhook_id: str):
     query = """
     UPDATE services.instagram_business
-    SET webhook_instagram_id = $1,
-        updated_at = CURRENT_TIMESTAMP
+    SET webhook_instagram_id = $1, updated_at = CURRENT_TIMESTAMP
     WHERE business_name = $2;
     """
     await db_conn.execute_query(query, (webhook_id, business_name))
@@ -130,7 +120,7 @@ def webhook_instagram(private_router: APIRouter):
                 business_name = business_info.get("username")
                 try:
                     await update_webhook_instagram_id_by_business_name(business_name, bot_id)
-                    await save_db_bots(bot_id, business_name, bot_service)
+                    await bot_db.insert_bots(bot_id, business_name, bot_service)
                     logging.info("webhook_id сохранен в БД")
                 except Exception as e:
                     logging.error(f"Ошибка при обновлении webhook_id: {e}")
@@ -154,7 +144,7 @@ def webhook_instagram(private_router: APIRouter):
         user_audio_transcription = None
 
         # Сохраняем данные в БД
-        background_tasks.add_task(save_db, bot_id, sender_id, user_name)
+        background_tasks.add_task(save_db, bot_id, business_name, bot_service, sender_id, user_name)
 
         # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
         try:

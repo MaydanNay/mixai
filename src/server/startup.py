@@ -12,7 +12,6 @@ async def startup(app: FastAPI):
     """
     Контекстный менеджер для инициализации приложения FastAPI.
     """
-
     # Инициализация "старта"
     await init_db()
     await add_bot()
