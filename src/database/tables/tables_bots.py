@@ -64,35 +64,35 @@ CREATE TABLE IF NOT EXISTS bots.bot_customer_messages(
 );
 '''
 
-# Создание триггер-функции для bot_customer_messages
-CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER = '''
-CREATE OR REPLACE FUNCTION bots.bot_customer_messages_duplicate()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-BEGIN
-    SELECT bot_id, customer_name, thread_id
-      INTO NEW.bot_id, NEW.customer_name, NEW.thread_id
-      FROM bots.bot_customers
-     WHERE customer_id = NEW.customer_id
-     ORDER BY created_at DESC
-     LIMIT 1;
-    RETURN NEW;
-END;
-$function$;
-'''
+# # Создание триггер-функции для bot_customer_messages
+# CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER = '''
+# CREATE OR REPLACE FUNCTION bots.bot_customer_messages_duplicate()
+#  RETURNS trigger
+#  LANGUAGE plpgsql
+# AS $function$
+# BEGIN
+#     SELECT bot_id, customer_name, thread_id
+#       INTO NEW.bot_id, NEW.customer_name, NEW.thread_id
+#       FROM bots.bot_customers
+#      WHERE customer_id = NEW.customer_id
+#      ORDER BY created_at DESC
+#      LIMIT 1;
+#     RETURN NEW;
+# END;
+# $function$;
+# '''
 
-# Создание триггера для bot_customer_messages
-DROP_bot_customer_messages_TRIGGER = '''
-DROP TRIGGER IF EXISTS trg_bot_customer_messages_duplicate ON bots.bot_customer_messages;
-'''
+# # Создание триггера для bot_customer_messages
+# DROP_bot_customer_messages_TRIGGER = '''
+# DROP TRIGGER IF EXISTS trg_bot_customer_messages_duplicate ON bots.bot_customer_messages;
+# '''
 
-# Создание триггера для bot_customer_messages
-CREATE_bot_customer_messages_TRIGGER = '''
-CREATE TRIGGER trg_bot_customer_messages_duplicate 
-BEFORE INSERT ON bots.bot_customer_messages 
-FOR EACH ROW EXECUTE FUNCTION bots.bot_customer_messages_duplicate();
-'''
+# # Создание триггера для bot_customer_messages
+# CREATE_bot_customer_messages_TRIGGER = '''
+# CREATE TRIGGER trg_bot_customer_messages_duplicate 
+# BEFORE INSERT ON bots.bot_customer_messages 
+# FOR EACH ROW EXECUTE FUNCTION bots.bot_customer_messages_duplicate();
+# '''
 
 # Создание таблицы bot_crm
 CREATE_bot_crm_TABLE = '''
@@ -122,9 +122,9 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
 
     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)
-    await db_conn.execute_query(CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER)
-    await db_conn.execute_query(DROP_bot_customer_messages_TRIGGER)
-    await db_conn.execute_query(CREATE_bot_customer_messages_TRIGGER)
+    # await db_conn.execute_query(CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER)
+    # await db_conn.execute_query(DROP_bot_customer_messages_TRIGGER)
+    # await db_conn.execute_query(CREATE_bot_customer_messages_TRIGGER)
 
     await db_conn.execute_query(CREATE_bot_crm_TABLE)
     logging.debug(f'Все таблицы в схеме "bots" успешно созданы.')
