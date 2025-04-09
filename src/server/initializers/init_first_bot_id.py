@@ -54,12 +54,14 @@ async def add_bot():
             params=(business_id, business_name, bot_id, bot_service, assistant_id, bot_name, crm),
             fetch=False
         )
+        
         # Выполняем запрос для bots.bot_crm
         await db_conn.execute_query(
             query_bot_crm,
             params=(business_id, business_name, bot_id, bot_name, crm, crm_username, crm_password),
             fetch=False
         )
+
         # Выполняем запрос для bots.bot_telegram_data
         # await db_conn.execute_query(
         #     query_bot_telegram,
@@ -68,7 +70,7 @@ async def add_bot():
         # )
 
         logging.info("Bot added successfully.")
-        
+        return bot_id, crm, crm_username, crm_password
     except Exception as e:
         logging.exception("Ошибка при добавлении бота в базу данных")
 
