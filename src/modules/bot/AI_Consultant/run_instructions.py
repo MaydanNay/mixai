@@ -1,3 +1,5 @@
+from src.modules.bot.json.instructions_config import instructions
+
 # Данные для AI-консультанта компании
 AI_RU = "AI-консультант"
 AI_EN = "AI-consultant"
@@ -101,8 +103,8 @@ def run_instructions() -> str:
         role_instructions,
         rules,
         functions_instructions,
-        
-        sales_funnel
+        sales_funnel,
+        instructions
     ])
 
 LAUNCH_INSTRUCTIONS = run_instructions()
