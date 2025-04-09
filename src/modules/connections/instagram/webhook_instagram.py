@@ -112,12 +112,14 @@ def webhook_instagram(private_router: APIRouter):
         message = messaging0.get("message", {})
         user_message_id = message.get("mid")
         user_text_message = message.get("text")
+
+        business_info = await get_instagram_profile(access_token, bot_id)
+        business_name = business_info.get("username")
+
         
         # Если message содержит флаг is_echo, то сообщение отправлено ботом, пропускаем его
         if message.get("is_echo"):
-            business_info = await get_instagram_profile(access_token, bot_id)
-            if business_info:
-                business_name = business_info.get("username")
+            if business_name:
                 try:
                     await update_webhook_instagram_id_by_business_name(business_name, bot_id)
                     await bot_db.insert_bots(bot_id, business_name, bot_service)
