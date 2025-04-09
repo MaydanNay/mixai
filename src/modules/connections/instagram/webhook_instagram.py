@@ -56,7 +56,7 @@ def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> boo
 
 async def update_webhook_instagram_id_by_business_name(business_name: str, webhook_id: str):
     query = """
-    UPDATE meta.instagram_business
+    UPDATE services.instagram_business
     SET webhook_instagram_id = $1,
         updated_at = CURRENT_TIMESTAMP
     WHERE business_name = $2;
