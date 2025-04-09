@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS bots.bot_customers(
     customer_name text,
     thread_id text,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
 );
 '''
 
