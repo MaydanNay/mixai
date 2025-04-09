@@ -2,6 +2,7 @@ import os
 import logging
 
 from src.database.db_connection import db_conn
+from src.server.initializers.init_crm import run_bot_crm_process
 
 async def add_bot():
     business_id = "111"
@@ -66,6 +67,9 @@ async def add_bot():
         #     params=(business_id, business_name, bot_id, telegram_token, telegram_group_id),
         #     fetch=False
         # )
-        print("Bot added successfully.")
+        await run_bot_crm_process(bot_id, crm, crm_username, crm_password)
+
+        logging.info("Bot added successfully.")
+        
     except Exception as e:
         logging.exception("Ошибка при добавлении бота в базу данных")
