@@ -97,7 +97,7 @@ FOR EACH ROW EXECUTE FUNCTION bots.bot_customer_messages_duplicate();
 # Создание таблицы bot_crm
 CREATE_bot_crm_TABLE = '''
 CREATE TABLE IF NOT EXISTS bots.bot_crm(
-    business_id text NOT NULL UNIQUE,
+    business_id text UNIQUE,
     business_name text,
     bot_id text NOT NULL PRIMARY KEY,
     bot_name text,

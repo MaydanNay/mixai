@@ -317,6 +317,6 @@ async def process_callback(access_token: str, bot_id: str, user_id: str, content
         content.insert(0, {"type": "text", "text": f"Сегодня {current_date}, текущее время {current_time}."})
 
     logging.info(f"[bot_id={bot_id} user_id={user_id}] Callback: получен пакет: {content}")
-    ai_consultant = AI_consultant(access_token)
+    ai_consultant = AI_consultant(access_token, crm=None)
     response = await ai_consultant.dispatch_user_message(bot_id, user_id, content)
     return response
