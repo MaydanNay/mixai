@@ -4,8 +4,8 @@ import logging
 import asyncio
 import aiohttp
 import aiofiles
-from io import BytesIO
 from PIL import Image
+from io import BytesIO
 
 # Время задержки перед удалением (24 часа)
 DELETION_DELAY = 24 * 60 * 60

@@ -4,7 +4,7 @@ import asyncio
 from src.database.db_connection import db_conn
 from src.modules.connections.crm.crm_integration import CRMIntegration
 from src.modules.connections.crm.pasiflora.fetch_pasiflora import fetch_pasiflora
-from src.modules.auth.auth_pasiflora.controllers.pasiflora_token import PasifloraToken
+from src.modules.connections.crm.pasiflora.pasiflora_token import PasifloraToken
 
 # Интеграция для Pasiflora
 class PasifloraIntegration(CRMIntegration):

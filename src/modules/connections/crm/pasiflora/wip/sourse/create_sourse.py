@@ -5,7 +5,8 @@ import json
 from dotenv import load_dotenv
 
 def connection_data():
-    load_dotenv('src/config/.env', override=True)    logging.basicConfig(level=logging.INFO, format='%(levelname)s - %(message)s')
+    load_dotenv('src/config/.env', override=True)    
+    logging.basicConfig(level=logging.INFO, format='%(levelname)s - %(message)s')
     
     access_token = os.getenv('accessToken')
     if not access_token:

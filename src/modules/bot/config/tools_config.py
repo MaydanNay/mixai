@@ -1,8 +1,8 @@
 import json
 import logging
 
-from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
 from src.modules.connections.crm.pasiflora.database.db_cache import cache_pasiflora
+from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
 
 from src.modules.connections.crm.pasiflora.tools.get_items import tool_get_items
 from src.modules.connections.crm.pasiflora.tools.get_showcase import tool_get_showcase

@@ -1,5 +1,22 @@
 import logging
 
+# Создание таблицы bot_crm
+CREATE_bot_crm_TABLE = '''
+CREATE TABLE IF NOT EXISTS bots.bot_crm(
+    business_id text UNIQUE,
+    business_name text,
+    bot_id text NOT NULL PRIMARY KEY,
+    bot_name text,
+    crm text,
+    crm_username text,
+    crm_password text,
+    crm_access_token text,
+    crm_refresh_token text,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
+);
+'''
+
 # Создание таблицы instagram_business
 CREATE_instagram_business_TABLE = """
 CREATE TABLE IF NOT EXISTS services.instagram_business (
@@ -36,7 +53,8 @@ async def setup_tables_services(db_conn):
     """
     Создает таблицы в БД внутри схемы services, если они еще не существуют.
     """
-    await db_conn.execute_query(CREATE_instagram_business_TABLE)
+    await db_conn.execute_query(CREATE_bot_crm_TABLE)
     await db_conn.execute_query(CREATE_bot_telegram_TABLE)
+    await db_conn.execute_query(CREATE_instagram_business_TABLE)
 
     logging.debug(f'Все таблицы в схеме "services" успешно созданы.')
