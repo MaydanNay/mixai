@@ -18,7 +18,7 @@ async def poll_new_bots(interval: int = 30):
             bots = await get_all_bots(refresh=True)
             for bot_id, data in bots.items():
                 if bot_id not in running_tasks:
-                    bot_name = data.get('bot_name')
+                    bot_name = data.get('assistant_name')
                     crm = data.get('crm')
                     crm_username = data.get('crm_username')
                     crm_password = data.get('crm_password')
