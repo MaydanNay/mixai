@@ -3,7 +3,7 @@ import logging
 # Создание таблицы bots
 CREATE_bots_TABLE = '''
 CREATE TABLE IF NOT EXISTS bots.bots(
-    business_id text NOT NULL,
+    business_id text,
     business_name text,
     bot_id text NOT NULL PRIMARY KEY,
     bot_service text,
@@ -28,7 +28,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS bots_bot_id_key ON bots.bots("bot_id");
 # Создание таблицы bot_customers
 CREATE_bot_customers_TABLE = '''
 CREATE TABLE IF NOT EXISTS bots.bot_customers(
-    business_id text NOT NULL,
+    business_id tex,
     business_name text,
     bot_id text NOT NULL,
     bot_name text,
@@ -49,7 +49,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_bot_customer_unique ON bots.bot_
 # Создание таблицы bot_customer_messages
 CREATE_bot_customer_messages_TABLE = '''
 CREATE TABLE IF NOT EXISTS bots.bot_customer_messages(
-    business_id text NOT NULL,
+    business_id text,
     business_name text,
     bot_id text,
     bot_name text,

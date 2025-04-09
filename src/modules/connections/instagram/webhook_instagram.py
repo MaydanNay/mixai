@@ -19,7 +19,7 @@ _bot_handlers = {}
 SECRET_TOKEN = os.getenv('SECRET_TOKEN')
 
 # Токен доступа для работы с Instagram Graph API
-access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN')
+access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
 # access_token = "IGAAKi8AS9NYFBZAE96WmRKbG9Odk5pNTNXbE4xak9FYTdxb3BfSENrOUtCNDltYnFQUldpeDBVMU0wZAnYwaUJnNmdqRmNNSHJ6RnNjUW5pTU5nY3FfTzNBVUZAaUlhyRkVhcVNrT2hxamRCRHlhWWduYnNn"
 # access_token = "IGAAKi8AS9NYFBZAE1Oc2xxamEzbUpOVHZANYnZAaaFdvMG54Uk4zUERaWDBLNEhMRzQ1T3NOS0pXYmdJbzRpS190ZAFl0UlBxOTE1ZADA5WlI1Ym1lNVc1NTF2R0NoMkd1ZAjB5RVN6bVBUV0REV0RtRFVweXV3"
 
@@ -31,16 +31,16 @@ async def get_bot_handler(bot_id: str, access_token: str) -> UserMessageHandler:
     return _bot_handlers[bot_id]
 
 
-async def save_db_bots(bot_id, bot_name, bot_service):
+async def save_db_bots(bot_id, assistant_name, bot_service):
     try:
-        await bot_db.insert_bots(bot_id, bot_name, bot_service)
+        await bot_db.insert_bots(bot_id, assistant_name, bot_service)
     except Exception as db_err:
         logging.error(f"Ошибка сохранения данных бота: {db_err}")
 
 
-async def save_db(bot_id, user_id, user_name):
+async def save_db(bot_id, customer_id, customer_name):
     try:
-        await bot_db.insert_bot_customers(bot_id, user_id, user_name)
+        await bot_db.insert_bot_customers(bot_id, customer_id, customer_name)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 

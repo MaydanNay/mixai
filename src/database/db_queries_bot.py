@@ -43,20 +43,20 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
 
-    async def insert_bots(self, bot_id: str, bot_name: str, bot_service: str) -> None:
+    async def insert_bots(self, bot_id: str, assistant_name: str, bot_service: str) -> None:
         """
         Добавляет данные в таблицу bots.
-        Если запись с данным bot_id уже существует, обновляет поля bot_name и bot_service.
+        Если запись с данным bot_id уже существует, обновляет поля assistant_name и bot_service.
         """
         try:
             query: str = '''
-                INSERT INTO bots.bots (bot_id, bot_name, bot_service)
+                INSERT INTO bots.bots (bot_id, assistant_name, bot_service)
                 VALUES ($1, $2, $3)
                 ON CONFLICT (bot_id) DO UPDATE SET
-                    bot_name = EXCLUDED.bot_name,
+                    assistant_name = EXCLUDED.assistant_name,
                     bot_service = EXCLUDED.bot_service;
             '''
-            await self.db.execute_query(query, (bot_id, bot_name, bot_service))
+            await self.db.execute_query(query, (bot_id, assistant_name, bot_service))
             logging.debug(f"Запись в bots для bot_id={bot_id} успешно добавлена/обновлена")
         except Exception as e:
             logging.exception(f"Ошибка при вставке/обновлении данных в bots: {e}")
