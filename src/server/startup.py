@@ -20,7 +20,7 @@ async def startup(app: FastAPI):
     await init_routes(app)
 
     # Запускаем фоновую задачу для опроса новых клиентов
-    asyncio.create_task(poll_new_bots(interval=30))
+    # asyncio.create_task(poll_new_bots(interval=30))
     
     yield
     logging.debug("Сервер останавливается.")
