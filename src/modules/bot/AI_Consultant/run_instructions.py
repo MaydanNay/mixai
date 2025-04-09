@@ -32,7 +32,9 @@ business_instagram = "https://www.instagram.com/for.you.flowers.kz/"
 business_whatsapp = "https://api.whatsapp.com/message/MKB4Y2HIMOL6M1?autoload=1&app_absent=0"
 business_telegram = "https://t.me/foryouflowers"
 
-sales_funnel = f"""
+
+def run_instructions() -> str:
+    sales_funnel = f"""
     Воронка продаж:
         1. Приветствие и установление контакта.
         2. Уточнение цели покупки: спроси, для кого предназначен продукт.
@@ -41,9 +43,8 @@ sales_funnel = f"""
         4. Рекомендация конкретного предложения с кратким описанием.
         5. Выбор упаковки или варианта услуги – уточни предпочтения клиента.
         6. Завершение: сбор данных для оформления заказа и предложение подтвердить заказ.
-"""
-
-def run_instructions() -> str:
+    """
+    
     role_instructions = f"""
         Роль:
             Ты {AI_RU} компании {business_name}.
@@ -105,4 +106,3 @@ def run_instructions() -> str:
     ])
 
 LAUNCH_INSTRUCTIONS = run_instructions()
-print(LAUNCH_INSTRUCTIONS)
