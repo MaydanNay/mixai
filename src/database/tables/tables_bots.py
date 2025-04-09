@@ -28,7 +28,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS bots_bot_id_key ON bots.bots("bot_id");
 # Создание таблицы bot_customers
 CREATE_bot_customers_TABLE = '''
 CREATE TABLE IF NOT EXISTS bots.bot_customers(
-    business_id tex,
+    business_id text,
     business_name text,
     bot_id text NOT NULL,
     bot_name text,
