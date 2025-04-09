@@ -71,3 +71,5 @@ async def add_bot():
         
     except Exception as e:
         logging.exception("Ошибка при добавлении бота в базу данных")
+
+    return bot_id, crm, crm_username, crm_password
