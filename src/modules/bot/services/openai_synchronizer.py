@@ -146,7 +146,7 @@ class OpenAIConnector:
                 thread_id,
                 assistant_id=self.assistant_id,
                 instructions=self.instructions,
-                tools=self.tools
+                # tools=self.tools
             )
             return run.id
         except Exception as e:

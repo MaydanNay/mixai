@@ -132,6 +132,6 @@ async def get_current_user_optional(access_token: str = Cookie(None)) -> Optiona
     user_record = user[0]
     user_dict = dict(user_record)
     user_dict["role"] = role
-    logging.info(f"[ПРОВЕРКА] user_dict: {json.dumps(user_dict, indent=4, ensure_ascii=False, default=str)}")
+    # logging.info(f"[ПРОВЕРКА] user_dict: {json.dumps(user_dict, indent=4, ensure_ascii=False, default=str)}")
 
     return user_dict
