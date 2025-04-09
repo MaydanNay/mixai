@@ -123,5 +123,5 @@ class AI_consultant(OpenAIConnector):
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
         
-        await bot_db.insert_bot_customer_messages(user_id=user_id, user_message=content, response_assistant=assistant_messages)
+        await bot_db.insert_bot_customer_messages(customer_id=user_id, customer_message=content, assistant_response=assistant_messages)
         return assistant_response
