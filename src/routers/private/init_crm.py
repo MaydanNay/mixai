@@ -1,6 +1,6 @@
 import logging
-from fastapi import APIRouter, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, HTTPException, status
+from fastapi.encoders import jsonable_encoder
 
 from src.modules.connections.crm.poster.poster_integration import PosterIntegration
 from src.modules.connections.crm.crm_integration import AuthenticationError, CRMIntegration
@@ -27,26 +27,17 @@ def crm(crm_router: APIRouter):
     async def run_crm(bot_id: str, crm: str, crm_username: str, crm_password: str):
         try:
             result = await run_bot_crm_process(bot_id, crm, crm_username, crm_password)
-            return JSONResponse(
-                status_code=status.HTTP_200_OK,
-                content={"status": "success", "result": result}
-            )
+            return {"status": "success", "result": jsonable_encoder(result)}
         
         except ValueError as e:
-            return JSONResponse(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                content={"status": "error", "detail": str(e)}
-            )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
         
         except AuthenticationError as e:
-            return JSONResponse(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                content={"status": "error", "detail": str(e)}
-            )
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
 
         except Exception as e:
             logging.error(f"[{bot_id}] Ошибка интеграции: {e}")
-            return JSONResponse(
+            raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                content={"status": "error", "detail": "Внутренняя ошибка сервера"}
+                detail="Внутренняя ошибка сервера"
             )
