@@ -107,4 +107,24 @@ def run_instructions() -> str:
         instructions
     ])
 
-LAUNCH_INSTRUCTIONS = run_instructions()
+business_info = f"""
+    Данные компании:
+        1. Название: {business_name}
+        2. Описание: {business_description}
+        3. Город: {business_city}
+        4. Ниша: {business_niche}
+        5. Продукт: {business_product}
+        6. Адрес: {business_address}
+        7. Время работы: {business_hours}
+        8. Рабочие дни: {', '.join(business_days)}
+        9. Сайт: {business_website}
+        10. Instagram: {business_instagram}
+        11. Телефон для связи: {business_phone}
+        12. WhatsApp: {business_whatsapp}
+        13. Telegram: {business_telegram}
+        14. Варианты доставки: {business_delivery}
+        15. Оплата: {business_payment}
+        16. Варианты оплаты: {business_payment_type}
+"""
+
+LAUNCH_INSTRUCTIONS = business_info + instructions
