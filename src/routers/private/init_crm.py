@@ -1,3 +1,4 @@
+import asyncio
 import logging 
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException, status, Body
@@ -29,14 +30,21 @@ async def run_bot_crm_process(bot_id: str, crm: str, crm_username: str, crm_pass
     logging.debug(f"Запуск процесса интеграции для bot_id: {bot_id}, CRM: {crm}")
     crm_integration = get_crm_integration(crm)
     logging.debug(f"Выбрана интеграция: {crm_integration.__class__.__name__} для CRM: {crm}")
-    result = await crm_integration.fetch(bot_id, crm_username, crm_password)
-    logging.debug(f"Результат интеграции для bot_id {bot_id}: {result}")
-    return {"bot_id": bot_id, "crm": crm, "data": result}
+
+    # Выполняем аутентификацию и возвращаем результат auth
+    auth_result = await crm_integration.auth(bot_id, crm_username, crm_password)
+    logging.debug(f"Результат аутентификации для bot_id {bot_id}: {auth_result}")
+
+    # Если аутентификация успешна, запускаем процесс извлечения данных в фоновом режиме
+    if auth_result.get("status") == "success":
+        asyncio.create_task(crm_integration.fetch(bot_id, crm_username, crm_password))
+    
+    return {"bot_id": bot_id, "crm": crm, "auth": auth_result}
 
 def crm(crm_router: APIRouter):
     @crm_router.post("/run")
     async def run_crm(data: CrmRequest = Body(...)):
-        logging.debug(f"Получен запрос на интеграцию с данными: {data.dict()}")
+        logging.debug(f"Получен запрос на интеграцию с данными: {data.model_dump()()}")
         try:
             result = await run_bot_crm_process(
                 data.bot_id, data.crm, data.crm_username, data.crm_password
