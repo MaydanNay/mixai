@@ -26,9 +26,9 @@ async def add_bot():
             crm = EXCLUDED.crm
     """
 
-    # Запрос для таблицы bots.bot_crm
+    # Запрос для таблицы services.bot_crm
     query_bot_crm = """
-        INSERT INTO bots.bot_crm (
+        INSERT INTO services.bot_crm (
             business_id, business_name, bot_id, bot_name, crm, crm_username, crm_password
         ) VALUES ($1, $2, $3, $4, $5, $6, $7)
         ON CONFLICT (bot_id) DO UPDATE 
@@ -55,14 +55,14 @@ async def add_bot():
             fetch=False
         )
         
-        # Выполняем запрос для bots.bot_crm
+        # Выполняем запрос для services.bot_crm
         await db_conn.execute_query(
             query_bot_crm,
             params=(business_id, business_name, bot_id, bot_name, crm, crm_username, crm_password),
             fetch=False
         )
 
-        # Выполняем запрос для bots.bot_telegram_data
+        # Выполняем запрос для services.bot_telegram_data
         # await db_conn.execute_query(
         #     query_bot_telegram,
         #     params=(business_id, business_name, bot_id, telegram_token, telegram_group_id),

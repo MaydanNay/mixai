@@ -39,7 +39,7 @@ def download_images_combined(image_list, save_folder, headers=None, start_index=
         headers = {}
 
     # Определяем полный путь до каталога, куда будут сохраняться изображения
-    folder_path = os.path.join('.temp', 'images', save_folder)
+    folder_path = os.path.join('.download', 'images', save_folder)
     
     # Создаем основную директорию, если её нет
     if not os.path.exists(folder_path):

@@ -1,7 +1,7 @@
 import logging
 from decimal import Decimal
 
-from src.modules.connections.crm.pasiflora.database.db_cache import cache_pasiflora
+from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 from src.modules.connections.crm.pasiflora.APIs.POST.create_customer import create_customer
 
 async def check_or_create_customer(bot_id, user_name, user_phone, user_instagram, user_gender):

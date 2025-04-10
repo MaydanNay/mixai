@@ -9,10 +9,10 @@ def images(router: APIRouter):
     """
     # Определяем пути к директориям с изображениями
     IMAGE_FOLDERS = {
-        'user_images': os.path.join(os.getcwd(), '.temp', 'images', 'user_images'),
-        'bouquets_recipes_images': os.path.join(os.getcwd(), '.temp', 'images', 'bouquets_recipes_images'),
-        'bouquets_showcase_images': os.path.join(os.getcwd(), '.temp', 'images','bouquets_showcase_images'),
-        'items_catalog_images': os.path.join(os.getcwd(), '.temp', 'images','items_catalog_images')
+        'user_images': os.path.join(os.getcwd(), '.download', 'images', 'user_images'),
+        'bouquets_recipes_images': os.path.join(os.getcwd(), '.download', 'images', 'bouquets_recipes_images'),
+        'bouquets_showcase_images': os.path.join(os.getcwd(), '.download', 'images','bouquets_showcase_images'),
+        'items_catalog_images': os.path.join(os.getcwd(), '.download', 'images','items_catalog_images')
     }
 
     @router.get("/images/{folder}/{file_name:path}")

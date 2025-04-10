@@ -3,7 +3,7 @@ import asyncpg
 import logging
 from datetime import datetime
 
-from src.modules.connections.crm.pasiflora.database.db_cache import cache_pasiflora
+from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 from src.modules.connections.crm.pasiflora.utils.process_image import process_images
 from src.modules.connections.crm.pasiflora.database.db import items_catalog_update_db
 from src.modules.connections.crm.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer

@@ -46,13 +46,13 @@ class PasifloraToken():
     
     async def _update_tokens_in_db(self):
         """
-        Обновляет токены в таблице bots.bot_crm.
+        Обновляет токены в таблице services.bot_crm.
         """
         try:
             pool = await db_conn.init_db_pool()
             async with pool.acquire() as connection:
                 await connection.execute('''
-                        UPDATE bots.bot_crm 
+                        UPDATE services.bot_crm 
                         SET crm_access_token = $1, crm_refresh_token = $2 
                         WHERE bot_id = $3
                     ''',
@@ -95,8 +95,12 @@ class PasifloraToken():
                     await self._update_tokens_in_db()
                     self.logger.info("✅ Авторизация прошла успешна")
                     return True
+                
+                text = await response.text()
+                if response.status == 401:
+                    self.logger.error(f"❌ Неверный логин или пароль (401): {text}")
+                    return False 
                 else:
-                    text = await response.text()
                     self.logger.error(f"❌ Ошибка авторизации: {response.status}, {text}")
                     return False
         except aiohttp.ClientError as e:
@@ -105,7 +109,7 @@ class PasifloraToken():
     
     async def refresh_tokens(self):
         """
-        Обновление токенов с использованием refreshToken.
+        Обновление токенов с использованием refresh_token.
         """
         session = await self.get_session()
         refresh_data = {
@@ -149,28 +153,28 @@ class PasifloraToken():
     
     def is_access_token_expired(self):
         """
-        Проверка, истёк ли access token с учётом поля expireAt.
-        Если expireAt не задан, токен считается просроченным.
+        Проверка, истёк ли access_token с учётом поля access_expire_at.
+        Если access_expire_at не задан, токен считается просроченным.
         """
         if self.access_expire_at is None:
             self.logger.warning("⚠ access_expire_at не задан, токен считается просроченным.")
             return True
         if datetime.now(timezone.utc) >= self.access_expire_at - timedelta(minutes=5):
-            self.logger.info("accessToken скоро истечёт или уже истёк.")
+            self.logger.info("access_token скоро истечёт или уже истёк.")
             return True
-        self.logger.info("✅ accessToken действителен")
+        self.logger.info("✅ access_token действителен")
         return False
     
     def is_refresh_token_expired(self):
         """
-        Проверка, истёк ли refresh token с учётом поля refreshExpireAt.
-        Если refreshExpireAt не задан, токен считается действительным.
+        Проверка, истёк ли refresh_token с учётом поля refresh_expire_at.
+        Если refresh_expire_at не задан, токен считается действительным.
         """
         if self.refresh_expire_at is None:
-            self.logger.warning("⚠ refresh_expire_at не задан, предполагается, что refreshToken действителен.")
+            self.logger.warning("⚠ refresh_expire_at не задан, предполагается, что refresh_token действителен.")
             return False
         if datetime.now(timezone.utc) >= self.refresh_expire_at - timedelta(minutes=5):
-            self.logger.info("⚠ refreshToken скоро истечёт или уже истёк.")
+            self.logger.info("⚠ refresh_token скоро истечёт или уже истёк.")
             return True
         return False
     
@@ -181,11 +185,11 @@ class PasifloraToken():
         while True:
             try:
                 if not self.refresh_token or self.is_refresh_token_expired():
-                    self.logger.warning("refreshToken отсутствует или просрочен. Выполняется полная авторизация...")
+                    self.logger.warning("refresh_token отсутствует или просрочен. Выполняется полная авторизация...")
                     await self.login()
                     continue
                 if not self.access_token or self.is_access_token_expired():
-                    self.logger.info("accessToken отсутствует или истёк. Попытка обновления...")
+                    self.logger.info("access_token отсутствует или истёк. Попытка обновления...")
                     success = await self.refresh_tokens()
                     if not success:
                         self.logger.info("Обновление токенов не удалось, выполняется полная авторизация.")

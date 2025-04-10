@@ -84,7 +84,6 @@ async def showcase_compositions_update_db(pool, records: list[tuple]):
     except Exception as e:
         logging.exception(f"Ошибка при обновлении данных о составе букетов БД pasiflora.bouquets_showcase: {e}")
 
-
 async def bouquets_recipes_update_db(pool, records: list[tuple], remote_ids):
     if not records:
         logging.info("Нет данных для обновления БД pasiflora.specifications.")
@@ -159,7 +158,6 @@ async def specifications_compositions_update_db(pool, records: list[tuple]):
                     logging.warning("Список идентификаторов составов букета из specifications пуст, удаление записей пропущено.")
     except Exception as e:
         logging.exception(f"Ошибка при обновлении данных о составе букетов БД pasiflora.specifications: {e}")
-
 
 async def categories_update_db(pool, records: list[tuple], remote_ids):
     if not records:

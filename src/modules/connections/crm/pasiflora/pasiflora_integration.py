@@ -2,20 +2,27 @@ import logging
 import asyncio
 
 from src.database.db_connection import db_conn
-from src.modules.connections.crm.crm_integration import CRMIntegration
-from src.modules.connections.crm.pasiflora.fetch_pasiflora import fetch_pasiflora
 from src.modules.connections.crm.pasiflora.pasiflora_token import PasifloraToken
+from src.modules.connections.crm.pasiflora.fetch_pasiflora import fetch_pasiflora
+from src.modules.connections.crm.crm_integration import AuthenticationError, CRMIntegration
 
 # Интеграция для Pasiflora
 class PasifloraIntegration(CRMIntegration):
     async def fetch(self, bot_id: str, crm_username: str, crm_password: str):
         pool = await db_conn.init_db_pool()
-        try:
-            # Запуск фонового процесса обновления токенов для Pasiflora
-            auth_pasiflora = PasifloraToken(bot_id, crm_username, crm_password)
-            asyncio.create_task(auth_pasiflora.run_auth_loop())
-            logging.info(f"[{bot_id}] Токены обновлены, запускается процесс CRM Pasiflora")
+        auth_pasiflora = PasifloraToken(bot_id, crm_username, crm_password)
+
+        # Синхронная проверка логина перед запуском фонового цикла
+        login_success = await auth_pasiflora.login()
+        if not login_success:
+            await auth_pasiflora.close()
+            raise AuthenticationError("Неверный логин или пароль для Pasiflora")
+
+        # Запускаем фоновый цикл обновления токенов
+        asyncio.create_task(auth_pasiflora.run_auth_loop())
+        logging.info(f"[{bot_id}] Токены обновлены, запускается процесс CRM Pasiflora")
             
+        try:
             # Запуск основного процесса извлечения данных из Pasiflora
             await fetch_pasiflora(bot_id)
         except Exception as e:
@@ -25,13 +32,7 @@ class PasifloraIntegration(CRMIntegration):
             logging.info(f"[{bot_id}] Пул БД для Pasiflora закрыт")
 
     async def update(self, bot_id: str, crm_username: str, crm_password: str):
-        """
-        Запускает процесс работы с CRM для конкретного AI-бота.
-        """
         pass
 
     async def create(self, bot_id: str, crm_username: str, crm_password: str):
-        """
-        Запускает процесс работы с CRM для конкретного AI-бота.
-        """
         pass
