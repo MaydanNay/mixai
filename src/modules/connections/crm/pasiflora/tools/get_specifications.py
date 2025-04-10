@@ -42,8 +42,7 @@ tool_get_specifications = [
             Обратите внимание:\n
                 - Букеты, возвращаемые данной функцией, не собираются заранее – их сбор осуществляется по заказу в течение 30–60 минут (время сборки зависит от количества заказов).\n\n
             
-            Примеры:\n
-                1. Если spec_have_invalid_variant_price == true:\n
+            Примеры 1: Если spec_have_invalid_variant_price == true:\n
                     Букет 'Country Blues' – стоит от 11 500 до 61 600 тенге в зависимости от выбранного варианта\n\n
 
                     'https://example.com/bouquet3.jpg'|\n\n
@@ -51,13 +50,13 @@ tool_get_specifications = [
                     Вот какие варианты букета есть:\n 
                     [Расписываешь варианты букетов]\n\n
                 
-                2. Если spec_have_invalid_variant_price == false:\n
+            Примеры 2: Если spec_have_invalid_variant_price == false:\n
                     Букет 'Country Blues' – стоит 11 500 тенге в зависимости от выбранного варианта\n\n
 
                     'https://example.com/bouquet3.jpg'|\n\n
                     
                     Вот какие варианты букета есть:\n 
-                    [Расписываешь варианты букетов]
+                    [Расписываешь варианты букетов]\n\n
         """,
         "parameters": {
         "type": "object",
