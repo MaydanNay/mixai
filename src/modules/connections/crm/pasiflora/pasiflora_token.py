@@ -53,7 +53,7 @@ class PasifloraToken():
             async with pool.acquire() as connection:
                 await connection.execute('''
                         UPDATE bots.bot_crm 
-                        SET crm_accesstoken = $1, crm_refreshtoken = $2 
+                        SET crm_access_token = $1, crm_refresh_token = $2 
                         WHERE bot_id = $3
                     ''',
                     self.access_token, self.refresh_token, self.bot_id
