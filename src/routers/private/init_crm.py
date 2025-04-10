@@ -1,4 +1,4 @@
-import logging
+import logging 
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException, status, Body
 from fastapi.encoders import jsonable_encoder
@@ -15,6 +15,7 @@ class CrmRequest(BaseModel):
 
 # Фабрика интеграций
 def get_crm_integration(crm: str) -> CRMIntegration:
+    logging.debug(f"Получение интеграции для CRM: {crm}")
     crm_lower = crm.lower()
     if crm_lower == 'pasiflora':
         return PasifloraIntegration()
@@ -25,27 +26,30 @@ def get_crm_integration(crm: str) -> CRMIntegration:
 
 # Основная функция запуска интеграции
 async def run_bot_crm_process(bot_id: str, crm: str, crm_username: str, crm_password: str):
+    logging.debug(f"Запуск процесса интеграции для bot_id: {bot_id}, CRM: {crm}")
     crm_integration = get_crm_integration(crm)
+    logging.debug(f"Выбрана интеграция: {crm_integration.__class__.__name__} для CRM: {crm}")
     result = await crm_integration.fetch(bot_id, crm_username, crm_password)
+    logging.debug(f"Результат интеграции для bot_id {bot_id}: {result}")
     return {"bot_id": bot_id, "crm": crm, "data": result}
 
 def crm(crm_router: APIRouter):
     @crm_router.post("/run")
     async def run_crm(data: CrmRequest = Body(...)):
+        logging.debug(f"Получен запрос на интеграцию с данными: {data.dict()}")
         try:
             result = await run_bot_crm_process(
                 data.bot_id, data.crm, data.crm_username, data.crm_password
             )
+            logging.debug(f"Интеграция выполнена успешно для bot_id {data.bot_id}")
             return {"status": "success", "result": jsonable_encoder(result)}
         
-        # try:
-        #     result = await run_bot_crm_process(bot_id, crm, crm_username, crm_password)
-        #     return {"status": "success", "result": jsonable_encoder(result)}
-        
         except ValueError as e:
+            logging.error(f"[{data.bot_id}] Ошибка ValueError: {e}")
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
         
         except AuthenticationError as e:
+            logging.error(f"[{data.bot_id}] Ошибка AuthenticationError: {e}")
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
 
         except Exception as e:
