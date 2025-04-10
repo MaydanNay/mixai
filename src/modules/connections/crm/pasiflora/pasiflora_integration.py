@@ -14,7 +14,7 @@ class PasifloraIntegration(CRMIntegration):
         login_success = await auth_pasiflora.login()
         if not login_success:
             await auth_pasiflora.close()
-            raise AuthenticationError("Неверный логин или пароль для Pasiflora")
+            raise AuthenticationError("Неверный логин или пароль")
         
         # Запускаем фоновый цикл обновления токенов
         asyncio.create_task(auth_pasiflora.run_auth_loop())

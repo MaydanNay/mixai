@@ -31,7 +31,6 @@ class OpenAIConnector:
     async def create_assistant(self, bot_name: str, instructions: str, model: str) -> dict:
         """
         Создает ассистента через OpenAI API и возвращает результат.
-        Данный метод определен в базовом классе и может быть использован или переопределен в подклассах.
         """
         try:
             assistant = await retry_async(
@@ -50,7 +49,6 @@ class OpenAIConnector:
     async def update_assistant(self, assistant_id: str, new_instructions: str) -> dict:
         """
         Обновляет ассистента через OpenAI API с новыми инструкциями.
-        Данный метод определен в базовом классе и может быть использован или переопределен в подклассах.
         """
         try:
             updated_assistant = await retry_async(
@@ -136,6 +134,23 @@ class OpenAIConnector:
             logging.error(f"[thread_id={thread_id}] Ошибка при отправке сообщения: {e}")
             raise
 
+    async def cancel_active_run(self, thread_id: str) -> None:
+        """
+        Отменяет все активные запуски (run) для заданного thread_id.
+        """
+        try:
+            # Предполагается, что метод list возвращает объект с полем data
+            runs = await retry_async(self.client.beta.threads.runs.list, thread_id)
+            if runs and hasattr(runs, "data"):
+                for run in runs.data:
+                    if run.status in ["queued", "in_progress", "requires_action"]:
+                        logging.info(f"[thread_id={thread_id}] Отмена активного запуска {run.id}")
+                        await retry_async(self.client.beta.threads.runs.cancel, thread_id=thread_id, run_id=run.id)
+        except Exception as e:
+            logging.error(f"[thread_id={thread_id}] Ошибка при отмене активного запуска: {e}")
+            # Можно решить, что в случае ошибки отмены мы прерываем дальнейшую логику
+            raise
+
     async def start_assistant_run(self, thread_id: str) -> str:
         """
         Запускает ассистента для обработки сообщения пользователя в определенном thread_id.
@@ -151,7 +166,25 @@ class OpenAIConnector:
             return run.id
         except Exception as e:
             logging.error(f"[thread_id={thread_id}] Ошибка при запуске ассистента: {e}")
-            raise
+            
+            # Если ошибка связана с уже активным запуском, пробуем отменить активный run и повторить попытку
+            if "while a run" in str(e):
+                logging.info(f"[thread_id={thread_id}] Обнаружен активный запуск, отменяем его и повторяем запуск.")
+                await self.cancel_active_run(thread_id)
+                try:
+                    run = await retry_async(
+                        self.client.beta.threads.runs.create,
+                        thread_id,
+                        assistant_id=self.assistant_id,
+                        instructions=self.instructions,
+                        tools=self.tools
+                    )
+                    return run.id
+                except Exception as e2:
+                    logging.error(f"[thread_id={thread_id}] Повторный запуск ассистента завершился ошибкой: {e2}")
+                    raise RuntimeError(f"Ошибка запуска ассистента после отмены активного run: {e2}")
+            else:
+                raise
 
     async def retrieve_run_status(self, thread_id: str, run_id: str) -> dict:
         """

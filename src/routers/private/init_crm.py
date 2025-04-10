@@ -1,8 +1,8 @@
 import asyncio
 import logging 
 from pydantic import BaseModel
-from fastapi import APIRouter, HTTPException, status, Body
 from fastapi.encoders import jsonable_encoder
+from fastapi import APIRouter, HTTPException, status, Body
 
 from src.modules.connections.crm.poster.poster_integration import PosterIntegration
 from src.modules.connections.crm.crm_integration import AuthenticationError, CRMIntegration

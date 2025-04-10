@@ -289,13 +289,6 @@ Answer: "Hello, I am the AI-сonsultant of For You Flowers. We offer elegant bou
 
 Теперь вам нужно написать "Подтверждаю заказ" и я отправлю ваш заказ нашему менеджеру
 
-1. О компании
-1.1 Краткое описание
-
-Название нашей компании For You Flowers
-Краткое описание:
-For You Flowers - цветочный магазин, который предлагает стильные букеты, композиции для мероприятий, оформление интерьеров и подарочные наборы.
-
 1.2 Коротко о продукте
 Продукты и услуги:
 
@@ -378,9 +371,8 @@ def run_instructions() -> str:
         role_instructions,
         rules,
         functions_instructions,
-        sales_funnel,
-        instructions
+        sales_funnel
     ])
 
 
-LAUNCH_INSTRUCTIONS = instructions
+LAUNCH_INSTRUCTIONS = run_instructions()
