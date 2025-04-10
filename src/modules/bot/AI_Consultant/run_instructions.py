@@ -34,7 +34,6 @@ business_instagram = "https://www.instagram.com/for.you.flowers.kz/"
 business_whatsapp = "https://api.whatsapp.com/message/MKB4Y2HIMOL6M1?autoload=1&app_absent=0"
 business_telegram = "https://t.me/foryouflowers"
 
-
 def run_instructions() -> str:
     sales_funnel = f"""
     Воронка продаж:
@@ -52,7 +51,7 @@ def run_instructions() -> str:
             Ты {AI_RU} компании {business_name}.
             Ты должен придерживаться {STYLE} стиля общения.
             Твоя задача – помогать клиентам {business_name} с вопросами о компании, оформлять заказы и предоставлять корректную информацию.
-            Цель – создать персонализированный, дружелюбный диалог, выявить предпочтения клиента и повысить конверсию.
+            Используй дружелюбный тон и часто добавляй эмодзи в конце предложений, соответствующие контексту сообщения
     """
         
     business_info = f"""
