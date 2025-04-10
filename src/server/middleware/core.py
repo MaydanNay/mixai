@@ -13,13 +13,13 @@ def core_middleware(app):
         allow_headers=["*"],
     )
 
-    # SessionMiddleware: настройка сессий
-    app.add_middleware(
-        SessionMiddleware,
-        secret_key=os.getenv("SECRET_KEY", "default-secret-key"),
-        max_age=604800,
-        https_only=True,
-        same_site="lax",
-        httponly=True
-    )
+    # # SessionMiddleware: настройка сессий
+    # app.add_middleware(
+    #     SessionMiddleware,
+    #     secret_key=os.getenv("SECRET_KEY", "default-secret-key"),
+    #     max_age=604800,
+    #     https_only=True,
+    #     same_site="lax",
+    #     httponly=True
+    # )
 
