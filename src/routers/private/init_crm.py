@@ -44,7 +44,7 @@ async def run_bot_crm_process(bot_id: str, crm: str, crm_username: str, crm_pass
 def crm(crm_router: APIRouter):
     @crm_router.post("/run")
     async def run_crm(data: CrmRequest = Body(...)):
-        logging.debug(f"Получен запрос на интеграцию с данными: {data.model_dump()()}")
+        logging.debug(f"Получен запрос на интеграцию с данными: {data.model_dump()}")
         try:
             result = await run_bot_crm_process(
                 data.bot_id, data.crm, data.crm_username, data.crm_password
