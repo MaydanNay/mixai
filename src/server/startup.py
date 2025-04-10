@@ -17,7 +17,7 @@ async def startup(app: FastAPI):
     await init_db()
     bot_id, crm, crm_username, crm_password = await add_bot()
     await init_routes(app)
-    # asyncio.create_task(run_bot_crm_process(bot_id, crm, crm_username, crm_password))
+    asyncio.create_task(run_bot_crm_process(bot_id, crm, crm_username, crm_password))
 
     yield
     logging.debug("Сервер останавливается.")
