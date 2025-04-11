@@ -113,7 +113,7 @@ class CachePasiflora:
                     bouquets[bouquet_id]["Варианты букета"].append({
                         "Название варианта букета": variant_title,
                         "Состав букета": all_title_qty,
-                        "Стоимость варианта букета": f"{price_value} тенге" if price_value else "N/A"
+                        "Стоимость варианта букета": f"{price_value} ₸" if price_value else "N/A"
                     })
             return {f"{idx}.{b['Название']}": b for idx, b in enumerate(bouquets.values(), start=1)}
         
