@@ -121,7 +121,7 @@ def webhook_instagram(private_router: APIRouter):
         business_info = await get_instagram_profile(access_token, bot_id)
         business_name = business_info.get("username")
 
-        await get_instagram_media(sender_id, access_token)
+        await get_instagram_media(bot_id, access_token)
 
         # Если message содержит флаг is_echo, то это эхо, пропускаем его
         if message.get("is_echo"):
