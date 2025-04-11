@@ -12,7 +12,7 @@ from src.database.db_connection import db_conn
 from src.modules.bot.handler.handler_whatsapp import handler_whatsapp
 from src.modules.bot.handler.handler_instagram import handler_instagram
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
-from src.modules.connections.instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile
+from src.modules.connections.instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id
 _bot_handlers = {}
@@ -54,7 +54,6 @@ async def update_webhook_instagram_id_by_business_name(business_name: str, webho
         WHERE business_name = $2;
     """
     await db_conn.execute_query(query, (webhook_id, business_name))
-
 
 def webhook_instagram(private_router: APIRouter):
     @private_router.get('/webhook-instagram')
@@ -116,24 +115,13 @@ def webhook_instagram(private_router: APIRouter):
         user_message_id = message.get("mid")
         user_message_text = message.get("text")
 
-        # user_url_image = None
-        # user_url_share = None
-        # user_url_story = None
-        # user_audio_transcription = None
-
-        attachments = message.get("attachments", [])
-
         reply_to = message.get("reply_to", {})
-        # if attachments:
-        #     first_attachment = attachments[0]
-        #     user_message_type = first_attachment.get("type")
-        #     user_message_payload = first_attachment.get("payload", {}).get("url")
-        # else:
-        #     user_message_type = None
-        #     user_message_payload = None
+        attachments = message.get("attachments", [])
 
         business_info = await get_instagram_profile(access_token, bot_id)
         business_name = business_info.get("username")
+
+        await get_instagram_media(user_id, access_token)
 
         # Если message содержит флаг is_echo, то это эхо, пропускаем его
         if message.get("is_echo"):
@@ -170,7 +158,7 @@ def webhook_instagram(private_router: APIRouter):
 
         # Обрабатываем данные с помощью соответствующего обработчика
         try:
-            (user_audio_transcription, user_url_image, user_url_share, user_url_story, user_message_id) = await handler(sender_id, attachments, reply_to)
+            user_audio_transcription, user_url_image, user_url_share, user_url_story, user_message_id = await handler(sender_id, attachments, reply_to)
         except Exception as handler_err:
             logging.error(f"Ошибка обработки данных сервисом {bot_service}: {handler_err}")
             return JSONResponse(status_code=500, content={"status": "error", "message": f"Ошибка {handler}: {handler_err}"})

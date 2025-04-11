@@ -14,7 +14,7 @@ async def fetch_instagram_profile(access_token: str, user_id: str) -> dict:
             response = await client.get(url, params=params)
         if response.status_code == 200:
             profile_data = response.json()
-            logging.info(f"Получена информация о профиле пользователя {user_id}: {json.dumps(profile_data, indent=4, ensure_ascii=False)}")
+            # logging.info(f"Получена информация о профиле пользователя {user_id}: {json.dumps(profile_data, indent=4, ensure_ascii=False)}")
 
             return profile_data
         else:
@@ -54,7 +54,7 @@ async def get_instagram_media(user_id: str, access_token: str):
         response = await client.get(url, params=params)
     if response.status_code == 200:
         media_data = response.json()
-        # logging.info(f"Список публикаций: {media_data}")
+        logging.info(f"Список публикаций: {media_data}")
         return media_data
     else:
         logging.error(f"Ошибка получения публикаций: {response.text}")
