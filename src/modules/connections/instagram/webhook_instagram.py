@@ -128,14 +128,13 @@ def webhook_instagram(private_router: APIRouter):
             logging.info(f"Поступило изображение от пользователя")
 
         elif user_message_type == "audio":
-            user_message_text = await transcribe_audio_url(sender_id, user_message_payload, user_message_type)
-            logging.info(f"Поступило аудиосообщение от пользователя {user_message_text}")
-            return user_message_text
+            user_audio_transcription = await transcribe_audio_url(sender_id, user_message_payload, user_message_type)
+            logging.info(f"Поступило аудиосообщение от пользователя {user_audio_transcription}")
 
         business_info = await get_instagram_profile(access_token, bot_id)
         business_name = business_info.get("username")
 
-        # Если message содержит флаг is_echo, то сообщение отправлено ботом, пропускаем его
+        # Если message содержит флаг is_echo, то это эхо, пропускаем его
         if message.get("is_echo"):
             if business_name:
                 try:
@@ -161,7 +160,6 @@ def webhook_instagram(private_router: APIRouter):
         user_url_image = None
         user_url_share = None
         user_url_story = None
-        user_audio_transcription = None
 
         # Сохраняем данные в БД
         background_tasks.add_task(save_db, bot_id, business_name, bot_service, sender_id, user_name)
