@@ -13,7 +13,7 @@ from src.modules.bot.AI_Consultant.AI_consultant import AI_consultant
 UserBatch = Dict[str, Any]
 UserBatchesDict = Dict[str, Dict[str, Any]]
 
-# Вспомогательная функция для повторного запроса к sendpulse.get_list_message_by_id
+# # Вспомогательная функция для повторного запроса к sendpulse.get_list_message_by_id
 # @retry(wait=wait_exponential(multiplier=1, min=2, max=10), stop=stop_after_attempt(3))
 # async def get_processed_message_with_retry(user_id: str, message_id: str) -> Optional[str]:
 #     return await sendpulse.get_list_message_by_id(user_id, message_id)

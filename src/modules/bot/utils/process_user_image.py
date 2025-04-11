@@ -7,13 +7,11 @@ import aiofiles
 from PIL import Image
 from io import BytesIO
 
-# Время задержки перед удалением (24 часа)
-DELETION_DELAY = 24 * 60 * 60
+# Время задержки перед удалением (12 часов)
+DELETION_DELAY = 12 * 60 * 60
 
+# Изменяет разрешение изображения
 def resize_image(image, scale_factor=1.5):
-    """
-    Изменяет разрешение изображения.
-    """
     try:
         # Получаем текущие размеры
         original_width, original_height = image.size
@@ -31,10 +29,8 @@ def resize_image(image, scale_factor=1.5):
         logging.error(f"Ошибка изменения разрешения изображения: {e}")
         return image
 
+# Сжимает изображение и возвращает BytesIO
 def compress_image(image, quality=30):
-    """
-    Сжимает изображение и возвращает BytesIO.
-    """
     try:
         compressed_io = BytesIO()
         image.save(compressed_io, format="JPEG", quality=quality)
@@ -45,10 +41,8 @@ def compress_image(image, quality=30):
         logging.error(f"Ошибка сжатия изображения: {e}")
         return None
 
+# Загружает и обрабатывает изображение по URL
 async def download_image(user_id, image_url, image_type):
-    """
-    Загружает и обрабатывает изображение по URL.
-    """
     if not image_url:
         logging.info(f"Ссылка {image_type} отсутствует.")
         return None
@@ -71,7 +65,7 @@ async def download_image(user_id, image_url, image_type):
                         return None
 
                     # Генерация уникального имени файла
-                    file_name = f"{uuid.uuid4().hex}_{image_type}.jpg"
+                    file_name = f"{user_id}_{uuid.uuid4().hex}_{image_type}.jpg"
                     logging.info(f"Изображение {image_type} обработано и сохранено как {file_name}")
                     return {"image_io": compressed_image_io, "file_name": file_name}
                 else:
@@ -81,10 +75,8 @@ async def download_image(user_id, image_url, image_type):
         logging.error(f"Ошибка обработки изображения {image_type}: {e}")
         return None
 
+# Обрабатывает данные пользователя и загружает изображения
 async def process_user_data(user_id, user_image, user_share, user_story):
-    """
-    Обрабатывает данные пользователя и загружает изображения.
-    """
     results = {}
     tasks = []
     
@@ -109,17 +101,16 @@ async def process_user_data(user_id, user_image, user_share, user_story):
 
     return results
 
+# Конвертирует изображение в JPEG, сжимает его, сохраняет в папку и возвращает публичный URL в виде строки
 async def url_image(user_id, user_image, user_share, user_story):
-    """
-    Конвертирует изображение в JPEG, сжимает его, сохраняет в папку и возвращает публичный URL в виде строки.
-    """
-    UPLOAD_FOLDER = os.path.join(os.getcwd(), 'images', 'user_images')
+    UPLOAD_FOLDER = os.path.join(os.getcwd(), '.download', 'images', 'user_images')
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     url_images = os.getenv('URL_IMAGES')
     
     try:
         results = await process_user_data(user_id, user_image, user_share, user_story)
         public_url = None  # переменная для URL
+
         # Проходим по результатам и берем первый найденный URL
         for value in results.values():
             if value:
@@ -130,8 +121,8 @@ async def url_image(user_id, user_image, user_share, user_story):
                 # Сохранение файла во временную папку
                 async with aiofiles.open(save_path, 'wb') as f:
                     await f.write(image_io.getvalue())
-
                 public_url = f"{url_images}/user_images/{file_name}"
+
                 # Удаляем файл через 24 часа
                 asyncio.create_task(delayed_delete(save_path))
                 break  
@@ -140,10 +131,8 @@ async def url_image(user_id, user_image, user_share, user_story):
         logging.error(f"Ошибка конвертации изображения: {e}")
         return None
 
+# Удаляет изображение пользователя через 12 часа
 async def delayed_delete(file_path, delay=DELETION_DELAY):
-    """
-    Удаляет изображение пользователя через 24 часа.
-    """
     await asyncio.sleep(delay)
     try:
         if os.path.exists(file_path):

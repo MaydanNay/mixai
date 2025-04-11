@@ -59,7 +59,7 @@ class AI_consultant(OpenAIConnector):
 
             elif run_data.status == "requires_action":
                 random_messages = [
-                    "Сейчас пару секунд",
+                    "Сейчас пару минут",
                     "Одну минуту",
                     "Одну минуточку", 
                     "Сейчас проверю", 

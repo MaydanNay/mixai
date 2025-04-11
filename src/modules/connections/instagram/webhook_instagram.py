@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
+from src.modules.bot.utils.process_user_audio import transcribe_audio_url
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
 from src.modules.connections.instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile
 
@@ -47,9 +48,9 @@ def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> boo
 
 async def update_webhook_instagram_id_by_business_name(business_name: str, webhook_id: str):
     query = """
-    UPDATE services.instagram_business
-    SET webhook_instagram_id = $1, updated_at = CURRENT_TIMESTAMP
-    WHERE business_name = $2;
+        UPDATE services.instagram_business
+        SET webhook_instagram_id = $1, updated_at = CURRENT_TIMESTAMP
+        WHERE business_name = $2;
     """
     await db_conn.execute_query(query, (webhook_id, business_name))
 
@@ -100,7 +101,6 @@ def webhook_instagram(private_router: APIRouter):
 
         entry0 = entry[0]
         bot_id = entry0.get("id")
-
         messaging_list = entry0.get("messaging", [])
         if not messaging_list:
             logging.error("Список messaging пуст")
@@ -108,15 +108,28 @@ def webhook_instagram(private_router: APIRouter):
 
         messaging0 = messaging_list[0]
         sender_id = messaging0.get("sender", {}).get("id")
+        recipient_id = messaging0.get("recipient", {}).get("id")
         timestamp = messaging0.get("timestamp")
+
         message = messaging0.get("message", {})
         user_message_id = message.get("mid")
-        user_text_message = message.get("text")
+        user_message_text = message.get("text")
+
+        attachments = message.get("attachments")
+        user_message_type = attachments.get("type")
+        user_message_payload = attachments.get("payload").get("url")
+
+        if user_message_type == "image":
+            logging.info(f"Поступило изображение от пользователя")
+
+        elif user_message_type == "audio":
+            user_message_text = transcribe_audio_url(sender_id, user_message_payload, user_message_type)
+            logging.info(f"Поступило аудиосообщение от пользователя {user_message_text}")
+            return user_message_text
 
         business_info = await get_instagram_profile(access_token, bot_id)
         business_name = business_info.get("username")
 
-        
         # Если message содержит флаг is_echo, то сообщение отправлено ботом, пропускаем его
         if message.get("is_echo"):
             if business_name:
@@ -152,7 +165,7 @@ def webhook_instagram(private_router: APIRouter):
         try:
             bot_handler = await get_bot_handler(bot_id, access_token)
             await bot_handler.add_message(
-                sender_id, user_text_message, user_audio_transcription, 
+                sender_id, user_message_text, user_audio_transcription, 
                 user_url_image, user_url_share, user_url_story, user_message_id
             )
         except Exception as add_msg_err:

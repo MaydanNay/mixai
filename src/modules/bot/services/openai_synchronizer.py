@@ -12,7 +12,7 @@ from src.modules.bot.utils.retry import retry_async
 load_dotenv('src/config/.env', override=True)
 
 class OpenAIConnector:
-    def __init__(self, assistant_id: str, instructions: str, tools: list) -> None:
+    def __init__(self, assistant_id: str=None, instructions: str=None, tools: list=None) -> None:
         self.assistant_id: str = assistant_id
         self.instructions: str = instructions
         self.tools: list = tools
@@ -108,11 +108,11 @@ class OpenAIConnector:
                 logging.info(f"[bot_id={bot_id} customer_id={customer_id}] Создан новый thread: {thread_id}")
 
                 sql_query = '''
-                INSERT INTO bots.bot_customers (bot_id, customer_id, thread_id, created_at, updated_at)
-                VALUES ($1, $2, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                ON CONFLICT (bot_id, customer_id)
-                DO UPDATE SET thread_id = EXCLUDED.thread_id,
-                              updated_at = CURRENT_TIMESTAMP;
+                    INSERT INTO bots.bot_customers (bot_id, customer_id, thread_id, created_at, updated_at)
+                    VALUES ($1, $2, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                    ON CONFLICT (bot_id, customer_id)
+                    DO UPDATE SET thread_id = EXCLUDED.thread_id,
+                                updated_at = CURRENT_TIMESTAMP;
                 '''
                 await self.db_conn.execute_query(sql_query, (bot_id, customer_id, thread_id))
             except Exception as e:
@@ -148,7 +148,6 @@ class OpenAIConnector:
                         await retry_async(self.client.beta.threads.runs.cancel, thread_id=thread_id, run_id=run.id)
         except Exception as e:
             logging.error(f"[thread_id={thread_id}] Ошибка при отмене активного запуска: {e}")
-            # Можно решить, что в случае ошибки отмены мы прерываем дальнейшую логику
             raise
 
     async def start_assistant_run(self, thread_id: str) -> str:
@@ -215,3 +214,24 @@ class OpenAIConnector:
         except Exception as e:
             logging.error(f"[thread_id={thread_id} run_id={run_id}] Ошибка при отправке результатов инструментов: {e}")
             raise
+
+    async def transcribe_audio(self, audio_path: str) -> str:
+        """
+        Транскрибирует аудиофайл, используя модель Whisper от OpenAI.
+        Принимает путь к аудиофайлу и возвращает текст транскрипта.
+        """
+        try:
+            with open(audio_path, "rb") as audio_file:
+                transcript = await retry_async(
+                    self.client.audio.transcriptions.create,
+                    model="whisper-1",
+                    file=audio_file,
+                    response_format="text"
+                )
+            logging.info(f"Транскрипция успешно выполнена для файла: {audio_path}")
+            return transcript
+        except Exception as e:
+            logging.error(f"Ошибка при транскрибации аудио ({audio_path}): {e}")
+            raise
+
+openai_connector = OpenAIConnector()
