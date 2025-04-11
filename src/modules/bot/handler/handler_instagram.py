@@ -4,7 +4,7 @@ from src.modules.bot.utils.process_user_audio import transcribe_audio_url
 async def handler_instagram(user_id, attachments, reply_to):
     try:
         # Инициализация переменных
-        user_id = user_name = user_message = user_image = audio_transcription = user_share = user_story = message_id = None
+        user_image = audio_transcription = user_share = user_story = message_id = None
         # media = data.get('info', {}).get('message', {}).get('channel_data', {}).get('media')
         # message = data.get('info', {}).get('message', {}).get('channel_data', {}).get('message', {})
         

@@ -171,7 +171,7 @@ def webhook_instagram(private_router: APIRouter):
 
         # Обрабатываем данные с помощью соответствующего обработчика
         try:
-            (user_audio_transcription, user_url_image, user_url_share, user_url_story, user_message_id) = handler(sender_id, first_attachment, reply_to)
+            (user_audio_transcription, user_url_image, user_url_share, user_url_story, user_message_id) = await handler(sender_id, first_attachment, reply_to)
         except Exception as handler_err:
             logging.error(f"Ошибка обработки данных сервисом {bot_service}: {handler_err}")
             return JSONResponse(status_code=500, content={"status": "error", "message": f"Ошибка {handler}: {handler_err}"})
