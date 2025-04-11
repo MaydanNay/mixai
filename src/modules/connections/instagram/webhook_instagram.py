@@ -9,7 +9,8 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
-from src.modules.bot.utils.process_user_audio import transcribe_audio_url
+from src.modules.bot.handler.handler_whatsapp import handler_whatsapp
+from src.modules.bot.handler.handler_instagram import handler_instagram
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
 from src.modules.connections.instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile
 
@@ -38,13 +39,13 @@ async def save_db(bot_id, business_name, bot_service, customer_id, customer_name
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
-def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
-    """
-    Проверяет подпись X-Hub-Signature-256, если она присутствует.
-    """
-    computed_hmac = hmac.new(key=secret.encode('utf-8'), msg=raw_body, digestmod=hashlib.sha256).hexdigest()
-    expected_signature = f"sha256={computed_hmac}"
-    return hmac.compare_digest(expected_signature, signature_header)
+# def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
+#     """
+#     Проверяет подпись X-Hub-Signature-256, если она присутствует.
+#     """
+#     computed_hmac = hmac.new(key=secret.encode('utf-8'), msg=raw_body, digestmod=hashlib.sha256).hexdigest()
+#     expected_signature = f"sha256={computed_hmac}"
+#     return hmac.compare_digest(expected_signature, signature_header)
 
 async def update_webhook_instagram_id_by_business_name(business_name: str, webhook_id: str):
     query = """
@@ -115,21 +116,21 @@ def webhook_instagram(private_router: APIRouter):
         user_message_id = message.get("mid")
         user_message_text = message.get("text")
 
+        # user_url_image = None
+        # user_url_share = None
+        # user_url_story = None
+        # user_audio_transcription = None
+
         attachments = message.get("attachments", [])
-        if attachments:
-            first_attachment = attachments[0]
-            user_message_type = first_attachment.get("type")
-            user_message_payload = first_attachment.get("payload", {}).get("url")
-        else:
-            user_message_type = None
-            user_message_payload = None
-
-        if user_message_type == "image":
-            logging.info(f"Поступило изображение от пользователя")
-
-        elif user_message_type == "audio":
-            user_audio_transcription = await transcribe_audio_url(sender_id, user_message_payload, user_message_type)
-            logging.info(f"Поступило аудиосообщение от пользователя {user_audio_transcription}")
+        attachments = attachments[0]
+        reply_to = message.get("reply_to", {})
+        # if attachments:
+        #     first_attachment = attachments[0]
+        #     user_message_type = first_attachment.get("type")
+        #     user_message_payload = first_attachment.get("payload", {}).get("url")
+        # else:
+        #     user_message_type = None
+        #     user_message_payload = None
 
         business_info = await get_instagram_profile(access_token, bot_id)
         business_name = business_info.get("username")
@@ -157,9 +158,22 @@ def webhook_instagram(private_router: APIRouter):
         is_user_follow_business = profile_info.get("is_user_follow_business")
         is_business_follow_user = profile_info.get("is_business_follow_user")
 
-        user_url_image = None
-        user_url_share = None
-        user_url_story = None
+        # Определяем обработчик в зависимости от сервиса
+        service_handlers = {"instagram": handler_instagram, "whatsapp": handler_whatsapp}
+
+        if bot_service not in service_handlers:
+            error_msg = f"Неизвестный сервис: {bot_service}"
+            logging.error(error_msg)
+            return JSONResponse(status_code=400, content={"status": "error", "message": error_msg})
+
+        handler = service_handlers[bot_service]
+
+        # Обрабатываем данные с помощью соответствующего обработчика
+        try:
+            (user_audio_transcription, user_url_image, user_url_share, user_url_story, user_message_id) = handler(sender_id, attachments, reply_to)
+        except Exception as handler_err:
+            logging.error(f"Ошибка обработки данных сервисом {bot_service}: {handler_err}")
+            return JSONResponse(status_code=500, content={"status": "error", "message": f"Ошибка {handler}: {handler_err}"})
 
         # Сохраняем данные в БД
         background_tasks.add_task(save_db, bot_id, business_name, bot_service, sender_id, user_name)
@@ -168,7 +182,7 @@ def webhook_instagram(private_router: APIRouter):
         try:
             bot_handler = await get_bot_handler(bot_id, access_token)
             await bot_handler.add_message(
-                sender_id, user_message_text, user_audio_transcription, 
+                user_id, user_message_text, user_audio_transcription, 
                 user_url_image, user_url_share, user_url_story, user_message_id
             )
         except Exception as add_msg_err:
