@@ -54,7 +54,7 @@ async def get_instagram_media(user_id: str, access_token: str):
         response = await client.get(url, params=params)
     if response.status_code == 200:
         media_data = response.json()
-        logging.info(f"Список публикаций: {media_data}")
+        logging.info(f"Список публикаций: {json.dumps(media_data, indent=4, ensure_ascii=False)}")
         return media_data
     else:
         logging.error(f"Ошибка получения публикаций: {response.text}")
