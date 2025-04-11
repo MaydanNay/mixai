@@ -23,11 +23,11 @@ async def handler_instagram(user_id, attachments, reply_to):
         if isinstance(attachments, list) and attachments:
             attachment = attachments[0]
             user_message_type = attachment.get("type")
-            user_message_payload = attachment.get("payload", {})
+            user_message_payload = attachment.get("payload", {}).get("url")
 
             # Проверяем изображение
             if user_message_type == "image": 
-                user_image = user_message_payload.get("url")
+                user_image = user_message_payload
                 logging.info(f"Изображение: {user_image if user_image else 'Отсутствует'}")
 
             # Проверяем транскрибацию
