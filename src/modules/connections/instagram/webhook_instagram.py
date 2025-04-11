@@ -115,9 +115,14 @@ def webhook_instagram(private_router: APIRouter):
         user_message_id = message.get("mid")
         user_message_text = message.get("text")
 
-        attachments = message.get("attachments", {})
-        user_message_type = attachments.get("type")
-        user_message_payload = attachments.get("payload", {}).get("url")
+        attachments = message.get("attachments", [])
+        if attachments:
+            first_attachment = attachments[0]
+            user_message_type = first_attachment.get("type")
+            user_message_payload = first_attachment.get("payload", {}).get("url")
+        else:
+            user_message_type = None
+            user_message_payload = None
 
         if user_message_type == "image":
             logging.info(f"Поступило изображение от пользователя")
