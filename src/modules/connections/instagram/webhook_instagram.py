@@ -128,7 +128,7 @@ def webhook_instagram(private_router: APIRouter):
             logging.info(f"Поступило изображение от пользователя")
 
         elif user_message_type == "audio":
-            user_message_text = transcribe_audio_url(sender_id, user_message_payload, user_message_type)
+            user_message_text = await transcribe_audio_url(sender_id, user_message_payload, user_message_type)
             logging.info(f"Поступило аудиосообщение от пользователя {user_message_text}")
             return user_message_text
 
