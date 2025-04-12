@@ -43,7 +43,7 @@ def verify_webhook(data: dict, client_secret: str) -> bool:
 
 def poster_webhook(private_router: APIRouter):
     @private_router.post("/poster/webhook")
-    async def webhook_handler(request: Request, CLIENT_SECRET):
+    async def webhook_handler(request: Request):
         try:
             payload = await request.json()
         except Exception as e:
