@@ -1,12 +1,6 @@
 import json
 import httpx
 import logging
-import asyncio
-
-# Замените эти значения на реальные токен доступа и идентификаторы
-ACCESS_TOKEN = "<INSTAGRAM_ACCESS_TOKEN>"
-TARGET_USER_ID = "<IGSID>"            # Идентификатор Instagram для поиска разговора с конкретным пользователем
-CONVERSATION_ID = "<CONVERSATION_ID>"   # Идентификатор разговора для получения сообщений
 
 # Базовый URL для запросов к Instagram Graph API с указанием версии API
 BASE_URL = "https://graph.instagram.com/v22.0"
@@ -28,6 +22,7 @@ async def get_conversations(access_token: str):
         logging.error(f"Ошибка получения списка разговоров: {response.text}")
         return None
 
+
 # Функция для поиска разговора с конкретным пользователем по его Instagram ID
 async def get_conversation_with_user(access_token: str, user_id: str):
     url = f"{BASE_URL}/me/conversations"
@@ -45,6 +40,7 @@ async def get_conversation_with_user(access_token: str, user_id: str):
         logging.error(f"Ошибка получения разговора с пользователем {user_id}: {response.text}")
         return None
 
+
 # Функция для получения списка сообщений в разговоре
 async def get_messages_in_conversation(access_token: str, conversation_id: str):
     url = f"{BASE_URL}/{conversation_id}"
@@ -61,6 +57,7 @@ async def get_messages_in_conversation(access_token: str, conversation_id: str):
     else:
         logging.error(f"Ошибка получения сообщений в разговоре {conversation_id}: {response.text}")
         return None
+
 
 # Функция для получения подробной информации о сообщении
 async def get_message_details(access_token: str, message_id: str):
