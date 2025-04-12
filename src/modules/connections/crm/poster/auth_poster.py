@@ -8,7 +8,7 @@ APPLICATION_SECRET = '5284de7de5d1fa570bf15bc5d5101b5d'
 REDIRECT_URI = 'https://mxr.kz/auth/poster/callback'
 ACCOUNT = 'your_account'
 
-async def auth_poster(auth_router: APIRouter):
+def auth_poster(auth_router: APIRouter):
     @auth_router.get("/auth/poster")
     async def root():
         auth_url = f"https://{ACCOUNT}.joinposter.com/api/auth?application_id={APPLICATION_ID}&redirect_uri={REDIRECT_URI}&response_type=code"

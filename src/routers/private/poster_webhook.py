@@ -41,7 +41,7 @@ def verify_webhook(data: dict, client_secret: str) -> bool:
     
     return calculated_hash == verify_original
 
-async def poster_webhook(private_router: APIRouter):
+def poster_webhook(private_router: APIRouter):
     @private_router.post("/poster/webhook")
     async def webhook_handler(request: Request, CLIENT_SECRET):
         try:

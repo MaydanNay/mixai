@@ -40,14 +40,15 @@ async def save_db(bot_id, business_name, bot_service, customer_id, customer_name
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
-# def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
-#     """
-#     Проверяет подпись X-Hub-Signature-256, если она присутствует.
-#     """
-#     computed_hmac = hmac.new(key=secret.encode('utf-8'), msg=raw_body, digestmod=hashlib.sha256).hexdigest()
-#     expected_signature = f"sha256={computed_hmac}"
-#     return hmac.compare_digest(expected_signature, signature_header)
 
+# Проверяет подпись X-Hub-Signature-256, если она присутствует
+def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
+    computed_hmac = hmac.new(key=secret.encode('utf-8'), msg=raw_body, digestmod=hashlib.sha256).hexdigest()
+    expected_signature = f"sha256={computed_hmac}"
+    return hmac.compare_digest(expected_signature, signature_header)
+
+
+# Обновляет данные Instagram в БД
 async def update_webhook_instagram_id_by_business_name(business_name: str, webhook_id: str):
     query = """
         UPDATE services.instagram_business
@@ -55,6 +56,7 @@ async def update_webhook_instagram_id_by_business_name(business_name: str, webho
         WHERE business_name = $2;
     """
     await db_conn.execute_query(query, (webhook_id, business_name))
+
 
 def webhook_instagram(private_router: APIRouter):
     @private_router.get('/webhook')
@@ -83,11 +85,11 @@ def webhook_instagram(private_router: APIRouter):
             logging.error(f"Ошибка при разборе JSON: {json_err}")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
 
-        # # Если подпись передана, можно проверить её
-        # if x_hub_signature_256:
-        #     if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
-        #         logging.error("Неверная подпись X-Hub-Signature-256")
-        #         return JSONResponse(status_code=403, content={"status": "error", "message": "Неверная подпись"})
+        # Если подпись передана, можно проверить её
+        if x_hub_signature_256:
+            if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
+                logging.error("Неверная подпись X-Hub-Signature-256")
+                return JSONResponse(status_code=403, content={"status": "error", "message": "Неверная подпись"})
 
         # Для Instagram API ожидается структура с ключами "object" и "entry"
         if "object" not in data or "entry" not in data:
