@@ -90,13 +90,14 @@ async def get_user_message_by_id(access_token: str, user_id: str, message_id: st
     # Проверяем, что сообщение отправлено указанным пользователем
     sender_id = message_data.get("from", {}).get("id")
     if sender_id == user_id:
-        return message_data
+        return message_data.get("message")
 
-    # Если сообщение не отправлено пользователем, можно проверить список получателей (если доступен)
+    # Если сообщение не отправлено пользователем, проверяем список получателей
     recipients = message_data.get("to", {}).get("data", [])
     recipient_ids = [recipient.get("id") for recipient in recipients]
     if user_id in recipient_ids:
-        return message_data
+        return message_data.get("message")
 
     logging.error("Сообщение не принадлежит пользователю с указанным id")
     return None
+
