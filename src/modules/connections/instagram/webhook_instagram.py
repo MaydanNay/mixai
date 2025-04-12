@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
+from src.modules.connections.instagram.fetch_instagram_conversations import get_message_details
 from src.modules.bot.handler.handler_whatsapp import handler_whatsapp
 from src.modules.bot.handler.handler_instagram import handler_instagram
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
@@ -122,6 +123,8 @@ def webhook_instagram(private_router: APIRouter):
         business_name = business_info.get("username")
 
         # await get_instagram_media(bot_id, access_token)
+        message_detail = await get_message_details(access_token, user_message_id)
+        logging.info(message_detail)
 
         # Если message содержит флаг is_echo, то это эхо, пропускаем его
         if message.get("is_echo"):

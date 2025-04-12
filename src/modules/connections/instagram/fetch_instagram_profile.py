@@ -59,3 +59,5 @@ async def get_instagram_media(user_id: str, access_token: str):
     else:
         logging.error(f"Ошибка получения публикаций: {response.text}")
         return None
+    
+
