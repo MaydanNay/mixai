@@ -5,7 +5,6 @@ from collections import deque
 from typing import Any, Dict, List, Optional
 from tenacity import retry, wait_exponential, stop_after_attempt, RetryError
 
-# from src.modules.sendpulse.sendpulse_api import sendpulse
 from src.modules.bot.utils.process_user_image import url_image
 from src.modules.bot.AI_Consultant.AI_consultant import AI_consultant
 from src.modules.connections.instagram.fetch_instagram_conversations import get_user_message_by_id
@@ -39,10 +38,12 @@ class UserMessageHandler:
         self.processor_task: Optional[asyncio.Task] = None
         self.access_token = access_token
 
+
     # Запускает фоновую задачу обработки пакетов
     async def start(self) -> None:
         self.processor_task = asyncio.create_task(self._process_batches())
         logging.info("Запущен фоновой процесс обработки пакетов.")
+
 
     # Корректно останавливает фоновую задачу
     async def stop(self) -> None:
@@ -52,6 +53,7 @@ class UserMessageHandler:
                 await self.processor_task
             except asyncio.CancelledError:
                 logging.info("Фоновая задача успешно отменена.")
+
 
     # Инициализирует новый пакет (batch) для указанного пользователя
     async def _start_new_batch(self, user_id: str) -> None:
@@ -74,6 +76,7 @@ class UserMessageHandler:
         self.last_activity[user_id] = time.time()
         logging.debug(f"[{user_id}] Начат новый пакет.")
 
+
     # Завершает текущий пакет для указанного пользователя и, если пакет не пустой, добавляет его в очередь
     async def _finalize_batch(self, user_id: str) -> None:
         """
@@ -94,6 +97,7 @@ class UserMessageHandler:
                 logging.debug(f"[{user_id}] Пакет завершён и добавлен в очередь.")
             user_data["current_batch"] = None
             user_data["batch_start"] = None
+
 
     # Добавляет входящие данные в текущий пакет для указанного пользователя
     async def add_message(
@@ -117,6 +121,10 @@ class UserMessageHandler:
             с повторными попытками и, если успешно, добавляет его в список изображений текущего пакета.
             7. Логирует информацию и ошибки, возникающие при выполнении операций.
         """
+        if not user_id:
+            logging.error("add_message: получили пустой user_id!")
+            return
+        
         async with self.lock:
             if user_id not in self.user_batches or self.user_batches[user_id]["current_batch"] is None:
                 await self._start_new_batch(user_id)

@@ -25,11 +25,8 @@ class AI_consultant(OpenAIConnector):
         assistant_id: str = os.getenv('AI_Consultant')
         super().__init__(assistant_id, instructions, tools)
 
-
+    # Запуск AI-консультанта
     async def run_assistant(self, bot_id: str, user_id: str, content: str, timeout: int = 60) -> str:
-        """
-        Запуск AI-консультанта.
-        """
         thread_id: str = await self.get_or_create_thread(bot_id, user_id)
         await self.send_assistant_message(thread_id, content)
         run_id: str = await self.start_assistant_run(thread_id)

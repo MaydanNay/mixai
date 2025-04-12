@@ -87,9 +87,9 @@ class OpenAIConnector:
                     logging.info(f"[bot_id={bot_id} customer_id={customer_id}] Создан новый thread: {thread_id}")
                     
                     sql_query = '''
-                    UPDATE bots.bot_customers
-                    SET thread_id = $3, updated_at = CURRENT_TIMESTAMP
-                    WHERE bot_id = $1 AND customer_id = $2;
+                        UPDATE bots.bot_customers
+                        SET thread_id = $3, updated_at = CURRENT_TIMESTAMP
+                        WHERE bot_id = $1 AND customer_id = $2;
                     '''
                     await self.db_conn.execute_query(sql_query, (bot_id, customer_id, thread_id))
                 except Exception as e:

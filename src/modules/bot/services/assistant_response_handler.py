@@ -14,17 +14,20 @@ class AIResponseHandler:
         if not text:
             return ""
         
-        # 1. Заменяем табуляции на пробелы
+        # Заменяем символ «—» на стандартный дефис «-»
+        text = text.replace("—", "-")
+
+        # Заменяем табуляции на пробелы
         text = text.replace("\t", " ")
 
-        # 2. Удаляем символы форматирования
+        # Удаляем символы форматирования
         text = cls.CLEAN_PATTERN.sub('', text)
 
-        # 3. Сводим несколько пробелов к одному
+        # Сводим несколько пробелов к одному
         text = re.sub(r' +', ' ', text)
         text = text.strip()
 
-        # 4. Разбиваем на абзацы (по одному или более пустым строкам)
+        # Разбиваем на абзацы (по одному или более пустым строкам)
         paragraphs = re.split(r'\n\s*\n+', text)
         paragraphs = [p.strip() for p in paragraphs if p.strip()]
 

@@ -112,10 +112,10 @@ async def order_data_collection(
             "delivery_datetime": delivery_datetime
         },
         "total_cost": total_cost,
-        "user_name": customer_name,
-        "user_phone": customer_phone,
-        "user_instagram": customer_instagram,
-        "user_gender": customer_gender,
+        "customer_name": customer_name,
+        "customer_phone": customer_phone,
+        "customer_instagram": customer_instagram,
+        "customer_gender": customer_gender,
     }
     logging.info(f"Данные заказа собраны:\n{order_data}")
 

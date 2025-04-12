@@ -104,8 +104,6 @@ CREATE_bot_customer_messages_TRIGGER = '''
     FOR EACH ROW EXECUTE FUNCTION bots.bot_customer_messages_duplicate();
 '''
 
-
-
 async def setup_tables_bots(db_conn):
     """
     Создает таблицы в БД внутри схемы bots, если они еще не существуют.
