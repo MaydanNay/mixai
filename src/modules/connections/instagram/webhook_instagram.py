@@ -171,7 +171,7 @@ def webhook_instagram(private_router: APIRouter):
         # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
         try:
             bot_handler = await get_bot_handler(bot_id, access_token)
-            await bot_handler.add_message(access_token,
+            await bot_handler.add_message(
                 user_id, user_message_text, user_audio_transcription, 
                 user_url_image, user_url_share, user_url_story, user_message_id
             )
