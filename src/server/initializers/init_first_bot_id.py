@@ -38,14 +38,14 @@ async def add_bot():
     """
     
     # Запрос для таблицы services.bot_telegram
-    # query_bot_telegram = """
-    #     INSERT INTO services.bot_telegram (
-    #         business_id, business_name, bot_id, telegram_token, telegram_group_id
-    #     ) VALUES ($1, $2, $3, $4, $5)
-    #     ON CONFLICT (bot_id) DO UPDATE
-    #     SET telegram_token = EXCLUDED.telegram_token,
-    #         telegram_group_id = EXCLUDED.telegram_group_id;
-    # """
+    query_bot_telegram = """
+        INSERT INTO services.bot_telegram (
+            business_id, business_name, bot_id, telegram_token, telegram_group_id
+        ) VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT (bot_id) DO UPDATE
+        SET telegram_token = EXCLUDED.telegram_token,
+            telegram_group_id = EXCLUDED.telegram_group_id;
+    """
     
     try:
         # Выполняем запрос для bots.bots
@@ -63,11 +63,11 @@ async def add_bot():
         )
 
         # Выполняем запрос для services.bot_telegram_data
-        # await db_conn.execute_query(
-        #     query_bot_telegram,
-        #     params=(business_id, business_name, bot_id, telegram_token, telegram_group_id),
-        #     fetch=False
-        # )
+        await db_conn.execute_query(
+            query_bot_telegram,
+            params=(business_id, business_name, bot_id, telegram_token, telegram_group_id),
+            fetch=False
+        )
 
         logging.info("Bot added successfully.")
         return bot_id, crm, crm_username, crm_password

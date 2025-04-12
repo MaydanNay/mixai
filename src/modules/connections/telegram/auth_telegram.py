@@ -2,10 +2,8 @@ import logging
 
 from src.database.db_queries_bot import bot_db
 
+# Извлекает настройки telegram бота по bot_id из БД
 async def bot_config(bot_id: str):
-    """
-    Извлекает настройки telegram бота по bot_id из БД.
-    """
     try:
         bot_telegram_data = await bot_db.get_bot_telegram_data(bot_id)
         bot_token = bot_telegram_data.get("telegram_token")
