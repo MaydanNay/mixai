@@ -1,7 +1,6 @@
 import os
 import json
 import hmac
-import httpx
 import hashlib
 import logging
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -19,8 +18,7 @@ from src.modules.connections.instagram.fetch_instagram_profile import fetch_inst
 _bot_handlers = {}
 
 # Секретный токен, используемый как verify_token для Instagram webhook
-# SECRET_TOKEN = os.getenv('SECRET_TOKEN')
-SECRET_TOKEN = "77b7c70cd7cb8bf786de6c8736659952"
+SECRET_TOKEN = os.getenv('INSTAGRAM_APP_SECRET')
 
 # Токен доступа для работы с Instagram Graph API
 access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
@@ -58,7 +56,7 @@ async def update_webhook_instagram_id_by_business_name(business_name: str, webho
     """
     await db_conn.execute_query(query, (webhook_id, business_name))
 
-
+# Вебхук для instagram
 def webhook_instagram(private_router: APIRouter):
     @private_router.get('/webhook')
     async def verify_webhook(
@@ -126,7 +124,7 @@ def webhook_instagram(private_router: APIRouter):
         business_name = business_info.get("username")
 
         # await get_instagram_media(bot_id, access_token)
-        message_detail = await get_message_details(access_token, user_message_id)
+        # await get_message_details(access_token, user_message_id)
 
         # Если message содержит флаг is_echo, то это эхо, пропускаем его
         if message.get("is_echo"):

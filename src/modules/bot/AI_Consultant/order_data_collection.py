@@ -30,8 +30,8 @@ async def order_data_collection(
     total_cost: float,
     customer_name: str, 
     customer_phone: str,
-    customer_instagram: str, 
     customer_gender: str,
+    customer_instagram: str
 ):
     # Обработка данных букета
     if not bouquet_name.strip():

@@ -20,10 +20,8 @@ order_queue = asyncio.Queue()
 # Словарь для управления "потоками" диалогов с пользователями
 user_threads = {}
 
+# Фоновая задача, обрабатывающая заказы, отфильтрованные по bot_id
 async def process_order_queue(bot: Bot, bot_id: str, personal_chat: int, group_chat: int, channel_id: int):
-    """
-    Фоновая задача, обрабатывающая заказы, отфильтрованные по bot_id.
-    """
     while True:
         order_data = await order_queue.get()
         if order_data.get("bot_id") != bot_id:
@@ -47,10 +45,9 @@ async def process_order_queue(bot: Bot, bot_id: str, personal_chat: int, group_c
         finally:
             order_queue.task_done()
 
+
+# Запуск работы AI-менеджера
 async def AI_manager(bot_id: str):
-    """
-    Запуск работы AI-менеджера
-    """
     try:
         bot_token, personal_chat, group_chat, channel_id = await bot_config(bot_id)
     except Exception as e:
@@ -70,11 +67,10 @@ async def AI_manager(bot_id: str):
         )
         await message.answer(response_text, parse_mode=ParseMode.MARKDOWN_V2)
 
+
+    # Обработчик всех входящих сообщений AI-менеджером
     @dp.message()
     async def handle_all_messages(message: types.Message):
-        """
-        Обработчик всех входящих сообщений AI-менеджером.
-        """
         if message.text and message.text.startswith('/'):
             return
         

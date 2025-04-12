@@ -8,8 +8,8 @@ import textwrap
 from datetime import datetime, timezone, timedelta
 
 from src.database.db_connection import db_conn
+from src.modules.bot.AI_Consultant.check_or_create_customer import check_or_create_customer
 from src.modules.connections.crm.pasiflora.APIs.pasiflora_connection import pasiflora_connection
-from src.modules.connections.crm.pasiflora.services.check_or_create_customer import check_or_create_customer
 
 async def get_bouquet_id(bouquet_name: str, timeout: int = 20):
     logging.info(f"Получено название букета {bouquet_name}")
@@ -112,13 +112,13 @@ async def process_order_data(bot_id, order_data):
     total_cost = order_data.get('total_cost')
 
     # Извлечение данных пользователя
-    user_name = order_data.get('user_name')
-    user_phone = order_data.get('user_phone')
-    user_instagram = order_data.get('user_instagram')
-    user_gender = order_data.get('user_gender')
+    customer_name = order_data.get('customer_name')
+    customer_phone = order_data.get('customer_phone')
+    customer_gender = order_data.get('customer_gender')
+    customer_instagram = order_data.get('customer_instagram')
 
     # Проверка или создание клиента в системе
-    response_ai_pasiflora = await check_or_create_customer(bot_id, user_name, user_phone, user_instagram, user_gender)
+    response_ai_pasiflora = await check_or_create_customer(bot_id, customer_name, customer_phone, customer_gender, customer_instagram)
     
     # Ожидание ответа с таймаутом
     timeout = 60
@@ -128,7 +128,7 @@ async def process_order_data(bot_id, order_data):
         if time.time() - start_time > timeout:
             return {"error": "Время ожидания ответа от сервиса истекло"}
         await asyncio.sleep(1)
-        response_ai_pasiflora = await check_or_create_customer(bot_id, user_name, user_phone, user_instagram, user_gender)
+        response_ai_pasiflora = await check_or_create_customer(bot_id, customer_name, customer_phone, customer_gender, customer_instagram)
 
     if "error" in response_ai_pasiflora:
         logging.error(f"Ошибка при получении клиента: {response_ai_pasiflora}")

@@ -8,11 +8,9 @@ class AIResponseHandler:
     IMAGE_URL_PATTERN = re.compile(r'https?://\S+\.(?:jpg|jpeg|png|gif|bmp|webp)', re.IGNORECASE)
     CLEAN_PATTERN = re.compile(r'(\*\*|\*|\'|"|\|)')
 
+    # Обработка и очистка текста от лишних символов
     @classmethod
     def clean_text(cls, text: Optional[str]) -> str:
-        """
-        Обработка и очистка текста от лишних символов.
-        """
         if not text:
             return ""
         
@@ -40,25 +38,19 @@ class AIResponseHandler:
         
         return result
 
+
+    # Извлекает URL изображения из строки, если он присутствует
     @classmethod
     def extract_image_url_from_line(cls, line: str) -> Optional[str]:
-        """
-        Извлекает URL изображения из строки, если он присутствует.
-        """
         match = cls.IMAGE_URL_PATTERN.search(line)
         if match:
             return match.group(0).strip()
         
         return None
 
+    # Разбивает текст на блоки с помощью |
     @staticmethod
     def split_into_blocks(text: str) -> List[str]:
-        """
-        Разбивает текст на блоки
-        Если присутствует символ '|', сначала разбивает по нему, затем каждый блок дополнительно
-        разделяет по двойным переводам строки.
-        Если разделителя '|' нет, просто разбивает по двойным переводам строки.
-        """
         blocks = []
         if "|" in text:
             parts = [part.strip() for part in text.split("|") if part.strip()]

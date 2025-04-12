@@ -4,7 +4,7 @@ from decimal import Decimal
 from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 from src.modules.connections.crm.pasiflora.APIs.POST.create_customer import create_customer
 
-async def check_or_create_customer(bot_id, user_name, user_phone, user_instagram, user_gender):
+async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, user_instagram):
     try:
         # Извлекаем кэш клиентов (ключ — номер телефона)
         cache = await cache_pasiflora.get_customers_cache()
