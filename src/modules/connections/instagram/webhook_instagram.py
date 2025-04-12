@@ -124,7 +124,6 @@ def webhook_instagram(private_router: APIRouter):
 
         # await get_instagram_media(bot_id, access_token)
         message_detail = await get_message_details(access_token, user_message_id)
-        logging.info(message_detail)
 
         # Если message содержит флаг is_echo, то это эхо, пропускаем его
         if message.get("is_echo"):
@@ -172,7 +171,7 @@ def webhook_instagram(private_router: APIRouter):
         # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
         try:
             bot_handler = await get_bot_handler(bot_id, access_token)
-            await bot_handler.add_message(
+            await bot_handler.add_message(access_token,
                 user_id, user_message_text, user_audio_transcription, 
                 user_url_image, user_url_share, user_url_story, user_message_id
             )

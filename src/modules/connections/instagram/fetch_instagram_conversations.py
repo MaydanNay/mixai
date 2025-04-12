@@ -72,9 +72,31 @@ async def get_message_details(access_token: str, message_id: str):
     async with httpx.AsyncClient() as client:
         response = await client.get(url, params=params)
     if response.status_code == 200:
-        data = response.json()
-        logging.info(f"Детали сообщения: {json.dumps(data, indent=4, ensure_ascii=False)}")
-        return data
+        message_data = response.json()
+        logging.info(f"Детали сообщения: {json.dumps(message_data, indent=4, ensure_ascii=False)}")
+        return message_data
     else:
         logging.error(f"Ошибка получения деталей сообщения {message_id}: {response.text}")
         return None
+
+
+# Функция для получения сообщения по user_id и message_id
+async def get_user_message_by_id(access_token: str, user_id: str, message_id: str):
+    message_data = await get_message_details(access_token, message_id)
+    if not message_data:
+        logging.error("Не удалось получить данные по сообщению.")
+        return None
+
+    # Проверяем, что сообщение отправлено указанным пользователем
+    sender_id = message_data.get("from", {}).get("id")
+    if sender_id == user_id:
+        return message_data
+
+    # Если сообщение не отправлено пользователем, можно проверить список получателей (если доступен)
+    recipients = message_data.get("to", {}).get("data", [])
+    recipient_ids = [recipient.get("id") for recipient in recipients]
+    if user_id in recipient_ids:
+        return message_data
+
+    logging.error("Сообщение не принадлежит пользователю с указанным id")
+    return None
