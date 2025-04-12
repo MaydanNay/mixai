@@ -19,7 +19,8 @@ from src.modules.connections.instagram.fetch_instagram_profile import fetch_inst
 _bot_handlers = {}
 
 # Секретный токен, используемый как verify_token для Instagram webhook
-SECRET_TOKEN = os.getenv('SECRET_TOKEN')
+# SECRET_TOKEN = os.getenv('SECRET_TOKEN')
+SECRET_TOKEN = "77b7c70cd7cb8bf786de6c8736659952"
 
 # Токен доступа для работы с Instagram Graph API
 access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
