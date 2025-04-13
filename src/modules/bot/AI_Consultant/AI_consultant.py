@@ -55,23 +55,6 @@ class AI_consultant(OpenAIConnector):
                 return assistant_response
 
             elif run_data.status == "requires_action":
-                # random_messages = [
-                #     "Сейчас, пару минут",
-                #     "Одну минуту",
-                #     "Одну минуточку", 
-                #     "Сейчас проверю", 
-                #     "Минуточку, уточню информацию", 
-                #     "Один момент, проверю", 
-                #     "Пожалуйста, подождите немного, я сейчас проверю", 
-                #     "Дайте мне пару минут, я уточню информацию", 
-                #     "Пару минут, я проверю, скоро отвечу", 
-                #     "Один момент, собираю информацию", 
-                # ]
-                
-                # # Отправляем случайное сообщение пользователю
-                # random_message = random.choice(random_messages)
-                # await send_message_user(self.access_token, user_id, random_message, None)
-
                 requires_action = run_data.required_action.submit_tool_outputs.model_dump()
                 tool_actions = requires_action["tool_calls"]
                 tools_output = await self.tools_instance.process_tool_actions(tool_actions)
