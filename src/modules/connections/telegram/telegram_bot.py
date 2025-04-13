@@ -93,6 +93,7 @@ async def AI_manager(bot_id: str):
     while True:
         try:
             bot_token, personal_chat, group_chat, channel_id = await bot_config(bot_id)
+            logging.info("Инициализация бота в telegram_bot прошла успешно")
             break
         except Exception as e:
             logging.error(f"[{bot_id}] Ошибка инициализации конфигурации или подключения к БД: {e}")
