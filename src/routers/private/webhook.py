@@ -32,6 +32,7 @@ async def get_bot_handler(bot_id: str, access_token: str) -> UserMessageHandler:
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
 
+
 async def save_db(bot_id, business_name, bot_service, customer_id, customer_name):
     try:
         await bot_db.insert_bots(bot_id, business_name, bot_service)
@@ -55,6 +56,7 @@ async def update_webhook_instagram_id_by_business_name(business_name: str, webho
         WHERE business_name = $2;
     """
     await db_conn.execute_query(query, (webhook_id, business_name))
+
 
 # Вебхук для instagram
 def webhook_instagram(private_router: APIRouter):

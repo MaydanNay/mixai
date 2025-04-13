@@ -7,7 +7,7 @@ async def add_bot():
     business_id = "111"
     business_name = "Mix"
     bot_id = "676f0fb65532f652c20a8d8a" 
-    bot_id = "17841469658549096"
+    # bot_id = "17841469658549096"
     bot_name = "MixAI - экономим время, нервы и деньги"
     bot_service = "instagram"
     assistant_id = os.getenv('AI_consultant')
