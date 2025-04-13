@@ -51,6 +51,7 @@ order_manager = OrderManager()
 async def process_order_queue_parallel(bot: Bot, queue: asyncio.Queue, bot_id: str,
                                          personal_chat: int, group_chat: int, channel_id: int):
     while True:
+        logging.debug(f"[QUEUE-{bot_id}] Ожидание заказа в очереди...")
         order_data = await queue.get()
         try:
             logging.info(f"[QUEUE-{bot_id}] Запуск обработки заказа: {order_data}")
