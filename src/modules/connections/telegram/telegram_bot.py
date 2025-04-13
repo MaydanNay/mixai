@@ -58,23 +58,23 @@ async def process_order_queue_parallel(bot: Bot, queue: asyncio.Queue, bot_id: s
             logging.info(f"[QUEUE-{bot_id}] Запуск обработки заказа: {order_data}")
 
             # Запускаем обработку заказа и отправку уведомления параллельно
-            task_order = asyncio.create_task(process_order_data(bot_id, order_data))
+            # task_order = asyncio.create_task(process_order_data(bot_id, order_data))
             target = order_data.get("target", "group")
             chat_map = {"personal": personal_chat, "channel": channel_id}
             chat_id = chat_map.get(target, group_chat)
             task_notification = asyncio.create_task(send_notification_telegram(bot, chat_id, order_data))
 
-            # Дожидаемся завершения обеих задач и логгируем результат
-            order_result, notification_result = await asyncio.gather(task_order, task_notification, return_exceptions=True)
-            if isinstance(order_result, Exception):
-                logging.error(f"[QUEUE-{bot_id}] Ошибка обработки заказа: {order_result}")
-            else:
-                logging.info(f"[QUEUE-{bot_id}] Заказ обработан успешно: {order_result}")
+            # # Дожидаемся завершения обеих задач и логгируем результат
+            # order_result, notification_result = await asyncio.gather(task_notification, return_exceptions=True)
+            # if isinstance(order_result, Exception):
+            #     logging.error(f"[QUEUE-{bot_id}] Ошибка обработки заказа: {order_result}")
+            # else:
+            #     logging.info(f"[QUEUE-{bot_id}] Заказ обработан успешно: {order_result}")
 
-            if isinstance(notification_result, Exception):
-                logging.error(f"[QUEUE-{bot_id}] Ошибка отправки уведомления: {notification_result}")
-            else:
-                logging.info(f"[QUEUE-{bot_id}] Уведомление отправлено успешно: {notification_result}")
+            # if isinstance(notification_result, Exception):
+            #     logging.error(f"[QUEUE-{bot_id}] Ошибка отправки уведомления: {notification_result}")
+            # else:
+            #     logging.info(f"[QUEUE-{bot_id}] Уведомление отправлено успешно: {notification_result}")
 
         except Exception as e:
             logging.error(f"[QUEUE-{bot_id}] Ошибка в обработчике заказа: {e}")
@@ -144,7 +144,7 @@ async def AI_manager(bot_id: str):
     logging.info(f"[{bot_id}] Запущены фоновые задачи (polling, очередь заказов).")
 
     # Запускаем задачу мониторинга очередей заказов (опционально)
-    asyncio.create_task(monitor_order_queues())
+    # asyncio.create_task(monitor_order_queues())
 
     # Основной цикл polling с перезапуском при ошибках
     while True:

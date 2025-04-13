@@ -2,6 +2,8 @@ import logging
 
 from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.connections.telegram.telegram_bot import order_manager
+from src.modules.connections.crm.pasiflora.APIs.POST.create_new_order import process_order_data
+
 
 async def order_data_collection(
     bot_id: str, 
@@ -116,7 +118,9 @@ async def order_data_collection(
         "customer_gender": customer_gender,
     }
     # Сохраняем данные заказа в очередь
-    await order_manager.enqueue_order(bot_id, order_data)
+    # await order_manager.enqueue_order(bot_id, order_data)
+    await process_order_data(bot_id, order_data)
+
     logging.info(f"[COLLECTION] Заказ обработан и сохранён: {order_data}")
 
     return order_data

@@ -14,10 +14,11 @@ from src.modules.connections.instagram.send_message_instagram import send_messag
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
 
 class AI_consultant(OpenAIConnector):
-    def __init__(self, bot_id: str, access_token: str, crm: str) -> None:
+    def __init__(self, bot_id: str, access_token: str, user_id: str, crm: str) -> None:
         self.bot_id = bot_id
+        self.user_id = user_id
         self.access_token = access_token
-        self.tools_instance = Tools(bot_id, crm)
+        self.tools_instance = Tools(bot_id, access_token,  crm)
         tools = self.tools_instance.tools
 
         instructions = LAUNCH_INSTRUCTIONS
@@ -25,8 +26,8 @@ class AI_consultant(OpenAIConnector):
         super().__init__(assistant_id, instructions, tools)
 
     # Запуск AI-консультанта
-    async def run_assistant(self, user_id: str, content: str, timeout: int = 60) -> str:
-        thread_id: str = await self.get_or_create_thread(self.bot_id, user_id)
+    async def run_assistant(self, content: str, timeout: int = 60) -> str:
+        thread_id: str = await self.get_or_create_thread(self.bot_id, self.user_id)
         await self.send_assistant_message(thread_id, content)
         run_id: str = await self.start_assistant_run(thread_id)
         start_time = time.time()
@@ -54,22 +55,22 @@ class AI_consultant(OpenAIConnector):
                 return assistant_response
 
             elif run_data.status == "requires_action":
-                random_messages = [
-                    "Сейчас, пару минут",
-                    "Одну минуту",
-                    "Одну минуточку", 
-                    "Сейчас проверю", 
-                    "Минуточку, уточню информацию", 
-                    "Один момент, проверю", 
-                    "Пожалуйста, подождите немного, я сейчас проверю", 
-                    "Дайте мне пару минут, я уточню информацию", 
-                    "Пару минут, я проверю, скоро отвечу", 
-                    "Один момент, собираю информацию", 
-                ]
+                # random_messages = [
+                #     "Сейчас, пару минут",
+                #     "Одну минуту",
+                #     "Одну минуточку", 
+                #     "Сейчас проверю", 
+                #     "Минуточку, уточню информацию", 
+                #     "Один момент, проверю", 
+                #     "Пожалуйста, подождите немного, я сейчас проверю", 
+                #     "Дайте мне пару минут, я уточню информацию", 
+                #     "Пару минут, я проверю, скоро отвечу", 
+                #     "Один момент, собираю информацию", 
+                # ]
                 
-                # Отправляем случайное сообщение пользователю
-                random_message = random.choice(random_messages)
-                await send_message_user(self.access_token, user_id, random_message, None)
+                # # Отправляем случайное сообщение пользователю
+                # random_message = random.choice(random_messages)
+                # await send_message_user(self.access_token, user_id, random_message, None)
 
                 requires_action = run_data.required_action.submit_tool_outputs.model_dump()
                 tool_actions = requires_action["tool_calls"]
@@ -84,9 +85,9 @@ class AI_consultant(OpenAIConnector):
 
 
     # Отправляем сообщение пользователю и сохраняем историю в БД
-    async def dispatch_user_message(self, user_id: str, content: str, timeout: int = 60) -> str:
+    async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
         start_time_post = time.time()
-        assistant_response: str = await self.run_assistant(user_id, content, timeout)
+        assistant_response: str = await self.run_assistant(content, timeout)
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
@@ -100,14 +101,14 @@ class AI_consultant(OpenAIConnector):
                     logging.info(f"Пользователь запросил изображение: {image_request}")
 
                 # Отправляем сообщение пользователю
-                await send_message_user(self.access_token, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
+                await send_message_user(self.access_token, self.user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
                 
-                logging.info(f"Отправка сообщения пользователю {user_id}: {assistant_message}\n")
+                logging.info(f"Отправка сообщения пользователю {self.user_id}: {assistant_message}\n")
             except Exception as e:
-                logging.exception(f"Ошибка при отправке сообщения пользователю {user_id}: {e}")
+                logging.exception(f"Ошибка при отправке сообщения пользователю {self.user_id}: {e}")
 
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
         
-        await bot_db.insert_bot_customer_messages(customer_id=user_id, customer_message=content, assistant_response=assistant_messages)
+        await bot_db.insert_bot_customer_messages(customer_id=self.user_id, customer_message=content, assistant_response=assistant_messages)
         return assistant_response

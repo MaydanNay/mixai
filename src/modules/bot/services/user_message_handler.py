@@ -314,6 +314,6 @@ async def process_callback(access_token: str, bot_id: str, user_id: str, content
     prompt = "\n".join(texts).strip()
     logging.info(f"[bot_id={bot_id} user_id={user_id}] Callback: получен пакет: {content}")
 
-    ai_consultant = AI_consultant(bot_id, access_token, crm="pasiflora")
-    response = await ai_consultant.dispatch_user_message(user_id, prompt)
+    ai_consultant = AI_consultant(bot_id, access_token, user_id, crm="pasiflora")
+    response = await ai_consultant.dispatch_user_message(prompt)
     return response
