@@ -19,16 +19,16 @@ async def get_bouquet_id(bouquet_name: str, timeout: int = 20):
         async with pool.acquire() as conn:
             query = r"""
                 SELECT 
-                    id,
-                    substring(title from '^(.*?)\s*\(') AS bouquet_name_extracted,
-                    substring(title from '\((.*?)\)') AS variant_bouquet_title
+                    bouquet_id,
+                    substring(bouquet_title from '^(.*?)\s*\(') AS bouquet_name_extracted,
+                    substring(bouquet_title from '\((.*?)\)') AS variant_bouquet_title
                 FROM pasiflora.bouquets_showcase 
-                WHERE LOWER(substring(title from '^(.*?)\s*\(')) = LOWER($1)
+                WHERE LOWER(substring(bouquet_title from '^(.*?)\s*\(')) = LOWER($1)
             """
             row = await conn.fetchrow(query, bouquet_name)
             if row:
                 logging.info(f"Получено название букета: {row}")
-                return {"id": row["id"], "variant_bouquet_title": row["variant_bouquet_title"]}
+                return {"id": row["bouquet_id"], "variant_bouquet_title": row["variant_bouquet_title"]}
         if time.time() - start_time >= timeout:
             logging.error("Информация о букете не найдена после нескольких попыток.")
             return None
