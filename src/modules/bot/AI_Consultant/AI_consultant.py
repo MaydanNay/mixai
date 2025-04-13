@@ -14,20 +14,19 @@ from src.modules.connections.instagram.send_message_instagram import send_messag
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
 
 class AI_consultant(OpenAIConnector):
-    def __init__(self, access_token: str, crm: str, instructions: str = None, tools: list = None) -> None:
+    def __init__(self, bot_id: str, access_token: str, crm: str) -> None:
+        self.bot_id = bot_id
         self.access_token = access_token
-
-        if tools is None:
-            self.tools_instance = Tools(crm)
-            tools = self.tools_instance.tools
+        self.tools_instance = Tools(bot_id, crm)
+        tools = self.tools_instance.tools
 
         instructions = LAUNCH_INSTRUCTIONS
         assistant_id: str = os.getenv('AI_Consultant')
         super().__init__(assistant_id, instructions, tools)
 
     # Запуск AI-консультанта
-    async def run_assistant(self, bot_id: str, user_id: str, content: str, timeout: int = 60) -> str:
-        thread_id: str = await self.get_or_create_thread(bot_id, user_id)
+    async def run_assistant(self, user_id: str, content: str, timeout: int = 60) -> str:
+        thread_id: str = await self.get_or_create_thread(self.bot_id, user_id)
         await self.send_assistant_message(thread_id, content)
         run_id: str = await self.start_assistant_run(thread_id)
         start_time = time.time()
@@ -56,20 +55,16 @@ class AI_consultant(OpenAIConnector):
 
             elif run_data.status == "requires_action":
                 random_messages = [
-                    "Сейчас пару минут",
+                    "Сейчас, пару минут",
                     "Одну минуту",
                     "Одну минуточку", 
                     "Сейчас проверю", 
                     "Минуточку, уточню информацию", 
-                    "Секундочку, посмотрю данные", 
-                    "Один момент, проверяю", 
-                    "Пожалуйста, подождите немного", 
-                    "Сейчас посмотрю и вернусь к вам", 
-                    "Дайте мне пару секунд, чтобы уточнить", 
-                    "Я проверяю, скоро отвечу", 
-                    "Пару сек, проверяю детали", 
+                    "Один момент, проверю", 
+                    "Пожалуйста, подождите немного, я сейчас проверю", 
+                    "Дайте мне пару минут, я уточню информацию", 
+                    "Пару минут, я проверю, скоро отвечу", 
                     "Один момент, собираю информацию", 
-                    "Сейчас, пару секунд, уточню детали"
                 ]
                 
                 # Отправляем случайное сообщение пользователю
@@ -88,22 +83,14 @@ class AI_consultant(OpenAIConnector):
         raise TimeoutError("Таймаут ожидания ответа ассистента.")
 
 
-    async def dispatch_user_message(self, bot_id: str, user_id: str, content: str, timeout: int = 60) -> str:
-        """
-        Отправка сообщения пользователю и сохранение истории в БД.
-        Теперь bot_id передаётся явно, что позволяет избежать конфликтов при работе нескольких ботов.
-        """
+    # Отправляем сообщение пользователю и сохраняем историю в БД
+    async def dispatch_user_message(self, user_id: str, content: str, timeout: int = 60) -> str:
         start_time_post = time.time()
-        assistant_response: str = await self.run_assistant(bot_id, user_id, content, timeout)
+        assistant_response: str = await self.run_assistant(user_id, content, timeout)
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
-        end_time_post = time.time()
-        logging.info(f"Время обработки assistant_response: {end_time_post - start_time_post:.2f} секунд\n")
         
-        assistant_messages = assistant_response_handler.process_and_split_block_response(
-            assistant_response,
-            max_length=999,
-        )
+        assistant_messages = assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         for assistant_message in assistant_messages:
@@ -112,11 +99,13 @@ class AI_consultant(OpenAIConnector):
                 if image_request:
                     logging.info(f"Пользователь запросил изображение: {image_request}")
 
+                # Отправляем сообщение пользователю
                 await send_message_user(self.access_token, user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
                 
                 logging.info(f"Отправка сообщения пользователю {user_id}: {assistant_message}\n")
             except Exception as e:
                 logging.exception(f"Ошибка при отправке сообщения пользователю {user_id}: {e}")
+
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
         

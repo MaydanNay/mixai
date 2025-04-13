@@ -1,9 +1,10 @@
 import logging
 
 from src.modules.bot.utils.phone_verification import phone_verification
-from src.modules.connections.telegram.telegram_bot import order_queue
+from src.modules.connections.telegram.telegram_bot import enqueue_order
 
 async def order_data_collection(
+    bot_id: str, 
     bouquet_name: str, 
     bouquet_quantity: int, 
     bouquet_price: float,
@@ -117,10 +118,8 @@ async def order_data_collection(
         "customer_instagram": customer_instagram,
         "customer_gender": customer_gender,
     }
-    logging.info(f"Данные заказа собраны:\n{order_data}")
-
     # Сохраняем данные заказа в очередь
-    await order_queue.put(order_data)
+    enqueue_order(bot_id, order_data)
     logging.info(f"[COLLECTION] Заказ обработан и сохранён: {order_data}")
 
     return order_data

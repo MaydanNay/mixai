@@ -10,7 +10,8 @@ from src.modules.connections.crm.pasiflora.tools.get_specifications import tool_
 from src.modules.connections.crm.pasiflora.tools.order_data_collection import tool_order_data_collection
 
 class Tools:
-    def __init__(self, crm: str):
+    def __init__(self, bot_id: str, crm: str):
+        self.bot_id = bot_id
         self.tools = {}
         if crm == "pasiflora":
             self.tools = tool_get_items + tool_get_showcase + tool_get_specifications + tool_order_data_collection
@@ -20,10 +21,8 @@ class Tools:
             logging.warning("CRM не задан или неизвестен")
 
 
+    # Обработка действий инструментов
     async def process_tool_actions(self, tool_actions: list) -> list:
-        """
-        Обработка действий инструментов.
-        """
         tools_output: list = []
         for action in tool_actions:
             func_name: str = action['function']['name']
@@ -67,6 +66,7 @@ class Tools:
 
             elif func_name == "order_data_collection":
                 output = await order_data_collection(
+                    self.bot_id,
                     bouquet_name=arguments["bouquet_name"],
                     bouquet_quantity=arguments["bouquet_quantity"],
                     bouquet_price=arguments["bouquet_price"],

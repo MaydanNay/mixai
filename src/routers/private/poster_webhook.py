@@ -1,6 +1,7 @@
 import hashlib
-from fastapi import APIRouter, Request, HTTPException
+import logging
 from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Request, HTTPException
 
 # Секретный ключ вашего приложения
 CLIENT_SECRET = '5284de7de5d1fa570bf15bc5d5101b5d'
@@ -53,7 +54,7 @@ def poster_webhook(private_router: APIRouter):
             raise HTTPException(status_code=400, detail="Verification failed")
 
         # Здесь можно добавить дополнительную обработку данных вебхука
-        print("Получен валидный вебхук:", payload)
+        logging.info("Получен валидный вебхук:", payload)
 
         # Ответ обязательно должен возвращать HTTP 200, чтобы Poster не пытался отправлять вебхук повторно.
         return JSONResponse(content={"status": "accept"})

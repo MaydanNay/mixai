@@ -164,6 +164,7 @@ class UserMessageHandler:
                 except Exception as e:
                     logging.error(f"[{user_id}] Ошибка при обработке изображения: {e}")
 
+
     # Объединяет текстовые сообщения и изображения из пакета в единый формат для дальнейшей обработки
     def get_combined_content(self, batch: UserBatch) -> List[Dict[str, Any]]:
         """
@@ -183,6 +184,7 @@ class UserMessageHandler:
                 logging.warning(f"[Не удалось] Изображение недоступно по URL: {image_url}")
         return content
 
+
     # Извлекает следующий пакет из очереди для указанного пользователя
     async def get_next_batch(self, user_id: str) -> Optional[UserBatch]:
         """
@@ -199,6 +201,7 @@ class UserMessageHandler:
             else:
                 logging.debug(f"[{user_id}] Нет пакетов в очереди.")
                 return None
+
 
     # Ожидает появления пакета для пользователя и возвращает сформированный контент
     async def send_message_to_assistant(self, user_id: str, timeout: Optional[int] = None) -> Optional[List[Dict[str, Any]]]:
@@ -221,6 +224,7 @@ class UserMessageHandler:
             return None
 
         return self.get_combined_content(batch)
+
 
     # Фоновая задача, периодически проверяющая наличие готовых пакетов и вызывающая process_callback
     async def _process_batches(self) -> None:
@@ -261,6 +265,7 @@ class UserMessageHandler:
             logging.info("Фоновая задача _process_batches отменена.")
             raise
 
+
     # Завершает все активные пакеты и уведомляет ожидающие задачи
     async def flush_all(self) -> None:
         async with self.lock:
@@ -269,6 +274,7 @@ class UserMessageHandler:
                     await self._finalize_batch(user_id)
             self.condition.notify_all()
             logging.info("Все активные пакеты завершены (flush_all).")
+
 
     # Ожидает обработки всех пакетов в течение заданного времени
     async def wait_for_all_batches(self, timeout: int = 60) -> None:
@@ -285,13 +291,10 @@ class UserMessageHandler:
             await asyncio.sleep(1)
         logging.info("Ожидание завершения пакетов завершено по таймауту.")
 
-# Callback для обработки пакета сообщений.
-async def process_callback(access_token: str, bot_id: str, user_id: str, content: List[Dict[str, Any]]) -> Any:
-    """
-    Модифицирует сообщение, добавляя дату и время, затем отправляет пакет в AI-консультант.
-    """
-    from datetime import datetime, timezone, timedelta
 
+# Callback для обработки пакета сообщений с добавлением даты и время сообщения.
+async def process_callback(access_token: str, bot_id: str, user_id: str, content: List[Dict[str, Any]]) -> Any:
+    from datetime import datetime, timezone, timedelta
     rk_timezone = timezone(timedelta(hours=5))
     now = datetime.now(rk_timezone)
     current_date = now.strftime("%Y-%m-%d")
@@ -307,8 +310,10 @@ async def process_callback(access_token: str, bot_id: str, user_id: str, content
     if not modified:
         content.insert(0, {"type": "text", "text": f"Сегодня {current_date}, текущее время {current_time}."})
         
+    texts = [item["text"] for item in content if item.get("type") == "text"]
+    prompt = "\n".join(texts).strip()
     logging.info(f"[bot_id={bot_id} user_id={user_id}] Callback: получен пакет: {content}")
 
-    ai_consultant = AI_consultant(access_token, crm="pasiflora")
-    response = await ai_consultant.dispatch_user_message(bot_id, user_id, content)
+    ai_consultant = AI_consultant(bot_id, access_token, crm="pasiflora")
+    response = await ai_consultant.dispatch_user_message(user_id, prompt)
     return response

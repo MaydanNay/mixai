@@ -197,7 +197,7 @@ def create_order_lines(order_items):
             if qty_num != 0:
                 price = item_price / qty_num
             else:
-                logging.error("qty_num равен нулю, деление невозможно для значения item_price=%s", item_price)
+                logging.error(f"qty_num равен нулю, деление невозможно для значения item_price={item_price}")
                 price = 0.0
 
             amount = item_price
@@ -297,7 +297,8 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
 
     description = textwrap.dedent(f"""
         Название букета: {bouquet_name} ({variant_bouquet_title}) - {bouquet_quantity} букет(а)\n
-    """).strip()
+    """
+    ).strip()
 
     # Обработка даты доставки
     delivery_datetime = order_data.get("delivery_details", {}).get("delivery_datetime")
