@@ -26,6 +26,7 @@ def enqueue_order(bot_id: str, order_data: dict):
     queue = order_queues.get(bot_id)
     if queue:
         asyncio.create_task(queue.put(order_data))
+        logging.info(f"Получено queue: {order_data}")
     else:
         logging.error(f"Очередь для bot_id={bot_id} не найдена")
 

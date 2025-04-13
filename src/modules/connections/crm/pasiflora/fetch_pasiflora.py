@@ -24,6 +24,7 @@ async def run_with_restart(coro_func, task_name: str, loop_task: bool = True):
             logging.exception(f"Ошибка в задаче {task_name}: {e}. Перезапуск через 9 секунд.")
             await asyncio.sleep(9)
 
+
 # Запускает все асинхронные задачи параллельно в едином event loop
 async def fetch_pasiflora(bot_id):
     pool = await db_conn.init_db_pool()
