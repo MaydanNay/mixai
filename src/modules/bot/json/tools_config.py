@@ -36,6 +36,39 @@ class Tools:
 
             logging.info(f"Запуск функции {func_name}")
 
+            # if func_name == "get_showcase":
+            #     random_messages = [
+            #         "Сейчас, пару минут, проверю витрину",
+            #         "Одну минуту, проверю витрину",
+            #         "Одну минуточку, проверю витрину", 
+            #         "Сейчас проверю, проверю витрину", 
+            #         "Минуточку, уточню информацию, проверю витрину", 
+            #         "Один момент, проверю витрину", 
+            #         "Пожалуйста, подождите немного, я сейчас проверю витрину", 
+            #         "Дайте мне пару минут, я уточню какие букеты есть на витрине", 
+            #         "Пару минут, я проверю витрину, скоро отвечу", 
+            #         "Один момент, быстро проверю витрину", 
+            #     ]
+                
+            #     # Отправляем случайное сообщение пользователю
+            #     random_message = random.choice(random_messages)
+            #     await send_message_user(self.access_token, self.user_id, random_message, None)
+
+            #     output = await cache_pasiflora.get_showcase()
+            #     if isinstance(output, set):
+            #         output_data = {"error": list(output)}
+            #     else:
+            #         output_data = output
+
+            #     # Сохраняем bouquet_id для последующего использования (если он есть в output)
+            #     if "bouquet_id" in output_data:
+            #         self.cached_showcase = output_data  # или self.cached_showcase = output_data["bouquet_id"]
+                
+            #     tools_output.append({
+            #         'tool_call_id': action['id'],
+            #         'output': json.dumps(output_data)
+            #     })
+
             if func_name == "get_showcase":
                 random_messages = [
                     "Сейчас, пару минут, проверю витрину",
@@ -50,7 +83,6 @@ class Tools:
                     "Один момент, быстро проверю витрину", 
                 ]
                 
-                # Отправляем случайное сообщение пользователю
                 random_message = random.choice(random_messages)
                 await send_message_user(self.access_token, self.user_id, random_message, None)
 
@@ -60,9 +92,13 @@ class Tools:
                 else:
                     output_data = output
 
-                # Сохраняем bouquet_id для последующего использования (если он есть в output)
+                # Сохраняем данные из output_data для дальнейшего использования
                 if "bouquet_id" in output_data:
-                    self.cached_showcase = output_data  # или self.cached_showcase = output_data["bouquet_id"]
+                    # Если нужно сохранить только bouquet_id:
+                    # self.cached_showcase = output_data["bouquet_id"]
+                    # Если нужно сохранить всю информацию:
+                    self.cached_showcase = output_data
+                    logging.info(f"{self.cached_showcase}")
                 
                 tools_output.append({
                     'tool_call_id': action['id'],

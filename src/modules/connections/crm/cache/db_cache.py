@@ -287,9 +287,22 @@ class CachePasiflora:
             return convert_all_to_string(self.spec_cache)
         return {"error": "Кэш ассортимента букетов пуст."}
 
+    # async def get_showcase(self) -> Dict[str, Any]:
+    #     if self.bouquet_cache:
+    #         bouquet_id = self.bouquet_cache.get("bouquet_id")
+    #         logging.info(f"ID букета из кэша: {self.bouquet_cache}")
+    #         return convert_all_to_string(self.bouquet_cache)
+    #     return {"error": "Кэш витрины пуст."}
+    
     async def get_showcase(self) -> Dict[str, Any]:
         if self.bouquet_cache:
-            return convert_all_to_string(self.bouquet_cache)
+            bouquet_id = self.bouquet_cache.get("bouquet_id")
+            logging.info(f"ID букета из кэша: {bouquet_id}")
+            showcase = convert_all_to_string(self.bouquet_cache)
+            return {
+                "bouquet_id": bouquet_id,
+                "showcase": showcase
+            }
         return {"error": "Кэш витрины пуст."}
 
     async def get_categories_cache(self) -> Dict[str, Any]:

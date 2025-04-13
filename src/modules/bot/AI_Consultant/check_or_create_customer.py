@@ -19,11 +19,12 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
             if isinstance(points, Decimal):
                 points = int(points)
             
-            # logging.info("Клиент найден: ID=%s, Name=%s, Phone=%s, Points=%s",
-            #              customer_data.get("ID"),
-            #              customer_data.get("Имя"),
-            #              customer_data.get("Номер телефона"),
-            #              points)
+            logging.info(f"""
+                Клиент найден: id = {customer_data.get("ID")}, 
+                Имя = {customer_data.get("Имя")}, 
+                Номер = {customer_data.get("Номер телефона")}, 
+                Бонусы = {points}
+            """)
             return {
                 "ID": customer_data.get("ID"),
                 "Имя": customer_data.get("Имя"),
@@ -33,7 +34,7 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
         
         # Если клиент не найден, создаём его
         else:
-            logging.info("Клиент с телефоном %s не найден, выполняется создание...", user_phone)
+            logging.info(f"Клиент с телефоном {user_phone} не найден, выполняется создание...")
             await create_customer(bot_id, user_name, user_phone, user_instagram, user_gender)
             
             if result:
@@ -44,11 +45,12 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
                 if isinstance(points, Decimal):
                     points = int(points)
                     
-                logging.info("Новый клиент создан: ID=%s, Имя=%s, Телефон=%s, Бонусы=%s",
-                             customer_data.get("ID"),
-                             customer_data.get("Имя"),
-                             customer_data.get("Номер телефона"),
-                             points)
+                logging.info(f"""
+                    Новый клиент создан: id = {customer_data.get("ID")},
+                    Имя = {customer_data.get("Имя")},
+                    Номер = {customer_data.get("Номер телефона")},
+                    Бонусы = {points}
+                """)
                 return {
                     "ID": customer_data.get("ID"),
                     "Имя": customer_data.get("Имя"),
@@ -59,5 +61,5 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
                 logging.error("После создания клиента данные не найдены.")
                 return {"error": "Не удалось извлечь данные нового клиента"}
     except Exception as e:
-        logging.error("Ошибка при запросе к базе: %s", e)
+        logging.error(f"Ошибка при запросе к базе: {e}")
         return {"error": str(e)}

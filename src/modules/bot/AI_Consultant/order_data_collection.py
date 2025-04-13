@@ -119,8 +119,8 @@ async def order_data_collection(
         "customer_gender": customer_gender,
     }
     # Сохраняем данные заказа в очередь
-    # await order_manager.enqueue_order(bot_id, order_data)
     await process_order_data(bot_id, order_data)
+    await order_manager.enqueue_order(bot_id, order_data)
 
     logging.info(f"[COLLECTION] Заказ обработан и сохранён: {order_data}")
 

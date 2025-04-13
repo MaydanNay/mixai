@@ -13,7 +13,6 @@ from aiogram.utils.formatting import Text, Bold, Italic
 
 from src.modules.connections.telegram.auth_telegram import bot_config
 from src.modules.bot.utils.notifications import send_notification_telegram
-from src.modules.connections.crm.pasiflora.APIs.POST.create_new_order import process_order_data
 
 # Класс для управления очередями заказов и потоками пользователей
 class OrderManager:
@@ -49,8 +48,7 @@ class OrderManager:
 order_manager = OrderManager()
 
 # Фоновая задача для параллельной обработки заказов для конкретного bot_id
-async def process_order_queue_parallel(bot: Bot, queue: asyncio.Queue, bot_id: str,
-                                         personal_chat: int, group_chat: int, channel_id: int):
+async def process_order_queue_parallel(bot: Bot, queue: asyncio.Queue, bot_id: str, personal_chat: int, group_chat: int, channel_id: int):
     while True:
         logging.debug(f"[QUEUE-{bot_id}] Ожидание заказа в очереди...")
         order_data = await queue.get()
@@ -58,24 +56,10 @@ async def process_order_queue_parallel(bot: Bot, queue: asyncio.Queue, bot_id: s
             logging.info(f"[QUEUE-{bot_id}] Запуск обработки заказа: {order_data}")
 
             # Запускаем обработку заказа и отправку уведомления параллельно
-            # task_order = asyncio.create_task(process_order_data(bot_id, order_data))
             target = order_data.get("target", "group")
             chat_map = {"personal": personal_chat, "channel": channel_id}
             chat_id = chat_map.get(target, group_chat)
-            task_notification = asyncio.create_task(send_notification_telegram(bot, chat_id, order_data))
-
-            # # Дожидаемся завершения обеих задач и логгируем результат
-            # order_result, notification_result = await asyncio.gather(task_notification, return_exceptions=True)
-            # if isinstance(order_result, Exception):
-            #     logging.error(f"[QUEUE-{bot_id}] Ошибка обработки заказа: {order_result}")
-            # else:
-            #     logging.info(f"[QUEUE-{bot_id}] Заказ обработан успешно: {order_result}")
-
-            # if isinstance(notification_result, Exception):
-            #     logging.error(f"[QUEUE-{bot_id}] Ошибка отправки уведомления: {notification_result}")
-            # else:
-            #     logging.info(f"[QUEUE-{bot_id}] Уведомление отправлено успешно: {notification_result}")
-
+            await send_notification_telegram(bot, chat_id, order_data)
         except Exception as e:
             logging.error(f"[QUEUE-{bot_id}] Ошибка в обработчике заказа: {e}")
         finally:
