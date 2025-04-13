@@ -13,10 +13,8 @@ class PasifloraSynchronizer:
         self.headers = None
         self.session = None
 
+    # Создаём собственную сессию, если её ещё нет
     async def run(self):
-        """
-        Создаём собственную сессию, если её ещё нет
-        """
         async with aiohttp.ClientSession() as session:
             self.session = session
             while True:

@@ -44,6 +44,5 @@ async def fetch_pasiflora(bot_id):
         await asyncio.gather(task_bouquets_showcase, task_showcase_compositions, task_specifications_compositions, task_items_catalog, task_customers, task_orders)
         
         await cache_pasiflora.periodic_update(bot_id, pool)
-    finally:
-        if pool is not None:
-            await pool.close()
+    except Exception as e:
+        logging.error(f"Ошибка: {e}")

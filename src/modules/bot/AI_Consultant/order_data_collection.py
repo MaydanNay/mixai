@@ -10,13 +10,10 @@ async def order_data_collection(
     bouquet_price: float,
     variant_bouquet_title: str, 
     variant_bouquet_data: str,
-
     additional_product_name: str, 
     additional_product_quantity: int, 
     additional_product_price: float,
-
     description_order: str,
-
     delivery: bool, 
     delivery_address: str, 
     delivery_street: str, 
@@ -27,7 +24,6 @@ async def order_data_collection(
     delivery_contact: str, 
     delivery_phone: int, 
     delivery_datetime: str,
-
     total_cost: float,
     customer_name: str, 
     customer_phone: str,
@@ -87,6 +83,7 @@ async def order_data_collection(
     
     # Формирование данных заказа
     order_data = {
+        "bot_id": bot_id,
         "bouquet": {
             "name": bouquet_name,
             "quantity": bouquet_quantity,

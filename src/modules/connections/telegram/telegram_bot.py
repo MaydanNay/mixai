@@ -31,14 +31,7 @@ def enqueue_order(bot_id: str, order_data: dict):
 
 
 # Фоновая задача, обрабатывающая заказы, отфильтрованные по bot_id
-async def process_order_queue(
-        bot: Bot,
-        queue: asyncio.Queue,
-        bot_id: str, 
-        personal_chat: int, 
-        group_chat: int, 
-        channel_id: int
-):
+async def process_order_queue(bot: Bot, queue: asyncio.Queue, bot_id: str, personal_chat: int, group_chat: int, channel_id: int):
     while True:
         order_data = await queue.get()
         try:
@@ -60,19 +53,14 @@ async def process_order_queue(
 
 # Запуск работы AI-менеджера
 async def AI_manager(bot_id: str):
-    try:
-        bot_token, personal_chat, group_chat, channel_id = await bot_config(bot_id)
-    except Exception as e:
-        logging.error(f"Ошибка получения конфигурации для {bot_id}: {e}")
-        return
-
-    # Инициализируем пул БД единожды
-    try:
-        pool = await db_conn.init_db_pool()
-        logging.debug("Пул БД для AI-менеджера открыт")
-    except Exception as e:
-        logging.error(f"Не удалось инициализировать пул БД: {e}")
-        return
+    while True:
+        try:
+            bot_token, personal_chat, group_chat, channel_id = await bot_config(bot_id)
+            break
+        except Exception as e:
+            logging.error(f"[{bot_id}] Ошибка инициализации конфигурации или подключения к БД: {e}")
+            logging.info(f"[{bot_id}] Попытка повторного подключения через 10 секунд")
+            await asyncio.sleep(10)
 
     # Создаем очередь заказов для bot_id
     queue: asyncio.Queue = asyncio.Queue()
@@ -91,16 +79,14 @@ async def AI_manager(bot_id: str):
         )
         await message.answer(response_text, parse_mode=ParseMode.MARKDOWN_V2)
 
-    # Обработчик всех входящих сообщений AI-менеджером
     @dp.message()
     async def handle_all_messages(message: types.Message):
         # Игнорируем команды
         if message.text and message.text.startswith('/'):
             return
-        
-        user_id = message.from_user.id
 
-        # Генерируем или получаем поток для пользователя
+        user_id = message.from_user.id
+        # Генерируем или получаем существующий поток для пользователя
         if user_id not in user_threads:
             thread_id = str(uuid.uuid4())
             user_threads[user_id] = thread_id
@@ -108,19 +94,19 @@ async def AI_manager(bot_id: str):
         else:
             thread_id = user_threads[user_id]
             logging.info(f"[{bot_id}] Используется существующий поток для пользователя {user_id}: {thread_id}")
-        
+
         user_content = message.text.strip()
         response = f"Эхо: {user_content}"
         await message.reply(md.quote(response), parse_mode=ParseMode.MARKDOWN_V2)
 
-    # Запуск фоновой задачи
+    # Запуск фоновой задачи для обработки очереди заказов
     asyncio.create_task(process_order_queue(bot, queue, bot_id, personal_chat, group_chat, channel_id))
     logging.info(f"[{bot_id}] Запущены фоновые задачи (polling, очередь заказов).")
-    
-    try:
-        await dp.start_polling(bot, handle_signals=False)
-    finally:
-        logging.info(f"[{bot_id}] Бот остановлен.")
-        if pool is not None:
-            await pool.close()
-            logging.debug("Пул БД для AI-менеджера закрыт")
+
+    # Цикл для перезапуска polling в случае сбоя
+    while True:
+        try:
+            await dp.start_polling(bot, handle_signals=False)
+        except Exception as e:
+            logging.error(f"[{bot_id}] Ошибка во время polling: {e}. Перезапуск через 5 секунд.")
+            await asyncio.sleep(5)
