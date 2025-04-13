@@ -15,6 +15,8 @@ async def startup(app: FastAPI):
     pool = await db_conn.init_db_pool()
     logging.debug("Пул БД инициализирован и будет использоваться на протяжении всей работы приложения.")
 
+    await init_db()
+
     # Получение конфигурации бота и CRM
     bot_id, crm, crm_username, crm_password = await add_bot()
     
