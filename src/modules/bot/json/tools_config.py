@@ -61,7 +61,7 @@ class Tools:
                     output_data = output
 
                 # Сохраняем bouquet_id для последующего использования (если он есть в output)
-                if "id" in output_data:
+                if "bouquet_id" in output_data:
                     self.cached_showcase = output_data  # или self.cached_showcase = output_data["bouquet_id"]
                 
                 tools_output.append({
@@ -149,10 +149,10 @@ class Tools:
                 await send_message_user(self.access_token, self.user_id, random_message, None)
                 
                 # Получаем bouquet_id из ранее сохранённых данных
-                bouquet_id = arguments.get("id")
-                if not bouquet_id and hasattr(self, "cached_showcase") and "id" in self.cached_showcase:
-                    bouquet_id = self.cached_showcase["id"]
-
+                bouquet_id = arguments.get("bouquet_id")
+                if not bouquet_id and hasattr(self, "cached_showcase") and "bouquet_id" in self.cached_showcase:
+                    bouquet_id = self.cached_showcase["bouquet_id"]
+                logging.info(f"bouquet_id {bouquet_id}")
                 output = await order_data_collection(
                     self.bot_id,
                     bouquet_id=bouquet_id,

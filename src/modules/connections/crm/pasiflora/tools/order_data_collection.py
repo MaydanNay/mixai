@@ -25,10 +25,7 @@ tool_order_data_collection = [
                 "type": "object",
                 "properties": {
                     # Данные о букете
-                    "bouquet_id": {
-                        "type": "string",
-                        "description": "обязательно впиши сюда bouquet_id букета из get_showcase или get_specifications"
-                    },
+                    "bouquet_id": "{{get_showcase.bouquet_id}}",
                     "bouquet_name": {
                         "type": "string",
                         "description": "Название букета"
