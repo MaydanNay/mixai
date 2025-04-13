@@ -73,7 +73,7 @@ class QueriesBotDatabase:
         Добавляет и обновляет данные в таблице bot_telegram.
         """
         query: str = """
-            INSERT INTO services.bot_telegram (
+            INSERT INTO services.bot_telegram(
                 bot_id,
                 telegram_token,
                 telegram_personal_chat_id,
