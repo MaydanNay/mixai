@@ -79,7 +79,7 @@ class CachePasiflora:
                 if bouquet_id not in bouquets:
                     bouquets[bouquet_id] = {
                         "Название": row["title"],
-                        "ID": bouquet_id,
+                        "id": bouquet_id,
                         "Тип": row["resource_type"],
                         "Описание": row["description"],
                         "Минимальная цена": row["min_price"],
@@ -116,7 +116,7 @@ class CachePasiflora:
             return {f"{idx}.{b['Название']}": b for idx, b in enumerate(bouquets.values(), start=1)}
         
         self.spec_cache = await fetch_with_retry(pool, query, process, "specifications")
-        # logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
+        logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
 
         return self.spec_cache
 
@@ -153,7 +153,7 @@ class CachePasiflora:
                 cache[bouquet_title ] = {
                     "Готовые букеты на витрине": base_title,
                     "Тип": row["bouquet_type"],
-                    "ID": row["bouquet_id"],
+                    "id": row["bouquet_id"],
                     "Описание": row["bouquet_description"],
                     "Количество": row["bouquet_qty"],
                     "Стоимость": row["bouquet_sale_amount"],
@@ -165,8 +165,9 @@ class CachePasiflora:
             return self.bouquet_cache
         
         self.bouquet_cache = await fetch_with_retry(pool, query, process, "bouquets_showcase")
-        # logging.info(f"bouquet_cache: {json.dumps(self.bouquet_cache, indent=2, ensure_ascii=False, default=str)}")
+        logging.info(f"bouquet_cache: {json.dumps(self.bouquet_cache, indent=2, ensure_ascii=False, default=str)}")
         return self.bouquet_cache
+
 
     async def categories_update_cache(self, pool) -> Dict[str, Any]:
         query = """
