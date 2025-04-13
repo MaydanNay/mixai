@@ -4,9 +4,9 @@ from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.connections.telegram.telegram_bot import order_manager
 from src.modules.connections.crm.pasiflora.APIs.POST.create_new_order import process_order_data
 
-
 async def order_data_collection(
-    bot_id: str, 
+    bot_id: str,
+    bouquet_id: str,
     bouquet_name: str, 
     bouquet_quantity: int, 
     bouquet_price: float,
@@ -87,6 +87,7 @@ async def order_data_collection(
     order_data = {
         "bot_id": bot_id,
         "bouquet": {
+            "id": bouquet_id,
             "name": bouquet_name,
             "quantity": bouquet_quantity,
             "price": bouquet_price,
