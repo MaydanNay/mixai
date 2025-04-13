@@ -28,7 +28,6 @@ class OpenAIConnector:
         self.client: AsyncOpenAI = AsyncOpenAI(api_key=self.openai_key)
         self.db_conn = db_conn
 
-
     # Создает ассистента через OpenAI API и возвращает результат
     async def create_assistant(self, bot_name: str, instructions: str, model: str) -> dict:
         try:
@@ -45,7 +44,6 @@ class OpenAIConnector:
             logging.error(f"Ошибка при создании ассистента: {e}")
             raise
 
-
     # Обновляет ассистента через OpenAI API с новыми инструкциями
     async def update_assistant(self, assistant_id: str, new_instructions: str) -> dict:
         try:
@@ -59,7 +57,6 @@ class OpenAIConnector:
         except Exception as e:
             logging.error(f"Ошибка при обновлении ассистента: {e}")
             raise
-
 
     # Получает или создаёт thread_id для указанных bot_id и customer_id
     async def get_or_create_thread(self, bot_id: str, customer_id: str) -> str:
@@ -121,15 +118,23 @@ class OpenAIConnector:
             self.user_threads[cache_key] = thread_id
         return thread_id
 
-
-    # Отправляет сообщение пользователя на в определенный thread_id
+    # Отправляет сообщение пользователя на в определенный thread_id.
+    # При возникновении ошибки, связанной с активным run, отменяет его и повторяет попытку отправки.
     async def send_assistant_message(self, thread_id: str, content: str) -> None:
         try:
             await retry_async(self.client.beta.threads.messages.create, thread_id, role="user", content=content)
         except Exception as e:
-            logging.error(f"[thread_id={thread_id}] Ошибка при отправке сообщения: {e}")
-            raise
-
+            if "while a run" in str(e):
+                logging.info(f"[thread_id={thread_id}] Обнаружена ошибка активного run, отменяем текущие запуски и повторяем отправку сообщения.")
+                await self.cancel_active_run(thread_id)
+                try:
+                    await retry_async(self.client.beta.threads.messages.create, thread_id, role="user", content=content)
+                except Exception as e2:
+                    logging.error(f"[thread_id={thread_id}] Повторная отправка сообщения завершилась ошибкой: {e2}")
+                    raise RuntimeError(f"Ошибка при повторной отправке сообщения после отмены активного run: {e2}")
+            else:
+                logging.error(f"[thread_id={thread_id}] Ошибка при отправке сообщения: {e}")
+                raise
 
     # Отменяет все активные запуски (run) для заданного thread_id
     async def cancel_active_run(self, thread_id: str) -> None:
@@ -145,7 +150,6 @@ class OpenAIConnector:
             logging.error(f"[thread_id={thread_id}] Ошибка при отмене активного запуска: {e}")
             raise
 
-
     # Запускает ассистента для обработки сообщения пользователя в определенном thread_id
     async def start_assistant_run(self, thread_id: str) -> str:
         try:
@@ -159,7 +163,6 @@ class OpenAIConnector:
             return run.id
         except Exception as e:
             logging.error(f"[thread_id={thread_id}] Ошибка при запуске ассистента: {e}")
-            
             # Если ошибка связана с уже активным запуском, пробуем отменить активный run и повторить попытку
             if "while a run" in str(e):
                 logging.info(f"[thread_id={thread_id}] Обнаружен активный запуск, отменяем его и повторяем запуск.")
@@ -179,7 +182,6 @@ class OpenAIConnector:
             else:
                 raise
 
-
     # Извлекает статус запуска ассистента для дальнейшей проверки
     async def retrieve_run_status(self, thread_id: str, run_id: str) -> dict:
         try:
@@ -193,7 +195,6 @@ class OpenAIConnector:
             logging.error(f"[thread_id={thread_id} run_id={run_id}] Ошибка при получении статуса запуска: {e}")
             raise   
 
-
     # Отправляет результаты выполнения инструментов для указанного thread_id и run_id
     async def submit_tool_outputs(self, thread_id: str, run_id: str, tools_output: list) -> None:
         try:
@@ -206,7 +207,6 @@ class OpenAIConnector:
         except Exception as e:
             logging.error(f"[thread_id={thread_id} run_id={run_id}] Ошибка при отправке результатов инструментов: {e}")
             raise
-
 
     # Транскрибирует аудиофайл, используя модель Whisper от OpenAI.
     async def transcribe_audio(self, audio_path: str) -> str:
