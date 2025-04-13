@@ -8,7 +8,8 @@ from aiogram.enums import ParseMode
 from aiogram.filters import Command
 from aiogram import Bot, Dispatcher, Router, types
 from aiogram.client.default import DefaultBotProperties
-from aiogram.utils.text_decorations import markdown_decoration as md
+# from aiogram.utils.text_decorations import markdown_decoration as md
+from aiogram.utils.formatting import Text, Bold, Italic
 
 from src.modules.connections.telegram.auth_telegram import bot_config
 from src.modules.bot.utils.notifications import send_notification_telegram
@@ -130,8 +131,13 @@ async def AI_manager(bot_id: str):
         logging.info(f"[{bot_id}] Используется поток для пользователя {user_id}: {thread_id}")
 
         user_content = message.text.strip()
-        response = f"Эхо: {user_content}"
-        await message.reply(md.quote(response), parse_mode=ParseMode.MARKDOWN_V2)
+        # response = f"Эхо: {user_content}"
+        # await message.reply(md.quote(response), parse_mode=ParseMode.MARKDOWN_V2)
+
+        # Формируем текст с нужными стилями
+        formatted_text = Text("Эхо: ", Bold(user_content))
+        await message.reply(**formatted_text.as_kwargs())
+
 
     # Запускаем фоновую задачу для обработки очереди заказов
     asyncio.create_task(process_order_queue_parallel(bot, queue, bot_id, personal_chat, group_chat, channel_id))
