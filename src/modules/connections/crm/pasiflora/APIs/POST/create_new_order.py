@@ -136,6 +136,8 @@ async def process_order_data(bot_id, order_data):
     else:
         customer_id = response_ai_pasiflora.get("ID")
 
+    bouquet_id = None
+    
     bouquet_info = await get_bouquet_id(bouquet_name)
     if bouquet_info:
         bouquet_id = bouquet_info["id"]
