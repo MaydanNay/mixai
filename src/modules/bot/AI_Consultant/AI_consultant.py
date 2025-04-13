@@ -18,7 +18,7 @@ class AI_consultant(OpenAIConnector):
         self.bot_id = bot_id
         self.user_id = user_id
         self.access_token = access_token
-        self.tools_instance = Tools(bot_id, access_token,  crm)
+        self.tools_instance = Tools(bot_id, access_token, user_id, crm)
         tools = self.tools_instance.tools
 
         instructions = LAUNCH_INSTRUCTIONS
