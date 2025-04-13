@@ -14,6 +14,7 @@ from src.modules.connections.crm.pasiflora.APIs.pasiflora_connection import pasi
 async def get_bouquet_id(bouquet_name: str, timeout: int = 20):
     logging.info(f"Получено название букета {bouquet_name}")
     pool = await db_conn.init_db_pool()
+    logging.info("Пууууууул")
     start_time = time.time()
     while True:
         async with pool.acquire() as conn:
