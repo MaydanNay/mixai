@@ -68,8 +68,13 @@ tool_get_showcase = [
             """,
             "parameters": {
                 "type": "object",
-                "properties": {},
-                "required": []
+                "properties": {                    
+                    "bouquet_id": {
+                        "type": "string",
+                        "description": "bouquet_id букета"
+                    }
+                },
+                "required": ["bouquet_id"]
             }
         }
     }
