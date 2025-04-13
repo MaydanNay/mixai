@@ -82,6 +82,7 @@ async def get_bouquet_data(bouquet_id, variant_bouquet_title, timeout: int = 20)
         await asyncio.sleep(1)
 
 async def process_order_data(bot_id, order_data):
+    logging.info(f"process_order_data: {order_data}")
     # Извлечение данных о букете
     bouquet = order_data.get('bouquet', {})
     bouquet_id = bouquet.get("id")
@@ -156,7 +157,7 @@ async def process_order_data(bot_id, order_data):
     logging.info(f"bouquet_id: {bouquet_id}")
     logging.info(f"bouquet_data: {json.dumps(bouquet_data, indent=4, ensure_ascii=False)}")
     
-    response_create_order = await create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data)
+    response_create_order = await create_order(bot_id, order_data, customer_id, bouquet_data)
     if response_create_order:
         logging.info("Заказ оформлен в Pasiflora")
     else:
@@ -246,7 +247,7 @@ def create_order_lines(order_items):
     
     return {"data": order_lines}
 
-async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data):
+async def create_order(bot_id, order_data, customer_id, bouquet_data):
     # auth_data = pasiflora_connection(bot_id)
     auth_data = await pasiflora_connection(bot_id)
     BASE_URL = auth_data[2]
@@ -255,6 +256,7 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     url = f'{BASE_URL}/orders'
     
     bouquet = order_data.get('bouquet', {})
+    bouquet_id = bouquet.get('id')
     bouquet_name = bouquet.get('name')
     bouquet_quantity = bouquet.get('quantity')
     variant_bouquet_title = bouquet.get('variant_bouquet_title')
