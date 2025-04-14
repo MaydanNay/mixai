@@ -281,7 +281,6 @@ class CachePasiflora:
 
     async def get_showcase(self) -> Dict[str, Any]:
         if self.bouquet_cache:
-            bouquet_id = self.bouquet_cache.get("bouquet_id")
             return convert_all_to_string(self.bouquet_cache)
         return {"error": "Кэш витрины пуст."}
     

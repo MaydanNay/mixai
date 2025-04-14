@@ -38,18 +38,20 @@ from src.modules.connections.crm.pasiflora.APIs.pasiflora_connection import pasi
 async def get_bouquet_id(bouquet_name: str, timeout: int = 20):
     start_time = time.time()
     while True:
-        selected_bouquet = cache_pasiflora.get_showcase(bouquet_name)
+        # Получаем всю витрину (словарь)
+        showcase = await cache_pasiflora.get_showcase()
+        # Пытаемся найти нужный букет по ключу bouquet_name
+        selected_bouquet = showcase.get(bouquet_name)
         if selected_bouquet:
-            selected_bouquet_id = selected_bouquet.get("bouquet_id")
-            # Сохраняем идентификатор в отдельной переменной или свойстве объекта
-            selected_bouquet_id = selected_bouquet_id
-        else:
-            # Обработка ситуации, когда букет не найден
-            selected_bouquet_id = None
+            bouquet_id = selected_bouquet.get("bouquet_id")
+            if bouquet_id:
+                return bouquet_id
         if time.time() - start_time >= timeout:
             logging.error("Информация о букете не найдена после нескольких попыток.")
             return None
         await asyncio.sleep(1)
+
+
 
 
 async def get_bouquet_data(bouquet_name, variant_bouquet_title, timeout: int = 20):
