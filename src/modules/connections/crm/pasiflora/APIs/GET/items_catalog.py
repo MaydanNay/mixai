@@ -3,7 +3,7 @@ import asyncpg
 import logging
 from datetime import datetime
 
-from src.modules.connections.crm.cache.db_cache import cache_pasiflora
+from src.modules.connections.crm.cache.get_cache import get_cache
 from src.modules.connections.crm.pasiflora.utils.process_image import process_images
 from src.modules.connections.crm.pasiflora.database.db import items_catalog_update_db
 from src.modules.connections.crm.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer
@@ -31,7 +31,7 @@ class ItemsCatalog(PasifloraSynchronizer):
     
     async def fetch_data(self) -> dict | None:
         # Интегрированная логика получения категорий и их каталогов
-        categories_result = await cache_pasiflora.get_categories_cache()
+        categories_result = await get_cache.get_categories_cache()
         if "error" in categories_result:
             logging.error(categories_result["error"])
             return []
@@ -118,7 +118,7 @@ class ItemsCatalog(PasifloraSynchronizer):
         self.remote_ids = [item[0] for item in all_items if item[0]]
         
         # Получаем данные категорий из кэша
-        raw_categories = await cache_pasiflora.get_categories_cache()
+        raw_categories = await get_cache.get_categories_cache()
 
         # Создаем mapping: ключ – ID категории, значение – "Название категории"
         category_mapping = { v["ID"]: v.get("Название категории", "") for v in raw_categories.values() if "ID" in v }
