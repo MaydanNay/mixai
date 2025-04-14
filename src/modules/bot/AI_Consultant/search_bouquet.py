@@ -17,7 +17,7 @@ async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
         bouquet_keys = list(showcase.keys())
 
         # Используем difflib для поиска ближайшего совпадения
-        best_matches = difflib.get_close_matches(bouquet_name, bouquet_keys, n=1, cutoff=0.5)
+        best_matches = difflib.get_close_matches(bouquet_name, bouquet_keys, n=1, cutoff=0.3)
         if best_matches:
             best_match = best_matches[0]
             bouquet_info = showcase[best_match]
