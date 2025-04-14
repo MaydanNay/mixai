@@ -52,7 +52,6 @@ class AI_consultant(OpenAIConnector):
                     continue
 
                 if run_data.status == "completed":
-                    # Извлекаем ответ ассистента
                     messages_page = await self.client.beta.threads.messages.list(thread_id=thread_id)
                     assistant_response = None
                     for msg in messages_page.data:
