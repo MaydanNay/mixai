@@ -2,7 +2,7 @@ import json
 import logging
 import random
 
-from src.modules.connections.crm.cache.db_cache import cache_pasiflora
+from src.modules.connections.crm.cache.get_cache import get_cache
 from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_name
 from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
 from src.modules.connections.instagram.send_message_instagram import send_message_user
@@ -56,7 +56,7 @@ class Tools:
                 random_message = random.choice(random_messages)
                 await send_message_user(self.access_token, self.user_id, random_message, None)
 
-                output = await cache_pasiflora.get_showcase()
+                output = await get_cache.get_showcase()
                 if isinstance(output, set):
                     output_data = {"error": list(output)}
                 else:
@@ -85,7 +85,7 @@ class Tools:
                 random_message = random.choice(random_messages)
                 await send_message_user(self.access_token, self.user_id, random_message, None)
 
-                output = await cache_pasiflora.get_specifications()
+                output = await get_cache.get_specifications()
                 if isinstance(output, set):
                     output_data = {"error": list(output)}
                 else:
@@ -114,7 +114,7 @@ class Tools:
                 random_message = random.choice(random_messages)
                 await send_message_user(self.access_token, self.user_id, random_message, None)
 
-                output = await cache_pasiflora.get_items(category=arguments["category"])
+                output = await get_cache.get_items(category=arguments["category"])
                 if isinstance(output, set):
                     output_data = {"error": list(output)}
                 else:
@@ -159,6 +159,7 @@ class Tools:
                     self.bot_id,
                     bouquet_id=bouquet_id_str,
                     bouquet_name=arguments["bouquet_name"],
+                    bouquet_type=arguments["bouquet_type"],
                     bouquet_quantity=arguments["bouquet_quantity"],
                     bouquet_price=arguments["bouquet_price"],
                     variant_bouquet_title=arguments["variant_bouquet_title"],

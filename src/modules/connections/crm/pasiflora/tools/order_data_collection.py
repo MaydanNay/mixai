@@ -33,6 +33,10 @@ tool_order_data_collection = [
                         "type": "string",
                         "description": "Название букета"
                     },
+                    "bouquet_type": {
+                        "type": "string",
+                        "description": "bouquet_type букета"
+                    },
                     "bouquet_quantity": {
                         "type": "integer",
                         "description": "Количество букета, обычно один букет. Уточняй у пользователя 'Вам один букет?'"
@@ -150,6 +154,7 @@ tool_order_data_collection = [
                 "required": [
                     "bouquet_id",
                     "bouquet_name",
+                    "bouquet_type",
                     "bouquet_quantity",
                     "bouquet_price",
                     "variant_bouquet_title",

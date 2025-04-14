@@ -2,22 +2,9 @@ import re
 import json
 import asyncio
 import logging
-from typing import Any, Dict, Union, List, Callable
-
-
-
-from src.database.db_connection import db_conn
+from typing import Any, Dict, List, Callable
 
 RETRY_DELAY = 60
-
-# Рекурсивно преобразует все ключи и значения в строку
-def convert_all_to_string(data: Any) -> Any:
-    if isinstance(data, dict):
-        return {str(key): convert_all_to_string(value) for key, value in data.items()}
-    elif isinstance(data, list):
-        return [convert_all_to_string(item) for item in data]
-    return str(data)
-
 
 # Пытается выполнить json.loads, если value – строка, иначе возвращает value.
 def safe_json_loads(value: Any) -> Any:
@@ -79,7 +66,7 @@ class CachePasiflora:
                     bouquets[bouquet_id] = {
                         "Название": row["title"],
                         "bouquet_id": bouquet_id,
-                        "Тип": row["resource_type"],
+                        "bouquet_type": row["resource_type"],
                         "Описание": row["description"],
                         "Минимальная цена": row["min_price"],
                         "Максимальная цена": row["max_price"],
@@ -147,7 +134,7 @@ class CachePasiflora:
                     formatted_compositions.append(line)
 
                 cache[bouquet_title] = {
-                    "Тип": row["bouquet_type"],
+                    "bouquet_type": row["bouquet_type"],
                     "bouquet_id": row["bouquet_id"],
                     "Описание": row["bouquet_description"],
                     "Количество": row["bouquet_qty"],
@@ -260,54 +247,8 @@ class CachePasiflora:
         self.orders_cache = await fetch_with_retry(pool, query, process, "orders")
         return self.orders_cache
 
-    async def get_items(self, category: str) -> Dict[str, Union[dict, str]]:
-        pool = await db_conn.init_db_pool()
-        if not category:
-            return {"error": "Параметр 'category' не может быть пустым."}
-        VALID_CATEGORIES = {"Игрушки", "Сладости", "Услуги", "Упаковка"}
-        if category not in VALID_CATEGORIES:
-            return {"error": f"Недопустимая категория. Допустимые категории: {', '.join(VALID_CATEGORIES)}."}
-        catalog_result = await self.items_catalog_update_cache(pool)
-        if not catalog_result:
-            return {"error": "Товар не найден: кэш каталога товаров пуст."}
-        filtered_items = {
-            key: item for key, item in catalog_result.items()
-            if item.get("Категория") == category and int(item.get("Количество", 0)) > 0
-        }
-        return convert_all_to_string(filtered_items)
 
-
-    async def get_specifications(self) -> Dict[str, Any]:
-        if self.spec_cache:
-            return convert_all_to_string(self.spec_cache)
-        return {"error": "Кэш ассортимента букетов пуст."}
-
-
-    async def get_showcase(self) -> Dict[str, Any]:
-        if self.bouquet_cache:
-            return convert_all_to_string(self.bouquet_cache)
-        return {"error": "Кэш витрины пуст."}
-    
-
-    async def get_categories_cache(self) -> Dict[str, Any]:
-        if self.categories_cache:
-            return convert_all_to_string(self.categories_cache)
-        return {"error": "Кэш категорий товаров пуст."}
-
-
-    async def get_customers_cache(self) -> Dict[str, Any]:
-        if self.customer_cache:
-            return convert_all_to_string(self.customer_cache)
-        return {"error": "Кэш клиентов пуст."}
-
-
-    async def get_orders_cache(self) -> Dict[str, Any]:
-        if self.orders_cache:
-            return convert_all_to_string(self.orders_cache)
-        return {"error": "Кэш заказов пуст."}
-
-
-    async def update_all_caches(self, pool) -> None:
+    async def update_all_caches(self, bot_id, pool) -> None:
         await asyncio.gather(
             self.bouquets_recipes_update_cache(pool),
             self.bouquets_showcase_update_cache(pool),
@@ -319,7 +260,7 @@ class CachePasiflora:
 
     async def periodic_update(self, bot_id, pool) -> None:
         while True:
-            await self.update_all_caches(pool)
+            await self.update_all_caches(bot_id, pool)
             await asyncio.sleep(RETRY_DELAY)
 
 # Инициализация экземпляра класса

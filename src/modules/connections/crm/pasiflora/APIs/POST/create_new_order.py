@@ -65,6 +65,9 @@ def create_order_lines(order_items):
     return {"data": order_lines}
 
 async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data):
+    """
+    Отправляет POST запрос на создание заказа в Pasiflora
+    """
     auth_data = await pasiflora_connection(bot_id)
     BASE_URL = auth_data[2]
     headers = auth_data[3]
@@ -72,7 +75,7 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     url = f'{BASE_URL}/orders'
     
     bouquet = order_data.get('bouquet', {})
-    bouquet_id = bouquet.get('id')
+    # bouquet_id = bouquet.get('id')
     bouquet_name = bouquet.get('name')
     bouquet_quantity = bouquet.get('quantity')
     variant_bouquet_title = bouquet.get('variant_bouquet_title')
@@ -117,9 +120,6 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
         lines_data = None
 
     now = datetime.now(timezone.utc)
-    createdAt = now.isoformat(timespec='seconds')
-    date_str = now.strftime("%Y-%m-%d")
-    updatedAt = createdAt
 
     description = textwrap.dedent(f"""
         Название букета: {bouquet_name} ({variant_bouquet_title}) - {bouquet_quantity} букет(а)\n
@@ -153,7 +153,7 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
             "type": "orders",
             "attributes": {
                 "status": "new",
-                "date": date_str,
+                "date": now.strftime("%Y-%m-%d"),
                 "docNo": "AI_" + uuid.uuid4().hex[:7],
                 "description": description,
                 "budget": order_data.get("total_cost"),
@@ -169,8 +169,8 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
                 "deliveryTimeTo": dueTime,
                 "deliveryContact": order_data.get("delivery_details", {}).get("delivery_contact", ""),
                 "deliveryPhoneNumber": order_data.get("delivery_details", {}).get("delivery_phone", ""),
-                "createdAt": createdAt,
-                "updatedAt": updatedAt,
+                "createdAt": now.isoformat(timespec='seconds'),
+                "updatedAt": now.isoformat(timespec='seconds'),
                 "fiscal": False,
                 "byBonuses": False,
                 "deliveryPhoneCode": "7",

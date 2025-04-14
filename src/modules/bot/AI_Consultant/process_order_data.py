@@ -7,54 +7,72 @@ from src.database.db_connection import db_conn
 from src.modules.connections.crm.pasiflora.APIs.POST.create_new_order import create_order
 from src.modules.bot.AI_Consultant.check_or_create_customer import check_or_create_customer
 
-async def get_bouquet_id(bouquet_id: str, bouquet_name: str, timeout: int = 20):
+async def get_showcase_data(bouquet_id, bouquet_name, timeout: int = 20):
     pool = await db_conn.init_db_pool()
     start_time = time.time()
     while True:
         async with pool.acquire() as conn:
             query = r"""
                 SELECT 
-                    bouquet_id, bouquet_title,
-                    substring(bouquet_title from '^(.*?)\s*\(') AS bouquet_name_extracted,
-                    substring(bouquet_title from '\((.*?)\)') AS variant_bouquet_title
-                FROM pasiflora.bouquets_showcase 
-                WHERE bouquet_id=$1 AND LOWER(substring(bouquet_title from '^(.*?)\s*\(')) = LOWER($2)
+                    included_compositions,
+                    included_composition_item_type, 
+                    included_composition_item_id
+                FROM pasiflora.bouquets_showcase
+                WHERE bouquet_id = $1 AND bouquet_title = $2
             """
-            row = await conn.fetchrow(query, bouquet_id, bouquet_name)
-            if row:
-                logging.info(f"Получено название букета: {row}")
-                return {
-                    "bouquet_id": row["bouquet_id"],
-                    "bouquet_name": row["bouquet_name"],
-                    "variant_bouquet_title": row["variant_bouquet_title"]
+            record = await conn.fetchrow(query, bouquet_id, bouquet_name)
+            if record:
+                result = {}
+                jsonb_fields = {
+                    "included_compositions",
+                    "included_composition_item_type",
+                    "included_composition_item_id"
                 }
+                for key, value in dict(record).items():
+                    if key in jsonb_fields:
+                        if value is None:
+                            result[key] = [] if key == "included_composition_item_id" else None
+                        elif isinstance(value, (list, dict, int, float)):
+                            result[key] = value
+                        elif isinstance(value, str):
+                            try:
+                                result[key] = json.loads(value)
+                            except Exception:
+                                result[key] = value
+                        else:
+                            result[key] = value
+                    else:
+                        result[key] = str(value) if value is not None else ""
+                return result
         if time.time() - start_time >= timeout:
-            logging.error("Информация о букете не найдена после нескольких попыток.")
+            logging.error("Информация о букете не найдена после нескольких попыток (get_showcase_data).")
             return None
         await asyncio.sleep(1)
 
 
-async def get_bouquet_data(bouquet_name, variant_bouquet_title, timeout: int = 20):
+async def get_specifications_data(bouquet_name, variant_bouquet_title, timeout: int = 20):
     pool = await db_conn.init_db_pool()
     start_time = time.time()
     while True:
         async with pool.acquire() as conn:
             query = r"""
-                SELECT 
-                    id, included_compositions, included_price,
-                    included_composition_item_type AS composition_item_type, 
+                SELECT
+                    id,
+                    included_compositions, 
+                    included_price,
+                    included_composition_item_type, 
                     included_composition_item_id
                 FROM pasiflora.specifications
-                WHERE title = $1
-                  AND ((included_variant_title = $2) OR (included_variant_title IS NULL AND $2 IS NULL))
+                WHERE title = $1 AND ((included_variant_title = $2) OR (included_variant_title IS NULL AND $2 IS NULL))
             """
             record = await conn.fetchrow(query, bouquet_name, variant_bouquet_title)
             if record:
                 result = {}
                 jsonb_fields = {
+                    "id",
                     "included_compositions",
                     "included_price",
-                    "composition_item_type",
+                    "included_composition_item_type",
                     "included_composition_item_id"
                 }
                 for key, value in dict(record).items():
@@ -75,7 +93,7 @@ async def get_bouquet_data(bouquet_name, variant_bouquet_title, timeout: int = 2
                 result['bouquet_variant_title'] = variant_bouquet_title if variant_bouquet_title is not None else ""
                 return result
         if time.time() - start_time >= timeout:
-            logging.error("Информация о букете не найдена после нескольких попыток (get_bouquet_data).")
+            logging.error("Информация о букете не найдена после нескольких попыток (get_specifications_data).")
             return None
         await asyncio.sleep(1)
 
@@ -88,6 +106,7 @@ async def process_order_data(bot_id, order_data):
     bouquet = order_data.get('bouquet', {})
     bouquet_id = bouquet.get('id')
     bouquet_name = bouquet.get('name')
+    bouquet_type = bouquet.get('type')
     bouquet_quantity = bouquet.get('quantity')
     bouquet_price = bouquet.get('price')
     variant_bouquet_title = bouquet.get('variant_bouquet_title')
@@ -134,28 +153,18 @@ async def process_order_data(bot_id, order_data):
             return {"error": "Время ожидания ответа от сервиса истекло"}
         await asyncio.sleep(1)
         response_ai_pasiflora = await check_or_create_customer(bot_id, customer_name, customer_phone, customer_gender, customer_instagram)
-
     if "error" in response_ai_pasiflora:
         logging.error(f"Ошибка при получении клиента: {response_ai_pasiflora}")
         customer_id = None
     else:
         customer_id = response_ai_pasiflora.get("ID")
 
-    bouquet_info = await get_bouquet_id(bouquet_id, bouquet_name)
-    if bouquet_info:
-        bouquet_id = bouquet_info["bouquet_id"]
-        if bouquet_id is None:
-            logging.error("bouquet_id не определен.")
+    if bouquet_type == "bouquets":
+        bouquet_data = await get_showcase_data(bouquet_id, bouquet_name)
 
-        bouquet_name = bouquet_info["bouquet_name"]
-        if bouquet_id is None:
-            logging.error("bouquet_name не определен.")
-
-        variant_bouquet_title = bouquet_info["variant_bouquet_title"]
-        if variant_bouquet_title is None:
-            logging.error("variant_bouquet_title не определен.")
-
-    bouquet_data = await get_bouquet_data(bouquet_name, variant_bouquet_title)
+    elif bouquet_type == "specifications":
+        bouquet_data = await get_specifications_data(bouquet_name, variant_bouquet_title)
+        bouquet_id = bouquet_data.get("id")
 
     logging.info(f"bouquet_id: {bouquet_id}")
     logging.info(f"bouquet_data: {json.dumps(bouquet_data, indent=4, ensure_ascii=False)}")

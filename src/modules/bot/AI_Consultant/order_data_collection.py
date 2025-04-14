@@ -7,7 +7,8 @@ from src.modules.bot.AI_Consultant.process_order_data import process_order_data
 async def order_data_collection(
     bot_id: str,
     bouquet_id: str,
-    bouquet_name: str, 
+    bouquet_name: str,
+    bouquet_type: str,
     bouquet_quantity: int, 
     bouquet_price: float,
     variant_bouquet_title: str, 
@@ -92,6 +93,7 @@ async def order_data_collection(
         "bouquet": {
             "id": bouquet_id,
             "name": bouquet_name,
+            "type": bouquet_type,
             "quantity": bouquet_quantity,
             "price": bouquet_price,
             "variant_bouquet_title": variant_bouquet_title,
