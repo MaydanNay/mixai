@@ -2,7 +2,7 @@ import difflib
 import logging
 from typing import Dict, Any
 
-from src.modules.connections.crm.cache.db_cache import convert_all_to_string, cache_pasiflora
+from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 
 async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
     """
@@ -10,7 +10,7 @@ async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
     указанному пользователем. Если найдено соответствие, возвращает bouquet_id
     и точное название букета (ключ, по которому найдено соответствие).
     """
-    showcase = cache_pasiflora.get_showcase()
+    showcase = await cache_pasiflora.get_showcase()
 
     if showcase:
         # Получаем список ключей (названий букетов)
@@ -31,7 +31,7 @@ async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
                 "bouquet_name": best_match
             }
         else:
-            logging.error("Букет с именем '%s' не найден в витрине.", bouquet_name)
+            logging.error(f"Букет с именем '{bouquet_name}' не найден в витрине.")
             return {"error": "Букет не найден"}
     else:
         logging.error("Кэш витрины пуст.")
