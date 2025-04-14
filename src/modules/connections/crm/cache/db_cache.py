@@ -4,6 +4,10 @@ import asyncio
 import logging
 from typing import Any, Dict, Union, List, Callable
 
+import difflib
+import logging
+from typing import Dict, Any
+
 from src.database.db_connection import db_conn
 
 RETRY_DELAY = 60
@@ -283,6 +287,40 @@ class CachePasiflora:
         if self.bouquet_cache:
             return convert_all_to_string(self.bouquet_cache)
         return {"error": "Кэш витрины пуст."}
+    
+
+
+    async def get_bouquet_by_name(self, bouquet_name: str) -> Dict[str, Any]:
+        """
+        Выполняет нечеткий поиск букета в кэше витрины по названию букета,
+        указанному пользователем. Если найдено соответствие, возвращает bouquet_id
+        и точное название букета (ключ, по которому найдено соответствие).
+        """
+        if self.bouquet_cache:
+            # Преобразуем кэш в словарь с текстовыми значениями
+            showcase = convert_all_to_string(self.bouquet_cache)
+            # Получаем список ключей (названий букетов)
+            bouquet_keys = list(showcase.keys())
+            # Используем difflib для поиска ближайшего совпадения
+            best_matches = difflib.get_close_matches(bouquet_name, bouquet_keys, n=1, cutoff=0.5)
+            if best_matches:
+                best_match = best_matches[0]
+                bouquet_info = showcase[best_match]
+                # Если bouquet_id отсутствует, возвращаем ошибку
+                if not bouquet_info.get("bouquet_id"):
+                    logging.error("Найденный букет (%s) не содержит bouquet_id", best_match)
+                    return {"error": f"Найденный букет ({best_match}) не содержит bouquet_id"}
+                return {
+                    "bouquet_id": bouquet_info["bouquet_id"],
+                    "bouquet_name": best_match
+                }
+            else:
+                logging.error("Букет с именем '%s' не найден в витрине.", bouquet_name)
+                return {"error": "Букет не найден"}
+        else:
+            logging.error("Кэш витрины пуст.")
+            return {"error": "Кэш витрины пуст."}
+
     
     async def get_categories_cache(self) -> Dict[str, Any]:
         if self.categories_cache:

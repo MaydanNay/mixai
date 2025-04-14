@@ -6,6 +6,7 @@ from src.modules.connections.crm.pasiflora.APIs.POST.create_new_order import pro
 
 async def order_data_collection(
     bot_id: str,
+    bouquet_id: str,
     bouquet_name: str, 
     bouquet_quantity: int, 
     bouquet_price: float,
@@ -32,6 +33,9 @@ async def order_data_collection(
     customer_instagram: str
 ):
     # Обработка данных букета
+    if not bouquet_id.strip():
+        logging.error("Ошибка: bouquet_id пустое")
+        return {"error": "bouquet_id не может быть пустым"}
     if not bouquet_name.strip():
         logging.error("Ошибка: Название букета пустое")
         return {"error": "Название букета не может быть пустым"}
@@ -86,6 +90,7 @@ async def order_data_collection(
     order_data = {
         "bot_id": bot_id,
         "bouquet": {
+            "id": bouquet_id,
             "name": bouquet_name,
             "quantity": bouquet_quantity,
             "price": bouquet_price,
