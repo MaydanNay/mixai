@@ -14,7 +14,7 @@ async def get_bouquet_id(bouquet_id: str, bouquet_name: str, timeout: int = 20):
         async with pool.acquire() as conn:
             query = r"""
                 SELECT 
-                    bouquet_id, bouquet_name,
+                    bouquet_id, bouquet_title,
                     substring(bouquet_title from '^(.*?)\s*\(') AS bouquet_name_extracted,
                     substring(bouquet_title from '\((.*?)\)') AS variant_bouquet_title
                 FROM pasiflora.bouquets_showcase 
