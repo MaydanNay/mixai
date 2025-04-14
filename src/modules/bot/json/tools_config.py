@@ -3,6 +3,7 @@ import logging
 import random
 
 from src.modules.connections.crm.cache.db_cache import cache_pasiflora
+from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_name
 from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 
@@ -142,7 +143,7 @@ class Tools:
                 await send_message_user(self.access_token, self.user_id, random_message, None)
                 
                 bouquet_name = arguments.get("bouquet_name", "").strip()
-                bouquet_result = await cache_pasiflora.get_bouquet_by_name(bouquet_name)
+                bouquet_result = await get_bouquet_by_name(bouquet_name)
 
                 # Проверяем, не вернулась ли ошибка
                 if "error" in bouquet_result:
