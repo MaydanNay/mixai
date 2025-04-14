@@ -2,7 +2,7 @@ import logging
 
 from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.connections.telegram.telegram_bot import order_manager
-from src.modules.connections.crm.pasiflora.APIs.POST.create_new_order import process_order_data
+from src.modules.bot.AI_Consultant.process_order_data import process_order_data
 
 async def order_data_collection(
     bot_id: str,
@@ -32,7 +32,6 @@ async def order_data_collection(
     customer_gender: str,
     customer_instagram: str
 ):
-    logging.info(f"bouquet_id {bouquet_id}")
     # Обработка данных букета
     if not bouquet_id.strip():
         logging.error("Ошибка: bouquet_id пустое")

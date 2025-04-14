@@ -8,7 +8,6 @@ from src.modules.connections.instagram.send_message_instagram import send_messag
 
 from src.modules.connections.crm.pasiflora.tools.get_items import tool_get_items
 from src.modules.connections.crm.pasiflora.tools.get_showcase import tool_get_showcase
-from src.modules.connections.crm.pasiflora.tools.check_get_showcase import tool_check_get_showcase
 from src.modules.connections.crm.pasiflora.tools.get_specifications import tool_get_specifications
 from src.modules.connections.crm.pasiflora.tools.order_data_collection import tool_order_data_collection
 
@@ -20,7 +19,7 @@ class Tools:
 
         self.tools = {}
         if crm == "pasiflora":
-            self.tools = tool_get_items + tool_get_showcase + tool_get_specifications + tool_check_get_showcase + tool_order_data_collection 
+            self.tools = tool_get_items + tool_get_showcase + tool_get_specifications + tool_order_data_collection 
         elif crm == "poster":
             logging.info("Poster еще не реализован")
         else:
@@ -154,7 +153,7 @@ class Tools:
                 # Извлекаем bouquet_id как строку
                 bouquet_id_str = bouquet_result["bouquet_id"]
                 logging.info(f"bouquet_id_str {bouquet_id_str}")
-                
+
                 output = await order_data_collection(
                     self.bot_id,
                     bouquet_id=bouquet_id_str,
