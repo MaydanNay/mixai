@@ -1,0 +1,51 @@
+2025-04-12 00:51:16,215 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_auth.py - Все таблицы в схеме "managers_and_businesses" успешно созданы.
+2025-04-12 00:51:16,320 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_bots.py - Все таблицы в схеме "bots" успешно созданы.
+2025-04-12 00:51:16,324 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_services.py - Все таблицы в схеме "services" успешно созданы.
+2025-04-12 00:51:16,333 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_pasiflora.py - Все таблицы в схеме "pasiflora" успешно созданы.
+2025-04-12 00:51:16,372 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_managers_and_business.py - Все таблицы в схеме "managers_and_businesses" успешно созданы.
+2025-04-12 00:51:16,372 - DEBUG - /home/maydan/workspace/mixai/src/server/initializers/init_db.py - Таблицы успешно созданы.
+2025-04-12 00:51:16,394 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Запуск процесса интеграции для bot_id: 676f0fb65532f652c20a8d8a, CRM: Pasiflora
+2025-04-12 00:51:16,394 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Получение интеграции для CRM: Pasiflora
+2025-04-12 00:51:16,394 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Выбрана интеграция: PasifloraIntegration для CRM: Pasiflora
+2025-04-12 00:51:17,340 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Результат аутентификации для bot_id 676f0fb65532f652c20a8d8a: {'status': 'success', 'message': 'Authentication successful'}
+2025-04-12 09:37:34,968 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_auth.py - Все таблицы в схеме "managers_and_businesses" успешно созданы.
+2025-04-12 09:37:35,058 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_bots.py - Все таблицы в схеме "bots" успешно созданы.
+2025-04-12 09:37:35,061 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_services.py - Все таблицы в схеме "services" успешно созданы.
+2025-04-12 09:37:35,070 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_pasiflora.py - Все таблицы в схеме "pasiflora" успешно созданы.
+2025-04-12 09:37:35,104 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_managers_and_business.py - Все таблицы в схеме "managers_and_businesses" успешно созданы.
+2025-04-12 09:37:35,104 - DEBUG - /home/maydan/workspace/mixai/src/server/initializers/init_db.py - Таблицы успешно созданы.
+2025-04-12 09:37:35,125 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Запуск процесса интеграции для bot_id: 676f0fb65532f652c20a8d8a, CRM: Pasiflora
+2025-04-12 09:37:35,125 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Получение интеграции для CRM: Pasiflora
+2025-04-12 09:37:35,125 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Выбрана интеграция: PasifloraIntegration для CRM: Pasiflora
+2025-04-12 09:37:36,048 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Результат аутентификации для bot_id 676f0fb65532f652c20a8d8a: {'status': 'success', 'message': 'Authentication successful'}
+2025-04-12 09:37:37,639 - DEBUG - /home/maydan/workspace/mixai/src/server/startup.py - Сервер останавливается.
+2025-04-12 12:32:00,258 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_auth.py - Все таблицы в схеме "managers_and_businesses" успешно созданы.
+2025-04-12 12:32:00,340 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_bots.py - Все таблицы в схеме "bots" успешно созданы.
+2025-04-12 12:32:00,346 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_services.py - Все таблицы в схеме "services" успешно созданы.
+2025-04-12 12:32:00,358 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_pasiflora.py - Все таблицы в схеме "pasiflora" успешно созданы.
+2025-04-12 12:32:00,394 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_managers_and_business.py - Все таблицы в схеме "managers_and_businesses" успешно созданы.
+2025-04-12 12:32:00,395 - DEBUG - /home/maydan/workspace/mixai/src/server/initializers/init_db.py - Таблицы успешно созданы.
+2025-04-12 12:32:00,414 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Запуск процесса интеграции для bot_id: 676f0fb65532f652c20a8d8a, CRM: Pasiflora
+2025-04-12 12:32:00,414 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Получение интеграции для CRM: Pasiflora
+2025-04-12 12:32:00,414 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Выбрана интеграция: PasifloraIntegration для CRM: Pasiflora
+2025-04-12 12:32:01,411 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Результат аутентификации для bot_id 676f0fb65532f652c20a8d8a: {'status': 'success', 'message': 'Authentication successful'}
+2025-04-13 11:30:17,007 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_auth.py - Все таблицы в схеме "managers_and_businesses" успешно созданы.
+2025-04-13 11:30:17,073 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_bots.py - Все таблицы в схеме "bots" успешно созданы.
+2025-04-13 11:30:17,077 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_services.py - Все таблицы в схеме "services" успешно созданы.
+2025-04-13 11:30:17,087 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_pasiflora.py - Все таблицы в схеме "pasiflora" успешно созданы.
+2025-04-13 11:30:17,116 - DEBUG - /home/maydan/workspace/mixai/src/database/tables/tables_managers_and_business.py - Все таблицы в схеме "managers_and_businesses" успешно созданы.
+2025-04-13 11:30:17,116 - DEBUG - /home/maydan/workspace/mixai/src/server/initializers/init_db.py - Таблицы успешно созданы.
+2025-04-13 11:30:17,138 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Запуск процесса интеграции для bot_id: 676f0fb65532f652c20a8d8a, CRM: Pasiflora
+2025-04-13 11:30:17,139 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Получение интеграции для CRM: Pasiflora
+2025-04-13 11:30:17,139 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Выбрана интеграция: PasifloraIntegration для CRM: Pasiflora
+2025-04-13 11:30:17,143 - DEBUG - /home/maydan/workspace/mixai/src/modules/connections/telegram/auth_telegram.py - Конфигурация для bot_id 676f0fb65532f652c20a8d8a успешно получена
+2025-04-13 11:30:17,143 - DEBUG - /home/maydan/workspace/mixai/src/modules/connections/telegram/telegram_bot.py - Пул БД для AI-менеджера открыт
+2025-04-13 11:30:17,951 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Результат аутентификации для bot_id 676f0fb65532f652c20a8d8a: {'status': 'success', 'message': 'Authentication successful'}
+2025-04-13 11:30:20,665 - DEBUG - /home/maydan/workspace/mixai/src/server/startup.py - Сервер останавливается.
+2025-04-13 11:30:20,920 - DEBUG - /home/maydan/workspace/mixai/src/modules/connections/telegram/telegram_bot.py - Пул БД для AI-менеджера закрыт
+2025-04-13 13:14:56,221 - DEBUG - /home/maydan/workspace/mixai/src/server/startup.py - Пул БД инициализирован и будет использоваться на протяжении всей работы приложения.
+2025-04-13 13:14:56,276 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Запуск процесса интеграции для bot_id: 676f0fb65532f652c20a8d8a, CRM: Pasiflora
+2025-04-13 13:14:56,277 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Получение интеграции для CRM: Pasiflora
+2025-04-13 13:14:56,277 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Выбрана интеграция: PasifloraIntegration для CRM: Pasiflora
+2025-04-13 13:14:56,295 - DEBUG - /home/maydan/workspace/mixai/src/modules/connections/telegram/auth_telegram.py - Конфигурация для bot_id 676f0fb65532f652c20a8d8a успешно получена
+2025-04-13 13:14:57,166 - DEBUG - /home/maydan/workspace/mixai/src/routers/private/init_crm.py - Результат аутентификации для bot_id 676f0fb65532f652c20a8d8a: {'status': 'success', 'message': 'Authentication successful'}

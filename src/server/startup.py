@@ -8,7 +8,7 @@ from src.server.initializers.init_db import init_db
 from src.server.initializers.init_routes import init_routes
 from src.server.initializers.init_first_bot_id import add_bot
 from src.routers.private.init_crm import run_bot_crm_process
-from src.modules.connections.telegram.telegram_bot import AI_manager
+from src.modules.connections.telegram.telegram_bot import telegram_bot
 
 @asynccontextmanager
 async def startup(app: FastAPI):
@@ -25,7 +25,7 @@ async def startup(app: FastAPI):
 
     # Запуск фоновых процессов с сохранением ссылок на задачи
     task_crm = asyncio.create_task(run_bot_crm_process(bot_id, crm, crm_username, crm_password))
-    task_ai = asyncio.create_task(AI_manager(bot_id))
+    task_ai = asyncio.create_task(telegram_bot(bot_id))
     
     try:
         yield

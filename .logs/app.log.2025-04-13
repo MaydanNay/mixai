@@ -1,0 +1,49 @@
+2025-04-12 00:51:16,388 - INFO - /home/maydan/workspace/mixai/src/server/initializers/init_first_bot_id.py - Bot added successfully.
+2025-04-12 00:51:17,339 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Токены успешно обновлены в БД
+2025-04-12 00:51:17,339 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Авторизация прошла успешна
+2025-04-12 00:51:17,339 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_integration.py - [676f0fb65532f652c20a8d8a] Токены обновлены, запускается процесс CRM Pasiflora
+2025-04-12 00:51:17,340 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ access_token действителен
+2025-04-12 00:51:17,340 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - Итерация завершена, ожидаем 60 секунд перед следующей проверкой
+2025-04-12 09:37:35,120 - INFO - /home/maydan/workspace/mixai/src/server/initializers/init_first_bot_id.py - Bot added successfully.
+2025-04-12 09:37:36,047 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Токены успешно обновлены в БД
+2025-04-12 09:37:36,047 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Авторизация прошла успешна
+2025-04-12 09:37:36,048 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_integration.py - [676f0fb65532f652c20a8d8a] Токены обновлены, запускается процесс CRM Pasiflora
+2025-04-12 09:37:36,048 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ access_token действителен
+2025-04-12 09:37:36,048 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - Итерация завершена, ожидаем 60 секунд перед следующей проверкой
+2025-04-12 09:37:37,796 - ERROR - /usr/lib/python3.13/asyncio/base_events.py - Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7f94ee02cc20>
+2025-04-12 09:37:37,797 - ERROR - /usr/lib/python3.13/asyncio/base_events.py - Unclosed connector
+connections: ['deque([(<aiohttp.client_proto.ResponseHandler object at 0x7f94ef8e49b0>, 8915.660681828)])']
+connector: <aiohttp.connector.TCPConnector object at 0x7f94ee02c050>
+2025-04-12 12:32:00,409 - INFO - /home/maydan/workspace/mixai/src/server/initializers/init_first_bot_id.py - Bot added successfully.
+2025-04-12 12:32:01,410 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Токены успешно обновлены в БД
+2025-04-12 12:32:01,411 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Авторизация прошла успешна
+2025-04-12 12:32:01,411 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_integration.py - [676f0fb65532f652c20a8d8a] Токены обновлены, запускается процесс CRM Pasiflora
+2025-04-12 12:32:01,411 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ access_token действителен
+2025-04-12 12:32:01,411 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - Итерация завершена, ожидаем 60 секунд перед следующей проверкой
+2025-04-13 11:30:17,132 - INFO - /home/maydan/workspace/mixai/src/server/initializers/init_first_bot_id.py - Bot added successfully.
+2025-04-13 11:30:17,192 - INFO - /home/maydan/workspace/mixai/src/modules/connections/telegram/telegram_bot.py - [676f0fb65532f652c20a8d8a] Запущены фоновые задачи (polling, очередь заказов).
+2025-04-13 11:30:17,193 - INFO - /home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/aiogram/dispatcher/dispatcher.py - Start polling
+2025-04-13 11:30:17,611 - INFO - /home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/aiogram/dispatcher/dispatcher.py - Run polling for bot @ForYouFlowers_bot id=7642177751 - 'For You Flowers'
+2025-04-13 11:30:17,950 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Токены успешно обновлены в БД
+2025-04-13 11:30:17,950 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Авторизация прошла успешна
+2025-04-13 11:30:17,950 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_integration.py - [676f0fb65532f652c20a8d8a] Токены обновлены, запускается процесс CRM Pasiflora
+2025-04-13 11:30:17,951 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ access_token действителен
+2025-04-13 11:30:17,951 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - Итерация завершена, ожидаем 60 секунд перед следующей проверкой
+2025-04-13 11:30:20,666 - INFO - /home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/aiogram/dispatcher/dispatcher.py - Polling stopped
+2025-04-13 11:30:20,668 - INFO - /home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/aiogram/dispatcher/dispatcher.py - Polling stopped for bot @ForYouFlowers_bot id=7642177751 - 'For You Flowers'
+2025-04-13 11:30:20,919 - INFO - /home/maydan/workspace/mixai/src/modules/connections/telegram/telegram_bot.py - [676f0fb65532f652c20a8d8a] Бот остановлен.
+2025-04-13 11:30:21,093 - ERROR - /usr/lib/python3.13/asyncio/base_events.py - Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7ff6fca578c0>
+2025-04-13 11:30:21,094 - ERROR - /usr/lib/python3.13/asyncio/base_events.py - Unclosed connector
+connections: ['deque([(<aiohttp.client_proto.ResponseHandler object at 0x7ff6fdc1dd30>, 41235.383007926)])']
+connector: <aiohttp.connector.TCPConnector object at 0x7ff6fdc20830>
+2025-04-13 13:14:56,267 - INFO - /home/maydan/workspace/mixai/src/server/initializers/init_first_bot_id.py - Bot added successfully.
+2025-04-13 13:14:56,365 - INFO - /home/maydan/workspace/mixai/src/modules/connections/telegram/telegram_bot.py - [676f0fb65532f652c20a8d8a] Запущены фоновые задачи (polling, очередь заказов).
+2025-04-13 13:14:56,366 - INFO - /home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/aiogram/dispatcher/dispatcher.py - Start polling
+2025-04-13 13:14:56,902 - INFO - /home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/aiogram/dispatcher/dispatcher.py - Run polling for bot @ForYouFlowers_bot id=7642177751 - 'For You Flowers'
+2025-04-13 13:14:57,165 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Токены успешно обновлены в БД
+2025-04-13 13:14:57,165 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ Авторизация прошла успешна
+2025-04-13 13:14:57,166 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_integration.py - [676f0fb65532f652c20a8d8a] Токены обновлены, запускается процесс CRM Pasiflora
+2025-04-13 13:14:57,166 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - ✅ access_token действителен
+2025-04-13 13:14:57,166 - INFO - /home/maydan/workspace/mixai/src/modules/connections/crm/pasiflora/pasiflora_token.py - Итерация завершена, ожидаем 60 секунд перед следующей проверкой
