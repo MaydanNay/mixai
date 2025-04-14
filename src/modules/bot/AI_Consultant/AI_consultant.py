@@ -25,51 +25,69 @@ class AI_consultant(OpenAIConnector):
         assistant_id: str = os.getenv('AI_Consultant')
         super().__init__(assistant_id, instructions, tools)
 
-
-    # Запуск AI-консультанта
+    
     async def run_assistant(self, content: str, timeout: int = 60) -> str:
-        thread_id: str = await self.get_or_create_thread(self.bot_id, self.user_id)
-        await self.send_assistant_message(thread_id, content)
-        run_id: str = await self.start_assistant_run(thread_id)
-        start_time = time.time()
+        """
+        Запуск AI-консультанта
+        """
+        # Создаем или получаем thread_id
+        thread_id = await self.get_or_create_thread(self.bot_id, self.user_id)
         
-        while time.time() - start_time < timeout:
-            await asyncio.sleep(1)
-            try:
-                run_data: dict = await self.retrieve_run_status(thread_id, run_id)
-            except Exception as e:
-                logging.error(f"Ошибка получения статуса запуска: {e}. Повтор запроса...")
+        # Отправляем сообщение только один раз
+        await self.send_assistant_message(thread_id, content)
+        
+        # Максимальное число попыток
+        max_attempts = 5
+
+        # Запускаем ассистента
+        for attempt in range(max_attempts):
+            run_id = await self.start_assistant_run(thread_id)
+            start_time = time.time()
+            while time.time() - start_time < timeout:
                 await asyncio.sleep(1)
-                continue
+                try:
+                    run_data = await self.retrieve_run_status(thread_id, run_id)
+                except Exception as e:
+                    logging.error(f"Ошибка получения статуса запуска: {e}. Повтор запроса...")
+                    continue
+
+                if run_data.status == "completed":
+                    # Извлекаем ответ ассистента
+                    messages_page = await self.client.beta.threads.messages.list(thread_id=thread_id)
+                    assistant_response = None
+                    for msg in messages_page.data:
+                        if msg.role == "assistant":
+                            assistant_response = msg.content[0].text.value
+                            logging.info(f"AI-консультант: {assistant_response}")
+                            break
+                    if assistant_response is None:
+                        raise RuntimeError("Ошибка при получении ответа ассистента.")
+                    return assistant_response
+
+                elif run_data.status == "requires_action":
+                    requires_action = run_data.required_action.submit_tool_outputs.model_dump()
+                    tool_actions = requires_action["tool_calls"]
+                    tools_output = await self.tools_instance.process_tool_actions(tool_actions)
+                    await self.submit_tool_outputs(thread_id, run_id, tools_output)
+
+                elif run_data.status in ["failed", "cancelled", "expired"]:
+                    logging.error(f"Запуск завершился со статусом: {run_data.status}. Отменяем run и пробуем снова.")
+                    await self.cancel_active_run(thread_id)
+                    break
+
+                else:
+                    logging.info("Ожидание завершения запуска ассистента...")
             
-            if run_data.status == "completed":
-                messages_page = await self.client.beta.threads.messages.list(thread_id=thread_id)
-                assistant_response: str = None
-
-                for msg in messages_page.data:
-                    if msg.role == "assistant":
-                        assistant_response = msg.content[0].text.value
-                        logging.info(f"AI-консультант: {assistant_response}\n")
-                        break
-                if assistant_response is None:
-                    raise RuntimeError("Ошибка при получении ответа ассистента.")
-                return assistant_response
-
-            elif run_data.status == "requires_action":
-                requires_action = run_data.required_action.submit_tool_outputs.model_dump()
-                tool_actions = requires_action["tool_calls"]
-                tools_output = await self.tools_instance.process_tool_actions(tool_actions)
-                await self.submit_tool_outputs(thread_id, run_id, tools_output)
-            
-            elif run_data.status in ["failed", "cancelled", "expired"]:
-                raise RuntimeError(f"Запуск завершился со статусом: {run_data.status}")
-            else:
-                logging.info("Ожидание завершения запуска ассистента...")
-        raise TimeoutError("Таймаут ожидания ответа ассистента.")
+            # Если внутренний цикл завершился без получения ответа, происходит повторный запуск
+            logging.info(f"Попытка {attempt + 1} завершилась неудачно. Повторный запуск...")
+        
+        raise RuntimeError("Превышено число попыток запуска ассистента или истек таймаут ожидания.")
 
 
-    # Отправляем сообщение пользователю и сохраняем историю в БД
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
+        """
+        Отправляем сообщение пользователю и сохраняем историю в БД
+        """
         start_time_post = time.time()
         assistant_response: str = await self.run_assistant(content, timeout)
         if not assistant_response:

@@ -119,22 +119,17 @@ class OpenAIConnector:
         return thread_id
 
     # Отправляет сообщение пользователя на в определенный thread_id.
-    # При возникновении ошибки, связанной с активным run, отменяет его и повторяет попытку отправки.
     async def send_assistant_message(self, thread_id: str, content: str) -> None:
         try:
-            await retry_async(self.client.beta.threads.messages.create, thread_id, role="user", content=content)
+            await retry_async(
+                self.client.beta.threads.messages.create, 
+                thread_id, 
+                role="user", 
+                content=content
+            )
         except Exception as e:
-            if "while a run" in str(e):
-                logging.info(f"[thread_id={thread_id}] Обнаружена ошибка активного run, отменяем текущие запуски и повторяем отправку сообщения.")
-                await self.cancel_active_run(thread_id)
-                try:
-                    await retry_async(self.client.beta.threads.messages.create, thread_id, role="user", content=content)
-                except Exception as e2:
-                    logging.error(f"[thread_id={thread_id}] Повторная отправка сообщения завершилась ошибкой: {e2}")
-                    raise RuntimeError(f"Ошибка при повторной отправке сообщения после отмены активного run: {e2}")
-            else:
-                logging.error(f"[thread_id={thread_id}] Ошибка при отправке сообщения: {e}")
-                raise
+            logging.error(f"[thread_id={thread_id}] Ошибка при отправке сообщения ассистента: {e}")
+            raise
 
     # Отменяет все активные запуски (run) для заданного thread_id
     async def cancel_active_run(self, thread_id: str) -> None:
@@ -163,24 +158,7 @@ class OpenAIConnector:
             return run.id
         except Exception as e:
             logging.error(f"[thread_id={thread_id}] Ошибка при запуске ассистента: {e}")
-            # Если ошибка связана с уже активным запуском, пробуем отменить активный run и повторить попытку
-            if "while a run" in str(e):
-                logging.info(f"[thread_id={thread_id}] Обнаружен активный запуск, отменяем его и повторяем запуск.")
-                await self.cancel_active_run(thread_id)
-                try:
-                    run = await retry_async(
-                        self.client.beta.threads.runs.create,
-                        thread_id,
-                        assistant_id=self.assistant_id,
-                        instructions=self.instructions,
-                        tools=self.tools
-                    )
-                    return run.id
-                except Exception as e2:
-                    logging.error(f"[thread_id={thread_id}] Повторный запуск ассистента завершился ошибкой: {e2}")
-                    raise RuntimeError(f"Ошибка запуска ассистента после отмены активного run: {e2}")
-            else:
-                raise
+            raise
 
     # Извлекает статус запуска ассистента для дальнейшей проверки
     async def retrieve_run_status(self, thread_id: str, run_id: str) -> dict:

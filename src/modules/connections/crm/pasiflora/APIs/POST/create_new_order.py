@@ -139,7 +139,7 @@ async def process_order_data(bot_id, order_data):
     response_ai_pasiflora = await check_or_create_customer(bot_id, customer_name, customer_phone, customer_gender, customer_instagram)
     
     # Ожидание ответа с таймаутом
-    timeout = 40
+    timeout = 60
     start_time = time.time()
 
     while response_ai_pasiflora is None:
