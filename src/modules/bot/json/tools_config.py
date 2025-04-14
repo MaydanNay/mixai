@@ -123,26 +123,6 @@ class Tools:
                     'tool_call_id': action['id'],
                     'output': json.dumps(output_data)
                 })
-                
-            elif func_name == "check_get_showcase":
-                # Извлекаем название букета из параметров функции (например, arguments)
-                bouquet_name = arguments.get("bouquet_name", "").strip()
-                if not bouquet_name:
-                    logging.error("Название букета отсутствует в аргументах.")
-                    output_data = {"error": "Название букета отсутствует"}
-                else:
-                    output = await cache_pasiflora.get_bouquet_by_name(bouquet_name)
-                    # Если output возвращает ошибку в виде набора (set), приводим к списку
-                    if isinstance(output, set):
-                        output_data = {"error": list(output)}
-                    else:
-                        output_data = output
-
-                tools_output.append({
-                    'tool_call_id': action['id'],
-                    'output': json.dumps(output_data)
-                })
-
 
             elif func_name == "order_data_collection":
                 random_messages = [
@@ -162,9 +142,21 @@ class Tools:
                 random_message = random.choice(random_messages)
                 await send_message_user(self.access_token, self.user_id, random_message, None)
                 
+                bouquet_name = arguments.get("bouquet_name", "").strip()
+                bouquet_result = await cache_pasiflora.get_bouquet_by_name(bouquet_name)
+
+                # Проверяем, не вернулась ли ошибка
+                if "error" in bouquet_result:
+                    await send_message_user(self.access_token, self.user_id, bouquet_result["error"], None)
+                    # Возможно, стоит выйти из текущей функции или вернуть ошибку
+                    return
+
+                # Извлекаем bouquet_id как строку
+                bouquet_id_str = bouquet_result["bouquet_id"]
+
                 output = await order_data_collection(
                     self.bot_id,
-                    bouquet_id=arguments["bouquet_id"],
+                    bouquet_id=bouquet_id_str,
                     bouquet_name=arguments["bouquet_name"],
                     bouquet_quantity=arguments["bouquet_quantity"],
                     bouquet_price=arguments["bouquet_price"],
