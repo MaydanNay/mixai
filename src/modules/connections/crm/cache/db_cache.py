@@ -168,7 +168,6 @@ class CachePasiflora:
         # logging.info(f"bouquet_cache: {json.dumps(self.bouquet_cache, indent=2, ensure_ascii=False, default=str)}")
         return self.bouquet_cache
 
-
     async def categories_update_cache(self, pool) -> Dict[str, Any]:
         query = """
             SELECT id, type, title, status, deleted
@@ -287,24 +286,13 @@ class CachePasiflora:
             return convert_all_to_string(self.spec_cache)
         return {"error": "Кэш ассортимента букетов пуст."}
 
-    # async def get_showcase(self) -> Dict[str, Any]:
-    #     if self.bouquet_cache:
-    #         bouquet_id = self.bouquet_cache.get("bouquet_id")
-    #         logging.info(f"ID букета из кэша: {self.bouquet_cache}")
-    #         return convert_all_to_string(self.bouquet_cache)
-    #     return {"error": "Кэш витрины пуст."}
-    
     async def get_showcase(self) -> Dict[str, Any]:
         if self.bouquet_cache:
             bouquet_id = self.bouquet_cache.get("bouquet_id")
-            logging.info(f"ID букета из кэша: {bouquet_id}")
-            showcase = convert_all_to_string(self.bouquet_cache)
-            return {
-                "bouquet_id": bouquet_id,
-                "showcase": showcase
-            }
+            logging.info(f"ID букета из кэша: {self.bouquet_cache}")
+            return convert_all_to_string(self.bouquet_cache)
         return {"error": "Кэш витрины пуст."}
-
+    
     async def get_categories_cache(self) -> Dict[str, Any]:
         if self.categories_cache:
             return convert_all_to_string(self.categories_cache)
