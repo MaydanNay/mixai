@@ -16,10 +16,9 @@ def convert_all_to_string(data: Any) -> Any:
         return [convert_all_to_string(item) for item in data]
     return str(data)
 
+
+# Пытается выполнить json.loads, если value – строка, иначе возвращает value.
 def safe_json_loads(value: Any) -> Any:
-    """
-    Пытается выполнить json.loads, если value – строка, иначе возвращает value.
-    """
     if isinstance(value, str):
         try:
             return json.loads(value)
@@ -28,18 +27,16 @@ def safe_json_loads(value: Any) -> Any:
             return []
     return value
 
+
+# Преобразует список изображений в строку через запятую, если это список
 def join_images(image_value: Any) -> str:
-    """
-    Преобразует список изображений в строку через запятую, если это список.
-    """
     if isinstance(image_value, list):
         return ", ".join(image_value)
     return image_value
 
+
+# Общая функция для выборки данных из БД с повторными попытками
 async def fetch_with_retry(pool, query: str, process_rows: Callable[[List[Dict[str, Any]]], Any], error_context: str) -> Any:
-    """
-    Общая функция для выборки данных из БД с повторными попытками.
-    """
     while True:
         try:
             async with pool.acquire() as connection:
@@ -129,9 +126,6 @@ class CachePasiflora:
             cache = {}
             for row in rows:
                 bouquet_title = row["bouquet_title"]
-                match = re.match(r"^(.*?)\s*\((.*?)\)\s*$", bouquet_title )
-                base_title = match.group(1).strip() if match else bouquet_title 
-                variant_title = match.group(2).strip() if match else None
                 
                 # Обработка состава букета
                 compositions = safe_json_loads(row["included_compositions"]) or []
@@ -142,7 +136,7 @@ class CachePasiflora:
                     comp_price = comp.get("price")
                     comp_amount = comp.get("amount")
 
-                    line = f"{comp_title} — {comp_qty} шт."
+                    line = f"{comp_title} - {comp_qty} шт."
                     if comp_price:
                         line += f", Цена: {comp_price} ₸"
                     if comp_amount:
@@ -150,8 +144,7 @@ class CachePasiflora:
 
                     formatted_compositions.append(line)
 
-                cache[bouquet_title ] = {
-                    "Готовые букеты на витрине": base_title,
+                cache[bouquet_title] = {
                     "Тип": row["bouquet_type"],
                     "bouquet_id": row["bouquet_id"],
                     "Описание": row["bouquet_description"],
@@ -289,7 +282,6 @@ class CachePasiflora:
     async def get_showcase(self) -> Dict[str, Any]:
         if self.bouquet_cache:
             bouquet_id = self.bouquet_cache.get("bouquet_id")
-            logging.info(f"ID букета из кэша: {self.bouquet_cache}")
             return convert_all_to_string(self.bouquet_cache)
         return {"error": "Кэш витрины пуст."}
     

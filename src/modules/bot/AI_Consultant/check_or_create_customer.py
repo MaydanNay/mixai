@@ -25,6 +25,7 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
                 Номер = {customer_data.get("Номер телефона")}, 
                 Бонусы = {points}
             """)
+
             return {
                 "ID": customer_data.get("ID"),
                 "Имя": customer_data.get("Имя"),
@@ -51,6 +52,7 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
                     Номер = {customer_data.get("Номер телефона")},
                     Бонусы = {points}
                 """)
+                
                 return {
                     "ID": customer_data.get("ID"),
                     "Имя": customer_data.get("Имя"),

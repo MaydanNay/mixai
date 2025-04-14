@@ -25,9 +25,10 @@ class Tools:
         else:
             logging.warning("CRM не задан или неизвестен")
 
-
-    # Обработка действий инструментов
     async def process_tool_actions(self, tool_actions: list) -> list:
+        """
+        Обработка действий инструментов
+        """
         tools_output: list = []
         for action in tool_actions:
             func_name: str = action['function']['name']
@@ -35,39 +36,6 @@ class Tools:
             output = None
 
             logging.info(f"Запуск функции {func_name}")
-
-            # if func_name == "get_showcase":
-            #     random_messages = [
-            #         "Сейчас, пару минут, проверю витрину",
-            #         "Одну минуту, проверю витрину",
-            #         "Одну минуточку, проверю витрину", 
-            #         "Сейчас проверю, проверю витрину", 
-            #         "Минуточку, уточню информацию, проверю витрину", 
-            #         "Один момент, проверю витрину", 
-            #         "Пожалуйста, подождите немного, я сейчас проверю витрину", 
-            #         "Дайте мне пару минут, я уточню какие букеты есть на витрине", 
-            #         "Пару минут, я проверю витрину, скоро отвечу", 
-            #         "Один момент, быстро проверю витрину", 
-            #     ]
-                
-            #     # Отправляем случайное сообщение пользователю
-            #     random_message = random.choice(random_messages)
-            #     await send_message_user(self.access_token, self.user_id, random_message, None)
-
-            #     output = await cache_pasiflora.get_showcase()
-            #     if isinstance(output, set):
-            #         output_data = {"error": list(output)}
-            #     else:
-            #         output_data = output
-
-            #     # Сохраняем bouquet_id для последующего использования (если он есть в output)
-            #     if "bouquet_id" in output_data:
-            #         self.cached_showcase = output_data  # или self.cached_showcase = output_data["bouquet_id"]
-                
-            #     tools_output.append({
-            #         'tool_call_id': action['id'],
-            #         'output': json.dumps(output_data)
-            #     })
 
             if func_name == "get_showcase":
                 random_messages = [
@@ -82,7 +50,8 @@ class Tools:
                     "Пару минут, я проверю витрину, скоро отвечу", 
                     "Один момент, быстро проверю витрину", 
                 ]
-                
+
+                # Отправляем случайное сообщение пользователю
                 random_message = random.choice(random_messages)
                 await send_message_user(self.access_token, self.user_id, random_message, None)
 
@@ -92,11 +61,6 @@ class Tools:
                 else:
                     output_data = output
 
-                # Сохраняем данные из output_data для дальнейшего использования
-                if "bouquet_id" in output_data:
-                    self.cached_showcase = output_data["bouquet_id"]
-                    logging.info(f"{self.cached_showcase}")
-                
                 tools_output.append({
                     'tool_call_id': action['id'],
                     'output': json.dumps(output_data)
@@ -126,10 +90,6 @@ class Tools:
                 else:
                     output_data = output
 
-                # Сохраняем bouquet_id для последующего использования (если он есть в output)
-                if "bouquet_id" in output_data:
-                    self.cached_showcase = output_data["bouquet_id"]
-                
                 tools_output.append({
                     'tool_call_id': action['id'],
                     'output': json.dumps(output_data)
@@ -181,14 +141,9 @@ class Tools:
                 random_message = random.choice(random_messages)
                 await send_message_user(self.access_token, self.user_id, random_message, None)
                 
-                # Получаем bouquet_id из ранее сохранённых данных
-                bouquet_id = arguments.get("bouquet_id")
-                if not bouquet_id and hasattr(self, "cached_showcase") and "bouquet_id" in self.cached_showcase:
-                    bouquet_id = self.cached_showcase["bouquet_id"]
-                logging.info(f"bouquet_id {bouquet_id}")
                 output = await order_data_collection(
                     self.bot_id,
-                    bouquet_id=bouquet_id,
+                    bouquet_id=arguments["bouquet_id"],
                     bouquet_name=arguments["bouquet_name"],
                     bouquet_quantity=arguments["bouquet_quantity"],
                     bouquet_price=arguments["bouquet_price"],

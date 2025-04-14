@@ -21,20 +21,26 @@ class OrderManager:
         self.user_threads: Dict[int, str] = {}
 
     async def get_queue(self, bot_id: str) -> asyncio.Queue:
-        """Получает очередь для указанного bot_id, создавая её при отсутствии."""
+        """
+        Получает очередь для указанного bot_id, создавая её при отсутствии.
+        """
         if bot_id not in self.order_queues:
             self.order_queues[bot_id] = asyncio.Queue()
             logging.info(f"[{bot_id}] Создана новая очередь заказов.")
         return self.order_queues[bot_id]
 
     async def enqueue_order(self, bot_id: str, order_data: dict):
-        """Добавляет заказ в очередь для указанного bot_id."""
+        """
+        Добавляет заказ в очередь для указанного bot_id.
+        """
         queue = await self.get_queue(bot_id)
         await queue.put(order_data)
         logging.info(f"[{bot_id}] Заказ добавлен в очередь: {order_data}")
 
     def get_or_create_user_thread(self, user_id: int) -> str:
-        """Получает существующий идентификатор потока пользователя или создает новый."""
+        """
+        Получает существующий идентификатор потока пользователя или создает новый.
+        """
         if user_id not in self.user_threads:
             thread_id = str(uuid.uuid4())
             self.user_threads[user_id] = thread_id
@@ -44,7 +50,7 @@ class OrderManager:
             logging.info(f"Используется существующий поток для пользователя {user_id}: {thread_id}")
         return thread_id
 
-# Глобальный экземпляр OrderManager (единственное место для хранения очередей и потоков)
+# Глобальный экземпляр OrderManager
 order_manager = OrderManager()
 
 # Фоновая задача для параллельной обработки заказов для конкретного bot_id
@@ -53,8 +59,6 @@ async def process_order_queue_parallel(bot: Bot, queue: asyncio.Queue, bot_id: s
         logging.debug(f"[QUEUE-{bot_id}] Ожидание заказа в очереди...")
         order_data = await queue.get()
         try:
-            logging.info(f"[QUEUE-{bot_id}] Запуск обработки заказа: {order_data}")
-
             # Запускаем обработку заказа и отправку уведомления параллельно
             target = order_data.get("target", "group")
             chat_map = {"personal": personal_chat, "channel": channel_id}
@@ -65,17 +69,18 @@ async def process_order_queue_parallel(bot: Bot, queue: asyncio.Queue, bot_id: s
         finally:
             queue.task_done()
 
-# Фоновая задача мониторинга очередей заказов (опционально)
+
+# Фоновая задача мониторинга очередей заказов
 async def monitor_order_queues():
     while True:
         for bot_id, queue in order_manager.order_queues.items():
             queue_size = queue.qsize()
             logging.info(f"[MONITOR] Для bot_id={bot_id}: очередь заказов содержит {queue_size} элементов")
-        await asyncio.sleep(60)  # Проверяем каждые 60 секунд
+        await asyncio.sleep(60)
 
-# Основная функция для запуска AI-менеджера
-async def AI_manager(bot_id: str):
-    # Попытка получения конфигурации и подключения с ретраями
+
+# Основная функция для запуска telegram_bot
+async def telegram_bot(bot_id: str):
     while True:
         try:
             bot_token, personal_chat, group_chat, channel_id = await bot_config(bot_id)

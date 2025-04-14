@@ -8,31 +8,49 @@ import textwrap
 from datetime import datetime, timezone, timedelta
 
 from src.database.db_connection import db_conn
+from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 from src.modules.bot.AI_Consultant.check_or_create_customer import check_or_create_customer
 from src.modules.connections.crm.pasiflora.APIs.pasiflora_connection import pasiflora_connection
 
+# async def get_bouquet_id(bouquet_name: str, timeout: int = 20):
+#     logging.info(f"Получено название букета {bouquet_name}")
+#     pool = await db_conn.init_db_pool()
+#     start_time = time.time()
+#     while True:
+#         async with pool.acquire() as conn:
+#             query = r"""
+#                 SELECT 
+#                     bouquet_id,
+#                     substring(bouquet_title from '^(.*?)\s*\(') AS bouquet_name_extracted,
+#                     substring(bouquet_title from '\((.*?)\)') AS variant_bouquet_title
+#                 FROM pasiflora.bouquets_showcase 
+#                 WHERE LOWER(substring(bouquet_title from '^(.*?)\s*\(')) = LOWER($1)
+#             """
+#             row = await conn.fetchrow(query, bouquet_name)
+#             if row:
+#                 logging.info(f"Получено название букета: {row}")
+#                 return {"id": row["bouquet_id"], "variant_bouquet_title": row["variant_bouquet_title"]}
+#         if time.time() - start_time >= timeout:
+#             logging.error("Информация о букете не найдена после нескольких попыток.")
+#             return None
+#         await asyncio.sleep(1)
+
 async def get_bouquet_id(bouquet_name: str, timeout: int = 20):
-    logging.info(f"Получено название букета {bouquet_name}")
-    pool = await db_conn.init_db_pool()
     start_time = time.time()
     while True:
-        async with pool.acquire() as conn:
-            query = r"""
-                SELECT 
-                    bouquet_id,
-                    substring(bouquet_title from '^(.*?)\s*\(') AS bouquet_name_extracted,
-                    substring(bouquet_title from '\((.*?)\)') AS variant_bouquet_title
-                FROM pasiflora.bouquets_showcase 
-                WHERE LOWER(substring(bouquet_title from '^(.*?)\s*\(')) = LOWER($1)
-            """
-            row = await conn.fetchrow(query, bouquet_name)
-            if row:
-                logging.info(f"Получено название букета: {row}")
-                return {"id": row["bouquet_id"], "variant_bouquet_title": row["variant_bouquet_title"]}
+        selected_bouquet = cache_pasiflora.get_showcase(bouquet_name)
+        if selected_bouquet:
+            selected_bouquet_id = selected_bouquet.get("bouquet_id")
+            # Сохраняем идентификатор в отдельной переменной или свойстве объекта
+            selected_bouquet_id = selected_bouquet_id
+        else:
+            # Обработка ситуации, когда букет не найден
+            selected_bouquet_id = None
         if time.time() - start_time >= timeout:
             logging.error("Информация о букете не найдена после нескольких попыток.")
             return None
         await asyncio.sleep(1)
+
 
 async def get_bouquet_data(bouquet_name, variant_bouquet_title, timeout: int = 20):
     pool = await db_conn.init_db_pool()
@@ -121,7 +139,7 @@ async def process_order_data(bot_id, order_data):
     response_ai_pasiflora = await check_or_create_customer(bot_id, customer_name, customer_phone, customer_gender, customer_instagram)
     
     # Ожидание ответа с таймаутом
-    timeout = 60
+    timeout = 40
     start_time = time.time()
 
     while response_ai_pasiflora is None:
