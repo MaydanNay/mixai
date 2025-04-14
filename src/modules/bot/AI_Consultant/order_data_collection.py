@@ -32,6 +32,7 @@ async def order_data_collection(
     customer_gender: str,
     customer_instagram: str
 ):
+    logging.info(f"bouquet_id {bouquet_id}")
     # Обработка данных букета
     if not bouquet_id.strip():
         logging.error("Ошибка: bouquet_id пустое")

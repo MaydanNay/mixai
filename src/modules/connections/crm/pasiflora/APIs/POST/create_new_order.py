@@ -12,44 +12,44 @@ from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 from src.modules.bot.AI_Consultant.check_or_create_customer import check_or_create_customer
 from src.modules.connections.crm.pasiflora.APIs.pasiflora_connection import pasiflora_connection
 
-# async def get_bouquet_id(bouquet_name: str, timeout: int = 20):
-#     logging.info(f"Получено название букета {bouquet_name}")
-#     pool = await db_conn.init_db_pool()
-#     start_time = time.time()
-#     while True:
-#         async with pool.acquire() as conn:
-#             query = r"""
-#                 SELECT 
-#                     bouquet_id,
-#                     substring(bouquet_title from '^(.*?)\s*\(') AS bouquet_name_extracted,
-#                     substring(bouquet_title from '\((.*?)\)') AS variant_bouquet_title
-#                 FROM pasiflora.bouquets_showcase 
-#                 WHERE LOWER(substring(bouquet_title from '^(.*?)\s*\(')) = LOWER($1)
-#             """
-#             row = await conn.fetchrow(query, bouquet_name)
-#             if row:
-#                 logging.info(f"Получено название букета: {row}")
-#                 return {"id": row["bouquet_id"], "variant_bouquet_title": row["variant_bouquet_title"]}
-#         if time.time() - start_time >= timeout:
-#             logging.error("Информация о букете не найдена после нескольких попыток.")
-#             return None
-#         await asyncio.sleep(1)
-
 async def get_bouquet_id(bouquet_name: str, timeout: int = 20):
+    logging.info(f"Получено название букета {bouquet_name}")
+    pool = await db_conn.init_db_pool()
     start_time = time.time()
     while True:
-        # Получаем всю витрину (словарь)
-        showcase = await cache_pasiflora.get_showcase()
-        # Пытаемся найти нужный букет по ключу bouquet_name
-        selected_bouquet = showcase.get(bouquet_name)
-        if selected_bouquet:
-            bouquet_id = selected_bouquet.get("bouquet_id")
-            if bouquet_id:
-                return bouquet_id
+        async with pool.acquire() as conn:
+            query = r"""
+                SELECT 
+                    bouquet_id,
+                    substring(bouquet_title from '^(.*?)\s*\(') AS bouquet_name_extracted,
+                    substring(bouquet_title from '\((.*?)\)') AS variant_bouquet_title
+                FROM pasiflora.bouquets_showcase 
+                WHERE LOWER(substring(bouquet_title from '^(.*?)\s*\(')) = LOWER($1)
+            """
+            row = await conn.fetchrow(query, bouquet_name)
+            if row:
+                logging.info(f"Получено название букета: {row}")
+                return {"id": row["bouquet_id"], "variant_bouquet_title": row["variant_bouquet_title"]}
         if time.time() - start_time >= timeout:
             logging.error("Информация о букете не найдена после нескольких попыток.")
             return None
         await asyncio.sleep(1)
+
+# async def get_bouquet_id(bouquet_name: str, timeout: int = 20):
+#     start_time = time.time()
+#     while True:
+#         # Получаем всю витрину (словарь)
+#         showcase = await cache_pasiflora.get_showcase()
+#         # Пытаемся найти нужный букет по ключу bouquet_name
+#         selected_bouquet = showcase.get(bouquet_name)
+#         if selected_bouquet:
+#             bouquet_id = selected_bouquet.get("bouquet_id")
+#             if bouquet_id:
+#                 return bouquet_id
+#         if time.time() - start_time >= timeout:
+#             logging.error("Информация о букете не найдена после нескольких попыток.")
+#             return None
+#         await asyncio.sleep(1)
 
 
 
@@ -102,6 +102,7 @@ async def get_bouquet_data(bouquet_name, variant_bouquet_title, timeout: int = 2
 async def process_order_data(bot_id, order_data):
     # Извлечение данных о букете
     bouquet = order_data.get('bouquet', {})
+    bouquet_id = bouquet.get('id')
     bouquet_name = bouquet.get('name')
     bouquet_quantity = bouquet.get('quantity')
     bouquet_price = bouquet.get('price')
@@ -156,7 +157,7 @@ async def process_order_data(bot_id, order_data):
     else:
         customer_id = response_ai_pasiflora.get("ID")
 
-    bouquet_id = None
+    # bouquet_id = None
     
     bouquet_info = await get_bouquet_id(bouquet_name)
     if bouquet_info:
@@ -181,6 +182,7 @@ async def process_order_data(bot_id, order_data):
     # Дополнительная обработка данных заказа
     result = {
         "bouquet": {
+            "id": bouquet_id,
             "name": bouquet_name,
             "quantity": bouquet_quantity,
             "price": bouquet_price,
@@ -262,7 +264,6 @@ def create_order_lines(order_items):
     return {"data": order_lines}
 
 async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data):
-    # auth_data = pasiflora_connection(bot_id)
     auth_data = await pasiflora_connection(bot_id)
     BASE_URL = auth_data[2]
     headers = auth_data[3]
@@ -270,6 +271,7 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     url = f'{BASE_URL}/orders'
     
     bouquet = order_data.get('bouquet', {})
+    bouquet_id = bouquet.get('id')
     bouquet_name = bouquet.get('name')
     bouquet_quantity = bouquet.get('quantity')
     variant_bouquet_title = bouquet.get('variant_bouquet_title')

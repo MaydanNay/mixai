@@ -153,7 +153,8 @@ class Tools:
 
                 # Извлекаем bouquet_id как строку
                 bouquet_id_str = bouquet_result["bouquet_id"]
-
+                logging.info(f"bouquet_id_str {bouquet_id_str}")
+                
                 output = await order_data_collection(
                     self.bot_id,
                     bouquet_id=bouquet_id_str,
