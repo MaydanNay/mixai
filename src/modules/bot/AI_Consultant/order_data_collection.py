@@ -1,7 +1,7 @@
 import logging
 
-from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.connections.telegram.telegram_bot import order_manager
+from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.bot.AI_Consultant.process_order_data import process_order_data
 
 async def order_data_collection(
@@ -73,13 +73,13 @@ async def order_data_collection(
                 logging.info("Адрес доставки получен")
         delivery_phone = await phone_verification(delivery_phone)
         if isinstance(delivery_phone, dict) and "error" in delivery_phone:
-            logging.error(f"Ошибка при обработке номера телефона получателя: {delivery_phone["error"]}")
+            logging.error(f"Ошибка при обработке номера телефона получателя: {delivery_phone['error']}")
             return delivery_phone
 
         # Обработка данных клиента
         customer_phone = await phone_verification(customer_phone)
         if isinstance(customer_phone, dict) and "error" in customer_phone:
-            logging.error(f"Ошибка при обработке номера телефона отправителя: {customer_phone["error"]}")
+            logging.error(f"Ошибка при обработке номера телефона отправителя: {customer_phone['error']}")
             return customer_phone
         if not customer_name.strip():
             logging.error("Ошибка: Имя клиента пустое")
