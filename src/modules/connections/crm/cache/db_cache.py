@@ -2,12 +2,9 @@ import re
 import json
 import asyncio
 import logging
-from typing import Any, Dict, List, Callable
-
-from typing import Any, Dict, Union
+from typing import Any, Dict, Union, List, Callable
 
 from src.database.db_connection import db_conn
-from src.modules.connections.crm.cache.db_cache import CachePasiflora
 
 def convert_all_to_string(data: Any) -> Any:
     """
