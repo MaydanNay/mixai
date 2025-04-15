@@ -146,7 +146,7 @@ class Tools:
                 
                 bouquet_name = arguments.get("bouquet_name", "").strip()
                 logging.info(f"bouquet_name перед order_data_collection {bouquet_name}")
-                
+
                 bouquet_result = await get_bouquet_by_name(bouquet_name)
                 logging.info(f"bouquet_result {bouquet_result}")
 
@@ -190,7 +190,7 @@ class Tools:
                     customer_name=arguments["customer_name"],
                     customer_phone=arguments["customer_phone"],
                     customer_gender=arguments["customer_gender"],
-                    customer_instagram=arguments["customer_instagram"]
+                    customer_instagram=arguments["customer_instagram"] or None
                 )
                 if isinstance(output, set):
                     output_data = {"error": list(output)}
