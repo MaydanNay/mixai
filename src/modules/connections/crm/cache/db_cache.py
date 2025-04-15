@@ -6,8 +6,10 @@ from typing import Any, Dict, List, Callable
 
 RETRY_DELAY = 60
 
-# Пытается выполнить json.loads, если value – строка, иначе возвращает value.
 def safe_json_loads(value: Any) -> Any:
+    """
+    Пытается выполнить json.loads, если value – строка, иначе возвращает value
+    """
     if isinstance(value, str):
         try:
             return json.loads(value)
@@ -17,15 +19,19 @@ def safe_json_loads(value: Any) -> Any:
     return value
 
 
-# Преобразует список изображений в строку через запятую, если это список
 def join_images(image_value: Any) -> str:
+    """
+    Преобразует список изображений в строку через запятую, если это список
+    """
     if isinstance(image_value, list):
         return ", ".join(image_value)
     return image_value
 
 
-# Общая функция для выборки данных из БД с повторными попытками
 async def fetch_with_retry(pool, query: str, process_rows: Callable[[List[Dict[str, Any]]], Any], error_context: str) -> Any:
+    """
+    Общая функция для выборки данных из БД с повторными попытками
+    """
     while True:
         try:
             async with pool.acquire() as connection:
@@ -173,6 +179,7 @@ class CachePasiflora:
         
         return self.categories_cache
 
+
     async def items_catalog_update_cache(self, pool) -> Dict[str, Any]:
         query = """
             SELECT category_title, id, title, active_points, min_price, max_price, images_urls
@@ -198,6 +205,7 @@ class CachePasiflora:
         # logging.info(f"items_catalog: {json.dumps(self.catalog_cache, indent=2, ensure_ascii=False, default=str)}")
         
         return self.catalog_cache
+
 
     async def customers_update_cache(self, pool) -> Dict[str, Any]:
         query = """
@@ -228,6 +236,7 @@ class CachePasiflora:
         self.customer_cache = await fetch_with_retry(pool, query, process, "customers")
 
         return self.customer_cache
+
 
     async def orders_update_cache(self, pool) -> Dict[Any, Any]:
         query = """

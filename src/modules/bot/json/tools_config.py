@@ -30,6 +30,8 @@ class Tools:
         """
         Обработка действий инструментов
         """
+        logging.info(f"{tool_actions}")
+
         tools_output: list = []
         for action in tool_actions:
             func_name: str = action['function']['name']
@@ -143,6 +145,7 @@ class Tools:
                 await send_message_user(self.access_token, self.user_id, random_message, None)
                 
                 bouquet_name = arguments.get("bouquet_name", "").strip()
+                logging.info(f"bouquet_name перед order_data_collection {bouquet_name}")
                 bouquet_result = await get_bouquet_by_name(bouquet_name)
 
                 # Проверяем, не вернулась ли ошибка

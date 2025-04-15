@@ -1,8 +1,6 @@
 import json
 import uuid
-import time
 import aiohttp
-import asyncio
 import logging
 import textwrap
 from datetime import datetime, timezone, timedelta
@@ -123,8 +121,7 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
 
     description = textwrap.dedent(f"""
         Название букета: {bouquet_name} ({variant_bouquet_title}) - {bouquet_quantity} букет(а)\n
-    """
-    ).strip()
+    """).strip()
 
     # Обработка даты доставки
     delivery_datetime = order_data.get("delivery_details", {}).get("delivery_datetime")
