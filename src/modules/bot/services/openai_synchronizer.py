@@ -28,35 +28,6 @@ class OpenAIConnector:
         self.client: AsyncOpenAI = AsyncOpenAI(api_key=self.openai_key)
         self.db_conn = db_conn
 
-    # Создает ассистента через OpenAI API и возвращает результат
-    async def create_assistant(self, bot_name: str, instructions: str, model: str) -> dict:
-        try:
-            assistant = await retry_async(
-                self.client.beta.assistants.create,
-                name=bot_name,
-                instructions=instructions,
-                tools=[{"type": "file_search"}],
-                tool_resources={"file_search": {"vector_store_ids": ["vs_123"]}},
-                model=model
-            )
-            return assistant
-        except Exception as e:
-            logging.error(f"Ошибка при создании ассистента: {e}")
-            raise
-
-    # Обновляет ассистента через OpenAI API с новыми инструкциями
-    async def update_assistant(self, assistant_id: str, new_instructions: str) -> dict:
-        try:
-            updated_assistant = await retry_async(
-                self.client.beta.assistants.update,
-                assistant_id=assistant_id,
-                instructions=new_instructions
-            )
-            logging.info(f"Ассистент успешно обновлен: {updated_assistant}")
-            return updated_assistant
-        except Exception as e:
-            logging.error(f"Ошибка при обновлении ассистента: {e}")
-            raise
 
     # Получает или создаёт thread_id для указанных bot_id и customer_id
     async def get_or_create_thread(self, bot_id: str, customer_id: str) -> str:
@@ -128,8 +99,6 @@ class OpenAIConnector:
                 content=content
             )
         except Exception as e:
-            # logging.error(f"[thread_id={thread_id}] Ошибка при отправке сообщения ассистента: {e}")
-            # raise
             if "while a run" in str(e):
                 logging.info(f"[thread_id={thread_id}] Обнаружена ошибка активного run, отменяем текущие запуски и повторяем отправку сообщения.")
                 await self.cancel_active_run(thread_id)
