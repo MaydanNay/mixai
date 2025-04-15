@@ -19,27 +19,26 @@ async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
         # Используем difflib для поиска ближайшего совпадения
         best_matches = difflib.get_close_matches(bouquet_name, bouquet_keys, n=1, cutoff=0.3)
         if best_matches:
-            best_match = best_matches[0]
-            bouquet_info = showcase[best_match]
+            bouquet_name = best_matches[0]
+            bouquet_info = showcase[bouquet_name]
 
             bouquet_id = bouquet_info.get("bouquet_id")
-            bouquet_name = bouquet_info.get("bouquet_name")
             bouquet_type = bouquet_info.get("bouquet_type")
 
             # Если bouquet_id отсутствует, возвращаем ошибку
             if not bouquet_id:
-                logging.error(f"Найденный букет ({best_match}) не содержит bouquet_id")
-                return {"error": f"Найденный букет ({best_match}) не содержит bouquet_id"}
+                logging.error(f"Найденный букет ({bouquet_name}) не содержит bouquet_id")
+                return {"error": f"Найденный букет ({bouquet_name}) не содержит bouquet_id"}
             
             # Если bouquet_name отсутствует, возвращаем ошибку
             if not bouquet_name:
-                logging.error(f"Найденный букет ({best_match}) не содержит bouquet_name")
-                return {"error": f"Найденный букет ({best_match}) не содержит bouquet_name"}
+                logging.error(f"Найденный букет ({bouquet_name}) не содержит bouquet_name")
+                return {"error": f"Найденный букет ({bouquet_name}) не содержит bouquet_name"}
             
             # Если bouquet_type отсутствует, возвращаем ошибку
             if not bouquet_type:
-                logging.error(f"Найденный букет ({best_match}) не содержит bouquet_type")
-                return {"error": f"Найденный букет ({best_match}) не содержит bouquet_type"}
+                logging.error(f"Найденный букет ({bouquet_name}) не содержит bouquet_type")
+                return {"error": f"Найденный букет ({bouquet_name}) не содержит bouquet_type"}
 
             return {
                 "bouquet_id": bouquet_id,
