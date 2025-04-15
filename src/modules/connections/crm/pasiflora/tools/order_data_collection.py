@@ -21,6 +21,7 @@ tool_order_data_collection = [
 
                 Эта инструкция должна помочь вам правильно использовать функцию order_data_collection для обработки заказов.
             """,
+            "strict": True,
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -95,15 +96,15 @@ tool_order_data_collection = [
                         "description": "Обязательно определи номер квартиры для доставки из адреса доставки (если в delivery_address есть номер квартиры) (если delivery = true (доставка) то обязательно, если delivery = false (самовывоз), то должен быть пустым)."
                     },
                     "delivery_comments": {
-                        "type": "string",
+                        "type": ["string", "null"],
                         "description": "Узнай у пользователя нужно ли добавить коментарий к доставке (обязателен для delivery = true (доставка), если false (самовывоз), то должен быть пустым)."
                     },
                     "delivery_contact": {
-                        "type": "string",
+                        "type": ["string", "null"],
                         "description": "Имя получателя заказа - узнай у пользователь для кого заказ (обязателен для delivery = true (доставка), если false (самовывоз), то должен быть пустым)."
                     },
                     "delivery_phone": {
-                        "type": "string",
+                        "type": ["string", "null"],
                         "description": "Номер телефона получателя заказа - узнай у пользователя нужно ли связаться с получателем или при доставке связываться с пользователем(обязателен для delivery = true (доставка), если false (самовывоз), то должен быть пустым)."
                     },
                     "delivery_datetime": {
@@ -147,7 +148,7 @@ tool_order_data_collection = [
                         "description": "Определи по имени пользователя его пол: укажи 'male' если пол мужской, укажи 'female' если пол женский, укажи 'other' если не удалось определить пол."
                     },
                     "customer_instagram": {
-                        "type": "string",
+                        "type": ["string", "null"],
                         "description": "Если общая стоимость заказа (total_cost) свыше 15 000 ₸, то нужно узнать Instagram клиента для участия в конкурсе, если общая стоимость заказа (total_cost) ниже 15 000 ₸ или клиент отказывается от участия в конкурсе, то оставь пустым ''"
                     }
                 },
@@ -159,11 +160,9 @@ tool_order_data_collection = [
                     "bouquet_price",
                     "variant_bouquet_title",
                     "variant_bouquet_data",
-
                     "additional_product_name",
                     "additional_product_quantity",
                     "additional_product_price",
-
                     "description_order",
                     "delivery",
                     "delivery_address",
@@ -174,13 +173,13 @@ tool_order_data_collection = [
                     "delivery_contact",
                     "delivery_phone",
                     "delivery_datetime",
-                    
                     "total_cost",
                     "customer_name",
                     "customer_phone",
                     "customer_gender",
                     "customer_instagram"
-                ]
+                ],
+                "additionalProperties": False
             }
         }
     }

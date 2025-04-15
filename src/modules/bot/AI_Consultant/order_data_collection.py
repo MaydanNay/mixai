@@ -88,10 +88,10 @@ async def order_data_collection(
             logging.error("Ошибка: Пол клиента пустой")
             return {"error": "Пол не может быть пустым"}
         
-        # Проверка обязательного поля customer_instagram
-        if customer_instagram is None or not customer_instagram.strip():
-            logging.error("Ошибка: Instagram клиента пустой")
-            return {"error": "Instagram клиента не может быть пустым"}
+        # # Проверка обязательного поля customer_instagram
+        # if customer_instagram is None or not customer_instagram.strip():
+        #     logging.error("Ошибка: Instagram клиента пустой")
+        #     return {"error": "Instagram клиента не может быть пустым"}
 
         # Формирование данных заказа
         order_data = {
@@ -126,8 +126,8 @@ async def order_data_collection(
             "total_cost": total_cost,
             "customer_name": customer_name,
             "customer_phone": customer_phone,
-            "customer_instagram": customer_instagram,
             "customer_gender": customer_gender,
+            "customer_instagram": customer_instagram,
         }
         # Сохраняем данные заказа в очередь
         await process_order_data(bot_id, order_data)

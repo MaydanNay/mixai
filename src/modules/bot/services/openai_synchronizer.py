@@ -169,8 +169,25 @@ class OpenAIConnector:
                 thread_id,
                 assistant_id=self.assistant_id,
                 instructions=self.instructions,
-                tools=self.tools
+                tools=self.tools,
+                stream = True
             )
+
+            for chunk in run:
+                delta = chunk.choices[0].delta
+                print(delta.tool_calls)
+
+            final_tool_calls = {}
+
+            for chunk in run:
+                for tool_call in chunk.choices[0].delta.tool_calls or []:
+                    index = tool_call.index
+
+                    if index not in final_tool_calls:
+                        final_tool_calls[index] = tool_call
+
+                    final_tool_calls[index].function.arguments += tool_call.function.arguments
+                    
             return run.id
         except Exception as e:
             logging.error(f"[thread_id={thread_id}] Ошибка при запуске ассистента: {e}")
