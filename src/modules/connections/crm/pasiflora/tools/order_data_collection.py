@@ -24,7 +24,6 @@ tool_order_data_collection = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    # Данные о букете
                     "bouquet_id": {
                         "type": "string",
                         "description": "bouquet_id букета"
