@@ -1,13 +1,6 @@
 from dataclasses import dataclass
 from agents import Agent, ModelSettings, RunContextWrapper, Runner, function_tool
 
-@dataclass
-class UserContext:
-    user_message: str
-
-    async def fetch_user_message(self) -> str:
-        return self.user_message
-
 class AIConsultant():
     def __init__(self, instructions: str = None, tools: list = None, user_message: str = None) -> None:
         self.instructions: str = instructions

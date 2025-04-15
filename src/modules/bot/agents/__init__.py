@@ -17,12 +17,12 @@ load_dotenv('src/config/.env', override=True)
 
 # Получаем API-ключ OpenAI из переменной окружения
 openai_key = os.getenv('OPENAI_KEY')
-
+client = AsyncOpenAI(api_key=openai_key)
 # Конфигурация OpenAI SDK для Agents
 set_default_openai_key(openai_key, True)
 
 # Устанавливаем класс клиента OpenAI, который будет использоваться.
-set_default_openai_client(AsyncOpenAI, True)
+set_default_openai_client(client, True)
 
 # Устанавливаем модуль API, который будет использоваться.
 set_default_openai_api(responses)
