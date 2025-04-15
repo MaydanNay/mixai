@@ -150,19 +150,22 @@ class Tools:
 
                 # Проверяем, не вернулась ли ошибка
                 if "error" in bouquet_result:
-                    await send_message_user(self.access_token, self.user_id, bouquet_result["error"], None)
-                    # Возможно, стоит выйти из текущей функции или вернуть ошибку
-                    return
+                    output = {"error": bouquet_result["error"]}
+                    # await send_message_user(self.access_token, self.user_id, bouquet_result["error"], None)
+                    return output
 
-                # Извлекаем bouquet_id как строку
-                bouquet_id_str = bouquet_result["bouquet_id"]
-                logging.info(f"bouquet_id_str {bouquet_id_str}")
+                # Извлекаем основные данные bouquet как строку
+                bouquet_id = bouquet_result["bouquet_id"]
+                bouquet_name = bouquet_result["bouquet_name"]
+                bouquet_type = bouquet_result["bouquet_type"]
+
+                logging.info(f"bouquet_id {bouquet_id}, bouquet_name {bouquet_name}, bouquet_type {bouquet_type}")
 
                 output = await order_data_collection(
                     self.bot_id,
-                    bouquet_id=bouquet_id_str,
-                    bouquet_name=arguments["bouquet_name"],
-                    bouquet_type=arguments["bouquet_type"],
+                    bouquet_id=bouquet_id,
+                    bouquet_name=bouquet_name,
+                    bouquet_type=bouquet_type,
                     bouquet_quantity=arguments["bouquet_quantity"],
                     bouquet_price=arguments["bouquet_price"],
                     variant_bouquet_title=arguments["variant_bouquet_title"],
