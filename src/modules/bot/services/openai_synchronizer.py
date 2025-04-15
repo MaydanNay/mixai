@@ -170,28 +170,34 @@ class OpenAIConnector:
                 assistant_id=self.assistant_id,
                 instructions=self.instructions,
                 tools=self.tools,
-                stream = True
+                stream=True
             )
 
-            for chunk in run:
+            final_tool_calls = {}
+            run_id = None  # Можно сохранить идентификатор run, если он доступен в первом фрагменте
+
+            async for chunk in run:
                 delta = chunk.choices[0].delta
                 print(delta.tool_calls)
+                # Если run_id ещё не установлен, попытайтесь установить его из первого фрагмента
+                if not run_id and hasattr(chunk, "id"):
+                    run_id = chunk.id
 
-            final_tool_calls = {}
+                # Обрабатываем tool_calls
+                if delta.tool_calls:
+                    for tool_call in delta.tool_calls:
+                        index = tool_call.index
+                        if index not in final_tool_calls:
+                            final_tool_calls[index] = tool_call
+                        else:
+                            final_tool_calls[index].function.arguments += tool_call.function.arguments
 
-            for chunk in run:
-                for tool_call in chunk.choices[0].delta.tool_calls or []:
-                    index = tool_call.index
-
-                    if index not in final_tool_calls:
-                        final_tool_calls[index] = tool_call
-
-                    final_tool_calls[index].function.arguments += tool_call.function.arguments
-                    
-            return run.id
+            print("Final tool calls:", final_tool_calls)
+            return run_id
         except Exception as e:
             logging.error(f"[thread_id={thread_id}] Ошибка при запуске ассистента: {e}")
             raise
+
             # # Если ошибка связана с уже активным запуском, пробуем отменить активный run и повторить попытку
             # if "while a run" in str(e):
             #     logging.info(f"[thread_id={thread_id}] Обнаружен активный запуск, отменяем его и повторяем запуск.")
