@@ -179,6 +179,7 @@ tool_order_data_collection = [
                     "customer_name",
                     "customer_phone",
                     "customer_gender",
+                    "customer_instagram"
                 ]
             }
         }
