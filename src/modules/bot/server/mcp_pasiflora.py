@@ -5,6 +5,7 @@ from mcp import Tool
 from mcp.types import TextContent
 from agents.mcp.server import MCPServer, CallToolResult
 
+from modules.bot.AI_Consultant.search_bouquet import process_bouquet_info
 from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 
@@ -84,6 +85,7 @@ class FetchPasiflora(MCPServer):
                     type="text",
                     text=json.dumps(output, ensure_ascii=False)
                 )]
+
                 return CallToolResult(content=content)
 
             elif tool_name == "get_specifications":
