@@ -116,20 +116,6 @@ class OpenAIConnector:
                 logging.error(f"[thread_id={thread_id}] Ошибка при отправке сообщения: {e}")
                 raise
 
-    # Отменяет все активные запуски (run) для заданного thread_id
-    async def cancel_active_run(self, thread_id: str) -> None:
-        try:
-            # Предполагается, что метод list возвращает объект с полем data
-            runs = await retry_async(self.client.beta.threads.runs.list, thread_id)
-            if runs and hasattr(runs, "data"):
-                for run in runs.data:
-                    if run.status in ["queued", "in_progress", "requires_action"]:
-                        logging.info(f"[thread_id={thread_id}] Отмена активного запуска {run.id}")
-                        await retry_async(self.client.beta.threads.runs.cancel, thread_id=thread_id, run_id=run.id)
-        except Exception as e:
-            logging.error(f"[thread_id={thread_id}] Ошибка при отмене активного запуска: {e}")
-            raise
-
     # Запускает ассистента для обработки сообщения пользователя в определенном thread_id
     async def start_assistant_run(self, thread_id: str) -> str:
         try:

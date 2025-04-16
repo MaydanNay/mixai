@@ -41,16 +41,36 @@ class OpenAIAgents():
             tools=[order_data_collection],
         )
 
-    # Транскрибирует аудиофайл, используя модель Whisper от OpenAI.
+from agents.voice.models.openai_stt import OpenAISTTModel, AudioInput, STTModelSettings
+
+class YourClass:
     async def transcribe_audio(self, audio_path: str) -> str:
+        """
+        Транскрибирует аудиофайл, используя модель Whisper от OpenAI через Agent SDK.
+        Args:
+            audio_path (str): Путь к аудиофайлу для транскрибации.
+        Returns:
+            str: Текст транскрипции.
+        Raises:
+            Exception: Если произошла ошибка при транскрибации.
+        """
         try:
+            # Создаем экземпляр модели OpenAISTTModel
+            model = OpenAISTTModel(model="whisper-1", openai_client=self.client)
+            
+            # Открываем аудиофайл и создаем AudioInput
             with open(audio_path, "rb") as audio_file:
+                audio_input = AudioInput(file=audio_file)
+                
+                # Выполняем транскрибацию с использованием retry_async
                 transcript = await retry_async(
-                    self.client.audio.transcriptions.create,
-                    model="whisper-1",
-                    file=audio_file,
-                    response_format="text"
+                    model.transcribe,
+                    input=audio_input,
+                    settings=STTModelSettings(),
+                    trace_include_sensitive_data=False,
+                    trace_include_sensitive_audio_data=False
                 )
+            
             logging.info(f"Транскрипция успешно выполнена для файла: {audio_path}")
             return transcript
         except Exception as e:

@@ -35,7 +35,6 @@ business_telegram = "https://t.me/foryouflowers"
 def run_instructions() -> str:
     sales_funnel = f"""
         Ты должен работать по воронке продаж
-
             Воронка продаж AI-консультант:
             0. Анализ сообщения - определяй язык, содержание и запрос.
 
