@@ -2,7 +2,7 @@ import json
 import random
 import logging
 from agents.mcp.server import MCPServer, CallToolResult
-from agents import Tool
+from mcp import Tool
 
 from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_name
