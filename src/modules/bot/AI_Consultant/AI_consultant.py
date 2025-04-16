@@ -51,21 +51,18 @@ class AI_consultant(OpenAIConnector):
             model="gpt-4o-mini"
         )
 
-        # Сохраняем новое сообщение пользователя в память
-        self.memory.add_message("user", user_message)
-
         # Получаем всю историю сообщений из памяти
-        full_memory = self.memory.get_memory()
+        memory_context = self.memory.get_memory()
 
         # Выбирает последние 20 сообщений
         recent_window = 20
-        if len(full_memory) > recent_window:
-            history_to_pass = full_memory[-recent_window:]
+        if len(memory_context) > recent_window:
+            history_to_pass = memory_context[-recent_window:]
         else:
-            history_to_pass = full_memory
+            history_to_pass = memory_context
 
         # Запускаем агента с выбранной историей диалога
-        result = await Runner.run(agent, history_to_pass)
+        result = await Runner.run(agent, history_to_pass + [{"role": "user", "content": user_message}])
 
         # Получаем новые сообщения из результата (ответы агента и т.д.)
         new_messages = result.to_input_list()
@@ -99,19 +96,19 @@ class AI_consultant(OpenAIConnector):
                     logging.info(f"Пользователь запросил изображение: {image_request}")
 
                 await send_message_user(
-                    self.access_token, self.user_id, 
+                    self.access_token, self.customer_id, 
                     assistant_message["text_response"], 
                     assistant_message.get("image_response") or image_request
                 )
-                logging.info(f"Отправка сообщения пользователю {self.user_id}: {assistant_message}\n")
+                logging.info(f"Отправка сообщения пользователю {self.customer_id}: {assistant_message}\n")
             except Exception as e:
-                logging.exception(f"Ошибка при отправке сообщения пользователю {self.user_id}: {e}")
+                logging.exception(f"Ошибка при отправке сообщения пользователю {self.customer_id}: {e}")
 
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
         
         await bot_db.insert_bot_customer_messages(
-            customer_id=self.user_id, 
+            customer_id=self.customer_id, 
             customer_message=content, 
             assistant_response=assistant_messages
         )
