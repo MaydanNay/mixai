@@ -25,8 +25,19 @@ class MemoryContext:
     def add_message(self, role: str, content: str) -> None:
         self.messages.append({"role": role, "content": content})
 
+    @function_tool
     def get_memory(self) -> list:
+        """
+        История диалога с пользователем
+        """
         return list(self.messages)
+    
+    async def save_memory(self, user_message, assistant_messages):
+        await bot_db.insert_bot_customer_messages(
+            customer_id=self.customer_id, 
+            customer_message=user_message, 
+            assistant_response=assistant_messages
+        )
 
 class AI_consultant(OpenAIConnector):
     def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str) -> None:
@@ -35,7 +46,6 @@ class AI_consultant(OpenAIConnector):
         self.access_token = access_token
         self.tools_instance = Tools(bot_id, access_token, customer_id, crm)
         tools = self.tools_instance.tools
-
         self.instructions = LAUNCH_INSTRUCTIONS
 
         # Создаем объект памяти для агента с учетом bot_id и customer_id
@@ -46,22 +56,21 @@ class AI_consultant(OpenAIConnector):
         agent = Agent[MemoryContext](
             name="AI-консультант",
             instructions=self.instructions,
-            model="gpt-4o-mini"
+            model="gpt-4o-mini",
+            tools=[self.memory.get_memory]
         )
 
         # Получаем всю историю сообщений из памяти
-        memory_context = self.memory.get_memory()
+        # memory_context = self.memory.get_memory()
 
-        # Выбираем последние 20 сообщений
-        recent_window = 20
-        if len(memory_context) > recent_window:
-            history_to_pass = memory_context[-recent_window:]
-        else:
-            history_to_pass = memory_context
+        # # Выбираем последние 20 сообщений
+        # recent_window = 20
+        # if len(memory_context) > recent_window:
+        #     history_to_pass = memory_context[-recent_window:]
+        # else:
+        #     history_to_pass = memory_context
 
         # Генерируем уникальный идентификатор для группы диалога
-        # Если для данного customer_id thread_id уже сгенерирован, переиспользуем его,
-        # иначе генерируем новый и сохраняем в кэше.
         if self.customer_id in self.thread_ids:
             thread_id = self.thread_ids[self.customer_id]
         else:
@@ -69,18 +78,18 @@ class AI_consultant(OpenAIConnector):
             self.thread_ids[self.customer_id] = thread_id
 
         # Формируем входные данные: объединяем историю с новым сообщением,
-        input_messages = history_to_pass + [{"role": "user", "content": user_message}]
+        # input_messages = history_to_pass + [{"role": "user", "content": user_message}]
 
         with trace(workflow_name="Conversation", group_id=thread_id):
             # Запускаем агента с заданными входными данными
-            result = await Runner.run(agent, input_messages)
+            result = await Runner.run(agent, user_message)
 
             # Получаем новые сообщения из результата (ответы агента и т.д.)
             new_messages = result.to_input_list()
 
             # Обновляем память: добавляем новые сообщения в контекст
-            for msg in new_messages:
-                self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
+            # for msg in new_messages:
+            #     self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
 
             logging.info(json.dumps(self.memory.get_memory(), indent=4, ensure_ascii=False, default=str))
             return result.final_output
@@ -91,6 +100,7 @@ class AI_consultant(OpenAIConnector):
         """
         start_time_post = time.time()
 
+        
         assistant_response: str = await self.AIConsultant(user_message=content)
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
@@ -118,12 +128,11 @@ class AI_consultant(OpenAIConnector):
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
         
-        await bot_db.insert_bot_customer_messages(
-            customer_id=self.customer_id, 
-            customer_message=content, 
-            assistant_response=assistant_messages
-        )
+        self.memory.save_memory(content, assistant_messages)
+        
         return assistant_response
+
+
 
 
     # assistant_response: str = await self.run_assistant(content, timeout)
