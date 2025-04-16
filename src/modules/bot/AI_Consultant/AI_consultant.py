@@ -1,23 +1,20 @@
-import asyncio
 import json
 import time
 import uuid
 import logging
-from dataclasses import dataclass, field
-from collections import deque
+import asyncio
+from agents import Agent, Runner
 
-from agents import Agent, ModelSettings, RunContextWrapper, Runner, function_tool, trace
-
-from src.database.db_queries_bot import bot_db
 from src.modules.bot.json.tools_config import Tools
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
-from src.modules.bot.services.openai_synchronizer import OpenAIConnector
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
+from src.modules.bot.server.util import mcp_server
+from src.modules.bot.server.mcp_pasiflora import ToolsMCPServer
 
-class AI_consultant(OpenAIConnector):
+class AI_consultant():
     def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str) -> None:
         self.bot_id = bot_id
         self.customer_id = customer_id
@@ -29,6 +26,13 @@ class AI_consultant(OpenAIConnector):
         # Создаем объект памяти для агента с учетом bot_id и customer_id
         self.memory = MemoryContext(bot_id=self.bot_id, customer_id=self.customer_id)
         self.thread_ids = {}
+
+        # Создаём MCP сервер для этого экземпляра
+        self.mcp_server = ToolsMCPServer(
+            bot_id=self.bot_id,
+            access_token=self.access_token,
+            customer_id=self.customer_id
+        )
         
     async def AIConsultant(self, user_message: str) -> str:
         """Основной обработчик AI-консультанта"""
@@ -41,6 +45,7 @@ class AI_consultant(OpenAIConnector):
                 {self.instructions}
             """,
             model="gpt-4o-mini",
+            mcp_servers=[self.mcp_server],
         )
         # Генерируем или получаем thread_id
         thread_id = self.thread_ids.get(self.customer_id) or str(uuid.uuid4())
@@ -64,8 +69,8 @@ class AI_consultant(OpenAIConnector):
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]
 
-        # Ограничиваем историю
-        MAX_MESSAGES = 20
+        # Ограничиваем историю диалога
+        MAX_MESSAGES = 30
         if len(input_messages) > MAX_MESSAGES:
             input_messages = input_messages[-MAX_MESSAGES:]
 
@@ -119,66 +124,3 @@ class AI_consultant(OpenAIConnector):
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
 
         return assistant_response
-
-
-
-
-    # assistant_response: str = await self.run_assistant(content, timeout)
-
-
-
-    # async def run_assistant(self, content: str, timeout: int = 60) -> str:
-    #     """
-    #     Запуск AI-консультанта
-    #     """
-    #     # Создаем или получаем thread_id
-    #     thread_id = await self.get_or_create_thread(self.bot_id, self.user_id)
-        
-    #     # Отправляем сообщение только один раз
-    #     await self.send_assistant_message(thread_id, content)
-        
-    #     # Максимальное число попыток
-    #     max_attempts = 5
-
-    #     # Запускаем ассистента
-    #     for attempt in range(max_attempts):
-    #         run_id = await self.start_assistant_run(thread_id)
-    #         start_time = time.time()
-    #         while time.time() - start_time < timeout:
-    #             await asyncio.sleep(1)
-    #             try:
-    #                 run_data = await self.retrieve_run_status(thread_id, run_id)
-    #             except Exception as e:
-    #                 logging.error(f"Ошибка получения статуса запуска: {e}. Повтор запроса...")
-    #                 continue
-
-    #             if run_data.status == "completed":
-    #                 messages_page = await self.client.beta.threads.messages.list(thread_id=thread_id)
-    #                 assistant_response = None
-    #                 for msg in messages_page.data:
-    #                     if msg.role == "assistant":
-    #                         assistant_response = msg.content[0].text.value
-    #                         logging.info(f"AI-консультант: {assistant_response}")
-    #                         break
-    #                 if assistant_response is None:
-    #                     raise RuntimeError("Ошибка при получении ответа ассистента.")
-    #                 return assistant_response
-
-    #             elif run_data.status == "requires_action":
-    #                 requires_action = run_data.required_action.submit_tool_outputs.model_dump()
-    #                 tool_actions = requires_action["tool_calls"]
-    #                 tools_output = await self.tools_instance.process_tool_actions(tool_actions)
-    #                 await self.submit_tool_outputs(thread_id, run_id, tools_output)
-
-    #             elif run_data.status in ["failed", "cancelled", "expired"]:
-    #                 logging.error(f"Запуск завершился со статусом: {run_data.status}. Отменяем run и пробуем снова.")
-    #                 await self.cancel_active_run(thread_id)
-    #                 break
-
-    #             else:
-    #                 logging.info("Ожидание завершения запуска ассистента...")
-            
-    #         # Если внутренний цикл завершился без получения ответа, происходит повторный запуск
-    #         logging.info(f"Попытка {attempt + 1} завершилась неудачно. Повторный запуск...")
-        
-    #     raise RuntimeError("Превышено число попыток запуска ассистента или истек таймаут ожидания.")
