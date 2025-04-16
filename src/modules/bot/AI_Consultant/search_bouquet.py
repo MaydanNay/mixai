@@ -10,14 +10,9 @@ import json
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 
 class MyLifecycleHook():
-    def __init__(self, hooks):
-        self.hooks = hooks
-
-    async def on_start(self, context, agent):
-        for hook in self.hooks:
-            if hasattr(hook, "on_start"):
-                await hook.on_start(context, agent)
-
+    async def on_start(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext]):
+        pass
+    
     async def on_tool_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
         if tool.name in ["get_showcase", "get_specifications"]:
             try:
