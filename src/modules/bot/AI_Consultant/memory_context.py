@@ -1,9 +1,3 @@
-import os
-import json
-import time
-import uuid
-import random
-import asyncio
 import logging
 from dataclasses import dataclass, field
 from collections import deque
@@ -16,7 +10,6 @@ class MemoryContext:
     bot_id: str
     customer_id: str
     messages: deque = field(default_factory=lambda: deque(maxlen=100))
-
     bouquet_id: str = ""
     bouquet_name: str = ""
     bouquet_type: str = ""
@@ -53,3 +46,4 @@ class MemoryContext:
         self.bouquet_id = bouquet_id
         self.bouquet_name = bouquet_name
         self.bouquet_type = bouquet_type
+        logging.info(f"Основные данные букета заполнены {self.bouquet_id}, {self.bouquet_name}, {self.bouquet_type}")

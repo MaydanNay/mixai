@@ -1,5 +1,7 @@
+import logging
 from agents import Agent, WebSearchTool
 
+from src.modules.bot.utils.retry import retry_async
 from src.modules.bot.server.mcp_pasiflora import FetchPasiflora
 from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
 
@@ -38,3 +40,19 @@ class OpenAIAgents():
             """,
             tools=[order_data_collection],
         )
+
+    # Транскрибирует аудиофайл, используя модель Whisper от OpenAI.
+    async def transcribe_audio(self, audio_path: str) -> str:
+        try:
+            with open(audio_path, "rb") as audio_file:
+                transcript = await retry_async(
+                    self.client.audio.transcriptions.create,
+                    model="whisper-1",
+                    file=audio_file,
+                    response_format="text"
+                )
+            logging.info(f"Транскрипция успешно выполнена для файла: {audio_path}")
+            return transcript
+        except Exception as e:
+            logging.error(f"Ошибка при транскрибации аудио ({audio_path}): {e}")
+            raise
