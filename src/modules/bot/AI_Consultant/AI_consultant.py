@@ -51,7 +51,7 @@ class AI_consultant(OpenAIConnector):
             # Обновляем историю: результат to_input_list() включает и пользовательское сообщение, и ответ агента
             self.conversation_history.extend(result.to_input_list())
 
-            logging.info({self.conversation_history})
+            logging.info({json.dumps(self.conversation_history, indent=4, ensure_ascii=False, default=str)})
             return result.final_output
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
