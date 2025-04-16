@@ -39,3 +39,22 @@ set_trace_processors([])
 
 # Включение подробного логирования в stdout
 # enable_verbose_stdout_logging()
+
+import logging
+
+import logging
+
+# Получение регистратора
+logger = logging.getLogger("openai.agents")
+
+# Установка уровня DEBUG
+logger.setLevel(logging.DEBUG)
+
+# Создание обработчика для вывода в stderr
+handler = logging.StreamHandler()
+
+# Указание кодировки UTF-8
+handler.stream.reconfigure(encoding='utf-8')
+
+# Добавление обработчика к регистратору
+logger.addHandler(handler)
