@@ -1,9 +1,6 @@
-import os
 import json
 import time
 import uuid
-import random
-import asyncio
 import logging
 from dataclasses import dataclass, field
 from collections import deque
@@ -43,36 +40,7 @@ class AI_consultant(OpenAIConnector):
 
         # Создаем объект памяти для агента с учетом bot_id и customer_id
         self.memory = MemoryContext(bot_id=self.bot_id, customer_id=self.customer_id)
-        
-    # async def AIConsultant(self, user_message) -> str:
-    #     agent = Agent[MemoryContext](
-    #         name="AI-консультант",
-    #         instructions=self.instructions,
-    #         model="gpt-4o-mini"
-    #     )
-
-    #     # Получаем всю историю сообщений из памяти
-    #     memory_context = self.memory.get_memory()
-
-    #     # Выбирает последние 20 сообщений
-    #     recent_window = 20
-    #     if len(memory_context) > recent_window:
-    #         history_to_pass = memory_context[-recent_window:]
-    #     else:
-    #         history_to_pass = memory_context
-
-    #     # Запускаем агента с выбранной историей диалога
-    #     result = await Runner.run(agent, history_to_pass + user_message)
-
-    #     # Получаем новые сообщения из результата (ответы агента и т.д.)
-    #     new_messages = result.to_input_list()
-
-    #     # Обновляем память: добавляем все новые сообщения
-    #     for msg in new_messages:
-    #         self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
-
-    #     logging.info(json.dumps(self.memory.get_memory(), indent=4, ensure_ascii=False, default=str))
-    #     return result.final_output
+        self.thread_ids = {}
         
     async def AIConsultant(self, user_message: str) -> str:
         agent = Agent[MemoryContext](
@@ -92,12 +60,16 @@ class AI_consultant(OpenAIConnector):
             history_to_pass = memory_context
 
         # Генерируем уникальный идентификатор для группы диалога
-        thread_id = str(uuid.uuid4())
-        
+        # Если для данного customer_id thread_id уже сгенерирован, переиспользуем его,
+        # иначе генерируем новый и сохраняем в кэше.
+        if self.customer_id in self.thread_ids:
+            thread_id = self.thread_ids[self.customer_id]
+        else:
+            thread_id = str(uuid.uuid4())
+            self.thread_ids[self.customer_id] = thread_id
+
         # Формируем входные данные: объединяем историю с новым сообщением,
         input_messages = history_to_pass + [{"role": "user", "content": user_message}]
-
-        logging.info(user_message)
 
         with trace(workflow_name="Conversation", group_id=thread_id):
             # Запускаем агента с заданными входными данными
@@ -126,7 +98,7 @@ class AI_consultant(OpenAIConnector):
         assistant_messages = assistant_response_handler.process_and_split_block_response(
             assistant_response, max_length=999
         )
-        logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
+        # logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         for assistant_message in assistant_messages:
             try:
@@ -139,7 +111,7 @@ class AI_consultant(OpenAIConnector):
                     assistant_message["text_response"], 
                     assistant_message.get("image_response") or image_request
                 )
-                logging.info(f"Отправка сообщения пользователю {self.customer_id}: {assistant_message}\n")
+                # logging.info(f"Отправка сообщения пользователю {self.customer_id}: {assistant_message}\n")
             except Exception as e:
                 logging.exception(f"Ошибка при отправке сообщения пользователю {self.customer_id}: {e}")
 
