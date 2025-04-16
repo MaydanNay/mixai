@@ -64,21 +64,31 @@ class AI_consultant(OpenAIConnector):
             """,
             model="gpt-4o-mini",
         )
-
-        # Генерируем уникальный идентификатор для группы диалога
-        if self.customer_id in self.thread_ids:
-            thread_id = self.thread_ids[self.customer_id]
+        # Генерируем или получаем thread_id
+        thread_id = self.thread_ids.get(self.customer_id) or str(uuid.uuid4())
+        self.thread_ids[self.customer_id] = thread_id
 
         # Получаем историю из БД
         history: list[dict] = await self.memory.get_memory()  
 
         # Формируем вход для агента: сначала вся история, потом новое сообщение
-        input_messages = history + [{"role":"user","content":user_message}]
+        input_messages = history + [{"role": "user", "content": user_message}]
+
+        # Ограничиваем длину контекста
+        MAX_INPUT_LEN = 2048
+        if len(input_messages) > MAX_INPUT_LEN:
+            input_messages = input_messages[-MAX_INPUT_LEN:]
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(agent, input=input_messages)
 
-        return result.final_output
+        # Извлекаем полную историю (включая ответ ассистента)
+        full_messages = result.to_input_list()
+
+        # Последнее сообщение — это ответ ассистента
+        last_msg = full_messages[-1]
+        assistant_text = last_msg.get("content", "") if last_msg.get("role") == "assistant" else ""
+        return assistant_text
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
         """
@@ -114,6 +124,7 @@ class AI_consultant(OpenAIConnector):
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
         
+        # Сохраняем историю диалога
         await self.memory.save_memory(content, assistant_messages)
         
         return assistant_response
