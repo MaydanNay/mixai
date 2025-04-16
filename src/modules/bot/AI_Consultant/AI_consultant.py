@@ -10,41 +10,12 @@ from agents import Agent, ModelSettings, RunContextWrapper, Runner, function_too
 
 from src.database.db_queries_bot import bot_db
 from src.modules.bot.json.tools_config import Tools
+from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.services.openai_synchronizer import OpenAIConnector
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
-
-# Реализация MemoryContext для хранения истории сообщений
-@dataclass
-class MemoryContext:
-    bot_id: str
-    customer_id: str
-    messages: deque = field(default_factory=lambda: deque(maxlen=100))
-
-    async def get_memory(self) -> list[dict]:
-        """Получает историю диалога с пользователем"""
-        memory = await bot_db.get_bot_customer_messages(self.customer_id)
-
-        logging.info(f"История диалога {self.customer_id}: {memory}")
-        return memory or []
-    
-    async def save_memory(self, user_message, assistant_messages) -> None:
-        """Сохраняет сообщение пользователя и ответ ассистента в базу данных"""
-        user_record = {"role": "user", "content": user_message}
-        assistant_records = {"role": "assistant", "content": assistant_messages}
-
-        # Сохраняем в кэш
-        self.messages.append(user_record)
-        self.messages.append(assistant_records)
-
-        # Отправляем запрос на сохранение данных в базу данных
-        await bot_db.insert_bot_customer_messages(
-            customer_id=self.customer_id, 
-            customer_message=user_record, 
-            assistant_response=assistant_records
-        )
 
 class AI_consultant(OpenAIConnector):
     def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str) -> None:
@@ -60,12 +31,14 @@ class AI_consultant(OpenAIConnector):
         self.thread_ids = {}
         
     async def AIConsultant(self, user_message: str) -> str:
+        """Основной обработчик AI-консультанта"""
         agent = Agent[MemoryContext](
             name="AI-консультант",
             instructions= f"""
                 Перед ответом на сообщение пользователя проанализируй историю диалога
                 Избегай повторений
                 Если диалог пуст, значит пока у вас диалога с пользователем не было
+                {self.instructions}
             """,
             model="gpt-4o-mini",
         )
