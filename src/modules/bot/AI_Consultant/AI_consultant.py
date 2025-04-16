@@ -5,13 +5,13 @@ import logging
 import asyncio
 from agents import Agent, Runner
 
-from src.modules.bot.json.tools_config import Tools
+# from src.modules.bot.json.tools_config import Tools
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
-from src.modules.bot.server.util import mcp_server
+# from src.modules.bot.server.util import mcp_server
 from src.modules.bot.server.mcp_pasiflora import ToolsMCPServer
 
 class AI_consultant():
@@ -19,8 +19,8 @@ class AI_consultant():
         self.bot_id = bot_id
         self.customer_id = customer_id
         self.access_token = access_token
-        self.tools_instance = Tools(bot_id, access_token, customer_id, crm)
-        tools = self.tools_instance.tools
+        # self.tools_instance = Tools(bot_id, access_token, customer_id, crm)
+        # tools = self.tools_instance.tools
         self.instructions = LAUNCH_INSTRUCTIONS
 
         # Создаем объект памяти для агента с учетом bot_id и customer_id

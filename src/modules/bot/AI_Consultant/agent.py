@@ -4,7 +4,6 @@ import logging
 from dataclasses import dataclass
 from agents import Agent, ModelSettings, RunContextWrapper, Runner, function_tool, trace
 
-from src.modules.bot.json.tools_config import Tools
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 
