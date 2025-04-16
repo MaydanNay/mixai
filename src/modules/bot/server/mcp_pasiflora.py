@@ -76,9 +76,9 @@ class ToolsMCPServer(MCPServer):
     async def list_tools(self):
         if self._cached_tools is None:
             self._cached_tools = []
-            all_tools = tool_get_items + tool_get_showcase + tool_get_specifications
+            # all_tools = tool_get_items + tool_get_showcase + tool_get_specifications
 
-            for tool_def in all_tools:
+            for tool_def in tools_spec:
                 fn = tool_def["function"]
                 self._cached_tools.append(
                     Tool(
