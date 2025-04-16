@@ -5,10 +5,10 @@ import logging
 import asyncio
 from agents import Agent, Runner
 
+from modules.bot.AI_Consultant.search_bouquet import MyLifecycleHook
 from src.modules.bot.AI_Consultant.agents import OpenAIAgents
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
-from src.modules.bot.AI_Consultant.search_bouquet import process_bouquet_info
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
@@ -43,6 +43,10 @@ class AI_consultant(OpenAIAgents):
             mcp_servers=[self.mcp_server_pasiflora],
             handoffs=[self.kz_agent, self.web_search_agent, self.order_agent]
         )
+
+        # Предположим, что у агента есть атрибут hooks (или аналогичный механизм)
+        self.AIconsultant.hooks = [MyLifecycleHook()]
+
 
     async def AIConsultant(self, user_message: str) -> str:
         """
@@ -79,7 +83,6 @@ class AI_consultant(OpenAIAgents):
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.memory)
 
         # Если в final_output присутствуют данные о букете – обновляем контекст:
-        await process_bouquet_info(self.memory, result.final_output)
 
         # Сохраняем историю диалога
         await self.memory.save_memory(user_message, result.final_output)

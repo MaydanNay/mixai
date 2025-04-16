@@ -2,29 +2,33 @@ import difflib
 import logging
 from typing import Dict, Any
 
+from agents import Agent, RunContextWrapper, Tool
+
 from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 
 import json
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
+from agents import lifecycle
 
-async def process_bouquet_info(memory: MemoryContext, response_text: str) -> None:
-    """
-    Обрабатывает ответ от MCP-сервера и обновляет информацию о букете в MemoryContext.
-    Предполагается, что response_text — это JSON-строка со следующими полями:
-      bouquet_id, bouquet_name, bouquet_type.
-    """
-    try:
-        data = json.loads(response_text)
-        logging.info(data)
-        bouquet_id = data.get("bouquet_id", "")
-        bouquet_name = data.get("bouquet_name", "")
-        bouquet_type = data.get("bouquet_type", "")
-
-        # Обновляем контекст через метод update_bouquet_info
-        memory.update_bouquet_info(bouquet_id, bouquet_name, bouquet_type)
-        logging.info(f"MemoryContext обновлён: id={bouquet_id}, name={bouquet_name}, type={bouquet_type}")
-    except Exception as e:
-        logging.error(f"Ошибка обработки информации о букете: {e}")
+class MyLifecycleHook(lifecycle):
+    async def on_tool_end(self, context: MemoryContext, agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
+        if tool.name in ["get_showcase", "get_specifications"]:
+            try:
+                data = json.loads(result)
+                bouquet_id = data.get("bouquet_id")
+                bouquet_name = data.get("bouquet_name")
+                bouquet_type = data.get("bouquet_type")
+                if bouquet_id and bouquet_name and bouquet_type:
+                    context.update_bouquet_info(bouquet_id, bouquet_name, bouquet_type)
+                    logging.info(
+                        f"Обновлена информация о букете через хук: ID={bouquet_id}, Name={bouquet_name}, Type={bouquet_type}"
+                    )
+                else:
+                    logging.warning("Не все ключи для букета найдены в результате инструмента")
+            except json.JSONDecodeError as e:
+                logging.error(f"Ошибка парсинга JSON в хуке on_tool_end: {e}")
+            except Exception as ex:
+                logging.error(f"Ошибка при обновлении информации о букете в хуке: {ex}")
 
 
 async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
