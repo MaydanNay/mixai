@@ -9,6 +9,7 @@ from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 import json
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from agents import lifecycle
+from agents.lifecycle import lifecycle
 
 class MyLifecycleHook(lifecycle):
     async def on_tool_end(self, context: MemoryContext, agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
