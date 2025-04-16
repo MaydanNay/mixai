@@ -112,7 +112,7 @@ class ToolsMCPServer(MCPServer):
                     type="text",
                     text=json.dumps(output, ensure_ascii=False)
                 )]
-                return CallToolResult(result=content)
+                return CallToolResult(content=content)
 
             elif tool_name == "get_specifications":
                 random_message = random.choice([
@@ -127,7 +127,7 @@ class ToolsMCPServer(MCPServer):
                     TextContent(type="text", text=json.dumps(output, ensure_ascii=False))
                 ]
                 # return json.dumps(output if not isinstance(output, set) else {"error": list(output)})
-                return CallToolResult(result=content)
+                return CallToolResult(content=content)
 
             elif tool_name == "get_items":
                 random_message = random.choice([
@@ -146,7 +146,7 @@ class ToolsMCPServer(MCPServer):
                     type="text",
                     text=json.dumps(output, ensure_ascii=False)
                 )]
-                return CallToolResult(result=content)
+                return CallToolResult(content=content)
 
             else:
                 # return json.dumps({"error": f"Неизвестный инструмент: {tool_name}"})
