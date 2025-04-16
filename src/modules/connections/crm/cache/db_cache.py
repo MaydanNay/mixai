@@ -4,8 +4,6 @@ import asyncio
 import logging
 from typing import Any, Dict, Union, List, Callable
 
-from agents import function_tool
-
 from src.database.db_connection import db_conn
 
 def convert_all_to_string(data: Any) -> Any:
@@ -286,7 +284,10 @@ class CachePasiflora:
             await self.update_all_caches(bot_id, pool)
             await asyncio.sleep(RETRY_DELAY)
 
-    @function_tool
+
+
+
+
     async def get_items(self, category: str) -> Dict[str, Union[dict, str]]:
         """
         Получаем кэш дополнительных товаров
@@ -309,7 +310,6 @@ class CachePasiflora:
         }
         return convert_all_to_string(filtered_items)
 
-    @function_tool
     async def get_specifications(self) -> Dict[str, Any]:
         """
         Получаем кэш всех букетов
@@ -318,7 +318,6 @@ class CachePasiflora:
             return convert_all_to_string(self.spec_cache)
         return {"error": "Кэш ассортимента букетов пуст."}
 
-    @function_tool
     async def get_showcase(self) -> Dict[str, Any]:
         """
         Получаем кэш букетов из витрины

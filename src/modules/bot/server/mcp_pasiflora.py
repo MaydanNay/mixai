@@ -12,20 +12,6 @@ from src.modules.connections.crm.pasiflora.tools.get_items import tool_get_items
 from src.modules.connections.crm.pasiflora.tools.get_showcase import tool_get_showcase
 from src.modules.connections.crm.pasiflora.tools.get_specifications import tool_get_specifications
 
-def parameters_to_schema(parameters):
-    properties = {}
-    required = []
-    for param in parameters:
-        properties[param["name"]] = {"type": param["type"]}
-        if param.get("description"):
-            properties[param["name"]]["description"] = param["description"]
-        required.append(param["name"])  # Предполагаем, что все параметры обязательны
-    return {
-        "type": "object",
-        "properties": properties,
-        "required": required
-    }
-
 class ToolsMCPServer(MCPServer):
     def __init__(self, name: str, bot_id: str, access_token: str, customer_id: str):
         self._name = name
@@ -52,10 +38,12 @@ class ToolsMCPServer(MCPServer):
     async def list_tools(self):
         if self._cached_tools is None:
             self._cached_tools = []
+
             for tool_def in self.tools:
                 fn = tool_def["function"]
-                parameters = fn.get("parameters", [])
-                schema = parameters_to_schema(parameters)
+                schema = fn.get("parameters", {})
+                if not isinstance(schema, dict):
+                    schema = {}
                 self._cached_tools.append(
                     Tool(
                         name=fn["name"],
@@ -64,24 +52,6 @@ class ToolsMCPServer(MCPServer):
                     )
                 )
         return self._cached_tools
-
-    # async def list_tools(self):
-    #     if self._cached_tools is None:
-    #         self._cached_tools = []
-
-    #         for tool_def in self.tools:
-    #             fn = tool_def["function"]
-    #             schema = fn.get("parameters", {})
-    #             if not isinstance(schema, dict):
-    #                 schema = {}
-    #             self._cached_tools.append(
-    #                 Tool(
-    #                     name=fn["name"],
-    #                     description=fn["description"],
-    #                     inputSchema=schema
-    #                 )
-    #             )
-    #     return self._cached_tools
     
     async def call_tool(self, tool_name: str, parameters: dict):
         """Выполняет вызов инструмента"""
