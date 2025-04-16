@@ -38,5 +38,12 @@ set_tracing_disabled(False)
 # Функция set_trace_processors задаёт список процессоров трассировки.
 set_trace_processors([])
 
+# Настройка логирования
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    encoding="utf-8",
+)
+
 # Включение подробного логирования в stdout
 enable_verbose_stdout_logging()
