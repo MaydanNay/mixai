@@ -71,7 +71,7 @@ class AI_consultant(OpenAIConnector):
         history: list[dict] = await self.memory.get_memory()  
 
         # Формируем вход для агента: сначала вся история, потом новое сообщение
-        input_messages = f"История диалога: {history}" + [{"role": "user", "content": user_message}]
+        input_messages = history + [{"role": "user", "content": user_message}]
 
         # Ограничиваем длину контекста
         MAX_INPUT_LEN = 2048
