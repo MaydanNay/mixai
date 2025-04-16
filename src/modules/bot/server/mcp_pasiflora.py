@@ -12,6 +12,61 @@ from src.modules.connections.crm.pasiflora.tools.get_showcase import tool_get_sh
 from src.modules.connections.crm.pasiflora.tools.get_specifications import tool_get_specifications
 from src.modules.connections.crm.pasiflora.tools.order_data_collection import tool_order_data_collection
 
+# Спецификация инструментов
+tools_spec = tools_spec = [
+    {
+        "name": "get_showcase",
+        "description": "Получить информацию о витрине магазина",
+        "parameters": []
+    },
+    {
+        "name": "get_specifications",
+        "description": "Получить спецификации доступных букетов",
+        "parameters": []
+    },
+    {
+        "name": "get_items",
+        "description": "Получить товары по указанной категории",
+        "parameters": [
+            {
+                "name": "category",
+                "type": "string",
+                "description": "Категория товаров"
+            }
+        ]
+    },
+    {
+        "name": "order_data_collection",
+        "description": "Собрать данные для оформления заказа",
+        "parameters": [
+            {"name": "bouquet_name", "type": "string", "description": "Название букета"},
+            {"name": "bouquet_quantity", "type": "integer", "description": "Количество букетов"},
+            {"name": "bouquet_price", "type": "number", "description": "Цена букета"},
+            {"name": "variant_bouquet_title", "type": "string", "description": "Название варианта букета"},
+            {"name": "variant_bouquet_data", "type": "string", "description": "Данные варианта букета"},
+            {"name": "additional_product_name", "type": "string", "description": "Название доп. продукта"},
+            {"name": "additional_product_quantity", "type": "integer", "description": "Количество доп. продукта"},
+            {"name": "additional_product_price", "type": "number", "description": "Цена доп. продукта"},
+            {"name": "description_order", "type": "string", "description": "Описание заказа"},
+            {"name": "delivery", "type": "boolean", "description": "Нужна ли доставка"},
+            {"name": "delivery_address", "type": "string", "description": "Адрес доставки"},
+            {"name": "delivery_street", "type": "string", "description": "Улица доставки"},
+            {"name": "delivery_house", "type": "string", "description": "Дом доставки"},
+            {"name": "delivery_building", "type": "string", "description": "Корпус доставки"},
+            {"name": "delivery_apartment", "type": "string", "description": "Квартира доставки"},
+            {"name": "delivery_comments", "type": "string", "description": "Комментарии к доставке"},
+            {"name": "delivery_contact", "type": "string", "description": "Контактное лицо доставки"},
+            {"name": "delivery_phone", "type": "string", "description": "Телефон для доставки"},
+            {"name": "delivery_datetime", "type": "string", "description": "Дата и время доставки"},
+            {"name": "total_cost", "type": "number", "description": "Общая стоимость"},
+            {"name": "customer_name", "type": "string", "description": "Имя клиента"},
+            {"name": "customer_phone", "type": "string", "description": "Телефон клиента"},
+            {"name": "customer_gender", "type": "string", "description": "Пол клиента"},
+            {"name": "customer_instagram", "type": "string", "description": "Instagram клиента"}
+        ]
+    }
+]
+
 class ToolsMCPServer:
     def __init__(self, bot_id: str, access_token: str, customer_id: str):
         self.bot_id = bot_id
@@ -23,7 +78,7 @@ class ToolsMCPServer:
     async def list_tools(self):
         """Возвращает список доступных инструментов с кэшированием"""
         if self._cached_tools is None:
-            self._cached_tools = self.tools
+            self._cached_tools = tools_spec
         return self._cached_tools
 
     async def call_tool(self, tool_name: str, parameters: dict):

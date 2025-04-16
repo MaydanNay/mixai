@@ -20,8 +20,6 @@ class MemoryContext:
     async def get_memory(self) -> list[dict]:
         """Получает историю диалога с пользователем"""
         memory = await bot_db.get_bot_customer_messages(self.customer_id)
-
-        logging.info(f"История диалога {self.customer_id}: {memory}")
         return memory or []
     
     async def save_memory(self, user_message, assistant_messages) -> None:

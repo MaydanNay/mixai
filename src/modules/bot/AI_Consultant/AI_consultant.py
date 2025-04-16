@@ -11,7 +11,6 @@ from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
-# from src.modules.bot.server.util import mcp_server
 from src.modules.bot.server.mcp_pasiflora import ToolsMCPServer
 
 class AI_consultant():
