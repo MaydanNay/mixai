@@ -6,6 +6,12 @@ from agents import Agent, RunContextWrapper, Tool
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 
 class MyLifecycleHook():
+    async def on_agent_start(context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext],) -> None:
+        pass
+
+    async def on_agent_end(context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], output: Any,) -> None:
+        pass
+
     async def on_start(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext]):
         pass
 
@@ -13,6 +19,9 @@ class MyLifecycleHook():
         pass
 
     async def on_tool_start(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool) -> None:
+        pass
+
+    async def on_handoff(context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], source: Agent[MemoryContext],) -> None:
         pass
 
     async def on_tool_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
