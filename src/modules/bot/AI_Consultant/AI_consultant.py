@@ -62,7 +62,7 @@ class AI_consultant(OpenAIConnector):
             history_to_pass = memory_context
 
         # Запускаем агента с выбранной историей диалога
-        result = await Runner.run(agent, history_to_pass + [{"role": "user", "content": user_message}])
+        result = await Runner.run(agent, user_message)
 
         # Получаем новые сообщения из результата (ответы агента и т.д.)
         new_messages = result.to_input_list()
