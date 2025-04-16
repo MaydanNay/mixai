@@ -26,6 +26,7 @@ class MemoryContext:
     async def get_memory(self) -> list[dict]:
         """Получает историю диалога с пользователем"""
         memory = await bot_db.get_bot_customer_messages(self.customer_id)
+
         logging.info(f"История диалога {self.customer_id}: {memory}")
         return memory or []
     
@@ -33,6 +34,12 @@ class MemoryContext:
         """Сохраняет сообщение пользователя и ответ ассистента в базу данных"""
         user_record = {"role": "user", "content": user_message}
         assistant_records = {"role": "assistant", "content": assistant_messages}
+
+        # Сохраняем в кэш
+        self.messages.append(user_record)
+        self.messages.append(assistant_records)
+
+        # Отправляем запрос на сохранение данных в базу данных
         await bot_db.insert_bot_customer_messages(
             customer_id=self.customer_id, 
             customer_message=user_record, 
@@ -56,9 +63,9 @@ class AI_consultant(OpenAIConnector):
         agent = Agent[MemoryContext](
             name="AI-консультант",
             instructions= f"""
-            Перед ответом на сообщение пользователя проанализируй историю диалога
-            Избегай повторений
-            Если диалог пуст, значит пока у вас диалога с пользователем не было
+                Перед ответом на сообщение пользователя проанализируй историю диалога
+                Избегай повторений
+                Если диалог пуст, значит пока у вас диалога с пользователем не было
             """,
             model="gpt-4o-mini",
         )
@@ -66,22 +73,31 @@ class AI_consultant(OpenAIConnector):
         thread_id = self.thread_ids.get(self.customer_id) or str(uuid.uuid4())
         self.thread_ids[self.customer_id] = thread_id
 
-        # Получаем историю из БД
+        # Получаем историю из базы данных
         history: list[dict] = await self.memory.get_memory()  
 
-        # Формируем вход для агента: сначала вся история, потом новое сообщение
-        input_messages = history + [{"role": "user", "content": user_message}]
+        # Преобразуем историю в список сообщений
+        messages = []
+        for record in history:
+            try:
+                customer_msg = json.loads(record['customer_message'])
+                assistant_msg = json.loads(record['assistant_response'])
+            except json.JSONDecodeError as e:
+                logging.error(f"Ошибка парсинга JSON: {e}")
+                continue
+            messages.append(customer_msg)
+            messages.append(assistant_msg)
 
-        # Ограничиваем длину контекста
-        MAX_INPUT_LEN = 2048
-        if len(input_messages) > MAX_INPUT_LEN:
-            input_messages = input_messages[-MAX_INPUT_LEN:]
+        # Добавляем историю диалога и новое сообщение пользователя
+        input_messages = messages + [{"role": "user", "content": user_message}]
+
+        # Ограничиваем историю
+        MAX_MESSAGES = 20
+        if len(input_messages) > MAX_MESSAGES:
+            input_messages = input_messages[-MAX_MESSAGES:]
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(agent, input=input_messages)
-
-        # Извлекаем полную историю (включая ответ ассистента)
-        full_messages = result.to_input_list()
 
         # Сохраняем историю диалога
         await self.memory.save_memory(user_message, result.final_output)
@@ -92,7 +108,7 @@ class AI_consultant(OpenAIConnector):
         """Отправляет сообщение пользователю"""
         start_time_post = time.time()
 
-        assistant_response: str = await self.AIConsultant(user_message=content)
+        assistant_response: str = await asyncio.wait_for(self.AIConsultant(user_message=content), timeout=timeout)
         logging.info(assistant_response)
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
@@ -108,6 +124,10 @@ class AI_consultant(OpenAIConnector):
             while retries < MAX_RETRIES:
                 try:
                     image_request = process_user_message(assistant_message["text_response"])
+                    if not isinstance(assistant_message["text_response"], str):
+                        logging.error(f"Некорректный формат ответа: {assistant_message}")
+                        raise ValueError("Ответ ассистента должен быть строкой")
+                    
                     await send_message_user(
                         self.access_token, self.customer_id, 
                         assistant_message["text_response"], 
