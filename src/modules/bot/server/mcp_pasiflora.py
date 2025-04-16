@@ -3,7 +3,9 @@ import logging
 from agents.mcp.server import MCPServer, CallToolResult
 from mcp import Tool
 import json
-from agents.mcp.server import CallToolResult
+from mcp.types import TextContent
+from mcp.types import ImageContent
+
 
 from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_name
@@ -88,12 +90,10 @@ class ToolsMCPServer(MCPServer):
                     Tool(
                         name=fn["name"],
                         description=fn["description"],
-                        inputSchema=schema    # ← вот здесь
+                        inputSchema=schema
                     )
                 )
         return self._cached_tools
-
-
     
     async def call_tool(self, tool_name: str, parameters: dict):
         """Выполняет вызов инструмента"""
@@ -107,8 +107,12 @@ class ToolsMCPServer(MCPServer):
                 ])
                 await send_message_user(self.access_token, self.customer_id, random_message, None)
                 output = await cache_pasiflora.get_showcase()
-                return json.dumps(output if not isinstance(output, set) else {"error": list(output)})
-                # return CallToolResult(result=output)
+                # return json.dumps(output if not isinstance(output, set) else {"error": list(output)})
+                content = [TextContent(
+                    type="text",
+                    text=json.dumps(output, ensure_ascii=False)
+                )]
+                return CallToolResult(result=content)
 
             elif tool_name == "get_specifications":
                 random_message = random.choice([
@@ -118,8 +122,12 @@ class ToolsMCPServer(MCPServer):
                 ])
                 await send_message_user(self.access_token, self.customer_id, random_message, None)
                 output = await cache_pasiflora.get_specifications()
-                return json.dumps(output if not isinstance(output, set) else {"error": list(output)})
-                # return CallToolResult(result=output)
+                # Упаковываем его в TextContent
+                content = [
+                    TextContent(type="text", text=json.dumps(output, ensure_ascii=False))
+                ]
+                # return json.dumps(output if not isinstance(output, set) else {"error": list(output)})
+                return CallToolResult(result=content)
 
             elif tool_name == "get_items":
                 random_message = random.choice([
@@ -133,12 +141,21 @@ class ToolsMCPServer(MCPServer):
                 if not category:
                     return CallToolResult(error="Отсутствует обязательный параметр 'category'")
                 output = await cache_pasiflora.get_items(category=category)
-                return json.dumps(output if not isinstance(output, set) else {"error": list(output)})
-                # return CallToolResult(result=output)
+                # return json.dumps(output if not isinstance(output, set) else {"error": list(output)})
+                content = [TextContent(
+                    type="text",
+                    text=json.dumps(output, ensure_ascii=False)
+                )]
+                return CallToolResult(result=content)
 
             else:
-                return json.dumps({"error": f"Неизвестный инструмент: {tool_name}"})
+                # return json.dumps({"error": f"Неизвестный инструмент: {tool_name}"})
                 # return CallToolResult(error=f"Неизвестный инструмент: {tool_name}")
+                # Неизвестный инструмент
+                return CallToolResult(content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}")],
+                    isError=True
+                )
         except Exception as e:
-            return json.dumps({"error": f"Ошибка при вызове инструмента: {str(e)}"})
-            # return CallToolResult(error=f"Ошибка при вызове инструмента: {str(e)}")
+            return CallToolResult(content=[TextContent(type="text", text=str(e))],
+                isError=True
+            )
