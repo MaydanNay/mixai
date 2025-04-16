@@ -11,6 +11,9 @@ from src.modules.connections.instagram.send_message_instagram import send_messag
 from src.modules.connections.crm.pasiflora.tools.get_items import tool_get_items
 from src.modules.connections.crm.pasiflora.tools.get_showcase import tool_get_showcase
 from src.modules.connections.crm.pasiflora.tools.get_specifications import tool_get_specifications
+from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_name
+from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
+from src.modules.connections.instagram.send_message_instagram import send_message_user
 
 class FetchPasiflora(MCPServer):
     def __init__(self, name: str, bot_id: str, access_token: str, customer_id: str):
@@ -131,6 +134,66 @@ class FetchPasiflora(MCPServer):
                     text=json.dumps(output, ensure_ascii=False)
                 )]
                 return CallToolResult(content=content)
+            
+            elif tool_name == "order_data_collection":
+                random_message = random.choice([
+                    "Сейчас, пару минут, оформлю заказ",
+                    "Одну минуту, оформлю заказ",
+                    "Одну минуточку, оформлю заказ", 
+                    "Сейчас проверю, оформлю заказ", 
+                    "Минуточку, уточню информацию, оформлю заказ", 
+                    "Один момент, оформлю заказ", 
+                    "Пожалуйста, подождите немного, я сейчас оформлю заказ", 
+                    "Дайте мне пару минут, я оформлю заказ", 
+                    "Пару минут, я оформлю заказ, скоро отвечу", 
+                    "Один момент, быстро оформлю заказ", 
+                ])
+                await send_message_user(self.access_token, self.customer_id, random_message, None)
+
+                bouquet_name = parameters.get("bouquet_name", "").strip()
+                bouquet_result = await get_bouquet_by_name(bouquet_name)
+                if "error" in bouquet_result:
+                    return CallToolResult(error=bouquet_result["error"])
+
+                bouquet_id = bouquet_result["bouquet_id"]
+                bouquet_name = bouquet_result["bouquet_name"]
+                bouquet_type = bouquet_result["bouquet_type"]
+
+                # required_params = ["bouquet_name", "bouquet_quantity", "bouquet_price"]
+                # for param in required_params:
+                #     if param not in parameters:
+                #         return CallToolResult(error=f"Отсутствует обязательный параметр '{param}'")
+                    
+                output = await order_data_collection(
+                    self.bot_id,
+                    bouquet_id=bouquet_id,
+                    bouquet_name=bouquet_name,
+                    bouquet_type=bouquet_type,
+                    bouquet_quantity=parameters.get("bouquet_quantity"),
+                    bouquet_price=parameters.get("bouquet_price"),
+                    variant_bouquet_title=parameters.get("variant_bouquet_title"),
+                    variant_bouquet_data=parameters.get("variant_bouquet_data"),
+                    additional_product_name=parameters.get("additional_product_name"),
+                    additional_product_quantity=parameters.get("additional_product_quantity"),
+                    additional_product_price=parameters.get("additional_product_price"),
+                    description_order=parameters.get("description_order"),
+                    delivery=parameters.get("delivery"),
+                    delivery_address=parameters.get("delivery_address", ""),
+                    delivery_street=parameters.get("delivery_street", ""),
+                    delivery_house=parameters.get("delivery_house", ""),
+                    delivery_building=parameters.get("delivery_building", ""),
+                    delivery_apartment=parameters.get("delivery_apartment", ""),
+                    delivery_comments=parameters.get("delivery_comments", ""),
+                    delivery_contact=parameters.get("delivery_contact", ""),
+                    delivery_phone=parameters.get("delivery_phone", ""),
+                    delivery_datetime=parameters.get("delivery_datetime"),
+                    total_cost=parameters.get("total_cost"),
+                    customer_name=parameters.get("customer_name"),
+                    customer_phone=parameters.get("customer_phone"),
+                    customer_gender=parameters.get("customer_gender"),
+                    customer_instagram=parameters.get("customer_instagram")
+                )
+                return CallToolResult(result=output)
 
             else:
                 return CallToolResult(content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}")],
