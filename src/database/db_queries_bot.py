@@ -37,13 +37,7 @@ class QueriesBotDatabase:
             WHERE customer_id = $1
             ORDER BY created_at;
             '''
-            rows = await self.db.execute_query(query, (customer_id,))
-            history = []
-            for row in rows:
-                history.append(row["customer_message"])
-                history.extend(row["assistant_response"])
-            return history
-
+            await self.db.execute_query(query, (customer_id,))
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 

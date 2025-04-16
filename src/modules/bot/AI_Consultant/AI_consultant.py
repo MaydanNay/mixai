@@ -56,8 +56,9 @@ class AI_consultant(OpenAIConnector):
         agent = Agent[MemoryContext](
             name="AI-консультант",
             instructions= f"""
-            Перед ответом на сообщение пользователя проанализируй весь ваш диалог с помощью функции get_memory
-            Если функция get_memory вернула пустой ответ, значит пока у вас диалога с пользователем не было
+            Перед ответом на сообщение пользователя проанализируй историю диалога
+            Избегай повторений
+            Если диалог пуст, значит пока у вас диалога с пользователем не было
             {self.instructions}
             """,
             model="gpt-4o-mini",
@@ -70,7 +71,7 @@ class AI_consultant(OpenAIConnector):
         history: list[dict] = await self.memory.get_memory()  
 
         # Формируем вход для агента: сначала вся история, потом новое сообщение
-        input_messages = history + [{"role": "user", "content": user_message}]
+        input_messages = f"История диалога: {history}" + [{"role": "user", "content": user_message}]
 
         # Ограничиваем длину контекста
         MAX_INPUT_LEN = 2048
@@ -83,9 +84,6 @@ class AI_consultant(OpenAIConnector):
         # Извлекаем полную историю (включая ответ ассистента)
         full_messages = result.to_input_list()
 
-        # Последнее сообщение — это ответ ассистента
-        last_msg = full_messages[-1]
-        assistant_text = last_msg.get("content", "") if last_msg.get("role") == "assistant" else ""
         return result.final_output
 
 
