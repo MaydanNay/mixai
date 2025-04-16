@@ -17,13 +17,21 @@ class MemoryContext:
     customer_id: str
     messages: deque = field(default_factory=lambda: deque(maxlen=100))
 
+    bouquet_id: str = ""
+    bouquet_name: str = ""
+    bouquet_type: str = ""
+
     async def get_memory(self) -> list[dict]:
-        """Получает историю диалога с пользователем"""
+        """
+        Получает историю диалога с пользователем
+        """
         memory = await bot_db.get_bot_customer_messages(self.customer_id)
         return memory or []
     
     async def save_memory(self, user_message, assistant_messages) -> None:
-        """Сохраняет сообщение пользователя и ответ ассистента в базу данных"""
+        """
+        Сохраняет сообщение пользователя и ответ ассистента в базу данных
+        """
         user_record = {"role": "user", "content": user_message}
         assistant_records = {"role": "assistant", "content": assistant_messages}
 
@@ -37,3 +45,11 @@ class MemoryContext:
             customer_message=user_record, 
             assistant_response=assistant_records
         )
+
+    def update_bouquet_info(self, bouquet_id: str, bouquet_name: str, bouquet_type: str) -> None:
+        """
+        Обновляет значения о букете.
+        """
+        self.bouquet_id = bouquet_id
+        self.bouquet_name = bouquet_name
+        self.bouquet_type = bouquet_type

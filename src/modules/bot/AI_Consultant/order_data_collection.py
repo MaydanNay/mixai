@@ -1,9 +1,12 @@
 import logging
 
+from agents import function_tool
+
 from src.modules.connections.telegram.telegram_bot import order_manager
 from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.bot.AI_Consultant.process_order_data import process_order_data
 
+@function_tool
 async def order_data_collection(
     bot_id: str,
     bouquet_id: str,
@@ -25,7 +28,7 @@ async def order_data_collection(
     delivery_apartment: str, 
     delivery_comments: str, 
     delivery_contact: str, 
-    delivery_phone: int, 
+    delivery_phone: str, 
     delivery_datetime: str,
     total_cost: float,
     customer_name: str, 
@@ -33,6 +36,13 @@ async def order_data_collection(
     customer_gender: str,
     customer_instagram: str
 ):
+    """
+    Сбор и проверка данных для оформления заказа пользователя
+        Args:
+            bouquet_id - id букета
+            bouquet_name - название букета
+            bouquet_type - тип букета
+    """
     try:
         # Обработка данных букета
         if not bouquet_id.strip():
@@ -88,11 +98,6 @@ async def order_data_collection(
             logging.error("Ошибка: Пол клиента пустой")
             return {"error": "Пол не может быть пустым"}
         
-        # # Проверка обязательного поля customer_instagram
-        # if customer_instagram is None or not customer_instagram.strip():
-        #     logging.error("Ошибка: Instagram клиента пустой")
-        #     return {"error": "Instagram клиента не может быть пустым"}
-
         # Формирование данных заказа
         order_data = {
             "bot_id": bot_id,
@@ -136,7 +141,6 @@ async def order_data_collection(
         logging.info(f"[COLLECTION] Заказ обработан и сохранён: {order_data}")
 
         return order_data
-
     except KeyError as e:
         logging.error(f"Отсутствует обязательный параметр: {str(e)}")
         return {"error": f"Отсутствует обязательный параметр: {str(e)}"}

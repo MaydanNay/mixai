@@ -3,50 +3,51 @@ import time
 import uuid
 import logging
 import asyncio
-from agents import Agent, Runner, Tool
+from agents import Agent, Runner
 
-# from src.modules.bot.json.tools_config import Tools
+from src.modules.bot.AI_Consultant.agents import OpenAIAgents
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
+from src.modules.bot.AI_Consultant.search_bouquet import process_bouquet_info
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
-from src.modules.bot.server.mcp_pasiflora import ToolsMCPServer
 
-class AI_consultant():
-    def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str) -> None:
-        self.bot_id = bot_id
-        self.customer_id = customer_id
-        self.access_token = access_token
-        # self.tools_instance = Tools(bot_id, access_token, customer_id, crm)
-        # tools = self.tools_instance.tools
+class AI_consultant(OpenAIAgents):
+    def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str = None, tools: list = None) -> None:
+        super().__init__(
+            access_token=access_token,
+            bot_id=bot_id,
+            customer_id=customer_id,
+            tools=tools,
+        )
+        # Инициализируем свои атрибуты
+        self.crm = crm
         self.instructions = LAUNCH_INSTRUCTIONS
 
         # Создаем объект памяти для агента с учетом bot_id и customer_id
-        self.memory = MemoryContext(bot_id=self.bot_id, customer_id=self.customer_id)
         self.thread_ids = {}
+        self.memory = MemoryContext(bot_id=self.bot_id, customer_id=self.customer_id)
 
-        # Создаём MCP сервер для этого экземпляра
-        self.mcp_server = ToolsMCPServer(
-            name="PasifloraServer",
-            bot_id=self.bot_id,
-            access_token=self.access_token,
-            customer_id=self.customer_id
-        )
-        
-    async def AIConsultant(self, user_message: str) -> str:
-        """Основной обработчик AI-консультанта"""
-        agent = Agent[MemoryContext](
+        # Главный агент, который делает хенд-офф
+        self.AIconsultant = Agent[MemoryContext](
             name="AI-консультант",
             instructions= f"""
                 Перед ответом на сообщение пользователя проанализируй историю диалога
                 Избегай повторений
                 Если диалог пуст, значит пока у вас диалога с пользователем не было
+                Если сообщение от пользователя на казахском языке, ты должен отправить это сообщение kz_agent и получить от него ответ
                 {self.instructions}
             """,
             model="gpt-4o-mini",
-            mcp_servers=[self.mcp_server],
+            mcp_servers=[self.mcp_server_pasiflora],
+            handoffs=[self.kz_agent, self.web_search_agent, self.order_agent]
         )
+
+    async def AIConsultant(self, user_message: str) -> str:
+        """
+        Основной обработчик AI-консультанта
+        """
         # Генерируем или получаем thread_id
         thread_id = self.thread_ids.get(self.customer_id) or str(uuid.uuid4())
         self.thread_ids[self.customer_id] = thread_id
@@ -75,7 +76,10 @@ class AI_consultant():
             input_messages = input_messages[-MAX_MESSAGES:]
 
         # Запускаем агента с заданными входными данными
-        result = await Runner.run(agent, input=input_messages)
+        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.memory)
+
+        # Если в final_output присутствуют данные о букете – обновляем контекст:
+        await process_bouquet_info(self.memory, result.final_output)
 
         # Сохраняем историю диалога
         await self.memory.save_memory(user_message, result.final_output)
@@ -83,7 +87,9 @@ class AI_consultant():
 
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
-        """Отправляет сообщение пользователю"""
+        """
+        Отправляет сообщение пользователю
+        """
         start_time_post = time.time()
 
         assistant_response: str = await asyncio.wait_for(self.AIConsultant(user_message=content), timeout=timeout)

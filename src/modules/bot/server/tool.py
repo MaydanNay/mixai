@@ -1,46 +1,13 @@
 import json
 import random
 import logging
+from agents import Tool
 from agents.mcp.server import MCPServer, CallToolResult
-from mcp import Tool
 
 from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_name
 from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
 from src.modules.connections.instagram.send_message_instagram import send_message_user
-
-# Спецификация инструментов
-tools_spec = [
-    {
-        "name": "order_data_collection",
-        "description": "Собрать данные для оформления заказа",
-        "parameters": [
-            {"name": "bouquet_name", "type": "string", "description": "Название букета"},
-            {"name": "bouquet_quantity", "type": "integer", "description": "Количество букетов"},
-            {"name": "bouquet_price", "type": "number", "description": "Цена букета"},
-            {"name": "variant_bouquet_title", "type": "string", "description": "Название варианта букета"},
-            {"name": "variant_bouquet_data", "type": "string", "description": "Данные варианта букета"},
-            {"name": "additional_product_name", "type": "string", "description": "Название доп. продукта"},
-            {"name": "additional_product_quantity", "type": "integer", "description": "Количество доп. продукта"},
-            {"name": "additional_product_price", "type": "number", "description": "Цена доп. продукта"},
-            {"name": "description_order", "type": "string", "description": "Описание заказа"},
-            {"name": "delivery", "type": "boolean", "description": "Нужна ли доставка"},
-            {"name": "delivery_address", "type": "string", "description": "Адрес доставки"},
-            {"name": "delivery_street", "type": "string", "description": "Улица доставки"},
-            {"name": "delivery_house", "type": "string", "description": "Дом доставки"},
-            {"name": "delivery_building", "type": "string", "description": "Корпус доставки"},
-            {"name": "delivery_apartment", "type": "string", "description": "Квартира доставки"},
-            {"name": "delivery_comments", "type": "string", "description": "Комментарии к доставке"},
-            {"name": "delivery_contact", "type": "string", "description": "Контактное лицо доставки"},
-            {"name": "delivery_phone", "type": "string", "description": "Телефон для доставки"},
-            {"name": "delivery_datetime", "type": "string", "description": "Дата и время доставки"},
-            {"name": "total_cost", "type": "number", "description": "Общая стоимость"},
-            {"name": "customer_name", "type": "string", "description": "Имя клиента"},
-            {"name": "customer_phone", "type": "string", "description": "Телефон клиента"},
-            {"name": "customer_gender", "type": "string", "description": "Пол клиента"},
-            {"name": "customer_instagram", "type": "string", "description": "Instagram клиента"}
-        ]
-    }
-]
+from src.modules.connections.crm.pasiflora.tools.order_data_collection import tool_order_data_collection
 
 class ToolsMCPServer(MCPServer):
     def __init__(self, name: str, bot_id: str, access_token: str, customer_id: str):
@@ -50,41 +17,51 @@ class ToolsMCPServer(MCPServer):
         self.bot_id = bot_id
         self.access_token = access_token
         self.customer_id = customer_id
-        # self.tools = tool_get_items + tool_get_showcase + tool_get_specifications + tool_order_data_collection
     
     async def list_tools(self):
-        """Возвращает список доступных инструментов с кэшированием"""
+        """
+        Возвращает список доступных инструментов с кэшированием
+        """
         if self._cached_tools is None:
             self._cached_tools = [
                 Tool(
                     name=spec["name"],
                     description=spec["description"],
                     parameters=spec["parameters"]
-                ) for spec in tools_spec
+                ) for spec in tool_order_data_collection
             ]
         return self._cached_tools
     
     async def call_tool(self, tool_name: str, parameters: dict):
-        """Выполняет вызов инструмента"""
+        """
+        Выполняет вызов инструмента
+        """
         logging.info(f"Вызов инструмента: {tool_name} с параметрами: {parameters}")
         try:
             if tool_name == "order_data_collection":
                 random_message = random.choice([
                     "Сейчас, пару минут, оформлю заказ",
                     "Одну минуту, оформлю заказ",
-                    "Сейчас проверю, оформлю заказ"
+                    "Одну минуточку, оформлю заказ", 
+                    "Сейчас проверю, оформлю заказ", 
+                    "Минуточку, уточню информацию, оформлю заказ", 
+                    "Один момент, оформлю заказ", 
+                    "Пожалуйста, подождите немного, я сейчас оформлю заказ", 
+                    "Дайте мне пару минут, я оформлю заказ", 
+                    "Пару минут, я оформлю заказ, скоро отвечу", 
+                    "Один момент, быстро оформлю заказ", 
                 ])
                 await send_message_user(self.access_token, self.customer_id, random_message, None)
 
                 bouquet_name = parameters.get("bouquet_name", "").strip()
                 bouquet_result = await get_bouquet_by_name(bouquet_name)
                 if "error" in bouquet_result:
-                    # return json.dumps({"error": bouquet_result["error"]})
                     return CallToolResult(error=bouquet_result["error"])
 
                 bouquet_id = bouquet_result["bouquet_id"]
                 bouquet_name = bouquet_result["bouquet_name"]
                 bouquet_type = bouquet_result["bouquet_type"]
+
                 # required_params = ["bouquet_name", "bouquet_quantity", "bouquet_price"]
                 # for param in required_params:
                 #     if param not in parameters:
@@ -119,11 +96,9 @@ class ToolsMCPServer(MCPServer):
                     customer_gender=parameters.get("customer_gender"),
                     customer_instagram=parameters.get("customer_instagram")
                 )
-                # return json.dumps(output if not isinstance(output, set) else {"error": list(output)})
                 return CallToolResult(result=output)
 
             else:
-                # return json.dumps({"error": f"Неизвестный инструмент: {tool_name}"})
                 return CallToolResult(error=f"Неизвестный инструмент: {tool_name}")
         except Exception as e:
             return CallToolResult(error=f"Ошибка при вызове инструмента: {str(e)}")

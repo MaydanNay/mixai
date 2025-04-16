@@ -4,6 +4,29 @@ from typing import Dict, Any
 
 from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 
+import json
+from src.modules.bot.AI_Consultant.memory_context import MemoryContext
+
+async def process_bouquet_info(memory: MemoryContext, response_text: str) -> None:
+    """
+    Обрабатывает ответ от MCP-сервера и обновляет информацию о букете в MemoryContext.
+    Предполагается, что response_text — это JSON-строка со следующими полями:
+      bouquet_id, bouquet_name, bouquet_type.
+    """
+    try:
+        data = json.loads(response_text)
+        logging.info(data)
+        bouquet_id = data.get("bouquet_id", "")
+        bouquet_name = data.get("bouquet_name", "")
+        bouquet_type = data.get("bouquet_type", "")
+
+        # Обновляем контекст через метод update_bouquet_info
+        memory.update_bouquet_info(bouquet_id, bouquet_name, bouquet_type)
+        logging.info(f"MemoryContext обновлён: id={bouquet_id}, name={bouquet_name}, type={bouquet_type}")
+    except Exception as e:
+        logging.error(f"Ошибка обработки информации о букете: {e}")
+
+
 async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
     """
     Выполняет нечеткий поиск букета в кэше витрины по названию букета,
