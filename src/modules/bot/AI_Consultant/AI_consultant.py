@@ -5,9 +5,12 @@ import uuid
 import random
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from collections import deque
+
 from agents import Agent, ModelSettings, RunContextWrapper, Runner, function_tool, trace
 
+# Другие импорты, как в исходном файле
 from src.database.db_queries_bot import bot_db
 from src.modules.bot.json.tools_config import Tools
 from src.modules.bot.utils.image_processing import process_user_message
@@ -15,6 +18,19 @@ from src.modules.bot.services.openai_synchronizer import OpenAIConnector
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
+
+# Реализация MemoryContext для хранения истории сообщений
+@dataclass
+class MemoryContext:
+    bot_id: str
+    customer_id: str
+    messages: deque = field(default_factory=lambda: deque(maxlen=100))
+
+    def add_message(self, role: str, content: str) -> None:
+        self.messages.append({"role": role, "content": content})
+
+    def get_memory(self) -> list:
+        return list(self.messages)
 
 class AI_consultant(OpenAIConnector):
     def __init__(self, bot_id: str, access_token: str, user_id: str, crm: str) -> None:
@@ -28,31 +44,56 @@ class AI_consultant(OpenAIConnector):
 
         # Идентификатор беседы и история сообщений для поддержания контекста
         self.conversation_id = str(uuid.uuid4())
-        self.conversation_history = []
+        self.conversation_history = []  # используется для передачи истории в Runner.run()
+        
+        # Создаем объект памяти для агента с учетом bot_id и user_id (customer_id)
+        self.memory = MemoryContext(bot_id=self.bot_id, customer_id=self.user_id)
         
         # Значение входящего сообщения, которое будет обновляться при каждом вызове
         self.user_message = None
 
     async def AIConsultant(self, user_message) -> str:
-        agent = Agent(
+        agent = Agent[MemoryContext](
             name="AI-консультант",
             instructions=self.instructions,
             model="gpt-4.1-nano"
         )
 
-        # Добавляем новое сообщение пользователя в историю беседы
+        # Сохраняем новое сообщение пользователя в память
+        self.memory.add_message("user", user_message)
+
+        # Добавляем его в историю беседы, которая используется для передачи контекста в агента
         self.conversation_history.append({"role": "user", "content": user_message})
 
-        # Группируем вызовы агента в одну беседу с использованием conversation_id
+        # Определяем окно последних сообщений (например, последние 20 сообщений)
+        recent_window = 10
+        if len(self.conversation_history) > recent_window:
+            history_to_pass = self.conversation_history[-recent_window:]
+        else:
+            history_to_pass = self.conversation_history
+
+        # (Опционально) можно добавить системное сообщение, которое акцентирует внимание на новых сообщениях
+        # Например:
+        # history_to_pass.append({
+        #     "role": "system",
+        #     "content": "Обрабатывай последние пользовательские сообщения для актуального контекста."
+        # })
+
         with trace(workflow_name="Conversation", group_id=self.conversation_id):
-            # Передаём всю историю сообщений для сохранения контекста
-            result = await Runner.run(agent, self.conversation_history)
+            # Передаем выбранное окно сообщений для сохранения контекста
+            result = await Runner.run(agent, history_to_pass)
 
-            # Обновляем историю: результат to_input_list() включает и пользовательское сообщение, и ответ агента
-            self.conversation_history.extend(result.to_input_list())
+            # Получаем список новых сообщений из результата (ответы агента и т.п.)
+            new_messages = result.to_input_list()
 
-            logging.info({json.dumps(self.conversation_history, indent=4, ensure_ascii=False, default=str)})
+            # Обновляем общую историю и память: сохраняем все новые сообщения
+            self.conversation_history.extend(new_messages)
+            for msg in new_messages:
+                self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
+            
+            logging.info(json.dumps(self.conversation_history, indent=4, ensure_ascii=False, default=str))
             return result.final_output
+
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
         """
@@ -60,7 +101,7 @@ class AI_consultant(OpenAIConnector):
         """
         start_time_post = time.time()
 
-        assistant_response: str = await self.AIConsultant(user_message = content)
+        assistant_response: str = await self.AIConsultant(user_message=content)
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
@@ -75,7 +116,6 @@ class AI_consultant(OpenAIConnector):
                 if image_request:
                     logging.info(f"Пользователь запросил изображение: {image_request}")
 
-                # Отправляем сообщение пользователю
                 await send_message_user(
                     self.access_token, self.user_id, 
                     assistant_message["text_response"], 
@@ -94,8 +134,6 @@ class AI_consultant(OpenAIConnector):
             assistant_response=assistant_messages
         )
         return assistant_response
-    
-
 
 
     # assistant_response: str = await self.run_assistant(content, timeout)
