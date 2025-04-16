@@ -16,15 +16,21 @@ class MyLifecycleHook():
     async def on_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], output: Any,):
         pass
 
+    async def on_tool_start(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
+        pass
+
     async def on_tool_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
         if tool.name in ["get_showcase", "get_specifications"]:
             try:
+                # 1. Получаем реальный MemoryContext
+                memory_ctx: MemoryContext = context.context
+
                 data = json.loads(result)
                 bouquet_id = data.get("bouquet_id")
                 bouquet_name = data.get("bouquet_name")
                 bouquet_type = data.get("bouquet_type")
                 if bouquet_id and bouquet_name and bouquet_type:
-                    context.update_bouquet_info(bouquet_id, bouquet_name, bouquet_type)
+                    memory_ctx.update_bouquet_info(bouquet_id, bouquet_name, bouquet_type)
                     logging.info(
                         f"Обновлена информация о букете через хук: ID={bouquet_id}, Name={bouquet_name}, Type={bouquet_type}"
                     )

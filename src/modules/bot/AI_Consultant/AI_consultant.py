@@ -41,10 +41,10 @@ class AI_consultant(OpenAIAgents):
             """,
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_server_pasiflora],
-            handoffs=[self.kz_agent, self.web_search_agent, self.order_agent]
+            handoffs=[self.kz_agent, self.web_search_agent, self.order_agent],
+            hooks = MyLifecycleHook()
         )
 
-        self.AIconsultant.hooks = MyLifecycleHook()
 
 
     async def AIConsultant(self, user_message: str) -> str:
