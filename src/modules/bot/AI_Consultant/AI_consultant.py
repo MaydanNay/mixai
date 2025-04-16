@@ -25,11 +25,7 @@ class MemoryContext:
     def add_message(self, role: str, content: str) -> None:
         self.messages.append({"role": role, "content": content})
 
-    @function_tool
     def get_memory(self) -> list:
-        """
-        История диалога с пользователем
-        """
         return list(self.messages)
     
     async def save_memory(self, user_message, assistant_messages):
