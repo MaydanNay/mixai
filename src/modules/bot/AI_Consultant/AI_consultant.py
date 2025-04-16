@@ -61,39 +61,31 @@ class AI_consultant(OpenAIConnector):
 
         # Сохраняем новое сообщение пользователя в память
         self.memory.add_message("user", user_message)
-
-        # Добавляем его в историю беседы, которая используется для передачи контекста в агента
+        # Добавляем его в локальную историю (если вам нужно хранить ее отдельно)
         self.conversation_history.append({"role": "user", "content": user_message})
 
-        # Определяем окно последних сообщений (например, последние 20 сообщений)
-        recent_window = 1
-        if len(self.conversation_history) > recent_window:
-            history_to_pass = self.conversation_history[-recent_window:]
+        # Получаем всю историю сообщений из памяти; при необходимости можно выбрать только последние N сообщений
+        # Например, чтобы передавать только последние 20 сообщений, можно сделать:
+        recent_window = 20
+        full_memory = self.memory.get_memory()
+        if len(full_memory) > recent_window:
+            history_to_pass = full_memory[-recent_window:]
         else:
-            history_to_pass = self.conversation_history
+            history_to_pass = full_memory
 
-        # (Опционально) можно добавить системное сообщение, которое акцентирует внимание на новых сообщениях
-        # Например:
-        # history_to_pass.append({
-        #     "role": "system",
-        #     "content": "Обрабатывай последние пользовательские сообщения для актуального контекста."
-        # })
+        # Запускаем агента с выбранным контекстом (историей диалога)
+        result = await Runner.run(agent, history_to_pass)
 
-        with trace(workflow_name="Conversation", group_id=self.conversation_id):
-            # Передаем выбранное окно сообщений для сохранения контекста
-            result = await Runner.run(agent, history_to_pass)
+        # Получаем новые сообщения из результата (ответы агента и т.д.)
+        new_messages = result.to_input_list()
+        # Обновляем память: добавляем все новые сообщения
+        for msg in new_messages:
+            self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
+        # Если нужно, можно также обновить локальную историю
+        self.conversation_history.extend(new_messages)
 
-            # Получаем список новых сообщений из результата (ответы агента и т.п.)
-            new_messages = result.to_input_list()
-
-            # Обновляем общую историю и память: сохраняем все новые сообщения
-            self.conversation_history.extend(new_messages)
-            for msg in new_messages:
-                self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
-            
-            logging.info(json.dumps(self.conversation_history, indent=4, ensure_ascii=False, default=str))
-            return result.final_output
-
+        logging.info(json.dumps(self.memory.get_memory(), indent=4, ensure_ascii=False, default=str))
+        return result.final_output
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
         """
