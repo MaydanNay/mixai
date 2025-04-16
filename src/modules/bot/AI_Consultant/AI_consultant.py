@@ -22,17 +22,23 @@ class MemoryContext:
     customer_id: str
     messages: deque = field(default_factory=lambda: deque(maxlen=100))
 
-    @function_tool
     async def get_memory(self) -> list:
+        """Получает историю диалога с пользователем"""
         memory = await bot_db.get_bot_customer_messages(self.customer_id)
         logging.info(f"История диалога {self.customer_id}: {memory}")
         return memory
     
     async def save_memory(self, user_message, assistant_messages):
+        """Сохраняет сообщения в базу данных"""
+        user_record = {"role": "user", "content": user_message}
+        assistant_records = [
+            {"role": "assistant", "content": msg["text_response"]}
+            for msg in assistant_messages
+        ]
         await bot_db.insert_bot_customer_messages(
             customer_id=self.customer_id, 
-            customer_message=user_message, 
-            assistant_response=assistant_messages
+            customer_message=user_record, 
+            assistant_response=assistant_records
         )
 
 class AI_consultant(OpenAIConnector):
@@ -57,18 +63,20 @@ class AI_consultant(OpenAIConnector):
             {self.instructions}
             """,
             model="gpt-4o-mini",
-            tools=[self.memory.get_memory]
         )
 
         # Генерируем уникальный идентификатор для группы диалога
         if self.customer_id in self.thread_ids:
             thread_id = self.thread_ids[self.customer_id]
-        else:
-            thread_id = str(uuid.uuid4())
-            self.thread_ids[self.customer_id] = thread_id
+
+        # Получаем историю из БД
+        history: list[dict] = await self.memory.get_memory()  
+
+        # Формируем вход для агента: сначала вся история, потом новое сообщение
+        input_messages = history + [{"role":"user","content":user_message}]
 
         # Запускаем агента с заданными входными данными
-        result = await Runner.run(agent, user_message)
+        result = await Runner.run(agent, input=input_messages)
 
         return result.final_output
 

@@ -34,10 +34,16 @@ class QueriesBotDatabase:
             query: str = '''
             SELECT customer_id, customer_message, assistant_response 
             FROM bots.bot_customer_messages
-            WHERE customer_id
+            WHERE customer_id = $1
+            ORDER BY created_at;
             '''
-            await self.db.execute_query(query, (customer_id))
-            logging.debug(f"Данные из bot_customer_messages для customer_id={customer_id} успешно получены")
+            rows = await self.db.execute_query(query, (customer_id,))
+            history = []
+            for row in rows:
+                history.append(row["customer_message"])
+                history.extend(row["assistant_response"])
+            return history
+
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
