@@ -44,8 +44,7 @@ class AI_consultant(OpenAIAgents):
             handoffs=[self.kz_agent, self.web_search_agent, self.order_agent]
         )
 
-        # Предположим, что у агента есть атрибут hooks (или аналогичный механизм)
-        self.AIconsultant.hooks = [MyLifecycleHook()]
+        self.AIconsultant.hooks = MyLifecycleHook()
 
 
     async def AIConsultant(self, user_message: str) -> str:

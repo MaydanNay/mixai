@@ -10,7 +10,7 @@ import json
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 
 class MyLifecycleHook():
-    async def on_tool_end(self, context: MemoryContext, agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
+    async def on_tool_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
         if tool.name in ["get_showcase", "get_specifications"]:
             try:
                 data = json.loads(result)
