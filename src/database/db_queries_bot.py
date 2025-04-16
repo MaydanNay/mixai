@@ -26,7 +26,7 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
-    async def get_bot_customer_messages(self, customer_id: str) -> None:
+    async def get_bot_customer_messages(self, customer_id: str) -> list[dict]:
         """
         Извлекает данные из таблицы bot_customer_messages.
         """
@@ -37,7 +37,8 @@ class QueriesBotDatabase:
             WHERE customer_id = $1
             ORDER BY created_at;
             '''
-            await self.db.execute_query(query, (customer_id,))
+            rows = await self.db.execute_query(query, (customer_id,))
+            return rows or []
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 

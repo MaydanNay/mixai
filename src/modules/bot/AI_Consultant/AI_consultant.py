@@ -1,3 +1,4 @@
+import asyncio
 import json
 import time
 import uuid
@@ -28,13 +29,12 @@ class MemoryContext:
         logging.info(f"История диалога {self.customer_id}: {memory}")
         return memory or []
     
-    async def save_memory(self, customer_id, user_message, assistant_messages):
-        """Сохраняет сообщения в базу данных"""
+    async def save_memory(self, user_message, assistant_messages) -> None:
+        """Сохраняет сообщение пользователя и ответ ассистента в базу данных"""
         user_record = {"role": "user", "content": user_message}
         assistant_records = {"role": "assistant", "content": assistant_messages}
-
         await bot_db.insert_bot_customer_messages(
-            customer_id=customer_id, 
+            customer_id=self.customer_id, 
             customer_message=user_record, 
             assistant_response=assistant_records
         )
@@ -83,11 +83,13 @@ class AI_consultant(OpenAIConnector):
         # Извлекаем полную историю (включая ответ ассистента)
         full_messages = result.to_input_list()
 
+        # Сохраняем историю диалога
+        await self.memory.save_memory(user_message, result.final_output)
         return result.final_output
 
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
-        """Отправляет сообщение пользователю и сохраняет сообщения в базу данных"""
+        """Отправляет сообщение пользователю"""
         start_time_post = time.time()
 
         assistant_response: str = await self.AIConsultant(user_message=content)
@@ -100,28 +102,29 @@ class AI_consultant(OpenAIConnector):
         )
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
+        MAX_RETRIES = 3
         for assistant_message in assistant_messages:
-            try:
-                image_request = process_user_message(assistant_message["text_response"])
-                if image_request:
-                    logging.info(f"Пользователь запросил изображение: {image_request}")
-
-                await send_message_user(
-                    self.access_token, self.customer_id, 
-                    assistant_message["text_response"], 
-                    assistant_message.get("image_response") or image_request
-                )
-                # logging.info(f"Отправка сообщения пользователю {self.customer_id}: {assistant_message}\n")
-            except Exception as e:
-                logging.exception(f"Ошибка при отправке сообщения пользователю {self.customer_id}: {e}")
-
+            retries = 0
+            while retries < MAX_RETRIES:
+                try:
+                    image_request = process_user_message(assistant_message["text_response"])
+                    await send_message_user(
+                        self.access_token, self.customer_id, 
+                        assistant_message["text_response"], 
+                        assistant_message.get("image_response") or image_request
+                    )
+                    logging.info(f"Отправка сообщения пользователю {self.customer_id}: {assistant_message}\n")
+                    break
+                except Exception as e:
+                    retries += 1
+                    logging.warning(f"Попытка {retries} для {self.customer_id}: {e}")
+                    if retries == MAX_RETRIES:
+                        logging.error(f"Не удалось отправить сообщение после {MAX_RETRIES} попыток: {e}")
+                        raise
+                    await asyncio.sleep(1)
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
-        
-        logging.info({self.customer_id})
-        # Сохраняем историю диалога
-        await self.memory.save_memory(self.customer_id, content, assistant_messages)
-        
+
         return assistant_response
 
 
