@@ -61,7 +61,7 @@ class AI_consultant(OpenAIConnector):
         memory_context = self.memory.get_memory()
 
         # # Выбираем последние 20 сообщений
-        recent_window = 20
+        recent_window = 50
         if len(memory_context) > recent_window:
             history_to_pass = memory_context[-recent_window:]
         else:
