@@ -3,7 +3,7 @@ import time
 import uuid
 import logging
 import asyncio
-from agents import Agent, Runner
+from agents import Agent, Runner, Tool
 
 # from src.modules.bot.json.tools_config import Tools
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
@@ -28,6 +28,7 @@ class AI_consultant():
 
         # Создаём MCP сервер для этого экземпляра
         self.mcp_server = ToolsMCPServer(
+            name="PasifloraServer",
             bot_id=self.bot_id,
             access_token=self.access_token,
             customer_id=self.customer_id
