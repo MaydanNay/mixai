@@ -76,18 +76,23 @@ class ToolsMCPServer(MCPServer):
     async def list_tools(self):
         if self._cached_tools is None:
             self._cached_tools = []
-            all_tools = tool_get_items + tool_get_showcase + tool_get_specifications
+            # all_tools = tool_get_items + tool_get_showcase + tool_get_specifications
+            all_tools = tool_get_specifications
 
             for tool_def in all_tools:
                 fn = tool_def["function"]
+                schema = fn.get("parameters", {})
+                if not isinstance(schema, dict):
+                    schema = {}
                 self._cached_tools.append(
                     Tool(
                         name=fn["name"],
                         description=fn["description"],
-                        parameters=fn.get("parameters", {})
+                        inputSchema=schema    # ← вот здесь
                     )
                 )
         return self._cached_tools
+
 
     
     async def call_tool(self, tool_name: str, parameters: dict):
