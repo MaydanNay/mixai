@@ -9,8 +9,6 @@ from agents import (
 )
 
 import os
-import logging
-
 from dotenv import load_dotenv
 from openai import AsyncOpenAI, responses
 
@@ -40,4 +38,4 @@ set_tracing_disabled(False)
 set_trace_processors([])
 
 # Включение подробного логирования в stdout
-enable_verbose_stdout_logging()
+enable_verbose_stdout_logging(encoding='utf-8')

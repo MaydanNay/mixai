@@ -52,7 +52,7 @@ class AI_consultant(OpenAIConnector):
         )
 
         # Сохраняем новое сообщение пользователя в память
-        # self.memory.add_message("user", user_message)
+        self.memory.add_message("user", user_message)
 
         # Получаем всю историю сообщений из памяти
         full_memory = self.memory.get_memory()
