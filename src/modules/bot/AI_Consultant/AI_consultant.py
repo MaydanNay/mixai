@@ -39,7 +39,6 @@ class AI_consultant(OpenAIConnector):
             instructions=self.instructions,
             model="gpt-4.1-nano"
         )
-        logging.info(f"Инструкция: {self.instructions}")
 
         # Добавляем новое сообщение пользователя в историю беседы
         self.conversation_history.append({"role": "user", "content": user_message})
@@ -51,6 +50,8 @@ class AI_consultant(OpenAIConnector):
 
             # Обновляем историю: результат to_input_list() включает и пользовательское сообщение, и ответ агента
             self.conversation_history.extend(result.to_input_list())
+
+            logging.info({self.conversation_history})
             return result.final_output
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
