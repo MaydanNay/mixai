@@ -38,4 +38,4 @@ set_tracing_disabled(False)
 set_trace_processors([])
 
 # Включение подробного логирования в stdout
-enable_verbose_stdout_logging(encoding='utf-8')
+enable_verbose_stdout_logging()
