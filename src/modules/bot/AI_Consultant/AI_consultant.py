@@ -55,7 +55,8 @@ class AI_consultant(OpenAIConnector):
     async def AIConsultant(self, user_message: str) -> str:
         agent = Agent(
             name="AI-консультант",
-            instructions=self.instructions,
+            instructions="Ты консультант, отвечаешь на вопросы",
+            # instructions=self.instructions,
             model="gpt-4o-mini",
             # tools=[self.memory.get_memory]
         )
