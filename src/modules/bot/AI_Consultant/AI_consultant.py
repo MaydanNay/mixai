@@ -28,13 +28,13 @@ class MemoryContext:
         logging.info(f"История диалога {self.customer_id}: {memory}")
         return memory or []
     
-    async def save_memory(self, user_message, assistant_messages):
+    async def save_memory(self, customer_id, user_message, assistant_messages):
         """Сохраняет сообщения в базу данных"""
         user_record = {"role": "user", "content": user_message}
         assistant_records = {"role": "assistant", "content": assistant_messages}
 
         await bot_db.insert_bot_customer_messages(
-            customer_id=self.customer_id, 
+            customer_id=customer_id, 
             customer_message=user_record, 
             assistant_response=assistant_records
         )
@@ -118,8 +118,9 @@ class AI_consultant(OpenAIConnector):
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
         
+        logging.info({self.customer_id})
         # Сохраняем историю диалога
-        await self.memory.save_memory(content, assistant_messages)
+        await self.memory.save_memory(self.customer_id, content, assistant_messages)
         
         return assistant_response
 
