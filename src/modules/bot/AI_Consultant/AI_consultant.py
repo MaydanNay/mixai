@@ -10,7 +10,6 @@ from collections import deque
 
 from agents import Agent, ModelSettings, RunContextWrapper, Runner, function_tool, trace
 
-# Другие импорты, как в исходном файле
 from src.database.db_queries_bot import bot_db
 from src.modules.bot.json.tools_config import Tools
 from src.modules.bot.utils.image_processing import process_user_message
@@ -33,17 +32,17 @@ class MemoryContext:
         return list(self.messages)
 
 class AI_consultant(OpenAIConnector):
-    def __init__(self, bot_id: str, access_token: str, user_id: str, crm: str) -> None:
+    def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str) -> None:
         self.bot_id = bot_id
-        self.user_id = user_id
+        self.customer_id = customer_id
         self.access_token = access_token
-        self.tools_instance = Tools(bot_id, access_token, user_id, crm)
+        self.tools_instance = Tools(bot_id, access_token, customer_id, crm)
         tools = self.tools_instance.tools
 
         self.instructions = LAUNCH_INSTRUCTIONS
 
-        # Создаем объект памяти для агента с учетом bot_id и user_id (customer_id)
-        self.memory = MemoryContext(bot_id=self.bot_id, customer_id=self.user_id)
+        # Создаем объект памяти для агента с учетом bot_id и customer_id
+        self.memory = MemoryContext(bot_id=self.bot_id, customer_id=self.customer_id)
         
     async def AIConsultant(self, user_message) -> str:
         agent = Agent[MemoryContext](
@@ -53,11 +52,10 @@ class AI_consultant(OpenAIConnector):
         )
 
         # Сохраняем новое сообщение пользователя в память
-        self.memory.add_message("user", user_message)
+        # self.memory.add_message("user", user_message)
 
         # Получаем всю историю сообщений из памяти
         full_memory = self.memory.get_memory()
-        logging.info(full_memory)
 
         # Выбирает последние 20 сообщений
         recent_window = 20
