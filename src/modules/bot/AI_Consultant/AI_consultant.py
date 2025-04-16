@@ -1,9 +1,12 @@
 import os
 import json
 import time
+import uuid
 import random
 import asyncio
 import logging
+from dataclasses import dataclass
+from agents import Agent, ModelSettings, RunContextWrapper, Runner, function_tool, trace
 
 from src.database.db_queries_bot import bot_db
 from src.modules.bot.json.tools_config import Tools
@@ -12,7 +15,6 @@ from src.modules.bot.services.openai_synchronizer import OpenAIConnector
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
-from src.modules.bot.agents.agent import AIConsultant
 
 class AI_consultant(OpenAIConnector):
     def __init__(self, bot_id: str, access_token: str, user_id: str, crm: str) -> None:
@@ -22,11 +24,83 @@ class AI_consultant(OpenAIConnector):
         self.tools_instance = Tools(bot_id, access_token, user_id, crm)
         tools = self.tools_instance.tools
 
-        instructions = LAUNCH_INSTRUCTIONS
-        assistant_id: str = os.getenv('AI_Consultant')
-        super().__init__(assistant_id, instructions, tools)
+        self.instructions = LAUNCH_INSTRUCTIONS
 
+        # Идентификатор беседы и история сообщений для поддержания контекста
+        self.conversation_id = str(uuid.uuid4())
+        self.conversation_history = []
+        
+        # Значение входящего сообщения, которое будет обновляться при каждом вызове
+        self.user_message = None
+
+    async def AIConsultant(self, user_message) -> str:
+        agent = Agent(
+            name="AI-консультант",
+            instructions=self.instructions,
+            model="gpt-4.1-nano"
+        )
+        logging.info(f"Инструкция: {self.instructions}")
+
+        # Добавляем новое сообщение пользователя в историю беседы
+        self.conversation_history.append({"role": "user", "content": user_message})
+
+        # Группируем вызовы агента в одну беседу с использованием conversation_id
+        with trace(workflow_name="Conversation", group_id=self.conversation_id):
+            # Передаём всю историю сообщений для сохранения контекста
+            result = await Runner.run(agent, self.conversation_history)
+
+            # Обновляем историю: результат to_input_list() включает и пользовательское сообщение, и ответ агента
+            self.conversation_history.extend(result.to_input_list())
+            return result.final_output
+
+    async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
+        """
+        Отправляем сообщение пользователю и сохраняем историю в БД
+        """
+        start_time_post = time.time()
+
+        assistant_response: str = await self.AIConsultant(user_message = content)
+        if not assistant_response:
+            raise RuntimeError("Ответ ассистента не получен.")
+        
+        assistant_messages = assistant_response_handler.process_and_split_block_response(
+            assistant_response, max_length=999
+        )
+        logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
+
+        for assistant_message in assistant_messages:
+            try:
+                image_request = process_user_message(assistant_message["text_response"])
+                if image_request:
+                    logging.info(f"Пользователь запросил изображение: {image_request}")
+
+                # Отправляем сообщение пользователю
+                await send_message_user(
+                    self.access_token, self.user_id, 
+                    assistant_message["text_response"], 
+                    assistant_message.get("image_response") or image_request
+                )
+                logging.info(f"Отправка сообщения пользователю {self.user_id}: {assistant_message}\n")
+            except Exception as e:
+                logging.exception(f"Ошибка при отправке сообщения пользователю {self.user_id}: {e}")
+
+        end_time_post = time.time()
+        logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
+        
+        await bot_db.insert_bot_customer_messages(
+            customer_id=self.user_id, 
+            customer_message=content, 
+            assistant_response=assistant_messages
+        )
+        return assistant_response
     
+
+
+
+    # assistant_response: str = await self.run_assistant(content, timeout)
+
+
+
     # async def run_assistant(self, content: str, timeout: int = 60) -> str:
     #     """
     #     Запуск AI-консультанта
@@ -82,38 +156,3 @@ class AI_consultant(OpenAIConnector):
     #         logging.info(f"Попытка {attempt + 1} завершилась неудачно. Повторный запуск...")
         
     #     raise RuntimeError("Превышено число попыток запуска ассистента или истек таймаут ожидания.")
-
-
-    async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
-        """
-        Отправляем сообщение пользователю и сохраняем историю в БД
-        """
-        start_time_post = time.time()
-        # assistant_response: str = await self.run_assistant(content, timeout)
-
-        AI_consultant = AIConsultant(user_message = content)
-        assistant_response: str = await AI_consultant.language_agent()
-        if not assistant_response:
-            raise RuntimeError("Ответ ассистента не получен.")
-        
-        assistant_messages = assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
-        logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
-
-        for assistant_message in assistant_messages:
-            try:
-                image_request = process_user_message(assistant_message["text_response"])
-                if image_request:
-                    logging.info(f"Пользователь запросил изображение: {image_request}")
-
-                # Отправляем сообщение пользователю
-                await send_message_user(self.access_token, self.user_id, assistant_message["text_response"], assistant_message.get("image_response") or image_request)
-                
-                logging.info(f"Отправка сообщения пользователю {self.user_id}: {assistant_message}\n")
-            except Exception as e:
-                logging.exception(f"Ошибка при отправке сообщения пользователю {self.user_id}: {e}")
-
-        end_time_post = time.time()
-        logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
-        
-        await bot_db.insert_bot_customer_messages(customer_id=self.user_id, customer_message=content, assistant_response=assistant_messages)
-        return assistant_response

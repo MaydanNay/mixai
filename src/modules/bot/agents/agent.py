@@ -1,5 +1,7 @@
+import logging
+import asyncio
 from dataclasses import dataclass
-from agents import Agent, ModelSettings, RunContextWrapper, Runner, function_tool
+from agents import Agent, ModelSettings, RunContextWrapper, Runner, function_tool, trace
 
 class AIConsultant():
     def __init__(self, instructions: str = None, tools: list = None, user_message: str = None) -> None:
@@ -14,16 +16,19 @@ class AIConsultant():
         ru_agent = Agent(
             name="Агент русского языка",
             instructions="Ты должен отвечать на сообщения пользователя строго на русском языке",
+            model="gpt-4.1-nano"
         )
 
         kz_agent = Agent(
             name="Агент казахского языка",
             instructions="Ты должен отвечать на сообщения пользователя строго на казахском языке",
+            model="gpt-4.1-nano"
         )
 
         en_agent = Agent(
             name="Агент английского языка",
             instructions="Ты должен отвечать на сообщения пользователя строго на английском языке",
+            model="gpt-4.1-nano"
         )
 
         # Главный агент, который делает хенд-офф
@@ -39,6 +44,19 @@ class AIConsultant():
             handoffs=[ru_agent, kz_agent, en_agent],
         )
 
-        # Передаём сообщение пользователя агенту через Runner.run().
-        result = await Runner.run(AIconsiltant, self.user_message)
-        return result.final_output
+    async def AI_consultant(self) -> str:
+        AIconsiltant = Agent(
+            name="AI-консультант",
+            instructions=self.instructions,
+            model="gpt-4.1-nano"
+        )
+
+        logging.info(f"Инструкция: {self.instructions}")
+
+        group_id = "your_unique_conversation_id"  # или генерируйте динамически
+
+        # Запускаем агента
+        with trace(workflow_name="Conversation", group_id=group_id):
+            
+            result = await Runner.run(AIconsiltant, self.user_message)
+            return result.final_output
