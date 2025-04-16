@@ -26,6 +26,21 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
+    async def get_bot_customer_messages(self, customer_id: str) -> None:
+        """
+        Извлекает данные из таблицы bot_customer_messages.
+        """
+        try:
+            query: str = '''
+            SELECT customer_id, customer_message, assistant_response 
+            FROM bots.bot_customer_messages
+            WHERE customer_id
+            '''
+            await self.db.execute_query(query, (customer_id))
+            logging.debug(f"Данные из bot_customer_messages для customer_id={customer_id} успешно получены")
+        except Exception as e:
+            logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
+
     async def insert_bot_customers(self, bot_id: str, customer_id: str, customer_name: str) -> None:
         """
         Добавляет данные в таблицу bot_customers.

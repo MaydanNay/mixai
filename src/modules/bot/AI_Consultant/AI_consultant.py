@@ -22,11 +22,11 @@ class MemoryContext:
     customer_id: str
     messages: deque = field(default_factory=lambda: deque(maxlen=100))
 
-    def add_message(self, role: str, content: str) -> None:
-        self.messages.append({"role": role, "content": content})
-
-    def get_memory(self) -> list:
-        return list(self.messages)
+    @function_tool
+    async def get_memory(self) -> list:
+        memory = await bot_db.get_bot_customer_messages(self.customer_id)
+        logging.info(f"История диалога {self.customer_id}: {memory}")
+        return memory
     
     async def save_memory(self, user_message, assistant_messages):
         await bot_db.insert_bot_customer_messages(
@@ -51,21 +51,14 @@ class AI_consultant(OpenAIConnector):
     async def AIConsultant(self, user_message: str) -> str:
         agent = Agent[MemoryContext](
             name="AI-консультант",
-            instructions="Ты консультант, отвечаешь на вопросы",
-            # instructions=self.instructions,
+            instructions= f"""
+            Перед ответом на сообщение пользователя проанализируй весь ваш диалог с помощью функции get_memory
+            Если функция get_memory вернула пустой ответ, значит пока у вас диалога с пользователем не было
+            {self.instructions}
+            """,
             model="gpt-4o-mini",
-            # tools=[self.memory.get_memory]
+            tools=[self.memory.get_memory]
         )
-
-        # Получаем всю историю сообщений из памяти
-        memory_context = self.memory.get_memory()
-
-        # # Выбираем последние 20 сообщений
-        recent_window = 50
-        if len(memory_context) > recent_window:
-            history_to_pass = memory_context[-recent_window:]
-        else:
-            history_to_pass = memory_context
 
         # Генерируем уникальный идентификатор для группы диалога
         if self.customer_id in self.thread_ids:
@@ -74,21 +67,9 @@ class AI_consultant(OpenAIConnector):
             thread_id = str(uuid.uuid4())
             self.thread_ids[self.customer_id] = thread_id
 
-        # Формируем входные данные: объединяем историю с новым сообщением,
-        input_messages = history_to_pass + [{"role": "user", "content": user_message}]
+        # Запускаем агента с заданными входными данными
+        result = await Runner.run(agent, user_message)
 
-        with trace(workflow_name="Conversation", group_id=thread_id):
-            # Запускаем агента с заданными входными данными
-            result = await Runner.run(agent, input_messages)
-
-            # Получаем новые сообщения из результата (ответы агента и т.д.)
-            new_messages = result.to_input_list()
-
-            # Обновляем память: добавляем новые сообщения в контекст
-            for msg in new_messages:
-                self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
-
-            # logging.info(json.dumps(self.memory.get_memory(), indent=4, ensure_ascii=False, default=str))
         return result.final_output
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
@@ -125,7 +106,7 @@ class AI_consultant(OpenAIConnector):
         end_time_post = time.time()
         logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
         
-        self.memory.save_memory(content, assistant_messages)
+        await self.memory.save_memory(content, assistant_messages)
         
         return assistant_response
 
