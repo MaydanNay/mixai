@@ -23,7 +23,7 @@ class MemoryContext:
     customer_id: str
     messages: deque = field(default_factory=lambda: deque(maxlen=100))
 
-    async def get_memory(self) -> list:
+    async def get_memory(self) -> list[dict]:
         """Получает историю диалога с пользователем"""
         memory = await bot_db.get_bot_customer_messages(self.customer_id)
         logging.info(f"История диалога {self.customer_id}: {memory}")

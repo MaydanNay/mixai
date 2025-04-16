@@ -37,8 +37,10 @@ class QueriesBotDatabase:
             WHERE customer_id = $1
             ORDER BY created_at;
             '''
-            rows = await self.db.execute_query(query, (customer_id,))
-            return rows or []
+            rows = await self.db.execute_query(query, (customer_id,), fetch=True)
+            
+            # Преобразуем asyncpg.Record в словари
+            return [dict(row) for row in rows] or []
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
