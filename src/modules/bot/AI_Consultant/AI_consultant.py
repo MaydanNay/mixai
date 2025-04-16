@@ -57,7 +57,7 @@ class AI_consultant(OpenAIConnector):
             name="AI-консультант",
             instructions=self.instructions,
             model="gpt-4o-mini",
-            tools=[self.memory.get_memory]
+            # tools=[self.memory.get_memory]
         )
 
         # Получаем всю историю сообщений из памяти
