@@ -53,7 +53,7 @@ class AI_consultant(OpenAIConnector):
         self.thread_ids = {}
         
     async def AIConsultant(self, user_message: str) -> str:
-        agent = Agent[MemoryContext](
+        agent = Agent(
             name="AI-консультант",
             instructions=self.instructions,
             model="gpt-4o-mini",
@@ -80,19 +80,19 @@ class AI_consultant(OpenAIConnector):
         # Формируем входные данные: объединяем историю с новым сообщением,
         # input_messages = history_to_pass + [{"role": "user", "content": user_message}]
 
-        with trace(workflow_name="Conversation", group_id=thread_id):
+        # with trace(workflow_name="Conversation", group_id=thread_id):
             # Запускаем агента с заданными входными данными
-            result = await Runner.run(agent, user_message)
+        result = await Runner.run(agent, user_message)
 
             # Получаем новые сообщения из результата (ответы агента и т.д.)
-            new_messages = result.to_input_list()
+            # new_messages = result.to_input_list()
 
             # Обновляем память: добавляем новые сообщения в контекст
             # for msg in new_messages:
             #     self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
 
             # logging.info(json.dumps(self.memory.get_memory(), indent=4, ensure_ascii=False, default=str))
-            return result.final_output
+        return result.final_output
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
         """
@@ -100,8 +100,8 @@ class AI_consultant(OpenAIConnector):
         """
         start_time_post = time.time()
 
-        
         assistant_response: str = await self.AIConsultant(user_message=content)
+        logging.info(assistant_response)
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
