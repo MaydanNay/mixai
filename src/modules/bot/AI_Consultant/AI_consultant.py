@@ -66,7 +66,7 @@ class AI_consultant(OpenAIConnector):
         self.conversation_history.append({"role": "user", "content": user_message})
 
         # Определяем окно последних сообщений (например, последние 20 сообщений)
-        recent_window = 10
+        recent_window = 1
         if len(self.conversation_history) > recent_window:
             history_to_pass = self.conversation_history[-recent_window:]
         else:
