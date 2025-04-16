@@ -47,7 +47,7 @@ class AI_consultant(OpenAIConnector):
     async def AIConsultant(self, user_message) -> str:
         agent = Agent[MemoryContext](
             name="AI-консультант",
-            instructions= f"Принимай на обработку только последнее сообщение пользователя" + self.instructions,
+            instructions=self.instructions,
             model="gpt-4o-mini"
         )
 
