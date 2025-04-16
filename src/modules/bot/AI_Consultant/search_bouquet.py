@@ -13,7 +13,7 @@ class MyLifecycleHook():
     async def on_start(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext]):
         pass
 
-    async def on_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext]):
+    async def on_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], output: Any,):
         pass
 
     async def on_tool_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
