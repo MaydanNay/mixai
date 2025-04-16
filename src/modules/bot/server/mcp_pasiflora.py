@@ -61,17 +61,35 @@ class ToolsMCPServer(MCPServer):
         """Очистка ресурсов сервера (пока пустое)"""
         pass
 
+    # async def list_tools(self):
+    #     """Возвращает список доступных инструментов с кэшированием"""
+    #     if self._cached_tools is None:
+    #         self._cached_tools = [
+    #             Tool(
+    #                 name=spec["name"],
+    #                 description=spec["description"],
+    #                 parameters=spec["parameters"]
+    #             ) for spec in tools_spec
+    #         ]
+    #     return self._cached_tools
+
     async def list_tools(self):
-        """Возвращает список доступных инструментов с кэшированием"""
         if self._cached_tools is None:
-            self._cached_tools = [
-                Tool(
-                    name=spec["name"],
-                    description=spec["description"],
-                    parameters=spec["parameters"]
-                ) for spec in tools_spec
-            ]
+            self._cached_tools = []
+            # all_tools = tool_get_items + tool_get_showcase + tool_get_specifications
+            tools_spec = tools_spec
+
+            for tool_def in tools_spec:
+                fn = tool_def["function"]
+                self._cached_tools.append(
+                    Tool(
+                        name=fn["name"],
+                        description=fn["description"],
+                        parameters=fn.get("parameters", {})
+                    )
+                )
         return self._cached_tools
+
     
     async def call_tool(self, tool_name: str, parameters: dict):
         """Выполняет вызов инструмента"""
