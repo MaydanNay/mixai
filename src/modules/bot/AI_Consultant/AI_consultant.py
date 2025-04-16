@@ -53,7 +53,7 @@ class AI_consultant(OpenAIConnector):
         self.thread_ids = {}
         
     async def AIConsultant(self, user_message: str) -> str:
-        agent = Agent(
+        agent = Agent[MemoryContext](
             name="AI-консультант",
             instructions="Ты консультант, отвечаешь на вопросы",
             # instructions=self.instructions,
@@ -62,14 +62,14 @@ class AI_consultant(OpenAIConnector):
         )
 
         # Получаем всю историю сообщений из памяти
-        # memory_context = self.memory.get_memory()
+        memory_context = self.memory.get_memory()
 
         # # Выбираем последние 20 сообщений
-        # recent_window = 20
-        # if len(memory_context) > recent_window:
-        #     history_to_pass = memory_context[-recent_window:]
-        # else:
-        #     history_to_pass = memory_context
+        recent_window = 20
+        if len(memory_context) > recent_window:
+            history_to_pass = memory_context[-recent_window:]
+        else:
+            history_to_pass = memory_context
 
         # Генерируем уникальный идентификатор для группы диалога
         if self.customer_id in self.thread_ids:
@@ -79,18 +79,18 @@ class AI_consultant(OpenAIConnector):
             self.thread_ids[self.customer_id] = thread_id
 
         # Формируем входные данные: объединяем историю с новым сообщением,
-        # input_messages = history_to_pass + [{"role": "user", "content": user_message}]
+        input_messages = history_to_pass + [{"role": "user", "content": user_message}]
 
-        # with trace(workflow_name="Conversation", group_id=thread_id):
+        with trace(workflow_name="Conversation", group_id=thread_id):
             # Запускаем агента с заданными входными данными
-        result = await Runner.run(agent, user_message)
+            result = await Runner.run(agent, user_message)
 
             # Получаем новые сообщения из результата (ответы агента и т.д.)
-            # new_messages = result.to_input_list()
+            new_messages = result.to_input_list()
 
             # Обновляем память: добавляем новые сообщения в контекст
-            # for msg in new_messages:
-            #     self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
+            for msg in new_messages:
+                self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
 
             # logging.info(json.dumps(self.memory.get_memory(), indent=4, ensure_ascii=False, default=str))
         return result.final_output
