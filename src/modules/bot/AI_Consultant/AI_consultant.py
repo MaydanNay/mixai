@@ -91,7 +91,7 @@ class AI_consultant(OpenAIConnector):
             # for msg in new_messages:
             #     self.memory.add_message(msg.get("role", "unknown"), msg.get("content", ""))
 
-            logging.info(json.dumps(self.memory.get_memory(), indent=4, ensure_ascii=False, default=str))
+            # logging.info(json.dumps(self.memory.get_memory(), indent=4, ensure_ascii=False, default=str))
             return result.final_output
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
