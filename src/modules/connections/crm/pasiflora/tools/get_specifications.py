@@ -1,5 +1,6 @@
 # json-функций
-tool_get_specifications = {
+tool_get_specifications = [
+    {
     "type": "function",
     "function": {
         "name": "get_specifications",
@@ -59,4 +60,5 @@ tool_get_specifications = {
         "required": []
         }
     }
-}
+    }
+]
