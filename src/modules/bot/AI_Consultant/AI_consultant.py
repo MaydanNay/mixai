@@ -31,10 +31,8 @@ class MemoryContext:
     async def save_memory(self, user_message, assistant_messages):
         """Сохраняет сообщения в базу данных"""
         user_record = {"role": "user", "content": user_message}
-        assistant_records = [
-            {"role": "assistant", "content": msg["text_response"]}
-            for msg in assistant_messages
-        ]
+        assistant_records = {"role": "assistant", "content": assistant_messages}
+
         await bot_db.insert_bot_customer_messages(
             customer_id=self.customer_id, 
             customer_message=user_record, 
@@ -88,12 +86,11 @@ class AI_consultant(OpenAIConnector):
         # Последнее сообщение — это ответ ассистента
         last_msg = full_messages[-1]
         assistant_text = last_msg.get("content", "") if last_msg.get("role") == "assistant" else ""
-        return assistant_text
+        return result.final_output
+
 
     async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
-        """
-        Отправляем сообщение пользователю и сохраняем историю в БД
-        """
+        """Отправляет сообщение пользователю и сохраняет сообщения в базу данных"""
         start_time_post = time.time()
 
         assistant_response: str = await self.AIConsultant(user_message=content)
@@ -104,7 +101,7 @@ class AI_consultant(OpenAIConnector):
         assistant_messages = assistant_response_handler.process_and_split_block_response(
             assistant_response, max_length=999
         )
-        # logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
+        logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         for assistant_message in assistant_messages:
             try:
