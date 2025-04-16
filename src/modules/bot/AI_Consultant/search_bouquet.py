@@ -10,6 +10,14 @@ import json
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 
 class MyLifecycleHook():
+    def __init__(self, hooks):
+        self.hooks = hooks
+
+    async def on_start(self, context, agent):
+        for hook in self.hooks:
+            if hasattr(hook, "on_start"):
+                await hook.on_start(context, agent)
+
     async def on_tool_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
         if tool.name in ["get_showcase", "get_specifications"]:
             try:
@@ -28,6 +36,7 @@ class MyLifecycleHook():
                 logging.error(f"Ошибка парсинга JSON в хуке on_tool_end: {e}")
             except Exception as ex:
                 logging.error(f"Ошибка при обновлении информации о букете в хуке: {ex}")
+
 
 
 # async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
