@@ -83,7 +83,7 @@ class AI_consultant(OpenAIConnector):
 
         with trace(workflow_name="Conversation", group_id=thread_id):
             # Запускаем агента с заданными входными данными
-            result = await Runner.run(agent, user_message)
+            result = await Runner.run(agent, input_messages)
 
             # Получаем новые сообщения из результата (ответы агента и т.д.)
             new_messages = result.to_input_list()
