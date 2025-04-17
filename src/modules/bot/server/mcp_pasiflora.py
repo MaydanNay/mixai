@@ -6,14 +6,15 @@ from mcp.types import TextContent
 from agents.mcp.server import MCPServer, CallToolResult
 
 from src.modules.connections.crm.cache.db_cache import cache_pasiflora
+from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_name
+from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 
 from src.modules.connections.crm.pasiflora.tools.get_items import tool_get_items
 from src.modules.connections.crm.pasiflora.tools.get_showcase import tool_get_showcase
 from src.modules.connections.crm.pasiflora.tools.get_specifications import tool_get_specifications
-from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_name
-from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
-from src.modules.connections.instagram.send_message_instagram import send_message_user
+from src.modules.connections.crm.pasiflora.tools.order_data_collection import tool_order_data_collection
+
 
 class FetchPasiflora(MCPServer):
     def __init__(self, name: str, bot_id: str, access_token: str, customer_id: str):
@@ -23,7 +24,7 @@ class FetchPasiflora(MCPServer):
         self.bot_id = bot_id
         self.access_token = access_token
         self.customer_id = customer_id
-        self.tools = tool_get_items + tool_get_showcase + tool_get_specifications
+        self.tools = tool_get_showcase + tool_get_specifications + tool_get_items + tool_order_data_collection
     
     @property
     def name(self) -> str:
