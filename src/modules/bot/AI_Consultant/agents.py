@@ -21,7 +21,7 @@ class OpenAIAgents():
         )
 
         self.kz_agent = Agent(
-            name="Агент казахского языка",
+            name="kz_agent",
             handoff_description="Этот агент специализируется на общении с клиентами на казахском языке",
             instructions="""
                 Ты должен вести диалог с пользователем строго на казахском языке. 
@@ -35,10 +35,11 @@ class OpenAIAgents():
             name="Агент по поиску в интернете",
             instructions="Ты должен анализировать карусель по url от Instagram и выдавать описание всех изображений",
             tools=[WebSearchTool()],
+            model="gpt-4.1-nano"
         )
 
         self.order_agent = Agent(
-            name="Агент для оформления заказа",
+            name="order_agent",
             handoff_description="Этот агент специализируется на оформлении заказов пользователей",
             instructions="""
                 Ты должен оформить заказ, выполнив следующие шаги:
@@ -55,6 +56,7 @@ class OpenAIAgents():
                 Если задача выходит за рамки оформления (например, вопрос о товаре), передай управление главному агенту.
             """,
             tools=[order_data_collection],
+            model="gpt-4o-mini"
         )
 
 from agents.voice.models.openai_stt import OpenAISTTModel, AudioInput, STTModelSettings
