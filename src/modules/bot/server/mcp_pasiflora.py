@@ -209,7 +209,6 @@ class FetchPasiflora(MCPServer):
                 return CallToolResult(content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}")],
                     isError=True
                 )
-            
         except Exception as e:
             return CallToolResult(content=[TextContent(type="text", text=str(e))],
                 isError=True

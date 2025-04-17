@@ -80,7 +80,6 @@
 
 # json-функций
 tool_get_showcase = [
-[
     {
         "type": "function",
         "function": {
@@ -128,5 +127,4 @@ tool_get_showcase = [
             }
         }
     }
-]
 ]
