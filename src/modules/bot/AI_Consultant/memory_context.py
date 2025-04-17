@@ -39,6 +39,13 @@ class MemoryContext:
             assistant_response=assistant_records
         )
 
+    def get_bouquet_info(self) -> dict:
+        return {
+            "bouquet_id":   self.bouquet_id,
+            "bouquet_name": self.bouquet_name,
+            "bouquet_type": self.bouquet_type,
+        }
+
     def update_bouquet_info(self, bouquet_id: str, bouquet_name: str, bouquet_type: str) -> None:
         """
         Обновляет значения о букете.
