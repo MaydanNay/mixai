@@ -436,6 +436,6 @@ class FetchPasiflora(MCPServer):
 
         # Неизвестный инструмент
         return CallToolResult(
-            content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}" )],
+            content=[TextContent(type="text", text=json.dumps(f"Неизвестный инструмент: {tool_name}"), ensure_ascii=False)],
             isError=True
         )

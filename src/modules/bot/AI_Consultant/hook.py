@@ -50,6 +50,7 @@ class MyLifecycleHook(AgentHooks[MemoryContext]):
         result: str,
     ) -> None:
         logging.info(f"Tool {tool.name} finished with result: {json.dumps(result, indent=4, ensure_ascii=False)}")
+        logging.info(f"data hook: {result}")
 
         if tool.name in ["get_showcase", "get_specifications"]:
             try:
@@ -57,7 +58,6 @@ class MyLifecycleHook(AgentHooks[MemoryContext]):
                 memory_ctx: MemoryContext = context.context  
 
                 data = json.loads(result)
-                logging.info(f"data hook: {data}")
                 bouquet_id   = data.get("bouquet_id")
                 bouquet_title = data.get("bouquet_title")
                 bouquet_type = data.get("bouquet_type")
