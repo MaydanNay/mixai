@@ -1,44 +1,71 @@
 import json
 import logging
 from typing import Any
-from agents import Agent, RunContextWrapper, Tool
+from agents import Agent, Tool
+from agents.lifecycle import AgentHooks
+from agents import RunContextWrapper
 
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 
-class MyLifecycleHook():
-    async def on_agent_start(context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext],) -> None:
-        pass
+class MyLifecycleHook(AgentHooks[MemoryContext]):
+    async def on_start(
+        self,
+        context: RunContextWrapper[MemoryContext],
+        agent: Agent[MemoryContext],
+    ) -> None:
+        # Например, можно инициализировать какие-то данные перед началом работы агента
+        logging.debug(f"Agent {agent.name} starting with context {context.context}")
 
-    async def on_agent_end(context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], output: Any,) -> None:
-        pass
+    async def on_end(
+        self,
+        context: RunContextWrapper[MemoryContext],
+        agent: Agent[MemoryContext],
+        output: Any,
+    ) -> None:
+        # Логируем финальный результат
+        logging.debug(f"Agent {agent.name} finished with output: {output}")
 
-    async def on_start(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext]):
-        pass
+    async def on_handoff(
+        self,
+        context: RunContextWrapper[MemoryContext],
+        agent: Agent[MemoryContext],
+        source: Agent[MemoryContext],
+    ) -> None:
+        # Когда агент передаёт управление этому агенту
+        logging.debug(f"Handoff to {agent.name} from {source.name}")
 
-    async def on_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], output: Any,):
-        pass
+    async def on_tool_start(
+        self,
+        context: RunContextWrapper[MemoryContext],
+        agent: Agent[MemoryContext],
+        tool: Tool,
+    ) -> None:
+        logging.info(f"Tool {tool.name} is about to run")
 
-    async def on_tool_start(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool) -> None:
-        pass
+    async def on_tool_end(
+        self,
+        context: RunContextWrapper[MemoryContext],
+        agent: Agent[MemoryContext],
+        tool: Tool,
+        result: str,
+    ) -> None:
+        logging.info(f"Tool {tool.name} finished with result: {result}")
 
-    async def on_handoff(context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], source: Agent[MemoryContext],) -> None:
-        pass
-
-    async def on_tool_end(self, context: RunContextWrapper[MemoryContext], agent: Agent[MemoryContext], tool: Tool, result: str) -> None:
-        logging.info(f"Tool: {tool}")
         if tool.name in ["get_showcase", "get_specifications"]:
             try:
-                # 1. Получаем реальный MemoryContext
-                memory_ctx: MemoryContext = context.context
+                # Достаём реальный MemoryContext из обёртки
+                memory_ctx: MemoryContext = context.context  
 
                 data = json.loads(result)
-                bouquet_id = data.get("bouquet_id")
+                bouquet_id   = data.get("bouquet_id")
                 bouquet_name = data.get("bouquet_name")
                 bouquet_type = data.get("bouquet_type")
+
                 if bouquet_id and bouquet_name and bouquet_type:
                     memory_ctx.update_bouquet_info(bouquet_id, bouquet_name, bouquet_type)
                     logging.info(
-                        f"Обновлена информация о букете через хук: ID={bouquet_id}, Name={bouquet_name}, Type={bouquet_type}"
+                        f"Обновлена информация о букете через хук: "
+                        f"ID={bouquet_id}, Name={bouquet_name}, Type={bouquet_type}"
                     )
                 else:
                     logging.warning("Не все ключи для букета найдены в результате инструмента")
