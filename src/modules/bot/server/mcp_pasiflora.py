@@ -392,9 +392,8 @@ class FetchPasiflora(MCPServer):
             # Проверяем, что всё заполнилось
             for p in ("bouquet_id", "bouquet_title", "bouquet_type"):
                 if not params.get(p):
-                    err = f"Не хватает параметра '{p}'"
                     return CallToolResult(
-                        content=[TextContent(type="text", text=err)],
+                        content=[TextContent(type="text", text=f"Не хватает параметра '{p}'")],
                         isError=True
                     )
             logging.info(f"Параметры для {tool_name}: {json.dumps(params, ensure_ascii=False)}")
