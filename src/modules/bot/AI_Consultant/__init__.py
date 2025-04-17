@@ -46,7 +46,7 @@ logger.setLevel(logging.DEBUG)
 try:
     handler = logging.StreamHandler()
     if hasattr(handler.stream, 'reconfigure'):
-        handler.stream(encoding='utf-8')
+        handler.stream.reconfigure(encoding='utf-8')
 except Exception:
     # Фолбэк: оборачиваем stderr.buffer в текстовый поток
     utf8_err = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
