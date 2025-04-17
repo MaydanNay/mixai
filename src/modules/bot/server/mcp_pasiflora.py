@@ -404,9 +404,12 @@ class FetchPasiflora(MCPServer):
             # Вызов бизнес-функции
             output = await order_data_collection(
                 self.bot_id,
-                bouquet_id=params["bouquet_id"],
-                bouquet_title=params["bouquet_title"],
-                bouquet_type=params["bouquet_type"],
+                # bouquet_id=params["bouquet_id"],
+                # bouquet_title=params["bouquet_title"],
+                # bouquet_type=params["bouquet_type"],
+                bouquet_id=params.get("bouquet_id"),
+                bouquet_title=params.get("bouquet_title"),
+                bouquet_type=params.get("bouquet_type"),
                 bouquet_quantity=params.get("bouquet_quantity"),
                 bouquet_price=params.get("bouquet_price"),
                 variant_bouquet_title=params.get("variant_bouquet_title"),
