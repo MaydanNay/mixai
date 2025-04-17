@@ -376,6 +376,8 @@ class FetchPasiflora(MCPServer):
             # params = {**parameters}
             params = parameters.copy()
 
+            logging.info(f"params: {params}")
+
             # Автоматическое заполнение из последнего списка
             if not all(params.get(k) for k in ("bouquet_id", "bouquet_title", "bouquet_type")):
                 if hasattr(self, "_last_bouquet_list"):
