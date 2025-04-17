@@ -366,38 +366,38 @@ class FetchPasiflora(MCPServer):
             return CallToolResult(content=content)
 
         # Оформление заказа с автозаполнением
-        if tool_name == "order_data_collection":
+        elif tool_name == "order_data_collection":
+            # Отправляем уведомление пользователю
             status = self._status_message(tool_name)
             if status:
                 await send_message_user(self.access_token, self.customer_id, status, None)
 
             # Подготовка параметров
-            params = {**parameters}
+            # params = {**parameters}
+            params = parameters.copy()
 
             # Автоматическое заполнение из последнего списка
             if not all(params.get(k) for k in ("bouquet_id", "bouquet_title", "bouquet_type")):
                 if hasattr(self, "_last_bouquet_list"):
-                    name = params.get("bouquet_title", "")
-                    match = next(
-                        (b for b in self._last_bouquet_list
-                         if b.get("bouquet_title") == name or str(b.get("bouquet_id")) == name),
-                        None
-                    )
+                    choice = params.get("bouquet_title", "").lower()
+                    match = next((
+                        b for b in self._last_bouquet_list
+                        if choice in b.get("bouquet_title","").lower()
+                            or str(b.get("bouquet_id")) == choice
+                    ), None)
                     if match:
-                        params.update({
-                            "bouquet_id": match.get("bouquet_id"),
-                            "bouquet_title": match.get("bouquet_title"),
-                            "bouquet_type": match.get("bouquet_type"),
-                        })
+                        params["bouquet_id"] = match["bouquet_id"]
+                        params["bouquet_type"] = match["bouquet_type"]
 
-            # Проверка обязательных полей
+            # Проверяем, что всё заполнилось
             for p in ("bouquet_id", "bouquet_title", "bouquet_type"):
                 if not params.get(p):
+                    err = f"Не хватает параметра '{p}'"
                     return CallToolResult(
-                        content=[TextContent(type="text", text="Не хватает параметра '{p}'")],
+                        content=[TextContent(type="text", text=err)],
                         isError=True
                     )
-            logging.info(f"Параметры для {tool_name}: {json.dumps(params, ensure_ascii=False, indent=4)}")
+            logging.info(f"Параметры для {tool_name}: {json.dumps(params, ensure_ascii=False)}")
 
             # Вызов бизнес-функции
             output = await order_data_collection(
