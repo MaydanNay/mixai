@@ -57,6 +57,7 @@ class MyLifecycleHook(AgentHooks[MemoryContext]):
                 memory_ctx: MemoryContext = context.context  
 
                 data = json.loads(result)
+                logging.info(f"data hook: {data}")
                 bouquet_id   = data.get("bouquet_id")
                 bouquet_title = data.get("bouquet_title")
                 bouquet_type = data.get("bouquet_type")
