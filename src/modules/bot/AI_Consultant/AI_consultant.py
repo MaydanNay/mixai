@@ -58,7 +58,6 @@ class AI_consultant(OpenAIAgents):
 
                 ## 4. Делегирование
                 - **Казахский язык:** вызывай `kz_agent` и жди ответа.  
-                - **Оформление заказа:** вызывай `order_agent` и возвращайся к диалогу после завершения.
 
                 ## 5. Тон и форматирование
                 - Дружелюбно, на «ты», с эмодзи (🌸, 💐, ❤️).  
@@ -74,7 +73,7 @@ class AI_consultant(OpenAIAgents):
             """,
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_server_pasiflora],
-            handoffs=[self.kz_agent, self.web_search_agent, self.order_agent],
+            handoffs=[self.kz_agent],
             hooks = MyLifecycleHook()
         )
 

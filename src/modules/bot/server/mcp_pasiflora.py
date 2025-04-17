@@ -159,10 +159,10 @@ class FetchPasiflora(MCPServer):
                 bouquet_name = bouquet_result["bouquet_name"]
                 bouquet_type = bouquet_result["bouquet_type"]
 
-                # required_params = ["bouquet_name", "bouquet_quantity", "bouquet_price"]
-                # for param in required_params:
-                #     if param not in parameters:
-                #         return CallToolResult(error=f"Отсутствует обязательный параметр '{param}'")
+                required_params = ["bouquet_id", "bouquet_name", "bouquet_type"]
+                for param in required_params:
+                    if param not in parameters:
+                        return CallToolResult(error=f"Отсутствует обязательный параметр '{param}'")
                     
                 output = await order_data_collection(
                     self.bot_id,
