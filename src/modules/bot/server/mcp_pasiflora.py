@@ -15,7 +15,6 @@ from src.modules.connections.crm.pasiflora.tools.get_showcase import tool_get_sh
 from src.modules.connections.crm.pasiflora.tools.get_specifications import tool_get_specifications
 from src.modules.connections.crm.pasiflora.tools.order_data_collection import tool_order_data_collection
 
-
 class FetchPasiflora(MCPServer):
     def __init__(self, name: str, bot_id: str, access_token: str, customer_id: str):
         self._name = name
@@ -68,6 +67,7 @@ class FetchPasiflora(MCPServer):
         Выполняет вызов инструмента
         """
         logging.info(f"Вызов инструмента: {tool_name} с параметрами: {parameters}")
+
         try:
             if tool_name == "get_showcase":
                 random_message = random.choice([
@@ -88,6 +88,7 @@ class FetchPasiflora(MCPServer):
                     type="text",
                     text=json.dumps(output, ensure_ascii=False)
                 )]
+                logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, indent=4, ensure_ascii=False)}")
 
                 return CallToolResult(content=content)
 
@@ -109,6 +110,8 @@ class FetchPasiflora(MCPServer):
                 content = [
                     TextContent(type="text", text=json.dumps(output, ensure_ascii=False))
                 ]
+                logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, indent=4, ensure_ascii=False)}")
+
                 return CallToolResult(content=content)
 
             elif tool_name == "get_items":
@@ -134,6 +137,8 @@ class FetchPasiflora(MCPServer):
                     type="text",
                     text=json.dumps(output, ensure_ascii=False)
                 )]
+                logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, indent=4, ensure_ascii=False)}")
+                
                 return CallToolResult(content=content)
             
             elif tool_name == "order_data_collection":
@@ -151,6 +156,8 @@ class FetchPasiflora(MCPServer):
                 ])
                 await send_message_user(self.access_token, self.customer_id, random_message, None)
 
+                logging.info(f"Функция {tool_name}: {json.dumps(parameters, indent=4, ensure_ascii=False)}")
+                
                 bouquet_name = parameters.get("bouquet_name", "").strip()
                 bouquet_result = await get_bouquet_by_name(bouquet_name)
                 if "error" in bouquet_result:
@@ -194,12 +201,15 @@ class FetchPasiflora(MCPServer):
                     customer_gender=parameters.get("customer_gender"),
                     customer_instagram=parameters.get("customer_instagram")
                 )
+                logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, indent=4, ensure_ascii=False)}")
+
                 return CallToolResult(result=output)
 
             else:
                 return CallToolResult(content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}")],
                     isError=True
                 )
+            
         except Exception as e:
             return CallToolResult(content=[TextContent(type="text", text=str(e))],
                 isError=True

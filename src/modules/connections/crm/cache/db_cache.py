@@ -6,6 +6,8 @@ from typing import Any, Dict, Union, List, Callable
 
 from src.database.db_connection import db_conn
 
+RETRY_DELAY = 60
+
 def convert_all_to_string(data: Any) -> Any:
     """
     Рекурсивно преобразует все ключи и значения в строку.
@@ -15,8 +17,6 @@ def convert_all_to_string(data: Any) -> Any:
     elif isinstance(data, list):
         return [convert_all_to_string(item) for item in data]
     return str(data)
-
-RETRY_DELAY = 60
 
 def safe_json_loads(value: Any) -> Any:
     """
@@ -30,7 +30,6 @@ def safe_json_loads(value: Any) -> Any:
             return []
     return value
 
-
 def join_images(image_value: Any) -> str:
     """
     Преобразует список изображений в строку через запятую, если это список
@@ -38,7 +37,6 @@ def join_images(image_value: Any) -> str:
     if isinstance(image_value, list):
         return ", ".join(image_value)
     return image_value
-
 
 async def fetch_with_retry(pool, query: str, process_rows: Callable[[List[Dict[str, Any]]], Any], error_context: str) -> Any:
     """
@@ -80,11 +78,11 @@ class CachePasiflora:
             bouquets = {}
             for row in rows:
                 bouquet_id = row["id"]
+                bouquet_title = row["title"]
                 if bouquet_id not in bouquets:
-                    bouquets[bouquet_id] = {
-                        "Название": row["title"],
-                        "bouquet_id": bouquet_id,
+                    bouquets[bouquet_title] = {
                         "bouquet_type": row["resource_type"],
+                        "bouquet_id": bouquet_id,
                         "Описание": row["description"],
                         "Минимальная цена": row["min_price"],
                         "Максимальная цена": row["max_price"],

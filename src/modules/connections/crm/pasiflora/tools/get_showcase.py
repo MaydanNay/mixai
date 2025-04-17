@@ -80,46 +80,47 @@
 
 # json-функций
 tool_get_showcase = [
+[
     {
         "type": "function",
         "function": {
             "name": "get_showcase",
             "description": """
-                Функция возвращает информацию о готовых букетах на витрине, доступных для немедленной покупки.
+                The function returns information about ready-made bouquets available for immediate purchase from the showcase.
 
-                ### Когда использовать:
-                - Всегда в первую очередь при запросах о букетах:
-                - "Какие у вас есть букеты?"
-                - "Покажите готовые букеты"
-                - "Сізде қандай гүл шоқтары бар?" (на казахском)
-                - При просьбе порекомендовать букет.
-                - Для проверки наличия конкретного букета.
+                ### When to use:
+                - Always first when asking about bouquets:
+                - "What bouquets do you have?"
+                - "Show me ready-made bouquets"
+                - "What bouquets do you have?" (in Kazakh: "Сізде қандай гүл шоқтары бар?")
+                - When asked to recommend a bouquet.
+                - To check the availability of a specific bouquet.
 
-                ### Логика работы:
-                - Извлекает данные из кэша витрины (тип "bouquets").
-                - Если кэш пуст, передает задачу функции `get_specifications`.
+                ### How it works:
+                - Extracts data from the showcase cache (type "bouquets").
+                - If the cache is empty, it passes the task to the `get_specifications` function.
 
-                ### Ограничения:
-                - По умолчанию: до 3 букетов.
-                - Максимум: 5 букетов по явному запросу.
+                ### Limitations:
+                - Default: up to 3 bouquets.
+                - Maximum: 5 bouquets upon explicit request.
 
-                ### Форматирование ответа:
-                - **Список букетов**:
-                1. Букет "Лавандовый рассвет" - 24 650 ₸ | [изображение](https://example.com/bouquet1.jpg)
-                2. Букет "Розовая симфония" - 17 150 ₸ | [изображение](https://example.com/bouquet2.jpg)
-                - **Состав букета** (по запросу):
-                В состав букета входит:
-                1. Оформление - 1 шт. общей стоимостью 1000 ₸
-                2. Ромашка - 2 шт. общей стоимостью 1700 ₸ (850 ₸ за шт.)
+                ### Response format:
+                - **List of bouquets**:
+                1. Bouquet "Lavender Dawn" - 24,650 ₸ | [image](https://example.com/bouquet1.jpg)
+                2. Bouquet "Pink Symphony" - 17,150 ₸ | [image](https://example.com/bouquet2.jpg)
+                - **Bouquet composition** (upon request):
+                The bouquet includes:
+                1. Decoration - 1 pc. total cost 1,000 ₸
+                2. Chamomile - 2 pcs. total cost 1,700 ₸ (850 ₸ per pc.)
 
-                ### Рекомендации:
-                - Указывайте, что букеты готовы к покупке.
-                - Добавляйте краткий состав в список.
-                - Давайте полный состав только по запросу.
+                ### Recommendations:
+                - Indicate that the bouquets are ready for purchase.
+                - Include a brief composition in the list.
+                - Provide the full composition only upon request.
 
-                ### Обработка ошибок:
-                - Если букетов нет: "К сожалению, сейчас нет доступных букетов. Могу ли я помочь с чем-то еще?"
-            """,
+                ### Error handling:
+                - If no bouquets are available: "Unfortunately, there are no bouquets available at the moment. Can I help with anything else?"
+                """,
             "parameters": {
                 "type": "object",
                 "properties": {},
@@ -127,4 +128,5 @@ tool_get_showcase = [
             }
         }
     }
+]
 ]
