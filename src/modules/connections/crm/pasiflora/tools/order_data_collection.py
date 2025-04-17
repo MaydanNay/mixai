@@ -30,7 +30,7 @@ tool_order_data_collection = [
                         "type": "string",
                         "description": "bouquet_id букета"
                     },
-                    "bouquet_name": {
+                    "bouquet_title": {
                         "type": "string",
                         "description": "Название букета"
                     },
@@ -154,7 +154,7 @@ tool_order_data_collection = [
                 },
                 "required": [
                     "bouquet_id",
-                    "bouquet_name",
+                    "bouquet_title",
                     "bouquet_type",
                     "bouquet_quantity",
                     "bouquet_price",

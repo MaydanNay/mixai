@@ -4,7 +4,7 @@ from typing import Dict, Any
 
 from src.modules.connections.crm.cache.db_cache import cache_pasiflora
 
-async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
+async def get_bouquet_by_title(bouquet_title: str) -> Dict[str, Any]:
     """
     Выполняет нечеткий поиск букета в кэше витрины по названию букета,
     указанному пользователем. Если найдено соответствие, возвращает bouquet_id
@@ -17,7 +17,7 @@ async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
         bouquet_keys = list(showcase.keys())
 
         # Используем difflib для поиска ближайшего совпадения
-        best_matches = difflib.get_close_matches(bouquet_name, bouquet_keys, n=1, cutoff=0.3)
+        best_matches = difflib.get_close_matches(bouquet_title, bouquet_keys, n=1, cutoff=0.3)
         if best_matches:
             best_match = best_matches[0]
             bouquet_info = showcase[best_match]
@@ -30,10 +30,10 @@ async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
                 logging.error(f"Найденный букет ({best_match}) не содержит bouquet_id")
                 return {"error": f"Найденный букет ({best_match}) не содержит bouquet_id"}
             
-            # Если bouquet_name отсутствует, возвращаем ошибку
+            # Если bouquet_title отсутствует, возвращаем ошибку
             if not best_match:
-                logging.error(f"Найденный букет ({best_match}) не содержит bouquet_name")
-                return {"error": f"Найденный букет ({best_match}) не содержит bouquet_name"}
+                logging.error(f"Найденный букет ({best_match}) не содержит bouquet_title")
+                return {"error": f"Найденный букет ({best_match}) не содержит bouquet_title"}
             
             # Если bouquet_type отсутствует, возвращаем ошибку
             if not bouquet_type:
@@ -42,11 +42,11 @@ async def get_bouquet_by_name(bouquet_name: str) -> Dict[str, Any]:
 
             return {
                 "bouquet_id": bouquet_id,
-                "bouquet_name": best_match,
+                "bouquet_title": best_match,
                 "bouquet_type": bouquet_type
             }
         else:
-            logging.error(f"Букет с именем '{bouquet_name}' не найден в витрине.")
+            logging.error(f"Букет с именем '{bouquet_title}' не найден в витрине.")
             return {"error": "Букет не найден"}
     else:
         logging.error("Кэш витрины пуст.")

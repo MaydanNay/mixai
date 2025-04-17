@@ -58,14 +58,14 @@ class MyLifecycleHook(AgentHooks[MemoryContext]):
 
                 data = json.loads(result)
                 bouquet_id   = data.get("bouquet_id")
-                bouquet_name = data.get("bouquet_name")
+                bouquet_title = data.get("bouquet_title")
                 bouquet_type = data.get("bouquet_type")
 
-                if bouquet_id and bouquet_name and bouquet_type:
-                    memory_ctx.update_bouquet_info(bouquet_id, bouquet_name, bouquet_type)
+                if bouquet_id and bouquet_title and bouquet_type:
+                    memory_ctx.update_bouquet_info(bouquet_id, bouquet_title, bouquet_type)
                     logging.info(
                         f"Обновлена информация о букете через хук: "
-                        f"ID={bouquet_id}, Name={bouquet_name}, Type={bouquet_type}"
+                        f"bouquet_id={bouquet_id}, bouquet_title={bouquet_title}, bouquet_type={bouquet_type}"
                     )
                 else:
                     logging.warning("Не все ключи для букета найдены в результате инструмента")

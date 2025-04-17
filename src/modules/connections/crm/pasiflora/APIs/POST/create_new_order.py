@@ -74,7 +74,7 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     
     bouquet = order_data.get('bouquet', {})
     # bouquet_id = bouquet.get('id')
-    bouquet_name = bouquet.get('name')
+    bouquet_title = bouquet.get('name')
     bouquet_quantity = bouquet.get('quantity')
     variant_bouquet_title = bouquet.get('variant_bouquet_title')
     lines_data = None
@@ -120,7 +120,7 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     now = datetime.now(timezone.utc)
 
     description = textwrap.dedent(f"""
-        Название букета: {bouquet_name} ({variant_bouquet_title}) - {bouquet_quantity} букет(а)\n
+        Название букета: {bouquet_title} ({variant_bouquet_title}) - {bouquet_quantity} букет(а)\n
     """).strip()
 
     # Обработка даты доставки

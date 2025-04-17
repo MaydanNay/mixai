@@ -14,7 +14,7 @@ async def format_order_message(order_data: dict):
     delivery_address = md(delivery_basic.get("delivery_address", "Не указан"))
     delivery_datetime = md(delivery_basic.get("delivery_datetime", "Не указан"))
     bouquet = order_data.get("bouquet", {})
-    bouquet_name = md(bouquet.get("name", "Не указан"))
+    bouquet_title = md(bouquet.get("name", "Не указан"))
     bouquet_quantity = md(str(bouquet.get("quantity", "Не указано")))
     bouquet_price = md(str(bouquet.get("price", "Не указан")))
     additional_product = order_data.get("additional_product", {})
@@ -44,7 +44,7 @@ async def format_order_message(order_data: dict):
         delivery_info = ""
     order_details = (
         "*Состав заказа:*\n"
-        f"💐 *Букет:* {bouquet_name}\n"
+        f"💐 *Букет:* {bouquet_title}\n"
         f"  - Количество: {bouquet_quantity}\n"
         f"  - Цена: {bouquet_price}\n\n"
         f"🍫 *Дополнительный продукт:* {additional_product_name}\n"

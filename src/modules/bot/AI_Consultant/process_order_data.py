@@ -7,7 +7,7 @@ from src.database.db_connection import db_conn
 from src.modules.connections.crm.pasiflora.APIs.POST.create_new_order import create_order
 from src.modules.bot.AI_Consultant.check_or_create_customer import check_or_create_customer
 
-async def get_showcase_data(bouquet_id, bouquet_name, timeout: int = 20):
+async def get_showcase_data(bouquet_id, bouquet_title, timeout: int = 20):
     pool = await db_conn.init_db_pool()
     start_time = time.time()
     while True:
@@ -20,7 +20,7 @@ async def get_showcase_data(bouquet_id, bouquet_name, timeout: int = 20):
                 FROM pasiflora.bouquets_showcase
                 WHERE bouquet_id = $1 AND bouquet_title = $2
             """
-            record = await conn.fetchrow(query, bouquet_id, bouquet_name)
+            record = await conn.fetchrow(query, bouquet_id, bouquet_title)
             if record:
                 result = {}
                 jsonb_fields = {
@@ -50,7 +50,7 @@ async def get_showcase_data(bouquet_id, bouquet_name, timeout: int = 20):
         await asyncio.sleep(1)
 
 
-async def get_specifications_data(bouquet_name, variant_bouquet_title, timeout: int = 20):
+async def get_specifications_data(bouquet_title, variant_bouquet_title, timeout: int = 20):
     pool = await db_conn.init_db_pool()
     start_time = time.time()
     while True:
@@ -65,7 +65,7 @@ async def get_specifications_data(bouquet_name, variant_bouquet_title, timeout: 
                 FROM pasiflora.specifications
                 WHERE title = $1 AND ((included_variant_title = $2) OR (included_variant_title IS NULL AND $2 IS NULL))
             """
-            record = await conn.fetchrow(query, bouquet_name, variant_bouquet_title)
+            record = await conn.fetchrow(query, bouquet_title, variant_bouquet_title)
             if record:
                 result = {}
                 jsonb_fields = {
@@ -105,7 +105,7 @@ async def process_order_data(bot_id, order_data):
     # Извлечение данных о букете
     bouquet = order_data.get('bouquet', {})
     bouquet_id = bouquet.get('id')
-    bouquet_name = bouquet.get('name')
+    bouquet_title = bouquet.get('name')
     bouquet_type = bouquet.get('type')
     bouquet_quantity = bouquet.get('quantity')
     bouquet_price = bouquet.get('price')
@@ -160,10 +160,10 @@ async def process_order_data(bot_id, order_data):
         customer_id = response_ai_pasiflora.get("ID")
 
     if bouquet_type == "bouquets":
-        bouquet_data = await get_showcase_data(bouquet_id, bouquet_name)
+        bouquet_data = await get_showcase_data(bouquet_id, bouquet_title)
 
     elif bouquet_type == "specifications":
-        bouquet_data = await get_specifications_data(bouquet_name, variant_bouquet_title)
+        bouquet_data = await get_specifications_data(bouquet_title, variant_bouquet_title)
         bouquet_id = bouquet_data.get("id")
 
     logging.info(f"bouquet_id: {bouquet_id}")
@@ -179,7 +179,7 @@ async def process_order_data(bot_id, order_data):
     result = {
         "bouquet": {
             "id": bouquet_id,
-            "name": bouquet_name,
+            "name": bouquet_title,
             "quantity": bouquet_quantity,
             "price": bouquet_price,
         },

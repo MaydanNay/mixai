@@ -139,32 +139,32 @@
 #                 # Автозаполнение из последнего списка
 #                 params = parameters.copy()
 #                 if not params.get("bouquet_id") and hasattr(self, "_last_bouquet_list"):
-#                     name = params.get("bouquet_name", "")
+#                     name = params.get("bouquet_title", "")
 #                     match = next((b for b in self._last_bouquet_list 
 #                                 if b["name"] == name or str(b["id"]) == name), None)
 #                     if match:
 #                         params.update({
 #                             "bouquet_id": match["id"],
-#                             "bouquet_name": match["name"],
+#                             "bouquet_title": match["name"],
 #                             "bouquet_type": match["type"],
 #                         })
 #                 # Проверка обязательных параметров
-#                 for p in ("bouquet_id", "bouquet_name", "bouquet_type"):
+#                 for p in ("bouquet_id", "bouquet_title", "bouquet_type"):
 #                     if p not in params:
 #                         return CallToolResult(error=f"Нет параметра {p}")
 
 #                 logging.info(f"Функция {tool_name}: {json.dumps(parameters, indent=4, ensure_ascii=False)}")
                 
-#                 # bouquet_name = parameters.get("bouquet_name", "").strip()
-#                 # bouquet_result = await get_bouquet_by_name(bouquet_name)
+#                 # bouquet_title = parameters.get("bouquet_title", "").strip()
+#                 # bouquet_result = await get_bouquet_by_name(bouquet_title)
 #                 # if "error" in bouquet_result:
 #                 #     return CallToolResult(error=bouquet_result["error"])
 
 #                 # bouquet_id = bouquet_result["bouquet_id"]
-#                 # bouquet_name = bouquet_result["bouquet_name"]
+#                 # bouquet_title = bouquet_result["bouquet_title"]
 #                 # bouquet_type = bouquet_result["bouquet_type"]
 
-#                 # required_params = ["bouquet_id", "bouquet_name", "bouquet_type"]
+#                 # required_params = ["bouquet_id", "bouquet_title", "bouquet_type"]
 #                 # for param in required_params:
 #                 #     if param not in parameters:
 #                 #         return CallToolResult(error=f"Отсутствует обязательный параметр '{param}'")
@@ -172,7 +172,7 @@
 #                 output = await order_data_collection(
 #                     self.bot_id,
 #                     bouquet_id=bouquet_id,
-#                     bouquet_name=bouquet_name,
+#                     bouquet_title=bouquet_title,
 #                     bouquet_type=bouquet_type,
 #                     bouquet_quantity=parameters.get("bouquet_quantity"),
 #                     bouquet_price=parameters.get("bouquet_price"),
@@ -400,7 +400,7 @@ class FetchPasiflora(MCPServer):
             output = await order_data_collection(
                 self.bot_id,
                 bouquet_id=params["bouquet_id"],
-                bouquet_name=params["bouquet_title"],
+                bouquet_title=params["bouquet_title"],
                 bouquet_type=params["bouquet_type"],
                 bouquet_quantity=params.get("bouquet_quantity"),
                 bouquet_price=params.get("bouquet_price"),

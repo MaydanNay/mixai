@@ -10,7 +10,7 @@ from src.modules.bot.AI_Consultant.process_order_data import process_order_data
 async def order_data_collection(
     bot_id: str,
     bouquet_id: str,
-    bouquet_name: str,
+    bouquet_title: str,
     bouquet_type: str,
     bouquet_quantity: int, 
     bouquet_price: float,
@@ -40,7 +40,7 @@ async def order_data_collection(
     Сбор и проверка данных для оформления заказа пользователя
         Args:
             bouquet_id - id букета
-            bouquet_name - название букета
+            bouquet_title - название букета
             bouquet_type - тип букета
     """
     try:
@@ -48,7 +48,7 @@ async def order_data_collection(
         if not bouquet_id.strip():
             logging.error("Ошибка: bouquet_id пустое")
             return {"error": "bouquet_id не может быть пустым"}
-        if not bouquet_name.strip():
+        if not bouquet_title.strip():
             logging.error("Ошибка: Название букета пустое")
             return {"error": "Название букета не может быть пустым"}
         if bouquet_quantity <= 0:
@@ -103,7 +103,7 @@ async def order_data_collection(
             "bot_id": bot_id,
             "bouquet": {
                 "id": bouquet_id,
-                "name": bouquet_name,
+                "name": bouquet_title,
                 "type": bouquet_type,
                 "quantity": bouquet_quantity,
                 "price": bouquet_price,
