@@ -78,11 +78,11 @@ class CachePasiflora:
             bouquets = {}
             for row in rows:
                 bouquet_id = row["id"]
-                bouquet_title = row["title"]
                 if bouquet_id not in bouquets:
-                    bouquets[bouquet_title] = {
-                        "bouquet_type": row["resource_type"],
+                    bouquets[bouquet_id] = {
+                        "Название": row["title"],
                         "bouquet_id": bouquet_id,
+                        "bouquet_type": row["resource_type"],
                         "Описание": row["description"],
                         "Минимальная цена": row["min_price"],
                         "Максимальная цена": row["max_price"],

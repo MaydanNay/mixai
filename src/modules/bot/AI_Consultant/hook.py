@@ -49,7 +49,7 @@ class MyLifecycleHook(AgentHooks[MemoryContext]):
         tool: Tool,
         result: str,
     ) -> None:
-        logging.info(f"Tool {tool.name} finished with result: {result}")
+        logging.info(f"Tool {tool.name} finished with result: {json.dumps(result, indent=4, ensure_ascii=False)}")
 
         if tool.name in ["get_showcase", "get_specifications"]:
             try:
