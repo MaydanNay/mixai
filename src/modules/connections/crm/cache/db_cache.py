@@ -150,7 +150,7 @@ class CachePasiflora:
                     "bouquet_qty":          row["bouquet_qty"],
                     "bouquet_sale_amount":        row["bouquet_sale_amount"],
                     "images_urls":       join_images(row["images_urls"]),
-                    "compositions": formatted
+                    "bouquet_compositions": formatted
                 })
             self.bouquet_cache = result
             return result

@@ -374,23 +374,23 @@ class FetchPasiflora(MCPServer):
             # Подготовка параметров
             params = {**parameters}
             # Автоматическое заполнение из последнего списка
-            if not all(params.get(k) for k in ("bouquet_id", "bouquet_name", "bouquet_type")):
+            if not all(params.get(k) for k in ("bouquet_id", "bouquet_title", "bouquet_type")):
                 if hasattr(self, "_last_bouquet_list"):
-                    name = params.get("bouquet_name", "")
+                    name = params.get("bouquet_title", "")
                     match = next(
                         (b for b in self._last_bouquet_list
-                         if b.get("name") == name or str(b.get("id")) == name),
+                         if b.get("bouquet_title") == name or str(b.get("bouquet_id")) == name),
                         None
                     )
                     if match:
                         params.update({
-                            "bouquet_id": match.get("id"),
-                            "bouquet_name": match.get("name"),
-                            "bouquet_type": match.get("type"),
+                            "bouquet_id": match.get("bouquet_id"),
+                            "bouquet_title": match.get("bouquet_title"),
+                            "bouquet_type": match.get("bouquet_type"),
                         })
 
             # Проверка обязательных полей
-            for p in ("bouquet_id", "bouquet_name", "bouquet_type"):
+            for p in ("bouquet_id", "bouquet_title", "bouquet_type"):
                 if not params.get(p):
                     return CallToolResult(error=f"Не хватает параметра '{p}'")
 
@@ -400,7 +400,7 @@ class FetchPasiflora(MCPServer):
             output = await order_data_collection(
                 self.bot_id,
                 bouquet_id=params["bouquet_id"],
-                bouquet_name=params["bouquet_name"],
+                bouquet_name=params["bouquet_title"],
                 bouquet_type=params["bouquet_type"],
                 bouquet_quantity=params.get("bouquet_quantity"),
                 bouquet_price=params.get("bouquet_price"),
