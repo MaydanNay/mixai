@@ -13,15 +13,29 @@ from src.modules.connections.instagram.fetch_instagram_conversations import get_
 UserBatch = Dict[str, Any]
 UserBatchesDict = Dict[str, Dict[str, Any]]
 
-# Вспомогательная функция для повторного запроса к get_user_message_by_id
-@retry(wait=wait_exponential(multiplier=1, min=2, max=10), stop=stop_after_attempt(3))
-async def get_processed_message_with_retry(access_token: str, user_id: str, message_id: str) -> Optional[str]:
-    return await get_user_message_by_id(access_token, user_id, message_id)
+from functools import wraps
+from tenacity import retry, wait_exponential, stop_after_attempt
 
-# Вспомогательная функция для повторного запроса к url_image
-@retry(wait=wait_exponential(multiplier=1, min=2, max=10), stop=stop_after_attempt(3))
-async def get_image_url_with_retry(user_id: str, user_image: Optional[str], user_share: Optional[str], user_story: Optional[str]) -> Optional[str]:
-    return await url_image(user_id, user_image, user_share, user_story)
+def with_retry(func):
+    @retry(wait=wait_exponential(multiplier=1, min=2, max=10),
+           stop=stop_after_attempt(3))
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        return await func(*args, **kwargs)
+    return wrapper
+
+get_processed_message_with_retry = with_retry(get_user_message_by_id)
+get_image_url_with_retry = with_retry(url_image)
+
+# # Вспомогательная функция для повторного запроса к get_user_message_by_id
+# @retry(wait=wait_exponential(multiplier=1, min=2, max=10), stop=stop_after_attempt(3))
+# async def get_processed_message_with_retry(access_token: str, user_id: str, message_id: str) -> Optional[str]:
+#     return await get_user_message_by_id(access_token, user_id, message_id)
+
+# # Вспомогательная функция для повторного запроса к url_image
+# @retry(wait=wait_exponential(multiplier=1, min=2, max=10), stop=stop_after_attempt(3))
+# async def get_image_url_with_retry(user_id: str, user_image: Optional[str], user_share: Optional[str], user_story: Optional[str]) -> Optional[str]:
+#     return await url_image(user_id, user_image, user_share, user_story)
 
 class UserMessageHandler:
     def __init__(self, bot_id: str, process_callback: Optional[Any] = None, access_token: str = None, cleanup_timeout: int = 2 * 60) -> None:

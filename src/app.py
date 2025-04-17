@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from dotenv import load_dotenv
 from starlette.middleware.sessions import SessionMiddleware
 
-from src.server.startup import startup
+from src.server.startup import lifespan
 from src.config.logging_config import log
 from src.server.middleware.core import core_middleware
 from src.server.middleware.exception import handle_exceptions
@@ -16,7 +16,7 @@ load_dotenv('src/config/.env', override=True)
 
 # Запускаем логирование и приложение
 log.setup()
-app = FastAPI(lifespan=startup)
+app = FastAPI(lifespan=lifespan)
 
 # SessionMiddleware: настройка сессий
 app.add_middleware(SessionMiddleware, secret_key=os.getenv("SECRET_KEY"),max_age=604800)

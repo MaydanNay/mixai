@@ -2,7 +2,10 @@ import os
 import httpx
 import asyncio
 import logging
+from fastapi import Depends
 from cryptography.fernet import Fernet
+
+from src.server.startup import get_http_client
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -15,7 +18,8 @@ cipher = Fernet(ENCRYPTION_KEY)
 async def send_message_user(
         access_token, user_id, 
         assistant_text, assistant_image=None, 
-        assistant_audio=None, assistant_video=None, assistant_post=None
+        assistant_audio=None, assistant_video=None, assistant_post=None,
+        client: httpx.AsyncClient = Depends(get_http_client)
     ):
 
     # URL для отправки сообщений
@@ -69,10 +73,9 @@ async def send_message_user(
         })
         
     # Отправляем каждое сообщение отдельно
-    async with httpx.AsyncClient() as client:
-        for msg in messages:
-            await asyncio.sleep(1)
-            response = await client.post(url, headers=headers, json=msg)
-            logger.info(f"Отправка сообщения: {msg}")
-            logger.info(f"Статус код: {response.status_code}")
-            logger.info(f"Ответ сервера: {response.text}")
+    for msg in messages:
+        await asyncio.sleep(1)
+        response = await client.post(url, headers=headers, json=msg)
+        logger.info(f"Отправка сообщения: {msg}")
+        logger.info(f"Статус код: {response.status_code}")
+        logger.info(f"Ответ сервера: {response.text}")
