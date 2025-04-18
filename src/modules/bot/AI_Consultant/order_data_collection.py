@@ -6,7 +6,6 @@ from src.modules.connections.telegram.telegram_bot import order_manager
 from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.bot.AI_Consultant.process_order_data import process_order_data
 
-@function_tool
 async def order_data_collection(
     bot_id: str,
     bouquet_id: str,
