@@ -22,7 +22,6 @@ def create_order_lines(order_items):
             else:
                 logging.error(f"qty_num равен нулю, деление невозможно для значения item_price={item_price}")
                 price = 0.0
-
             amount = item_price
             totalAmount = float(item_price)
             totalAmount_str = f"{totalAmount:.2f}"
@@ -30,7 +29,6 @@ def create_order_lines(order_items):
             logging.error(f"Ошибка при вычислении totalAmount: {e}")
             amount = 0.0
             totalAmount_str = "0.00"
-            logging.error(f"Ошибка вычисления: amount={amount}, item_price={item_price}, composition_qty={composition_qty}")
         
         order_line = {
             "type": "order-lines",
@@ -73,7 +71,6 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     url = f'{BASE_URL}/orders'
     
     bouquet = order_data.get('bouquet', {})
-    # bouquet_id = bouquet.get('id')
     bouquet_title = bouquet.get('name')
     bouquet_quantity = bouquet.get('quantity')
     variant_bouquet_title = bouquet.get('variant_bouquet_title')
@@ -86,18 +83,23 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
 
     # Формируем order_items из bouquet_data
     elif bouquet_data:
+        order_items = []
+        bouquet_type = bouquet_data.get("bouquet_type")
         included_compositions = bouquet_data.get("included_compositions", [])
         included_composition_item_id = bouquet_data.get("included_composition_item_id", [])
         included_composition_item_type = bouquet_data.get("included_composition_item_type", [])
         
-        order_items = []
         for i, composition in enumerate(included_compositions):
             qty = composition.get("qty", 1)
-            comp_prices = composition.get("prices", [])
-            item_price = 0
-            if comp_prices and isinstance(comp_prices, list):
-                item_price = comp_prices[0].get("priceValue", 0)
 
+            if bouquet_type == "bouquets":
+                item_price = composition.get("price", 0)
+            elif bouquet_type == "specifications":
+                item_price = 0
+                comp_prices = composition.get("prices", [])
+                if comp_prices and isinstance(comp_prices, list):
+                    item_price = comp_prices[0].get("priceValue", 0)
+            
             # Сначала определяем comp_id, затем получаем amount_value из price_map
             comp_id = included_composition_item_id[i] if i < len(included_composition_item_id) else ""
             comp_type = included_composition_item_type[i] if i < len(included_composition_item_type) else ""
@@ -109,10 +111,9 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
                 "bouquet_id": bouquet_id
             }
             order_items.append(order_item)
-
+        
         lines_data = create_order_lines(order_items)
         logging.info(f"lines_data {json.dumps(lines_data, indent=4, ensure_ascii=False)}")
-    
     else:
         logging.info("bouquet_data не найден, lines_data будет None")
         lines_data = None
