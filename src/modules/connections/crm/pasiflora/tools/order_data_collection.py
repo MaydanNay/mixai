@@ -26,17 +26,9 @@ tool_order_data_collection = [
                 "type": "object",
                 "properties": {
                     # Данные о букете
-                    "bouquet_id": {
-                        "type": "string",
-                        "description": "id букета"
-                    },
                     "bouquet_title": {
                         "type": "string",
                         "description": "Название букета"
-                    },
-                    "bouquet_type": {
-                        "type": "string",
-                        "description": "тип букета"
                     },
                     "bouquet_quantity": {
                         "type": "integer",
@@ -153,9 +145,7 @@ tool_order_data_collection = [
                     }
                 },
                 "required": [
-                    "bouquet_id",
                     "bouquet_title",
-                    "bouquet_type",
                     "bouquet_quantity",
                     "bouquet_price",
                     "variant_bouquet_title",
