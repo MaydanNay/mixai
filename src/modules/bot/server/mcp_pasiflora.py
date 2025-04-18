@@ -419,8 +419,10 @@ class FetchPasiflora(MCPServer):
                 customer_gender=params.get("customer_gender"),
                 customer_instagram=params.get("customer_instagram")
             )
+            content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
+
             logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, ensure_ascii=False, indent=4)}")
-            return CallToolResult(result=output)
+            return CallToolResult(content=content)
 
         # Неизвестный инструмент
         return CallToolResult(
