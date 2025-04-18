@@ -118,7 +118,7 @@ async def telegram_bot(bot_id: str):
     # 5) Хендлер всех остальных текстовых сообщений
     @router.message()
     async def handle_all_messages(message: Message):
-        # Пропускаем команды вида "/..."
+        # Игнорируем все команды
         if not message.text or message.text.startswith('/'):
             return
 
@@ -126,9 +126,9 @@ async def telegram_bot(bot_id: str):
         order_manager.get_or_create_user_thread(user_id)
 
         user_content = message.text.strip()
-        # Экранируем спецсимволы MarkdownV2 и оборачиваем в цитату
-        reply_text = f"Эхо: {md.escape_md(user_content)}"
-        await message.reply(md.quote(reply_text))
+        escaped = md.escape_md(user_content)          # экранируем спецсимволы :contentReference[oaicite:0]{index=0}
+        quoted = md.quote(f"Эхо: {escaped}")          # добавляем "> " в начало :contentReference[oaicite:1]{index=1}
+        await message.reply(quoted)
 
     # 6) Запускаем фоновую задачу обработки очереди
     asyncio.create_task(

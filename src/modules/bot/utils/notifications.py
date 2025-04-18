@@ -8,21 +8,25 @@ async def format_order_message(order_data: dict):
     """
     Форматирует данные заказа для уведомления в чат.
     """
-    client_name = md(order_data.get("user_name", "Не указано"))
-    client_phone = md(order_data.get("user_phone", "Не указан"))
+    client_name = md.escape_md(order_data.get("customer_name", "Не указано"))
+    client_phone = md.escape_md(order_data.get("customer_phone", "Не указан"))
+
     delivery_basic = order_data.get("delivery_details", {})
-    delivery_address = md(delivery_basic.get("delivery_address", "Не указан"))
-    delivery_datetime = md(delivery_basic.get("delivery_datetime", "Не указан"))
+    delivery_address = md.escape_md(delivery_basic.get("delivery_address", "Не указан"))
+    delivery_datetime = md.escape_md(delivery_basic.get("delivery_datetime", "Не указан"))
+
     bouquet = order_data.get("bouquet", {})
-    bouquet_title = md(bouquet.get("name", "Не указан"))
-    bouquet_quantity = md(str(bouquet.get("quantity", "Не указано")))
-    bouquet_price = md(str(bouquet.get("price", "Не указан")))
+    bouquet_title = md.escape_md(bouquet.get("name", "Не указан"))
+    bouquet_quantity = md.escape_md(str(bouquet.get("quantity", "Не указано")))
+    bouquet_price = md.escape_md(str(bouquet.get("price", "Не указан")))
+
     additional_product = order_data.get("additional_product", {})
-    additional_product_name = md(additional_product.get("name", "Не указан"))
-    additional_product_quantity = md(str(additional_product.get("quantity", "Не указано")))
-    additional_product_price = md(str(additional_product.get("price", "Не указан")))
-    order_type = md(order_data.get("order_type", "Не указан"))
-    total_cost = md(str(order_data.get("total_cost", "Не указан")))
+    additional_product_name = md.escape_md(additional_product.get("name", "Не указан"))
+    additional_product_quantity = md.escape_md(str(additional_product.get("quantity", "Не указано")))
+    additional_product_price = md.escape_md(str(additional_product.get("price", "Не указан")))
+
+    order_type = md.escape_md(order_data.get("delivery", "Не указан"))
+    total_cost = md.escape_md(str(order_data.get("total_cost", "Не указан")))
     base = (
         f"*Поступил новый онлайн-заказ*\n"
         "👤 *Данные клиента:*\n"
