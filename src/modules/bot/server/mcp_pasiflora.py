@@ -384,6 +384,8 @@ class FetchPasiflora(MCPServer):
             bouquet_title = bouquet_data.get("bouquet_title")
             bouquet_type = bouquet_data.get("bouquet_type")
 
+            logging.info(f"bouquet_data: {bouquet_data}")
+
             # Вызов бизнес-функции
             output = await order_data_collection(
                 self.bot_id,
