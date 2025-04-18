@@ -67,11 +67,11 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     auth_data = await pasiflora_connection(bot_id)
     BASE_URL = auth_data[2]
     headers = auth_data[3]
-    
     url = f'{BASE_URL}/orders'
     
     bouquet = order_data.get('bouquet', {})
     bouquet_title = bouquet.get('name')
+    bouquet_type = bouquet.get("type")
     bouquet_quantity = bouquet.get('quantity')
     variant_bouquet_title = bouquet.get('variant_bouquet_title')
     lines_data = None
@@ -84,7 +84,6 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     # Формируем order_items из bouquet_data
     elif bouquet_data:
         order_items = []
-        bouquet_type = bouquet_data.get("bouquet_type")
         included_compositions = bouquet_data.get("included_compositions", [])
         included_composition_item_id = bouquet_data.get("included_composition_item_id", [])
         included_composition_item_type = bouquet_data.get("included_composition_item_type", [])

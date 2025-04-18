@@ -63,7 +63,7 @@ async def process_order_queue_parallel(
         try:
             target = order_data.get("target", "group")
             chat_id = chat_map.get(target, group_chat)
-            await send_notification_telegram(bot, chat_id, order_data)
+            await send_notification_telegram(bot, chat_id, str(order_data))
         except Exception as e:
             logging.error(f"[QUEUE-{bot_id}] Ошибка в обработчике заказа: {e}")
         finally:
@@ -77,7 +77,6 @@ async def monitor_order_queues():
         for bot_id, queue in order_manager.order_queues.items():
             logging.info(f"[MONITOR] Для bot_id={bot_id}: очередь содержит {queue.qsize()} элементов")
         await asyncio.sleep(60)
-
 
 async def telegram_bot(bot_id: str):
     """
