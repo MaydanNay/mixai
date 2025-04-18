@@ -1,8 +1,9 @@
 import logging
 from decimal import Decimal
 
+from src.database.db_connection import db_conn
 from src.modules.connections.crm.cache.get_cache import get_cache
-
+from modules.connections.crm.pasiflora.APIs.GET.customers import Customers
 from src.modules.connections.crm.pasiflora.APIs.POST.create_customer import create_customer
 
 async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, user_instagram):
@@ -38,11 +39,20 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
         else:
             logging.info(f"Клиент с телефоном {user_phone} не найден, выполняется создание...")
             await create_customer(bot_id, user_name, user_phone, user_instagram, user_gender)
-            
-            if result:
-                # Нужно тут будет реализовать запрос к БД
-                customer_data = result[0] if isinstance(result, list) else result
 
+            # Запускаем разовую работу класса Customers 
+            pool = await db_conn.init_db_pool()
+            sync = Customers(pool=pool, bot_id=bot_id, interval=0)
+            raw = await sync.fetch_data()
+            if raw is None:
+                logging.info("Не удалось получить данные от Pasiflora")
+                return
+            records = await sync.process_data(raw)
+            await sync.update_db(records)
+            logging.info(f"В БД сохранено {len(records)} клиентов.")
+
+            if result:
+                customer_data = result[0] if isinstance(result, list) else result
                 points = customer_data.get("Количество доступных бонусов")
                 if isinstance(points, Decimal):
                     points = int(points)

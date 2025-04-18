@@ -14,15 +14,6 @@ def convert_all_to_string(data: Any) -> Any:
     return str(data)
 
 class GetCache(CachePasiflora):
-    def __init__(self) -> None:
-        self.spec_cache: Dict[str, Any] = {}
-        self.bouquet_cache: Dict[str, Any] = {}
-        self.categories_cache: Dict[str, Any] = {}
-        self.catalog_cache: Dict[str, Any] = {}
-        self.customer_cache: Dict[str, Any] = {}
-        self.orders_cache: Dict[str, Any] = {}
-
-
     async def get_items(self, category: str) -> Dict[str, Union[dict, str]]:
         """
         Получаем кэш дополнительных товаров
@@ -45,7 +36,6 @@ class GetCache(CachePasiflora):
         }
         return convert_all_to_string(filtered_items)
 
-
     async def get_specifications(self) -> Dict[str, Any]:
         """
         Получаем кэш всех букетов
@@ -53,7 +43,6 @@ class GetCache(CachePasiflora):
         if self.spec_cache:
             return convert_all_to_string(self.spec_cache)
         return {"error": "Кэш ассортимента букетов пуст."}
-
 
     async def get_showcase(self) -> Dict[str, Any]:
         """
@@ -63,7 +52,6 @@ class GetCache(CachePasiflora):
             return convert_all_to_string(self.bouquet_cache)
         return {"error": "Кэш витрины пуст."}
 
-
     async def get_categories_cache(self) -> Dict[str, Any]:
         """
         Получаем кэш всех категорий товаров
@@ -72,7 +60,6 @@ class GetCache(CachePasiflora):
             return convert_all_to_string(self.categories_cache)
         return {"error": "Кэш категорий товаров пуст."}
 
-
     async def get_customers_cache(self) -> Dict[str, Any]:
         """
         Получаем кэш всех клиентов
@@ -80,7 +67,6 @@ class GetCache(CachePasiflora):
         if self.customer_cache:
             return convert_all_to_string(self.customer_cache)
         return {"error": "Кэш клиентов пуст."}
-
 
     async def get_orders_cache(self) -> Dict[str, Any]:
         """

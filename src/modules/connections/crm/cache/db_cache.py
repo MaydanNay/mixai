@@ -1,22 +1,9 @@
-import re
 import json
 import asyncio
 import logging
-from typing import Any, Dict, Union, List, Callable
-
-from src.database.db_connection import db_conn
+from typing import Any, Dict, List, Callable
 
 RETRY_DELAY = 60
-
-# def convert_all_to_string(data: Any) -> Any:
-#     """
-#     Рекурсивно преобразует все ключи и значения в строку.
-#     """
-#     if isinstance(data, dict):
-#         return {str(key): convert_all_to_string(value) for key, value in data.items()}
-#     elif isinstance(data, list):
-#         return [convert_all_to_string(item) for item in data]
-#     return str(data)
 
 def safe_json_loads(value: Any) -> Any:
     """
@@ -123,53 +110,14 @@ class CachePasiflora:
 
         return self.spec_cache
 
-    # async def bouquets_showcase_update_cache(self, pool) -> List[Dict[str, Any]]:
-    #     query = """
-    #         SELECT bouquet_id, bouquet_title, bouquet_type,
-    #                bouquet_description, bouquet_qty, bouquet_sale_amount,
-    #                images_urls, included_compositions
-    #         FROM pasiflora.bouquets_showcase
-    #     """
-    #     def process(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    #         result = []
-    #         for row in rows:
-    #             compositions = safe_json_loads(row["included_compositions"]) or []
-    #             formatted = []
-    #             for comp in compositions:
-    #                 line = f"{comp.get('title','Неизвестно')} - {comp.get('qty',0)} шт."
-    #                 if comp.get("price"):
-    #                     line += f", Цена: {comp['price']} ₸"
-    #                 if comp.get("amount"):
-    #                     line += f", Сумма: {comp['amount']} ₸"
-    #                 formatted.append(line)
-
-    #             result.append({
-    #                 "bouquet_id":           row["bouquet_id"],
-    #                 "bouquet_title":         row["bouquet_title"],
-    #                 "bouquet_type":         row["bouquet_type"],
-    #                 "bouquet_description":  row["bouquet_description"],
-    #                 "bouquet_qty":          row["bouquet_qty"],
-    #                 "bouquet_sale_amount":        row["bouquet_sale_amount"],
-    #                 "images_urls":       join_images(row["images_urls"]),
-    #                 "bouquet_compositions": formatted
-    #             })
-    #         self.bouquet_cache = result
-    #         return result
-
-    #     self.bouquet_cache = await fetch_with_retry(
-    #         pool, query, process, "bouquets_showcase"
-    #     )
-    #     return self.bouquet_cache
-
-
-
-
-
     async def bouquets_showcase_update_cache(self, pool) -> Dict[str, Any]:
         query = """
-            SELECT bouquet_id, bouquet_title, bouquet_type, bouquet_description, bouquet_qty, bouquet_sale_amount, images_urls, included_compositions
+            SELECT  bouquet_id, bouquet_title, bouquet_type, 
+                    bouquet_description, bouquet_qty, bouquet_sale_amount, 
+                    images_urls, included_compositions
             FROM pasiflora.bouquets_showcase
         """
+
         def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             cache = {}
             for row in rows:
@@ -232,7 +180,6 @@ class CachePasiflora:
         
         return self.categories_cache
 
-
     async def items_catalog_update_cache(self, pool) -> Dict[str, Any]:
         query = """
             SELECT category_title, id, title, active_points, min_price, max_price, images_urls
@@ -258,7 +205,6 @@ class CachePasiflora:
         # logging.info(f"items_catalog: {json.dumps(self.catalog_cache, indent=2, ensure_ascii=False, default=str)}")
         
         return self.catalog_cache
-
 
     async def customers_update_cache(self, pool) -> Dict[str, Any]:
         query = """
@@ -290,7 +236,6 @@ class CachePasiflora:
 
         return self.customer_cache
 
-
     async def orders_update_cache(self, pool) -> Dict[Any, Any]:
         query = """
             SELECT id, order_type, status, order_date, doc_no, description, budget, due_time,
@@ -309,7 +254,6 @@ class CachePasiflora:
         self.orders_cache = await fetch_with_retry(pool, query, process, "orders")
         return self.orders_cache
 
-
     async def update_all_caches(self, bot_id, pool) -> None:
         await asyncio.gather(
             self.bouquets_recipes_update_cache(pool),
@@ -324,74 +268,3 @@ class CachePasiflora:
         while True:
             await self.update_all_caches(bot_id, pool)
             await asyncio.sleep(RETRY_DELAY)
-
-
-
-
-
-    # async def get_items(self, category: str) -> Dict[str, Union[dict, str]]:
-    #     """
-    #     Получаем кэш дополнительных товаров
-    #     """
-    #     pool = await db_conn.init_db_pool()
-    #     if not category:
-    #         return {"error": "Параметр 'category' не может быть пустым."}
-        
-    #     VALID_CATEGORIES = {"Игрушки", "Сладости", "Услуги", "Упаковка"}
-    #     if category not in VALID_CATEGORIES:
-    #         return {"error": f"Недопустимая категория. Допустимые категории: {', '.join(VALID_CATEGORIES)}."}
-        
-    #     catalog_result = await self.items_catalog_update_cache(pool)
-    #     if not catalog_result:
-    #         return {"error": "Товар не найден: кэш каталога товаров пуст."}
-        
-    #     filtered_items = {
-    #         key: item for key, item in catalog_result.items()
-    #         if item.get("Категория") == category and int(item.get("Количество", 0)) > 0
-    #     }
-    #     return convert_all_to_string(filtered_items)
-
-    # async def get_specifications(self) -> Dict[str, Any]:
-    #     """
-    #     Получаем кэш всех букетов
-    #     """
-    #     if self.spec_cache:
-    #         return convert_all_to_string(self.spec_cache)
-    #     return {"error": "Кэш ассортимента букетов пуст."}
-
-    # async def get_showcase(self) -> Union[List[Dict[str, Any]], Dict[str, str]]:
-    #     """
-    #     Получаем кэш букетов из витрины
-    #     """
-    #     if self.bouquet_cache:
-    #         return convert_all_to_string(self.bouquet_cache)
-    #     return {"error": "Кэш витрины пуст."}
-    
-    # async def get_categories_cache(self) -> Dict[str, Any]:
-    #     """
-    #     Получаем кэш всех категорий товаров
-    #     """
-    #     if self.categories_cache:
-    #         return convert_all_to_string(self.categories_cache)
-    #     return {"error": "Кэш категорий товаров пуст."}
-
-
-    # async def get_customers_cache(self) -> Dict[str, Any]:
-    #     """
-    #     Получаем кэш всех клиентов
-    #     """
-    #     if self.customer_cache:
-    #         return convert_all_to_string(self.customer_cache)
-    #     return {"error": "Кэш клиентов пуст."}
-
-
-    # async def get_orders_cache(self) -> Dict[str, Any]:
-    #     """
-    #     Получаем кэш всех заказов
-    #     """
-    #     if self.orders_cache:
-    #         return convert_all_to_string(self.orders_cache)
-    #     return {"error": "Кэш заказов пуст."}
-
-# Инициализация экземпляра класса
-# cache_pasiflora = CachePasiflora()

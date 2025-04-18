@@ -32,7 +32,8 @@ class OpenAIAgents():
         )
 
         self.web_search_agent = Agent(
-            name="Агент по поиску в интернете",
+            name="web_search_agent",
+            handoff_description="Этот агент специализируется на поиске в интернете",
             instructions="Ты должен анализировать карусель по url от Instagram и выдавать описание всех изображений",
             tools=[WebSearchTool()],
             model="gpt-4.1-nano"
@@ -56,7 +57,7 @@ class OpenAIAgents():
                 Если задача выходит за рамки оформления (например, вопрос о товаре), передай управление главному агенту.
             """,
             tools=[order_data_collection],
-            model="gpt-4o-mini"
+            model="gpt-4.1-nano"
         )
 
 from agents.voice.models.openai_stt import OpenAISTTModel, AudioInput, STTModelSettings

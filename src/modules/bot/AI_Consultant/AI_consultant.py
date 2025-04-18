@@ -5,8 +5,8 @@ import logging
 import asyncio
 from agents import Agent, Runner
 
-from src.modules.bot.AI_Consultant.hook import MyLifecycleHook
 from src.modules.bot.AI_Consultant.agents import OpenAIAgents
+from modules.bot.hooks.hook import MyLifecycleHook
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
@@ -71,13 +71,11 @@ class AI_consultant(OpenAIAgents):
                 **Пользователь:** Я хочу букет для мамы.  
                 **Ассистент:** Для мамы идеально подойдёт сочетание лилий и роз…  
             """,
-            model="gpt-4o-mini",
+            model="gpt-4.1-nano",
             mcp_servers=[self.mcp_server_pasiflora],
             handoffs=[self.kz_agent],
             hooks = MyLifecycleHook()
         )
-
-
 
     async def AIConsultant(self, user_message: str) -> str:
         """

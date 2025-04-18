@@ -10,9 +10,6 @@ class MemoryContext:
     bot_id: str
     customer_id: str
     messages: deque = field(default_factory=lambda: deque(maxlen=100))
-    bouquet_id: str = ""
-    bouquet_title: str = ""
-    bouquet_type: str = ""
 
     async def get_memory(self) -> list[dict]:
         """
@@ -38,19 +35,3 @@ class MemoryContext:
             customer_message=user_record, 
             assistant_response=assistant_records
         )
-
-    def get_bouquet_info(self) -> dict:
-        return {
-            "bouquet_id":   self.bouquet_id,
-            "bouquet_title": self.bouquet_title,
-            "bouquet_type": self.bouquet_type,
-        }
-
-    def update_bouquet_info(self, bouquet_id: str, bouquet_title: str, bouquet_type: str) -> None:
-        """
-        Обновляет значения о букете.
-        """
-        self.bouquet_id = bouquet_id
-        self.bouquet_title = bouquet_title
-        self.bouquet_type = bouquet_type
-        logging.info(f"Основные данные букета заполнены {self.bouquet_id}, {self.bouquet_title}, {self.bouquet_type}")

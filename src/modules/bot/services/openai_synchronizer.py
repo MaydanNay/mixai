@@ -131,7 +131,6 @@ class OpenAIConnector:
             logging.error(f"[thread_id={thread_id}] Ошибка при запуске ассистента: {e}")
             raise
 
-
     # Извлекает статус запуска ассистента для дальнейшей проверки
     async def retrieve_run_status(self, thread_id: str, run_id: str) -> dict:
         try:
