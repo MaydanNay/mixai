@@ -90,12 +90,12 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
         included_composition_item_type = bouquet_data.get("included_composition_item_type", [])
         
         for i, composition in enumerate(included_compositions):
+            item_price = 0
             qty = composition.get("qty", 1)
 
             if bouquet_type == "bouquets":
                 item_price = composition.get("price", 0)
             elif bouquet_type == "specifications":
-                item_price = 0
                 comp_prices = composition.get("prices", [])
                 if comp_prices and isinstance(comp_prices, list):
                     item_price = comp_prices[0].get("priceValue", 0)
