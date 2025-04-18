@@ -84,16 +84,18 @@ async def order_data_collection(
             return delivery_phone
 
         # Обработка данных клиента
+        if not customer_phone or not str(customer_phone).strip():
+            return {"error": "customer_phone не должен быть пустым"}
         customer_phone = await phone_verification(customer_phone)
         if isinstance(customer_phone, dict) and "error" in customer_phone:
             logging.error(f"Ошибка при обработке номера телефона отправителя: {customer_phone['error']}")
             return customer_phone
         if not customer_name.strip():
             logging.error("Ошибка: Имя клиента пустое")
-            return {"error": "Имя клиента не может быть пустым"}
+            return {"error": "customer_name не может быть пустым"}
         if not customer_gender.strip():
             logging.error("Ошибка: Пол клиента пустой")
-            return {"error": "Пол не может быть пустым"}
+            return {"error": "customer_gender не может быть пустым, определи пол клиента по customer_name"}
         
         # Формирование данных заказа
         order_data = {

@@ -11,7 +11,6 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
         # Извлекаем кэш клиентов (ключ — номер телефона)
         cache = await get_cache.get_customers_cache()
         result = cache.get(user_phone)
-
         if result:
             # Если найдено несколько записей по одному номеру, выбираем первую
             customer_data = result[0] if isinstance(result, list) else result
@@ -50,7 +49,10 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
             records = await sync.process_data(raw)
             await sync.update_db(records)
             logging.info(f"В БД сохранено {len(records)} клиентов.")
-
+            
+            # Получаем кэш
+            cache = await get_cache.get_customers_cache()
+            result = cache.get(user_phone)
             if result:
                 customer_data = result[0] if isinstance(result, list) else result
                 points = customer_data.get("Количество доступных бонусов")

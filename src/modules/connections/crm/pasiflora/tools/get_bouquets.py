@@ -63,6 +63,24 @@ tool_get_bouquets = [
                 - If there is no range (`spec_have_invalid_variant_price == false`), specify a single price.
             4. If neither the requested bouquet is in the showcase nor in the range - report the absence of such a bouquet in the store.
 
+            ### Response format:
+            - **List of bouquets**:
+            1. Bouquet "Lavender Dawn" - 24,650 ₸ | [image](https://example.com/bouquet1.jpg)
+            2. Bouquet "Pink Symphony" - 17,150 ₸ | [image](https://example.com/bouquet2.jpg)
+            - **Bouquet composition** (upon request):
+            The bouquet includes:
+            1. Decoration - 1 pc. total cost 1,000 ₸
+            2. Chamomile - 2 pcs. total cost 1,700 ₸ (850 ₸ per pc.)
+
+            - **List of specifications**:
+            1. “The ‘Country Blues’ bouquet is from 11,500 to 61,600 ₸ | [image](https://example.com/bouquet3.jpg)”
+                Here are the bouquet options
+                [Describing bouquet options]\n\n\n
+            2. “1. ‘Lavender Dawn’ Bouquet - 24,650 ₸ | [image](https://example.com/bouquet1.jpg)”.
+            - If the bouquet is not found: “Unfortunately, this bouquet is not in our assortment.”
+            Here are the bouquet options
+            [Describing bouquet options]\n\n\n
+            
             Call examples:
             - “What bouquets do you have?” → return up to 3 ready-made bouquets.
             - “Show me the finished bouquets” → same.

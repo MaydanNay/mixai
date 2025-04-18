@@ -8,10 +8,7 @@ from phonenumbers.phonenumberutil import NumberParseException
 async def phone_verification(user_phone) -> str:
     """
     Цикличная проверка и обработка номера телефона клиента.
-    """
-    if not user_phone or not str(user_phone).strip():
-        return ""
-    
+    """    
     start_time = time.monotonic()
 
     # Повторяем попытки в течение 20 секунд
