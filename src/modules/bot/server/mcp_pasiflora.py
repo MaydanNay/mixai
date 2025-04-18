@@ -380,9 +380,9 @@ class FetchPasiflora(MCPServer):
             from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_title
 
             bouquet_data = await get_bouquet_by_title(bouquet_title=params.get("bouquet_title"))
-            bouquet_id = bouquet_data.get(bouquet_id)
-            bouquet_title = bouquet_data.get(bouquet_title)
-            bouquet_type = bouquet_data.get(bouquet_type)
+            bouquet_id = bouquet_data.get("bouquet_id")
+            bouquet_title = bouquet_data.get("bouquet_title")
+            bouquet_type = bouquet_data.get("bouquet_type")
 
             # Вызов бизнес-функции
             output = await order_data_collection(
