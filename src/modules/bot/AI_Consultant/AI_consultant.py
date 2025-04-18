@@ -6,7 +6,7 @@ import asyncio
 from agents import Agent, Runner
 
 from src.modules.bot.AI_Consultant.agents import OpenAIAgents
-from modules.bot.hooks.hook import MyLifecycleHook
+from src.modules.bot.hooks.hook import MyLifecycleHook
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
