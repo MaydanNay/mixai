@@ -375,8 +375,8 @@ class FetchPasiflora(MCPServer):
                 await send_message_user(self.access_token, self.customer_id, status, None)
 
             # Подготовка параметров
-            # params = {**parameters}
-            params = parameters.copy()
+            params = {**parameters}
+            # params = parameters.copy()
 
             logging.info(f"params: {params}")
 
