@@ -110,9 +110,6 @@ class AI_consultant(OpenAIAgents):
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.memory)
-        logging.info(
-            f"Bouquet info — bouquet_id: {self.memory.bouquet_id}, bouquet_title: {self.memory.bouquet_title}, bouquet_type: {self.memory.bouquet_type}"
-        )
 
         # Сохраняем историю диалога
         await self.memory.save_memory(user_message, result.final_output)
