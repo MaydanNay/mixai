@@ -141,8 +141,9 @@ class FetchPasiflora(MCPServer):
                 )
                 output = await get_cache.get_specifications()
             self._last_bouquet_list = output
-            logging.info(f"Ответ get_bouquets: {json.dumps(output, ensure_ascii=False)}")
-            return CallToolResult(content=[TextContent("text", json.dumps(output, ensure_ascii=False))])
+            content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
+            logging.info(f"Ответ get_bouquets: {json.dumps(output, indent=4, ensure_ascii=False)}")
+            return CallToolResult(content=content)
         
         if tool_name == "get_items":
             # Отправляем уведомление пользователю
