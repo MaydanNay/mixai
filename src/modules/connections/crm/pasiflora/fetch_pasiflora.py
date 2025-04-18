@@ -2,7 +2,7 @@ import asyncio
 import logging
 
 from src.database.db_connection import db_conn
-from src.modules.connections.crm.cache.db_cache import cache_pasiflora
+from src.modules.connections.crm.cache.get_cache import get_cache
 
 from src.modules.connections.crm.pasiflora.APIs.GET.orders import init_orders
 from src.modules.connections.crm.pasiflora.APIs.GET.customers import init_customers
@@ -48,6 +48,6 @@ async def fetch_pasiflora(bot_id):
         # Ждём выполнения всех задач
         await asyncio.gather(task_bouquets_showcase, task_showcase_compositions, task_specifications_compositions, task_items_catalog, task_customers, task_orders)
         
-        await cache_pasiflora.periodic_update(bot_id, pool)
+        await get_cache.periodic_update(bot_id, pool)
     except Exception as e:
         logging.error(f"Ошибка: {e}")

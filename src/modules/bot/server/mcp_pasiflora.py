@@ -5,7 +5,7 @@ from mcp import Tool
 from mcp.types import TextContent
 from agents.mcp.server import MCPServer, CallToolResult
 
-from src.modules.connections.crm.cache.db_cache import cache_pasiflora
+from src.modules.connections.crm.cache.get_cache import get_cache
 from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 
@@ -355,9 +355,9 @@ class FetchPasiflora(MCPServer):
                 category = parameters.get("category")
                 if not category:
                     return CallToolResult(error="Отсутствует обязательный параметр 'category'")
-                output = await cache_pasiflora.get_items(category=category)
+                output = await get_cache.get_items(category=category)
             else:
-                output = await getattr(cache_pasiflora, tool_name)()
+                output = await getattr(get_cache, tool_name)()
 
             # Сохраняем список букетов
             if tool_name in ("get_showcase", "get_specifications"):

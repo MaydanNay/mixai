@@ -2,7 +2,7 @@ import difflib
 import logging
 from typing import Dict, Any
 
-from src.modules.connections.crm.cache.db_cache import cache_pasiflora
+from src.modules.connections.crm.cache.get_cache import get_cache
 
 async def get_bouquet_by_title(bouquet_title: str) -> Dict[str, Any]:
     """
@@ -11,7 +11,7 @@ async def get_bouquet_by_title(bouquet_title: str) -> Dict[str, Any]:
     и точное название букета (ключ, по которому найдено соответствие).
     """
     
-    bouquet_cache = await cache_pasiflora.get_showcase()
+    bouquet_cache = await get_cache.get_showcase()
 
     if bouquet_cache:
         # Получаем список ключей (названий букетов)
