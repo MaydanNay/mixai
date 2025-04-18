@@ -122,91 +122,91 @@ class CachePasiflora:
 
         return self.spec_cache
 
-    async def bouquets_showcase_update_cache(self, pool) -> List[Dict[str, Any]]:
-        query = """
-            SELECT bouquet_id, bouquet_title, bouquet_type,
-                   bouquet_description, bouquet_qty, bouquet_sale_amount,
-                   images_urls, included_compositions
-            FROM pasiflora.bouquets_showcase
-        """
-        def process(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-            result = []
-            for row in rows:
-                compositions = safe_json_loads(row["included_compositions"]) or []
-                formatted = []
-                for comp in compositions:
-                    line = f"{comp.get('title','Неизвестно')} - {comp.get('qty',0)} шт."
-                    if comp.get("price"):
-                        line += f", Цена: {comp['price']} ₸"
-                    if comp.get("amount"):
-                        line += f", Сумма: {comp['amount']} ₸"
-                    formatted.append(line)
-
-                result.append({
-                    "bouquet_id":           row["bouquet_id"],
-                    "bouquet_title":         row["bouquet_title"],
-                    "bouquet_type":         row["bouquet_type"],
-                    "bouquet_description":  row["bouquet_description"],
-                    "bouquet_qty":          row["bouquet_qty"],
-                    "bouquet_sale_amount":        row["bouquet_sale_amount"],
-                    "images_urls":       join_images(row["images_urls"]),
-                    "bouquet_compositions": formatted
-                })
-            self.bouquet_cache = result
-            return result
-
-        self.bouquet_cache = await fetch_with_retry(
-            pool, query, process, "bouquets_showcase"
-        )
-        return self.bouquet_cache
-
-
-
-
-
-    # async def bouquets_showcase_update_cache(self, pool) -> Dict[str, Any]:
+    # async def bouquets_showcase_update_cache(self, pool) -> List[Dict[str, Any]]:
     #     query = """
-    #         SELECT bouquet_id, bouquet_title, bouquet_type, bouquet_description, bouquet_qty, bouquet_sale_amount, images_urls, included_compositions
+    #         SELECT bouquet_id, bouquet_title, bouquet_type,
+    #                bouquet_description, bouquet_qty, bouquet_sale_amount,
+    #                images_urls, included_compositions
     #         FROM pasiflora.bouquets_showcase
     #     """
-    #     def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
-    #         cache = {}
+    #     def process(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    #         result = []
     #         for row in rows:
-    #             bouquet_title = row["bouquet_title"]
-                
-    #             # Обработка состава букета
     #             compositions = safe_json_loads(row["included_compositions"]) or []
-    #             formatted_compositions = []
+    #             formatted = []
     #             for comp in compositions:
-    #                 comp_title = comp.get("title", "Неизвестно")
-    #                 comp_qty = comp.get("qty", 0)
-    #                 comp_price = comp.get("price")
-    #                 comp_amount = comp.get("amount")
+    #                 line = f"{comp.get('title','Неизвестно')} - {comp.get('qty',0)} шт."
+    #                 if comp.get("price"):
+    #                     line += f", Цена: {comp['price']} ₸"
+    #                 if comp.get("amount"):
+    #                     line += f", Сумма: {comp['amount']} ₸"
+    #                 formatted.append(line)
 
-    #                 line = f"{comp_title} - {comp_qty} шт."
-    #                 if comp_price:
-    #                     line += f", Цена: {comp_price} ₸"
-    #                 if comp_amount:
-    #                     line += f", Сумма: {comp_amount} ₸"
+    #             result.append({
+    #                 "bouquet_id":           row["bouquet_id"],
+    #                 "bouquet_title":         row["bouquet_title"],
+    #                 "bouquet_type":         row["bouquet_type"],
+    #                 "bouquet_description":  row["bouquet_description"],
+    #                 "bouquet_qty":          row["bouquet_qty"],
+    #                 "bouquet_sale_amount":        row["bouquet_sale_amount"],
+    #                 "images_urls":       join_images(row["images_urls"]),
+    #                 "bouquet_compositions": formatted
+    #             })
+    #         self.bouquet_cache = result
+    #         return result
 
-    #                 formatted_compositions.append(line)
-
-    #             cache[bouquet_title] = {
-    #                 "bouquet_type": row["bouquet_type"],
-    #                 "bouquet_id": row["bouquet_id"],
-    #                 "Описание": row["bouquet_description"],
-    #                 "Количество": row["bouquet_qty"],
-    #                 "Стоимость": row["bouquet_sale_amount"],
-    #                 "Изображение": join_images(row["images_urls"]),
-    #                 "Состав букета": formatted_compositions
-    #             }
-
-    #         self.bouquet_cache = cache
-    #         return self.bouquet_cache
-        
-    #     self.bouquet_cache = await fetch_with_retry(pool, query, process, "bouquets_showcase")
-    #     # logging.info(f"bouquet_cache: {json.dumps(self.bouquet_cache, indent=2, ensure_ascii=False, default=str)}")
+    #     self.bouquet_cache = await fetch_with_retry(
+    #         pool, query, process, "bouquets_showcase"
+    #     )
     #     return self.bouquet_cache
+
+
+
+
+
+    async def bouquets_showcase_update_cache(self, pool) -> Dict[str, Any]:
+        query = """
+            SELECT bouquet_id, bouquet_title, bouquet_type, bouquet_description, bouquet_qty, bouquet_sale_amount, images_urls, included_compositions
+            FROM pasiflora.bouquets_showcase
+        """
+        def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+            cache = {}
+            for row in rows:
+                bouquet_title = row["bouquet_title"]
+                
+                # Обработка состава букета
+                compositions = safe_json_loads(row["included_compositions"]) or []
+                formatted_compositions = []
+                for comp in compositions:
+                    comp_title = comp.get("title", "Неизвестно")
+                    comp_qty = comp.get("qty", 0)
+                    comp_price = comp.get("price")
+                    comp_amount = comp.get("amount")
+
+                    line = f"{comp_title} - {comp_qty} шт."
+                    if comp_price:
+                        line += f", Цена: {comp_price} ₸"
+                    if comp_amount:
+                        line += f", Сумма: {comp_amount} ₸"
+
+                    formatted_compositions.append(line)
+
+                cache[bouquet_title] = {
+                    "bouquet_type": row["bouquet_type"],
+                    "bouquet_id": row["bouquet_id"],
+                    "Описание": row["bouquet_description"],
+                    "Количество": row["bouquet_qty"],
+                    "Стоимость": row["bouquet_sale_amount"],
+                    "Изображение": join_images(row["images_urls"]),
+                    "Состав букета": formatted_compositions
+                }
+
+            self.bouquet_cache = cache
+            return self.bouquet_cache
+        
+        self.bouquet_cache = await fetch_with_retry(pool, query, process, "bouquets_showcase")
+        # logging.info(f"bouquet_cache: {json.dumps(self.bouquet_cache, indent=2, ensure_ascii=False, default=str)}")
+        return self.bouquet_cache
 
     async def categories_update_cache(self, pool) -> Dict[str, Any]:
         query = """

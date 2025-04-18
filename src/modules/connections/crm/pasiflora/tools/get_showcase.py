@@ -1,5 +1,5 @@
 # # json-функций
-# tool_get_showcase = [
+# tool_get_showcas = [
 #     {
 #         "type": "function",
 #         "function": {

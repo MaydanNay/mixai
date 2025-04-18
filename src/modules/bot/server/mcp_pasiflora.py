@@ -376,39 +376,20 @@ class FetchPasiflora(MCPServer):
 
             # Подготовка параметров
             params = {**parameters}
-            # params = parameters.copy()
 
-            logging.info(f"params: {params}")
+            from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_title
 
-            # Автоматическое заполнение из последнего списка
-            if not all(params.get(k) for k in ("bouquet_id", "bouquet_title", "bouquet_type")):
-                if hasattr(self, "_last_bouquet_list"):
-                    choice = params.get("bouquet_title", "").lower()
-                    match = next((
-                        b for b in self._last_bouquet_list
-                        if choice in b.get("bouquet_title","").lower()
-                            or str(b.get("bouquet_id")) == choice
-                    ), None)
-                    if match:
-                        params["bouquet_id"] = match["bouquet_id"]
-                        params["bouquet_type"] = match["bouquet_type"]
-
-            # Проверяем, что всё заполнилось
-            for p in ("bouquet_id", "bouquet_title", "bouquet_type"):
-                if not params.get(p):
-                    logging.info(f"Не хватает параметра '{p}'")
-                    return CallToolResult(
-                        content=[TextContent(type="text", text=f"Не хватает параметра '{p}'")],
-                        isError=True
-                    )
-            logging.info(f"Параметры для {tool_name}: {json.dumps(params, ensure_ascii=False)}")
+            bouquet_data = await get_bouquet_by_title(bouquet_title=params.get("bouquet_title"))
+            bouquet_id = bouquet_data.get(bouquet_id)
+            bouquet_title = bouquet_data.get(bouquet_title)
+            bouquet_type = bouquet_data.get(bouquet_type)
 
             # Вызов бизнес-функции
             output = await order_data_collection(
                 self.bot_id,
-                bouquet_id=params["bouquet_id"],
-                bouquet_title=params["bouquet_title"],
-                bouquet_type=params["bouquet_type"],
+                bouquet_id=bouquet_id,
+                bouquet_title=bouquet_title,
+                bouquet_type=bouquet_type,
                 # bouquet_id=params.get("bouquet_id"),
                 # bouquet_title=params.get("bouquet_title"),
                 # bouquet_type=params.get("bouquet_type"),
