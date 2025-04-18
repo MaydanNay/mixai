@@ -5,7 +5,7 @@ import logging
 from fastapi import Depends
 from cryptography.fernet import Fernet
 
-from src.server.startup import get_http_client
+from src.server.httpx import get_http_client
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)

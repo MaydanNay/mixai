@@ -10,13 +10,7 @@ from src.server.initializers.init_routes import init_routes
 from src.server.initializers.init_first_bot_id import add_bot
 from src.routers.private.init_crm import run_bot_crm_process
 from src.modules.connections.telegram.telegram_bot import telegram_bot
-
-from fastapi import Request
-
-def get_http_client(request: Request) -> httpx.AsyncClient:
-    if not hasattr(request.app.state, "http_client"):
-        raise RuntimeError("HTTP client not initialized")
-    return request.app.state.http_client
+from src.server.httpx import get_http_client
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

@@ -3,7 +3,7 @@ import httpx
 import logging
 from fastapi import Depends
 
-from src.server.startup import get_http_client
+from src.server.httpx import get_http_client
 
 # Получает информацию о профиле пользователя Instagram по идентификатору пользователя
 async def fetch_instagram_profile(access_token: str, user_id: str, client: httpx.AsyncClient = Depends(get_http_client)) -> dict:

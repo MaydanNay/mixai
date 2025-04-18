@@ -3,7 +3,7 @@ import httpx
 import logging
 from fastapi import Depends
 
-from src.server.startup import get_http_client
+from src.server.httpx import get_http_client
 
 # Базовый URL для запросов к Instagram Graph API с указанием версии API
 BASE_URL = "https://graph.instagram.com/v22.0"
