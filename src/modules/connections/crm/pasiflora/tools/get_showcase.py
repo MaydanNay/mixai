@@ -97,6 +97,7 @@ tool_get_showcase = [
 
                 ### How it works:
                 - Extracts data from the showcase cache (type "bouquets").
+                - Be sure to specify inside [] bouquet_id and bouquet_type in this format [bouquet_id: bouquet_id, bouquet_type: bouquet_type]
                 - If the cache is empty, it passes the task to the `get_specifications` function.
 
                 ### Limitations:
