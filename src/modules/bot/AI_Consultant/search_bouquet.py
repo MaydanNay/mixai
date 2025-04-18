@@ -10,17 +10,18 @@ async def get_bouquet_by_title(bouquet_title: str) -> Dict[str, Any]:
     указанному пользователем. Если найдено соответствие, возвращает bouquet_id
     и точное название букета (ключ, по которому найдено соответствие).
     """
-    showcase = await cache_pasiflora.get_showcase()
+    
+    bouquet_cache = await cache_pasiflora.get_showcase()
 
-    if showcase:
+    if bouquet_cache:
         # Получаем список ключей (названий букетов)
-        bouquet_keys = list(showcase.keys())
+        bouquet_keys = list(bouquet_cache.keys())
 
         # Используем difflib для поиска ближайшего совпадения
         best_matches = difflib.get_close_matches(bouquet_title, bouquet_keys, n=1, cutoff=0.3)
         if best_matches:
             best_match = best_matches[0]
-            bouquet_info = showcase[best_match]
+            bouquet_info = bouquet_cache[best_match]
 
             bouquet_id = bouquet_info.get("bouquet_id")
             bouquet_type = bouquet_info.get("bouquet_type")

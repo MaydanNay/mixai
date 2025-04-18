@@ -78,11 +78,12 @@ class CachePasiflora:
             bouquets = {}
             for row in rows:
                 bouquet_id = row["id"]
+                bouquet_title = row["title"]
                 if bouquet_id not in bouquets:
-                    bouquets[bouquet_id] = {
-                        "Название": row["title"],
-                        "bouquet_id": bouquet_id,
+                    bouquets[bouquet_title] = {
                         "bouquet_type": row["resource_type"],
+                        "bouquet_title": bouquet_title,
+                        "bouquet_id": bouquet_id,
                         "Описание": row["description"],
                         "Минимальная цена": row["min_price"],
                         "Максимальная цена": row["max_price"],
@@ -110,12 +111,12 @@ class CachePasiflora:
                         price_value = variant_prices[0].get("priceValue")
                 
                 if variant_title or title_qty_items:
-                    bouquets[bouquet_id]["Варианты букета"].append({
+                    bouquets[bouquet_title]["Варианты букета"].append({
                         "Название варианта букета": variant_title,
                         "Состав букета": all_title_qty,
                         "Стоимость варианта букета": f"{price_value} ₸" if price_value else "N/A"
                     })
-            return {f"{idx}.{b['Название']}": b for idx, b in enumerate(bouquets.values(), start=1)}
+            return {f"{idx}.{b['bouquet_title']}": b for idx, b in enumerate(bouquets.values(), start=1)}
         
         self.spec_cache = await fetch_with_retry(pool, query, process, "specifications")
         # logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
