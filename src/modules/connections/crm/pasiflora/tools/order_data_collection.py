@@ -28,7 +28,7 @@ tool_order_data_collection = [
                     # Данные о букете
                     "bouquet_id": {
                         "type": "string",
-                        "description": "id букета"
+                        "description": "извлеки bouquet_id букета из get_showcese или get_specifications сам не выдумывай bouquet_id"
                     },
                     "bouquet_title": {
                         "type": "string",
@@ -36,7 +36,7 @@ tool_order_data_collection = [
                     },
                     "bouquet_type": {
                         "type": "string",
-                        "description": "тип букета"
+                        "description": "извлеки bouquet_type букета из get_showcese или get_specifications, сам не выдумывай bouquet_type"
                     },
                     "bouquet_quantity": {
                         "type": "integer",
