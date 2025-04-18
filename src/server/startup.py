@@ -10,7 +10,6 @@ from src.server.initializers.init_routes import init_routes
 from src.server.initializers.init_first_bot_id import add_bot
 from src.routers.private.init_crm import run_bot_crm_process
 from src.modules.connections.telegram.telegram_bot import telegram_bot
-from src.server.httpx import get_http_client
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

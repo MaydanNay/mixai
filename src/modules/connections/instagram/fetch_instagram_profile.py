@@ -1,19 +1,17 @@
 import json
 import httpx
 import logging
-from fastapi import Depends
-
-from src.server.httpx import get_http_client
 
 # Получает информацию о профиле пользователя Instagram по идентификатору пользователя
-async def fetch_instagram_profile(access_token: str, user_id: str, client: httpx.AsyncClient = Depends(get_http_client)) -> dict:
+async def fetch_instagram_profile(access_token: str, user_id: str) -> dict:
     url = f"https://graph.instagram.com/v22.0/{user_id}"
     params = {
         "fields": "name,username,profile_pic,follower_count,is_user_follow_business,is_business_follow_user",
         "access_token": access_token
     }
     try:
-        response = await client.get(url, params=params)
+        async with httpx.AsyncClient() as client:
+            response = await client.get(url, params=params)
         if response.status_code == 200:
             profile_data = response.json()
             # logging.info(f"Получена информация о профиле пользователя {user_id}: {json.dumps(profile_data, indent=4, ensure_ascii=False)}")
@@ -28,13 +26,14 @@ async def fetch_instagram_profile(access_token: str, user_id: str, client: httpx
 
 
 # Функция для получения информации о профиле пользователя Instagram
-async def get_instagram_profile(access_token: str, user_id: str, client: httpx.AsyncClient = Depends(get_http_client)):
+async def get_instagram_profile(access_token: str, user_id: str):
     url = f"https://graph.instagram.com/{user_id}"
     params = {
         "fields": "id,username,account_type,media_count",
         "access_token": access_token
     }
-    response = await client.get(url, params=params)
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url, params=params)
     if response.status_code == 200:
         profile_data = response.json()
         # logging.info(f"Информация о профиле: {profile_data}")
@@ -45,13 +44,14 @@ async def get_instagram_profile(access_token: str, user_id: str, client: httpx.A
 
 
 # Функция для получения списка публикаций пользователя Instagram 
-async def get_instagram_media(user_id: str, access_token: str, client: httpx.AsyncClient = Depends(get_http_client)):
+async def get_instagram_media(user_id: str, access_token: str):
     url = f"https://graph.instagram.com/{user_id}/media"
     params = {
         "fields": "id,caption,media_type,media_url,permalink,timestamp",
         "access_token": access_token
     }
-    response = await client.get(url, params=params)
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url, params=params)
     if response.status_code == 200:
         media_data = response.json()
         logging.info(f"Список публикаций: {json.dumps(media_data, indent=4, ensure_ascii=False)}")
