@@ -46,8 +46,8 @@ def create_order_lines(order_items):
             "relationships": {
                 "item": {
                     "data": {
-                        "id": item.get("composition_item_id"),
-                        "type": item.get("composition_item_type")
+                        "id": item.get("included_composition_item_id"),
+                        "type": item.get("included_composition_item_type")
                     }
                 },
                 "bouquet": {
@@ -87,8 +87,8 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     # Формируем order_items из bouquet_data
     elif bouquet_data:
         included_compositions = bouquet_data.get("included_compositions", [])
-        composition_item_types = bouquet_data.get("composition_item_type", [])
-        composition_item_ids = bouquet_data.get("included_composition_item_id", [])
+        included_composition_item_id = bouquet_data.get("included_composition_item_id", [])
+        included_composition_item_type = bouquet_data.get("included_composition_item_type", [])
         
         order_items = []
         for i, composition in enumerate(included_compositions):
@@ -99,13 +99,13 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
                 item_price = comp_prices[0].get("priceValue", 0)
 
             # Сначала определяем comp_id, затем получаем amount_value из price_map
-            comp_id = composition_item_ids[i] if i < len(composition_item_ids) else ""
-            comp_type = composition_item_types[i] if i < len(composition_item_types) else ""
+            comp_id = included_composition_item_id[i] if i < len(included_composition_item_id) else ""
+            comp_type = included_composition_item_type[i] if i < len(included_composition_item_type) else ""
             order_item = {
                 "qty": qty,
                 "price": item_price,
-                "composition_item_id": comp_id,
-                "composition_item_type": comp_type,
+                "included_composition_item_id": comp_id,
+                "included_composition_item_type": comp_type,
                 "bouquet_id": bouquet_id
             }
             order_items.append(order_item)

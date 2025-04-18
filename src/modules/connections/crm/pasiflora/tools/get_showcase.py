@@ -97,7 +97,6 @@ tool_get_showcase = [
 
                 ### How it works:
                 - Extracts data from the showcase cache (type "bouquets").
-                - Be sure to specify inside [] bouquet_id and bouquet_type in this format [bouquet_id: bouquet_id, bouquet_type: bouquet_type]
                 - If the cache is empty, it passes the task to the `get_specifications` function.
 
                 ### Limitations:
@@ -106,8 +105,8 @@ tool_get_showcase = [
 
                 ### Response format:
                 - **List of bouquets**:
-                1. Bouquet "Lavender Dawn" - 24,650 ₸ | [image](https://example.com/bouquet1.jpg) | [bouquet_id: fb3fc743-543a-430e-a095-c0d99344a45a, bouquet_type: bouquets]
-                2. Bouquet "Pink Symphony" - 17,150 ₸ | [image](https://example.com/bouquet2.jpg) | [bouquet_id: ra3fc123-543b-430e-a195-c0d99344a45a, bouquet_type: bouquets]
+                1. Bouquet "Lavender Dawn" - 24,650 ₸ | [image](https://example.com/bouquet1.jpg)
+                2. Bouquet "Pink Symphony" - 17,150 ₸ | [image](https://example.com/bouquet2.jpg)
                 - **Bouquet composition** (upon request):
                 The bouquet includes:
                 1. Decoration - 1 pc. total cost 1,000 ₸
