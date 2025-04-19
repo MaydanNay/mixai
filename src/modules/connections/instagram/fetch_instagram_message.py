@@ -21,6 +21,13 @@ async def get_message_details(access_token: str, message_id: str):
         logging.error(f"Ошибка получения деталей сообщения {message_id}: {e}")
         return None
 
+async def get_message_attachments(access_token: str, message_id: str):
+    url = f"{BASE_URL}/{message_id}/attachments"
+    params = {"access_token": access_token}
+    result = await fetch_with_retry(url, params)
+    logging.info(f"Детали сообщения с изображения: {json.dumps(result, indent=4, ensure_ascii=False)}")
+
+    return result.get("data", [])
 
 # Функция для получения сообщения по user_id и message_id
 async def get_user_message_by_id(access_token: str, user_id: str, message_id: str):
@@ -39,6 +46,7 @@ async def get_user_message_by_id(access_token: str, user_id: str, message_id: st
     recipient_ids = [recipient.get("id") for recipient in recipients]
     if user_id in recipient_ids:
         return message_data.get("message")
-
+    
+    message_image = get_message_attachments(access_token, message_id)
     logging.error("Сообщение не принадлежит пользователю с указанным id")
     return None

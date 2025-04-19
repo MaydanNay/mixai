@@ -216,19 +216,20 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
         }
     }
 
-    try:
-        async with aiohttp.ClientSession() as session:
-            async with session.post(url, headers=headers, json=payload) as response:
-                if response.status == 201:
-                    data = await response.json()
-                    logging.info("Заказ успешно создан!")
-                    logging.info(json.dumps(data, indent=4, ensure_ascii=False))
-                    return data
-                else:
-                    text = await response.text()
-                    logging.error(f"Ошибка: {response.status}")
-                    logging.error(text)
-                    return False
-    except Exception as e:
-        logging.error(f"Ошибка при выполнении запроса: {e}", exc_info=True)
-        return False
+    logging.info(f"Заказ: {payload}")
+    # try:
+    #     async with aiohttp.ClientSession() as session:
+    #         async with session.post(url, headers=headers, json=payload) as response:
+    #             if response.status == 201:
+    #                 data = await response.json()
+    #                 logging.info("Заказ успешно создан!")
+    #                 logging.info(json.dumps(data, indent=4, ensure_ascii=False))
+    #                 return data
+    #             else:
+    #                 text = await response.text()
+    #                 logging.error(f"Ошибка: {response.status}")
+    #                 logging.error(text)
+    #                 return False
+    # except Exception as e:
+    #     logging.error(f"Ошибка при выполнении запроса: {e}", exc_info=True)
+    #     return False
