@@ -130,9 +130,8 @@ class UserMessageHandler:
                 try:
                     processed_message = await get_processed_message_with_retry(self.access_token, user_id, user_message_id)
                     if processed_message is not None:
-                        message = processed_message.get("text") or processed_message.get("image_url")
                         current_batch["messages"].append(
-                            f"Твое предыдущее сообщение, на который я ответил: {message}"
+                            f"Твое предыдущее сообщение, на который я ответил: {processed_message}"
                         )
                 except RetryError as e:
                     logging.error(f"[{user_id}] Повторные попытки получения сообщения по ID {user_message_id} исчерпаны: {e}")
