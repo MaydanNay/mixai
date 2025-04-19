@@ -1,5 +1,7 @@
 import logging
 from typing import Any
+from fastapi import Request
+from httpx import AsyncClient
 from httpx_retries import Retry, RetryTransport
 from httpx import AsyncClient, Timeout, Limits, AsyncHTTPTransport, HTTPStatusError, RequestError
 from tenacity import (
@@ -33,6 +35,10 @@ logger = logging.getLogger(__name__)
     ),
     before_sleep=before_sleep_log(logger, logging.WARNING)
 )
+
+def get_http_client(request: Request) -> AsyncClient:
+    return request.app.state.http_client
+
 async def fetch_with_retry(url: str, params: dict) -> dict[str, Any]:
     """Выполняет GET-запрос с повторными попытками."""
     response = await client.get(url, params=params)

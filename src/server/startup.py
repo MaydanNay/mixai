@@ -13,7 +13,7 @@ from src.modules.connections.telegram.telegram_bot import telegram_bot
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    pool = await db_conn.init_db_pool()
+    pool_db = await db_conn.init_db_pool()
     logging.debug("Пул БД инициализирован и будет использоваться на протяжении всей работы приложения.")
 
     await init_db()
@@ -25,8 +25,9 @@ async def lifespan(app: FastAPI):
     await init_routes(app)
 
     # Создаем клиент с таймаутом 30 секунд
-    app.state.http_client = client
+    pool_http = app.state.http_client = client
     logging.info("HTTP-клиент инициализирован с таймаутом 30 секунд.")
+    await pool_http.aclose()
     
     # Запуск фоновых процессов с сохранением ссылок на задачи
     task_crm = asyncio.create_task(run_bot_crm_process(bot_id, crm, crm_username, crm_password))
@@ -36,7 +37,6 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         # Закрываем клиент при завершении работы приложения
-        await app.state.http_client.aclose()
         logging.info("HTTP-клиент закрыт.")
 
         logging.debug("Начало graceful shutdown: отмена фоновых задач и закрытие пула БД.")
@@ -47,5 +47,5 @@ async def lifespan(app: FastAPI):
         await asyncio.gather(task_crm, task_ai, return_exceptions=True)
 
         # Закрытие пула БД
-        await pool.close()
+        await pool_db.close()
         logging.debug("Пул БД закрыт. Завершение работы сервера.")
