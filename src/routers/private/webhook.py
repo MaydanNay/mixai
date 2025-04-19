@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
 from src.modules.connections.instagram.fetch_instagram_message import get_message_details
+from src.modules.connections.instagram.fetch_instagram_message import get_message_attachments
 from src.modules.bot.handler.handler_whatsapp import handler_whatsapp
 from src.modules.bot.handler.handler_instagram import handler_instagram
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
@@ -127,7 +128,8 @@ def webhook_instagram(private_router: APIRouter):
         business_name = business_info.get("username")
 
         # await get_instagram_media(bot_id, access_token)
-        await get_message_details(access_token, user_message_id)
+        data_message_details = await get_message_details(access_token, user_message_id)
+        logging.info(f"Данные из get_message_details: {json.dumps(data_message_details, indent=4, ensure_ascii=False)}")
 
         # Если message содержит флаг is_echo, то это эхо, пропускаем его
         if message.get("is_echo"):
@@ -169,6 +171,9 @@ def webhook_instagram(private_router: APIRouter):
             logging.error(f"Ошибка обработки данных сервисом {bot_service}: {handler_err}")
             return JSONResponse(status_code=500, content={"status": "error", "message": f"Ошибка {handler}: {handler_err}"})
 
+        data_message_attachments = await get_message_attachments(access_token, user_message_id)
+        logging.info(f"Данные из get_message_attachments: {json.dumps(data_message_attachments, indent=4, ensure_ascii=False)}")
+        
         # Сохраняем данные в БД
         background_tasks.add_task(save_db, bot_id, business_name, bot_service, sender_id, user_name)
 
