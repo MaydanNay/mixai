@@ -1,9 +1,9 @@
-import httpx
 import asyncio
 import logging
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 
+from src.server.http_client import client 
 from src.database.db_connection import db_conn
 from src.server.initializers.init_db import init_db
 from src.server.initializers.init_routes import init_routes
@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
     await init_routes(app)
 
     # Создаем клиент с таймаутом 30 секунд
-    app.state.http_client = httpx.AsyncClient(timeout=30.0)
+    app.state.http_client = client
     logging.info("HTTP-клиент инициализирован с таймаутом 30 секунд.")
     
     # Запуск фоновых процессов с сохранением ссылок на задачи

@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 from httpx_retries import Retry, RetryTransport
 from httpx import AsyncClient, Timeout, Limits, AsyncHTTPTransport, HTTPStatusError, RequestError
 from tenacity import (
@@ -10,12 +11,7 @@ from tenacity import (
 )
 
 # Настраиваем таймауты
-timeout = Timeout(
-    connect=30.0,
-    read=15.0,
-    write=15.0,
-    pool=15.0,
-)
+timeout = Timeout(connect=30.0, read=15.0, write=15.0, pool=15.0,)
 
 # Настраиваем лимиты
 limits = Limits(max_connections=100, max_keepalive_connections=20)
@@ -37,9 +33,9 @@ logger = logging.getLogger(__name__)
     ),
     before_sleep=before_sleep_log(logger, logging.WARNING)
 )
-async def fetch_with_retry(url: str, params: dict) -> dict:
+async def fetch_with_retry(url: str, params: dict) -> dict[str, Any]:
     """Выполняет GET-запрос с повторными попытками."""
-    response = await client.get(url, params=params, timeout=5.0)
+    response = await client.get(url, params=params)
     response.raise_for_status()
     data = response.json()
     
