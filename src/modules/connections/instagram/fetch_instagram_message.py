@@ -10,7 +10,7 @@ BASE_URL = "https://graph.instagram.com/v22.0"
 async def get_message_details(access_token: str, message_id: str):
     url = f"{BASE_URL}/{message_id}"
     params = {
-        "fields": "id,created_time,from,to,message,attachments", 
+        "fields": "id,created_time,from,to,message,attachments{file_url}", 
         "access_token": access_token
     }
     try:
