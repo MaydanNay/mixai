@@ -20,10 +20,11 @@ async def format_order_message(order_data: dict) -> str:
     client_name = escape_md_v2(str(order_data.get("customer_name", "Не указано")))
     client_phone = escape_md_v2(str(order_data.get("customer_phone", "Не указан")))
 
-    # Доставка
+    # Доставка и самовывоз
     delivery = order_data.get("delivery_details", {})
     delivery_address = escape_md_v2(str(delivery.get("delivery_address", "Не указан")))
     delivery_datetime = escape_md_v2(str(delivery.get("delivery_datetime", "Не указан")))
+    is_delivery = order_data.get("delivery")
 
     # Букет
     bouquet = order_data.get("bouquet", {})
@@ -37,50 +38,46 @@ async def format_order_message(order_data: dict) -> str:
     extra_qty = escape_md_v2(str(extra.get("quantity", "Не указано")))
     extra_price = escape_md_v2(str(extra.get("price", "Не указан")))
 
-    # Тип заказа и стоимость
-    is_delivery = order_data.get("delivery")
+    # Общая стоимость
     total_cost = escape_md_v2(str(order_data.get("total_cost", "Не указан")))
 
-    # Базовая часть
-    message_lines = [
+    # Сборка сообщений с экранированными маркерами списка
+    lines = [
         "*Поступил новый онлайн-заказ*",
         "👤 *Данные клиента:*",
-        f"  - Имя клиента: {client_name}",
-        f"  - Телефон: {client_phone}",
+        f"  \\- Имя клиента: {client_name}",
+        f"  \\- Телефон: {client_phone}",
         ""
     ]
 
-    # Информация о доставке или самовывозе
     if is_delivery is True or is_delivery == "True":
-        message_lines += [
+        lines += [
             "🚚 *Доставка:*",
-            f"  - Адрес: {delivery_address}",
-            f"  - Дата и время: {delivery_datetime}",
+            f"  \\- Адрес: {delivery_address}",
+            f"  \\- Дата и время: {delivery_datetime}",
             ""
         ]
     elif is_delivery is False or is_delivery == "False":
-        message_lines += [
+        lines += [
             "🚶‍♂️ *Самовывоз:*",
-            f"  - Дата и время: {delivery_datetime}",
+            f"  \\- Дата и время: {delivery_datetime}",
             ""
         ]
 
-    # Состав заказа
-    message_lines += [
+    lines += [
         "*Состав заказа:*",
         f"💐 *Букет:* {bouquet_name}",
-        f"  - Количество: {bouquet_qty}",
-        f"  - Цена: {bouquet_price}",
+        f"  \\- Количество: {bouquet_qty}",
+        f"  \\- Цена: {bouquet_price}",
         "",
         f"🍫 *Дополнительный продукт:* {extra_name}",
-        f"  - Количество: {extra_qty}",
-        f"  - Цена: {extra_price}",
+        f"  \\- Количество: {extra_qty}",
+        f"  \\- Цена: {extra_price}",
         "",
         f"*Общая стоимость: {total_cost}*"
     ]
 
-    # Собираем текст сообщения
-    return "\n".join(message_lines)
+    return "\n".join(lines)
 
 
 async def send_notification_telegram(bot: Bot, chat_id: int, order_data: dict) -> None:
@@ -97,5 +94,4 @@ async def send_notification_telegram(bot: Bot, chat_id: int, order_data: dict) -
         )
         logging.info(f"[{bot_id}] Уведомление Telegram успешно отправлено.")
     except Exception as e:
-        # Логируем полное тело сообщения для диагностики
         logging.error(f"[{bot_id}] Ошибка при отправке: {e}. Текст сообщения: {text}")
