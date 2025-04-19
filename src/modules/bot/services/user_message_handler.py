@@ -153,7 +153,7 @@ class UserMessageHandler:
                         logging.warning(f"[{user_id}] Не удалось получить URL изображения "
                                         f"(Параметры: image={user_url_image}, share={user_url_share}, story={user_url_story})")
                 except RetryError as e:
-                    logging.error(f"[{user_id}] Повторные попытки получения URL изображения исчерпаны: {e}")
+                    logging.error(f"[{user_id}] Повторные попытки получени URL изображения исчерпаны: {e}")
                 except Exception as e:
                     logging.error(f"[{user_id}] Ошибка при обработке изображения: {e}")
 
