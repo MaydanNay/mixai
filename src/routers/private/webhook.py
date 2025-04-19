@@ -81,7 +81,7 @@ def webhook_instagram(private_router: APIRouter):
         raw_body = await request.body()
         try:
             data = json.loads(raw_body)
-            # logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}")
+            logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}")
         except Exception as json_err:
             logging.error(f"Ошибка при разборе JSON: {json_err}")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
