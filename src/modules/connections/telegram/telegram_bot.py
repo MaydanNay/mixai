@@ -22,22 +22,18 @@ class OrderManager:
     async def get_queue(self, bot_id: str) -> asyncio.Queue:
         if bot_id not in self.order_queues:
             self.order_queues[bot_id] = asyncio.Queue()
-            logging.info(f"[{bot_id}] Создана новая очередь заказов.")
         return self.order_queues[bot_id]
 
     async def enqueue_order(self, bot_id: str, order_data: dict):
         queue = await self.get_queue(bot_id)
         await queue.put(order_data)
-        logging.info(f"[{bot_id}] Заказ добавлен в очередь: {order_data}")
 
     def get_or_create_user_thread(self, user_id: int) -> str:
         if user_id not in self.user_threads:
             thread_id = str(uuid.uuid4())
             self.user_threads[user_id] = thread_id
-            logging.info(f"Создан новый поток для пользователя {user_id}: {thread_id}")
         else:
             thread_id = self.user_threads[user_id]
-            logging.info(f"Используется существующий поток для пользователя {user_id}: {thread_id}")
         return thread_id
 
 order_manager = OrderManager()

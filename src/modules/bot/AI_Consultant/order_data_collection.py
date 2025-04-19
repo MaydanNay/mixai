@@ -131,9 +131,10 @@ async def order_data_collection(
         }
         # Сохраняем данные заказа в очередь
         await process_order_data(bot_id, order_data)
+        logging.info(f"[COLLECTION] Заказ обработан и сохранён: {order_data}")
+
         await order_manager.enqueue_order(bot_id, order_data)
 
-        logging.info(f"[COLLECTION] Заказ обработан и сохранён: {order_data}")
 
         return order_data
     except KeyError as e:

@@ -8,24 +8,24 @@ async def format_order_message(order_data: dict):
     """
     Форматирует данные заказа для уведомления в чат.
     """
-    client_name = md.quote(order_data.get("customer_name", "Не указано"))
-    client_phone = md.quote(order_data.get("customer_phone", "Не указан"))
+    client_name = md.quote(str(order_data.get("customer_name", "Не указано")))
+    client_phone = md.quote(str(order_data.get("customer_phone", "Не указан")))
 
     delivery_basic = order_data.get("delivery_details", {})
-    delivery_address = md.quote(delivery_basic.get("delivery_address", "Не указан"))
-    delivery_datetime = md.quote(delivery_basic.get("delivery_datetime", "Не указан"))
+    delivery_address = md.quote(str(delivery_basic.get("delivery_address", "Не указан")))
+    delivery_datetime = md.quote(str(delivery_basic.get("delivery_datetime", "Не указан")))
 
     bouquet = order_data.get("bouquet", {})
-    bouquet_title = md.quote(bouquet.get("name", "Не указан"))
+    bouquet_title = md.quote(str(bouquet.get("name", "Не указан")))
     bouquet_quantity = md.quote(str(bouquet.get("quantity", "Не указано")))
     bouquet_price = md.quote(str(bouquet.get("price", "Не указан")))
 
     additional_product = order_data.get("additional_product", {})
-    additional_product_name = md.quote(additional_product.get("name", "Не указан"))
+    additional_product_name = md.quote(str(additional_product.get("name", "Не указан")))
     additional_product_quantity = md.quote(str(additional_product.get("quantity", "Не указано")))
     additional_product_price = md.quote(str(additional_product.get("price", "Не указан")))
 
-    order_type = md.quote(order_data.get("delivery", "Не указан"))
+    order_type = md.quote(str(order_data.get("delivery", "Не указан")))
     total_cost = md.quote(str(order_data.get("total_cost", "Не указан")))
     base = (
         f"*Поступил новый онлайн-заказ*\n"
@@ -33,13 +33,13 @@ async def format_order_message(order_data: dict):
         f"  - Имя клиента: {client_name}\n"
         f"  - Телефон: {client_phone}\n\n"
     )
-    if order_type == "Доставка":
+    if order_type == "True":
         delivery_info = (
             "🚚 *Доставка:*\n"
             f"  - Адрес: {delivery_address}\n"
             f"  - Дата и время: {delivery_datetime}\n\n"
         )
-    elif order_type == "Самовывоз":
+    elif order_type == "False":
         delivery_info = (
             "🚶‍♂️ *Самовывоз:*\n"
             f"  - Дата и время: {delivery_datetime}\n\n"
