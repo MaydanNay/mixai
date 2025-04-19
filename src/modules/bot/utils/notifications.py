@@ -3,7 +3,6 @@ import html
 from aiogram import Bot
 from aiogram.enums import ParseMode
 
-
 def escape_html(text: str) -> str:
     """
     Экранирует символы <, >, & для безопасной HTML-разметки.
@@ -43,31 +42,32 @@ async def format_order_message(order_data: dict) -> str:
     # Сборка сообщения
     lines = [
         "<b>Поступил новый онлайн-заказ</b>",
-        "👤 <b>Данные клиента:</b>",
-        f"Имя клиента: {client_name}",
-        f"Телефон: +7{client_phone}",
+        "\n👤 <b>Данные клиента:</b>",
+        f"- Имя клиента: {client_name}",
+        f"- Телефон: +7{client_phone}",
     ]
 
     if is_delivery in (True, "True"):
         lines += [
-            "🚚 <b>Доставка:</b>",
-            f"Адрес: {delivery_address}",
-            f"Дата и время: {delivery_datetime}",
+            "\n🚚 <b>Доставка:</b>",
+            f"- Адрес: {delivery_address}",
+            f"- Дата и время: {delivery_datetime}",
         ]
     else:
         lines += [
-            "🚶‍♂️ <b>Самовывоз:</b>",
-            f"Дата и время: {delivery_datetime}",
+            "\n🚶‍♂️ <b>Самовывоз:</b>",
+            f"- Дата и время: {delivery_datetime}",
         ]
 
     lines += [
-        "<b>Состав заказа:</b>",
+        "<b>\nСостав заказа:</b>",
         f"💐 Букет: {bouquet_name}",
-        f"Количество: {bouquet_qty}",
-        f"Цена: {bouquet_price}",
-        f"🍫 Дополнительный продукт: {extra_name}",
-        f"Количество: {extra_qty}",
-        f"Цена: {extra_price}",
+        f"- Количество: {bouquet_qty}",
+        f"- Цена: {bouquet_price}",
+
+        f"\n🍫 Дополнительный продукт: {extra_name}",
+        f"- Количество: {extra_qty}",
+        f"- Цена: {extra_price}",
         f"<b>Общая стоимость: {total_cost}</b>",
     ]
 
