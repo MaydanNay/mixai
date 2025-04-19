@@ -6,11 +6,11 @@ from src.server.http_client import fetch_with_retry
 # Базовый URL для запросов к Instagram Graph API
 BASE_URL = "https://graph.instagram.com/v22.0"
 
-# Функция для получения подробной информации о текстовом сообщении
+# Функция для получения подробной информации о сообщении
 async def get_message_details(access_token: str, message_id: str):
     url = f"{BASE_URL}/{message_id}"
     params = {
-        "fields": "id,created_time,from,to,message,attachments,file_url", 
+        "fields": "id,created_time,from,to,message,attachments", 
         "access_token": access_token
     }
     try:
@@ -22,32 +22,16 @@ async def get_message_details(access_token: str, message_id: str):
         return None
 
 
-# Функция для получения подробной информации о медиа
-async def get_message_attachments(access_token: str, message_id: str):
-    url = f"{BASE_URL}/{message_id}/attachments"
-    params = {
-        "access_token": access_token
-    }
-    try:
-        message_images = await fetch_with_retry(url, params)
-        logging.info(f"Детали сообщения с изображения: {json.dumps(message_images, indent=4, ensure_ascii=False)}")
-        return message_images
-    except Exception as e:
-        logging.error(f"Ошибка получения деталей сообщения {message_id}: {e}")
-        return None
-
-
 # Функция для получения сообщения по user_id и message_id
 async def get_user_message_by_id(access_token: str, user_id: str, message_id: str):
     message_data = await get_message_details(access_token, message_id)
-    # message_image = await get_message_attachments(access_token, message_id)
-    # if not message_data or message_image:
-    #     logging.error("Не удалось получить данные по сообщению.")
-    #     return None
+    if not message_data:
+        logging.error("Не удалось получить данные по сообщению.")
+        return None
 
-    # # Проверяем, что сообщение отправлено указанным пользователем
-    # sender_id = message_data.get("from", {}).get("id")
-    # if sender_id == user_id:
-    #     return message_data.get("message") and message_image.get("url")
+    # Проверяем, что сообщение отправлено указанным пользователем
+    sender_id = message_data.get("from", {}).get("id")
+    if sender_id == user_id:
+        return message_data.get("message")
     
     return None
