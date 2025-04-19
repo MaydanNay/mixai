@@ -40,10 +40,10 @@ async def get_user_message_by_id(access_token: str, user_id: str, message_id: st
         image_data = attachments[0].get("image_data", {}).get("url")
         image_url = await url_image(user_id, image_data)
 
-    # Проверяем отправителя
-    sender_id = message_data.get("from", {}).get("id")
-    if sender_id != user_id:
-        logging.warning(f"Сообщение {message_id} не от пользователя {user_id}. Отправитель: {sender_id}")
-        return None
+    # # Проверяем отправителя
+    # sender_id = message_data.get("from", {}).get("id")
+    # if sender_id != user_id:
+    #     logging.warning(f"Сообщение {message_id} не от пользователя {user_id}. Отправитель: {sender_id}")
+    #     return None
 
     return text or image_url
