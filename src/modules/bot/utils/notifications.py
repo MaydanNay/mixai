@@ -1,80 +1,74 @@
 import logging
-import re
+import html
 from aiogram import Bot
 from aiogram.enums import ParseMode
 
 
-def escape_md_v2(text: str) -> str:
+def escape_html(text: str) -> str:
     """
-    Экранирует все специальные символы MarkdownV2 в тексте.
+    Экранирует символы <, >, & для безопасной HTML-разметки.
     """
-    # Специальные символы MarkdownV2: _ * [ ] ( ) ~ ` > # + - = | { } . !
-    return re.sub(r'([_\*\[\]\(\)~`>\#\+\-=\|\{\}\.\!])', r'\\\1', text)
+    return html.escape(text)
 
 
 async def format_order_message(order_data: dict) -> str:
     """
-    Форматирует данные заказа для уведомления, экранируя пользовательский ввод.
+    Форматирует данные заказа для уведомления, используя HTML-разметку.
     """
-    # Клиент
-    client_name = escape_md_v2(str(order_data.get("customer_name", "Не указано")))
-    client_phone = escape_md_v2(str(order_data.get("customer_phone", "Не указан")))
+    # Данные клиента
+    client_name = escape_html(str(order_data.get("customer_name", "Не указано")))
+    client_phone = escape_html(str(order_data.get("customer_phone", "Не указан")))
 
-    # Доставка и самовывоз
+    # Детали доставки
     delivery = order_data.get("delivery_details", {})
-    delivery_address = escape_md_v2(str(delivery.get("delivery_address", "Не указан")))
-    delivery_datetime = escape_md_v2(str(delivery.get("delivery_datetime", "Не указан")))
+    delivery_address = escape_html(str(delivery.get("delivery_address", "Не указан")))
+    delivery_datetime = escape_html(str(delivery.get("delivery_datetime", "Не указан")))
     is_delivery = order_data.get("delivery")
 
     # Букет
     bouquet = order_data.get("bouquet", {})
-    bouquet_name = escape_md_v2(str(bouquet.get("name", "Не указан")))
-    bouquet_qty = escape_md_v2(str(bouquet.get("quantity", "Не указано")))
-    bouquet_price = escape_md_v2(str(bouquet.get("price", "Не указан")))
+    bouquet_name = escape_html(str(bouquet.get("name", "Не указан")))
+    bouquet_qty = escape_html(str(bouquet.get("quantity", "Не указано")))
+    bouquet_price = escape_html(str(bouquet.get("price", "Не указан")))
 
-    # Доп. продукт
+    # Дополнительный продукт
     extra = order_data.get("additional_product", {})
-    extra_name = escape_md_v2(str(extra.get("name", "Не указан")))
-    extra_qty = escape_md_v2(str(extra.get("quantity", "Не указано")))
-    extra_price = escape_md_v2(str(extra.get("price", "Не указан")))
+    extra_name = escape_html(str(extra.get("name", "Не указан")))
+    extra_qty = escape_html(str(extra.get("quantity", "Не указано")))
+    extra_price = escape_html(str(extra.get("price", "Не указан")))
 
     # Общая стоимость
-    total_cost = escape_md_v2(str(order_data.get("total_cost", "Не указан")))
+    total_cost = escape_html(str(order_data.get("total_cost", "Не указан")))
 
-    # Сборка сообщений с экранированными маркерами списка
+    # Сборка сообщения
     lines = [
-        "*Поступил новый онлайн-заказ*",
-        "👤 *Данные клиента:*",
-        f"  \\- Имя клиента: {client_name}",
-        f"  \\- Телефон: {client_phone}",
-        ""
+        "<b>Поступил новый онлайн-заказ</b>",
+        "👤 <b>Данные клиента:</b>",
+        f"Имя клиента: {client_name}",
+        f"Телефон: +7{client_phone}",
     ]
 
-    if is_delivery is True or is_delivery == "True":
+    if is_delivery in (True, "True"):
         lines += [
-            "🚚 *Доставка:*",
-            f"  \\- Адрес: {delivery_address}",
-            f"  \\- Дата и время: {delivery_datetime}",
-            ""
+            "🚚 <b>Доставка:</b>",
+            f"Адрес: {delivery_address}",
+            f"Дата и время: {delivery_datetime}",
         ]
-    elif is_delivery is False or is_delivery == "False":
+    else:
         lines += [
-            "🚶‍♂️ *Самовывоз:*",
-            f"  \\- Дата и время: {delivery_datetime}",
-            ""
+            "🚶‍♂️ <b>Самовывоз:</b>",
+            f"Дата и время: {delivery_datetime}",
         ]
 
     lines += [
-        "*Состав заказа:*",
-        f"💐 *Букет:* {bouquet_name}",
-        f"  \\- Количество: {bouquet_qty}",
-        f"  \\- Цена: {bouquet_price}",
-        "",
-        f"🍫 *Дополнительный продукт:* {extra_name}",
-        f"  \\- Количество: {extra_qty}",
-        f"  \\- Цена: {extra_price}",
-        "",
-        f"*Общая стоимость: {total_cost}*"
+        "<b>Состав заказа:</b>",
+        f"💐 Букет: {bouquet_name}",
+        f"Количество: {bouquet_qty}",
+        f"Цена: {bouquet_price}",
+        f"🍫 Дополнительный продукт: {extra_name}",
+        f"Количество: {extra_qty}",
+        f"Цена: {extra_price}",
+        f"<b>Общая стоимость: {total_cost}</b>",
     ]
 
     return "\n".join(lines)
@@ -82,7 +76,7 @@ async def format_order_message(order_data: dict) -> str:
 
 async def send_notification_telegram(bot: Bot, chat_id: int, order_data: dict) -> None:
     """
-    Отправляет уведомление о новом заказе в указанный чат Telegram.
+    Отправляет уведомление о новом заказе в чат Telegram с parse_mode=HTML.
     """
     text = await format_order_message(order_data)
     bot_id = order_data.get("bot_id")
@@ -90,7 +84,7 @@ async def send_notification_telegram(bot: Bot, chat_id: int, order_data: dict) -
         await bot.send_message(
             chat_id=chat_id,
             text=text,
-            parse_mode=ParseMode.MARKDOWN_V2
+            parse_mode=ParseMode.HTML
         )
         logging.info(f"[{bot_id}] Уведомление Telegram успешно отправлено.")
     except Exception as e:
