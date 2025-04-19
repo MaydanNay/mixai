@@ -2,6 +2,7 @@ import json
 import logging
 
 from src.server.http_client import fetch_with_retry
+from src.modules.bot.utils.process_user_image import url_image
 
 # Базовый URL для запросов к Instagram Graph API
 BASE_URL = "https://graph.instagram.com/v22.0"
@@ -29,9 +30,22 @@ async def get_user_message_by_id(access_token: str, user_id: str, message_id: st
         logging.error("Не удалось получить данные по сообщению.")
         return None
 
-    # Проверяем, что сообщение отправлено указанным пользователем
+    # Извлекаем текст
+    text = message_data.get("message")
+
+    # Извлекаем URL первого вложения (если есть)
+    image_url = None
+    attachments = message_data.get("attachments", {}).get("data", [])
+    if attachments:
+        image_data = attachments[0].get("image_data", {}).get("url")
+        image_url = await url_image(user_id, image_data)
+
+    # Проверяем отправителя
     sender_id = message_data.get("from", {}).get("id")
-    if sender_id == user_id:
-        return message_data.get("message")
-    
-    return None
+    if sender_id != user_id:
+        logging.warning(f"Сообщение {message_id} не от пользователя {user_id}. Отправитель: {sender_id}")
+        return None
+
+    return {
+        "text": text, "image_url": image_url
+    }

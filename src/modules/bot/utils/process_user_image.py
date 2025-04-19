@@ -102,7 +102,7 @@ async def process_user_data(user_id, user_image, user_share, user_story):
     return results
 
 # Конвертирует изображение в JPEG, сжимает его, сохраняет в папку и возвращает публичный URL в виде строки
-async def url_image(user_id, user_image, user_share, user_story):
+async def url_image(user_id, user_image, user_share=None, user_story=None):
     UPLOAD_FOLDER = os.path.join(os.getcwd(), '.download', 'images', 'user_images')
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     url_images = os.getenv('URL_IMAGES')
