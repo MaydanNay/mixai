@@ -128,8 +128,6 @@ def webhook_instagram(private_router: APIRouter):
         business_name = business_info.get("username")
 
         # await get_instagram_media(bot_id, access_token)
-        data_message_details = await get_message_details(access_token, user_message_id)
-        logging.info(f"Данные из get_message_details: {json.dumps(data_message_details, indent=4, ensure_ascii=False)}")
 
         # Если message содержит флаг is_echo, то это эхо, пропускаем его
         if message.get("is_echo"):
@@ -166,14 +164,11 @@ def webhook_instagram(private_router: APIRouter):
 
         # Обрабатываем данные с помощью соответствующего обработчика
         try:
-            user_audio_transcription, user_url_image, user_url_share, user_url_story, user_message_id = await handler(sender_id, attachments, reply_to)
+            user_audio_transcription, user_url_image, user_url_share, user_url_story, user_reply_to_message_id = await handler(sender_id, attachments, reply_to)
         except Exception as handler_err:
             logging.error(f"Ошибка обработки данных сервисом {bot_service}: {handler_err}")
             return JSONResponse(status_code=500, content={"status": "error", "message": f"Ошибка {handler}: {handler_err}"})
 
-        data_message_attachments = await get_message_attachments(access_token, user_message_id)
-        logging.info(f"Данные из get_message_attachments: {json.dumps(data_message_attachments, indent=4, ensure_ascii=False)}")
-        
         # Сохраняем данные в БД
         background_tasks.add_task(save_db, bot_id, business_name, bot_service, sender_id, user_name)
 
@@ -182,7 +177,7 @@ def webhook_instagram(private_router: APIRouter):
             bot_handler = await get_bot_handler(bot_id, access_token)
             await bot_handler.add_message(
                 user_id, user_message_text, user_audio_transcription, 
-                user_url_image, user_url_share, user_url_story, user_message_id
+                user_url_image, user_url_share, user_url_story, user_reply_to_message_id
             )
         except Exception as add_msg_err:
             logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
