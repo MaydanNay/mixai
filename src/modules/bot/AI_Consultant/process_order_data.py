@@ -128,13 +128,15 @@ async def process_order_data(bot_id, order_data):
         )
     customer_id = response_ai_pasiflora.get("ID")
 
+    logging.info(f"bouquet_id: {bouquet_id}, bouquet_title: {bouquet_title}, bouquet_type: {bouquet_type}")
+
     # Определние типа букета
     if bouquet_type == "bouquets":
         bouquet_data = await get_showcase_data(bouquet_id, bouquet_title)
     elif bouquet_type == "specifications":
         bouquet_data = await get_specifications_data(bouquet_id, bouquet_title, variant_bouquet_title)
 
-    logging.info(f"bouquet_data: {json.dumps(bouquet_data, indent=4, ensure_ascii=False)}")
+    logging.info(f"bouquet_data из process_order_data: {json.dumps(bouquet_data, indent=4, ensure_ascii=False)}")
     
     response_create_order = await create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data)
     if response_create_order:

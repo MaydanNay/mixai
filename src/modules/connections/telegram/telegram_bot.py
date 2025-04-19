@@ -3,11 +3,11 @@ import logging
 import asyncio
 from typing import Dict
 
-from aiogram import Bot, Dispatcher, Router, types
-from aiogram.client.default import DefaultBotProperties
+from aiogram.types import Message
 from aiogram.enums import ParseMode
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram import Bot, Dispatcher, Router
+from aiogram.client.default import DefaultBotProperties
 from aiogram.utils.text_decorations import markdown_decoration as md
 
 from src.modules.connections.telegram.auth_telegram import bot_config
@@ -63,7 +63,7 @@ async def process_order_queue_parallel(
         try:
             target = order_data.get("target", "group")
             chat_id = chat_map.get(target, group_chat)
-            await send_notification_telegram(bot, chat_id, str(order_data))
+            await send_notification_telegram(bot, chat_id, order_data)
         except Exception as e:
             logging.error(f"[QUEUE-{bot_id}] Ошибка в обработчике заказа: {e}")
         finally:

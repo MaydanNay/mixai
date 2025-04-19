@@ -169,14 +169,14 @@ class FetchPasiflora(MCPServer):
                 self.access_token, self.customer_id, 
                 self._status_message(tool_name), None
             )
-            bouquet_data = await get_bouquet_by_title( 
+            bouquet_info = await get_bouquet_by_title( 
                 bouquet_title=parameters.get("bouquet_title")
             )
-            logging.info(f"bouquet_data: {bouquet_data}")
+            logging.info(f"bouquet_info mcp_pasiflora: {bouquet_info}")
 
-            bouquet_id = bouquet_data.get("bouquet_id")
-            bouquet_title = bouquet_data.get("bouquet_title")
-            bouquet_type = bouquet_data.get("bouquet_type")
+            bouquet_id = bouquet_info.get("bouquet_id")
+            bouquet_title = bouquet_info.get("bouquet_title")
+            bouquet_type = bouquet_info.get("bouquet_type")
 
             # Вызов бизнес-функции
             output = await order_data_collection(

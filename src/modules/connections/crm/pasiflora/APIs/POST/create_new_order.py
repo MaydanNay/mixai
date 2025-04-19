@@ -124,10 +124,9 @@ async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data
     """).strip()
 
     # Обработка даты доставки
-    delivery_datetime = order_data.get("delivery_details", {}).get("delivery_datetime")
     dueTime = None
     deliveryTimeFrom = None
-
+    delivery_datetime = order_data.get("delivery_details", {}).get("delivery_datetime")
     if delivery_datetime:
         try:
             dt = datetime.fromisoformat(delivery_datetime)

@@ -35,10 +35,6 @@ async def order_data_collection(
 ):
     """
     Сбор и проверка данных для оформления заказа пользователя
-        Args:
-            bouquet_id - id букета
-            bouquet_title - название букета
-            bouquet_type - тип букета
     """
     try:
         # Обработка данных букета
