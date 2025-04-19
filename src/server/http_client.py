@@ -10,7 +10,12 @@ from tenacity import (
 )
 
 # Настраиваем таймауты
-timeout = Timeout(connect=30.0, read=15.0)
+timeout = Timeout(
+    connect=30.0,
+    read=15.0,
+    write=15.0,
+    pool=15.0,
+)
 
 # Настраиваем лимиты
 limits = Limits(max_connections=100, max_keepalive_connections=20)
