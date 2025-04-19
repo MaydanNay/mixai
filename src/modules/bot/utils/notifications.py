@@ -1,72 +1,101 @@
 import logging
-
+import re
 from aiogram import Bot
 from aiogram.enums import ParseMode
-from aiogram.utils.text_decorations import markdown_decoration as md
 
-async def format_order_message(order_data: dict):
+
+def escape_md_v2(text: str) -> str:
     """
-    Форматирует данные заказа для уведомления в чат.
+    Экранирует все специальные символы MarkdownV2 в тексте.
     """
-    client_name = md.quote(str(order_data.get("customer_name", "Не указано")))
-    client_phone = md.quote(str(order_data.get("customer_phone", "Не указан")))
+    # Специальные символы MarkdownV2: _ * [ ] ( ) ~ ` > # + - = | { } . !
+    return re.sub(r'([_\*\[\]\(\)~`>\#\+\-=\|\{\}\.\!])', r'\\\1', text)
 
-    delivery_basic = order_data.get("delivery_details", {})
-    delivery_address = md.quote(str(delivery_basic.get("delivery_address", "Не указан")))
-    delivery_datetime = md.quote(str(delivery_basic.get("delivery_datetime", "Не указан")))
 
+async def format_order_message(order_data: dict) -> str:
+    """
+    Форматирует данные заказа для уведомления, экранируя пользовательский ввод.
+    """
+    # Клиент
+    client_name = escape_md_v2(str(order_data.get("customer_name", "Не указано")))
+    client_phone = escape_md_v2(str(order_data.get("customer_phone", "Не указан")))
+
+    # Доставка
+    delivery = order_data.get("delivery_details", {})
+    delivery_address = escape_md_v2(str(delivery.get("delivery_address", "Не указан")))
+    delivery_datetime = escape_md_v2(str(delivery.get("delivery_datetime", "Не указан")))
+
+    # Букет
     bouquet = order_data.get("bouquet", {})
-    bouquet_title = md.quote(str(bouquet.get("name", "Не указан")))
-    bouquet_quantity = md.quote(str(bouquet.get("quantity", "Не указано")))
-    bouquet_price = md.quote(str(bouquet.get("price", "Не указан")))
+    bouquet_name = escape_md_v2(str(bouquet.get("name", "Не указан")))
+    bouquet_qty = escape_md_v2(str(bouquet.get("quantity", "Не указано")))
+    bouquet_price = escape_md_v2(str(bouquet.get("price", "Не указан")))
 
-    additional_product = order_data.get("additional_product", {})
-    additional_product_name = md.quote(str(additional_product.get("name", "Не указан")))
-    additional_product_quantity = md.quote(str(additional_product.get("quantity", "Не указано")))
-    additional_product_price = md.quote(str(additional_product.get("price", "Не указан")))
+    # Доп. продукт
+    extra = order_data.get("additional_product", {})
+    extra_name = escape_md_v2(str(extra.get("name", "Не указан")))
+    extra_qty = escape_md_v2(str(extra.get("quantity", "Не указано")))
+    extra_price = escape_md_v2(str(extra.get("price", "Не указан")))
 
-    order_type = md.quote(str(order_data.get("delivery", "Не указан")))
-    total_cost = md.quote(str(order_data.get("total_cost", "Не указан")))
-    base = (
-        f"*Поступил новый онлайн-заказ*\n"
-        "👤 *Данные клиента:*\n"
-        f"  - Имя клиента: {client_name}\n"
-        f"  - Телефон: {client_phone}\n\n"
-    )
-    if order_type == "True":
-        delivery_info = (
-            "🚚 *Доставка:*\n"
-            f"  - Адрес: {delivery_address}\n"
-            f"  - Дата и время: {delivery_datetime}\n\n"
-        )
-    elif order_type == "False":
-        delivery_info = (
-            "🚶‍♂️ *Самовывоз:*\n"
-            f"  - Дата и время: {delivery_datetime}\n\n"
-        )
-    else:
-        delivery_info = ""
-    order_details = (
-        "*Состав заказа:*\n"
-        f"💐 *Букет:* {bouquet_title}\n"
-        f"  - Количество: {bouquet_quantity}\n"
-        f"  - Цена: {bouquet_price}\n\n"
-        f"🍫 *Дополнительный продукт:* {additional_product_name}\n"
-        f"  - Количество: {additional_product_quantity}\n"
-        f"  - Цена: {additional_product_price}\n\n"
+    # Тип заказа и стоимость
+    is_delivery = order_data.get("delivery")
+    total_cost = escape_md_v2(str(order_data.get("total_cost", "Не указан")))
+
+    # Базовая часть
+    message_lines = [
+        "*Поступил новый онлайн-заказ*",
+        "👤 *Данные клиента:*",
+        f"  - Имя клиента: {client_name}",
+        f"  - Телефон: {client_phone}",
+        ""
+    ]
+
+    # Информация о доставке или самовывозе
+    if is_delivery is True or is_delivery == "True":
+        message_lines += [
+            "🚚 *Доставка:*",
+            f"  - Адрес: {delivery_address}",
+            f"  - Дата и время: {delivery_datetime}",
+            ""
+        ]
+    elif is_delivery is False or is_delivery == "False":
+        message_lines += [
+            "🚶‍♂️ *Самовывоз:*",
+            f"  - Дата и время: {delivery_datetime}",
+            ""
+        ]
+
+    # Состав заказа
+    message_lines += [
+        "*Состав заказа:*",
+        f"💐 *Букет:* {bouquet_name}",
+        f"  - Количество: {bouquet_qty}",
+        f"  - Цена: {bouquet_price}",
+        "",
+        f"🍫 *Дополнительный продукт:* {extra_name}",
+        f"  - Количество: {extra_qty}",
+        f"  - Цена: {extra_price}",
+        "",
         f"*Общая стоимость: {total_cost}*"
-    )
-    message_text = base + delivery_info + order_details
-    return message_text
+    ]
 
-async def send_notification_telegram(bot: Bot, chat_id: int, order_data: dict,) -> None:
+    # Собираем текст сообщения
+    return "\n".join(message_lines)
+
+
+async def send_notification_telegram(bot: Bot, chat_id: int, order_data: dict) -> None:
     """
-    Отправляет уведомление о новом заказе в указанный чат.
+    Отправляет уведомление о новом заказе в указанный чат Telegram.
     """
-    message_text = await format_order_message(order_data)
+    text = await format_order_message(order_data)
     bot_id = order_data.get("bot_id")
     try:
-        await bot.send_message(chat_id=chat_id, text=message_text, parse_mode=ParseMode.MARKDOWN_V2)
-        logging.info(f"[{bot_id}] Уведомление telegram для чата успешно отправлено.")
+        await bot.send_message(
+            chat_id=chat_id,
+            text=text,
+            parse_mode=ParseMode.MARKDOWN_V2
+        )
+        logging.info(f"[{bot_id}] Уведомление Telegram успешно отправлено.")
     except Exception as e:
-        logging.error(f"[{bot_id}] Ошибка при отправке уведомления для чата: {e}")
+        # Логируем полное тело сообщения для диагностики
+        logging.error(f"[{bot_id}] Ошибка при отправке: {e}. Текст сообщения: {text}")
