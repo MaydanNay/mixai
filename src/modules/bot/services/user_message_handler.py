@@ -133,10 +133,14 @@ class UserMessageHandler:
                     logging.error(f"[{user_id}] Ошибка при получении сообщения по ID {user_message_id}: {e}")
 
             if user_text_message:
-                current_batch["messages"].append(user_text_message)
+                current_batch["messages"].append(
+                    f"Сообщение от пользователя: {user_text_message}"
+                )
 
             if user_audio_transcription:
-                current_batch["messages"].append(user_audio_transcription)
+                current_batch["messages"].append(
+                    f"Сообщение от пользователя: {user_audio_transcription}"
+                )
 
             if user_url_image or user_url_share or user_url_story:
                 try:
@@ -293,7 +297,7 @@ async def process_callback(access_token: str, bot_id: str, user_id: str, content
     for item in content:
         if item.get("type") == "text":
             original_text = item.get("text", "")
-            item["text"] = f"Дата и время: {current_date} - {current_time}.\n\nСообщение от пользователя: {original_text}"
+            item["text"] = f"Дата и время: {current_date} - {current_time}.\n\n{original_text}"
             modified = True
             break
     if not modified:
