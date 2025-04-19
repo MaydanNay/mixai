@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
-from src.modules.connections.instagram.fetch_instagram_conversations import get_message_details
+from src.modules.connections.instagram.fetch_instagram_message import get_message_details
 from src.modules.bot.handler.handler_whatsapp import handler_whatsapp
 from src.modules.bot.handler.handler_instagram import handler_instagram
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
