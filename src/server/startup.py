@@ -7,8 +7,8 @@ from contextlib import asynccontextmanager
 from src.database.db_connection import db_conn
 from src.server.initializers.init_db import init_db
 from src.server.initializers.init_routes import init_routes
-from src.server.initializers.init_first_bot_id import add_bot
 from src.routers.private.init_crm import run_bot_crm_process
+from src.server.initializers.init_first_bot_id import add_bot
 from src.modules.connections.telegram.telegram_bot import telegram_bot
 
 @asynccontextmanager
