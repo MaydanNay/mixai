@@ -37,6 +37,13 @@ async def get_user_message_by_id(access_token: str, user_id: str, message_id: st
         logging.error("Не удалось получить данные по сообщению.")
         return None
 
+    message_image = get_message_attachments(access_token, message_id)
+    if not message_image:
+        logging.error("Не удалось получить данные по сообщению.")
+        return None
+    
+    logging.error("Сообщение не принадлежит пользователю с указанным id")
+
     # Проверяем, что сообщение отправлено указанным пользователем
     sender_id = message_data.get("from", {}).get("id")
     if sender_id == user_id:
@@ -47,7 +54,5 @@ async def get_user_message_by_id(access_token: str, user_id: str, message_id: st
     recipient_ids = [recipient.get("id") for recipient in recipients]
     if user_id in recipient_ids:
         return message_data.get("message")
-    
-    message_image = get_message_attachments(access_token, message_id)
-    logging.error("Сообщение не принадлежит пользователю с указанным id")
+
     return None
