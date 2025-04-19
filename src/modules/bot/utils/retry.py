@@ -4,7 +4,7 @@ from typing import Optional
 from tenacity import retry, wait_exponential, stop_after_attempt
 
 from src.modules.bot.utils.process_user_image import url_image
-from src.modules.connections.instagram.fetch_instagram_conversations import get_user_message_by_id
+from src.modules.connections.instagram.fetch_instagram_message import get_user_message_by_id
 
 async def retry_async(func, *args, retries=3, delay=1, **kwargs):
     """
