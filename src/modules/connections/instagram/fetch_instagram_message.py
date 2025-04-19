@@ -25,7 +25,8 @@ async def get_message_attachments(access_token: str, message_id: str):
     url = f"{BASE_URL}/{message_id}/attachments"
     params = {"access_token": access_token}
     result = await fetch_with_retry(url, params)
-    logging.info(f"Детали сообщения с изображения: {json.dumps(result, indent=4, ensure_ascii=False)}")
+    image = result.get("data", [])
+    logging.info(f"Детали сообщения с изображения: {json.dumps(image, indent=4, ensure_ascii=False)}")
 
     return result.get("data", [])
 
