@@ -8,6 +8,9 @@ from cryptography.fernet import Fernet
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+# Базовый URL для запросов к Instagram Graph API
+BASE_URL = "https://graph.instagram.com/v22.0"
+
 # Настройка шифрования
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
@@ -19,7 +22,7 @@ async def send_message_user(
     ):
 
     # URL для отправки сообщений
-    url = "https://graph.instagram.com/v21.0/me/messages"
+    url = f"{BASE_URL}/me/messages"
 
     headers = {
         "Authorization": f"Bearer {access_token}",
