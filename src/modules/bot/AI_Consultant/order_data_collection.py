@@ -1,142 +1,122 @@
 import logging
+from pydantic import ValidationError
 
+from src.modules.bot.models.order_data import OrderData
 from src.modules.connections.telegram.telegram_bot import order_manager
 from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.bot.AI_Consultant.process_order_data import process_order_data
 
-async def order_data_collection(
-    bot_id: str,
-    bouquet_id: str,
-    bouquet_title: str,
-    bouquet_type: str,
-    bouquet_quantity: int, 
-    bouquet_price: float,
-    variant_bouquet_title: str, 
-    variant_bouquet_data: str,
-    additional_product_name: str, 
-    additional_product_quantity: int, 
-    additional_product_price: float,
-    description_order: str,
-    delivery: bool, 
-    delivery_address: str, 
-    delivery_street: str, 
-    delivery_house: str, 
-    delivery_building: str, 
-    delivery_apartment: str, 
-    delivery_comments: str, 
-    delivery_contact: str, 
-    delivery_phone: str, 
-    delivery_datetime: str,
-    total_cost: float,
-    customer_name: str, 
-    customer_phone: str,
-    customer_gender: str,
-    customer_instagram: str
-):
+async def order_data_collection(data: OrderData):
     """
     Сбор и проверка данных для оформления заказа пользователя
     """
     try:
-        # Обработка данных букета
-        if not bouquet_id.strip():
+        # Проверяем данные букета
+        if not data.bouquet_id.strip():
             logging.error("Ошибка: bouquet_id пустое")
             return {"error": "bouquet_id не может быть пустым"}
-        if not bouquet_title.strip():
+        if not data.bouquet_title.strip():
             logging.error("Ошибка: Название букета пустое")
             return {"error": "Название букета не может быть пустым"}
-        if bouquet_quantity <= 0:
-            logging.error(f"Ошибка: Неверное количество букета: {bouquet_quantity}")
+        if data.bouquet_quantity <= 0:
+            logging.error(f"Ошибка: Неверное количество букета: {data.bouquet_quantity}")
             return {"error": "Количество букета должно быть больше нуля"}
-        if bouquet_price < 0:
-            logging.error(f"Ошибка: Отрицательная стоимость букета: {bouquet_price}")
+        if data.bouquet_price < 0:
+            logging.error(f"Ошибка: Отрицательная стоимость букета: {data.bouquet_price}")
             return {"error": "Стоимость букета не может быть отрицательной"}
-        
-        # Обработка данных дополнительного продукта
-        if additional_product_name is None or not additional_product_name.strip():
-            additional_product_name = ""
-            additional_product_quantity = 0
-            additional_product_price = 0.0
-        else:
-            if additional_product_quantity <= 0:
-                logging.error(f"Ошибка: Неверное количество дополнительного продукта: {additional_product_quantity}")
-                return {"error": "Количество дополнительного продукта должно быть больше нуля"}
-            if additional_product_price < 0:
-                logging.error(f"Ошибка: Отрицательная стоимость дополнительного продукта: {additional_product_price}")
-                return {"error": "Стоимость дополнительного продукта не может быть отрицательной"}
-        
-        # Обработка данных доставки
-        if not isinstance(delivery, bool):
-            logging.error(f"Ошибка: Тип доставки должен быть булевым, получено: {type(delivery)}")
-            return {"error": "Тип доставки должен быть boolean"}
-        if delivery:
-            if not delivery_address or not delivery_address.strip():
-                logging.error("Ошибка: Адрес доставки не должен быть пустым")
-                return {"error": "Адрес доставки не должен быть пустым"}
-            else:
-                logging.info("Адрес доставки получен")
-        delivery_phone = await phone_verification(delivery_phone)
-        if isinstance(delivery_phone, dict) and "error" in delivery_phone:
-            logging.error(f"Ошибка при обработке номера телефона получателя: {delivery_phone['error']}")
-            return delivery_phone
 
-        # Обработка данных клиента
-        if not customer_phone or not str(customer_phone).strip():
+        # Проверяем данные дополнительного продукта и устанавливаем значения по умолчанию, если имя пустое
+        if not data.additional_product_name.strip():
+            add_name = ""
+            add_qty = 0
+            add_price = 0.0
+        else:
+            add_name = data.additional_product_name
+            add_qty = data.additional_product_quantity
+            add_price = data.additional_product_price
+            if add_qty <= 0:
+                logging.error(f"Ошибка: Неверное кол-во доп. продукта: {add_qty}")
+                return {"error": "Количество дополнительного продукта должно быть больше нуля"}
+            if add_price < 0:
+                logging.error(f"Ошибка: Отрицательная стоимость доп. продукта: {add_price}")
+                return {"error": "Стоимость дополнительного продукта не может быть отрицательной"}
+
+        # Проверяем данные доставки
+        if not isinstance(data.delivery, bool):
+            logging.error(f"Ошибка: Тип доставки должен быть boolean, получено: {type(data.delivery)}")
+            return {"error": "Тип доставки должен быть boolean"}
+        if data.delivery:
+            if not data.delivery_address.strip():
+                logging.error("Ошибка: Адрес доставки пустой")
+                return {"error": "Адрес доставки не должен быть пустым"}
+        # Проверяем телефон получателя
+        verified_delivery_phone = await phone_verification(data.delivery_phone)
+        if isinstance(verified_delivery_phone, dict) and "error" in verified_delivery_phone:
+            logging.error(f"Ошибка при проверке телефона получателя: {verified_delivery_phone['error']}")
+            return verified_delivery_phone
+
+        # Проверяем данные клиента
+        if not data.customer_phone.strip():
+            logging.error("Ошибка: customer_phone пустой")
             return {"error": "customer_phone не должен быть пустым"}
-        customer_phone = await phone_verification(customer_phone)
-        if isinstance(customer_phone, dict) and "error" in customer_phone:
-            logging.error(f"Ошибка при обработке номера телефона отправителя: {customer_phone['error']}")
-            return customer_phone
-        if not customer_name.strip():
-            logging.error("Ошибка: Имя клиента пустое")
+        verified_customer_phone = await phone_verification(data.customer_phone)
+        if isinstance(verified_customer_phone, dict) and "error" in verified_customer_phone:
+            logging.error(f"Ошибка при проверке телефона отправителя: {verified_customer_phone['error']}")
+            return verified_customer_phone
+        if not data.customer_name.strip():
+            logging.error("Ошибка: customer_name пустое")
             return {"error": "customer_name не может быть пустым"}
-        if not customer_gender.strip():
-            logging.error("Ошибка: Пол клиента пустой")
-            return {"error": "customer_gender не может быть пустым, определи пол клиента по customer_name"}
-        
-        # Формирование данных заказа
-        order_data = {
-            "bot_id": bot_id,
+        if not data.customer_gender.strip():
+            logging.error("Ошибка: customer_gender пустой")
+            return {"error": "customer_gender не может быть пустым"}
+
+        # Формируем итоговый словарь заказа
+        order_payload = {
+            "bot_id": data.bot_id,
             "bouquet": {
-                "id": bouquet_id,
-                "name": bouquet_title,
-                "type": bouquet_type,
-                "quantity": bouquet_quantity,
-                "price": bouquet_price,
-                "variant_bouquet_title": variant_bouquet_title,
-                "variant_bouquet_data": variant_bouquet_data,
+                "id": data.bouquet_id,
+                "name": data.bouquet_title,
+                "type": data.bouquet_type,
+                "quantity": data.bouquet_quantity,
+                "price": data.bouquet_price,
+                "variant_bouquet_title": data.variant_bouquet_title,
+                "variant_bouquet_data": data.variant_bouquet_data,
             },
             "additional_product": {
-                "name": additional_product_name,
-                "quantity": additional_product_quantity,
-                "price": additional_product_price
+                "name": add_name,
+                "quantity": add_qty,
+                "price": add_price
             },
-            "description_order": description_order,
-            "delivery": delivery,
+            "description_order": data.description_order,
+            "delivery": data.delivery,
             "delivery_details": {
-                "delivery_address": delivery_address,
-                "delivery_street": delivery_street,
-                "delivery_house": delivery_house,
-                "delivery_building": delivery_building,
-                "delivery_apartment": delivery_apartment,
-                "delivery_comments": delivery_comments,
-                "delivery_contact": delivery_contact,
-                "delivery_phone": delivery_phone,
-                "delivery_datetime": delivery_datetime
+                "address": data.delivery_address,
+                "street": data.delivery_street,
+                "house": data.delivery_house,
+                "building": data.delivery_building,
+                "apartment": data.delivery_apartment,
+                "comments": data.delivery_comments,
+                "contact": data.delivery_contact,
+                "phone": verified_delivery_phone,
+                "datetime": data.delivery_datetime
             },
-            "total_cost": total_cost,
-            "customer_name": customer_name,
-            "customer_phone": customer_phone,
-            "customer_gender": customer_gender,
-            "customer_instagram": customer_instagram,
+            "total_cost": data.total_cost,
+            "customer_name": data.customer_name,
+            "customer_phone": verified_customer_phone,
+            "customer_gender": data.customer_gender,
+            "customer_instagram": data.customer_instagram,
         }
-        # Сохраняем данные заказа в очередь
-        await process_order_data(bot_id, order_data)
-        logging.info(f"[COLLECTION] Заказ обработан и сохранён: {order_data}")
 
-        await order_manager.enqueue_order(bot_id, order_data)
+        # Сохраняем и ставим в очередь
+        await process_order_data(data.bot_id, order_payload)
+        logging.info(f"[COLLECTION] Заказ сформирован: {order_payload}")
+        await order_manager.enqueue_order(data.bot_id, order_payload)
 
+        return order_payload
 
-        return order_data
-    except KeyError as e:
-        logging.error(f"Отсутствует обязательный параметр: {str(e)}")
-        return {"error": f"Отсутствует обязательный параметр: {str(e)}"}
+    except ValidationError as ve:
+        logging.error(f"Ошибка валидации данных: {ve}")
+        return {"error": "Некорректные данные заказа"}
+    except Exception as e:
+        logging.error(f"Неожиданная ошибка при сборе заказа: {e}")
+        return {"error": "Внутренняя ошибка сервера"}

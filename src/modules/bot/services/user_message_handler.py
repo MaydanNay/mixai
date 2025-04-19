@@ -125,7 +125,7 @@ class UserMessageHandler:
                     processed_message = await get_processed_message_with_retry(self.access_token, user_id, user_message_id)
                     if processed_message is not None:
                         current_batch["messages"].append(
-                            f"Предыдущее сообщение ассистента, на которое ответил пользователь: {processed_message}"
+                            f"Предыдущее сообщение ассистента, на которое ответил пользователь: {processed_message}\n\n"
                         )
                 except RetryError as e:
                     logging.error(f"[{user_id}] Повторные попытки получения сообщения по ID {user_message_id} исчерпаны: {e}")
@@ -153,7 +153,7 @@ class UserMessageHandler:
                         logging.warning(f"[{user_id}] Не удалось получить URL изображения "
                                         f"(Параметры: image={user_url_image}, share={user_url_share}, story={user_url_story})")
                 except RetryError as e:
-                    logging.error(f"[{user_id}] Повторные попытки получени URL изображения исчерпаны: {e}")
+                    logging.error(f"[{user_id}] Повторные попытки получения URL изображения исчерпаны: {e}")
                 except Exception as e:
                     logging.error(f"[{user_id}] Ошибка при обработке изображения: {e}")
 

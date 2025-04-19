@@ -7,7 +7,7 @@ from agents.lifecycle import AgentHooks
 
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 
-class MyLifecycleHook(AgentHooks[MemoryContext]):
+class Hook(AgentHooks[MemoryContext]):
     async def on_start(
         self,
         context: RunContextWrapper[MemoryContext],

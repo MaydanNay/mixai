@@ -3,15 +3,18 @@ import random
 import logging
 from mcp import Tool
 from mcp.types import TextContent
+from pydantic import ValidationError
 from agents.mcp.server import MCPServer, CallToolResult
 
+from src.modules.bot.models.order_data import OrderData
 from src.modules.connections.crm.cache.get_cache import get_cache
 from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_title
 from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 
 from src.modules.connections.crm.pasiflora.tools.get_items import tool_get_items
-from src.modules.connections.crm.pasiflora.tools.get_bouquets import tool_get_bouquets
+from src.modules.connections.crm.pasiflora.tools.get_showcase import tool_get_showcase
+from src.modules.connections.crm.pasiflora.tools.get_specifications import tool_get_specifications
 from src.modules.connections.crm.pasiflora.tools.order_data_collection import tool_order_data_collection
 
 class FetchPasiflora(MCPServer):
@@ -79,7 +82,8 @@ class FetchPasiflora(MCPServer):
 
         # Инструменты для регистрации MCP
         self.tools = (
-            tool_get_bouquets +
+            tool_get_showcase +
+            tool_get_specifications +
             tool_get_items + 
             tool_order_data_collection
         )
@@ -98,6 +102,7 @@ class FetchPasiflora(MCPServer):
 
     async def list_tools(self):
         """
+        Список функций
         """
         if self._cached_tools is None:
             self._cached_tools = []
@@ -125,8 +130,8 @@ class FetchPasiflora(MCPServer):
         """
         self._current_tool = tool_name
         logging.info(f"Вызов инструмента: {tool_name} с параметрами: {json.dumps(parameters, ensure_ascii=False, indent=4)}")
-
-        if tool_name == "get_bouquets":
+        
+        if tool_name == "get_showcase":
             # Отправляем уведомление пользователю
             await send_message_user(
                 self.access_token, self.customer_id, 
@@ -134,15 +139,22 @@ class FetchPasiflora(MCPServer):
             )
             # Получаем данные о букетах
             output = await get_cache.get_showcase()
-            if not output:
-                await send_message_user(
-                    self.access_token, self.customer_id, 
-                    self._status_message("get_specifications"), None
-                )
-                output = await get_cache.get_specifications()
             self._last_bouquet_list = output
             content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
             logging.info(f"Ответ get_bouquets: {json.dumps(output, indent=4, ensure_ascii=False)}")
+            return CallToolResult(content=content)
+        
+        if tool_name == "get_specifications":
+            # Отправляем уведомление пользователю
+            await send_message_user(
+                self.access_token, self.customer_id, 
+                self._status_message("get_specifications"), None
+            )
+            # Получаем данные о букетах
+            output = await get_cache.get_specifications()
+            self._last_bouquet_list = output
+            content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
+            logging.info(f"Ответ get_specifications: {json.dumps(output, indent=4, ensure_ascii=False)}")
             return CallToolResult(content=content)
         
         if tool_name == "get_items":
@@ -177,37 +189,45 @@ class FetchPasiflora(MCPServer):
             bouquet_id = bouquet_info.get("bouquet_id")
             bouquet_title = bouquet_info.get("bouquet_title")
             bouquet_type = bouquet_info.get("bouquet_type")
+            params = {
+                "bot_id": self.bot_id,
+                "bouquet_id": bouquet_id,
+                "bouquet_title": bouquet_title,
+                "bouquet_type": bouquet_type,
+                "bouquet_quantity": parameters.get("bouquet_quantity"),
+                "bouquet_price": parameters.get("bouquet_price"),
+                "variant_bouquet_title": parameters.get("variant_bouquet_title"),
+                "variant_bouquet_data": parameters.get("variant_bouquet_data"),
+                "additional_product_name": parameters.get("additional_product_name", ""),
+                "additional_product_quantity": parameters.get("additional_product_quantity", 0),
+                "additional_product_price": parameters.get("additional_product_price", 0.0),
+                "description_order": parameters.get("description_order", ""),
+                "delivery": parameters.get("delivery", False),
+                "delivery_address": parameters.get("delivery_address", ""),
+                "delivery_street": parameters.get("delivery_street", ""),
+                "delivery_house": parameters.get("delivery_house", ""),
+                "delivery_building": parameters.get("delivery_building", ""),
+                "delivery_apartment": parameters.get("delivery_apartment", ""),
+                "delivery_comments": parameters.get("delivery_comments", ""),
+                "delivery_contact": parameters.get("delivery_contact", ""),
+                "delivery_phone": parameters.get("delivery_phone", ""),
+                "delivery_datetime": parameters.get("delivery_datetime", ""),
+                "total_cost": parameters.get("total_cost"),
+                "customer_name": parameters.get("customer_name", ""),
+                "customer_phone": parameters.get("customer_phone", ""),
+                "customer_gender": parameters.get("customer_gender", ""),
+                "customer_instagram": parameters.get("customer_instagram", ""),
+            }
+            try:
+                order_model = OrderData(**params)
+            except ValidationError as e:
+                return CallToolResult(
+                    content=[TextContent(type="text", text=f"Ошибка данных: {e}", ensure_ascii=False)],
+                    isError=True
+                )
 
             # Вызов бизнес-функции
-            output = await order_data_collection(
-                self.bot_id,
-                bouquet_id=bouquet_id,
-                bouquet_title=bouquet_title,
-                bouquet_type=bouquet_type,
-                bouquet_quantity=parameters.get("bouquet_quantity"),
-                bouquet_price=parameters.get("bouquet_price"),
-                variant_bouquet_title=parameters.get("variant_bouquet_title"),
-                variant_bouquet_data=parameters.get("variant_bouquet_data"),
-                additional_product_name=parameters.get("additional_product_name"),
-                additional_product_quantity=parameters.get("additional_product_quantity"),
-                additional_product_price=parameters.get("additional_product_price"),
-                description_order=parameters.get("description_order"),
-                delivery=parameters.get("delivery"),
-                delivery_address=parameters.get("delivery_address", ""),
-                delivery_street=parameters.get("delivery_street", ""),
-                delivery_house=parameters.get("delivery_house", ""),
-                delivery_building=parameters.get("delivery_building", ""),
-                delivery_apartment=parameters.get("delivery_apartment", ""),
-                delivery_comments=parameters.get("delivery_comments", ""),
-                delivery_contact=parameters.get("delivery_contact", ""),
-                delivery_phone=parameters.get("delivery_phone", ""),
-                delivery_datetime=parameters.get("delivery_datetime"),
-                total_cost=parameters.get("total_cost"),
-                customer_name=parameters.get("customer_name"),
-                customer_phone=parameters.get("customer_phone"),
-                customer_gender=parameters.get("customer_gender"),
-                customer_instagram=parameters.get("customer_instagram")
-            )
+            output = await order_data_collection(order_model)
             content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
             logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, ensure_ascii=False, indent=4)}")
             return CallToolResult(content=content)

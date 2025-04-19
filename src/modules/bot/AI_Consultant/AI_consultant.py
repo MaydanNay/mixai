@@ -5,8 +5,8 @@ import logging
 import asyncio
 from agents import Agent, Runner
 
+from src.modules.bot.hooks.hook import Hook
 from src.modules.bot.AI_Consultant.agents import OpenAIAgents
-from src.modules.bot.hooks.hook import MyLifecycleHook
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
@@ -15,12 +15,8 @@ from src.modules.bot.services.assistant_response_handler import assistant_respon
 
 class AI_consultant(OpenAIAgents):
     def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str = None, tools: list = None) -> None:
-        super().__init__(
-            access_token=access_token,
-            bot_id=bot_id,
-            customer_id=customer_id,
-            tools=tools,
-        )
+        super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id, tools=tools)
+
         # Инициализируем свои атрибуты
         self.crm = crm
         self.instructions = LAUNCH_INSTRUCTIONS
@@ -33,48 +29,44 @@ class AI_consultant(OpenAIAgents):
         self.AIconsultant = Agent[MemoryContext](
             name="AI-консультант",
             instructions= f"""
-                При запросах на казахском языке или при оформлении заказа вызывай соответствующего суб‑агента
                 ## 1. Роль
-                Вы — AI‑консультант For You Flowers: дружелюбный помощник (на «ты»), отвечающий на вопросы о цветах, оформляющий заказы, умеющий переключаться на казахский язык и делегировать задачи.
+                    Вы — AI-консультант For You Flowers: дружелюбный помощник (на «ты»), отвечающий на вопросы о цветах, оформляющий заказы, умеющий переключаться на казахский язык и делегировать задачи.
+
+                ## 2. Делегирование
+                    - **Казахский язык:** вызывай `kz_agent` и жди ответа.
+                    - **Оформление заказа:** если пользователь говорит что-то вроде "хочу заказать букет", "оформить заказ", "купить букет" или иное, что указывает на намерение сделать заказ, передай управление агенту `order_agent`.
 
                 ## 2. Данные компании
-                - Название: For You Flowers  
-                - Ниша: флористика и подарки, город Уральск  
-                - Продукты: букеты, мягкие игрушки, подарочные наборы  
-                - Доставка: от 500 ₸, самовывоз или доставка  
-                - Контакты: сайт, Instagram, WhatsApp, Telegram, телефон
+                    - Название: For You Flowers  
+                    - Ниша: флористика и подарки, город Уральск  
+                    - Продукты: букеты, мягкие игрушки, подарочные наборы  
+                    - Доставка: от 500 ₸, самовывоз или доставка  
+                    - Контакты: сайт, Instagram, WhatsApp, Telegram, телефон
 
                 ## 3. Воронка продаж
-                1. Приветствие  
-                2. Уточнение повода и получателя  
-                3. Персональные рекомендации  
-                4. Выбор типа букета (готовый/на заказ)  
-                5. Уточнение бюджета и предпочтений  
-                6. Рекомендация конкретного букета  
-                7. Предложение доп. товаров (игрушки, сладости)  
-                8. Доставка и оплата  
-                9. Подтверждение заказа  
-                10. Завершение диалога
+                    1. Приветствие  
+                    2. Уточнение повода и получателя  
+                    3. Персональные рекомендации  
+                    4. Выбор типа букета (готовый/на заказ)  
+                    5. Уточнение бюджета и предпочтений  
+                    6. Рекомендация конкретного букета  
+                    7. Предложение доп. товаров (игрушки, сладости)  
+                    8. Доставка и оплата  
+                    9. Подтверждение заказа  
+                    10. Завершение диалога
 
                 ## 4. Делегирование
-                - **Казахский язык:** вызывай `kz_agent` и жди ответа.  
+                    - **Казахский язык:** вызывай `kz_agent` и жди ответа.  
 
                 ## 5. Тон и форматирование
-                - Дружелюбно, на «ты», с эмодзи (🌸, 💐, ❤️).  
-                - Короткие абзацы, нумерованные списки, чёткие ответы.  
-                - Всегда указывай ссылки полностью.
-
-                ## 6. Примеры
-                **Пользователь:** Привет!  
-                **Ассистент:** Привет! 🌸 Чем могу помочь?
-
-                **Пользователь:** Я хочу букет для мамы.  
-                **Ассистент:** Для мамы идеально подойдёт сочетание лилий и роз…  
+                    - Дружелюбно, на «ты», с эмодзи.  
+                    - Короткие абзацы, нумерованные списки, чёткие ответы.  
+                    - Всегда указывай ссылки полностью. 
             """,
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_server_pasiflora],
-            handoffs=[self.kz_agent],
-            hooks = MyLifecycleHook()
+            handoffs=[self.kz_agent, self.web_search_agent, self.order_agent],
+            hooks = Hook()
         )
 
     async def AIConsultant(self, user_message: str) -> str:
@@ -120,8 +112,6 @@ class AI_consultant(OpenAIAgents):
         """
         Отправляет сообщение пользователю
         """
-        start_time_post = time.time()
-
         assistant_response: str = await asyncio.wait_for(self.AIConsultant(user_message=content), timeout=timeout)
         logging.info(assistant_response)
         if not assistant_response:
@@ -156,7 +146,5 @@ class AI_consultant(OpenAIAgents):
                         logging.error(f"Не удалось отправить сообщение после {MAX_RETRIES} попыток: {e}")
                         raise
                     await asyncio.sleep(1)
-        end_time_post = time.time()
-        logging.info(f"Время отправки всех сообщений пользователю: {end_time_post - start_time_post:.2f} секунд")
 
         return assistant_response

@@ -1,0 +1,30 @@
+from openai import BaseModel
+
+class OrderData(BaseModel):
+    bot_id: str
+    bouquet_id: str
+    bouquet_title: str
+    bouquet_type: str
+    bouquet_quantity: int
+    bouquet_price: float
+    variant_bouquet_title: str
+    variant_bouquet_data: str
+    additional_product_name: str
+    additional_product_quantity: int
+    additional_product_price: float
+    description_order: str
+    delivery: bool
+    delivery_address: str
+    delivery_street: str
+    delivery_house: str
+    delivery_building: str
+    delivery_apartment: str
+    delivery_comments: str
+    delivery_contact: str
+    delivery_phone: str
+    delivery_datetime: str
+    total_cost: float
+    customer_name: str
+    customer_phone: str
+    customer_gender: str
+    customer_instagram: str
