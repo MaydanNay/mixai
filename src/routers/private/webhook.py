@@ -123,6 +123,7 @@ def webhook_instagram(private_router: APIRouter):
         attachments = message.get("attachments", [])
 
         business_info = await get_instagram_profile(access_token, bot_id)
+        logging.info(f"get_instagram_profile {business_info}")
         business_name = business_info.get("username")
 
         # await get_instagram_media(bot_id, access_token)
