@@ -1,5 +1,4 @@
 import logging
-from pydantic import ValidationError
 
 from src.modules.bot.models.order_data import OrderData
 from src.modules.connections.telegram.telegram_bot import order_manager
@@ -113,10 +112,6 @@ async def order_data_collection(data: OrderData):
         await order_manager.enqueue_order(data.bot_id, order_payload)
 
         return order_payload
-
-    except ValidationError as ve:
-        logging.error(f"Ошибка валидации данных: {ve}")
-        return {"error": "Некорректные данные заказа"}
     except Exception as e:
         logging.error(f"Неожиданная ошибка при сборе заказа: {e}")
         return {"error": "Внутренняя ошибка сервера"}

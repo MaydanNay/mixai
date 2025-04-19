@@ -1,5 +1,4 @@
 import json
-import time
 import uuid
 import logging
 import asyncio
@@ -9,9 +8,9 @@ from src.modules.bot.hooks.hook import Hook
 from src.modules.bot.AI_Consultant.agents import OpenAIAgents
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
-from src.modules.bot.AI_Consultant.run_instructions import LAUNCH_INSTRUCTIONS
 from src.modules.connections.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
+from src.modules.bot.AI_Consultant.run_instructions import BUSINESS_INFO, SYSTEM_INSTRUCTIONS_EN
 
 class AI_consultant(OpenAIAgents):
     def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str = None, tools: list = None) -> None:
@@ -19,53 +18,20 @@ class AI_consultant(OpenAIAgents):
 
         # Инициализируем свои атрибуты
         self.crm = crm
-        self.instructions = LAUNCH_INSTRUCTIONS
 
         # Создаем объект памяти для агента с учетом bot_id и customer_id
         self.thread_ids = {}
         self.memory = MemoryContext(bot_id=self.bot_id, customer_id=self.customer_id)
 
-        # Главный агент, который делает хенд-офф
+        # Главный агент - AI-консультант
         self.AIconsultant = Agent[MemoryContext](
             name="AI-консультант",
-            instructions= f"""
-                ## 1. Роль
-                    Вы — AI-консультант For You Flowers: дружелюбный помощник (на «ты»), отвечающий на вопросы о цветах, оформляющий заказы, умеющий переключаться на казахский язык и делегировать задачи.
-
-                ## 2. Делегирование
-                    - **Казахский язык:** вызывай `kz_agent` и жди ответа.
-                    - **Оформление заказа:** если пользователь говорит что-то вроде "хочу заказать букет", "оформить заказ", "купить букет" или иное, что указывает на намерение сделать заказ, передай управление агенту `order_agent`.
-
-                ## 2. Данные компании
-                    - Название: For You Flowers  
-                    - Ниша: флористика и подарки, город Уральск  
-                    - Продукты: букеты, мягкие игрушки, подарочные наборы  
-                    - Доставка: от 500 ₸, самовывоз или доставка  
-                    - Контакты: сайт, Instagram, WhatsApp, Telegram, телефон
-
-                ## 3. Воронка продаж
-                    1. Приветствие  
-                    2. Уточнение повода и получателя  
-                    3. Персональные рекомендации  
-                    4. Выбор типа букета (готовый/на заказ)  
-                    5. Уточнение бюджета и предпочтений  
-                    6. Рекомендация конкретного букета  
-                    7. Предложение доп. товаров (игрушки, сладости)  
-                    8. Доставка и оплата  
-                    9. Подтверждение заказа  
-                    10. Завершение диалога
-
-                ## 4. Делегирование
-                    - **Казахский язык:** вызывай `kz_agent` и жди ответа.  
-
-                ## 5. Тон и форматирование
-                    - Дружелюбно, на «ты», с эмодзи.  
-                    - Короткие абзацы, нумерованные списки, чёткие ответы.  
-                    - Всегда указывай ссылки полностью. 
+            instructions= f"""{BUSINESS_INFO}
+            {SYSTEM_INSTRUCTIONS_EN}
             """,
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_server_pasiflora],
-            handoffs=[self.kz_agent, self.web_search_agent, self.order_agent],
+            handoffs=[self.kz_agent, self.product_agent, self.order_agent, self.web_search_agent],
             hooks = Hook()
         )
 
