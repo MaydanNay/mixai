@@ -46,6 +46,4 @@ async def get_user_message_by_id(access_token: str, user_id: str, message_id: st
         logging.warning(f"Сообщение {message_id} не от пользователя {user_id}. Отправитель: {sender_id}")
         return None
 
-    return {
-        "text": text, "image_url": image_url
-    }
+    return text or image_url

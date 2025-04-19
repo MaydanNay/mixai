@@ -129,7 +129,7 @@ class UserMessageHandler:
             if user_message_id is not None:
                 try:
                     processed_message = await get_processed_message_with_retry(self.access_token, user_id, user_message_id)
-                    if processed_message:
+                    if processed_message is not None:
                         message = processed_message.get("text") or processed_message.get("image_url")
                         current_batch["messages"].append(
                             f"Твое предыдущее сообщение, на который я ответил: {message}"
