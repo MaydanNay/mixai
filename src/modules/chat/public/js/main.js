@@ -1,0 +1,88 @@
+import { sendMessage, addAttachedFile, getAttachedFiles, clearAttachedFiles, resizeInput } from '/chat/js/chat.js';
+import { openMediaModal } from '/chat/js/media.js';
+
+document.addEventListener("DOMContentLoaded", function () {
+    const attachButton = document.querySelector(".attach-button");
+    const attachedMediaContainer = document.getElementById("attached-media-container");
+    const messageInput = document.getElementById("message-input");
+    const sendBtn = document.querySelector(".send-button");
+
+
+    // Обработчик кнопки "Прикрепить"
+    attachButton.addEventListener("click", function () {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "image/*,video/*";
+        input.multiple = false;
+
+        input.addEventListener("change", function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Проверка на лимит прикреплённых файлов
+            if (attachedMediaContainer.children.length >= 10) {
+                alert("Нельзя прикрепить больше 10 файлов!");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const fileData = {
+                    type: file.type,
+                    url: e.target.result
+                };
+
+                // Добавляем файл в массив прикреплённых
+                addAttachedFile(fileData);
+
+                // Создаём обёртку для превью с кнопкой удаления
+                const wrapper = document.createElement("div");
+                wrapper.style.position = "relative";
+
+                const isImage = file.type.startsWith("image");
+                const mediaElement = document.createElement(isImage ? "img" : "video");
+                mediaElement.src = fileData.url;
+                mediaElement.style.maxWidth = "50px";
+                mediaElement.style.maxHeight = "50px";
+                mediaElement.style.borderRadius = "10px";
+                if (!isImage) {
+                    mediaElement.controls = true;
+                }
+                mediaElement.style.cursor = "pointer";
+                mediaElement.addEventListener("click", function () {
+                    const index = Array.from(attachedMediaContainer.children).indexOf(wrapper);
+                    openMediaModal(getAttachedFiles(), index);
+                });
+
+                // Кнопка удаления превью
+                const removeBtn = document.createElement("button");
+                removeBtn.textContent = "×";
+                removeBtn.classList.add("close-btn");
+                removeBtn.style.position = "absolute";
+                removeBtn.style.top = "-5px";
+                removeBtn.style.right = "-5px";
+                removeBtn.style.background = "rgba(0, 0, 0, 0.6)";
+                removeBtn.style.color = "#fff";
+                removeBtn.style.border = "none";
+                removeBtn.style.cursor = "pointer";
+                removeBtn.style.borderRadius = "50%";
+                removeBtn.style.width = "20px";
+                removeBtn.style.height = "20px";
+                removeBtn.addEventListener("click", function () {
+                    wrapper.remove();
+                });
+
+                wrapper.appendChild(mediaElement);
+                wrapper.appendChild(removeBtn);
+                attachedMediaContainer.appendChild(wrapper);
+            };
+
+            reader.readAsDataURL(file);
+        });
+
+        input.click();
+    });
+
+    // Обработчик кнопки "Отправить"
+    sendBtn.addEventListener("click", sendMessage);
+});

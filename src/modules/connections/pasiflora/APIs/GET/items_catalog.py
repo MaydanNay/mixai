@@ -1,0 +1,157 @@
+import asyncio
+import asyncpg
+import logging
+from datetime import datetime
+
+from src.modules.connections.cache.get_cache import get_cache
+from src.modules.connections.pasiflora.utils.process_image import process_images
+from src.modules.connections.pasiflora.database.db import items_catalog_update_db
+from src.modules.connections.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer
+
+class ItemsCatalog(PasifloraSynchronizer):
+    def __init__(self, pool: asyncpg.Pool, bot_id: str, interval: int) -> None:
+        super().__init__(pool, bot_id, interval)
+        self.remote_ids: list[str] = []
+
+    async def fetch_catalog_for_category(self, category_id) -> dict | None:
+        filter_params = "include=logo&page[size]=300"
+        url = f"{self.base_url}/catalog/{category_id}?{filter_params}"
+        try:
+            async with self.session.get(url, headers=self.headers) as response:
+                if response.status != 200:
+                    text = await response.text()
+                    logging.error(f"Ошибка {response.status} при получении каталога для категории {category_id}: {text}")
+                    return {"data": [], "included": []}
+                data = await response.json()
+                data.pop("meta", None)
+                return {"data": data.get("data", []), "included": data.get("included", [])}
+        except Exception as e:
+            logging.error(f'Ошибка при выполнении запроса: {e}')
+            return None
+    
+    async def fetch_data(self) -> dict | None:
+        # Интегрированная логика получения категорий и их каталогов
+        categories_result = await get_cache.get_categories_cache()
+        if "error" in categories_result:
+            logging.error(categories_result["error"])
+            return []
+        
+        categories = [{"id": value.get("ID", key), **value} for key, value in categories_result.items()]
+        tasks = []
+        for category in categories:
+            category_id = category["id"]
+            tasks.append(self.fetch_catalog_for_category(category_id))
+        
+        catalogs = await asyncio.gather(*tasks)
+        for idx, category in enumerate(categories):
+            category["catalog"] = catalogs[idx]
+            title = category.get("title") or category.get("Название категории", "Неизвестная категория")
+        return categories
+
+    async def process_single_item(self, item, image_files, category_id):
+        attributes = item.get("attributes", {})
+        relationships = item.get("relationships", {})
+        category_data = relationships.get("category", {}).get("data", {})
+        updated_at_str = attributes.get("updatedAt")
+        updated_at = None
+        if updated_at_str:
+            try:
+                updated_at = datetime.fromisoformat(updated_at_str)
+                if updated_at.tzinfo is not None:
+                    updated_at = updated_at.astimezone().replace(tzinfo=None)
+            except Exception as e:
+                logging.error(f"Ошибка парсинга updatedAt: {updated_at_str} - {e}")
+        
+        item_id = item.get("id")
+        item_title = attributes.get("title")
+        item_type = item.get("type")
+
+        logo_data = relationships.get("logo", {}).get("data", []) or {}
+        if isinstance(logo_data, dict):
+            logo_data = [logo_data]
+        logo_ids = [logo.get("id") for logo in logo_data if isinstance(logo, dict) and logo.get("id") is not None]
+
+        # Обработка изображений
+        images_url_list = await process_images(
+            item_id, item_title, item_type, logo_ids,
+            image_files, "items_catalog_images", self.headers
+        )
+
+        # Формируем кортеж без данных категории (их добавим далее)
+        return (
+            item.get("id"),
+            item.get("type"),
+            attributes.get("itemId"),
+            attributes.get("itemType"),
+            attributes.get("title"),
+            attributes.get("activePoints"),
+            attributes.get("minPrice"),
+            attributes.get("maxPrice"),
+            updated_at,
+            attributes.get("public"),
+            attributes.get("fractional"),
+            attributes.get("revision"),
+            attributes.get("deleted"),
+            category_data.get("id") or category_id,
+            ", ".join(logo_ids) if logo_ids else "",
+            ", ".join(images_url_list) if images_url_list else ""
+
+        )
+
+    async def process_data(self, data: dict) -> list:
+        all_items = []
+        for category in data:
+            catalog = category.get("catalog", {})
+            data_items = catalog.get("data", [])
+            included_items = catalog.get("included", [])
+            
+            # Формируем словарь для сопоставления изображений
+            image_files: dict = {}
+            for incl in included_items:
+                if incl.get("type") == "images":
+                    incl_attr = incl.get("attributes", {})
+                    image_files[incl.get("id")] = incl_attr.get("file")
+
+            tasks = [self.process_single_item(item, image_files, category["id"]) for item in data_items]
+            items = await asyncio.gather(*tasks)
+            all_items.extend(items)
+        self.remote_ids = [item[0] for item in all_items if item[0]]
+        
+        # Получаем данные категорий из кэша
+        raw_categories = await get_cache.get_categories_cache()
+
+        # Создаем mapping: ключ – ID категории, значение – "Название категории"
+        category_mapping = { v["ID"]: v.get("Название категории", "") for v in raw_categories.values() if "ID" in v }
+        
+        # Для каждого товара добавляем название категории (вставляем на позицию 14)
+        new_all_items = []
+        for item in all_items:
+            cat_id = item[13]
+            cat_title = category_mapping.get(cat_id, "")
+
+            # Новая структура: первые 14 полей, затем category_title, затем оставшиеся поля (logo_id, logo_public_url)
+            new_item = item[:14] + (cat_title,) + item[14:]
+            new_all_items.append((self.bot_id,) + new_item)
+        logging.info(f"Данные для items_catalog получены")
+        
+        return new_all_items
+
+    async def update_db(self, records: list[tuple]) -> None:
+        await items_catalog_update_db(self.pool, records, self.remote_ids)
+
+    @classmethod
+    async def start_sync(cls, pool, bot_id) -> "ItemsCatalog":
+        # Интервал синхронизации
+        interval = 1 * 60 * 60
+        
+        instance = cls(pool, bot_id, interval)
+        asyncio.create_task(PasifloraSynchronizer.start_synchronizer(instance))
+        return instance
+
+# Инициализация синхронизации
+items_catalog: ItemsCatalog | None = None
+async def init_items_catalog(pool, bot_id) -> None:
+    global items_catalog
+    await asyncio.sleep(10)
+    items_catalog = await ItemsCatalog.start_sync(pool, bot_id)
+    logging.info(f"items_catalog подключен")

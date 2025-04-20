@@ -7,15 +7,15 @@ from pydantic import ValidationError
 from agents.mcp.server import MCPServer, CallToolResult
 
 from src.modules.bot.models.order_data import OrderData
-from src.modules.connections.crm.cache.get_cache import get_cache
+from src.modules.connections.cache.get_cache import get_cache
 from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_title
+from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
-from src.modules.connections.instagram.send_message_instagram import send_message_user
 
-from src.modules.connections.crm.pasiflora.tools.get_items import tool_get_items
-from src.modules.connections.crm.pasiflora.tools.get_showcase import tool_get_showcase
-from src.modules.connections.crm.pasiflora.tools.get_specifications import tool_get_specifications
-from src.modules.connections.crm.pasiflora.tools.order_data_collection import tool_order_data_collection
+from src.modules.connections.pasiflora.tools.get_items import tool_get_items
+from src.modules.connections.pasiflora.tools.get_showcase import tool_get_showcase
+from src.modules.connections.pasiflora.tools.get_specifications import tool_get_specifications
+from src.modules.connections.pasiflora.tools.order_data_collection import tool_order_data_collection
 
 class FetchPasiflora(MCPServer):
     STATUS_MESSAGES = {
@@ -120,9 +120,9 @@ class FetchPasiflora(MCPServer):
                 )
         return self._cached_tools
 
-    def _status_message(self, tool_name: str) -> str:
-        options = self.STATUS_MESSAGES.get(tool_name, [])
-        return random.choice(options) if options else ""
+    # def _status_message(self, tool_name: str) -> str:
+    #     options = self.STATUS_MESSAGES.get(tool_name, [])
+    #     return random.choice(options) if options else ""
 
     async def call_tool(self, tool_name: str, parameters: dict):
         """
@@ -132,11 +132,12 @@ class FetchPasiflora(MCPServer):
         logging.info(f"Вызов инструмента: {tool_name} с параметрами: {json.dumps(parameters, ensure_ascii=False, indent=4)}")
         
         if tool_name == "get_showcase":
-            # Отправляем уведомление пользователю
-            await send_message_user(
-                self.access_token, self.customer_id, 
-                self._status_message("get_showcase"), None
-            )
+            # # Отправляем уведомление пользователю
+            # await send_message_user(
+            #     self.access_token, self.customer_id, 
+            #     self._status_message("get_showcase"), None
+            # )
+
             # Получаем данные о букетах
             output = await get_cache.get_showcase()
             self._last_bouquet_list = output
@@ -145,11 +146,12 @@ class FetchPasiflora(MCPServer):
             return CallToolResult(content=content)
         
         if tool_name == "get_specifications":
-            # Отправляем уведомление пользователю
-            await send_message_user(
-                self.access_token, self.customer_id, 
-                self._status_message("get_specifications"), None
-            )
+            # # Отправляем уведомление пользователю
+            # await send_message_user(
+            #     self.access_token, self.customer_id, 
+            #     self._status_message("get_specifications"), None
+            # )
+
             # Получаем данные о букетах
             output = await get_cache.get_specifications()
             self._last_bouquet_list = output
@@ -158,11 +160,12 @@ class FetchPasiflora(MCPServer):
             return CallToolResult(content=content)
         
         if tool_name == "get_items":
-            # Отправляем уведомление пользователю
-            await send_message_user(
-                self.access_token, self.customer_id, 
-                self._status_message("get_items"), None
-            )
+            # # Отправляем уведомление пользователю
+            # await send_message_user(
+            #     self.access_token, self.customer_id, 
+            #     self._status_message("get_items"), None
+            # )
+
             # Получаем категорию товаров
             category = parameters.get("category")
             if not category:
@@ -176,11 +179,13 @@ class FetchPasiflora(MCPServer):
         
         # Оформление заказа с автозаполнением
         if tool_name == "order_data_collection":
-            # Отправляем уведомление пользователю
-            await send_message_user(
-                self.access_token, self.customer_id, 
-                self._status_message(tool_name), None
-            )
+            # # Отправляем уведомление пользователю
+            # await send_message_user(
+            #     self.access_token, self.customer_id, 
+            #     self._status_message(tool_name), None
+            # )
+
+            # Проверяем и получаем основные данные букета
             bouquet_info = await get_bouquet_by_title( 
                 bouquet_title=parameters.get("bouquet_title")
             )

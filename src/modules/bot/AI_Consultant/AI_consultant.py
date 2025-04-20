@@ -8,7 +8,7 @@ from src.modules.bot.hooks.hook import Hook
 from src.modules.bot.AI_Consultant.agents import OpenAIAgents
 from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
-from src.modules.connections.instagram.send_message_instagram import send_message_user
+from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
 from src.modules.bot.AI_Consultant.run_instructions import BUSINESS_INFO, SYSTEM_INSTRUCTIONS_EN
 
@@ -31,7 +31,7 @@ class AI_consultant(OpenAIAgents):
             """,
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_server_pasiflora],
-            handoffs=[self.kz_agent, self.product_agent, self.order_agent],
+            handoffs=[self.ru_agent, self.kz_agent, self.product_agent, self.order_agent],
             hooks = Hook()
         )
 

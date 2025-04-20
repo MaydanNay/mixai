@@ -2,7 +2,7 @@ import difflib
 import logging
 from typing import Dict, Any
 
-from src.modules.connections.crm.cache.get_cache import get_cache
+from src.modules.connections.cache.get_cache import get_cache
 
 async def get_bouquet_by_title(bouquet_title: str) -> Dict[str, Any]:
     """

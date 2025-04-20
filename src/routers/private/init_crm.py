@@ -4,9 +4,9 @@ from pydantic import BaseModel
 from fastapi.encoders import jsonable_encoder
 from fastapi import APIRouter, HTTPException, status, Body
 
-from src.modules.connections.crm.poster.poster_integration import PosterIntegration
-from src.modules.connections.crm.crm_integration import AuthenticationError, CRMIntegration
-from src.modules.connections.crm.pasiflora.pasiflora_integration import PasifloraIntegration
+from src.modules.connections.poster.poster_integration import PosterIntegration
+from src.modules.connections.crm_integration import AuthenticationError, CRMIntegration
+from src.modules.connections.pasiflora.pasiflora_integration import PasifloraIntegration
 
 class CrmRequest(BaseModel):
     bot_id: str

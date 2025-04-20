@@ -4,7 +4,7 @@ import asyncio
 import logging
 
 from src.database.db_connection import db_conn
-from src.modules.connections.crm.pasiflora.APIs.POST.create_new_order import create_order
+from src.modules.connections.pasiflora.APIs.POST.create_new_order import create_order
 from src.modules.bot.AI_Consultant.check_or_create_customer import check_or_create_customer
 
 async def get_showcase_data(bouquet_id, bouquet_title, timeout: int = 20):

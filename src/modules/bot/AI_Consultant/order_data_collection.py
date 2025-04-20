@@ -1,7 +1,7 @@
 import logging
 
 from src.modules.bot.models.order_data import OrderData
-from src.modules.connections.telegram.telegram_bot import order_manager
+from src.modules.auth.telegram.telegram_bot import order_manager
 from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.bot.AI_Consultant.process_order_data import process_order_data
 
