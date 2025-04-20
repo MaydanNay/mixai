@@ -21,14 +21,6 @@ class OpenAIAgents():
             customer_id=self.customer_id
         )
 
-        self.mcp_servers=[
-            {
-                "name": "searxng",
-                "command": ["npx", "-y", "mcp-searxng"],
-                "env": {"SEARXNG_URL": "https://mxr.kz"}
-            }
-        ]
-
         self.kz_agent = Agent(
             name="kz_agent",
             model="gpt-4.1-nano",
