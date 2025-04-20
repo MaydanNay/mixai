@@ -1,3 +1,6 @@
+INSTRUCTION_ORDER_DATA_COLLECTION = f"""
+"""
+
 # json-функций
 tool_order_data_collection = [
     {

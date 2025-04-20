@@ -1,4 +1,5 @@
-instruction_get_specifications = f"""
+INSTRUCTION_GET_SPECIFICATIONS = f"""
+INSTRUCTION_GET_SPECIFICATIONS
     Функция извлекает и возвращает информацию всех букетов (тип «specifications»), которые есть в ассортименте магазина.
 
     ## Вызов функции
