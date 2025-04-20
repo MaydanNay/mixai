@@ -121,6 +121,17 @@ tool_get_showcase = [
                 - Default: up to 3 bouquets.
                 - Maximum: 5 bouquets upon explicit request.
 
+                ### Answer formatting when presenting finished bouquets:
+                The main response contains a list of finished bouquets, where for each bouquet the output is:
+                        Answer structure:
+                            1. 'Lavender Dawn Bouquet' - costs 24,650 ₸ |\n\n
+                            
+                            'https://example.com/bouquet1.jpg' |\n\n
+
+                            2. “Pink Symphony” is 17,150.  
+
+                            “https://example.com/bouquet2.jpg” |\n\n
+
                 ### Recommendations:
                 - Indicate that the bouquets are ready for purchase.
                 - Include a brief composition in the list.

@@ -115,6 +115,24 @@ tool_get_specifications = [
                 - Bouquets are assembled by order (from 20 minutes).
                 - If a bouquet is not found, it is considered to be out of stock.
 
+                ### Additional Guidelines:
+                If the user requests details of the bouquet options, provide information as described in the JSON example (design options, links to images, etc.).
+
+                Pay attention to the spec_have_invalid_variant_price parameter - if it is true, output information about the price range and bouquet variants.
+                Example if spec_have_invalid_variant_price == true:
+                    'Country Blues' bouquet - ranges from 11,500 to 61,600 ₸ depending on the variant chosen\n\n
+
+                    'https://example.com/bouquet3.jpg'|\n\n
+                    
+                    [Here are the bouquet options]\n\n
+                    
+                Example if spec_have_invalid_variant_price == false:
+                    The 'Country Blues' bouquet is 11,500 ₸ depending on the variant chosen\n\n
+
+                    “https://example.com/bouquet3.jpg'|\n\n
+                    
+                    [Here are the bouquet options]\n\n
+
                 ### Recommendations:
                 - Check the showcase via `get_showcase` before calling it.
                 - Include a pickup time and price range if there are options.
