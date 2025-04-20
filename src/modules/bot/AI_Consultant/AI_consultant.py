@@ -27,11 +27,11 @@ class AI_consultant(OpenAIAgents):
         self.AIconsultant = Agent[MemoryContext](
             name="AI-консультант",
             instructions= f"""{BUSINESS_INFO}
-            {SYSTEM_INSTRUCTIONS_EN}
+                {SYSTEM_INSTRUCTIONS_EN}
             """,
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_server_pasiflora],
-            handoffs=[self.kz_agent, self.product_agent, self.order_agent, self.web_search_agent],
+            handoffs=[self.kz_agent, self.product_agent, self.order_agent],
             hooks = Hook()
         )
 

@@ -127,7 +127,6 @@ async def process_order_data(bot_id, order_data):
             order_data.get('customer_instagram'),
         )
     customer_id = response_ai_pasiflora.get("ID")
-
     logging.info(f"bouquet_id: {bouquet_id}, bouquet_title: {bouquet_title}, bouquet_type: {bouquet_type}")
 
     # Определние типа букета

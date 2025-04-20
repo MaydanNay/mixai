@@ -1,6 +1,5 @@
-import logging
-from dataclasses import dataclass, field
 from collections import deque
+from dataclasses import dataclass, field
 
 from src.database.db_queries_bot import bot_db
 

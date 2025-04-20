@@ -27,8 +27,8 @@ client = AsyncClient(timeout=timeout, transport=transport, limits=limits)
 logger = logging.getLogger(__name__)
 
 @retry(
-    stop=stop_after_attempt(5),                 # максимум 5 попыток
-    wait=wait_exponential(multiplier=1, min=1, max=10),  # экспоненциальный бэкофф
+    stop=stop_after_attempt(5),
+    wait=wait_exponential(multiplier=1, min=1, max=10),
     retry=(
         retry_if_exception_type(HTTPStatusError)
         | retry_if_exception_type(RequestError)

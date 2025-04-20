@@ -11,5 +11,3 @@ private_router = APIRouter()
 images(private_router)
 poster_webhook(private_router)
 webhook_instagram(private_router)
-
-
