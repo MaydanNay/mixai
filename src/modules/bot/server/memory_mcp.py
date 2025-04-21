@@ -66,7 +66,7 @@ class MemoryServer(MCPServer):
 
             # Возвращаем агенту JSON-строку
             return CallToolResult(
-                content=[TextContent(type="text", text=history)]
+                content=[TextContent(type="text", text=json.dumps(history))]
             )
 
         if tool_name == "save_memory":
