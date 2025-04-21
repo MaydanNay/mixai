@@ -17,9 +17,6 @@ class AI_consultant(OpenAIAgents):
         # Инициализируем свои атрибуты
         self.crm = crm
 
-        # Создаем объект памяти для агента с учетом bot_id и customer_id
-        self.thread_ids = {}
-
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name="AI-консультант",
@@ -41,23 +38,15 @@ class AI_consultant(OpenAIAgents):
             "get_memory", {"customer_id": self.customer_id}
         )
 
-        # Извлекаем JSON-строку
-        json_str = tool_result.content[0].text
-
         # Преобразуем в список
-        history = json.loads(json_str)
+        history = json.loads(tool_result.content[0].text)
         messages = []
         for record in history:
-            try:
-                _, _, cust_json, asst_json = record
-                customer_msg = json.loads(cust_json)
-                assistant_msg = json.loads(asst_json)
-            except (ValueError, IndexError, json.JSONDecodeError) as e:
-                logging.error(f"Ошибка при обработке записи памяти: {e}")
-                continue
-            messages.append(customer_msg)
-            messages.append(assistant_msg)
-
+            raw_user = record["customer_message"]
+            customer_msg = raw_user if isinstance(raw_user, dict) else json.loads(raw_user)
+            raw_asst = record["assistant_response"]
+            assistant_msg = raw_asst if isinstance(raw_asst, dict) else json.loads(raw_asst)
+            messages.extend([customer_msg, assistant_msg])
 
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]

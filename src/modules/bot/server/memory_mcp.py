@@ -1,4 +1,5 @@
 import json
+import logging
 from mcp import Tool
 from mcp.types import TextContent
 from agents.mcp.server import MCPServer, CallToolResult
@@ -62,7 +63,7 @@ class MemoryServer(MCPServer):
                     isError=True
                 )
             # Получаем историю из БД
-            history = await bot_db.get_bot_customer_messages(customer_id) or []
+            history = await bot_db.get_bot_customer_messages(customer_id)
 
             # Возвращаем агенту JSON-строку
             return CallToolResult(
