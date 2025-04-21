@@ -44,8 +44,8 @@ async def get_showcase_data(bouquet_id, bouquet_title, timeout: int = 20):
                         result[key] = str(value) if value is not None else ""
                 return result
         if time.time() - start_time >= timeout:
-            logging.error("Информация о букете не найдена после нескольких попыток (get_showcase_data).")
-            return None
+            logging.error("Информация о букете не найдена после нескольких попыток (get_showcase_data)")
+            return {"error": "Информация о букете не найдена после нескольких попыток (get_showcase_data)"}
         await asyncio.sleep(1)
 
 async def get_specifications_data(bouquet_id, bouquet_title, variant_bouquet_title, timeout: int = 20):
@@ -90,8 +90,8 @@ async def get_specifications_data(bouquet_id, bouquet_title, variant_bouquet_tit
                 result['bouquet_variant_title'] = variant_bouquet_title or ""
                 return result
         if time.time() - start_time >= timeout:
-            logging.error("Информация о букете не найдена после нескольких попыток (get_specifications_data).")
-            return None
+            logging.error("Информация о букете не найдена после нескольких попыток (get_specifications_data)")
+            return {"error": "Информация о букете не найдена после нескольких попыток (get_specifications_data)"}
         await asyncio.sleep(1)
 
 async def process_order_data(bot_id, order_data):
@@ -142,5 +142,6 @@ async def process_order_data(bot_id, order_data):
         logging.info("Заказ оформлен в Pasiflora")
     else:
         logging.info("Ошибка в заказе оформления в Pasiflora")
+        return {"error": "Ошибка в заказе оформления в Pasiflora"}
 
     return response_create_order

@@ -21,19 +21,18 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
                 points = int(points)
             
             logging.info(f"""
-                Клиент найден: id = {customer_data.get("ID")}, 
-                Имя = {customer_data.get("Имя")}, 
-                Номер = {customer_data.get("Номер телефона")}, 
-                Бонусы = {points}
+                Клиент найден: 
+                    id = {customer_data.get("ID")}, 
+                    Имя = {customer_data.get("Имя")}, 
+                    Номер = {customer_data.get("Номер телефона")}, 
+                    Бонусы = {points}
             """)
-
             return {
                 "ID": customer_data.get("ID"),
                 "Имя": customer_data.get("Имя"),
                 "Номер телефона": customer_data.get("Номер телефона"),
                 "Количество доступных бонусов": points
             }
-        
         # Если клиент не найден, создаём его
         else:
             logging.info(f"Клиент с телефоном {user_phone} не найден, выполняется создание...")
@@ -45,7 +44,7 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
             raw = await sync.fetch_data()
             if raw is None:
                 logging.info("Не удалось получить данные от Pasiflora")
-                return
+                return {"error": "Не удалось получить данные от Pasiflora"}
             records = await sync.process_data(raw)
             await sync.update_db(records)
             logging.info(f"В БД сохранено {len(records)} клиентов.")
@@ -60,12 +59,12 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
                     points = int(points)
                     
                 logging.info(f"""
-                    Новый клиент создан: id = {customer_data.get("ID")},
-                    Имя = {customer_data.get("Имя")},
-                    Номер = {customer_data.get("Номер телефона")},
-                    Бонусы = {points}
+                    Новый клиент создан: 
+                        id = {customer_data.get("ID")},
+                        Имя = {customer_data.get("Имя")},
+                        Номер = {customer_data.get("Номер телефона")},
+                        Бонусы = {points}
                 """)
-                
                 return {
                     "ID": customer_data.get("ID"),
                     "Имя": customer_data.get("Имя"),

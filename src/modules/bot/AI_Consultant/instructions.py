@@ -1,7 +1,6 @@
 from typing import Dict, Optional
 
 def instructions_AI_Concultant(bot_name: str, bot_style: str, bot_emoji: str, data: Dict[str, Optional[str]]) -> str:
-
     # Данные AI-сотрудника
     AI_RU = "AI-консультант"
     AI_EN = "AI-consultant"

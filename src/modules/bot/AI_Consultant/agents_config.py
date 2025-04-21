@@ -2,6 +2,10 @@ from src.modules.connections.pasiflora.tools.get_items import INSTRUCTION_GET_IT
 from src.modules.connections.pasiflora.tools.get_showcase import INSTRUCTION_GET_SHOWCASE
 from src.modules.connections.pasiflora.tools.get_specifications import INSTRUCTION_GET_SPECIFICATIONS
 
+INSTRUCTION_BASE = f"""
+
+"""
+
 INSTRUCTION_TOOLS_PRODUCT = f"""
     Предлагай максимум 3 букета на выбор из ассортимента магазина
     Ты должен предлагать пользователю максимум 3 букета, если пользователь запросит больше, то более 5-ти букетов.

@@ -6,6 +6,7 @@ from agents import Agent, Runner
 from src.modules.bot.hooks.basic_hook import Hook
 from src.modules.bot.AI_Consultant.agents import OpenAIAgents
 from src.modules.bot.utils.image_processing import process_user_message
+from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_title
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
 from src.modules.bot.AI_Consultant.run_instructions import BUSINESS_INFO, SYSTEM_INSTRUCTIONS_EN

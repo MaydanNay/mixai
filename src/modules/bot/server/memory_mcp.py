@@ -1,5 +1,4 @@
 import json
-import logging
 from mcp import Tool
 from mcp.types import TextContent
 from agents.mcp.server import MCPServer, CallToolResult

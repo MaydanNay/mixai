@@ -39,3 +39,4 @@ async def create_customer(bot_id, user_name, user_phone, user_instagram, user_ge
         logging.info("Клиент создан успешно:", response.json())
     else:
         logging.error(f"Ошибка: {response.status_code}, {response.text}")
+        {"error": f"Ошибка: {response.status_code}, {response.text}"}
