@@ -1,16 +1,11 @@
 import logging
-from agents import function_tool
+from agents import FunctionTool, function_tool
 
-from src.modules.bot.models.order_data import OrderData
 from src.modules.auth.telegram.telegram_bot import order_manager
 from src.modules.bot.utils.phone_verification import phone_verification
 from src.modules.bot.AI_Consultant.search_bouquet import get_bouquet_by_title
 from src.modules.bot.AI_Consultant.process_order_data import process_order_data
 
-@function_tool(
-    name_override="order_data_collection",
-    description_override="Сбор и проверка данных для оформления заказа пользователя",
-)
 async def order_data_collection(    
     bot_id: str,
     bouquet_title: str,
@@ -20,7 +15,7 @@ async def order_data_collection(
     variant_bouquet_data: dict,
     additional_product_name: str,
     additional_product_quantity: int,
-    additional_product_price: float ,
+    additional_product_price: float,
     description_order: str,
     delivery: bool,
     delivery_address: str,
@@ -37,7 +32,7 @@ async def order_data_collection(
     customer_phone: str,
     customer_gender: str,
     customer_instagram: str,
-    ) -> dict:
+) -> dict:
     """
     Инструмент для сбора и проверки данных заказа: получение информации о букете и вызов основного процесса оформления.
     """
@@ -153,3 +148,53 @@ async def order_data_collection(
     except Exception as e:
         logging.error(f"Неожиданная ошибка при сборе заказа: {e}")
         return {"error": "Внутренняя ошибка сервера"}
+
+
+# Теперь создаём FunctionTool вручную:
+order_data_tool = FunctionTool(
+    name="order_data_collection",
+    description="Сбор и проверка данных для оформления заказа пользователя",
+    params_json_schema={
+        "type": "object",
+        "properties": {
+            "bot_id":                   {"type": "string"},
+            "bouquet_title":            {"type": "string"},
+            "bouquet_quantity":         {"type": "integer", "minimum": 1},
+            "bouquet_price":            {"type": "number",  "minimum": 0},
+            "variant_bouquet_title":    {"type": "string"},
+            "variant_bouquet_data":     {"type": "object"},
+            "additional_product_name":  {"type": "string"},
+            "additional_product_quantity":{"type": "integer", "minimum": 0},
+            "additional_product_price": {"type": "number",  "minimum": 0},
+            "description_order":        {"type": "string"},
+            "delivery":                 {"type": "boolean"},
+            "delivery_address":         {"type": "string"},
+            "delivery_street":          {"type": "string"},
+            "delivery_house":           {"type": "string"},
+            "delivery_building":        {"type": "string"},
+            "delivery_apartment":       {"type": "string"},
+            "delivery_comments":        {"type": "string"},
+            "delivery_contact":         {"type": "string"},
+            "delivery_phone":           {"type": "string"},
+            "delivery_datetime":        {"type": "string", "format": "date-time"},
+            "total_cost":               {"type": "number",  "minimum": 0},
+            "customer_name":            {"type": "string"},
+            "customer_phone":           {"type": "string"},
+            "customer_gender":          {"type": "string"},
+            "customer_instagram":       {"type": "string"},
+        },
+        "required": [
+            "bot_id","bouquet_title","bouquet_quantity","bouquet_price",
+            "variant_bouquet_title","variant_bouquet_data",
+            "additional_product_name","additional_product_quantity",
+            "additional_product_price","description_order","delivery",
+            "delivery_address","delivery_street","delivery_house",
+            "delivery_building","delivery_apartment","delivery_comments",
+            "delivery_contact","delivery_phone","delivery_datetime",
+            "total_cost","customer_name","customer_phone",
+            "customer_gender","customer_instagram"
+        ]
+    },
+    on_invoke_tool=order_data_collection,
+    strict_json_schema=True
+)

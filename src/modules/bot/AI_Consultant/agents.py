@@ -3,7 +3,7 @@ from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
 from src.modules.bot.server.memory_mcp import MemoryServer
 from src.modules.bot.server.pasiflora_mcp import PasifloraServer
-from src.modules.bot.AI_Consultant.order_data_collection import order_data_collection
+from src.modules.bot.AI_Consultant.order_data_collection import order_data_tool
 from src.modules.bot.AI_Consultant.agents_config import INSTRUCTION_SALES_FUNNEL, INSTRUCTION_TOOLS_ORDER
 from src.modules.bot.AI_Consultant.agents_config import INSTRUCTION_TOOLS_PRODUCT
 
@@ -117,5 +117,5 @@ class OpenAIAgents():
                         - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
             """,
             mcp_servers=[self.mcp_memory],
-            tools=[order_data_collection]
+            tools=[order_data_tool]
         )
