@@ -28,7 +28,7 @@ class AI_consultant(OpenAIAgents):
             """,
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_server_pasiflora],
-            handoffs=[self.ru_agent, self.kz_agent, self.product_agent, self.order_agent],
+            handoffs=[self.kz_agent, self.product_agent, self.order_agent],
             hooks = Hook()
         )
 
@@ -46,19 +46,6 @@ class AI_consultant(OpenAIAgents):
 
         # Преобразуем в список
         history = json.loads(json_str)
-
-        # # Преобразуем историю в список сообщений
-        # messages = []
-        # for record in history:
-        #     try:
-        #         customer_msg = json.loads(record['customer_message'])
-        #         assistant_msg = json.loads(record['assistant_response'])
-        #     except json.JSONDecodeError as e:
-        #         logging.error(f"Ошибка парсинга JSON: {e}")
-        #         continue
-        #     messages.append(customer_msg)
-        #     messages.append(assistant_msg)
-
         messages = []
         for record in history:
             try:
