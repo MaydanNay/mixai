@@ -28,7 +28,7 @@ class AI_consultant(OpenAIAgents):
             """,
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
-            handoffs=[self.ru_agent, self.kz_agent, self.product_agent, self.order_agent],
+            handoffs=[self.kz_agent, self.product_agent, self.order_agent],
             hooks = Hook()
         )
 
