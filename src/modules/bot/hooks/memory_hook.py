@@ -13,24 +13,24 @@ class MemoryHook(AgentHooks):
         # Получаем MCP-сервер памяти
         memory_server = context.context
 
-        # Извлекаем последний пользовательский запрос
-        last_user = context.input[-1]["content"]
+        # Извлекаем последнее сообщение пользователя
+        user_msg = getattr(memory_server, "_current_user_message", None)
+        if not user_msg:
+            logging.error("User message for saving memory not found")
+            return
 
-        # Формируем ответ ассистента
-        assistant_msg = getattr(output, "value", None) or str(output)
+        # Извлекаем последнее сообщение агента
+        assistant_msg = getattr(output, "final_output", None) or str(output)
 
-        logging.info(last_user, assistant_msg)
-
-        customer_message = {"role": "user", "content": last_user}
-        assistant_records = {"role": "assistant", "content": assistant_msg}
+        logging.info(user_msg, assistant_msg)
 
         # Сохраняем пару "запрос-ответ" в память
         result: CallToolResult = await memory_server.call_tool(
             "save_memory",
             {
                 "customer_id": memory_server.customer_id,
-                "customer_message": customer_message,
-                "assistant_message": assistant_records,
+                "customer_message": user_msg,
+                "assistant_message": assistant_msg,
             }
         )
         if result.isError:

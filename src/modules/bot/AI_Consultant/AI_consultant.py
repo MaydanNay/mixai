@@ -38,11 +38,17 @@ class AI_consultant(OpenAIAgents):
         """
         Основной обработчик AI-консультанта
         """
-        # Получаем историю из базы данных
+        # Загружаем историю диалога
         result = await self.mcp_memory.call_tool(
             "get_memory", {"customer_id": self.customer_id}
         )
         history = json.loads(result.content[0].text or "[]")
+        memory_messages = []
+        for entry in history:
+            if cm := entry.get("customer_message"):
+                memory_messages.append(cm)
+            if ar := entry.get("assistant_response"):
+                memory_messages.append(ar)
 
         # Преобразуем историю в список сообщений
         # messages = []
@@ -56,13 +62,9 @@ class AI_consultant(OpenAIAgents):
         #     messages.append(customer_msg)
         #     messages.append(assistant_msg)
 
-        memory_messages = []
-        for entry in history:
-            if cm := entry.get("customer_message"):
-                memory_messages.append(cm)
-            if ar := entry.get("assistant_response"):
-                memory_messages.append(ar)
-
+        # Сохраняем текущий запрос в контексте памяти
+        self.mcp_memory._current_user_message = user_message
+        
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = memory_messages + [{"role": "user", "content": user_message}]
 
