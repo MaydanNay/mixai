@@ -82,7 +82,7 @@ class AI_consultant(OpenAIAgents):
             input_messages = input_messages[-MAX_MESSAGES:]
 
         # Запускаем агента с заданными входными данными
-        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.memory)
+        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
 
         # Сохраняем историю диалога
         await self.mcp_memory.call_tool(
