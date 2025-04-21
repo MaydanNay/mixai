@@ -13,13 +13,13 @@ class OpenAIAgents():
         self.customer_id: str = customer_id
         self.tools: list = tools
 
-        # MCP‑сервер для памяти
+        # Подключаем MCPserver для памяти
         self.mcp_memory = MemoryServer(
             bot_id=self.bot_id, 
             customer_id=self.customer_id
         )
 
-        # Создаём MCP сервер для PasifloraServer
+        # Подключаем MCPserver для Pasiflora
         self.mcp_server_pasiflora = PasifloraServer(
             bot_id=self.bot_id,
             customer_id=self.customer_id,
@@ -36,6 +36,7 @@ class OpenAIAgents():
                 Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, оформления заказа), передай управление главному агенту. 
                 Сохраняй профессиональный и дружелюбный тон.
             """,
+            mcp_servers=[self.mcp_memory],
         )
 
         self.kz_agent = Agent(
@@ -52,6 +53,7 @@ class OpenAIAgents():
                 Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, оформления заказа), передай управление главному агенту. 
                 Сохраняй профессиональный и дружелюбный тон.
             """,
+            mcp_servers=[self.mcp_memory],
         )
 
         self.product_agent = Agent(
@@ -92,7 +94,7 @@ class OpenAIAgents():
                     Пример:
                         - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
             """,
-            mcp_servers=[self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
         )
 
         self.order_agent = Agent(
@@ -132,5 +134,5 @@ class OpenAIAgents():
                     Пример:
                         - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
                 """,
-            mcp_servers=[self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
         )

@@ -10,6 +10,7 @@ from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
 from src.modules.bot.AI_Consultant.run_instructions import BUSINESS_INFO, SYSTEM_INSTRUCTIONS_EN
 
+
 class AI_consultant(OpenAIAgents):
     def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str = None, tools: list = None) -> None:
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id, tools=tools)
@@ -25,7 +26,7 @@ class AI_consultant(OpenAIAgents):
             """,
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
-            handoffs=[self.kz_agent, self.product_agent, self.order_agent],
+            handoffs=[self.ru_agent, self.kz_agent, self.product_agent, self.order_agent],
             hooks = Hook()
         )
 
@@ -72,11 +73,11 @@ class AI_consultant(OpenAIAgents):
         return result.final_output
 
 
-    async def dispatch_user_message(self, content: str, timeout: int = 60) -> str:
+    async def dispatch_user_message(self, content: str) -> str:
         """
         Отправляет сообщение пользователю
         """
-        assistant_response: str = await asyncio.wait_for(self.AIConsultant(user_message=content), timeout=timeout)
+        assistant_response: str = await asyncio.wait_for(self.AIConsultant(user_message=content), timeout=60)
         logging.info(assistant_response)
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
