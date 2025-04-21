@@ -62,7 +62,6 @@ class AI_consultant(OpenAIAgents):
         messages = []
         for record in history:
             try:
-                # unpack tuple/list: пропускаем id и customer_id
                 _, _, cust_json, asst_json = record
                 customer_msg = json.loads(cust_json)
                 assistant_msg = json.loads(asst_json)
@@ -75,6 +74,8 @@ class AI_consultant(OpenAIAgents):
 
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]
+
+        logging.info(input_messages)
 
         # Ограничиваем историю диалога
         MAX_MESSAGES = 30
