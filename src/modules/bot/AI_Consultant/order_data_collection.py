@@ -156,6 +156,7 @@ order_data_tool = FunctionTool(
     description="Сбор и проверка данных для оформления заказа пользователя",
     params_json_schema={
         "type": "object",
+        "additionalProperties": False,
         "properties": {
             "bot_id":                   {"type": "string"},
             "bouquet_title":            {"type": "string"},
