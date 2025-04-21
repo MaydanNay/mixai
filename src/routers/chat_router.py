@@ -1,11 +1,11 @@
 from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
 
-from src.modules.chat.controllers.chat import chat
+from src.modules.client.chat.controllers.chat import chat
 
 # Создаем экземпляр APIRouter
 mixs_router = APIRouter()
-templates_chat = Jinja2Templates(directory="src/modules/chat/public/html")
+templates_chat = Jinja2Templates(directory="src/modules/client/chat/public/html")
 
 # Подключаем маршруты private
 chat(mixs_router, templates_chat)

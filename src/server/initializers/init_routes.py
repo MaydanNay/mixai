@@ -12,4 +12,4 @@ async def init_routes(app: FastAPI):
 
     # Инициализация chat 
     app.include_router(mixs_router)
-    app.mount("/chat", StaticFiles(directory="src/modules/chat/public"), name="chat")
+    app.mount("/chat", StaticFiles(directory="src/modules/client/chat/public"), name="chat")

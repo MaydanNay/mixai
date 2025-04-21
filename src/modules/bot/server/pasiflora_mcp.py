@@ -13,6 +13,7 @@ from src.modules.bot.AI_Consultant.order_data_collection import order_data_colle
 from src.modules.connections.pasiflora.tools.get_items import tool_get_items
 from src.modules.connections.pasiflora.tools.get_showcase import tool_get_showcase
 from src.modules.connections.pasiflora.tools.get_specifications import tool_get_specifications
+from src.modules.connections.pasiflora.tools.order_data_collection import tool_order_data_collection
 
 class PasifloraServer(MCPServer):
     def __init__(self, bot_id: str, customer_id: str, access_token: str):
@@ -22,11 +23,12 @@ class PasifloraServer(MCPServer):
         self.customer_id = customer_id
         self.access_token = access_token
 
-        # Инструменты для регистрации MCPServer
+        # Инструменты для MCPServer
         self.tools = (
             tool_get_showcase +
             tool_get_specifications +
-            tool_get_items
+            tool_get_items + 
+            tool_order_data_collection
         )
 
     @property
@@ -50,6 +52,8 @@ class PasifloraServer(MCPServer):
             for tool_def in self.tools:
                 fn = tool_def["function"]
                 schema = fn.get("parameters", {})
+                if not isinstance(schema, dict):
+                    schema = {}
                 self._cached_tools.append(
                     Tool(
                         name=fn["name"],
@@ -92,58 +96,58 @@ class PasifloraServer(MCPServer):
             logging.info(f"Ответ get_items: {json.dumps(output, ensure_ascii=False)}")
             return CallToolResult(content=content)
         
-        # # Оформление заказа с автозаполнением
-        # if tool_name == "order_data_collection":
-        #     bouquet_info = await get_bouquet_by_title( 
-        #         bouquet_title=parameters.get("bouquet_title")
-        #     )
-        #     logging.info(f"bouquet_info mcp_pasiflora: {bouquet_info}")
+        # Оформление заказа с автозаполнением
+        if tool_name == "order_data_collection":
+            bouquet_info = await get_bouquet_by_title( 
+                bouquet_title=parameters.get("bouquet_title")
+            )
+            logging.info(f"bouquet_info mcp_pasiflora: {bouquet_info}")
 
-        #     bouquet_id = bouquet_info.get("bouquet_id")
-        #     bouquet_title = bouquet_info.get("bouquet_title")
-        #     bouquet_type = bouquet_info.get("bouquet_type")
-        #     params = {
-        #         "bot_id": self.bot_id,
-        #         "bouquet_id": bouquet_id,
-        #         "bouquet_title": bouquet_title,
-        #         "bouquet_type": bouquet_type,
-        #         "bouquet_quantity": parameters.get("bouquet_quantity"),
-        #         "bouquet_price": parameters.get("bouquet_price"),
-        #         "variant_bouquet_title": parameters.get("variant_bouquet_title"),
-        #         "variant_bouquet_data": parameters.get("variant_bouquet_data"),
-        #         "additional_product_name": parameters.get("additional_product_name", ""),
-        #         "additional_product_quantity": parameters.get("additional_product_quantity", 0),
-        #         "additional_product_price": parameters.get("additional_product_price", 0.0),
-        #         "description_order": parameters.get("description_order", ""),
-        #         "delivery": parameters.get("delivery", False),
-        #         "delivery_address": parameters.get("delivery_address", ""),
-        #         "delivery_street": parameters.get("delivery_street", ""),
-        #         "delivery_house": parameters.get("delivery_house", ""),
-        #         "delivery_building": parameters.get("delivery_building", ""),
-        #         "delivery_apartment": parameters.get("delivery_apartment", ""),
-        #         "delivery_comments": parameters.get("delivery_comments", ""),
-        #         "delivery_contact": parameters.get("delivery_contact", ""),
-        #         "delivery_phone": parameters.get("delivery_phone", ""),
-        #         "delivery_datetime": parameters.get("delivery_datetime", ""),
-        #         "total_cost": parameters.get("total_cost"),
-        #         "customer_name": parameters.get("customer_name", ""),
-        #         "customer_phone": parameters.get("customer_phone", ""),
-        #         "customer_gender": parameters.get("customer_gender", ""),
-        #         "customer_instagram": parameters.get("customer_instagram", ""),
-        #     }
-        #     try:
-        #         order_model = OrderData(**params)
-        #     except ValidationError as e:
-        #         return CallToolResult(
-        #             content=[TextContent(type="text", text=f"Ошибка данных: {e}", ensure_ascii=False)],
-        #             isError=True
-        #         )
+            bouquet_id = bouquet_info.get("bouquet_id")
+            bouquet_title = bouquet_info.get("bouquet_title")
+            bouquet_type = bouquet_info.get("bouquet_type")
+            params = {
+                "bot_id": self.bot_id,
+                "bouquet_id": bouquet_id,
+                "bouquet_title": bouquet_title,
+                "bouquet_type": bouquet_type,
+                "bouquet_quantity": parameters.get("bouquet_quantity"),
+                "bouquet_price": parameters.get("bouquet_price"),
+                "variant_bouquet_title": parameters.get("variant_bouquet_title"),
+                "variant_bouquet_data": parameters.get("variant_bouquet_data"),
+                "additional_product_name": parameters.get("additional_product_name", ""),
+                "additional_product_quantity": parameters.get("additional_product_quantity", 0),
+                "additional_product_price": parameters.get("additional_product_price", 0.0),
+                "description_order": parameters.get("description_order", ""),
+                "delivery": parameters.get("delivery", False),
+                "delivery_address": parameters.get("delivery_address", ""),
+                "delivery_street": parameters.get("delivery_street", ""),
+                "delivery_house": parameters.get("delivery_house", ""),
+                "delivery_building": parameters.get("delivery_building", ""),
+                "delivery_apartment": parameters.get("delivery_apartment", ""),
+                "delivery_comments": parameters.get("delivery_comments", ""),
+                "delivery_contact": parameters.get("delivery_contact", ""),
+                "delivery_phone": parameters.get("delivery_phone", ""),
+                "delivery_datetime": parameters.get("delivery_datetime", ""),
+                "total_cost": parameters.get("total_cost"),
+                "customer_name": parameters.get("customer_name", ""),
+                "customer_phone": parameters.get("customer_phone", ""),
+                "customer_gender": parameters.get("customer_gender", ""),
+                "customer_instagram": parameters.get("customer_instagram", ""),
+            }
+            try:
+                order_model = OrderData(**params)
+            except ValidationError as e:
+                return CallToolResult(
+                    content=[TextContent(type="text", text=f"Ошибка данных: {e}", ensure_ascii=False)],
+                    isError=True
+                )
 
-        #     # Вызов бизнес-функции
-        #     output = await order_data_collection(order_model)
-        #     content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-        #     logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, ensure_ascii=False, indent=4)}")
-        #     return CallToolResult(content=content)
+            # Вызов бизнес-функции
+            output = await order_data_collection(order_model)
+            content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
+            logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, ensure_ascii=False, indent=4)}")
+            return CallToolResult(content=content)
 
         # Неизвестный инструмент
         return CallToolResult(

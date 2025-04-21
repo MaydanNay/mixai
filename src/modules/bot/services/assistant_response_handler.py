@@ -115,8 +115,9 @@ class AIResponseHandler:
         if not assistant_response:
             logging.error("Пустой assistant_response")
             return []
-        blocks = cls.split_into_blocks(assistant_response)
+
         result: List[Dict[str, str]] = []
+        blocks = cls.split_into_blocks(assistant_response)
         for block in blocks:
             msg = cls.process_block(block)
             text_entry = msg["text_response"]
