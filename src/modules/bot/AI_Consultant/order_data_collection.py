@@ -160,13 +160,13 @@ order_data_tool = FunctionTool(
         "properties": {
             "bot_id":                   {"type": "string"},
             "bouquet_title":            {"type": "string"},
-            "bouquet_quantity":         {"type": "integer", "minimum": 1},
-            "bouquet_price":            {"type": "number",  "minimum": 0},
+            "bouquet_quantity":         {"type": "integer"},
+            "bouquet_price":            {"type": "number"},
             "variant_bouquet_title":    {"type": "string"},
             "variant_bouquet_data":     {"type": "object"},
             "additional_product_name":  {"type": "string"},
-            "additional_product_quantity":{"type": "integer", "minimum": 0},
-            "additional_product_price": {"type": "number",  "minimum": 0},
+            "additional_product_quantity":{"type": "integer"},
+            "additional_product_price": {"type": "number"},
             "description_order":        {"type": "string"},
             "delivery":                 {"type": "boolean"},
             "delivery_address":         {"type": "string"},
@@ -178,7 +178,7 @@ order_data_tool = FunctionTool(
             "delivery_contact":         {"type": "string"},
             "delivery_phone":           {"type": "string"},
             "delivery_datetime":        {"type": "string", "format": "date-time"},
-            "total_cost":               {"type": "number",  "minimum": 0},
+            "total_cost":               {"type": "number"},
             "customer_name":            {"type": "string"},
             "customer_phone":           {"type": "string"},
             "customer_gender":          {"type": "string"},
@@ -197,5 +197,4 @@ order_data_tool = FunctionTool(
         ]
     },
     on_invoke_tool=order_data_collection,
-    strict_json_schema=True
 )

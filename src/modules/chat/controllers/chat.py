@@ -1,31 +1,22 @@
-from fastapi import APIRouter, Request
+import time
+from fastapi import APIRouter, Request, requests
 import logging
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query
 
 from src.modules.bot.services.user_message_handler import UserMessageHandler, process_callback
-
-# # Функция-заглушка для генерации ответа от чат-бота
-# def get_ai_response(user_message: str) -> str:
-#     # Здесь можно интегрировать реальный AI, например, OpenAI API
-#     return f"AI ответил: {user_message}"
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id
 _bot_handlers: dict[str, UserMessageHandler] = {}
 
 def chat(mixs_router: APIRouter, templates):
-
-    # Эндпоинт для обработки GET-запросов
-    @mixs_router.get("/chat")
-    async def chat_get(request: Request, message: str = Query(None)):
-        if message:
-            return {"response": message}
+    @mixs_router.get("/chat", response_class=HTMLResponse)
+    async def chat_get(request: Request):
         return templates.TemplateResponse("chat.html", {"request": request})
-
 
     # Эндпоинт для обработки POST-запросов
     @mixs_router.post("/chat")
-    async def chat_post(request: Request, background_tasks: BackgroundTasks,):
+    async def chat_post(request: Request):
         data = await request.json()
         user_message_text = data.get("message")
         if not user_message_text:
