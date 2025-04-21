@@ -17,7 +17,7 @@ from src.modules.connections.pasiflora.tools.get_showcase import tool_get_showca
 from src.modules.connections.pasiflora.tools.get_specifications import tool_get_specifications
 from src.modules.connections.pasiflora.tools.order_data_collection import tool_order_data_collection
 
-class FetchPasiflora(MCPServer):
+class PasifloraServer(MCPServer):
     STATUS_MESSAGES = {
         "get_showcase": [
             "Сейчас проверю витрину, минуточку...",
@@ -73,12 +73,12 @@ class FetchPasiflora(MCPServer):
         ],
     }
 
-    def __init__(self, name: str, bot_id: str, access_token: str, customer_id: str):
-        self._name = name
+    def __init__(self, bot_id: str, customer_id: str, access_token: str):
+        self._name = "PasifloraServer"
         self._cached_tools = None
         self.bot_id = bot_id
-        self.access_token = access_token
         self.customer_id = customer_id
+        self.access_token = access_token
 
         # Инструменты для регистрации MCP
         self.tools = (

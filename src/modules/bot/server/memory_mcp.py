@@ -1,0 +1,96 @@
+import json
+from mcp import Tool
+from mcp.types import TextContent
+from agents.mcp.server import MCPServer, CallToolResult
+
+from src.database.db_queries_bot import bot_db
+
+
+class MemoryServer(MCPServer):
+    """
+    MCP-сервер для хранения и выдачи истории диалога.
+    """
+    def __init__(self, bot_id: str, customer_id: str):
+        self._name = "MemoryServer"
+        self.bot_id = bot_id
+        self.customer_id = customer_id
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    # Подключение к серверу (пока пустое)
+    async def connect(self):
+        pass
+
+    # Очистка ресурсов сервера (пока пустое)
+    async def cleanup(self):
+        pass
+    
+    async def list_tools(self):
+        return [
+            Tool(
+                name="get_memory",
+                description="Получить историю диалога JSON-строкой",
+                inputSchema={
+                    "type": "object",
+                    "properties": {"customer_id": {"type": "string"}},
+                    "required": ["customer_id"]
+                }
+            ),
+            Tool(
+                name="save_memory",
+                description="Сохранить сообщение пользователя и ответ ассистента",
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "customer_id": {"type": "string"},
+                        "user_message": {"type": "string"},
+                        "assistant_message": {"type": "string"},
+                    },
+                    "required": ["customer_id", "user_message", "assistant_message"]
+                }
+            ),
+        ]
+
+    async def call_tool(self, tool_name: str, parameters: dict) -> CallToolResult:
+        if tool_name == "get_memory":
+            cid = parameters.get("customer_id")
+            if not cid:
+                return CallToolResult(
+                    content=[TextContent(type="text", text="Ошибка: отсутствует customer_id")],
+                    isError=True
+                )
+            # Получаем историю из БД
+            history = await bot_db.get_bot_customer_messages(cid) or []
+
+            # Возвращаем агенту JSON-строку
+            return CallToolResult(
+                content=[TextContent(type="text", text=json.dumps(history))]
+            )
+
+        if tool_name == "save_memory":
+            cid = parameters.get("customer_id")
+            user_msg = parameters.get("user_message")
+            assistant_msg = parameters.get("assistant_message")
+            if not (cid and user_msg and assistant_msg):
+                missing = [k for k in ("customer_id","user_message","assistant_message") if not parameters.get(k)]
+                return CallToolResult(
+                    content=[TextContent(type="text", text=f"Ошибка: отсутствуют поля {missing}")],
+                    isError=True
+                )
+            # Сохраняем в БД
+            await bot_db.insert_bot_customer_messages(
+                customer_id=cid,
+                customer_message={"role": "user", "content": user_msg},
+                assistant_response={"role": "assistant", "content": assistant_msg}
+            )
+            # Подтверждение
+            return CallToolResult(
+                content=[TextContent(type="text", text="ok")]
+            )
+
+        return CallToolResult(
+            content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}")],
+            isError=True
+        )

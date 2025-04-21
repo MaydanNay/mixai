@@ -5,7 +5,7 @@ from src.database.db_queries_bot import bot_db
 
 # Реализация MemoryContext для хранения истории сообщений
 @dataclass
-class MemoryContext:
+class Memory:
     bot_id: str
     customer_id: str
     messages: deque = field(default_factory=lambda: deque(maxlen=100))

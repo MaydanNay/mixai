@@ -1,12 +1,9 @@
 import json
-import uuid
 import logging
 import asyncio
 from agents import Agent, Runner
 
-from src.modules.bot.hooks.hook import Hook
 from src.modules.bot.AI_Consultant.agents import OpenAIAgents
-from src.modules.bot.AI_Consultant.memory_context import MemoryContext
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
@@ -21,56 +18,31 @@ class AI_consultant(OpenAIAgents):
 
         # Создаем объект памяти для агента с учетом bot_id и customer_id
         self.thread_ids = {}
-        self.memory = MemoryContext(bot_id=self.bot_id, customer_id=self.customer_id)
 
         # Главный агент - AI-консультант
-        self.AIconsultant = Agent[MemoryContext](
+        self.AIconsultant = Agent(
             name="AI-консультант",
             instructions= f"""{BUSINESS_INFO}
                 {SYSTEM_INSTRUCTIONS_EN}
             """,
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_server_pasiflora],
+            hooks = self.memory_hook,
             handoffs=[self.ru_agent, self.kz_agent, self.product_agent, self.order_agent],
-            hooks = Hook()
         )
 
     async def AIConsultant(self, user_message: str) -> str:
         """
         Основной обработчик AI-консультанта
         """
-        # Генерируем или получаем thread_id
-        thread_id = self.thread_ids.get(self.customer_id) or str(uuid.uuid4())
-        self.thread_ids[self.customer_id] = thread_id
-
-        # Получаем историю из базы данных
-        history: list[dict] = await self.memory.get_memory()  
-
-        # Преобразуем историю в список сообщений
-        messages = []
-        for record in history:
-            try:
-                customer_msg = json.loads(record['customer_message'])
-                assistant_msg = json.loads(record['assistant_response'])
-            except json.JSONDecodeError as e:
-                logging.error(f"Ошибка парсинга JSON: {e}")
-                continue
-            messages.append(customer_msg)
-            messages.append(assistant_msg)
-
         # Добавляем историю диалога и новое сообщение пользователя
-        input_messages = messages + [{"role": "user", "content": user_message}]
-
-        # Ограничиваем историю диалога
-        MAX_MESSAGES = 30
-        if len(input_messages) > MAX_MESSAGES:
-            input_messages = input_messages[-MAX_MESSAGES:]
+        input_messages = [{"role": "user", "content": user_message}]
 
         # Запускаем агента с заданными входными данными
-        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.memory)
+        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
 
         # Сохраняем историю диалога
-        await self.memory.save_memory(user_message, result.final_output)
+        # await self.memory.save_memory(user_message, result.final_output)
         return result.final_output
 
 

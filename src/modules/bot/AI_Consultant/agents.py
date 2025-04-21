@@ -1,23 +1,31 @@
 from agents import Agent
 from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
-from src.modules.bot.server.mcp_pasiflora import FetchPasiflora
+from src.modules.bot.hooks.memory_hook import MemoryHook
+from src.modules.bot.server.memory_mcp import MemoryServer
+from src.modules.bot.server.pasiflora_mcp import PasifloraServer
 from src.modules.bot.AI_Consultant.agents_config import INSTRUCTION_SALES_FUNNEL, INSTRUCTION_TOOLS_ORDER
 from src.modules.bot.AI_Consultant.agents_config import INSTRUCTION_TOOLS_PRODUCT
 
 class OpenAIAgents():
     def __init__(self, access_token: str, bot_id: str=None, customer_id: str=None, tools: list=None) -> None:
+        self.access_token: str = access_token
         self.bot_id: str = bot_id
         self.customer_id: str = customer_id
         self.tools: list = tools
-        self.access_token: str = access_token
+        self.memory_hook = MemoryHook()
 
-        # Создаём MCP сервер для FetchPasiflora
-        self.mcp_server_pasiflora = FetchPasiflora(
-            name="PasifloraServer",
-            bot_id=self.bot_id,
-            access_token=self.access_token,
+        # MCP‑сервер для памяти
+        self.mcp_memory = MemoryServer(
+            bot_id=self.bot_id, 
             customer_id=self.customer_id
+        )
+
+        # Создаём MCP сервер для PasifloraServer
+        self.mcp_server_pasiflora = PasifloraServer(
+            bot_id=self.bot_id,
+            customer_id=self.customer_id,
+            access_token=self.access_token,
         )
 
         self.ru_agent = Agent(
@@ -30,6 +38,7 @@ class OpenAIAgents():
                 Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, оформления заказа), передай управление главному агенту. 
                 Сохраняй профессиональный и дружелюбный тон.
             """,
+            hooks = self.memory_hook
         )
 
         self.kz_agent = Agent(
@@ -46,6 +55,7 @@ class OpenAIAgents():
                 Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, оформления заказа), передай управление главному агенту. 
                 Сохраняй профессиональный и дружелюбный тон.
             """,
+            hooks = self.memory_hook
         )
 
         self.product_agent = Agent(
@@ -86,7 +96,8 @@ class OpenAIAgents():
                     Пример:
                         - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
             """,
-            mcp_servers=[self.mcp_server_pasiflora]
+            mcp_servers=[self.mcp_server_pasiflora],
+            hooks = self.memory_hook,
         )
 
         self.order_agent = Agent(
@@ -105,7 +116,7 @@ class OpenAIAgents():
                     - Используй короткие абзацы, разделяй пустыми строками.  
                     - Поддерживай профессиональный, но дружелюбный тон.  
                     - Добавляй эмодзи умеренно и по контексту.
-                    - Ты должен начинать с короткого и информативного ответа, который доносит основную суть о продуктах компании [название компании]. 
+                    - Ты должен начинать с короткого и информативного ответа, который собирает у пользователя информацию для оформления заказа. 
                     - Ответы должны быть лаконичными, сосредоточенными на ключевых характеристиках и преимуществах.
                     - После предоставления основного введения ты должен задавать уточняющий вопрос, чтобы понять, какой из продуктов интересует клиента и о каком продукте рассказать подробнее.
                     - В зависимости от выбора клиента, ты должен предоставить более развернутую информацию о выбранном продукте, включая его особенности, преимущества и стоимость.
@@ -126,5 +137,6 @@ class OpenAIAgents():
                     Пример:
                         - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
                 """,
-            mcp_servers=[self.mcp_server_pasiflora]
+            mcp_servers=[self.mcp_server_pasiflora],
+            hooks = self.memory_hook,
         )
