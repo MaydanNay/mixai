@@ -1,7 +1,6 @@
 from agents import Agent
 from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
-from src.modules.bot.hooks.memory_hook import MemoryHook
 from src.modules.bot.server.memory_mcp import MemoryServer
 from src.modules.bot.server.pasiflora_mcp import PasifloraServer
 from src.modules.bot.AI_Consultant.agents_config import INSTRUCTION_SALES_FUNNEL, INSTRUCTION_TOOLS_ORDER
@@ -13,7 +12,6 @@ class OpenAIAgents():
         self.bot_id: str = bot_id
         self.customer_id: str = customer_id
         self.tools: list = tools
-        self.memory_hook = MemoryHook()
 
         # MCP‑сервер для памяти
         self.mcp_memory = MemoryServer(
@@ -38,7 +36,6 @@ class OpenAIAgents():
                 Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, оформления заказа), передай управление главному агенту. 
                 Сохраняй профессиональный и дружелюбный тон.
             """,
-            hooks = self.memory_hook
         )
 
         self.kz_agent = Agent(
@@ -55,7 +52,6 @@ class OpenAIAgents():
                 Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, оформления заказа), передай управление главному агенту. 
                 Сохраняй профессиональный и дружелюбный тон.
             """,
-            hooks = self.memory_hook
         )
 
         self.product_agent = Agent(
@@ -97,7 +93,6 @@ class OpenAIAgents():
                         - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
             """,
             mcp_servers=[self.mcp_server_pasiflora],
-            hooks = self.memory_hook,
         )
 
         self.order_agent = Agent(
@@ -138,5 +133,4 @@ class OpenAIAgents():
                         - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
                 """,
             mcp_servers=[self.mcp_server_pasiflora],
-            hooks = self.memory_hook,
         )
