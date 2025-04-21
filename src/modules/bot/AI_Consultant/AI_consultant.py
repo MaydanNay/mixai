@@ -37,21 +37,41 @@ class AI_consultant(OpenAIAgents):
         Основной обработчик AI-консультанта
         """
         # Загружаем историю диалога из MCP-памяти
-        history: list[dict] = await self.mcp_memory.call_tool(
+        tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"customer_id": self.customer_id}
         )
 
-        # Преобразуем историю в список сообщений
+        # Извлекаем JSON-строку
+        json_str = tool_result.content[0].text
+
+        # Преобразуем в список
+        history = json.loads(json_str)
+
+        # # Преобразуем историю в список сообщений
+        # messages = []
+        # for record in history:
+        #     try:
+        #         customer_msg = json.loads(record['customer_message'])
+        #         assistant_msg = json.loads(record['assistant_response'])
+        #     except json.JSONDecodeError as e:
+        #         logging.error(f"Ошибка парсинга JSON: {e}")
+        #         continue
+        #     messages.append(customer_msg)
+        #     messages.append(assistant_msg)
+
         messages = []
         for record in history:
             try:
-                customer_msg = json.loads(record['customer_message'])
-                assistant_msg = json.loads(record['assistant_response'])
-            except json.JSONDecodeError as e:
-                logging.error(f"Ошибка парсинга JSON: {e}")
+                # unpack tuple/list: пропускаем id и customer_id
+                _, _, cust_json, asst_json = record
+                customer_msg = json.loads(cust_json)
+                assistant_msg = json.loads(asst_json)
+            except (ValueError, IndexError, json.JSONDecodeError) as e:
+                logging.error(f"Ошибка при обработке записи памяти: {e}")
                 continue
             messages.append(customer_msg)
             messages.append(assistant_msg)
+
 
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]
