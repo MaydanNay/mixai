@@ -3,6 +3,8 @@ from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
 from src.modules.bot.server.memory_mcp import MemoryServer
 from src.modules.bot.server.pasiflora_mcp import PasifloraServer
+
+from src.modules.bot.AI_Consultant.agents_config import INSTRUCTION_BASE
 from src.modules.bot.AI_Consultant.agents_config import INSTRUCTION_SALES_FUNNEL, INSTRUCTION_TOOLS_ORDER
 from src.modules.bot.AI_Consultant.agents_config import INSTRUCTION_TOOLS_PRODUCT
 
@@ -31,11 +33,12 @@ class OpenAIAgents():
             model="gpt-4.1-nano",
             handoff_description="Этот агент специализируется на общении с клиентами на русском языке",
             instructions=f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
-                ### 1. Задача субагента  
-                Ты должен вести диалог с пользователем строго на русском языке. 
-                Сохраняй профессиональный и дружелюбный тон.
+                ### Задача субагента  
+                Ты должен вести диалог с пользователем строго на русском языке
+                Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, продукции или оформления заказа), передай управление главному агенту. 
                 
-                Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, оформления заказа), передай управление главному агенту. 
+                ### Основная инструкция
+                {INSTRUCTION_BASE}
             """,
             mcp_servers=[self.mcp_memory],
         )
@@ -45,10 +48,12 @@ class OpenAIAgents():
             model="gpt-4.1-nano",
             handoff_description="Этот агент специализируется на общении с клиентами на казахском языке",
             instructions=f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
+                ### Задача субагента  
                 Ты должен вести диалог с пользователем строго на казахском языке. 
-                Сохраняй профессиональный и дружелюбный тон.
+                Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, продукции или оформления заказа), передай управление главному агенту. 
                 
-                Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, оформления заказа), передай управление главному агенту. 
+                ### Основная инструкция
+                {INSTRUCTION_BASE}
             """,
             mcp_servers=[self.mcp_memory],
         )
