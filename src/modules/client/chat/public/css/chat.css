@@ -269,17 +269,3 @@ body {
   .file-preview {
     margin-top: 10px;
   }
-  
-  /* Полосы прокрутки в области сообщений */
-  /* .chat-messages::-webkit-scrollbar {
-    width: 8px;
-  }
-  
-  .chat-messages::-webkit-scrollbar-thumb {
-    background: #1C1C1C;
-    border-radius: 10px;
-  }
-  
-  .chat-messages::-webkit-scrollbar-thumb:hover {
-    background: #717171;
-  } */
