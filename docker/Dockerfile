@@ -1,15 +1,19 @@
-# Берем готовую "коробку" с Python
-FROM python:3.13.2
+# 1) Базовый образ с конкретной версией
+FROM python:3.14-slim-bullseye
 
-# Создаем папку внутри коробки
+# 2) Рабочая папка
 WORKDIR /app
 
-# Копируем список зависимостей (requirements.txt) и устанавливаем их
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+# 3) Копируем зависимости
+COPY requirements.txt constraints.txt ./
 
-# Копируем все файлы проекта
+# 4) Устанавливаем пакеты
+RUN pip install --no-cache-dir \
+      -r requirements.txt \
+      -c constraints.txt
+
+# 5) Копируем исходники приложения
 COPY . .
 
-# Говорим, как запускать приложение
+# 6) Запуск приложения
 CMD ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8080"]

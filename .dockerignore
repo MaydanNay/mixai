@@ -5,3 +5,5 @@ __pycache__
 .support.txt
 .logs
 *.log
+.download
+.temp

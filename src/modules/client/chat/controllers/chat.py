@@ -2,7 +2,7 @@ import asyncio
 import logging
 from fastapi import APIRouter, Request, WebSocket
 
-from src.modules.client.agents.agent import AI_consultant
+from src.modules.client.agents.agents.agent import AI_consultant
 from src.modules.bot.utils.image_processing import process_user_message
 from src.modules.bot.services.assistant_response_handler import assistant_response_handler
 

@@ -1,8 +1,8 @@
 from agents import Agent
 from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
-from src.modules.bot.server.memory_mcp import MemoryServer
-from src.modules.bot.server.pasiflora_mcp import PasifloraServer
+from src.modules.bot.server.mcp_memory import MemoryServer
+from src.modules.bot.server.mcp_pasiflora import PasifloraServer
 
 from src.modules.bot.AI_Consultant.run_instructions import BUSINESS_INFO
 from src.modules.bot.AI_Consultant.agents_config import INSTRUCTION_BASE
@@ -27,48 +27,6 @@ class OpenAIAgents():
             bot_id=self.bot_id,
             customer_id=self.customer_id,
             access_token=self.access_token,
-        )
-
-        self.ru_agent = Agent(
-            name="ru_agent",
-            model="gpt-4.1-nano",
-            handoff_description="Этот агент AI-консультант специализируется на общении с клиентами на русском языке",
-            instructions=f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
-                ## Задача субагента  
-                Ты должен вести диалог с пользователем строго на русском языке
-                Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, продукции или оформления заказа), передай управление главному агенту. 
-                
-                ## Основная инструкция
-                {INSTRUCTION_BASE}
-
-                ## Основные функции
-                {INSTRUCTION_TOOLS_PRODUCT}
-
-                ## Данные о компании
-                {BUSINESS_INFO}
-            """,
-            mcp_servers=[self.mcp_memory],
-        )
-
-        self.kz_agent = Agent(
-            name="kz_agent",
-            model="gpt-4.1-nano",
-            handoff_description="Этот агент AI-консультант специализируется на общении с клиентами на казахском языке",
-            instructions=f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
-                ## Задача субагента  
-                Ты должен вести диалог с пользователем строго на казахском языке. 
-                Если пользователь пишет на другом языке, или если запрос требует действий другого агента (например, продукции или оформления заказа), передай управление главному агенту. 
-                
-                ## Основная инструкция
-                {INSTRUCTION_BASE}
-
-                ## Основные функции
-                {INSTRUCTION_TOOLS_PRODUCT}
-
-                ## Данные о компании
-                {BUSINESS_INFO}
-            """,
-            mcp_servers=[self.mcp_memory],
         )
 
         self.product_agent = Agent(

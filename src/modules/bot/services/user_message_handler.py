@@ -5,7 +5,7 @@ from collections import deque
 from tenacity import RetryError
 from typing import Any, Dict, List, Optional
 
-from src.modules.bot.AI_Consultant.AI_consultant import AI_consultant
+from src.modules.bot.AI_Consultant.dispatch import Dispatch
 from src.modules.bot.utils.retry import get_image_url_with_retry, get_processed_message_with_retry
 
 # Тип для пакета пользователя
@@ -286,7 +286,7 @@ async def process_callback(access_token: str, bot_id: str, user_id: str, content
     from datetime import datetime, timezone, timedelta
     rk_timezone = timezone(timedelta(hours=5))
     now = datetime.now(rk_timezone)
-    current_date = now.strftime("%Y-%m-%d")
+    current_date = now.strftime("%d-%m-%Y")
     current_time = now.strftime("%H:%M")
 
     modified = False
@@ -303,6 +303,6 @@ async def process_callback(access_token: str, bot_id: str, user_id: str, content
     prompt = "\n".join(texts).strip()
     logging.info(f"[bot_id={bot_id} user_id={user_id}] Callback: получен пакет: {content}")
 
-    ai_consultant = AI_consultant(bot_id, access_token, user_id, crm="pasiflora")
+    ai_consultant = Dispatch(bot_id, access_token, user_id, crm="pasiflora")
     response = asyncio.create_task(ai_consultant.dispatch_user_message(prompt))
     return response

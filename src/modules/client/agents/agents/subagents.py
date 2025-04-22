@@ -1,6 +1,6 @@
 from agents import Agent
 
-from src.modules.bot.server.memory_mcp import MemoryServer
+from src.modules.bot.server.mcp_memory import MemoryServer
 
 class OpenAIAgents():
     def __init__(self, access_token: str, bot_id: str=None, customer_id: str=None, tools: list=None) -> None:

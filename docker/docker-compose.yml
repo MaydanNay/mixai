@@ -18,7 +18,7 @@ services:
       - ./config/.env:/app/config/.env  # Монтируем .env файл для app.py
 
   db:
-    image: postgres:14  # Используем PostgreSQL 14 (можно изменить версию)
+    image: postgres:16  # Используем PostgreSQL 14 (можно изменить версию)
     environment:
       POSTGRES_USER: maydan
       POSTGRES_PASSWORD: maydan2000223
