@@ -1,10 +1,10 @@
-from src.a2a.types import AgentCard, AgentSkill
-from src.a2a.server import A2AServer, TaskManager
+from a2a.types import AgentCard, AgentSkill
+from a2a.server import A2AServer, TaskManager
 
 from pathlib import Path
 
 # Читаем файл как строку
-raw_json = Path("/src/modules/bots/AI_Consultant/a2a/.well-known/agent.json").read_text(encoding="utf-8")
+raw_json = Path("/a2a/a2a_foryouflowers/.well-known/agent.json").read_text(encoding="utf-8")
 
 # Валидация и создание модели из JSON-строки
 agent_card = AgentCard.model_validate_json(raw_json)

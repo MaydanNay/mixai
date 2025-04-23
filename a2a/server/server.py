@@ -9,8 +9,8 @@ from starlette.responses import JSONResponse
 from sse_starlette.sse import EventSourceResponse
 from starlette.requests import Request
 
-from src.a2a.server.task_manager import TaskManager
-from src.a2a.types import (
+from a2a.server.task_manager import TaskManager
+from a2a.types import (
     A2ARequest,
     JSONRPCResponse,
     InvalidRequestError,

@@ -3,7 +3,7 @@ import logging
 from abc import abstractmethod
 from typing import Union, AsyncIterable, List
 
-from src.a2a.types import (
+from a2a.types import (
     JSONRPCResponse,
     TaskIdParams,
     TaskQueryParams,
@@ -32,9 +32,9 @@ from src.a2a.types import (
     TaskPushNotificationConfig,
     InternalError,
 )
-from src.a2a.types import Task
-from src.a2a.server.task_manager import TaskManager
-from src.a2a.server.utils import new_not_implemented_error
+from a2a.types import Task
+from a2a.server.task_manager import TaskManager
+from a2a.server.utils import new_not_implemented_error
 
 
 class InMemoryTaskManager(TaskManager):

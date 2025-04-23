@@ -1,7 +1,7 @@
 import json
 import httpx
 
-from src.a2a.types import AgentCard, A2AClientJSONError
+from a2a.types import AgentCard, A2AClientJSONError
 
 class A2ACardResolver:
     def __init__(self, base_url, agent_card_path="/.well-known/agent.json"):

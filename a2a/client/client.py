@@ -3,7 +3,7 @@ import httpx
 from httpx_sse import connect_sse
 from typing import Any, AsyncIterable
 
-from src.a2a.types import (
+from a2a.types import (
     AgentCard,
     GetTaskRequest,
     SendTaskRequest,
