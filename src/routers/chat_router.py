@@ -5,7 +5,7 @@ from src.modules.clients.chat.controllers.chat import chat
 
 # Создаем экземпляр APIRouter
 mixs_router = APIRouter()
-templates_chat = Jinja2Templates(directory="src/modules/client/chat/public/html")
+templates_chat = Jinja2Templates(directory="src/modules/clients/chat/public/html")
 
 # Подключаем маршруты private
 chat(mixs_router, templates_chat)
