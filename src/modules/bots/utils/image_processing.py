@@ -17,7 +17,7 @@ def load_config(file_path: str) -> Dict[str, Any]:
         return {}
 
 # Загружаем конфигурацию из JSON-файла
-config = load_config('src/modules/bot/json/image_urls.json')
+config = load_config('src/modules/bots/json/image_urls.json')
 
 # Получаем паттерны и изображения из конфигурации
 apology_pattern_str = config.get("apology", {}).get("pattern", "")
