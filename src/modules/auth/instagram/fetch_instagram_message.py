@@ -2,7 +2,7 @@ import json
 import logging
 
 from src.server.http_client import fetch_with_retry
-from src.modules.bot.utils.process_user_image import url_image
+from src.modules.bots.utils.process_user_image import url_image
 
 # Базовый URL для запросов к Instagram Graph API
 BASE_URL = "https://graph.instagram.com/v22.0"

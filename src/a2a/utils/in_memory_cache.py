@@ -6,7 +6,6 @@ class InMemoryCache:
     """Потокобезопасный класс Singleton для управления данными кэша
     Обеспечивает существование только одного экземпляра кэша во всем приложении
     """
-
     _instance: Optional["InMemoryCache"] = None
     _lock: threading.Lock = threading.Lock()
     _initialized: bool = False
@@ -25,27 +24,26 @@ class InMemoryCache:
         return cls._instance
 
     def __init__(self):
-        """Initialize the cache storage.
+        """Инициализация кэш-хранилища.
 
-        Uses a flag (_initialized) to ensure this logic runs only on the very first
-        creation of the singleton instance.
+        Использует флаг (_initialized), чтобы эта логика выполнялась только при первом
+        создании экземпляра синглтона.
         """
         if not self._initialized:
             with self._lock:
                 if not self._initialized:
-                    # print("Initializing SessionCache storage")
                     self._cache_data: Dict[str, Dict[str, Any]] = {}
                     self._ttl: Dict[str, float] = {}
                     self._data_lock: threading.Lock = threading.Lock()
                     self._initialized = True
 
     def set(self, key: str, value: Any, ttl: Optional[int] = None) -> None:
-        """Set a key-value pair.
+        """Устанавливает пару ключ-значение.
 
         Args:
-            key: The key for the data.
-            value: The data to store.
-            ttl: Time to live in seconds. If None, data will not expire.
+            key: Ключ для данных.
+            value: Данные для хранения.
+            ttl: Время жизни в секундах. Если нет, срок действия данных не истекает.
         """
         with self._data_lock:
             self._cache_data[key] = value
@@ -57,14 +55,14 @@ class InMemoryCache:
                     del self._ttl[key]
 
     def get(self, key: str, default: Any = None) -> Any:
-        """Get the value associated with a key.
+        """Получение значения, связанного с ключом.
 
         Args:
-            key: The key for the data within the session.
-            default: The value to return if the session or key is not found.
+            key: Ключ для данных внутри сессии.
+            default: Значение, которое возвращается, если сессия или ключ не найдены.
 
         Returns:
-            The cached value, or the default value if not found.
+            Кэшированное значение или значение по умолчанию, если оно не найдено.
         """
         with self._data_lock:
             if key in self._ttl and time.time() > self._ttl[key]:
@@ -74,13 +72,13 @@ class InMemoryCache:
             return self._cache_data.get(key, default)
 
     def delete(self, key: str) -> None:
-        """Delete a specific key-value pair from a cache.
+        """Удаление определенной пары ключ-значение из кэша.
 
         Args:
-            key: The key to delete.
+            key: Ключ для удаления.
 
         Returns:
-            True if the key was found and deleted, False otherwise.
+            True, если ключ был найден и удален, False в противном случае.
         """
 
         with self._data_lock:
@@ -92,10 +90,10 @@ class InMemoryCache:
             return False
 
     def clear(self) -> bool:
-        """Remove all data.
+        """Удалите все данные.
 
         Returns:
-            True if the data was cleared, False otherwise.
+            True, если данные были очищены, False в противном случае.
         """
         with self._data_lock:
             self._cache_data.clear()

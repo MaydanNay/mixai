@@ -11,7 +11,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.utils.text_decorations import markdown_decoration as md
 
 from src.modules.auth.telegram.auth_telegram import bot_config
-from src.modules.bot.utils.notifications import send_notification_telegram
+from src.modules.bots.utils.notifications import send_notification_telegram
 
 class OrderManager:
     """Хранит очереди заказов по bot_id и «потоки» пользователей"""

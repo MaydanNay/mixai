@@ -44,9 +44,7 @@ class A2AServer:
         self.agent_card = agent_card
         self.app = Starlette()
         self.app.add_route(self.endpoint, self._process_request, methods=["POST"])
-        self.app.add_route(
-            "/.well-known/agent.json", self._get_agent_card, methods=["GET"]
-        )
+        self.app.add_route("/.well-known/agent.json", self._get_agent_card, methods=["GET"])
 
     def start(self):
         if self.agent_card is None:
@@ -54,7 +52,6 @@ class A2AServer:
 
         if self.task_manager is None:
             raise ValueError("request_handler is not defined")
-
 
         uvicorn.run(self.app, host=self.host, port=self.port)
 
@@ -89,7 +86,6 @@ class A2AServer:
                 raise ValueError(f"Unexpected request type: {type(request)}")
 
             return self._create_response(result)
-
         except Exception as e:
             return self._handle_exception(e)
 

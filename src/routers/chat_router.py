@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
 
-from src.modules.client.chat.controllers.chat import chat
+from src.modules.clients.chat.controllers.chat import chat
 
 # Создаем экземпляр APIRouter
 mixs_router = APIRouter()

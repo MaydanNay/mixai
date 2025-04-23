@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from src.modules.bot.utils.download_images_crm import download_images_combined
+from src.modules.bots.utils.download_images_crm import download_images_combined
 
 # Счетчик для изображений
 IMAGE_COUNTERS = {}
