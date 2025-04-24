@@ -2,7 +2,7 @@ import asyncio
 import logging
 from fastapi import APIRouter, Request, WebSocket
 
-from src.modules.clients.agents.agent import AI_support
+from src.modules.clients.agents.agent import AI_assistant
 from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.bots.services.assistant_response_handler import assistant_response_handler
 
@@ -10,7 +10,7 @@ def chat(mixs_router: APIRouter, templates):
     bot_id = "1"
     access_token = "1"
     customer_id = "111"
-    ai = AI_support(bot_id=bot_id, access_token=access_token, customer_id=customer_id)
+    ai = AI_assistant(bot_id=bot_id, access_token=access_token, customer_id=customer_id)
 
     @mixs_router.get("/chat")
     async def chat_get(request: Request):
@@ -25,7 +25,7 @@ def chat(mixs_router: APIRouter, templates):
                 user_msg = data.get("message", "")
 
                 # Запрос к агенту
-                assistant_raw: str = await asyncio.wait_for(ai.AI_support(user_msg), timeout=60)
+                assistant_raw: str = await asyncio.wait_for(ai.invoke(user_msg, bot_id), timeout=60)
                 if not assistant_raw:
                     raise RuntimeError("Ответ ассистента не получен.")
                 

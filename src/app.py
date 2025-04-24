@@ -11,7 +11,9 @@ from src.server.middleware.exception import handle_exceptions
 from src.server.middleware.rate_limit import RateLimitMiddleware
 from src.server.middleware.gzip_middleware import gzip_middleware
 
-
+# Новые импорты: sub-apps агентов
+from src.modules.clients.agents.agent_server import agent_app as maydan_app
+from src.modules.bots.AI_Consultant.a2a.agent_server import agent_app as flowers_app
 
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
@@ -35,7 +37,12 @@ app.add_middleware(RateLimitMiddleware)
 # Регистрируем middleware для обработки исключений как глобальный middleware
 app.middleware("http")(handle_exceptions)
 
+# Монтируем A2A-агентов на нужные префиксы
+app.mount("/a2a/foryouflowers", flowers_app, name="for-you-flowers")
+log.info("Агент foryouflowers успешно смонтирован")
 
+app.mount("/a2a/maydan", maydan_app, name="maydan")
+log.info("Агент maydan успешно смонтирован")
 
 #  /\_/\  
 # ( o.o )

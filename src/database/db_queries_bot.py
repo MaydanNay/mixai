@@ -4,40 +4,40 @@ from typing import Any, Dict
 
 from src.database.db_connection import db_conn
 
+
 class QueriesBotDatabase:
     def __init__(self, db = None) -> None:
         self.db = db_conn if db is None else db
 
-    async def insert_bot_customer_messages(self, customer_id: str, customer_message: json, assistant_response: json) -> None:
-        """
-        Добавляет данные в таблицу bot_customer_messages.
+    async def insert_bot_customer_messages(self, bot_id: str, customer_id: str, customer_message: json, assistant_response: json) -> None:
+        """Добавляет данные в таблицу bot_customer_messages.
         """
         try:
             customer_message_json: str = json.dumps(customer_message, ensure_ascii=False)
             assistant_response_json: str = json.dumps(assistant_response, ensure_ascii=False)
             query: str = '''
-            INSERT INTO bots.bot_customer_messages 
-                (customer_id, customer_message, assistant_response)
-            VALUES 
-                ($1, $2::jsonb, $3::jsonb);
+                INSERT INTO bots.bot_customer_messages 
+                    (bot_id, customer_id, customer_message, assistant_response)
+                VALUES 
+                    ($1, $2, $3::jsonb, $4::jsonb);
             '''
-            await self.db.execute_query(query, (customer_id, customer_message_json, assistant_response_json))
+            await self.db.execute_query(query, (bot_id, customer_id, customer_message_json, assistant_response_json))
             logging.debug(f"Запись в bot_customer_messages для customer_id={customer_id} успешно добавлена")
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
-    async def get_bot_customer_messages(self, customer_id: str) -> list[dict]:
-        """
-        Извлекает данные из таблицы bot_customer_messages.
+
+    async def get_bot_customer_messages(self, bot_id: str, customer_id: str) -> list[dict]:
+        """Извлекает данные из таблицы bot_customer_messages.
         """
         try:
             query: str = '''
-            SELECT customer_id, customer_message, assistant_response 
-            FROM bots.bot_customer_messages
-            WHERE customer_id = $1
-            ORDER BY created_at;
+                SELECT bot_id, customer_id, customer_message, assistant_response 
+                FROM bots.bot_customer_messages
+                WHERE bot_id = $1 AND customer_id = $2
+                ORDER BY created_at;
             '''
-            rows = await self.db.execute_query(query, (customer_id,), fetch=True)
+            rows = await self.db.execute_query(query, (bot_id, customer_id,), fetch=True)
             
             # Преобразуем asyncpg.Record в словари
             return [dict(row) for row in rows] or []

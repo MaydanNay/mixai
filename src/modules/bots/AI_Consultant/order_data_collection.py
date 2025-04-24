@@ -6,8 +6,7 @@ from src.modules.bots.utils.phone_verification import phone_verification
 from src.modules.bots.AI_Consultant.process_order_data import process_order_data
 
 async def order_data_collection(data: OrderData):
-    """
-    Сбор и проверка данных для оформления заказа пользователя
+    """Сбор и проверка данных для оформления заказа пользователя
     """
     try:
         # Проверяем данные букета

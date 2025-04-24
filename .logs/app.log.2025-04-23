@@ -1,0 +1,76 @@
+2025-04-23 03:08:45,452 - ERROR - /home/maydan/workspace/mixai/src/database/db_connection.py - Ошибка базы данных: duplicate key value violates unique constraint "bot_crm_business_id_key"
+DETAIL:  Key (business_id)=(111) already exists.
+Traceback (most recent call last):
+  File "/home/maydan/workspace/mixai/src/database/db_connection.py", line 76, in execute_query
+    await conn.execute(query, *params)
+  File "/home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/asyncpg/connection.py", line 352, in execute
+    _, status, _ = await self._execute(
+                   ^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/asyncpg/connection.py", line 1864, in _execute
+    result, _ = await self.__execute(
+                ^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/asyncpg/connection.py", line 1961, in __execute
+    result, stmt = await self._do_execute(
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/asyncpg/connection.py", line 2024, in _do_execute
+    result = await executor(stmt, None)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "asyncpg/protocol/protocol.pyx", line 206, in bind_execute
+asyncpg.exceptions.UniqueViolationError: duplicate key value violates unique constraint "bot_crm_business_id_key"
+DETAIL:  Key (business_id)=(111) already exists.
+2025-04-23 03:08:45,457 - ERROR - /home/maydan/workspace/mixai/src/server/initializers/init_first_bot_id.py - Ошибка при добавлении бота в базу данных
+Traceback (most recent call last):
+  File "/home/maydan/workspace/mixai/src/server/initializers/init_first_bot_id.py", line 60, in add_bot
+    await db_conn.execute_query(
+    ...<3 lines>...
+    )
+  File "/home/maydan/workspace/mixai/src/database/db_connection.py", line 76, in execute_query
+    await conn.execute(query, *params)
+  File "/home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/asyncpg/connection.py", line 352, in execute
+    _, status, _ = await self._execute(
+                   ^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/asyncpg/connection.py", line 1864, in _execute
+    result, _ = await self.__execute(
+                ^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+    )
+    ^
+  File "/home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/asyncpg/connection.py", line 1961, in __execute
+    result, stmt = await self._do_execute(
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/home/maydan/workspace/mixai/.venv/lib/python3.13/site-packages/asyncpg/connection.py", line 2024, in _do_execute
+    result = await executor(stmt, None)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "asyncpg/protocol/protocol.pyx", line 206, in bind_execute
+asyncpg.exceptions.UniqueViolationError: duplicate key value violates unique constraint "bot_crm_business_id_key"
+DETAIL:  Key (business_id)=(111) already exists.
+2025-04-23 03:08:45,464 - INFO - /home/maydan/workspace/mixai/src/server/startup.py - HTTP-клиент инициализирован.
+2025-04-23 03:08:45,473 - ERROR - /home/maydan/workspace/mixai/src/modules/auth/telegram/auth_telegram.py - Ошибка при получении конфигурации для bot_id 17841469658549096: Настройки telegram_bot для bot_id: 17841469658549096 не найдены в базе данных
+2025-04-23 03:08:45,473 - ERROR - /home/maydan/workspace/mixai/src/modules/auth/telegram/telegram_bot.py - [17841469658549096] Ошибка при получении конфигурации: Настройки telegram_bot для bot_id: 17841469658549096 не найдены в базе данных
+2025-04-23 03:08:45,473 - INFO - /home/maydan/workspace/mixai/src/modules/auth/telegram/telegram_bot.py - [17841469658549096] Повторная попытка через 10 секунд
+2025-04-23 03:08:46,383 - INFO - /home/maydan/workspace/mixai/src/modules/connections/pasiflora/pasiflora_token.py - ✅ Токены успешно обновлены в БД
+2025-04-23 03:08:46,384 - INFO - /home/maydan/workspace/mixai/src/modules/connections/pasiflora/pasiflora_token.py - ✅ Авторизация прошла успешна
+2025-04-23 03:08:46,384 - INFO - /home/maydan/workspace/mixai/src/modules/connections/pasiflora/pasiflora_integration.py - [17841469658549096] Токены обновлены, запускается процесс CRM Pasiflora
+2025-04-23 03:08:46,384 - INFO - /home/maydan/workspace/mixai/src/modules/connections/pasiflora/pasiflora_token.py - ✅ access_token действителен
+2025-04-23 03:08:46,385 - INFO - /home/maydan/workspace/mixai/src/modules/connections/pasiflora/pasiflora_token.py - Итерация завершена, ожидаем 60 секунд перед следующей проверкой
+2025-04-23 03:08:49,497 - INFO - /home/maydan/workspace/mixai/src/server/startup.py - HTTP-клиент закрыт.
+2025-04-23 03:08:49,739 - ERROR - /usr/lib/python3.13/asyncio/base_events.py - Unclosed client session
+client_session: <aiohttp.client.ClientSession object at 0x7f26c06934d0>
+2025-04-23 03:08:49,740 - ERROR - /usr/lib/python3.13/asyncio/base_events.py - Unclosed connector
+connections: ['deque([(<aiohttp.client_proto.ResponseHandler object at 0x7f26c05a0410>, 17427.445901307)])']
+connector: <aiohttp.connector.TCPConnector object at 0x7f26c0692ba0>

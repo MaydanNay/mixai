@@ -1,6 +1,6 @@
 from typing import List
 
-from a2a.types import (
+from src.a2a.types import (
     JSONRPCResponse,
     ContentTypeNotSupportedError,
     UnsupportedOperationError,

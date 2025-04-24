@@ -27,7 +27,6 @@ def agent_auth(agents_router: APIRouter):
 
         Args:
             card (AgentAuthenticator): данные агента, переданные в теле запроса.
-
         Returns:
             dict: статус регистрации: {'status': 'registered'}.
         """
@@ -44,7 +43,6 @@ def agent_auth(agents_router: APIRouter):
 
         Args:
             agent_id (str): идентификатор агента, переданный как путь запроса.
-
         Returns:
             dict: статус удаления: {'status': 'deregistered'}.
         """
@@ -57,7 +55,6 @@ def agent_auth(agents_router: APIRouter):
     @agents_router.get("/list")
     async def list_agents():
         """Возвращает список всех зарегистрированных агентов.
-
         Можно расширить фильтрацию по времени последнего heartbeat.
 
         Returns:
@@ -72,7 +69,6 @@ def agent_auth(agents_router: APIRouter):
 
         Args:
             agent_id (str): идентификатор агента, переданный как путь запроса.
-
         Returns:
             dict: статус: {'status': 'alive'}.
         """

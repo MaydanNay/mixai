@@ -3,8 +3,9 @@ import logging
 from abc import abstractmethod
 from typing import Union, AsyncIterable, List
 
-from a2a.types import (
+from src.a2a.types import (
     JSONRPCResponse,
+    Message,
     TaskIdParams,
     TaskQueryParams,
     GetTaskRequest,
@@ -31,10 +32,11 @@ from a2a.types import (
     JSONRPCError,
     TaskPushNotificationConfig,
     InternalError,
+    TextPart,
 )
-from a2a.types import Task
-from a2a.server.task_manager import TaskManager
-from a2a.server.utils import new_not_implemented_error
+from src.a2a.types import Task
+from src.a2a.server.task_manager import TaskManager
+from src.a2a.server.utils import new_not_implemented_error
 
 
 class InMemoryTaskManager(TaskManager):
@@ -44,6 +46,7 @@ class InMemoryTaskManager(TaskManager):
         self.lock = asyncio.Lock()
         self.task_sse_subscribers: dict[str, List[asyncio.Queue]] = {}
         self.subscriber_lock = asyncio.Lock()
+
 
     async def on_get_task(self, request: GetTaskRequest) -> GetTaskResponse:
         logging.info(f"Getting task {request.params.id}")
@@ -60,16 +63,35 @@ class InMemoryTaskManager(TaskManager):
 
         return GetTaskResponse(id=request.id, result=task_result)
 
-    async def on_cancel_task(self, request: CancelTaskRequest) -> CancelTaskResponse:
-        logging.info(f"Cancelling task {request.params.id}")
-        task_id_params: TaskIdParams = request.params
 
+    # async def on_cancel_task(self, request: CancelTaskRequest) -> CancelTaskResponse:
+    #     logging.info(f"Отмена задания {request.params.id}")
+    #     task_id_params: TaskIdParams = request.params
+
+    #     async with self.lock:
+    #         task = self.tasks.get(task_id_params.id)
+    #         if task is None:
+    #             return CancelTaskResponse(id=request.id, error=TaskNotFoundError())
+    #     return CancelTaskResponse(id=request.id, error=TaskNotCancelableError())
+
+    async def on_cancel_task(self, request: CancelTaskRequest) -> CancelTaskResponse:
+        logging.info(f"Отмена задания {request.params.id}")
+        task_id = request.params.id
         async with self.lock:
-            task = self.tasks.get(task_id_params.id)
+            task = self.tasks.get(task_id)
             if task is None:
                 return CancelTaskResponse(id=request.id, error=TaskNotFoundError())
+            if task.status.state in [TaskState.COMPLETED, TaskState.CANCELLED]:
+                return CancelTaskResponse(id=request.id, error=TaskNotCancelableError())
+            task.status.state = TaskState.CANCELLED
+            task.status.message = Message(role="system", parts=[TextPart(text="Задание отменено пользователем")])
+            # Уведомляем подписчиков об отмене
+            await self.enqueue_events_for_sse(
+                task_id,
+                TaskStatusUpdateEvent(id=task_id, status=task.status, final=True)
+            )
+        return CancelTaskResponse(id=request.id, result={"cancelled": True})
 
-        return CancelTaskResponse(id=request.id, error=TaskNotCancelableError())
 
     @abstractmethod
     async def on_send_task(self, request: SendTaskRequest) -> SendTaskResponse:
@@ -81,26 +103,27 @@ class InMemoryTaskManager(TaskManager):
     ) -> Union[AsyncIterable[SendTaskStreamingResponse], JSONRPCResponse]:
         pass
 
+
     async def set_push_notification_info(self, task_id: str, notification_config: PushNotificationConfig):
         async with self.lock:
             task = self.tasks.get(task_id)
             if task is None:
-                raise ValueError(f"Task not found for {task_id}")
+                raise ValueError(f"Задание не найдено для {task_id}")
 
             self.push_notification_infos[task_id] = notification_config
-
         return
     
+
     async def get_push_notification_info(self, task_id: str) -> PushNotificationConfig:
         async with self.lock:
             task = self.tasks.get(task_id)
             if task is None:
-                raise ValueError(f"Task not found for {task_id}")
+                raise ValueError(f"Задание не найдено для {task_id}")
 
             return self.push_notification_infos[task_id]
-            
         return
     
+
     async def has_push_notification_info(self, task_id: str) -> bool:
         async with self.lock:
             return task_id in self.push_notification_infos
@@ -109,43 +132,42 @@ class InMemoryTaskManager(TaskManager):
     async def on_set_task_push_notification(
         self, request: SetTaskPushNotificationRequest
     ) -> SetTaskPushNotificationResponse:
-        logging.info(f"Setting task push notification {request.params.id}")
+        logging.info(f"Настройка push-уведомления о задачах {request.params.id}")
         task_notification_params: TaskPushNotificationConfig = request.params
 
         try:
             await self.set_push_notification_info(task_notification_params.id, task_notification_params.pushNotificationConfig)
         except Exception as e:
-            logging.error(f"Error while setting push notification info: {e}")
+            logging.error(f"Ошибка при установке информации о push-уведомлениях: {e}")
             return JSONRPCResponse(
                 id=request.id,
                 error=InternalError(
-                    message="An error occurred while setting push notification info"
+                    message="Произошла ошибка при настройке информации о push-уведомлениях"
                 ),
             )
-            
         return SetTaskPushNotificationResponse(id=request.id, result=task_notification_params)
 
     async def on_get_task_push_notification(
         self, request: GetTaskPushNotificationRequest
     ) -> GetTaskPushNotificationResponse:
-        logging.info(f"Getting task push notification {request.params.id}")
+        logging.info(f"Получение push-уведомлений о задачах {request.params.id}")
         task_params: TaskIdParams = request.params
 
         try:
             notification_info = await self.get_push_notification_info(task_params.id)
         except Exception as e:
-            logging.error(f"Error while getting push notification info: {e}")
+            logging.error(f"Ошибка при получении информации о push-уведомлении: {e}")
             return GetTaskPushNotificationResponse(
                 id=request.id,
                 error=InternalError(
-                    message="An error occurred while getting push notification info"
+                    message="Произошла ошибка при получении информации о push-уведомлении"
                 ),
             )
-        
         return GetTaskPushNotificationResponse(id=request.id, result=TaskPushNotificationConfig(id=task_params.id, pushNotificationConfig=notification_info))
 
+
     async def upsert_task(self, task_send_params: TaskSendParams) -> Task:
-        logging.info(f"Upserting task {task_send_params.id}")
+        logging.info(f"Задание на перестановку {task_send_params.id}")
         async with self.lock:
             task = self.tasks.get(task_send_params.id)
             if task is None:
@@ -159,13 +181,29 @@ class InMemoryTaskManager(TaskManager):
                 self.tasks[task_send_params.id] = task
             else:
                 task.history.append(task_send_params.message)
-
             return task
+
+
+    # async def on_resubscribe_to_task(
+    #     self, request: TaskResubscriptionRequest
+    # ) -> Union[AsyncIterable[SendTaskStreamingResponse], JSONRPCResponse]:
+    #     return new_not_implemented_error(request.id)
 
     async def on_resubscribe_to_task(
         self, request: TaskResubscriptionRequest
     ) -> Union[AsyncIterable[SendTaskStreamingResponse], JSONRPCResponse]:
-        return new_not_implemented_error(request.id)
+        task_id = request.params.id
+        async with self.lock:
+            if task_id not in self.tasks:
+                return JSONRPCResponse(id=request.id, error=TaskNotFoundError())
+        sse_event_queue = await self.setup_sse_consumer(task_id, is_resubscribe=True)
+        # Отправляем текущее состояние задачи
+        task = self.tasks[task_id]
+        await sse_event_queue.put(
+            TaskStatusUpdateEvent(id=task_id, status=task.status, final=(task.status.state in [TaskState.COMPLETED, TaskState.CANCELLED]))
+        )
+        return self.dequeue_events_for_sse(request.id, task_id, sse_event_queue)
+
 
     async def update_store(
         self, task_id: str, status: TaskStatus, artifacts: list[Artifact]
@@ -174,11 +212,10 @@ class InMemoryTaskManager(TaskManager):
             try:
                 task = self.tasks[task_id]
             except KeyError:
-                logging.error(f"Task {task_id} not found for updating the task")
-                raise ValueError(f"Task {task_id} not found")
+                logging.error(f"Задача {task_id} не найдена для обновления задания")
+                raise ValueError(f"Задача {task_id} не найдена")
 
             task.status = status
-
             if status.message is not None:
                 task.history.append(status.message)
 
@@ -186,8 +223,8 @@ class InMemoryTaskManager(TaskManager):
                 if task.artifacts is None:
                     task.artifacts = []
                 task.artifacts.extend(artifacts)
-
             return task
+
 
     def append_task_history(self, task: Task, historyLength: int | None):
         new_task = task.model_copy()
@@ -198,17 +235,19 @@ class InMemoryTaskManager(TaskManager):
 
         return new_task        
 
+
     async def setup_sse_consumer(self, task_id: str, is_resubscribe: bool = False):
         async with self.subscriber_lock:
             if task_id not in self.task_sse_subscribers:
                 if is_resubscribe:
-                    raise ValueError("Task not found for resubscription")
+                    raise ValueError("Задание не найдено для повторной подписки")
                 else:
                     self.task_sse_subscribers[task_id] = []
 
-            sse_event_queue = asyncio.Queue(maxsize=0) # <=0 is unlimited
+            sse_event_queue = asyncio.Queue(maxsize=0)
             self.task_sse_subscribers[task_id].append(sse_event_queue)
             return sse_event_queue
+
 
     async def enqueue_events_for_sse(self, task_id, task_update_event):
         async with self.subscriber_lock:
@@ -218,6 +257,7 @@ class InMemoryTaskManager(TaskManager):
             current_subscribers = self.task_sse_subscribers[task_id]
             for subscriber in current_subscribers:
                 await subscriber.put(task_update_event)
+
 
     async def dequeue_events_for_sse(
         self, request_id, task_id, sse_event_queue: asyncio.Queue

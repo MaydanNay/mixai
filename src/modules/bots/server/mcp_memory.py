@@ -7,8 +7,7 @@ from src.database.db_queries_bot import bot_db
 
 
 class MemoryServer(MCPServer):
-    """
-    MCP-сервер для хранения и выдачи истории диалога.
+    """MCP-сервер для хранения и выдачи истории диалога.
     """
     def __init__(self, bot_id: str, customer_id: str):
         self._name = "MemoryServer"
@@ -19,7 +18,7 @@ class MemoryServer(MCPServer):
     def name(self) -> str:
         return self._name
 
-    # Подключение к серверу (пока пустое)
+    # Подключение к серверу (заглушка)
     async def connect(self):
         pass
 
@@ -55,6 +54,7 @@ class MemoryServer(MCPServer):
 
     async def call_tool(self, tool_name: str, parameters: dict) -> CallToolResult:
         if tool_name == "get_memory":
+            bot_id = parameters.get("session_id")
             customer_id = parameters.get("customer_id")
             if not customer_id:
                 return CallToolResult(
@@ -62,7 +62,7 @@ class MemoryServer(MCPServer):
                     isError=True
                 )
             # Получаем историю из БД
-            history = await bot_db.get_bot_customer_messages(customer_id)
+            history = await bot_db.get_bot_customer_messages(bot_id, customer_id)
 
             # Возвращаем агенту JSON-строку
             return CallToolResult(
@@ -70,6 +70,7 @@ class MemoryServer(MCPServer):
             )
 
         if tool_name == "save_memory":
+            bot_id = parameters.get("session_id")
             customer_id = parameters.get("customer_id")
             user_msg = parameters.get("user_message")
             assistant_msg = parameters.get("assistant_message")
@@ -81,6 +82,7 @@ class MemoryServer(MCPServer):
                 )
             # Сохраняем в БД
             await bot_db.insert_bot_customer_messages(
+                bot_id=bot_id,
                 customer_id=customer_id,
                 customer_message={"role": "user", "content": user_msg},
                 assistant_response={"role": "assistant", "content": assistant_msg}

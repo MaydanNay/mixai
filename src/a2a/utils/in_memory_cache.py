@@ -55,12 +55,11 @@ class InMemoryCache:
                     del self._ttl[key]
 
     def get(self, key: str, default: Any = None) -> Any:
-        """Получение значения, связанного с ключом.
+        """Получает значения, связанного с ключом.
 
         Args:
             key: Ключ для данных внутри сессии.
             default: Значение, которое возвращается, если сессия или ключ не найдены.
-
         Returns:
             Кэшированное значение или значение по умолчанию, если оно не найдено.
         """
@@ -72,11 +71,10 @@ class InMemoryCache:
             return self._cache_data.get(key, default)
 
     def delete(self, key: str) -> None:
-        """Удаление определенной пары ключ-значение из кэша.
+        """Удаляет определенной пары ключ-значение из кэша.
 
         Args:
             key: Ключ для удаления.
-
         Returns:
             True, если ключ был найден и удален, False в противном случае.
         """
@@ -90,7 +88,7 @@ class InMemoryCache:
             return False
 
     def clear(self) -> bool:
-        """Удалите все данные.
+        """Удаляет все данные.
 
         Returns:
             True, если данные были очищены, False в противном случае.
