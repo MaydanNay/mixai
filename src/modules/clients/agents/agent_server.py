@@ -14,8 +14,8 @@ agent = AI_assistant()
 
 # Создаём сервер
 server = A2AServer(
-    host="0.0.0.0",
-    port=8002,
+    # host="0.0.0.0",
+    # port=8002,
     endpoint="/",
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent)

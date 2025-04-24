@@ -14,8 +14,8 @@ agent = AI_consultant()
 
 # Создаём сервер, но не стартуем его
 server = A2AServer(
-    host="0.0.0.0",
-    port=8001,
+    # host="0.0.0.0",
+    # port=8001,
     endpoint="/",
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent)
