@@ -1,6 +1,6 @@
 {
     "name": "AIConsultant",
-    "url": "https://127.0.0.1:8080/a2a/foryouflowers",
+    "url": "https://mxr.kz/a2a/foryouflowers",
     "version": "1.0.0",
     "description": "Главный агент-консультант цветочного магазина For You Flowers",
     "capabilities": {
@@ -41,7 +41,7 @@
             "outputModes": ["text"]
         }
     ],
-    "documentationUrl": "https://127.0.0.1:8080/docs/agent/foryouflowers",
+    "documentationUrl": "https://mxr.kz/docs/agent/foryouflowers",
     "defaultInputModes": ["text"],
     "defaultOutputModes": ["text"]
 }

@@ -22,7 +22,7 @@ class AskConsultantTool(Tool):
         input_schema = {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Запрос к консультанту"}
+                "query": {"type": "string", "description": "Запрос к AI-консультанту"}
             },
             "required": ["query"]
         }
