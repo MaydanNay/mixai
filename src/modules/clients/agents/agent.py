@@ -1,10 +1,12 @@
 import json
 import logging
 import os
+from pathlib import Path
 from mcp import Tool
 from typing import AsyncGenerator, Dict
 from agents import Agent, Runner, ItemHelpers
 
+from src.a2a.types import AgentCard
 from src.a2a.agent.agent_client import call_agent
 from src.a2a.client import A2AClient, A2ACardResolver
 
@@ -17,9 +19,18 @@ logger = logging.getLogger(__name__)
 
 class AskConsultantTool(Tool):
     def __init__(self, agent_b_card):
+        input_schema = {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Запрос к консультанту"}
+            },
+            "required": ["query"]
+        }
+
         super().__init__(
             name="ask_consultant",
-            description="Спросить у AI-консультанта о продуктах или заказах"
+            description="Спросить у AI-консультанта о продуктах или заказах",
+            inputSchema=input_schema
         )
         self.agent_b_card = agent_b_card
 
@@ -45,13 +56,17 @@ class AI_assistant(OpenAIAgents):
     def __init__(self, bot_id: str = None, access_token: str = None, customer_id: str = None, tools: list = None) -> None:
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id, tools=tools)
         
+        # Конфигурируемый полный путь
+        raw_json = Path("src/modules/bots/AI_Consultant/a2a/.well-known/agent.json").read_text(encoding="utf-8")
+        self.agent_card = AgentCard.model_validate_json(raw_json)
+
         # Конфигурируемый URL через переменные окружения
-        agent_b_url = "https://a2a.mxr.kz/a2a/foryouflowers"
-        self.resolver = A2ACardResolver(agent_b_url)
-        self.agent_b_card = self.resolver.get_agent_card()
+        # agent_b_url = "https://127.0.0.1:8001/a2a/foryouflowers"
+        # self.resolver = A2ACardResolver(agent_card)
+        # self.agent_b_card = self.resolver.get_agent_card()
 
         # Инструмент без дублирования параметров
-        self.ask_consultant_tool = AskConsultantTool(agent_b_card=self.agent_b_card)
+        self.ask_consultant_tool = AskConsultantTool(agent_b_card=self.agent_card)
 
         # Главный агент - AI-помощник
         self.AI_assistant = Agent(

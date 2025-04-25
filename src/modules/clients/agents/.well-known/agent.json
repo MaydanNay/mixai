@@ -1,6 +1,6 @@
 {
     "name": "AISupport",
-    "url": "https://a2a.mxr.kz/a2a/maydan",
+    "url": "https://127.0.0.1:8080/a2a/maydan",
     "version": "1.0.0",
     "description": "Агент помощник пользователя maydan",
     "capabilities": {
@@ -21,7 +21,7 @@
             "outputModes": ["text"]
         }
     ],
-    "documentationUrl": "https://a2a.mxr.kz/docs/agent/maydan",
+    "documentationUrl": "https://127.0.0.1:8080/docs/agent/maydan",
     "defaultInputModes": ["text"],
     "defaultOutputModes": ["text"]
 }
