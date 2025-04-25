@@ -24,26 +24,43 @@ class AI_assistant(OpenAIAgents):
         # Загружаем конфигурацию агента-консультанта
         self.agent_card = "src/modules/bots/AI_Consultant/a2a/.well-known/agent.json"
 
-        # Инструмент для обращения к AI-консультанту с помощью декоратора function_tool
+        # # Инструмент для обращения к AI-консультанту с помощью декоратора function_tool
+        # @function_tool(
+        #     name_override="ask_consultant",
+        #     description_override="Спросить у AI-консультанта о продуктах или заказах"
+        # )
+        # async def ask_consultant(query: str) -> AsyncGenerator[str, None]:
+        #     full_query = "запрос от ассистента: " + query
+        #     try:
+        #         logger.info(f"Вызов call_agent с query: {full_query[:50]}...")
+        #         async for chunk in call_agent(
+        #             agent_url=self.agent_card,
+        #             text=full_query,
+        #             session_id="sess123",
+        #             task_id="task123"
+        #         ):
+        #             yield chunk
+        #         logger.info("Вызов call_agent завершен успешно")
+        #     except Exception as e:
+        #         logger.error(f"Ошибка в call_agent: {e}")
+        #         yield "Произошла ошибка при обращении к консультанту. Попробуйте позже."
+
         @function_tool(
             name_override="ask_consultant",
             description_override="Спросить у AI-консультанта о продуктах или заказах"
         )
-        async def ask_consultant(query: str) -> AsyncGenerator[str, None]:
+        async def ask_consultant(query: str) -> str:
             full_query = "запрос от ассистента: " + query
-            try:
-                logger.info(f"Вызов call_agent с query: {full_query[:50]}...")
-                async for chunk in call_agent(
-                    agent_url=self.agent_card,
-                    text=full_query,
-                    session_id="sess123",
-                    task_id="task123"
-                ):
-                    yield chunk
-                logger.info("Вызов call_agent завершен успешно")
-            except Exception as e:
-                logger.error(f"Ошибка в call_agent: {e}")
-                yield "Произошла ошибка при обращении к консультанту. Попробуйте позже."
+            response_chunks = []
+            async for chunk in call_agent(
+                agent_b_card=self.agent_card,
+                message=full_query,
+                session_id="sess123",
+                task_id="task123"
+            ):
+                response_chunks.append(chunk)
+            return "".join(response_chunks)
+
 
         # Получаем FunctionTool
         self.ask_consultant_tool = ask_consultant
