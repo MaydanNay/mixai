@@ -41,7 +41,7 @@ async def invoke_ask_consultant(ctx: RunContextWrapper[Any], args_json: str) -> 
 ask_consultant_tool = FunctionTool(
     name="ask_consultant",
     description="Спросить у AI-консультанта о продуктах или заказах",
-    params_json_schema=AskArgs.model_json_schema(),
+    params_json_schema={**AskArgs.model_json_schema(), "additionalProperties": False},
     on_invoke_tool=invoke_ask_consultant,
 )
 
