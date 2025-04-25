@@ -38,8 +38,8 @@ async def lifespan(app: FastAPI):
     
 
     # Запуск фоновых процессов с сохранением ссылок на задачи
-    # task_crm = asyncio.create_task(run_bot_crm_process(bot_id, crm, crm_username, crm_password))
-    # task_ai = asyncio.create_task(telegram_bot(bot_id))
+    task_crm = asyncio.create_task(run_bot_crm_process(bot_id, crm, crm_username, crm_password))
+    task_ai = asyncio.create_task(telegram_bot(bot_id))
     
     try:
         yield
@@ -48,12 +48,12 @@ async def lifespan(app: FastAPI):
         await pool_http.aclose()
         logging.info("HTTP-клиент закрыт.")
 
-        # logging.debug("Начало graceful shutdown: отмена фоновых задач и закрытие пула БД.")
-        # for task in (task_crm, task_ai):
-        #     task.cancel()
+        logging.debug("Начало graceful shutdown: отмена фоновых задач и закрытие пула БД.")
+        for task in (task_crm, task_ai):
+            task.cancel()
 
-        # # Дожидаемся завершения задач с подавлением исключений (если задачи были отменены)
-        # await asyncio.gather(task_crm, task_ai, return_exceptions=True)
+        # Дожидаемся завершения задач с подавлением исключений (если задачи были отменены)
+        await asyncio.gather(task_crm, task_ai, return_exceptions=True)
 
         # Закрытие пула БД
         await pool_db.close()
