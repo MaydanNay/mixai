@@ -34,7 +34,6 @@ def chat(mixs_router: APIRouter, templates):
                 except asyncio.TimeoutError:
                     await websocket.send_json({"error": "Превышено время ожидания ответа"})
                     return
-
                 
                 # Разбиваем и чистим ответ на блоки
                 assistant_blocks = assistant_response_handler.process_and_split_block_response(
@@ -51,32 +50,6 @@ def chat(mixs_router: APIRouter, templates):
                         "image_response": img_url or image_request
                     }
                     await websocket.send_json(payload)
-
-                    # Пытаться отправить с retry
-                    # retries = 0
-                    # while True:
-                    #     try:
-                    #         if img_url:
-                    #             await websocket.send_json({"image_response": img_url})
-                    #         else:
-                    #             await websocket.send_text(text)
-                    #     except Exception as e:
-                    #         logging.error(f"Ошибка отправки: {e}")
-                    #         await websocket.close()
-                    #         return
-                        # try:
-                        #     if img_url:
-                        #         await websocket.send_json({"image_response": img_url})
-                        #     else:
-                        #         await websocket.send_text(text)
-                        #     break
-                        # except Exception as e:
-                        #     retries += 1
-                        #     logging.warning(f"Retry {retries} for {customer_id}: {e}")
-                        #     if retries >= MAX_RETRIES:
-                        #         logging.error(f"Failed after {MAX_RETRIES} attempts: {e}")
-                        #         raise
-                        #     await asyncio.sleep(1)
         except Exception as e:
             logging.error(f"WebSocket closed with error: {e}")
             await websocket.close()

@@ -1,7 +1,7 @@
 let socket;
 
 function connectWebSocket() {
-    socket = new WebSocket(`ws://${window.location.host}/ws/chat`);
+    socket = new WebSocket(`wss://${window.location.host}/ws/chat`);
     socket.onopen = () => console.log("WebSocket открыт");
     socket.onmessage = (event) => {
         try {
@@ -15,6 +15,11 @@ function connectWebSocket() {
     };
     socket.onclose = () => console.log("WebSocket закрыт");
     socket.onerror = (err) => console.error("WebSocket ошибка:", err);
+}
+
+function resizeInput(element) {
+    element.style.height = "auto";
+    element.style.height = element.scrollHeight + "px";
 }
 
 function appendAiMessage(text) {
