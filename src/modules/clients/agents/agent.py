@@ -1,6 +1,5 @@
 import json
 import logging
-from pathlib import Path
 from typing import AsyncGenerator, Any, Dict, List
 import uuid
 import asyncio
@@ -24,10 +23,10 @@ async def invoke_ask_consultant(
 ) -> AsyncGenerator[str, None]:
     args = AskArgs.model_validate_json(args_json)
     runtime_state = ctx.context.get("runtime_state", {})
-    agent_card_path = runtime_state.get("agent_card")
+    agent_card_path = runtime_state.get("agent_card_path")
     session_id = runtime_state.get("session_id")
     if not agent_card_path or not session_id:
-        raise RuntimeError("runtime_state должен содержать agent_card и session_id")
+        raise RuntimeError("runtime_state должен содержать agent_card_path и session_id")
 
     task_id = str(uuid.uuid4())
     async for chunk in call_agent(
@@ -75,7 +74,9 @@ class AI_assistant(OpenAIAgents):
         customer_id: str = None
     ) -> None:
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
-        self.agent_card = "src/modules/bots/AI_Consultant/a2a/.well-known/agent.json"
+
+        # Полный путь к agent.json
+        self.agent_card_path = "src/modules/bots/AI_Consultant/a2a/.well-known/agent.json"
 
         # Agent для invoke (sync)
         self.AI_assistant_sync = Agent(
@@ -105,7 +106,7 @@ class AI_assistant(OpenAIAgents):
     ) -> str:
         logger.info(f"Начало invoke для session_id: {session_id}")
         try:
-            # Получаем историю
+            # Получаем историю из памяти
             mem = await self.mcp_memory.call_tool(
                 "get_memory",
                 {"session_id": session_id, "customer_id": self.customer_id}
@@ -127,13 +128,14 @@ class AI_assistant(OpenAIAgents):
                 input_messages = input_messages[-30:]
 
             # Передаём контекст с runtime_state
-            runtime_state = {"agent_card": self.agent_card, "session_id": session_id}
+            runtime_state = {"agent_card_path": self.agent_card_path, "session_id": session_id}
             result = await Runner.run(
                 self.AI_assistant_sync,
                 input=input_messages,
                 context={"runtime_state": runtime_state}
             )
 
+            # Сохраняем историю
             await self.mcp_memory.call_tool(
                 "save_memory",
                 {
@@ -176,7 +178,7 @@ class AI_assistant(OpenAIAgents):
             if len(input_messages) > 30:
                 input_messages = input_messages[-30:]
 
-            runtime_state = {"agent_card": self.agent_card, "session_id": session_id}
+            runtime_state = {"agent_card_path": self.agent_card_path, "session_id": session_id}
             full_text = ""
 
             result = Runner.run_streamed(
