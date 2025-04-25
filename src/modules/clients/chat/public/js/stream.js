@@ -1,7 +1,7 @@
 let socket;
 
 function connectWebSocket() {
-    socket = new WebSocket(`wss://mxr.kz/ws/chat`);
+    socket = new WebSocket(`https://mxr.kz/ws/chat`);
     socket.onopen = () => console.log("WebSocket открыт");
     socket.onmessage = (event) => {
         try {
