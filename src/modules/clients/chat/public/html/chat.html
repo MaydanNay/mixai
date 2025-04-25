@@ -11,13 +11,10 @@
 <body>
   <div class="background">
     <div class="mobile-container">
-      <!-- Фиксированный заголовок приложения -->
       <div class="chat-header">
         <img src="chat/images/chat.png" alt="chat" class="chat-icon">
         <h1>Чат-бот</h1>
       </div>
-
-      <!-- Опциональная шапка диалога -->
       <div class="chat-dialog-header">
         <img src="chat/images/defaultavatar.png" alt="Bot Avatar" class="dialog-avatar">
         <div class="chat-info">
@@ -25,29 +22,17 @@
           <p class="chat-status">Всегда онлайн</p>
         </div>
       </div>
-
-      <!-- Диалог: прокручивается только область сообщений -->
       <div class="chat-dialog">
-        <div class="chat-messages" id="chat-messages">
-        </div>
+        <div class="chat-messages" id="chat-messages"></div>
       </div>
-
-      <!-- Фиксированная область ввода сообщения -->
       <div class="chat-input-container">
-        <button class="attach-button">
-          <img src="chat/images/pip.png" alt="Attach" class="attach-icon">
-        </button>
-        <div class="attached-media-container" id="attached-media-container"></div>
-        <textarea id="message-input" placeholder="Введите сообщение" oninput="resizeInput(this)"></textarea>
+        <textarea id="message-input" placeholder="Введите сообщение" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
         <button class="send-button" onclick="sendMessage()">
           <img src="chat/images/send.png" alt="Send" class="send-icon">
         </button>
       </div>
     </div>
   </div>
-
-  <script src="/chat/js/sendMessage.js"></script>
   <script src="/chat/js/stream.js"></script>
-
 </body>
 </html>
