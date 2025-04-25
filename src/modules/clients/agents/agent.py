@@ -3,8 +3,8 @@ import logging
 from pathlib import Path
 from typing import AsyncGenerator, Dict
 
-from agents import Agent, Runner, ItemHelpers
-from agents.tool import FunctionTool
+from agents import Agent, Runner
+from agents.tool import function_tool
 
 from src.a2a.types import AgentCard
 from src.a2a.agent.agent_client import call_agent
@@ -27,8 +27,12 @@ class AI_assistant(OpenAIAgents):
         ).read_text(encoding="utf-8")
         self.agent_card = AgentCard.model_validate_json(raw_json)
 
-        # Функция-обёртка для вызова консультанта
-        async def _ask_consultant(query: str) -> AsyncGenerator[str, None]:
+        # Инструмент для обращения к AI-консультанту с помощью декоратора function_tool
+        @function_tool(
+            name_override="ask_consultant",
+            description_override="Спросить у AI-консультанта о продуктах или заказах"
+        )
+        async def ask_consultant(query: str) -> AsyncGenerator[str, None]:
             full_query = "запрос от ассистента: " + query
             try:
                 logger.info(f"Вызов call_agent с query: {full_query[:50]}...")
@@ -44,22 +48,8 @@ class AI_assistant(OpenAIAgents):
                 logger.error(f"Ошибка в call_agent: {e}")
                 yield "Произошла ошибка при обращении к консультанту. Попробуйте позже."
 
-        # Схема входных данных для FunctionTool
-        input_schema = {
-            "type": "object",
-            "properties": {
-                "query": {"type": "string", "description": "Запрос к AI-консультанту"}
-            },
-            "required": ["query"]
-        }
-
-        # Создаём инструмент FunctionTool
-        self.ask_consultant_tool = FunctionTool(
-            name="ask_consultant",
-            description="Спросить у AI-консультанта о продуктах или заказах",
-            func=_ask_consultant,
-            input_schema=input_schema
-        )
+        # Получаем FunctionTool
+        self.ask_consultant_tool = ask_consultant  # type: ignore
 
         # Главный агент - AI-помощник
         self.AI_assistant = Agent(
@@ -142,8 +132,8 @@ class AI_assistant(OpenAIAgents):
             async for event in result.stream_events():
                 if event.type == "run_item_stream_event":
                     if event.item.type == "tool_output_item" and event.item.tool_name == "ask_consultant":
-                        # Функция FunctionTool вернёт уже чанки
-                        chunk = event.item.output
+                        # FunctionTool уже вернёт чанки в event.item.output
+                        chunk = event.item.output  # type: ignore
                         full_text += chunk
                         yield {"is_task_complete": False, "updates": chunk, "content": None}
                     elif event.item.type == "text_item":
