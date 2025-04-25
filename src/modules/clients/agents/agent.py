@@ -2,7 +2,9 @@ import json
 import logging
 import os
 from pathlib import Path
-from mcp import Tool
+# from mcp import Tool
+from agents import Tool
+
 from typing import AsyncGenerator, Dict
 from agents import Agent, Runner, ItemHelpers
 
