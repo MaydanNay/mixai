@@ -11,6 +11,10 @@ from src.routers.private.init_crm import run_bot_crm_process
 from src.server.initializers.init_first_bot_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
 
+# Новые импорты: sub-apps агентов
+from src.modules.clients.agents.agent_server import agent_app as maydan_app
+from src.modules.bots.AI_Consultant.a2a.agent_server import agent_app as flowers_app
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     pool_db = await db_conn.init_db_pool()
@@ -24,10 +28,15 @@ async def lifespan(app: FastAPI):
     # Инициализация маршрутов FastAPI
     await init_routes(app)
 
+    # Монтируем A2A-агентов на нужные префиксы
+    app.mount("/a2a/maydan", maydan_app, name="maydan")
+    app.mount("/a2a/foryouflowers", flowers_app, name="for-you-flowers")
+
     # Создаем клиент с таймаутом 30 секунд
     pool_http = app.state.http_client = client
     logging.info("HTTP-клиент инициализирован.")
     
+
     # Запуск фоновых процессов с сохранением ссылок на задачи
     # task_crm = asyncio.create_task(run_bot_crm_process(bot_id, crm, crm_username, crm_password))
     # task_ai = asyncio.create_task(telegram_bot(bot_id))

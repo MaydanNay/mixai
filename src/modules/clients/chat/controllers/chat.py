@@ -24,6 +24,8 @@ def chat(mixs_router: APIRouter, templates):
                 data = await websocket.receive_json()
                 user_msg = data.get("message", "")
 
+                logging.info(user_msg)
+
                 # Запрос к агенту
                 assistant_raw: str = await asyncio.wait_for(ai.invoke(user_msg, bot_id), timeout=60)
                 if not assistant_raw:
