@@ -41,8 +41,8 @@ class AskConsultantTool(tool):
         try:
             logger.info(f"Вызов call_agent с query: {query[:50]}...")
             async for chunk in call_agent(
-                agent_url=self.agent_b_card,
-                text=query,
+                agent_b_card=self.agent_b_card,
+                message=query,
                 session_id=session_id,
                 task_id=task_id
             ):
