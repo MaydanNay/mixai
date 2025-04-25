@@ -71,7 +71,8 @@ class AI_assistant(OpenAIAgents):
         )
 
     async def invoke(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-помощника."""
+        """
+        Вызов агента AI-помощника."""
         logger.info(f"Начало invoke для session_id: {session_id}")
         
         try:

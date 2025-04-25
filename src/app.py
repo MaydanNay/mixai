@@ -38,11 +38,8 @@ app.add_middleware(RateLimitMiddleware)
 app.middleware("http")(handle_exceptions)
 
 # Монтируем A2A-агентов на нужные префиксы
-# app.mount("/a2a/foryouflowers", flowers_app, name="for-you-flowers")
-# log.info("Агент foryouflowers успешно смонтирован")
-
-# app.mount("/a2a/maydan", maydan_app, name="maydan")
-# log.info("Агент maydan успешно смонтирован")
+app.mount("/a2a/maydan", maydan_app, name="maydan")
+app.mount("/a2a/foryouflowers", flowers_app, name="for-you-flowers")
 
 #  /\_/\  
 # ( o.o )
