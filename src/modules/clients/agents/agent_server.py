@@ -1,4 +1,5 @@
 from pathlib import Path
+from fastapi import APIRouter
 
 from src.a2a.types import AgentCard
 from src.a2a.server import A2AServer
@@ -16,16 +17,13 @@ agent = AI_assistant()
 maydan_server = A2AServer(
     # host="0.0.0.0",
     # port=8002,
-    endpoint="/a2a/maydan",
+    endpoint="/",
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent)
 )
 
 # Добавляем health-check эндпоинт
-from fastapi import APIRouter
 def agent(agent_router: APIRouter):
-
-
     @agent_router.get("/health")
     async def health_check():
         return {"status": "ok"}
