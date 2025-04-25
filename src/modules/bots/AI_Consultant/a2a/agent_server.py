@@ -21,13 +21,13 @@ foryouflowers_server = A2AServer(
     task_manager=AgentTaskManager(agent)
 )
 
-# Добавляем health-check эндпоинт
-from fastapi import APIRouter
-router = APIRouter()
-@router.get("/health")
-async def health_check():
-    return {"status": "ok"}
-foryouflowers_server.app.include_router(router)
+# # Добавляем health-check эндпоинт
+# from fastapi import APIRouter
+# router = APIRouter()
+# @router.get("/health")
+# async def health_check():
+#     return {"status": "ok"}
+# foryouflowers_server.app.include_router(router)
 
 # ASGI-приложение агента
 agent_app = foryouflowers_server.app

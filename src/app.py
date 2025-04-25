@@ -1,7 +1,9 @@
 import os
 import uvicorn
+from pathlib import Path
 from fastapi import FastAPI
 from dotenv import load_dotenv
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from src.server.startup import lifespan
@@ -25,6 +27,14 @@ app = FastAPI(lifespan=lifespan)
 # Монтируем A2A-агентов на нужные префиксы
 app.mount("/a2a/maydan", maydan_app, name="maydan")
 app.mount("/a2a/foryouflowers", flowers_app, name="for-you-flowers")
+
+# Монтируем .well-known для конкретного агента
+well_known_dir = Path(__file__).parent / "src/modules/bots/AI_Consultant/a2a/.well-known"
+app.mount(
+    "/a2a/foryouflowers/.well-known",
+    StaticFiles(directory=str(well_known_dir)),
+    name="flowers_well_known"
+)
 
 # SessionMiddleware: настройка сессий
 app.add_middleware(SessionMiddleware, secret_key=os.getenv("SECRET_KEY"),max_age=604800)

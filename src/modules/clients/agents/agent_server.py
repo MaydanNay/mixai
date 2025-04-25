@@ -22,12 +22,13 @@ maydan_server = A2AServer(
     task_manager=AgentTaskManager(agent)
 )
 
-# Добавляем health-check эндпоинт
-def agent(agent_router: APIRouter):
-    @agent_router.get("/health")
-    async def health_check():
-        return {"status": "ok"}
-    maydan_server.app.include_router(agent_router)
+
+# # Добавляем health-check эндпоинт
+# def agent(agent_router: APIRouter):
+#     @agent_router.get("/health")
+#     async def health_check():
+#         return {"status": "ok"}
+#     maydan_server.app.include_router(agent_router)
 
 # ASGI-приложение агента
 agent_app = maydan_server.app
