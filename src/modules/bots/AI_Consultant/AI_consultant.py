@@ -17,10 +17,6 @@ class AI_consultant(OpenAIAgents):
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id, tools=tools)
         self.crm = crm
 
-        # self.resolver = A2ACardResolver("http://localhost:8002/.well-known/agent.json")
-        # self.resolver = A2ACardResolver("https://mxr.kz/a2a/maydan")
-        # self.agent_b_card = self.resolver.get_agent_card()
-
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name="AI-консультант",
@@ -39,15 +35,6 @@ class AI_consultant(OpenAIAgents):
             handoffs=[self.product_agent, self.order_agent],
             hooks=Hook()
         )
-
-    # async def call_agent(self):
-    #     response = await call_agent(
-    #         agent_url=self.agent_b_card,
-    #         text="Привет, как тебе эта задача?",
-    #         session_id="sess123",
-    #         task_id="task123"
-    #     )
-    #     logging.info("Ответ Агент 2:", response)
 
 
     async def invoke(self, user_message: str, session_id: str) -> str:
@@ -89,17 +76,6 @@ class AI_consultant(OpenAIAgents):
     async def stream(self, query: str, session_id: str) -> AsyncGenerator[Dict, None]:
         """Стриминг-генератор - отдаем кусочки текста по мере их генерации.
         """
-        # if "помощник" in query.lower():
-        #     async for chunk in call_agent(
-        #         agent_url=self.agent_b_card,
-        #         text=query,
-        #         session_id=session_id,
-        #         task_id="task_" + session_id
-        #     ):
-        #         yield {"is_task_complete": False, "updates": chunk, "content": None}
-        #     yield {"is_task_complete": True, "updates": None, "content": None}
-        # else:
-
         # Точно так же подгружаем историю из памяти
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id}

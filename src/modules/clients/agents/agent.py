@@ -46,7 +46,7 @@ class AI_assistant(OpenAIAgents):
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id, tools=tools)
         
         # Конфигурируемый URL через переменные окружения
-        agent_b_url = "https://mxr.kz/a2a/foryouflowers"
+        agent_b_url = "https://a2a.mxr.kz/a2a/foryouflowers"
         self.resolver = A2ACardResolver(agent_b_url)
         self.agent_b_card = self.resolver.get_agent_card()
 
@@ -71,8 +71,8 @@ class AI_assistant(OpenAIAgents):
         )
 
     async def invoke(self, user_message: str, session_id: str) -> str:
+        """Вызов агента AI-помощника.
         """
-        Вызов агента AI-помощника."""
         logger.info(f"Начало invoke для session_id: {session_id}")
         
         try:
