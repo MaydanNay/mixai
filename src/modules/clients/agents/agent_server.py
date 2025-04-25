@@ -13,7 +13,7 @@ agent_card = AgentCard.model_validate_json(raw_json)
 agent = AI_assistant()
 
 # Создаём сервер
-server = A2AServer(
+maydan_server = A2AServer(
     # host="0.0.0.0",
     # port=8002,
     endpoint="/a2a/maydan",
@@ -23,11 +23,13 @@ server = A2AServer(
 
 # Добавляем health-check эндпоинт
 from fastapi import APIRouter
-router = APIRouter()
-@router.get("/health")
-async def health_check():
-    return {"status": "ok"}
-server.app.include_router(router)
+def agent(agent_router: APIRouter):
+
+
+    @agent_router.get("/health")
+    async def health_check():
+        return {"status": "ok"}
+    maydan_server.app.include_router(agent_router)
 
 # ASGI-приложение агента
-agent_app = server.app
+agent_app = maydan_server.app

@@ -13,7 +13,7 @@ agent_card = AgentCard.model_validate_json(raw_json)
 agent = AI_consultant()
 
 # Создаём сервер, но не стартуем его
-server = A2AServer(
+foryouflowers_server = A2AServer(
     # host="0.0.0.0",
     # port=8001,
     endpoint="/a2a/foryouflowers",
@@ -27,7 +27,7 @@ router = APIRouter()
 @router.get("/health")
 async def health_check():
     return {"status": "ok"}
-server.app.include_router(router)
+foryouflowers_server.app.include_router(router)
 
 # ASGI-приложение агента
-agent_app = server.app
+agent_app = foryouflowers_server.app
