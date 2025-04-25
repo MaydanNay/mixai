@@ -2,7 +2,7 @@ import json
 import logging
 import os
 from pathlib import Path
-from agents import tool
+from agents.tool import Tool
 
 from typing import AsyncGenerator, Dict
 from agents import Agent, Runner, ItemHelpers
@@ -19,7 +19,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-class AskConsultantTool(tool):
+class AskConsultantTool():
     def __init__(self, agent_b_card):
         input_schema = {
             "type": "object",
