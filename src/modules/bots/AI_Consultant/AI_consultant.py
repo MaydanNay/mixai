@@ -3,8 +3,6 @@ import logging
 from typing import AsyncGenerator, Dict
 from agents import Agent, Runner, ItemHelpers
 
-from src.a2a.agent.agent_client import call_agent
-from src.a2a.client import A2AClient, A2ACardResolver
 from src.modules.bots.hooks.basic_hook import Hook
 from src.modules.bots.AI_Consultant.agents import OpenAIAgents
 from src.modules.bots.AI_Consultant.agents_config import INSTRUCTION_BASE

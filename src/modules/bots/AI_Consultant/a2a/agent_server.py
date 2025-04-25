@@ -29,7 +29,3 @@ foryouflowers_server.app.add_route("/health", health_check, methods=["GET"])
 
 # ASGI-приложение агента
 agent_app = foryouflowers_server.app
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(agent_app, host="0.0.0.0", port=8001)
