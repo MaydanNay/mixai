@@ -121,7 +121,8 @@ class AI_assistant(OpenAIAgents):
             return "Произошла ошибка. Попробуйте позже."
 
     async def stream(self, query: str, session_id: str) -> AsyncGenerator[Dict, None]:
-        """Стриминг-генератор - отдаем кусочки текста по мере их генерации."""
+        """Стриминг-генератор - отдаем кусочки текста по мере их генерации.
+        """
         logger.info(f"Начало stream для session_id: {session_id}")
         
         try:
@@ -166,6 +167,8 @@ class AI_assistant(OpenAIAgents):
                         chunk = event.item.text
                         full_text += chunk
                         yield {"is_task_complete": False, "updates": chunk, "content": None}
+                    else:
+                        logger.warning(f"Необработанный тип события: {event.item.type}")
             
             # Финальное событие
             await self.mcp_memory.call_tool(

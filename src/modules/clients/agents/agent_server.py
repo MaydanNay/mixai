@@ -16,7 +16,7 @@ agent = AI_assistant()
 server = A2AServer(
     # host="0.0.0.0",
     # port=8002,
-    endpoint="/",
+    endpoint="/a2a/maydan",
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent)
 )
