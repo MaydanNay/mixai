@@ -22,6 +22,10 @@ load_dotenv('src/config/.env', override=True)
 log.setup()
 app = FastAPI(lifespan=lifespan)
 
+# Монтируем A2A-агентов на нужные префиксы
+app.mount("/a2a/maydan", maydan_app, name="maydan")
+app.mount("/a2a/foryouflowers", flowers_app, name="for-you-flowers")
+
 # SessionMiddleware: настройка сессий
 app.add_middleware(SessionMiddleware, secret_key=os.getenv("SECRET_KEY"),max_age=604800)
 
@@ -36,10 +40,6 @@ app.add_middleware(RateLimitMiddleware)
 
 # Регистрируем middleware для обработки исключений как глобальный middleware
 app.middleware("http")(handle_exceptions)
-
-# Монтируем A2A-агентов на нужные префиксы
-app.mount("/a2a/maydan", maydan_app, name="maydan")
-app.mount("/a2a/foryouflowers", flowers_app, name="for-you-flowers")
 
 #  /\_/\  
 # ( o.o )
