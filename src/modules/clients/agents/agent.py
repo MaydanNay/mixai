@@ -22,10 +22,7 @@ class AI_assistant(OpenAIAgents):
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
 
         # Загружаем конфигурацию агента-консультанта
-        raw_json = Path(
-            "src/modules/bots/AI_Consultant/a2a/.well-known/agent.json"
-        ).read_text(encoding="utf-8")
-        self.agent_card = AgentCard.model_validate_json(raw_json)
+        self.agent_card = "src/modules/bots/AI_Consultant/a2a/.well-known/agent.json"
 
         # Инструмент для обращения к AI-консультанту с помощью декоратора function_tool
         @function_tool(
@@ -49,7 +46,7 @@ class AI_assistant(OpenAIAgents):
                 yield "Произошла ошибка при обращении к консультанту. Попробуйте позже."
 
         # Получаем FunctionTool
-        self.ask_consultant_tool = ask_consultant  # type: ignore
+        self.ask_consultant_tool = ask_consultant
 
         # Главный агент - AI-помощник
         self.AI_assistant = Agent(
@@ -132,14 +129,14 @@ class AI_assistant(OpenAIAgents):
             async for event in result.stream_events():
                 if event.type == "run_item_stream_event":
                     if event.item.type == "tool_output_item" and event.item.tool_name == "ask_consultant":
-                        # FunctionTool уже вернёт чанки в event.item.output
-                        chunk = event.item.output  # type: ignore
+                        chunk = event.item.output
                         full_text += chunk
                         yield {"is_task_complete": False, "updates": chunk, "content": None}
                     elif event.item.type == "text_item":
                         chunk = event.item.text
                         full_text += chunk
                         yield {"is_task_complete": False, "updates": chunk, "content": None}
+
             # Сохраняем историю окончательно
             await self.mcp_memory.call_tool(
                 "save_memory", {
