@@ -1,4 +1,6 @@
 from pathlib import Path
+from starlette.routing import Route
+from starlette.responses import JSONResponse
 
 from src.a2a.types import AgentCard
 from src.a2a.server import A2AServer
@@ -14,20 +16,17 @@ agent = AI_consultant()
 
 # Создаём сервер, но не стартуем его
 foryouflowers_server = A2AServer(
-    # host="0.0.0.0",
-    # port=8001,
     endpoint="/",
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent)
 )
 
-# # Добавляем health-check эндпоинт
-# from fastapi import APIRouter
-# router = APIRouter()
-# @router.get("/health")
-# async def health_check():
-#     return {"status": "ok"}
-# foryouflowers_server.app.include_router(router)
+# Определите асинхронную функцию для маршрута
+async def health_check(request):
+    return JSONResponse({"status": "ok"})
+
+# Добавьте маршрут к приложению Starlette
+foryouflowers_server.app.add_route("/health", health_check, methods=["GET"])
 
 # ASGI-приложение агента
 agent_app = foryouflowers_server.app

@@ -1,5 +1,5 @@
 from pathlib import Path
-from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 from src.a2a.types import AgentCard
 from src.a2a.server import A2AServer
@@ -15,20 +15,17 @@ agent = AI_assistant()
 
 # Создаём сервер
 maydan_server = A2AServer(
-    # host="0.0.0.0",
-    # port=8002,
     endpoint="/",
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent)
 )
 
+# Определите асинхронную функцию для маршрута
+async def health_check(request):
+    return JSONResponse({"status": "ok"})
 
-# # Добавляем health-check эндпоинт
-# def agent(agent_router: APIRouter):
-#     @agent_router.get("/health")
-#     async def health_check():
-#         return {"status": "ok"}
-#     maydan_server.app.include_router(agent_router)
+# Добавьте маршрут к приложению Starlette
+maydan_server.app.add_route("/health", health_check, methods=["GET"])
 
 # ASGI-приложение агента
 agent_app = maydan_server.app

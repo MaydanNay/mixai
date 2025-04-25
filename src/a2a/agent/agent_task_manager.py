@@ -209,7 +209,7 @@ class AgentTaskManager(InMemoryTaskManager):
     ) -> AsyncIterable[SendTaskStreamingResponse] | JSONRPCResponse:
         error = self._validate_request(request)
         if error:
-            return error
+            return
         # Инициализируем задачу
         await self.upsert_task(request.params)
         # Возвращаем SSE-генератор

@@ -18,8 +18,8 @@ class AI_consultant(OpenAIAgents):
         self.crm = crm
 
         # self.resolver = A2ACardResolver("http://localhost:8002/.well-known/agent.json")
-        self.resolver = A2ACardResolver("https://mxr.kz/a2a/maydan")
-        self.agent_b_card = self.resolver.get_agent_card()
+        # self.resolver = A2ACardResolver("https://mxr.kz/a2a/maydan")
+        # self.agent_b_card = self.resolver.get_agent_card()
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
