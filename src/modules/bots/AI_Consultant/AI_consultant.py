@@ -18,7 +18,7 @@ class AI_consultant(OpenAIAgents):
         self.crm = crm
 
         # self.resolver = A2ACardResolver("http://localhost:8002/.well-known/agent.json")
-        self.resolver = A2ACardResolver("https://mxr.kz/a2a/maydan/.well-known/agent.json")
+        self.resolver = A2ACardResolver("https://mxr.kz/a2a/maydan")
         self.agent_b_card = self.resolver.get_agent_card()
 
         # Главный агент - AI-консультант
@@ -40,14 +40,14 @@ class AI_consultant(OpenAIAgents):
             hooks=Hook()
         )
 
-    async def call_agent(self):
-        response = await call_agent(
-            agent_url=self.agent_b_card,
-            text="Привет, как тебе эта задача?",
-            session_id="sess123",
-            task_id="task123"
-        )
-        logging.info("Ответ Агент 2:", response)
+    # async def call_agent(self):
+    #     response = await call_agent(
+    #         agent_url=self.agent_b_card,
+    #         text="Привет, как тебе эта задача?",
+    #         session_id="sess123",
+    #         task_id="task123"
+    #     )
+    #     logging.info("Ответ Агент 2:", response)
 
 
     async def invoke(self, user_message: str, session_id: str) -> str:
