@@ -1,9 +1,7 @@
 import os
 import uvicorn
-from pathlib import Path
 from fastapi import FastAPI
 from dotenv import load_dotenv
-from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from src.server.startup import lifespan
