@@ -1,15 +1,45 @@
+import os
 import json
 from pathlib import Path
 from typing import AsyncGenerator, Union
+
 from src.a2a.types import (
     Message,
     TextPart,
     A2AClientHTTPError,
     A2AClientJSONError,
     SendTaskStreamingRequest,
+    AgentCard,
 )
-from src.a2a.client import A2AClient, A2ACardResolver
-from src.a2a.types import AgentCard
+from src.a2a.client import A2AClient
+from src.a2a.client.card_resolver import A2ACardResolver
+
+
+def create_client(agent_reference: Union[AgentCard, str]) -> A2AClient:
+    """
+    Создаёт и возвращает A2AClient, корректно обрабатывая путь к JSON-файлу,
+    URL сервера агента или уже загруженный объект AgentCard.
+    """
+    # Путь к локальному файлу agent.json
+    if isinstance(agent_reference, str) and os.path.isfile(agent_reference):
+        raw = Path(agent_reference).read_text(encoding="utf-8")
+        agent_card = AgentCard.model_validate_json(raw)
+    # URL базового адреса агента
+    elif isinstance(agent_reference, str):
+        base_url = agent_reference.rstrip('/')  # убираем завершающий слэш
+        resolver = A2ACardResolver(base_url)
+        agent_card = resolver.get_agent_card()
+    # Уже готовый объект AgentCard
+    elif isinstance(agent_reference, AgentCard):
+        agent_card = agent_reference
+    else:
+        raise ValueError(
+            "Некорректный agent_reference: ожидается путь к файлу, URL или AgentCard"
+        )
+
+    # Создаём клиента, передавая готовую карточку
+    return A2AClient(agent_card=agent_card)
+
 
 async def call_agent(
     agent_b_card: Union[AgentCard, str],
@@ -21,19 +51,10 @@ async def call_agent(
     Посылает задачу агенту и возвращает финальный ответ по SSE-стриму.
     Вместо URL принимает либо уже распарсенный AgentCard, либо путь к файлу JSON.
     """
-    # Если передали строку — считаем, что это путь к agent.json
-    if isinstance(agent_b_card, str):
-        raw = Path(agent_b_card).read_text(encoding="utf-8")
-        agent_card = AgentCard.model_validate_json(raw)
-    else:
-        agent_card = agent_b_card
+    # Вместо ручного rstrip/get_service_url используем универсальный create_client
+    client = create_client(agent_b_card)
 
-    # Резолвим URL для sendSubscribe из карточки
-    resolver = A2ACardResolver(agent_card)
-    subscribe_url = resolver.get_service_url("subscribe")  # или .get_subscribe_url()
-
-    client = A2AClient(subscribe_url)
-
+    # Формируем запрос
     request = SendTaskStreamingRequest(
         id="req-" + task_id,
         params={
@@ -55,66 +76,3 @@ async def call_agent(
         raise RuntimeError(f"HTTP error in A2AClient: {e}") from e
     except A2AClientJSONError as e:
         raise RuntimeError(f"JSON error in A2AClient: {e}") from e
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# import json
-# from typing import AsyncGenerator
-# from src.a2a.types import (
-#     Message,
-#     TextPart, 
-#     DataPart,
-#     A2AClientHTTPError, 
-#     A2AClientJSONError, 
-#     TaskArtifactUpdateEvent, 
-#     SendTaskStreamingRequest
-# )
-# from src.a2a.client import A2AClient, A2ACardResolver
-
-# async def call_agent(agent_b_card_url: str, message: str, session_id: str, task_id: str) -> AsyncGenerator[str, None]:
-#     """Посылает задачу агенту и возвращает финальный ответ, собирая SSE-стрим.
-#     """
-#     # Инициализируем клиента по URL или карточке агента
-#     client = A2AClient(agent_b_card_url)
-
-#     # Формируем StreamingRequest с нужными параметрами
-#     request = SendTaskStreamingRequest(
-#         id="req-" + task_id,
-#         params={
-#             "id": task_id,
-#             "sessionId": session_id,
-#             "message": Message(role="user", parts=[TextPart(text=message)]),
-#             "acceptedInputModes": ["text"],
-#             "acceptedOutputModes": ["text/plain"],
-#         },
-#     )
-#     # Собираем ответ по частям
-#     full_reply = []
-#     try:
-#         async for event in client.send_task_streaming(request):
-#             if event.result and event.result.message:
-#                 part = event.result.message.parts[0]
-#                 if isinstance(part, TextPart):
-#                     # full_reply.append(part.text)
-#                     yield part.text
-#         # return "".join(full_reply)
-#     except A2AClientHTTPError as e:
-#         raise Exception(f"Ошибка HTTP: {e}") from e
-#     except A2AClientJSONError as e:
-#         raise Exception(f"Ошибка JSON: {e}") from e
