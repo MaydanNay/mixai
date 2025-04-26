@@ -40,7 +40,8 @@ class A2AClient:
         request = SendTaskStreamingRequest(params=payload)
         logging.info(f"Отправка запроса на {request}: {payload}")
 
-        with httpx.Client(timeout=httpx.Timeout(60.0, connect=30.0)) as client:
+        with httpx.Client(timeout=httpx.Timeout(60.0, connect=60.0)) as client:
+            logging.info(f"Попытка подключения к {self.url}")
             with connect_sse(client, "POST", self.url, json=request.model_dump()) as event_source:
                 logging.info("Соединение установлено, ожидание событий...")
                 try:
@@ -51,6 +52,12 @@ class A2AClient:
                 except httpx.TimeoutException:
                     logging.error("Время ожидания истекло")
                     raise RuntimeError("Сервер не ответил вовремя")
+                except httpx.ConnectTimeout:
+                    logging.error("Тайм-аут при подключении к серверу")
+                    raise RuntimeError("Не удалось подключиться к серверу")
+                except httpx.ReadTimeout:
+                    logging.error("Тайм-аут при чтении данных с сервера")
+                    raise RuntimeError("Сервер не отправил данные вовремя")
                 except json.JSONDecodeError as e:
                     raise A2AClientJSONError(str(e)) from e
                 except httpx.RequestError as e:
@@ -78,14 +85,10 @@ class A2AClient:
         request = CancelTaskRequest(params=payload)
         return CancelTaskResponse(**await self._send_request(request))
 
-    async def set_task_callback(
-        self, payload: dict[str, Any]
-    ) -> SetTaskPushNotificationResponse:
+    async def set_task_callback(self, payload: dict[str, Any]) -> SetTaskPushNotificationResponse:
         request = SetTaskPushNotificationRequest(params=payload)
         return SetTaskPushNotificationResponse(**await self._send_request(request))
 
-    async def get_task_callback(
-        self, payload: dict[str, Any]
-    ) -> GetTaskPushNotificationResponse:
+    async def get_task_callback(self, payload: dict[str, Any]) -> GetTaskPushNotificationResponse:
         request = GetTaskPushNotificationRequest(params=payload)
         return GetTaskPushNotificationResponse(**await self._send_request(request))

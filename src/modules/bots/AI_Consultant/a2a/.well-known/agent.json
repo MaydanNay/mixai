@@ -1,6 +1,6 @@
 {
     "name": "AIConsultant",
-    "url": "https://mxr.kz/a2a/foryouflowers",
+    "url": "https://mxr.kz/a2a/foryouflowers/.well-known/agent.json",
     "version": "1.0.0",
     "description": "Главный агент-консультант цветочного магазина For You Flowers",
     "capabilities": {
