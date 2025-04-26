@@ -4,8 +4,6 @@ import json
 from pathlib import Path
 from typing import AsyncGenerator, Union
 
-from pydantic import ValidationError
-
 from src.a2a.types import (
     Message,
     TaskSendParams,
