@@ -28,6 +28,7 @@ class PushNotificationAuth:
         )
         return hashlib.sha256(body_str.encode()).hexdigest()
 
+
 class PushNotificationSenderAuth(PushNotificationAuth):
     def __init__(self):
         self.public_keys = []
@@ -95,6 +96,7 @@ class PushNotificationSenderAuth(PushNotificationAuth):
             except Exception as e:
                 logger.warning(f"Error during sending push-notification for URL {url}: {e}")
 
+
 class PushNotificationReceiverAuth(PushNotificationAuth):
     def __init__(self):
         self.public_keys_jwks = []
@@ -125,8 +127,6 @@ class PushNotificationReceiverAuth(PushNotificationAuth):
             raise ValueError("Invalid request body")
         
         if time.time() - decode_token["iat"] > 60 * 5:
-            # Не разрешайте push-уведомления старше 5 минут.
-            # Это необходимо для предотвращения атак повторного воспроизведения.
             raise ValueError("Token is expired")
         
         return True

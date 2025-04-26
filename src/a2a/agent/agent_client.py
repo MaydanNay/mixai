@@ -1,16 +1,13 @@
-import logging
 import os
-import json
+import logging
 from pathlib import Path
 from typing import AsyncGenerator, Union
 
 from src.a2a.types import (
     Message,
-    TaskSendParams,
     TextPart,
     A2AClientHTTPError,
     A2AClientJSONError,
-    SendTaskStreamingRequest,
     AgentCard,
 )
 from src.a2a.client import A2AClient
@@ -50,8 +47,7 @@ async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_
     """Посылает задачу агенту и возвращает финальный ответ по SSE-стриму.
     Вместо URL принимает либо уже распарсенный AgentCard, либо путь к файлу JSON.
     """
-    # Вместо ручного rstrip/get_service_url используем универсальный create_client
-    agent_b_card = "https://mxr.kz/a2a/foryouflowers/.well-known/agent"
+    agent_b_card = "https://mxr.kz/a2a/foryouflowers/.well-known/agent.json"
     client = create_client(agent_b_card)
 
     params_dict = {
@@ -62,21 +58,6 @@ async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_
     }
     logging.info(f"Параметры для TaskSendParams: {params_dict}")
     
-    # try:
-    #     params = TaskSendParams.model_validate(params_dict)
-    #     logging.info(f"Созданный params: {params}")
-
-    #     # Формируем запрос
-    #     request = SendTaskStreamingRequest(
-    #         id="req-" + task_id,
-    #         params=params
-    #     )
-    #     # Сериализуем объект в словарь
-    #     request_dict = request.model_dump()
-    #     logging.info(f"Сериализованный запрос: {request_dict}")
-    # except ValidationError as e:
-    #     logging.error(f"Ошибка валидации: {e}")
-    #     raise
     try:
         async for event in client.send_task_streaming(params_dict):
             if event.result and event.result.message:

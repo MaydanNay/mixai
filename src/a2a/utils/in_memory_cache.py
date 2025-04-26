@@ -78,7 +78,6 @@ class InMemoryCache:
         Returns:
             True, если ключ был найден и удален, False в противном случае.
         """
-
         with self._data_lock:
             if key in self._cache_data:
                 del self._cache_data[key]

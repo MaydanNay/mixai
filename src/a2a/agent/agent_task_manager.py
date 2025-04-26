@@ -97,15 +97,6 @@ class AgentTaskManager(InMemoryTaskManager):
             []
         )
         return SendTaskResponse(id=request.id, result=task)
-
-    # def _get_user_query(self, params: TaskSendParams) -> str:
-    #     parts = params.message.parts
-    #     if not parts:
-    #         raise ValueError("Message.parts is empty")
-    #     part = parts[0]
-    #     if not isinstance(part, TextPart):
-    #         raise ValueError("Поддерживаются только текстовые части")
-    #     return part.text
     
     def _get_user_query(self, params: TaskSendParams) -> str:
         parts = params.message.parts

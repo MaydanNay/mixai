@@ -63,11 +63,7 @@ ask_consultant_tool_sync = FunctionTool(
 class AI_assistant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
-    def __init__(
-        self,
-        bot_id: str = None,
-        access_token: str = None,
-        customer_id: str = None
+    def __init__(self, bot_id: str = None, access_token: str = None, customer_id: str = None
     ) -> None:
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
 
@@ -151,8 +147,7 @@ class AI_assistant(OpenAIAgents):
         logger.info(f"Начало stream для session_id: {session_id}")
         try:
             mem = await self.mcp_memory.call_tool(
-                "get_memory",
-                {"session_id": session_id, "customer_id": self.customer_id}
+                "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
             )
             history = []
             if mem.content and isinstance(mem.content[0].text, str):
