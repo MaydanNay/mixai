@@ -63,23 +63,23 @@ async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_
     }
     logging.info(f"Параметры для TaskSendParams: {params_dict}")
     
-    try:
-        params = TaskSendParams.model_validate(params_dict)
-        logging.info(f"Созданный params: {params}")
+    # try:
+    #     params = TaskSendParams.model_validate(params_dict)
+    #     logging.info(f"Созданный params: {params}")
 
-        # Формируем запрос
-        request = SendTaskStreamingRequest(
-            id="req-" + task_id,
-            params=params
-        )
-        # Сериализуем объект в словарь
-        request_dict = request.model_dump()
-        logging.info(f"Сериализованный запрос: {request_dict}")
-    except ValidationError as e:
-        logging.error(f"Ошибка валидации: {e}")
-        raise
+    #     # Формируем запрос
+    #     request = SendTaskStreamingRequest(
+    #         id="req-" + task_id,
+    #         params=params
+    #     )
+    #     # Сериализуем объект в словарь
+    #     request_dict = request.model_dump()
+    #     logging.info(f"Сериализованный запрос: {request_dict}")
+    # except ValidationError as e:
+    #     logging.error(f"Ошибка валидации: {e}")
+    #     raise
     try:
-        async for event in client.send_task_streaming(request_dict):
+        async for event in client.send_task_streaming(params_dict):
             if event.result and event.result.message:
                 part = event.result.message.parts[0]
                 if isinstance(part, TextPart):
