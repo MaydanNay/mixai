@@ -1,13 +1,13 @@
 import json
-import logging
-from typing import AsyncGenerator, Any, Dict, List
 import uuid
+import logging
 import asyncio
-
 from pydantic import BaseModel
+from typing import AsyncGenerator, Any, Dict, List
+
+from src.a2a.agent.agent_client import call_agent
 from agents import Agent, Runner, FunctionTool, RunContextWrapper
 from src.modules.bots.AI_Consultant.agents import OpenAIAgents
-from src.a2a.agent.agent_client import call_agent
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -17,9 +17,7 @@ class AskArgs(BaseModel):
     query: str
 
 # Асинхронный генератор для стриминга из AI-консультанта
-async def invoke_ask_consultant(
-    ctx: RunContextWrapper[Dict[str, Any]],
-    args_json: str
+async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_json: str
 ) -> AsyncGenerator[str, None]:
     args = AskArgs.model_validate_json(args_json)
     runtime_state = ctx.context.get("runtime_state", {})
@@ -38,9 +36,7 @@ async def invoke_ask_consultant(
         yield chunk
 
 # Синхронная обёртка: собирает все чанки и возвращает строку
-async def invoke_ask_consultant_sync(
-    ctx: RunContextWrapper[Dict[str, Any]],
-    args_json: str
+async def invoke_ask_consultant_sync(ctx: RunContextWrapper[Dict[str, Any]], args_json: str
 ) -> str:
     chunks: List[str] = []
     async for chunk in invoke_ask_consultant(ctx, args_json):
@@ -99,11 +95,7 @@ class AI_assistant(OpenAIAgents):
             tools=[ask_consultant_tool_stream],
         )
 
-    async def invoke(
-        self,
-        user_message: str,
-        session_id: str
-    ) -> str:
+    async def invoke(self, user_message: str, session_id: str) -> str:
         logger.info(f"Начало invoke для session_id: {session_id}")
         try:
             # Получаем историю из памяти

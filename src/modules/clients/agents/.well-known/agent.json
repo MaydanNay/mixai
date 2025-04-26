@@ -8,10 +8,7 @@
         "pushNotifications": false,
         "stateTransitionHistory": false
     },
-    "authentication": {
-        "schemes": ["Bearer"],
-        "credentials": null
-    },
+    "authentication": { "schemes": ["none"] },
     "skills": [
         {
             "id": "support",
