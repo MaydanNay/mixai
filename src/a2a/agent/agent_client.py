@@ -1,7 +1,10 @@
+import logging
 import os
 import json
 from pathlib import Path
 from typing import AsyncGenerator, Union
+
+from pydantic import ValidationError
 
 from src.a2a.types import (
     Message,
@@ -51,18 +54,27 @@ async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_
     """
     # Вместо ручного rstrip/get_service_url используем универсальный create_client
     client = create_client(agent_b_card)
-    params = TaskSendParams(
-            id=task_id,
-            sessionId=session_id,
-            message=Message(role="user", parts=[TextPart(text=message)]),
-            acceptedOutputModes=["text/plain"],
-    )
+
+    params_dict = {
+        "id": task_id,
+        "sessionId": session_id,
+        "message": Message(role="user", parts=[TextPart(text=message)]),
+        "acceptedOutputModes": ["text/plain"],
+    }
+    logging.info(f"Параметры для TaskSendParams: {params_dict}")
     
-    # Формируем запрос
-    request = SendTaskStreamingRequest(
-        id="req-" + task_id,
-        params = params,
-    )
+    try:
+        params = TaskSendParams.model_validate(params_dict)
+        logging.info(f"Созданный params: {params}")
+
+        # Формируем запрос
+        request = SendTaskStreamingRequest(
+            id="req-" + task_id,
+            params=params
+        )
+    except ValidationError as e:
+        logging.error(f"Ошибка валидации: {e}")
+        raise
     try:
         async for event in client.send_task_streaming(request):
             if event.result and event.result.message:
