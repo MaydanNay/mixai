@@ -4,7 +4,7 @@ from fastapi import APIRouter, Request, WebSocket
 
 from src.modules.clients.agents.agent import AI_assistant
 from src.modules.bots.utils.image_processing import process_user_message
-from src.modules.bots.services.assistant_response_handler import assistant_response_handler
+from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
 def chat(mixs_router: APIRouter, templates):
     bot_id = "1"

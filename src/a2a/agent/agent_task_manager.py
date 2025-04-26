@@ -195,14 +195,24 @@ class AgentTaskManager(InMemoryTaskManager):
                 error=InternalError(message=str(e))
             )
 
+    # async def on_send_task_subscribe(
+    #     self, request: SendTaskStreamingRequest
+    # ) -> AsyncIterable[SendTaskStreamingResponse] | JSONRPCResponse:
+    #     error = self._validate_request(request)
+    #     if error:
+    #         return error
+    #     # Инициализируем задачу
+    #     await self.upsert_task(request.params)
+    #     # Возвращаем SSE-генератор
+    #     async for ev in self._stream_generator(request):
+    #         yield ev
+
     async def on_send_task_subscribe(
         self, request: SendTaskStreamingRequest
     ) -> AsyncIterable[SendTaskStreamingResponse] | JSONRPCResponse:
         error = self._validate_request(request)
         if error:
-            return
-        # Инициализируем задачу
-        await self.upsert_task(request.params)
-        # Возвращаем SSE-генератор
-        async for ev in self._stream_generator(request):
-            yield ev
+            return error
+
+        # Возврат асинхронного генератора, без `yield` в этой функции
+        return self._stream_generator(request)

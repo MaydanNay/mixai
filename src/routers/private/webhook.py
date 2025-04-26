@@ -10,7 +10,7 @@ from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
 from src.modules.bots.handler.handler_whatsapp import handler_whatsapp
 from src.modules.bots.handler.handler_instagram import handler_instagram
-from src.modules.bots.services.user_message_handler import UserMessageHandler, process_callback
+from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from src.modules.auth.instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
 
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id

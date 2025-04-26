@@ -2,10 +2,10 @@ import json
 import logging
 import asyncio
 
-from src.modules.bots.AI_Consultant.AI_consultant import AI_consultant
+from src.modules.bots.agent.agent import AI_consultant
 from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
-from src.modules.bots.services.assistant_response_handler import assistant_response_handler
+from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
 class Dispatch():
     def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str = None) -> None:

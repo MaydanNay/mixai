@@ -1,12 +1,11 @@
 import json
 import logging
 from typing import AsyncGenerator, Dict
-from agents import Agent, Runner, ItemHelpers
+from agents import Agent, ItemHelpers, Runner
 
-from src.modules.bots.hooks.basic_hook import Hook
-from src.modules.bots.AI_Consultant.agents import OpenAIAgents
-from src.modules.bots.AI_Consultant.agents_config import INSTRUCTION_BASE
-from src.modules.bots.AI_Consultant.run_instructions import BUSINESS_INFO, SYSTEM_INSTRUCTIONS_EN
+from src.modules.bots.agent.subagents import OpenAIAgents
+from src.modules.bots.agent.agents_config import INSTRUCTION_BASE
+from src.modules.bots.agent.run_instructions import BUSINESS_INFO, SYSTEM_INSTRUCTIONS_EN
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
@@ -31,7 +30,6 @@ class AI_consultant(OpenAIAgents):
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
             handoffs=[self.product_agent, self.order_agent],
-            hooks=Hook()
         )
 
 

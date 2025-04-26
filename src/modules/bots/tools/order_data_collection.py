@@ -3,7 +3,7 @@ import logging
 from src.modules.bots.models.order_data import OrderData
 from src.modules.auth.telegram.telegram_bot import order_manager
 from src.modules.bots.utils.phone_verification import phone_verification
-from src.modules.bots.AI_Consultant.process_order_data import process_order_data
+from src.modules.bots.tools.process_order_data import process_order_data
 
 async def order_data_collection(data: OrderData):
     """Сбор и проверка данных для оформления заказа пользователя

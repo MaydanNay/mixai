@@ -12,8 +12,8 @@ from src.server.initializers.init_first_bot_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
 
 # Новые импорты: sub-apps агентов
-from src.modules.clients.agents.agent_server import agent_app as maydan_app
-from src.modules.bots.AI_Consultant.a2a.agent_server import agent_app as flowers_app
+from src.server.agents.assistant import assistant
+from src.server.agents.consultant import consultant
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,8 +29,8 @@ async def lifespan(app: FastAPI):
     await init_routes(app)
 
     # Монтируем A2A-агентов на нужные префиксы
-    app.mount("/", maydan_app, name="maydan")
-    app.mount("/", flowers_app, name="for-you-flowers")
+    app.mount("/a2a/foryouflowers", consultant.app, name="foryouflowers")
+    app.mount("/a2a/maydan", assistant.app, name="maydan")
 
     # Создаем клиент с таймаутом 30 секунд
     pool_http = app.state.http_client = client

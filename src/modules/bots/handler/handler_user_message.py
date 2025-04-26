@@ -5,7 +5,7 @@ from collections import deque
 from tenacity import RetryError
 from typing import Any, Dict, List, Optional
 
-from src.modules.bots.AI_Consultant.dispatch import Dispatch
+from src.modules.bots.services.dispatch import Dispatch
 from src.modules.bots.utils.retry import get_image_url_with_retry, get_processed_message_with_retry
 
 # Тип для пакета пользователя

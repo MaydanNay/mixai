@@ -1,13 +1,13 @@
 from agents import Agent
 from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
-from src.modules.bots.server.mcp_memory import MemoryServer
-from src.modules.bots.server.mcp_pasiflora import PasifloraServer
+from src.server.mcp.mcp_memory import MemoryServer
+from src.server.mcp.mcp_pasiflora import PasifloraServer
 
-from src.modules.bots.AI_Consultant.run_instructions import BUSINESS_INFO
-from src.modules.bots.AI_Consultant.agents_config import INSTRUCTION_BASE
-from src.modules.bots.AI_Consultant.agents_config import INSTRUCTION_SALES_FUNNEL, INSTRUCTION_TOOLS_ORDER
-from src.modules.bots.AI_Consultant.agents_config import INSTRUCTION_TOOLS_PRODUCT
+from src.modules.bots.agent.run_instructions import BUSINESS_INFO
+from src.modules.bots.agent.agents_config import INSTRUCTION_BASE
+from src.modules.bots.agent.agents_config import INSTRUCTION_SALES_FUNNEL, INSTRUCTION_TOOLS_ORDER
+from src.modules.bots.agent.agents_config import INSTRUCTION_TOOLS_PRODUCT
 
 class OpenAIAgents():
     def __init__(self, access_token: str, bot_id: str=None, customer_id: str=None, tools: list=None) -> None:

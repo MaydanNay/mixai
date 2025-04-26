@@ -5,7 +5,6 @@ from agents import Agent, Tool
 from agents import RunContextWrapper
 from agents.lifecycle import AgentHooks
 
-
 class Hook(AgentHooks):
     async def on_start(
         self,
