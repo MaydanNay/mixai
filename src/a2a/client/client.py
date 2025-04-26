@@ -40,14 +40,18 @@ class A2AClient:
         request = SendTaskStreamingRequest(params=payload)
         logging.info(f"Отправка запроса на {request}: {payload}")
 
-        with httpx.Client(timeout=None) as client:
-            with connect_sse(
-                client, "POST", self.url, json=request.model_dump()
-            ) as event_source:
+        with httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)) as client:
+            with connect_sse(client, "POST", self.url, json=request.model_dump()) as event_source:
+                logging.info("Соединение установлено, ожидание событий...")
+                
                 try:
                     for sse in event_source.iter_sse():
                         logging.info(f"Получено событие: {sse.data}")
                         yield SendTaskStreamingResponse(**json.loads(sse.data))
+                    logging.info("Все события получены")
+                except httpx.TimeoutException:
+                    logging.error("Время ожидания истекло")
+                    raise RuntimeError("Сервер не ответил вовремя")
                 except json.JSONDecodeError as e:
                     raise A2AClientJSONError(str(e)) from e
                 except httpx.RequestError as e:
