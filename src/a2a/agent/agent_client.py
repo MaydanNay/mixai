@@ -51,7 +51,7 @@ async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_
     Вместо URL принимает либо уже распарсенный AgentCard, либо путь к файлу JSON.
     """
     # Вместо ручного rstrip/get_service_url используем универсальный create_client
-    agent_b_card = "https://mxr.kz/a2a/foryouflowers"
+    agent_b_card = "https://mxr.kz/a2a/foryouflowers/.well-known"
     client = create_client(agent_b_card)
 
     params_dict = {
