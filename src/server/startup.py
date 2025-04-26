@@ -29,8 +29,8 @@ async def lifespan(app: FastAPI):
     await init_routes(app)
 
     # Монтируем A2A-агентов на нужные префиксы
-    app.mount("/a2a/maydan", maydan_app, name="maydan")
-    app.mount("/a2a/foryouflowers", flowers_app, name="for-you-flowers")
+    app.mount("/", maydan_app, name="maydan")
+    app.mount("/", flowers_app, name="for-you-flowers")
 
     # Создаем клиент с таймаутом 30 секунд
     pool_http = app.state.http_client = client

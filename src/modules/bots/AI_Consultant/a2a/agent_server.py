@@ -15,7 +15,7 @@ agent = AI_consultant()
 
 # Создаём сервер, но не стартуем его
 foryouflowers_server = A2AServer(
-    endpoint="/",
+    endpoint="/a2a/foryouflowers",
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent)
 )
