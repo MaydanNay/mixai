@@ -1,4 +1,5 @@
 import json
+import logging
 import httpx
 from httpx_sse import connect_sse
 from typing import Any, AsyncIterable
@@ -37,12 +38,15 @@ class A2AClient:
 
     async def send_task_streaming(self, payload: dict[str, Any]) -> AsyncIterable[SendTaskStreamingResponse]:
         request = SendTaskStreamingRequest(params=payload)
+        logging.info(f"Отправка запроса на {request}: {payload}")
+
         with httpx.Client(timeout=None) as client:
             with connect_sse(
                 client, "POST", self.url, json=request.model_dump()
             ) as event_source:
                 try:
                     for sse in event_source.iter_sse():
+                        logging.info(f"Получено событие: {sse.data}")
                         yield SendTaskStreamingResponse(**json.loads(sse.data))
                 except json.JSONDecodeError as e:
                     raise A2AClientJSONError(str(e)) from e
