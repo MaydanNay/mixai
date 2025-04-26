@@ -45,12 +45,13 @@ def create_client(agent_reference: Union[AgentCard, str]) -> A2AClient:
     return A2AClient(agent_card=agent_card)
 
 
-async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_id: str,task_id: str
+async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_id: str, task_id: str
 ) -> AsyncGenerator[str, None]:
     """Посылает задачу агенту и возвращает финальный ответ по SSE-стриму.
     Вместо URL принимает либо уже распарсенный AgentCard, либо путь к файлу JSON.
     """
     # Вместо ручного rstrip/get_service_url используем универсальный create_client
+    agent_b_card = "https://mxr.kz/a2a/foryouflowers"
     client = create_client(agent_b_card)
 
     params_dict = {
