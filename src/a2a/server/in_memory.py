@@ -64,16 +64,6 @@ class InMemoryTaskManager(TaskManager):
         return GetTaskResponse(id=request.id, result=task_result)
 
 
-    # async def on_cancel_task(self, request: CancelTaskRequest) -> CancelTaskResponse:
-    #     logging.info(f"Отмена задания {request.params.id}")
-    #     task_id_params: TaskIdParams = request.params
-
-    #     async with self.lock:
-    #         task = self.tasks.get(task_id_params.id)
-    #         if task is None:
-    #             return CancelTaskResponse(id=request.id, error=TaskNotFoundError())
-    #     return CancelTaskResponse(id=request.id, error=TaskNotCancelableError())
-
     async def on_cancel_task(self, request: CancelTaskRequest) -> CancelTaskResponse:
         logging.info(f"Отмена задания {request.params.id}")
         task_id = request.params.id
@@ -183,11 +173,6 @@ class InMemoryTaskManager(TaskManager):
                 task.history.append(task_send_params.message)
             return task
 
-
-    # async def on_resubscribe_to_task(
-    #     self, request: TaskResubscriptionRequest
-    # ) -> Union[AsyncIterable[SendTaskStreamingResponse], JSONRPCResponse]:
-    #     return new_not_implemented_error(request.id)
 
     async def on_resubscribe_to_task(
         self, request: TaskResubscriptionRequest

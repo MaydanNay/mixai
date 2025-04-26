@@ -139,11 +139,7 @@ class AI_assistant(OpenAIAgents):
             logger.error(f"Ошибка в invoke: {e}")
             return "Произошла ошибка. Попробуйте позже."
 
-    async def stream(
-        self,
-        query: str,
-        session_id: str
-    ) -> AsyncGenerator[Dict, None]:
+    async def stream(self, query: str, session_id: str) -> AsyncGenerator[Dict, None]:
         logger.info(f"Начало stream для session_id: {session_id}")
         try:
             mem = await self.mcp_memory.call_tool(

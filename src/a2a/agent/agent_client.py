@@ -47,7 +47,6 @@ async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_
     """Посылает задачу агенту и возвращает финальный ответ по SSE-стриму.
     Вместо URL принимает либо уже распарсенный AgentCard, либо путь к файлу JSON.
     """
-    agent_b_card = "https://mxr.kz/a2a/foryouflowers/.well-known/agent.json"
     client = create_client(agent_b_card)
 
     params_dict = {

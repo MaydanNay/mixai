@@ -6,9 +6,7 @@ from src.a2a.types import (
     UnsupportedOperationError,
 )
 
-def are_modalities_compatible(
-    server_output_modes: List[str], client_output_modes: List[str]
-):
+def are_modalities_compatible(server_output_modes: List[str], client_output_modes: List[str]):
     """Модальности совместимы, если они обе непустые
     и есть хотя бы один общий элемент."""
     if client_output_modes is None or len(client_output_modes) == 0:
