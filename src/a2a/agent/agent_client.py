@@ -9,6 +9,7 @@ from src.a2a.types import (
     A2AClientHTTPError,
     A2AClientJSONError,
     SendTaskStreamingRequest,
+    TaskSendParams,
     AgentCard,
 )
 from src.a2a.client import A2AClient
@@ -51,19 +52,21 @@ async def call_agent(
     Посылает задачу агенту и возвращает финальный ответ по SSE-стриму.
     Вместо URL принимает либо уже распарсенный AgentCard, либо путь к файлу JSON.
     """
-    # Вместо ручного rstrip/get_service_url используем универсальный create_client
+    # Создаём корректного клиента
     client = create_client(agent_b_card)
 
-    # Формируем запрос
+    # Формируем модель параметров запроса вместо сырого dict
+    params = TaskSendParams(
+        id=task_id,
+        sessionId=session_id,
+        message=Message(role="user", parts=[TextPart(text=message)]),
+        acceptedInputModes=["text"],
+        acceptedOutputModes=["text/plain"],
+    )
+
     request = SendTaskStreamingRequest(
         id="req-" + task_id,
-        params={
-            "id": task_id,
-            "sessionId": session_id,
-            "message": Message(role="user", parts=[TextPart(text=message)]),
-            "acceptedInputModes": ["text"],
-            "acceptedOutputModes": ["text/plain"],
-        },
+        params=params,
     )
 
     try:
