@@ -8,7 +8,7 @@ async def pasiflora_connection(bot_id):
         pool = await db_conn.init_db_pool()
         async with pool.acquire() as connection:
             row = await connection.fetchrow(
-                'SELECT crm_username, crm_access_token, crm_refresh_token FROM services.bot_crm WHERE bot_id = $1', bot_id)
+                'SELECT crm_username, crm_access_token, crm_refresh_token from src.ui.services.bot_crm WHERE bot_id = $1', bot_id)
 
         if row is None:
             logging.error("Данные подключения не найдены для bot_id: %s", bot_id)
