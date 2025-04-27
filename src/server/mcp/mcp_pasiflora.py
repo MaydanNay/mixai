@@ -75,14 +75,14 @@ class PasifloraServer(MCPServer):
             output = await get_cache.get_showcase()
             self._last_bouquet_list = output
             content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-            logging.info(f"Ответ get_bouquets: {json.dumps(output, indent=4, ensure_ascii=False)}")
+            # logging.info(f"Ответ get_bouquets: {json.dumps(output, indent=4, ensure_ascii=False)}")
             return CallToolResult(content=content)
         
         if tool_name == "get_specifications":
             output = await get_cache.get_specifications()
             self._last_bouquet_list = output
             content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-            logging.info(f"Ответ get_specifications: {json.dumps(output, indent=4, ensure_ascii=False)}")
+            # logging.info(f"Ответ get_specifications: {json.dumps(output, indent=4, ensure_ascii=False)}")
             return CallToolResult(content=content)
         
         if tool_name == "get_items":
@@ -93,7 +93,7 @@ class PasifloraServer(MCPServer):
             # Получаем данные товарах по категории товаров
             output = await get_cache.get_items(category=category)
             content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-            logging.info(f"Ответ get_items: {json.dumps(output, ensure_ascii=False)}")
+            # logging.info(f"Ответ get_items: {json.dumps(output, ensure_ascii=False)}")
             return CallToolResult(content=content)
         
         # Оформление заказа с автозаполнением

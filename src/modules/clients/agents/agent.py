@@ -35,9 +35,9 @@ async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_jso
     return result
 
 # FunctionTool для invoke
-ask_consultant_tool_sync = FunctionTool(
+ask_consultant_tool = FunctionTool(
     name="ask_consultant",
-    description="Спросить у AI-консультанта о продуктах или заказах (sync)",
+    description="Спросить у AI-консультанта о продуктах или заказах",
     params_json_schema={**AskArgs.model_json_schema(), "additionalProperties": False},
     on_invoke_tool=invoke_ask_consultant,
 )
@@ -51,9 +51,9 @@ class AI_assistant(OpenAIAgents):
 
         self.agent_card_path = "https://mxr.kz/a2a/foryouflowers"
 
-        # Agent для invoke (sync)
+        # Agent для invoke
         self.AI_assistant_sync = Agent(
-            name="AI-помощник-sync",
+            name="AI-помощник",
             instructions="""
                 Ты должен помогать пользователю с различными задачами в том числе с развитием его жизни, ты помощник навигатор
                 Если пользователь хочет заказать цветы или узнать о продуктах,
@@ -64,7 +64,7 @@ class AI_assistant(OpenAIAgents):
             """,
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_memory],
-            tools=[ask_consultant_tool_sync],
+            tools=[ask_consultant_tool],
         )
 
     async def invoke(self, user_message: str, session_id: str) -> str:

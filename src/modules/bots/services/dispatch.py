@@ -18,7 +18,7 @@ class Dispatch():
         """Отправляет сообщение пользователю
         """
         ai = AI_consultant(self.bot_id, self.access_token, self.customer_id, self.crm)
-        assistant_response: str = await asyncio.wait_for(ai.invoke(user_message=content, session_id=self.bot_id), timeout=60)
+        assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.bot_id), timeout=60)
         logging.info(assistant_response)
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")

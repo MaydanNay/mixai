@@ -52,16 +52,12 @@ async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_
     try:
         response = await client.send_task(params_dict)
 
+        logging.info(f"response call_agent: {response}")
         # if response.result and response.result.message:
             # part = response.result.message.parts[0]
-        # Правильный путь: ответ лежит в response.result.status.message
-        if (
-            response.result
-            and getattr(response.result, "status", None)
-            and response.result.status.message
-        ):
+        
+        if response.result and getattr(response.result, "status", None) and response.result.status.message:
             part = response.result.status.message.parts[0]
-
             if isinstance(part, TextPart):
                 return part.text
         return "Нет ответа"
