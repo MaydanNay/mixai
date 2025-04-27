@@ -44,7 +44,23 @@ class AI_consultant(OpenAIAgents):
         logger.info(f"[Consultant.invoke] memory loaded: {len(tool_result.content)} entries")
 
         # 2) Построение истории
-        history = json.loads(tool_result.content[0].text)
+        # history = json.loads(tool_result.content[0].text)
+        # В начале invoke, сразу после загрузки memory:
+        if not tool_result.content:
+            logger.warning("[Consultant.invoke] no content in memory tool_result, starting fresh")
+            history = []
+        else:
+            raw = tool_result.content[0].text or ""
+            if not raw.strip():
+                history = []
+                logger.info("[Consultant.invoke] memory empty, starting fresh")
+            else:
+                try:
+                    history = json.loads(raw)
+                except json.JSONDecodeError:
+                    logger.warning(f"[Consultant.invoke] failed to parse memory JSON: {raw!r}, resetting history")
+                    history = []
+
         messages = []
         for record in history:
             customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
