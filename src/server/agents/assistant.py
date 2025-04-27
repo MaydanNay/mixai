@@ -1,12 +1,9 @@
 import logging
-from pathlib import Path
-import click
-from fastapi.responses import JSONResponse
 
-from src.a2a.types import AgentCapabilities, AgentCard, AgentSkill, MissingAPIKeyError
 from src.a2a.server import A2AServer
 from src.modules.clients.agents.agent import AI_assistant
 from src.a2a.agent.agent_task_manager import AgentTaskManager
+from src.a2a.types import AgentCapabilities, AgentCard, AgentSkill
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
