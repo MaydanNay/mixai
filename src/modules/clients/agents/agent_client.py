@@ -1,7 +1,7 @@
 import os
 import logging
 from pathlib import Path
-from typing import AsyncGenerator, Union
+from typing import Union
 
 from src.a2a.types import (
     Message,

@@ -2,8 +2,8 @@ import json
 import uuid
 import logging
 import asyncio
+from typing import Any, Dict
 from pydantic import BaseModel
-from typing import AsyncGenerator, Any, Dict, List
 from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
 from src.modules.clients.agents.agent_client import call_agent
@@ -49,7 +49,7 @@ class AI_assistant(OpenAIAgents):
     ) -> None:
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
 
-        self.agent_card_path = "https://mxr.kz/a2a/foryouflowers/"
+        self.agent_card_path = "https://mxr.kz/a2a/foryouflowers"
 
         # Agent для invoke (sync)
         self.AI_assistant_sync = Agent(

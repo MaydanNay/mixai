@@ -10,8 +10,6 @@ from src.a2a.types import (
     Message,
     TaskStatus,
     Artifact,
-    TaskStatusUpdateEvent,
-    TaskArtifactUpdateEvent,
     TextPart,
     TaskState,
     Task,
@@ -119,92 +117,8 @@ class AgentTaskManager(InMemoryTaskManager):
         self, request: SendTaskStreamingRequest
     ) -> AsyncIterable[SendTaskStreamingResponse]:
         pass
-    #     params = request.params
-    #     task_id = params.id
-    #     query = self._get_user_query(params)
-
-    #     try:
-    #         # Генерируем ответы от бизнес-логики
-    #         async for item in self.agent.stream(query, params.sessionId):
-    #             # Промежуточный ответ
-    #             if not item.get("is_task_complete", False):
-    #                 part = TextPart(text=item.get("updates", ""))
-    #                 status = TaskStatus(
-    #                     state=TaskState.WORKING,
-    #                     message=Message(role="agent", parts=[part])
-    #                 )
-    #                 await self.update_store(task_id, status, [])
-    #                 yield SendTaskStreamingResponse(
-    #                     id=request.id,
-    #                     result=TaskStatusUpdateEvent(
-    #                         id=task_id,
-    #                         status=status,
-    #                         final=False
-    #                     )
-    #                 )
-    #                 continue
-
-    #             # Финальный ответ
-    #             content = item.get("content")
-    #             if isinstance(content, str):
-    #                 part = TextPart(text=content)
-    #                 status = TaskStatus(
-    #                     state=TaskState.COMPLETED,
-    #                     message=Message(role="agent", parts=[part])
-    #                 )
-    #                 await self.update_store(task_id, status, [])
-    #                 yield SendTaskStreamingResponse(
-    #                     id=request.id,
-    #                     result=TaskStatusUpdateEvent(
-    #                         id=task_id,
-    #                         status=status,
-    #                         final=True
-    #                     )
-    #                 )
-    #                 return
-                
-    #             # Если вернулся не-текст (DataPart)
-    #             data_str = json.dumps(content)
-    #             part = TextPart(text=data_str)
-    #             artifact = Artifact(parts=[part])
-    #             status = TaskStatus(
-    #                 state=TaskState.COMPLETED,
-    #                 message=Message(role="agent", parts=[part])
-    #             )
-    #             # Сохраняем артефакт и статус
-    #             await self.update_store(task_id, status, [artifact])
-    #             yield SendTaskStreamingResponse(
-    #                 id=request.id,
-    #                 result=TaskArtifactUpdateEvent(
-    #                     id=task_id,
-    #                     artifact=artifact
-    #                 )
-    #             )
-    #             yield SendTaskStreamingResponse(
-    #                 id=request.id,
-    #                 result=TaskStatusUpdateEvent(
-    #                     id=task_id,
-    #                     status=status,
-    #                     final=True
-    #                 )
-    #             )
-    #             return
-    #     except Exception as e:
-    #         logger.error(f"Ошибка в генераторе потоков: {e}")
-    #         yield SendTaskStreamingResponse(
-    #             id=request.id,
-    #             error=InternalError(message=str(e))
-    #         )
 
     async def on_send_task_subscribe(
         self, request: SendTaskStreamingRequest
     ) -> AsyncIterable[SendTaskStreamingResponse] | JSONRPCResponse:
         pass
-    #     error = self._validate_request(request)
-    #     if error:
-    #         return error
-    #     # Инициализируем задачу
-    #     await self.upsert_task(request.params)
-    #     # Возвращаем SSE-генератор
-    #     async for ev in self._stream_generator(request):
-    #         yield ev
