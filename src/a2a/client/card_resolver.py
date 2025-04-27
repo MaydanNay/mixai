@@ -9,7 +9,7 @@ class A2ACardResolver:
         self.agent_card_path = agent_card_path.lstrip("/")
 
     def get_agent_card(self) -> AgentCard:
-        with httpx.Client() as client:
+        with httpx.Client(timeout=30.0) as client:
             response = client.get(self.base_url + "/" + self.agent_card_path)
             response.raise_for_status()
             try:

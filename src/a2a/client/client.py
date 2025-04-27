@@ -40,7 +40,7 @@ class A2AClient:
         request = SendTaskStreamingRequest(params=payload)
         logging.info(f"Отправка запроса на {request}: {payload}")
 
-        with httpx.Client(timeout=httpx.Timeout(60.0, connect=60.0)) as client:
+        with httpx.Client(timeout=httpx.Timeout(60.0, connect=30.0)) as client:
             logging.info(f"Попытка подключения к {self.url}")
             with connect_sse(client, "POST", self.url, json=request.model_dump()) as event_source:
                 logging.info("Соединение установлено, ожидание событий...")

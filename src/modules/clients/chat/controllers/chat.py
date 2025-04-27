@@ -16,7 +16,6 @@ def chat(mixs_router: APIRouter, templates):
     async def chat_get(request: Request):
         return templates.TemplateResponse("chat.html", {"request": request})
 
-
     @mixs_router.websocket("/ws/chat")
     async def websocket_chat(websocket: WebSocket):
         await websocket.accept()
