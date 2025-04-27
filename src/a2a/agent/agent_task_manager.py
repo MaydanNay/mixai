@@ -49,7 +49,8 @@ class AgentTaskManager(InMemoryTaskManager):
             return error
 
         # Инициализация задачи
-        await self.upsert_task(request.params)
+        update_task = await self.upsert_task(request.params)
+        logging.info(f"update_task: {update_task}")
         return await self._invoke(request)
     
     async def update_store(

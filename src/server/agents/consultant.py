@@ -27,7 +27,7 @@ skill_order = AgentSkill(
 agent_card = AgentCard(
     name="AIConsultant",
     description="Главный агент консультант цветочного магазина For You Flowers",
-    url=f"https://mxr.kz/a2a/foryouflowers/",
+    url=f"https://mxr.kz/a2a/foryouflowers",
     version="1.0.0",
     defaultInputModes=AI_consultant.SUPPORTED_CONTENT_TYPES,
     defaultOutputModes=AI_consultant.SUPPORTED_CONTENT_TYPES,
@@ -35,8 +35,6 @@ agent_card = AgentCard(
     skills=[skill_consults, skill_recommend, skill_order],
 )
 consultant = A2AServer(
-    host = "0.0.0.0",
-    port = 8000,
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent=AI_consultant()),
 )

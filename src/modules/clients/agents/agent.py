@@ -2,8 +2,8 @@ import json
 import uuid
 import logging
 import asyncio
-from typing import Any, Dict
 from pydantic import BaseModel
+from typing import AsyncGenerator, Any, Dict, List
 from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
 from src.modules.clients.agents.agent_client import call_agent
@@ -17,7 +17,7 @@ class AskArgs(BaseModel):
     query: str
 
 # Синхронная обёртка: собирает все чанки и возвращает строку
-async def invoke_ask_consultant_sync(ctx: RunContextWrapper[Dict[str, Any]], args_json: str) -> str:
+async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_json: str) -> str:
     args = AskArgs.model_validate_json(args_json)
     runtime_state = ctx.context.get("runtime_state", {})
     agent_card_path = runtime_state.get("agent_card_path")
@@ -39,13 +39,14 @@ ask_consultant_tool_sync = FunctionTool(
     name="ask_consultant",
     description="Спросить у AI-консультанта о продуктах или заказах (sync)",
     params_json_schema={**AskArgs.model_json_schema(), "additionalProperties": False},
-    on_invoke_tool=invoke_ask_consultant_sync,
+    on_invoke_tool=invoke_ask_consultant,
 )
 
 class AI_assistant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
-    def __init__(self, bot_id: str = None, access_token: str = None, customer_id: str = None) -> None:
+    def __init__(self, bot_id: str = None, access_token: str = None, customer_id: str = None
+    ) -> None:
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
 
         self.agent_card_path = "https://mxr.kz/a2a/foryouflowers"
