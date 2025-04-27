@@ -43,15 +43,15 @@ class AgentTaskManager(InMemoryTaskManager):
         return None
 
     async def on_send_task(self, request: SendTaskRequest) -> SendTaskResponse:
-        logging.info(f"on_send_task: {request}")
+        logger.info(f"on_send_task: {request}")
         error = self._validate_request(request)
         if error:
-            logging.info(f"on_send_task error: {error}")
+            logger.info(f"on_send_task error: {error}")
             return error
 
         # Инициализация задачи
         update_task = await self.upsert_task(request.params)
-        logging.info(f"update_task: {update_task}")
+        logger.info(f"update_task: {update_task}")
         return await self._invoke(request)
     
     async def update_store(
