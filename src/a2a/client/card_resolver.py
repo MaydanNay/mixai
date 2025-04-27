@@ -8,11 +8,10 @@ class A2ACardResolver:
         self.base_url = base_url.rstrip("/")
         self.agent_card_path = agent_card_path.lstrip("/")
 
-
     def get_agent_card(self) -> AgentCard:
         url = self.base_url + "/" + self.agent_card_path
         logging.info(f"Попытка загрузить agent.json по URL: {url}")
-        with httpx.Client(timeout=60.0, verify=False) as client:
+        with httpx.Client(timeout=120.0, verify=False) as client:
             try:
                 response = client.get(url)
                 logging.info(f"Статус ответа: {response.status_code}")

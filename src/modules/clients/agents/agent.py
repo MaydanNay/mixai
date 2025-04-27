@@ -45,8 +45,7 @@ ask_consultant_tool_sync = FunctionTool(
 class AI_assistant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
-    def __init__(self, bot_id: str = None, access_token: str = None, customer_id: str = None
-    ) -> None:
+    def __init__(self, bot_id: str = None, access_token: str = None, customer_id: str = None) -> None:
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
 
         self.agent_card_path = "https://mxr.kz/a2a/foryouflowers"
