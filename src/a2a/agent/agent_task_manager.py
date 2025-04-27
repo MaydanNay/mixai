@@ -115,9 +115,10 @@ class AgentTaskManager(InMemoryTaskManager):
 
         return " ".join(query_parts)
 
-    # async def _stream_generator(
-    #     self, request: SendTaskStreamingRequest
-    # ) -> AsyncIterable[SendTaskStreamingResponse]:
+    async def _stream_generator(
+        self, request: SendTaskStreamingRequest
+    ) -> AsyncIterable[SendTaskStreamingResponse]:
+        pass
     #     params = request.params
     #     task_id = params.id
     #     query = self._get_user_query(params)
@@ -195,9 +196,10 @@ class AgentTaskManager(InMemoryTaskManager):
     #             error=InternalError(message=str(e))
     #         )
 
-    # async def on_send_task_subscribe(
-    #     self, request: SendTaskStreamingRequest
-    # ) -> AsyncIterable[SendTaskStreamingResponse] | JSONRPCResponse:
+    async def on_send_task_subscribe(
+        self, request: SendTaskStreamingRequest
+    ) -> AsyncIterable[SendTaskStreamingResponse] | JSONRPCResponse:
+        pass
     #     error = self._validate_request(request)
     #     if error:
     #         return error
