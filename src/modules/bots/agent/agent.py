@@ -69,49 +69,49 @@ class AI_consultant(OpenAIAgents):
         return result.final_output
 
 
-    async def stream(self, query: str, session_id: str) -> AsyncGenerator[Dict, None]:
-        """Стриминг-генератор - отдаем кусочки текста по мере их генерации.
-        """
-        # Точно так же подгружаем историю из памяти
-        tool_result = await self.mcp_memory.call_tool(
-            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
-        )
+    # async def stream(self, query: str, session_id: str) -> AsyncGenerator[Dict, None]:
+    #     """Стриминг-генератор - отдаем кусочки текста по мере их генерации.
+    #     """
+    #     # Точно так же подгружаем историю из памяти
+    #     tool_result = await self.mcp_memory.call_tool(
+    #         "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
+    #     )
 
-        # Точно также преобразуем в список
-        history = json.loads(tool_result.content[0].text)
-        messages = []
-        for record in history:
-            raw_user = record["customer_message"]
-            customer_msg = raw_user if isinstance(raw_user, dict) else json.loads(raw_user)
-            raw_asst = record["assistant_response"]
-            assistant_msg = raw_asst if isinstance(raw_asst, dict) else json.loads(raw_asst)
-            messages.extend([customer_msg, assistant_msg])
+    #     # Точно также преобразуем в список
+    #     history = json.loads(tool_result.content[0].text)
+    #     messages = []
+    #     for record in history:
+    #         raw_user = record["customer_message"]
+    #         customer_msg = raw_user if isinstance(raw_user, dict) else json.loads(raw_user)
+    #         raw_asst = record["assistant_response"]
+    #         assistant_msg = raw_asst if isinstance(raw_asst, dict) else json.loads(raw_asst)
+    #         messages.extend([customer_msg, assistant_msg])
 
-        # Точно также формируем input для Runner.stream
-        input_messages = messages + [{"role": "user", "content": query}]
-        if len(input_messages) > 30:
-            input_messages = input_messages[-30:]
+    #     # Точно также формируем input для Runner.stream
+    #     input_messages = messages + [{"role": "user", "content": query}]
+    #     if len(input_messages) > 30:
+    #         input_messages = input_messages[-30:]
 
-        # Запускаем стриминг из OpenAI (Runner.run_streamed)
-        full_text = ""
-        result = Runner.run_streamed(self.AIconsultant, input=input_messages, context=self.mcp_memory)
-        async for event in result.stream_events():
-            if event.type == "agent_updated_stream_event":
-                logging.info(f"Хандофф: теперь агент - {event.new_agent.name}")
-                continue
-            if event.type == "run_item_stream_event" and hasattr(event.item, 'output'):
-                chunk = ItemHelpers.text_message_output(event.item)
-                if chunk:
-                    full_text += chunk
-                    yield {"is_task_complete": False, "updates": chunk, "content": None}
+    #     # Запускаем стриминг из OpenAI (Runner.run_streamed)
+    #     full_text = ""
+    #     result = Runner.run_streamed(self.AIconsultant, input=input_messages, context=self.mcp_memory)
+    #     async for event in result.stream_events():
+    #         if event.type == "agent_updated_stream_event":
+    #             logging.info(f"Хандофф: теперь агент - {event.new_agent.name}")
+    #             continue
+    #         if event.type == "run_item_stream_event" and hasattr(event.item, 'output'):
+    #             chunk = ItemHelpers.text_message_output(event.item)
+    #             if chunk:
+    #                 full_text += chunk
+    #                 yield {"is_task_complete": False, "updates": chunk, "content": None}
 
-        # Финальное событие
-        await self.mcp_memory.call_tool(
-            "save_memory", {
-                "session_id": session_id,
-                "customer_id": self.customer_id,
-                "user_message": query,
-                "assistant_message": full_text
-            }
-        )
-        yield {"is_task_complete": True, "updates": None, "content": full_text}
+    #     # Финальное событие
+    #     await self.mcp_memory.call_tool(
+    #         "save_memory", {
+    #             "session_id": session_id,
+    #             "customer_id": self.customer_id,
+    #             "user_message": query,
+    #             "assistant_message": full_text
+    #         }
+    #     )
+    #     yield {"is_task_complete": True, "updates": None, "content": full_text}

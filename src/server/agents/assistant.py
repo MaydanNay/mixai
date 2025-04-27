@@ -11,7 +11,7 @@ from src.a2a.agent.agent_task_manager import AgentTaskManager
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-capabilities = AgentCapabilities(streaming=True)
+capabilities = AgentCapabilities(streaming=False)
 skill = AgentSkill(
     id="support",
     name="Support",

@@ -42,13 +42,34 @@ def create_client(agent_reference: Union[AgentCard, str]) -> A2AClient:
     return A2AClient(agent_card=agent_card)
 
 
-async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_id: str, task_id: str
-) -> AsyncGenerator[str, None]:
-    """Посылает задачу агенту и возвращает финальный ответ по SSE-стриму.
-    Вместо URL принимает либо уже распарсенный AgentCard, либо путь к файлу JSON.
-    """
-    client = create_client(agent_b_card)
+# async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_id: str, task_id: str
+# ) -> AsyncGenerator[str, None]:
+#     """Посылает задачу агенту и возвращает финальный ответ по SSE-стриму.
+#     Вместо URL принимает либо уже распарсенный AgentCard, либо путь к файлу JSON.
+#     """
+#     client = create_client(agent_b_card)
 
+#     params_dict = {
+#         "id": task_id,
+#         "sessionId": session_id,
+#         "message": Message(role="user", parts=[TextPart(text=message)]),
+#         "acceptedOutputModes": ["text/plain"],
+#     }
+#     logging.info(f"Параметры для TaskSendParams: {params_dict}")
+    
+#     try:
+#         async for event in client.send_task_streaming(params_dict):
+#             if event.result and event.result.message:
+#                 part = event.result.message.parts[0]
+#                 if isinstance(part, TextPart):
+#                     yield part.text
+#     except A2AClientHTTPError as e:
+#         raise RuntimeError(f"HTTP error in A2AClient: {e}") from e
+#     except A2AClientJSONError as e:
+#         raise RuntimeError(f"JSON error in A2AClient: {e}") from e
+
+async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_id: str, task_id: str) -> str:
+    client = create_client(agent_b_card)
     params_dict = {
         "id": task_id,
         "sessionId": session_id,
@@ -56,13 +77,13 @@ async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_
         "acceptedOutputModes": ["text/plain"],
     }
     logging.info(f"Параметры для TaskSendParams: {params_dict}")
-    
     try:
-        async for event in client.send_task_streaming(params_dict):
-            if event.result and event.result.message:
-                part = event.result.message.parts[0]
-                if isinstance(part, TextPart):
-                    yield part.text
+        response = await client.send_task(params_dict)
+        if response.result and response.result.message:
+            part = response.result.message.parts[0]
+            if isinstance(part, TextPart):
+                return part.text
+        return "Нет ответа"
     except A2AClientHTTPError as e:
         raise RuntimeError(f"HTTP error in A2AClient: {e}") from e
     except A2AClientJSONError as e:

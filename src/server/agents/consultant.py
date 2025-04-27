@@ -9,7 +9,7 @@ from src.modules.bots.agent.agent import AI_consultant
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-capabilities = AgentCapabilities(streaming=True)
+capabilities = AgentCapabilities(streaming=False)
 skill_consults = AgentSkill(
     id="consults",
     name="consults",
