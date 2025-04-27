@@ -8,7 +8,7 @@ from src.modules.bots.agent.run_instructions import BUSINESS_INFO, SYSTEM_INSTRU
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
-
+    
     def __init__(self, bot_id: str=None, access_token: str=None, customer_id: str=None, crm: str=None, tools: list=None):
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id, tools=tools)
         self.crm = crm

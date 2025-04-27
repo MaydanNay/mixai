@@ -43,9 +43,10 @@ class AgentTaskManager(InMemoryTaskManager):
         return None
 
     async def on_send_task(self, request: SendTaskRequest) -> SendTaskResponse:
-        # Валидация
+        logging.info(f"on_send_task: {request}")
         error = self._validate_request(request)
         if error:
+            logging.info(f"on_send_task error: {error}")
             return error
 
         # Инициализация задачи
