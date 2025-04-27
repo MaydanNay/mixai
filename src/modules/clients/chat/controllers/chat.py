@@ -46,8 +46,8 @@ def chat(mixs_router: APIRouter, templates):
                     #     "image_request": process_user_message(block["text_response"])})
                     
                     await websocket.send_json({
-                        "text_response": block["text_response"],
-                        "image_response": block["image_response"] or process_user_message(block["text_response"])
+                        "text_response": block.get("text_response", ""),
+                        "image_response": block.get("image_response", "") or process_user_message(block.get("text_response"))
                     })
 
                 # # Для каждого блока шлём отдельно
