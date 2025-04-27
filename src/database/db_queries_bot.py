@@ -121,7 +121,7 @@ class QueriesBotDatabase:
         """
         query: str = """
             SELECT telegram_token, telegram_personal_chat_id, telegram_group_id, telegram_channel_id
-            from src.ui.services.bot_telegram
+            from services.services.bot_telegram
             WHERE bot_id = $1;
         """
         rows = await self.db.execute_query(query, (bot_id,), fetch=True)
