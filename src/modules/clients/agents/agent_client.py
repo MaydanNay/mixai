@@ -14,7 +14,7 @@ from src.a2a.client import A2AClient
 from src.a2a.client.card_resolver import A2ACardResolver
 
 
-def create_client(agent_reference: Union[AgentCard, str]) -> A2AClient:
+async def create_client(agent_reference: Union[AgentCard, str]) -> A2AClient:
     """Создаёт и возвращает A2AClient, корректно обрабатывая путь к JSON-файлу,
     URL сервера агента или уже загруженный объект AgentCard.
     """
@@ -27,7 +27,7 @@ def create_client(agent_reference: Union[AgentCard, str]) -> A2AClient:
     elif isinstance(agent_reference, str):
         base_url = agent_reference.rstrip('/')
         resolver = A2ACardResolver(base_url)
-        agent_card = resolver.get_agent_card()
+        agent_card = await resolver.get_agent_card()
 
     # Уже готовый объект AgentCard
     elif isinstance(agent_reference, AgentCard):
@@ -41,7 +41,7 @@ def create_client(agent_reference: Union[AgentCard, str]) -> A2AClient:
 
 
 async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_id: str, task_id: str) -> str:
-    client = create_client(agent_b_card)
+    client = await create_client(agent_b_card)
     params_dict = {
         "id": task_id,
         "sessionId": session_id,

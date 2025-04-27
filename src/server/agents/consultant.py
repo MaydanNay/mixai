@@ -1,10 +1,9 @@
-import click
 import logging
 
 from src.a2a.server import A2AServer
+from src.modules.bots.agent.agent import AI_consultant
 from src.a2a.agent.agent_task_manager import AgentTaskManager
 from src.a2a.types import AgentCapabilities, AgentCard, AgentSkill
-from src.modules.bots.agent.agent import AI_consultant
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -36,6 +35,8 @@ agent_card = AgentCard(
     skills=[skill_consults, skill_recommend, skill_order],
 )
 consultant = A2AServer(
+    host = "0.0.0.0",
+    port = 8000,
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent=AI_consultant()),
 )
