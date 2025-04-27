@@ -35,38 +35,36 @@ class AI_consultant(OpenAIAgents):
 
 
     async def invoke(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта.
-        """
-        logger.info(f"[Consultant.invoke] start — session_id={session_id}, user_message={user_message!r}")
+        logger.info(f"[Consultant.invoke] START session={session_id!r}, user_message={user_message!r}")
 
-        # 1) Загрузка истории
+        # 1) Загрузка памяти
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
         )
-        logger.info(f"[Consultant.invoke] memory loaded — {len(tool_result.content)} records")
+        logger.info(f"[Consultant.invoke] memory loaded: {len(tool_result.content)} entries")
 
-        # 2) Подготовка сообщений
+        # 2) Построение истории
         history = json.loads(tool_result.content[0].text)
         messages = []
         for record in history:
             customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
             assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
             messages.extend([customer_msg, assistant_msg])
-        logger.debug(f"[Consultant.invoke] built history, total messages: {len(messages)}")
+        logger.debug(f"[Consultant.invoke] built history messages count={len(messages)}")
 
-        # 3) Собираем input_messages
+        # 3) Собираем входящие сообщения
         input_messages = messages + [{"role": "user", "content": user_message}]
         if len(input_messages) > 30:
             input_messages = input_messages[-30:]
-        logger.info(f"[Consultant.invoke] input_messages ready, count={len(input_messages)}")
+        logger.info(f"[Consultant.invoke] input_messages length={len(input_messages)}")
 
-        # 4) Запуск Runner
+        # 4) Запускаем Runner
         try:
             result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
         except Exception as e:
-            logger.error(f"[Consultant.invoke] Runner.run error: {e}", exc_info=True)
+            logger.exception(f"[Consultant.invoke] Runner.run failed")
             raise
-        logger.info(f"[Consultant.invoke] Runner finished, output={result.final_output!r}")
+        logger.info(f"[Consultant.invoke] Runner output={result.final_output!r}")
 
         # 5) Сохранение истории
         await self.mcp_memory.call_tool(
@@ -80,6 +78,7 @@ class AI_consultant(OpenAIAgents):
         logger.info(f"[Consultant.invoke] memory saved")
 
         return result.final_output
+
 
 
 

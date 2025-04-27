@@ -54,22 +54,23 @@ class AgentTaskManager(InMemoryTaskManager):
     #     return await self._invoke(request)
     
     async def on_send_task(self, request: SendTaskRequest) -> SendTaskResponse:
-        logger.info(f"[on_send_task] received request.id={request.id}, sessionId={request.params.sessionId}")
+        logger.info(f"[on_send_task] request.id={request.id}, sessionId={request.params.sessionId}")
 
-        # 1) Валидация
+        # Валидация
         error = self._validate_request(request)
         if error:
             logger.warning(f"[on_send_task] validation failed: {error}")
             return error
 
-        # 2) Создание/обновление Task
+        # Upsert задачи и логирование её реального ID
         update_task = await self.upsert_task(request.params)
-        logger.info(f"[on_send_task] upsert_task done — task_id={update_task.task_id}, status={update_task.status.state}")
+        # В объекте Task поле называется `id`, а не `task_id`
+        logger.info(f"[on_send_task] upsert_task done — task.id={update_task.id}, state={update_task.status.state}")
 
-        # 3) Передаём дальше на выполнение
+        # Передаём выполнение внутрь
         return await self._invoke(request)
 
-    
+
     async def update_store(
         self, task_id: str, status: TaskStatus, artifacts: list[Artifact]
     ) -> Task:
@@ -117,22 +118,22 @@ class AgentTaskManager(InMemoryTaskManager):
     
 
     async def _invoke(self, request: SendTaskRequest) -> SendTaskResponse:
-        params: TaskSendParams = request.params
+        params = request.params
         query = self._get_user_query(params)
-        logger.info(f"[ _invoke ] task_id={params.id}, query={query!r}")
+        logger.info(f"[ _invoke ] task.id={params.id}, user_query={query!r}")
 
-        # 1) Вызов ассистента-консультанта
+        # Вызов консультанта
         try:
             result_text = await self.agent.invoke(query, params.sessionId)
         except Exception as e:
-            logger.error(f"[ _invoke ] agent.invoke error: {e}", exc_info=True)
+            logger.exception(f"[ _invoke ] agent.invoke error")
             return SendTaskResponse(
                 id=request.id,
                 error=InternalError(message=str(e))
             )
-        logger.info(f"[ _invoke ] agent.invoke completed — result_text={result_text!r}")
+        logger.info(f"[ _invoke ] agent.invoke returned={result_text!r}")
 
-        # 2) Формируем ответ
+        # Формируем TaskStatus
         part = TextPart(text=result_text)
         status = TaskStatus(
             state=(TaskState.INPUT_REQUIRED if "MISSING_INFO:" in result_text else TaskState.COMPLETED),
@@ -140,12 +141,13 @@ class AgentTaskManager(InMemoryTaskManager):
         )
         logger.info(f"[ _invoke ] built TaskStatus — state={status.state}")
 
-        # 3) Сохраняем статус в store
+        # Сохраняем в store
         task = await self.update_store(params.id, status, [])
-        logger.info(f"[ _invoke ] update_store done — task_id={task.task_id}, artifacts={task.artifacts}")
+        # Опять же — поле `id`, не `task_id`
+        logger.info(f"[ _invoke ] update_store done — task.id={task.id}, artifacts={task.artifacts}")
 
-        # 4) Возвращаем RPC-ответ
-        logger.info(f"[ _invoke ] returning SendTaskResponse for id={request.id}")
+        # Возвращаем готовый JSON-RPC ответ
+        logger.info(f"[ _invoke ] returning SendTaskResponse id={request.id}")
         return SendTaskResponse(id=request.id, result=task)
 
 
@@ -165,6 +167,7 @@ class AgentTaskManager(InMemoryTaskManager):
                 raise ValueError(f"Неподдерживаемый тип детали: {type(part)}")
 
         return " ".join(query_parts)
+
 
     async def _stream_generator(
         self, request: SendTaskStreamingRequest
