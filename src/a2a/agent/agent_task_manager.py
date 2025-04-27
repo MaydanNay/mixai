@@ -23,7 +23,6 @@ from src.a2a.server import InMemoryTaskManager
 
 logger = logging.getLogger(__name__)
 
-
 class AgentTaskManager(InMemoryTaskManager):
     def __init__(self, agent):
         super().__init__()
@@ -42,17 +41,34 @@ class AgentTaskManager(InMemoryTaskManager):
                 return utils.new_incompatible_types_error(request.id)
         return None
 
+    # async def on_send_task(self, request: SendTaskRequest) -> SendTaskResponse:
+    #     logger.info(f"on_send_task: {request}")
+    #     error = self._validate_request(request)
+    #     if error:
+    #         logger.info(f"on_send_task error: {error}")
+    #         return error
+
+    #     # Инициализация задачи
+    #     update_task = await self.upsert_task(request.params)
+    #     logger.info(f"update_task: {update_task}")
+    #     return await self._invoke(request)
+    
     async def on_send_task(self, request: SendTaskRequest) -> SendTaskResponse:
-        logger.info(f"on_send_task: {request}")
+        logger.info(f"[on_send_task] received request.id={request.id}, sessionId={request.params.sessionId}")
+
+        # 1) Валидация
         error = self._validate_request(request)
         if error:
-            logger.info(f"on_send_task error: {error}")
+            logger.warning(f"[on_send_task] validation failed: {error}")
             return error
 
-        # Инициализация задачи
+        # 2) Создание/обновление Task
         update_task = await self.upsert_task(request.params)
-        logger.info(f"update_task: {update_task}")
+        logger.info(f"[on_send_task] upsert_task done — task_id={update_task.task_id}, status={update_task.status.state}")
+
+        # 3) Передаём дальше на выполнение
         return await self._invoke(request)
+
     
     async def update_store(
         self, task_id: str, status: TaskStatus, artifacts: list[Artifact]
@@ -71,33 +87,68 @@ class AgentTaskManager(InMemoryTaskManager):
                 task.artifacts.extend(artifacts)
             return task
         
+    # async def _invoke(self, request: SendTaskRequest) -> SendTaskResponse:
+    #     params: TaskSendParams = request.params
+    #     query = self._get_user_query(params)
+    #     try:
+    #         result_text = await self.agent.invoke(query, params.sessionId)
+
+    #     except Exception as e:
+    #         # Возвращаем JSONRPC-ошибку
+    #         return SendTaskResponse(
+    #             id=request.id,
+    #             error=InternalError(message=str(e))
+    #         )
+
+    #     # Создаем текстовую часть
+    #     part = TextPart(text=result_text)
+    #     status = TaskStatus(
+    #         state=(TaskState.INPUT_REQUIRED if "MISSING_INFO:" in result_text else TaskState.COMPLETED),
+    #         message=Message(role="agent", parts=[part])
+    #     )
+
+    #     # Сохраняем финальный статус
+    #     task = await self.update_store(
+    #         params.id,
+    #         status,
+    #         []
+    #     )
+    #     return SendTaskResponse(id=request.id, result=task)
+    
+
     async def _invoke(self, request: SendTaskRequest) -> SendTaskResponse:
         params: TaskSendParams = request.params
         query = self._get_user_query(params)
+        logger.info(f"[ _invoke ] task_id={params.id}, query={query!r}")
+
+        # 1) Вызов ассистента-консультанта
         try:
             result_text = await self.agent.invoke(query, params.sessionId)
         except Exception as e:
-            # Возвращаем JSONRPC-ошибку
+            logger.error(f"[ _invoke ] agent.invoke error: {e}", exc_info=True)
             return SendTaskResponse(
                 id=request.id,
                 error=InternalError(message=str(e))
             )
+        logger.info(f"[ _invoke ] agent.invoke completed — result_text={result_text!r}")
 
-        # Создаем текстовую часть
+        # 2) Формируем ответ
         part = TextPart(text=result_text)
         status = TaskStatus(
             state=(TaskState.INPUT_REQUIRED if "MISSING_INFO:" in result_text else TaskState.COMPLETED),
             message=Message(role="agent", parts=[part])
         )
+        logger.info(f"[ _invoke ] built TaskStatus — state={status.state}")
 
-        # Сохраняем финальный статус
-        task = await self.update_store(
-            params.id,
-            status,
-            []
-        )
+        # 3) Сохраняем статус в store
+        task = await self.update_store(params.id, status, [])
+        logger.info(f"[ _invoke ] update_store done — task_id={task.task_id}, artifacts={task.artifacts}")
+
+        # 4) Возвращаем RPC-ответ
+        logger.info(f"[ _invoke ] returning SendTaskResponse for id={request.id}")
         return SendTaskResponse(id=request.id, result=task)
-    
+
+
     def _get_user_query(self, params: TaskSendParams) -> str:
         parts = params.message.parts
         if not parts:
