@@ -29,7 +29,7 @@ def chat(mixs_router: APIRouter, templates):
                 # Запрос к агенту
                 try:
                     assistant_raw = await asyncio.wait_for(ai.invoke(user_msg, bot_id), timeout=60)
-                    logging.info(f"[assistant] invoke -> result:{json.dumps(assistant_raw, indent=2, ensure_ascii=False, default=str)}")
+                    logging.info(f"[websocket_chat] assistant_raw:{json.dumps(assistant_raw, indent=2, ensure_ascii=False, default=str)}")
 
                     if not assistant_raw:
                         await websocket.send_json({"error": "Ответ ассистента не получен"})
