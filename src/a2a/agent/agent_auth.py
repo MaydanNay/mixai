@@ -14,17 +14,14 @@ class AgentAuthenticator(BaseModel):
     capabilities: dict
     skills: list
 
-
 def agent_auth(agents_router: APIRouter):
     """Добавляет обработчики маршрутов для регистрации, удаления, списка и heartbeat агентов.
-
     Аргументы:
         agents_router (APIRouter): объект FastAPI APIRouter, к которому будут привязаны маршруты.
     """
     @agents_router.post("/register")
     async def register(card: AgentAuthenticator):
         """Регистрирует нового агента.
-
         Args:
             card (AgentAuthenticator): данные агента, переданные в теле запроса.
         Returns:
@@ -40,7 +37,6 @@ def agent_auth(agents_router: APIRouter):
     @agents_router.post("/deregister/{agent_id}")
     async def deregister(agent_id: str):
         """Удаляет агента из реестра по его ID.
-
         Args:
             agent_id (str): идентификатор агента, переданный как путь запроса.
         Returns:
@@ -56,7 +52,6 @@ def agent_auth(agents_router: APIRouter):
     async def list_agents():
         """Возвращает список всех зарегистрированных агентов.
         Можно расширить фильтрацию по времени последнего heartbeat.
-
         Returns:
             list: список моделей AgentAuthenticator для всех агентов.
         """
@@ -66,7 +61,6 @@ def agent_auth(agents_router: APIRouter):
     @agents_router.post("/heartbeat/{agent_id}")
     async def heartbeat(agent_id: str):
         """Обновляет отметку о времени жизни агента.
-
         Args:
             agent_id (str): идентификатор агента, переданный как путь запроса.
         Returns:
