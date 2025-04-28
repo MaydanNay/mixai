@@ -171,9 +171,10 @@ class AIResponseHandler:
 
     @classmethod
     def process_and_split_block_response(cls, assistant_response: str, max_length: int = 999):
-        logging.debug(f"[AIResponseHandler] split into {len(blocks)} blocks")
 
         blocks = cls.split_into_blocks(assistant_response)
+        logging.debug(f"[AIResponseHandler] split into {len(blocks)} blocks")
+
         result = []
         for block in blocks:
             # дальше ваш прежний process_block

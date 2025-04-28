@@ -42,11 +42,11 @@ def chat(mixs_router: APIRouter, templates):
                 for block in assistant_blocks:
                     # await websocket.send_json({
                     #     "text_response": block["text_response"], 
-                    #     "img_url": block["image_response"] or "",
+                    #     "image_response": block["image_response"] or "",
                     #     "image_request": process_user_message(block["text_response"])})
                     
                     await websocket.send_json({
-                        "text_response": block.get("text_response", ""),
+                        "text_response": block.get("text_response", "") or "" ,
                         "image_response": block.get("image_response", "") or process_user_message(block.get("text_response"))
                     })
 
