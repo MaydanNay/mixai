@@ -7,6 +7,7 @@ from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
 from src.a2a.agent.agent_auth import get_agent_url
 from src.a2a.agent.agent_auth import determine_agent
+from src.a2a.agent.agent_auth import agent_business_dict
 from src.modules.bots.agent.subagents import OpenAIAgents
 from src.modules.clients.agents.agent_client import call_agent
 
@@ -58,9 +59,13 @@ class AI_assistant(OpenAIAgents):
         self.AI_assistant_sync = Agent(
             name="AI-помощник",
             instructions="""
-                Ты помощник-навигатор, который помогает пользователю с задачами. 
-                Если пользователь хочет заказать цветы или узнать о продуктах, используй инструмент 'ask_consultant'.
-                Когда получаешь ответ от 'ask_consultant', добавь вступительное сообщение: 
+                Ты помощник-навигатор, который помогает пользователю с задачами.
+                Если пользователь хочет обратиться к консультанту, сначала предложи выбрать одно из доступных заведений:
+                    - For You Flowers (цветочный магазин)
+                    - Chernika (кафе и ресторан)
+                    - Burbon (кафе и ресторан)
+                После того, как пользователь выбрал заведение, используй инструмент 'ask_consultant'.
+                Когда получаешь ответ от 'ask_consultant', добавь вступительное сообщение:
                     "Я связался с консультантом, и вот что они ответили:" и затем передай ответ пользователю без изменений.
             """,
             model="gpt-4.1-nano",
@@ -72,12 +77,17 @@ class AI_assistant(OpenAIAgents):
 
     async def invoke(self, user_message: str, session_id: str) -> str:
         try:
-            # Определяем нужного агента и URL карточки
-            agent_key = determine_agent(user_message)
-            if not agent_key:
-                return "Я не уверен, какого агента порекомендовать. Пожалуйста, уточните ваш запрос."
+            # Проверяем, указал ли пользователь одно из заведений
+            selected_agent = determine_agent(user_message)
+            if not selected_agent:
+                # Если нет - показываем список доступных опций
+                options = [details['business name'] for details in agent_business_dict.values()]
+                return (
+                    "Пожалуйста, выберите одно из доступных заведений для консультации:\n" +
+                    "\n".join(f"- {name}" for name in options)
+                )
             
-            agent_card = get_agent_url(agent_key)
+            agent_card = get_agent_url(selected_agent)
             # Получаем историю из памяти
             mem = await self.mcp_memory.call_tool(
                 "get_memory",

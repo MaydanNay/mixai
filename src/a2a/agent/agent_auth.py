@@ -98,10 +98,16 @@ agent_business_dict = {
 }
 
 def determine_agent(request: str) -> str | None:
-    """Определяет имя агента из agent_business_dict на основе ключевых слов в запросе.
+    """Определяет имя агента из agent_business_dict на основе названия заведения или ниши.
     """
     request_lower = request.lower()
 
+    # Если пользователь явно указал название заведения
+    for agent_key, details in agent_business_dict.items():
+        name_lower = details.get("business_name", "").lower()
+        if name_lower in request_lower:
+            return agent_key
+        
     # Поддерживаемые ниши и ключевые слова
     if "цветы" in request_lower or "flower" in request_lower:
         target_niche = "Цветочный магазин"
@@ -112,7 +118,7 @@ def determine_agent(request: str) -> str | None:
 
     # Ищем первого подходящего агента по нише
     for agent_key, details in agent_business_dict.items():
-        if details.get("business niche") == target_niche:
+        if details.get("business_niche") == target_niche:
             return agent_key
 
     return None
@@ -122,7 +128,7 @@ def get_agent_url(agent_name: str) -> str | None:
     """Возвращает URL карточки агента по его имени.
     """
     details = agent_business_dict.get(agent_name)
-    logger.info(f"Выбран {details.get("agent_card")} для {details.get("business_name")}")
+    logger.info(f"Выбран {details.get('agent_card')} для {details.get('business_name')}")
     if details:
         return details.get("agent_card")
     return None
