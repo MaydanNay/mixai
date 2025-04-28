@@ -2,6 +2,7 @@ import json
 import logging
 import asyncio
 
+from src.modules.clients.agents.agent import AI_assistant
 from src.modules.bots.foryouflowers.agent import AI_consultant
 from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
@@ -32,9 +33,13 @@ class Dispatch():
     async def dispatch_user_message(self, content: str ) -> str:
         """Отправляет ответ агента пользователю
         """
-        ai = AI_consultant(self.bot_id, self.access_token, self.customer_id, self.crm, self.channel, self.customer_name, self.assistant_name)
-        assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.bot_id), timeout=60)
-        logging.info(assistant_response)
+        if self.assistant_name == "AI_assistant":
+            ai = AI_assistant(self.bot_id, self.access_token, self.customer_id, self.channel, self.customer_name, self.assistant_name)
+            assistant_response: str = await asyncio.wait_for(ai.invoke(user_message=content, session_id=self.bot_id), timeout=60)
+        else:
+            ai = AI_consultant(self.bot_id, self.access_token, self.customer_id, self.crm, self.channel, self.customer_name, self.assistant_name)
+            assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.bot_id), timeout=60)
+        
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         

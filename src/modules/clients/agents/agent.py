@@ -6,7 +6,6 @@ from pydantic import BaseModel
 from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
 from src.server.mcp.mcp_a2a_list import A2AList
-from src.server.mcp.mcp_memory import MemoryServer
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 from src.modules.clients.agents.agent_client import call_agent
 
@@ -47,17 +46,29 @@ ask_consultant_tool = FunctionTool(
 class AI_assistant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
-    def __init__(self, bot_id: str = None, access_token: str = None, customer_id: str = None) -> None:
+    def __init__(
+        self, 
+        bot_id: str = None, 
+        access_token: str = None, 
+        customer_id: str = None,
+        channel: str = None,
+        customer_name: str = None,
+        assistant_name: str = "AI-помощник"
+    ) -> None:
+        
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
+        self.channel = channel
+        self.customer_name = customer_name
+        self.assistant_name = assistant_name
 
         self.agent_card = "https://mxr.kz/a2a/foryouflowers"
-        
+
         # Подключаем MCPserver для доступа к списку A2A агента
         # self.mcp_a2a_list = A2AList(
         # )
 
         # Agent для invoke
-        self.AI_assistant_sync = Agent(
+        self.AI_assistant = Agent(
             name="AI-помощник",
             instructions="""
                 Ты помощник-навигатор, который помогает пользователю с задачами и достижением целей.
@@ -107,7 +118,7 @@ class AI_assistant(OpenAIAgents):
             # Передаём контекст с runtime_state
             runtime_state = {"agent_card": self.agent_card, "session_id": session_id}
             agent_response = await Runner.run(
-                self.AI_assistant_sync,
+                self.AI_assistant,
                 input=input_messages,
                 context={"runtime_state": runtime_state}
             )
@@ -121,11 +132,11 @@ class AI_assistant(OpenAIAgents):
                 if item.type == 'tool_call_item' and item.raw_item.name == 'ask_consultant':
                     call_id = item.raw_item.call_id
                     break
-
             if call_id:
                 for item in agent_response.new_items:
                     if item.type == 'tool_call_output_item' and item.raw_item['call_id'] == call_id:
                         direct_response = item.output
+                        
                         # Сохраняем историю с прямым ответом
                         await self.mcp_memory.call_tool(
                             "save_memory",

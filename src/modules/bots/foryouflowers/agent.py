@@ -56,7 +56,7 @@ class AI_consultant(OpenAIAgents):
         )
 
         # Построение истории
-        history = json.loads(tool_result.content[0].text)
+        # history = json.loads(tool_result.content[0].text)
         if not tool_result.content:
             logger.warning("[Consultant.invoke] no content in memory tool_result, starting fresh")
             history = []
