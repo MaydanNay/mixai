@@ -38,7 +38,7 @@ async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_jso
 # FunctionTool для invoke
 ask_consultant_tool = FunctionTool(
     name="ask_consultant",
-    description="Спросить у AI-консультанта о продуктах или заказах",
+    description="Спросить у AI-консультанта о продуктах или оформить заказ",
     params_json_schema={**AskArgs.model_json_schema(), "additionalProperties": False},
     on_invoke_tool=invoke_ask_consultant,
 )
@@ -98,6 +98,7 @@ class AI_assistant(OpenAIAgents):
                 input=input_messages,
                 context={"runtime_state": runtime_state}
             )
+            logging.info(f"[assistant] invoke -> result:{json.dumps(result, indent=2, ensure_ascii=False, default=str)}")
 
             # Сохраняем историю
             await self.mcp_memory.call_tool(

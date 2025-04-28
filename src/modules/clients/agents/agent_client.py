@@ -33,11 +33,9 @@ async def create_client(agent_reference: Union[AgentCard, str]) -> A2AClient:
     # Уже готовый объект AgentCard
     elif isinstance(agent_reference, AgentCard):
         agent_card = agent_reference
-
     else:
         raise ValueError("Некорректный agent_reference: ожидается путь к файлу, URL или AgentCard")
 
-    # Создаём клиента, передавая готовую карточку
     return A2AClient(agent_card=agent_card)
 
 
