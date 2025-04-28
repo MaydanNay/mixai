@@ -47,7 +47,7 @@ class MCPResponse(BaseModel):
 class A2AList(MCPServer):
     """MCP-сервер для хранения списка всех A2A агентов.
     """
-    def __init__(self, bot_id: str, customer_id: str):
+    def __init__(self):
         self._name = "A2AList"
 
     @property
