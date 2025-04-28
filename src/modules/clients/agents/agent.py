@@ -7,7 +7,7 @@ from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
 from src.server.mcp.mcp_a2a_list import A2AList
 from src.server.mcp.mcp_memory import MemoryServer
-from src.modules.bots.agent.subagents import OpenAIAgents
+from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 from src.modules.clients.agents.agent_client import call_agent
 
 # Настройка логирования

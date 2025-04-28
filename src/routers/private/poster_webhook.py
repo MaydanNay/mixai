@@ -7,8 +7,7 @@ from fastapi import APIRouter, Request, HTTPException
 CLIENT_SECRET = '5284de7de5d1fa570bf15bc5d5101b5d'
 
 def verify_webhook(data: dict, client_secret: str) -> bool:
-    """
-    Функция проверяет подпись входящего вебхука.
+    """Функция проверяет подпись входящего вебхука.
     Алгоритм:
     1. Извлекаем значение параметра 'verify' и удаляем его из данных.
     2. Формируем список из значений: account, object, object_id, action.

@@ -1,7 +1,7 @@
 import logging
 
 from src.a2a.server import A2AServer
-from src.modules.bots.agent.agent import AI_consultant
+from src.modules.bots.foryouflowers.agent import AI_consultant
 from src.a2a.agent.agent_task_manager import AgentTaskManager
 from src.a2a.types import AgentCapabilities, AgentCard, AgentSkill
 
@@ -12,12 +12,12 @@ capabilities = AgentCapabilities(streaming=False)
 skill_consults = AgentSkill(
     id="consults",
     name="consults",
-    description= "Консультирует по ассортименту кофейни Burbon",
+    description= "Консультирует по кофейни Chernika",
 )
 skill_recommend = AgentSkill(
     id="recommendBouquet",
     name="recommendBouquet",
-    description="Рекомендует меню по пожеланиям клиента",
+    description="Рекомендует ассортимент кофейни по пожеланиям клиента",
 )
 skill_order = AgentSkill(
     id="placesAnOrder",
@@ -26,15 +26,15 @@ skill_order = AgentSkill(
 )
 agent_card = AgentCard(
     name="AIConsultant",
-    description="Главный агент консультант кофейни Burbon",
-    url=f"https://mxr.kz/a2a/burbon/",
+    description="Главный агент консультант кофейни Chernika",
+    url=f"https://mxr.kz/a2a/сhernika/",
     version="1.0.0",
     defaultInputModes=AI_consultant.SUPPORTED_CONTENT_TYPES,
     defaultOutputModes=AI_consultant.SUPPORTED_CONTENT_TYPES,
     capabilities=capabilities,
     skills=[skill_consults, skill_recommend, skill_order],
 )
-consultant_3 = A2AServer(
+consultant_2 = A2AServer(
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent=AI_consultant()),
 )

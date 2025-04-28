@@ -19,7 +19,6 @@ def chat(mixs_router: APIRouter, templates):
     _bot_handlers = {}
     manager = ConnectionManager()
 
-
     async def get_bot_handler(bot_id: str, access_token: str) -> UserMessageHandler:
         if bot_id not in _bot_handlers:
             handler = UserMessageHandler(
@@ -41,7 +40,6 @@ def chat(mixs_router: APIRouter, templates):
 
     @mixs_router.websocket("/ws/chat")
     async def websocket_chat(websocket: WebSocket):
-        # Регистрируем websocket под customer_id
         await manager.connect(websocket, customer_id)
         try:
             while True:
@@ -49,7 +47,6 @@ def chat(mixs_router: APIRouter, templates):
                 user_msg = data.get("message", "")
                 logging.info(user_msg)
 
-                # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
                 try:
                     bot_handler = await get_bot_handler(bot_id, access_token)
                     await bot_handler.add_message(customer_id, user_msg, None, None, None, None, None)

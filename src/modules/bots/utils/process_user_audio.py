@@ -5,7 +5,7 @@ import asyncio
 import aiohttp
 import aiofiles
 
-from src.modules.bots.services.openai_synchronizer import openai_connector
+from src.modules.bots.services.whisper_openai import whisper_openai
 
 # Время задержки перед удалением файла (12 часов)
 DELETION_DELAY = 12 * 60 * 60
@@ -48,7 +48,7 @@ async def process_user_audio(user_id: str, user_audio: str, audio_type: str) -> 
     result = await download_audio(user_id, user_audio, audio_type)
     return result
 
-# Конвертирует аудио URL в транскрипцию с использованием метода transcribe_audio из OpenAIConnector
+# Конвертирует аудио URL в транскрипцию с использованием метода transcribe_audio
 async def transcribe_audio_url(user_id: str, user_audio: str, audio_type: str) -> str:
     try:
         result = await process_user_audio(user_id, user_audio, audio_type)
@@ -59,7 +59,7 @@ async def transcribe_audio_url(user_id: str, user_audio: str, audio_type: str) -
         file_path = result["file_path"]
         
         # Вызываем метод транскрибации
-        transcript = await openai_connector.transcribe_audio(file_path)
+        transcript = await whisper_openai.transcribe_audio(file_path)
         logging.info(f"Транскрипция для аудио {audio_type} успешно выполнена.")
         
         # Запускаем отложенное удаление файла

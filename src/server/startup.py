@@ -12,10 +12,10 @@ from src.server.initializers.init_first_bot_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
 
 # Новые импорты: sub-apps агентов
-from src.server.agents.assistant import assistant
-from src.server.agents.business.consultant import consultant
-from src.server.agents.business.consultant_2 import consultant_2
-from src.server.agents.business.consultant_3 import consultant_3
+from src.modules.clients.agents.agent_server import assistant
+from src.modules.bots.foryouflowers.agent_server import consultant
+from src.modules.bots.сhernika.agent_server import consultant_2
+from src.modules.bots.burbon.agent_server import consultant_3
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
