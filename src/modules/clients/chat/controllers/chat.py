@@ -13,7 +13,7 @@ def chat(mixs_router: APIRouter, templates):
     access_token = "1"
     customer_id = "111"
     ai = AI_consultant(bot_id=bot_id, access_token=access_token, customer_id=customer_id)
-    ai = AI_assistant(bot_id=bot_id, access_token=access_token, customer_id=customer_id)
+    # ai = AI_assistant(bot_id=bot_id, access_token=access_token, customer_id=customer_id)
 
 
     @mixs_router.get("/chat")
