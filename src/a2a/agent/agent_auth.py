@@ -1,9 +1,12 @@
+import logging
 import time
 from typing import Dict
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 
 registry: Dict[str, Dict] = {}
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 class AgentAuthenticator(BaseModel):
@@ -71,3 +74,55 @@ def agent_auth(agents_router: APIRouter):
             registry[agent_id]["last_heartbeat"] = time.time()
             return {"status": "alive"}
         raise HTTPException(status_code=404, detail="Агент не найден")
+
+
+
+
+# Создаем словарь с данными об агентах
+agent_business_dict = {
+    "Агент консультант цветочного магазина foryouflowers": {
+        "business_name": "For You Flowers",
+        "business_niche": "Цветочный магазин",
+        "agent_card": "https://mxr.kz/a2a/foryouflowers"
+    },
+    "Агент консультант кофейни Chernika": {
+        "business_name": "Chernika",
+        "business_niche": "Кафе и ресторан",
+        "agent_card": "https://mxr.kz/a2a/chernika"
+    },
+    "Агент консультант кофейни Burbon": {
+        "business_name": "Burbon",
+        "business_niche": "Кафе и ресторан",
+        "agent_card": "https://mxr.kz/a2a/burbon"
+    }
+}
+
+def determine_agent(request: str) -> str | None:
+    """Определяет имя агента из agent_business_dict на основе ключевых слов в запросе.
+    """
+    request_lower = request.lower()
+
+    # Поддерживаемые ниши и ключевые слова
+    if "цветы" in request_lower or "flower" in request_lower:
+        target_niche = "Цветочный магазин"
+    elif "кофе и еда" in request_lower or "cafe" in request_lower or "кофейня" in request_lower:
+        target_niche = "Кафе и ресторан"
+    else:
+        return None
+
+    # Ищем первого подходящего агента по нише
+    for agent_key, details in agent_business_dict.items():
+        if details.get("business niche") == target_niche:
+            return agent_key
+
+    return None
+
+
+def get_agent_url(agent_name: str) -> str | None:
+    """Возвращает URL карточки агента по его имени.
+    """
+    details = agent_business_dict.get(agent_name)
+    logger.info(f"Выбран {details.get("agent_card")} для {details.get("business_name")}")
+    if details:
+        return details.get("agent_card")
+    return None

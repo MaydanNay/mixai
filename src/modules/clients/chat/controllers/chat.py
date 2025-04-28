@@ -3,6 +3,7 @@ import json
 import logging
 from fastapi import APIRouter, Request, WebSocket
 
+from src.modules.bots.agent.agent import AI_consultant
 from src.modules.clients.agents.agent import AI_assistant
 from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
@@ -11,7 +12,9 @@ def chat(mixs_router: APIRouter, templates):
     bot_id = "1"
     access_token = "1"
     customer_id = "111"
+    ai = AI_consultant(bot_id=bot_id, access_token=access_token, customer_id=customer_id)
     ai = AI_assistant(bot_id=bot_id, access_token=access_token, customer_id=customer_id)
+
 
     @mixs_router.get("/chat")
     async def chat_get(request: Request):

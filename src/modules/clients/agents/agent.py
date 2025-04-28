@@ -5,13 +5,15 @@ from typing import Any, Dict
 from pydantic import BaseModel
 from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
+from src.a2a.agent.agent_auth import get_agent_url
+from src.a2a.agent.agent_auth import determine_agent
 from src.modules.bots.agent.subagents import OpenAIAgents
 from src.modules.clients.agents.agent_client import call_agent
-from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
 
 class AskArgs(BaseModel):
     query: str
@@ -19,10 +21,10 @@ class AskArgs(BaseModel):
 async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_json: str) -> dict:
     args = AskArgs.model_validate_json(args_json)
     runtime_state = ctx.context.get("runtime_state", {})
-    agent_card_path = runtime_state.get("agent_card_path")
+    agent_card_path = runtime_state.get("agent_card")
     session_id = runtime_state.get("session_id")
     if not agent_card_path or not session_id:
-        raise RuntimeError("runtime_state должен содержать agent_card_path и session_id")
+        raise RuntimeError("runtime_state должен содержать agent_card и session_id")
 
     task_id = str(uuid.uuid4())
     result = await call_agent(
@@ -47,11 +49,10 @@ ask_consultant_tool = FunctionTool(
 class AI_assistant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
-    def __init__(self, bot_id: str = None, access_token: str = None, customer_id: str = None
-    ) -> None:
+    def __init__(self, bot_id: str = None, access_token: str = None, customer_id: str = None) -> None:
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
 
-        self.agent_card_path = "https://mxr.kz/a2a/foryouflowers"
+        self.agent_card = "https://mxr.kz/a2a/foryouflowers"
 
         # Agent для invoke
         self.AI_assistant_sync = Agent(
@@ -71,6 +72,12 @@ class AI_assistant(OpenAIAgents):
 
     async def invoke(self, user_message: str, session_id: str) -> str:
         try:
+            # Определяем нужного агента и URL карточки
+            agent_key = determine_agent(user_message)
+            if not agent_key:
+                return "Я не уверен, какого агента порекомендовать. Пожалуйста, уточните ваш запрос."
+            
+            agent_card = get_agent_url(agent_key)
             # Получаем историю из памяти
             mem = await self.mcp_memory.call_tool(
                 "get_memory",
@@ -93,7 +100,7 @@ class AI_assistant(OpenAIAgents):
                 input_messages = input_messages[-30:]
 
             # Передаём контекст с runtime_state
-            runtime_state = {"agent_card_path": self.agent_card_path, "session_id": session_id}
+            runtime_state = {"agent_card": self.agent_card, "session_id": session_id}
             agent_response = await Runner.run(
                 self.AI_assistant_sync,
                 input=input_messages,
