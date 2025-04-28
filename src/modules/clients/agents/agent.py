@@ -15,8 +15,7 @@ logger = logging.getLogger(__name__)
 class AskArgs(BaseModel):
     query: str
 
-# Синхронная обёртка: собирает все чанки и возвращает строку
-async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_json: str) -> str:
+async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_json: str) -> dict:
     args = AskArgs.model_validate_json(args_json)
     runtime_state = ctx.context.get("runtime_state", {})
     agent_card_path = runtime_state.get("agent_card_path")
@@ -32,8 +31,9 @@ async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_jso
         task_id=task_id,
     )
     logger.info(f"[invoke_ask_consultant] result: {json.dumps(result, indent=4, ensure_ascii=False, default=str)}")
-
-    return result
+    
+    # Возвращаем объект с флагом для прямой передачи
+    return {"direct_response": result}
 
 # FunctionTool для invoke
 ask_consultant_tool = FunctionTool(
@@ -60,6 +60,7 @@ class AI_assistant(OpenAIAgents):
                 Если пользователь хочет заказать цветы или узнать о продуктах,
                 обратись к AI-консультанту с помощью инструмента 'ask_consultant'.
                 и передай полученный ответ пользователю.
+
                 Когда ты получаешь ответ от инструмента 'ask_consultant', ты должен передать этот ответ пользователю без изменений, не переформулируя и не добавляя интерпретацию.
                 
                 Например, если пользователь говорит "мне нужно цветы заказать",
@@ -104,6 +105,14 @@ class AI_assistant(OpenAIAgents):
             )
             logging.info(f"[assistant] invoke -> result:{json.dumps(result, indent=2, ensure_ascii=False, default=str)}")
 
+            # Проверяем, был ли вызван инструмент ask_consultant
+            if result.tool_calls:
+                for tool_call in result.tool_calls:
+                    if tool_call.name == "ask_consultant" and isinstance(tool_call.result, dict):
+                        direct_response = tool_call.result.get("direct_response")
+                        if direct_response:
+                            return direct_response
+                        
             # Сохраняем историю
             await self.mcp_memory.call_tool(
                 "save_memory",
