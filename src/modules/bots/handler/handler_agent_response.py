@@ -8,9 +8,10 @@ class AIResponseHandler:
     IMAGE_URL_PATTERN = re.compile(r'https?://\S+\.(?:jpg|jpeg|png|gif|bmp|webp)', re.IGNORECASE)
     CLEAN_PATTERN = re.compile(r'(\*\*|\*|\'|"|\|)')
 
-    # Обработка и очистка текста от лишних символов
     @classmethod
     def clean_text(cls, text: Optional[str]) -> str:
+        """Обработка и очистка текста от лишних символов.
+        """
         if not text:
             return ""
         
@@ -41,19 +42,20 @@ class AIResponseHandler:
         
         return result
 
-
-    # Извлекает URL изображения из строки, если он присутствует
     @classmethod
     def extract_image_url_from_line(cls, line: str) -> Optional[str]:
+        """Извлекает URL изображения из строки, если он присутствует.
+        """
         match = cls.IMAGE_URL_PATTERN.search(line)
         if match:
             return match.group(0).strip()
         
         return None
 
-    # Разбивает текст на блоки с помощью |
     @staticmethod
     def split_into_blocks(text: str) -> List[str]:
+        """Разбивает текст на блоки с помощью '|' символа
+        """
         blocks = []
         if "|" in text:
             parts = [part.strip() for part in text.split("|") if part.strip()]
@@ -63,18 +65,6 @@ class AIResponseHandler:
             blocks = [block.strip() for block in re.split(r'\n\s*\n', text) if block.strip()]
         
         return blocks
-
-    # @staticmethod
-    # def split_into_blocks(text: str) -> List[str]:
-    #     # По двойным переносам строк
-    #     paras = [p.strip() for p in re.split(r'\n{2,}', text) if p.strip()]
-    #     blocks = []
-    #     for para in paras:
-    #         # По предложениям
-    #         sentences = re.split(r'(?<=[.!?])\s+', para)
-    #         blocks.extend([s.strip() for s in sentences if s.strip()])
-    #     return blocks
-
 
     @classmethod
     def process_block(cls, block: str) -> Dict[str, str]:
@@ -118,8 +108,7 @@ class AIResponseHandler:
 
     @classmethod
     async def process_and_split_block_response(cls, assistant_response: str, max_length: int = 999) -> List[Dict[str, str]]:
-        """
-        Обрабатывает ответ ассистента, разбивая его на текстовые и изображенческие части.
+        """Обрабатывает ответ ассистента, разбивая его на текстовые и изображенческие части.
         Сначала текст делится на блоки по символу '|' и двойным переводам строки, затем каждый блок обрабатывается.
         Если текст блока превышает max_length, он дополнительно разбивается.
         """
@@ -165,23 +154,5 @@ class AIResponseHandler:
                 merged_result.append(msg)
                 
         return merged_result
-
-    # @classmethod
-    # def process_and_split_block_response(cls, assistant_response: str, max_length: int = 999):
-
-    #     blocks = cls.split_into_blocks(assistant_response)
-    #     logging.debug(f"[AIResponseHandler] split into {len(blocks)} blocks")
-
-    #     result = []
-    #     for block in blocks:
-    #         msg = cls.process_block(block)
-    #         text = msg["text_response"]
-    #         if len(text) > max_length:
-    #             parts = textwrap.wrap(text, width=max_length, break_long_words=False)
-    #             for part in parts:
-    #                 result.append({"text_response": part, "image_response": msg["image_response"]})
-    #         else:
-    #             result.append(msg)
-    #     return result
     
 assistant_response_handler = AIResponseHandler()

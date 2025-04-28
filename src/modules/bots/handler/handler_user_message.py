@@ -4,6 +4,7 @@ import logging
 from collections import deque
 from tenacity import RetryError
 from typing import Any, Dict, List, Optional
+from datetime import datetime, timezone, timedelta
 
 from src.modules.bots.services.dispatch import Dispatch
 from src.modules.bots.utils.retry import get_image_url_with_retry, get_processed_message_with_retry
@@ -13,7 +14,7 @@ UserBatch = Dict[str, Any]
 UserBatchesDict = Dict[str, Dict[str, Any]]
 
 class UserMessageHandler:
-    def __init__(self, bot_id: str, process_callback: Optional[Any] = None, access_token: str = None, cleanup_timeout: int = 2 * 60) -> None:
+    def __init__(self, bot_id: str, process_callback: Optional[Any] = None, access_token: str = None, cleanup_timeout: int = 2 * 60, channel: str = None) -> None:
         self.bot_id: str = bot_id
         self.user_batches: UserBatchesDict = {}
         self.last_activity: Dict[str, float] = {}
@@ -26,6 +27,7 @@ class UserMessageHandler:
         self.process_callback = process_callback
         self.processor_task: Optional[asyncio.Task] = None
         self.access_token = access_token
+        self.channel = channel
 
 
     # Запускает фоновую задачу обработки пакетов
@@ -282,8 +284,7 @@ class UserMessageHandler:
 
 
 # Callback для обработки пакета сообщений с добавлением даты и время сообщения.
-async def process_callback(access_token: str, bot_id: str, user_id: str, content: List[Dict[str, Any]]) -> Any:
-    from datetime import datetime, timezone, timedelta
+async def process_callback(access_token: str, bot_id: str, user_id: str, content: List[Dict[str, Any]], channel: str) -> Any:
     rk_timezone = timezone(timedelta(hours=5))
     now = datetime.now(rk_timezone)
     current_date = now.strftime("%d-%m-%Y")
@@ -303,6 +304,6 @@ async def process_callback(access_token: str, bot_id: str, user_id: str, content
     prompt = "\n".join(texts).strip()
     logging.info(f"[bot_id={bot_id} user_id={user_id}] Callback: получен пакет: {content}")
 
-    ai_consultant = Dispatch(bot_id, access_token, user_id, crm="pasiflora")
+    ai_consultant = Dispatch(bot_id, access_token, user_id, crm="pasiflora", channel=channel)
     response = asyncio.create_task(ai_consultant.dispatch_user_message(prompt))
     return response

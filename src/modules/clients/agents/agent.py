@@ -115,29 +115,29 @@ class AI_assistant(OpenAIAgents):
 
             logger.info(f"new_items: {json.dumps(agent_response.new_items, indent=3, ensure_ascii=False, default=str)}")
             
-            # # Проверяем, был ли вызван ask_consultant, и извлекаем его вывод
-            # call_id = None
-            # for item in agent_response.new_items:
-            #     if item.type == 'tool_call_item' and item.raw_item.name == 'ask_consultant':
-            #         call_id = item.raw_item.call_id
-            #         break
+            # Проверяем, был ли вызван ask_consultant, и извлекаем его вывод
+            call_id = None
+            for item in agent_response.new_items:
+                if item.type == 'tool_call_item' and item.raw_item.name == 'ask_consultant':
+                    call_id = item.raw_item.call_id
+                    break
 
-            # if call_id:
-            #     for item in agent_response.new_items:
-            #         if item.type == 'tool_call_output_item' and item.raw_item['call_id'] == call_id:
-            #             direct_response = item.output
-            #             # Сохраняем историю с прямым ответом
-            #             await self.mcp_memory.call_tool(
-            #                 "save_memory",
-            #                 {
-            #                     "session_id": session_id,
-            #                     "customer_id": self.customer_id,
-            #                     "user_message": user_message,
-            #                     "assistant_message": direct_response,
-            #                 }
-            #             )
-            #             logger.info(f"invoke завершен успешно для session_id: {session_id}")
-            #             return direct_response
+            if call_id:
+                for item in agent_response.new_items:
+                    if item.type == 'tool_call_output_item' and item.raw_item['call_id'] == call_id:
+                        direct_response = item.output
+                        # Сохраняем историю с прямым ответом
+                        await self.mcp_memory.call_tool(
+                            "save_memory",
+                            {
+                                "session_id": session_id,
+                                "customer_id": self.customer_id,
+                                "user_message": user_message,
+                                "assistant_message": direct_response,
+                            }
+                        )
+                        logger.info(f"invoke завершен успешно для session_id: {session_id}")
+                        return direct_response
 
             # Сохраняем историю
             await self.mcp_memory.call_tool(
