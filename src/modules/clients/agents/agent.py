@@ -81,7 +81,7 @@ class AI_assistant(OpenAIAgents):
             selected_agent = determine_agent(user_message)
             if not selected_agent:
                 # Если нет - показываем список доступных опций
-                options = [details['business name'] for details in agent_business_dict.values()]
+                options = [details['business_name'] for details in agent_business_dict.values()]
                 return (
                     "Пожалуйста, выберите одно из доступных заведений для консультации:\n" +
                     "\n".join(f"- {name}" for name in options)
