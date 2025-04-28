@@ -47,18 +47,6 @@ def chat(mixs_router: APIRouter, templates):
                         "text_response": block.get("text_response", "") or "" ,
                         "image_response": block.get("image_response", "") or process_user_message(block.get("text_response"))
                     })
-
-                # # Для каждого блока шлём отдельно
-                # for block in assistant_blocks:
-                #     text = block.get("text_response", "") or ""
-                #     img_url = block.get("image_response") or ""
-                #     image_request = process_user_message(text)
-
-                    # payload = {
-                    #     "text_response": text,
-                    #     "image_response": img_url or image_request
-                    # }
-                    # await websocket.send_json(payload)
         except Exception as e:
             logging.error(f"WebSocket closed with error: {e}")
             await websocket.close()
