@@ -52,7 +52,7 @@ async def call_agent(agent_b_card: Union[AgentCard, str], message: str, session_
     logging.info(f"Параметры для TaskSendParams: {params_dict}")
     try:
         response = await client.send_task(params_dict)
-        logging.info(f"[call_agent] response: {json.dumps(response, indent=4, ensure_ascii=False)}")
+        logging.info(f"[call_agent] response: {json.dumps(response, indent=4, ensure_ascii=False, default=str)}")
 
         # if response.result and response.result.message:
             # part = response.result.message.parts[0]

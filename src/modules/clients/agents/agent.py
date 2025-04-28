@@ -31,7 +31,7 @@ async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_jso
         session_id=session_id,
         task_id=task_id,
     )
-    logger.info(f"[invoke_ask_consultant] result: {json.dumps(result, indent=4, ensure_ascii=False)}")
+    logger.info(f"[invoke_ask_consultant] result: {json.dumps(result, indent=4, ensure_ascii=False, default=str)}")
 
     return result
 
