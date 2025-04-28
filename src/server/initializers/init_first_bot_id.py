@@ -6,12 +6,12 @@ from src.database.db_connection import db_conn
 async def add_bot():
     business_id = "111"
     business_name = "Mix"
-    bot_id = "676f0fb65532f652c20a8d8a" 
-    # bot_id = "17841469658549096"
+    # bot_id = "676f0fb65532f652c20a8d8a"
+    bot_id = "17841469658549096"
     bot_name = "MixAI - экономим время, нервы и деньги"
     bot_service = "instagram"
     assistant_id = os.getenv('AI_consultant')
-    crm = "Pasiflora"
+    crm = "pasiflora"
     crm_username = os.getenv('username')
     crm_password = os.getenv('password')
     telegram_token = "7642177751:AAGM9pLnvOZWOgKU6LB3QtirYjCD-ZxThlU"
@@ -73,6 +73,6 @@ async def add_bot():
         logging.info("Bot added successfully.")
         return bot_id, crm, crm_username, crm_password
     except Exception as e:
-        logging.exception("Ошибка при добавлении бота в базу данных")
+        logging.exception(f"Ошибка при добавлении бота в базу данных {e}")
 
     return bot_id, crm, crm_username, crm_password

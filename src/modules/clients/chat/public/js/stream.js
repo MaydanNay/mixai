@@ -1,7 +1,12 @@
 let socket;
 
 function connectWebSocket() {
-    socket = new WebSocket('wss://mxr.kz/ws/chat');
+    // socket = new WebSocket('wss://mxr.kz/ws/chat');
+    socket = new WebSocket(
+        (location.protocol === 'https:' ? 'wss://' : 'ws://')
+        + location.host
+        + '/ws/chat'
+      );
     socket.onopen = () => console.log("WebSocket открыт");
     socket.onmessage = (event) => {
         const msg = JSON.parse(event.data);

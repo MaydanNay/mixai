@@ -1,10 +1,10 @@
 import json
+import logging
 from mcp import Tool
 from mcp.types import TextContent
 from agents.mcp.server import MCPServer, CallToolResult
 
 from src.database.db_queries_bot import bot_db
-
 
 class MemoryServer(MCPServer):
     """MCP-сервер для хранения и выдачи истории диалога.
@@ -18,11 +18,11 @@ class MemoryServer(MCPServer):
     def name(self) -> str:
         return self._name
 
-    # Подключение к серверу (заглушка)
+    # Подключение к серверу
     async def connect(self):
         pass
 
-    # Очистка ресурсов сервера (пока пустое)
+    # Очистка ресурсов сервера
     async def cleanup(self):
         pass
 
@@ -52,6 +52,7 @@ class MemoryServer(MCPServer):
             ),
         ]
 
+
     async def call_tool(self, tool_name: str, parameters: dict) -> CallToolResult:
         if tool_name == "get_memory":
             bot_id = parameters.get("session_id")
@@ -71,16 +72,22 @@ class MemoryServer(MCPServer):
 
         if tool_name == "save_memory":
             bot_id = parameters.get("session_id")
+            bot_service = parameters.get("bot_service")
             customer_id = parameters.get("customer_id")
+            customer_name = parameters.get("customer_name")
             user_msg = parameters.get("user_message")
             assistant_msg = parameters.get("assistant_message")
+            assistant_name = parameters.get("assistant_name")
             if not (customer_id and user_msg and assistant_msg):
                 missing = [k for k in ("customer_id","user_message","assistant_message") if not parameters.get(k)]
                 return CallToolResult(
                     content=[TextContent(type="text", text=f"Ошибка: отсутствуют поля {missing}")],
                     isError=True
                 )
+
             # Сохраняем в БД
+            await bot_db.insert_bots(bot_id, assistant_name, bot_service)
+            await bot_db.insert_bot_customers(bot_id, customer_id, customer_name)
             await bot_db.insert_bot_customer_messages(
                 bot_id=bot_id,
                 customer_id=customer_id,

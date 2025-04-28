@@ -14,7 +14,8 @@ from src.modules.auth.telegram.auth_telegram import bot_config
 from src.modules.bots.utils.notifications import send_notification_telegram
 
 class OrderManager:
-    """Хранит очереди заказов по bot_id и «потоки» пользователей"""
+    """Хранит очереди заказов по bot_id и «потоки» пользователей
+    """
     def __init__(self):
         self.order_queues: Dict[str, asyncio.Queue] = {}
         self.user_threads: Dict[int, str] = {}
@@ -46,7 +47,8 @@ async def process_order_queue_parallel(
     group_chat: int,
     channel_id: int
 ):
-    """Фоновая задача: параллельная обработка заказов из очереди"""
+    """Фоновая задача: параллельная обработка заказов из очереди
+    """
     chat_map = {
         "personal": personal_chat,
         "group":     group_chat,
@@ -66,8 +68,7 @@ async def process_order_queue_parallel(
             queue.task_done()
 
 async def monitor_order_queues():
-    """
-    Мониторинг размеров очередей
+    """Мониторинг размеров очередей
     """
     while True:
         for bot_id, queue in order_manager.order_queues.items():
@@ -75,8 +76,7 @@ async def monitor_order_queues():
         await asyncio.sleep(60)
 
 async def telegram_bot(bot_id: str):
-    """
-    Основная функция запуска Telegram‑бота
+    """Основная функция запуска Telegram‑бота
     """
     # 1) Инициализация конфига бота (с повторными попытками)
     while True:

@@ -8,55 +8,57 @@ async def bouquets_showcase_update_db(pool, records: list[tuple], remote_ids) ->
         async with pool.acquire() as connection:
             async with connection.transaction():
                 update_query = """
-                INSERT INTO pasiflora.bouquets_showcase (bot_id,
-                    bouquet_id, bouquet_type, bouquet_title, bouquet_description, bouquet_qty, bouquet_height, bouquet_width, 
-                    bouquet_amount, bouquet_sale_amount, bouquet_true_sale_amount, bouquet_status, bouquet_doc_no, bouquet_created_at, 
-                    bouquet_updated_at, bouquet_on_window_at, bouquet_completed_at, bouquet_public, bouquet_discount, bouquet_discount_type, 
-                    bouquet_markup, bouquet_markup_type, bouquet_revision, bouquet_barcode,
+                    INSERT INTO pasiflora.bouquets_showcase (bot_id,
+                        bouquet_id, bouquet_type, bouquet_title, bouquet_description, bouquet_qty, bouquet_height, bouquet_width, 
+                        bouquet_amount, bouquet_sale_amount, bouquet_true_sale_amount, bouquet_status, bouquet_doc_no, bouquet_created_at, 
+                        bouquet_updated_at, bouquet_on_window_at, bouquet_completed_at, bouquet_public, bouquet_discount, bouquet_discount_type, 
+                        bouquet_markup, bouquet_markup_type, bouquet_revision, bouquet_barcode,
 
-                    store_id, created_by, updated_by, images_ids, images_urls
-                )
-                VALUES (
-                    $1, $2, $3, $4, $5, $6, $7, $8, $9,
-                    $10, $11, $12, $13, $14, $15,
-                    $16, $17, $18, $19, $20, $21, $22,
-                    $23, $24, $25, $26, $27, $28, $29
-                )
-                ON CONFLICT (bouquet_id) DO UPDATE
-                SET bot_id = EXCLUDED.bot_id,
-                    bouquet_type = EXCLUDED.bouquet_type,
-                    bouquet_title = EXCLUDED.bouquet_title,
-                    bouquet_description = EXCLUDED.bouquet_description,
-                    bouquet_qty = EXCLUDED.bouquet_qty,
-                    bouquet_height = EXCLUDED.bouquet_height,
-                    bouquet_width = EXCLUDED.bouquet_width,
-                    bouquet_amount = EXCLUDED.bouquet_amount,
-                    bouquet_sale_amount = EXCLUDED.bouquet_sale_amount,
-                    bouquet_true_sale_amount = EXCLUDED.bouquet_true_sale_amount,
-                    bouquet_status = EXCLUDED.bouquet_status,
-                    bouquet_doc_no = EXCLUDED.bouquet_doc_no,
-                    bouquet_created_at = EXCLUDED.bouquet_created_at,
-                    bouquet_updated_at = EXCLUDED.bouquet_updated_at,
-                    bouquet_on_window_at = EXCLUDED.bouquet_on_window_at,
-                    bouquet_completed_at = EXCLUDED.bouquet_completed_at,
-                    bouquet_public = EXCLUDED.bouquet_public,
-                    bouquet_discount = EXCLUDED.bouquet_discount,
-                    bouquet_discount_type = EXCLUDED.bouquet_discount_type,
-                    bouquet_markup = EXCLUDED.bouquet_markup,
-                    bouquet_markup_type = EXCLUDED.bouquet_markup_type,
-                    bouquet_revision = EXCLUDED.bouquet_revision,
-                    bouquet_barcode = EXCLUDED.bouquet_barcode,
+                        store_id, created_by, updated_by, images_ids, images_urls
+                    )
+                    VALUES (
+                        $1, $2, $3, $4, $5, $6, $7, $8, $9,
+                        $10, $11, $12, $13, $14, $15,
+                        $16, $17, $18, $19, $20, $21, $22,
+                        $23, $24, $25, $26, $27, $28, $29
+                    )
+                    ON CONFLICT (bouquet_id) DO UPDATE
+                    SET bot_id = EXCLUDED.bot_id,
+                        bouquet_type = EXCLUDED.bouquet_type,
+                        bouquet_title = EXCLUDED.bouquet_title,
+                        bouquet_description = EXCLUDED.bouquet_description,
+                        bouquet_qty = EXCLUDED.bouquet_qty,
+                        bouquet_height = EXCLUDED.bouquet_height,
+                        bouquet_width = EXCLUDED.bouquet_width,
+                        bouquet_amount = EXCLUDED.bouquet_amount,
+                        bouquet_sale_amount = EXCLUDED.bouquet_sale_amount,
+                        bouquet_true_sale_amount = EXCLUDED.bouquet_true_sale_amount,
+                        bouquet_status = EXCLUDED.bouquet_status,
+                        bouquet_doc_no = EXCLUDED.bouquet_doc_no,
+                        bouquet_created_at = EXCLUDED.bouquet_created_at,
+                        bouquet_updated_at = EXCLUDED.bouquet_updated_at,
+                        bouquet_on_window_at = EXCLUDED.bouquet_on_window_at,
+                        bouquet_completed_at = EXCLUDED.bouquet_completed_at,
+                        bouquet_public = EXCLUDED.bouquet_public,
+                        bouquet_discount = EXCLUDED.bouquet_discount,
+                        bouquet_discount_type = EXCLUDED.bouquet_discount_type,
+                        bouquet_markup = EXCLUDED.bouquet_markup,
+                        bouquet_markup_type = EXCLUDED.bouquet_markup_type,
+                        bouquet_revision = EXCLUDED.bouquet_revision,
+                        bouquet_barcode = EXCLUDED.bouquet_barcode,
 
-                    store_id = EXCLUDED.store_id,
-                    created_by = EXCLUDED.created_by,
-                    updated_by = EXCLUDED.updated_by,
-                    images_ids = EXCLUDED.images_ids,
-                    images_urls = EXCLUDED.images_urls;
+                        store_id = EXCLUDED.store_id,
+                        created_by = EXCLUDED.created_by,
+                        updated_by = EXCLUDED.updated_by,
+                        images_ids = EXCLUDED.images_ids,
+                        images_urls = EXCLUDED.images_urls;
 
                 """
                 await connection.executemany(update_query, records)
                 if remote_ids:
-                    delete_query = "DELETE FROM pasiflora.bouquets_showcase WHERE NOT (bouquet_id = ANY($1))"
+                    delete_query = """
+                        DELETE FROM pasiflora.bouquets_showcase WHERE NOT (bouquet_id = ANY($1))
+                    """
                     await connection.execute(delete_query, remote_ids)
                 else:
                     logging.warning("Список идентификаторов букетов из витрины пуст, удаление записей пропущено.")
@@ -71,11 +73,11 @@ async def showcase_compositions_update_db(pool, records: list[tuple]):
         async with pool.acquire() as connection:
             async with connection.transaction():
                 update_query = """
-                UPDATE pasiflora.bouquets_showcase
-                SET included_compositions = $1,
-                    included_composition_item_type = $2,
-                    included_composition_item_id = $3
-                WHERE bouquet_id = $4;
+                    UPDATE pasiflora.bouquets_showcase
+                    SET included_compositions = $1,
+                        included_composition_item_type = $2,
+                        included_composition_item_id = $3
+                    WHERE bouquet_id = $4;
                 """
                 if records:
                     await connection.executemany(update_query, records)
@@ -92,37 +94,37 @@ async def bouquets_recipes_update_db(pool, records: list[tuple], remote_ids):
         async with pool.acquire() as connection:
             async with connection.transaction():
                 update_query = """
-                INSERT INTO pasiflora.specifications (bot_id,
-                    key, id, resource_type, title, description, status, created_at, updated_at, public,
-                    max_price, min_price, have_invalid_variant_price, video_url, revision, category_id,
-                    images_ids, images_urls, created_by, tags, specvariants_id, specvariants_type
-                )
-                VALUES (
-                    $1, $2, $3, $4, $5, $6, $7, $8,
-                    $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22
-                )
-                ON CONFLICT (key) DO UPDATE
-                SET bot_id = EXCLUDED.bot_id,
-                    id = EXCLUDED.id,
-                    resource_type = EXCLUDED.resource_type,
-                    title = EXCLUDED.title,
-                    description = EXCLUDED.description,
-                    status = EXCLUDED.status,
-                    created_at = EXCLUDED.created_at,
-                    updated_at = EXCLUDED.updated_at,
-                    public = EXCLUDED.public,
-                    max_price = EXCLUDED.max_price,
-                    min_price = EXCLUDED.min_price,
-                    have_invalid_variant_price = EXCLUDED.have_invalid_variant_price,
-                    video_url = EXCLUDED.video_url,
-                    revision = EXCLUDED.revision,
-                    category_id = EXCLUDED.category_id,
-                    images_ids = EXCLUDED.images_ids,
-                    images_urls = EXCLUDED.images_urls,
-                    created_by = EXCLUDED.created_by,
-                    tags = EXCLUDED.tags,
-                    specvariants_id = EXCLUDED.specvariants_id,
-                    specvariants_type = EXCLUDED.specvariants_type
+                    INSERT INTO pasiflora.specifications (bot_id,
+                        key, id, resource_type, title, description, status, created_at, updated_at, public,
+                        max_price, min_price, have_invalid_variant_price, video_url, revision, category_id,
+                        images_ids, images_urls, created_by, tags, specvariants_id, specvariants_type
+                    )
+                    VALUES (
+                        $1, $2, $3, $4, $5, $6, $7, $8,
+                        $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22
+                    )
+                    ON CONFLICT (key) DO UPDATE
+                    SET bot_id = EXCLUDED.bot_id,
+                        id = EXCLUDED.id,
+                        resource_type = EXCLUDED.resource_type,
+                        title = EXCLUDED.title,
+                        description = EXCLUDED.description,
+                        status = EXCLUDED.status,
+                        created_at = EXCLUDED.created_at,
+                        updated_at = EXCLUDED.updated_at,
+                        public = EXCLUDED.public,
+                        max_price = EXCLUDED.max_price,
+                        min_price = EXCLUDED.min_price,
+                        have_invalid_variant_price = EXCLUDED.have_invalid_variant_price,
+                        video_url = EXCLUDED.video_url,
+                        revision = EXCLUDED.revision,
+                        category_id = EXCLUDED.category_id,
+                        images_ids = EXCLUDED.images_ids,
+                        images_urls = EXCLUDED.images_urls,
+                        created_by = EXCLUDED.created_by,
+                        tags = EXCLUDED.tags,
+                        specvariants_id = EXCLUDED.specvariants_id,
+                        specvariants_type = EXCLUDED.specvariants_type
                 """
                 if records:
                     await connection.executemany(update_query, records)

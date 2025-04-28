@@ -30,23 +30,20 @@ class PasifloraToken():
         self.session = None
     
     async def get_session(self):
-        """
-        Создаёт и возвращает сессию, если ее еще нету.
+        """Создаёт и возвращает сессию, если ее еще нету.
         """
         if self.session is None:
             self.session = aiohttp.ClientSession()
         return self.session
     
     async def close(self):
-        """
-        Закрывает сессию, если она создана.
+        """Закрывает сессию, если она создана.
         """
         if self.session:
             await self.session.close()
     
     async def _update_tokens_in_db(self):
-        """
-        Обновляет токены в таблице services.bot_crm.
+        """Обновляет токены в таблице services.bot_crm.
         """
         try:
             pool = await db_conn.init_db_pool()
@@ -63,8 +60,7 @@ class PasifloraToken():
             self.logger.error(f"Ошибка обновления токенов в БД: {e}")
 
     async def login(self):
-        """
-        Авторизация пользователя для получения новых токенов.
+        """Авторизация пользователя для получения новых токенов.
         """
         session = await self.get_session()
         login_data = {
@@ -108,8 +104,7 @@ class PasifloraToken():
             return False
     
     async def refresh_tokens(self):
-        """
-        Обновление токенов с использованием refresh_token.
+        """Обновление токенов с использованием refresh_token.
         """
         session = await self.get_session()
         refresh_data = {
@@ -152,8 +147,7 @@ class PasifloraToken():
             return False
     
     def is_access_token_expired(self):
-        """
-        Проверка, истёк ли access_token с учётом поля access_expire_at.
+        """Проверка, истёк ли access_token с учётом поля access_expire_at.
         Если access_expire_at не задан, токен считается просроченным.
         """
         if self.access_expire_at is None:
@@ -166,8 +160,7 @@ class PasifloraToken():
         return False
     
     def is_refresh_token_expired(self):
-        """
-        Проверка, истёк ли refresh_token с учётом поля refresh_expire_at.
+        """Проверка, истёк ли refresh_token с учётом поля refresh_expire_at.
         Если refresh_expire_at не задан, токен считается действительным.
         """
         if self.refresh_expire_at is None:
@@ -179,8 +172,7 @@ class PasifloraToken():
         return False
     
     async def run_auth_loop(self):
-        """
-        Цикл авторизации, который периодически проверяет и обновляет токены.
+        """Цикл авторизации, который периодически проверяет и обновляет токены.
         """
         while True:
             try:

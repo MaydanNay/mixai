@@ -8,16 +8,31 @@ from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
 class Dispatch():
-    def __init__(self, bot_id: str, access_token: str, customer_id: str, crm: str = None) -> None:
+    def __init__(self, 
+            bot_id: str, 
+            access_token: str, 
+            customer_id: str, 
+            crm: str = None, 
+            channel: str = None, 
+            manager: str = None, 
+            customer_name: str = None, 
+            assistant_name: str = None
+        ) -> None:
+
         self.bot_id = bot_id
         self.access_token = access_token
         self.customer_id = customer_id
         self.crm = crm
 
-    async def dispatch_user_message(self, content: str) -> str:
+        self.channel = channel
+        self.manager = manager
+        self.customer_name = customer_name
+        self.assistant_name = assistant_name
+
+    async def dispatch_user_message(self, content: str ) -> str:
         """Отправляет ответ агента пользователю
         """
-        ai = AI_consultant(self.bot_id, self.access_token, self.customer_id, self.crm)
+        ai = AI_consultant(self.bot_id, self.access_token, self.customer_id, self.crm, self.channel, self.customer_name, self.assistant_name)
         assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.bot_id), timeout=60)
         logging.info(assistant_response)
         if not assistant_response:
@@ -38,11 +53,20 @@ class Dispatch():
                         logging.error(f"Некорректный формат ответа: {assistant_message}")
                         raise ValueError("Ответ ассистента должен быть строкой")
                     
-                    await send_message_user(
-                        self.access_token, self.customer_id, 
-                        assistant_message["text_response"], 
-                        assistant_message.get("image_response") or image_request
-                    )
+                    if self.channel == "instagram":
+                        await send_message_user(
+                            self.access_token, self.customer_id, 
+                            assistant_message["text_response"], 
+                            assistant_message.get("image_response") or image_request
+                        )
+                    
+                    if self.channel == "ws":
+                        await self.manager.send_personal_message(
+                            access_token=self.access_token, 
+                            customer_id=self.customer_id, 
+                            assistant_text=assistant_message["text_response"], 
+                            assistant_image=assistant_message.get("image_response") or image_request
+                        )
                     
                     logging.info(f"Отправка сообщения пользователю {self.customer_id}: {assistant_message}\n")
                     break

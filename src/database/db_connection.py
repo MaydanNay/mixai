@@ -20,8 +20,7 @@ class Database:
         self._pools = {}
 
     async def init_db_pool(self) -> asyncpg.Pool:
-        """
-        Инициализирует и возвращает пул соединений с базой данных для текущего цикла событий.
+        """Инициализирует и возвращает пул соединений с базой данных для текущего цикла событий.
         Если для текущего цикла событий пул соединений ещё не создан или закрыт,
         функция пытается создать его, используя настройки базы данных из self.db_settings и функцию _init_connection.
         В случае ошибки выполняется несколько попыток создания пула с задержкой между ними.
@@ -54,14 +53,12 @@ class Database:
         return self._pools[loop]
 
     async def _init_connection(self, conn: asyncpg.Connection) -> None:
-        """
-        Инициализирует подключение, устанавливая схему по умолчанию.
+        """Инициализирует подключение, устанавливая схему по умолчанию.
         """
         await conn.execute('SET search_path TO bots, managers_and_businesses, services, pasiflora;')
 
     async def execute_query(self, query: str, params: Optional[Tuple[Any, ...]] = None, fetch: bool = True) -> Any:
-        """
-        Выполняет SQL-запрос с использованием asyncpg.
+        """Выполняет SQL-запрос с использованием asyncpg.
         """
         pool = await self.init_db_pool()
         async with pool.acquire() as conn:

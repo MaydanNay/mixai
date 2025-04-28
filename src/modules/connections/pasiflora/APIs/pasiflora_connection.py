@@ -7,8 +7,9 @@ async def pasiflora_connection(bot_id):
     try:
         pool = await db_conn.init_db_pool()
         async with pool.acquire() as connection:
-            row = await connection.fetchrow(
-                'SELECT crm_username, crm_access_token, crm_refresh_token FROM services.bot_crm WHERE bot_id = $1', bot_id
+            row = await connection.fetchrow("""
+                SELECT crm_username, crm_access_token, crm_refresh_token FROM services.bot_crm WHERE bot_id = $1
+            """, bot_id
             )
 
         if row is None:

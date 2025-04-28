@@ -14,8 +14,7 @@ from src.modules.connections.pasiflora.APIs.GET.bouquets_specifications import i
 from src.modules.connections.pasiflora.APIs.GET.compositions_specifications import init_specifications_compositions
 
 async def run_with_restart(coro_func, task_name: str, loop_task: bool = True):
-    """
-    Обёртка для выполнения корутины с перезапуском при возникновении исключения
+    """Обёртка для выполнения корутины с перезапуском при возникновении исключения
     """
     while True:
         try:
@@ -28,8 +27,7 @@ async def run_with_restart(coro_func, task_name: str, loop_task: bool = True):
 
 
 async def fetch_pasiflora(bot_id):
-    """
-    Запускает все асинхронные задачи параллельно в едином event loop
+    """Запускает все асинхронные задачи параллельно в едином event loop
     """
     pool = await db_conn.init_db_pool()
     try:

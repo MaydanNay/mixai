@@ -6,8 +6,7 @@ from src.modules.connections.pasiflora.fetch_pasiflora import fetch_pasiflora
 from src.modules.connections.crm_integration import AuthenticationError, CRMIntegration
 
 class PasifloraIntegration(CRMIntegration):
-    """
-    Интеграция для Pasiflora
+    """Интеграция для Pasiflora
     """
     async def auth(self, bot_id: str, crm_username: str, crm_password: str):
         auth_pasiflora = PasifloraToken(bot_id, crm_username, crm_password)
