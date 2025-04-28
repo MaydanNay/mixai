@@ -159,6 +159,8 @@ body {
       overflow-wrap: break-word;
       white-space: pre-wrap;
       word-break: break-word;
+
+      overflow: hidden; 
       }
   
       /* Сообщения пользователя – выравниваются справа */
@@ -269,3 +271,19 @@ body {
   .file-preview {
     margin-top: 10px;
   }
+
+/* Ограничиваем ширину картинки размером контейнера и сохраняем пропорции */
+.message-image {
+  display: block;        /* отключает лишние отступы у inline-img */
+  max-width: 100%;       /* не больше ширины родителя (пузырька) */ 
+  height: auto;          /* сохраняем соотношение сторон */ 
+  border-radius: 8px;    /* скругляем уголки для «аккуратности» */
+  margin-top: 5px;       /* небольшой «отступ» от текста */
+}
+
+/* для контейнера фиксированного размера: */
+.fixed-message-image {
+  width: 200px;
+  height: 150px;
+  object-fit: contain;   /* или cover, если нужен обрез с сохранением пропорций */
+}
