@@ -4,15 +4,23 @@ function connectWebSocket() {
     socket = new WebSocket('wss://mxr.kz/ws/chat');
     socket.onopen = () => console.log("WebSocket открыт");
     socket.onmessage = (event) => {
-        try {
-            const msg = JSON.parse(event.data);
-            if (msg.error) appendErrorMessage(msg.error);
-            else if (msg.text_response) appendAiMessage(msg.text_response);
-            else if (msg.image_response) appendAiImage(msg.image_response);
-        } catch {
-            appendAiMessage(event.data);
+        const msg = JSON.parse(event.data);
+        if (msg.error) {
+            appendErrorMessage(msg.error);
+            return;
+        }
+    
+        // Сначала текст (если есть)
+        if (msg.text_response) {
+            appendAiMessage(msg.text_response);
+        }
+    
+        // Потом изображение (если есть)
+        if (msg.image_response) {
+            appendAiImage(msg.image_response);
         }
     };
+    
     socket.onclose = () => console.log("WebSocket закрыт");
     socket.onerror = (err) => console.error("WebSocket ошибка:", err);
 }
