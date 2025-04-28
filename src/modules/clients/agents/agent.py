@@ -7,6 +7,7 @@ from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
 from src.modules.bots.agent.subagents import OpenAIAgents
 from src.modules.clients.agents.agent_client import call_agent
+from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -33,7 +34,7 @@ async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_jso
     logger.info(f"[invoke_ask_consultant] result: {json.dumps(result, indent=4, ensure_ascii=False, default=str)}")
     
     # Возвращаем объект с флагом для прямой передачи
-    return {"direct_response": result}
+    return result
 
 # FunctionTool для invoke
 ask_consultant_tool = FunctionTool(
@@ -98,21 +99,22 @@ class AI_assistant(OpenAIAgents):
 
             # Передаём контекст с runtime_state
             runtime_state = {"agent_card_path": self.agent_card_path, "session_id": session_id}
-            result = await Runner.run(
+            agent_response = await Runner.run(
                 self.AI_assistant_sync,
                 input=input_messages,
                 context={"runtime_state": runtime_state}
             )
-            logging.info(f"[assistant] invoke -> result:{json.dumps(result, indent=2, ensure_ascii=False, default=str)}")
+            logging.info(f"[invoke] agent_response:\n{json.dumps(agent_response, indent=2, ensure_ascii=False, default=str)}")
 
-            # # Проверяем, был ли вызван инструмент ask_consultant
-            # if result.tool_calls:
-            #     for tool_call in result.tool_calls:
-            #         if tool_call.name == "ask_consultant" and isinstance(tool_call.result, dict):
-            #             direct_response = tool_call.result.get("direct_response")
-            #             if direct_response:
-            #                 return direct_response
-                        
+            logger.info(f"new_items: {agent_response.new_items}")
+            
+            # Проверяем new_items на результат вызова ask_consultant
+            for item in agent_response.new_items:
+                if item.type == "tool_call_output" and item.tool_name == "ask_consultant":
+                    direct_response = item.output
+                    if direct_response:
+                        return direct_response
+
             # Сохраняем историю
             await self.mcp_memory.call_tool(
                 "save_memory",
@@ -120,11 +122,11 @@ class AI_assistant(OpenAIAgents):
                     "session_id": session_id,
                     "customer_id": self.customer_id,
                     "user_message": user_message,
-                    "assistant_message": result.final_output,
+                    "assistant_message": agent_response.final_output,
                 }
             )
             logger.info(f"invoke завершен успешно для session_id: {session_id}")
-            return result.final_output
+            return agent_response.final_output
         except Exception as e:
             logger.error(f"Ошибка в invoke: {e}")
             return "Произошла ошибка. Попробуйте позже."

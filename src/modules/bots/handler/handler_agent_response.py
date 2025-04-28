@@ -117,7 +117,7 @@ class AIResponseHandler:
         return [cls.process_block(entry)]
 
     @classmethod
-    def process_and_split_block_response(cls, assistant_response: str, max_length: int = 999) -> List[Dict[str, str]]:
+    async def process_and_split_block_response(cls, assistant_response: str, max_length: int = 999) -> List[Dict[str, str]]:
         """
         Обрабатывает ответ ассистента, разбивая его на текстовые и изображенческие части.
         Сначала текст делится на блоки по символу '|' и двойным переводам строки, затем каждый блок обрабатывается.

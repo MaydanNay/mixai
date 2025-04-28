@@ -39,15 +39,10 @@ def chat(mixs_router: APIRouter, templates):
                     return
                 
                 # Разбиваем и чистим ответ на блоки
-                assistant_blocks = assistant_response_handler.process_and_split_block_response(
+                assistant_blocks = await assistant_response_handler.process_and_split_block_response(
                     assistant_raw, max_length=999
                 )
-                for block in assistant_blocks:
-                    # await websocket.send_json({
-                    #     "text_response": block["text_response"], 
-                    #     "image_response": block["image_response"] or "",
-                    #     "image_request": process_user_message(block["text_response"])})
-                    
+                for block in assistant_blocks:                    
                     await websocket.send_json({
                         "text_response": block.get("text_response", "") or "" ,
                         "image_response": block.get("image_response", "") or process_user_message(block.get("text_response"))

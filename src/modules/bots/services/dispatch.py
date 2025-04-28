@@ -15,7 +15,7 @@ class Dispatch():
         self.crm = crm
 
     async def dispatch_user_message(self, content: str) -> str:
-        """Отправляет сообщение пользователю
+        """Отправляет ответ агента пользователю
         """
         ai = AI_consultant(self.bot_id, self.access_token, self.customer_id, self.crm)
         assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.bot_id), timeout=60)
@@ -23,7 +23,7 @@ class Dispatch():
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
-        assistant_messages = assistant_response_handler.process_and_split_block_response(
+        assistant_messages = await assistant_response_handler.process_and_split_block_response(
             assistant_response, max_length=999
         )
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
