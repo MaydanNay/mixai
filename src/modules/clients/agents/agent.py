@@ -71,6 +71,7 @@ class AI_assistant(OpenAIAgents):
             model="gpt-4.1-nano",
             mcp_servers=[self.mcp_memory],
             tools=[ask_consultant_tool],
+            tool_use_behavior='return_tool_output'
         )
 
 
@@ -108,12 +109,12 @@ class AI_assistant(OpenAIAgents):
 
             logger.info(f"new_items: {json.dumps(agent_response.new_items, indent=3, ensure_ascii=False, default=str)}")
             
-            # Проверяем new_items на результат вызова ask_consultant
-            for item in agent_response.new_items:
-                if item.type == "tool_call_output" and item.tool_name == "ask_consultant":
-                    direct_response = item.output
-                    if direct_response:
-                        return direct_response
+            # # Проверяем new_items на результат вызова ask_consultant
+            # for item in agent_response.new_items:
+            #     if item.type == "tool_call_output" and item.tool_name == "ask_consultant":
+            #         direct_response = item.output
+            #         if direct_response:
+            #             return direct_response
 
             # Сохраняем историю
             await self.mcp_memory.call_tool(
