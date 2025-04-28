@@ -100,7 +100,6 @@ class AI_consultant(OpenAIAgents):
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
         )
-
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
         messages = []

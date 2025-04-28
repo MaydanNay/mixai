@@ -5,16 +5,14 @@ from typing import Any, Dict
 from pydantic import BaseModel
 from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
-from src.a2a.agent.agent_auth import get_agent_url
-from src.a2a.agent.agent_auth import determine_agent
-from src.a2a.agent.agent_auth import agent_business_dict
+from src.server.mcp.mcp_a2a_list import A2AList
+from src.server.mcp.mcp_memory import MemoryServer
 from src.modules.bots.agent.subagents import OpenAIAgents
 from src.modules.clients.agents.agent_client import call_agent
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
 
 class AskArgs(BaseModel):
     query: str
@@ -36,7 +34,6 @@ async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_jso
     )
     logger.info(f"[invoke_ask_consultant] result: {json.dumps(result, indent=4, ensure_ascii=False, default=str)}")
     
-    # Возвращаем объект с флагом для прямой передачи
     return result
 
 # FunctionTool для invoke
@@ -54,6 +51,16 @@ class AI_assistant(OpenAIAgents):
         super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
 
         self.agent_card = "https://mxr.kz/a2a/foryouflowers"
+        
+        # Подключаем MCPserver для памяти
+        self.mcp_memory = MemoryServer(
+            bot_id=self.bot_id, 
+            customer_id=self.customer_id
+        )
+
+        # Подключаем MCPserver для доступа к списку A2A агента
+        self.mcp_a2a_list = A2AList(
+        )
 
         # Agent для invoke
         self.AI_assistant_sync = Agent(
@@ -69,25 +76,13 @@ class AI_assistant(OpenAIAgents):
                     "Я связался с консультантом, и вот что они ответили:" и затем передай ответ пользователю без изменений.
             """,
             model="gpt-4.1-nano",
-            mcp_servers=[self.mcp_memory],
+            mcp_servers=[self.mcp_memory, self.mcp_a2a_list],
             tools=[ask_consultant_tool],
             tool_use_behavior='run_llm_again'
         )
 
-
     async def invoke(self, user_message: str, session_id: str) -> str:
         try:
-            # Проверяем, указал ли пользователь одно из заведений
-            selected_agent = determine_agent(user_message)
-            if not selected_agent:
-                # Если нет - показываем список доступных опций
-                options = [details['business_name'] for details in agent_business_dict.values()]
-                return (
-                    "Пожалуйста, выберите одно из доступных заведений для консультации:\n" +
-                    "\n".join(f"- {name}" for name in options)
-                )
-            
-            agent_card = get_agent_url(selected_agent)
             # Получаем историю из памяти
             mem = await self.mcp_memory.call_tool(
                 "get_memory",
