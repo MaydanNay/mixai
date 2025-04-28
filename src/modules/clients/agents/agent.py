@@ -53,8 +53,8 @@ class AI_assistant(OpenAIAgents):
         self.agent_card = "https://mxr.kz/a2a/foryouflowers"
         
         # Подключаем MCPserver для доступа к списку A2A агента
-        self.mcp_a2a_list = A2AList(
-        )
+        # self.mcp_a2a_list = A2AList(
+        # )
 
         # Agent для invoke
         self.AI_assistant_sync = Agent(
@@ -76,7 +76,7 @@ class AI_assistant(OpenAIAgents):
                     "Я связался с консультантом, и вот что они ответили:" и затем передай ответ пользователю без изменений.
             """,
             model="gpt-4.1-nano",
-            mcp_servers=[self.mcp_memory, self.mcp_a2a_list],
+            mcp_servers=[self.mcp_memory],
             tools=[ask_consultant_tool],
             tool_use_behavior='run_llm_again'
         )
