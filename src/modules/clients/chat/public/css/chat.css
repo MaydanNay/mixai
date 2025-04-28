@@ -280,8 +280,9 @@ body {
 }
 
 /* для контейнера фиксированного размера: */
-.fixed-message-image {
+/* .fixed-message-image {
   width: 200px;
   height: 150px;
-  object-fit: contain;   /* или cover, если нужен обрез с сохранением пропорций */
-}
+  object-fit: contain;    */
+  /* или cover, если нужен обрез с сохранением пропорций */
+/* } */
