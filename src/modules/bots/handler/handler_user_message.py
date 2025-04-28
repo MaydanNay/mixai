@@ -246,7 +246,7 @@ class UserMessageHandler:
                     try:
                         content = self.get_combined_content(batch)
                         if self.process_callback:
-                            asyncio.create_task(self.process_callback(self.access_token, self.bot_id, user_id, content))
+                            asyncio.create_task(self.process_callback(self.access_token, self.bot_id, user_id, content, self.channel))
                         else:
                             logging.info(f"[{user_id}] Нет callback для обработки пакета.")
                     except Exception as e:
@@ -304,6 +304,9 @@ async def process_callback(access_token: str, bot_id: str, user_id: str, content
     prompt = "\n".join(texts).strip()
     logging.info(f"[bot_id={bot_id} user_id={user_id}] Callback: получен пакет: {content}")
 
-    ai_consultant = Dispatch(bot_id, access_token, user_id, crm="pasiflora", channel=channel)
-    response = asyncio.create_task(ai_consultant.dispatch_user_message(prompt))
-    return response
+    if channel == "instagram":
+        ai_consultant = Dispatch(bot_id, access_token, user_id, crm="pasiflora", channel=channel)
+        response = asyncio.create_task(ai_consultant.dispatch_user_message(prompt))
+        return response
+
+    return prompt

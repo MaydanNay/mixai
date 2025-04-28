@@ -24,9 +24,9 @@ access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN')
 # access_token = "IGAAKi8AS9NYFBZAE96WmRKbG9Odk5pNTNXbE4xak9FYTdxb3BfSENrOUtCNDltYnFQUldpeDBVMU0wZAnYwaUJnNmdqRmNNSHJ6RnNjUW5pTU5nY3FfTzNBVUZAaUlhyRkVhcVNrT2hxamRCRHlhWWduYnNn"
 # access_token = "IGAAKi8AS9NYFBZAE1Oc2xxamEzbUpOVHZANYnZAaaFdvMG54Uk4zUERaWDBLNEhMRzQ1T3NOS0pXYmdJbzRpS190ZAFl0UlBxOTE1ZADA5WlI1Ym1lNVc1NTF2R0NoMkd1ZAjB5RVN6bVBUV0REV0RtRFVweXV3"
 
-async def get_bot_handler(bot_id: str, access_token: str) -> UserMessageHandler:
+async def get_bot_handler(bot_id: str, access_token: str, channel) -> UserMessageHandler:
     if bot_id not in _bot_handlers:
-        handler = UserMessageHandler(bot_id, process_callback=process_callback, access_token=access_token)
+        handler = UserMessageHandler(bot_id, process_callback=process_callback, access_token=access_token, channel=channel)
         await handler.start()
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
@@ -172,7 +172,7 @@ def webhook_instagram(private_router: APIRouter):
 
         # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
         try:
-            bot_handler = await get_bot_handler(bot_id, access_token)
+            bot_handler = await get_bot_handler(bot_id, access_token, bot_service)
             await bot_handler.add_message(
                 user_id, user_message_text, user_audio_transcription, 
                 user_url_image, user_url_share, user_url_story, user_reply_to_message_id

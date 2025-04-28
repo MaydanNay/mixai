@@ -43,6 +43,7 @@ class Dispatch():
                         assistant_message["text_response"], 
                         assistant_message.get("image_response") or image_request
                     )
+                    
                     logging.info(f"Отправка сообщения пользователю {self.customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:

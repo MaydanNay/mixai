@@ -45,8 +45,7 @@ class QueriesBotDatabase:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
     async def insert_bot_customers(self, bot_id: str, customer_id: str, customer_name: str) -> None:
-        """
-        Добавляет данные в таблицу bot_customers.
+        """Добавляет данные в таблицу bot_customers.
         """
         try:
             query: str = '''
@@ -62,8 +61,7 @@ class QueriesBotDatabase:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
 
     async def insert_bots(self, bot_id: str, assistant_name: str, bot_service: str) -> None:
-        """
-        Добавляет данные в таблицу bots.
+        """Добавляет данные в таблицу bots.
         Если запись с данным bot_id уже существует, обновляет поля assistant_name и bot_service.
         """
         try:
@@ -79,16 +77,9 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при вставке/обновлении данных в bots: {e}")
 
-    async def insert_bot_telegram(
-        self,
-        bot_id: str,
-        telegram_token: str,
-        telegram_personal_chat_id: str,
-        telegram_group_id: str,
-        telegram_channel_id: str
-        ) -> None:
-        """
-        Добавляет и обновляет данные в таблице bot_telegram.
+    async def insert_bot_telegram(self, bot_id: str, telegram_token: str, telegram_personal_chat_id: str, telegram_group_id: str, telegram_channel_id: str
+    ) -> None:
+        """Добавляет и обновляет данные в таблице bot_telegram.
         """
         query: str = """
             INSERT INTO services.bot_telegram(
@@ -116,8 +107,7 @@ class QueriesBotDatabase:
             logging.error(f"Ошибка при вставке данных для bot_id {bot_id}: {e}")
 
     async def get_bot_telegram(self, bot_id: str) -> Dict[str, Any]:
-        """
-        Извлекает данные из таблицы bot_telegram.
+        """Извлекает данные из таблицы bot_telegram.
         """
         query: str = """
             SELECT telegram_token, telegram_personal_chat_id, telegram_group_id, telegram_channel_id

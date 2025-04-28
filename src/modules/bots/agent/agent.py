@@ -6,13 +6,15 @@ from src.modules.bots.agent.subagents import OpenAIAgents
 from src.modules.bots.agent.agents_config import INSTRUCTION_BASE
 from src.modules.bots.agent.run_instructions import BUSINESS_INFO, SYSTEM_INSTRUCTIONS_EN
 
+# Настройка логирования
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
-    def __init__(self, bot_id: str=None, access_token: str=None, customer_id: str=None, crm: str=None, tools: list=None):
-        super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id, tools=tools)
+    def __init__(self, bot_id: str=None, access_token: str=None, customer_id: str=None, crm: str=None):
+        super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
         self.crm = crm
 
         # Главный агент - AI-консультант
@@ -43,7 +45,7 @@ class AI_consultant(OpenAIAgents):
         )
 
         # Построение истории
-        # history = json.loads(tool_result.content[0].text)
+        history = json.loads(tool_result.content[0].text)
         if not tool_result.content:
             logger.warning("[Consultant.invoke] no content in memory tool_result, starting fresh")
             history = []
@@ -100,6 +102,7 @@ class AI_consultant(OpenAIAgents):
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
         )
+        logger.info(tool_result)
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
         messages = []
@@ -107,6 +110,8 @@ class AI_consultant(OpenAIAgents):
             customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
             assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
             messages.extend([customer_msg, assistant_msg])
+
+        logging.info(messages)
 
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]
