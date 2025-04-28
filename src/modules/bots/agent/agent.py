@@ -37,14 +37,13 @@ class AI_consultant(OpenAIAgents):
     async def invoke(self, user_message: str, session_id: str) -> str:
         logger.info(f"[Consultant.invoke] START session={session_id!r}, user_message={user_message!r}")
 
-        # 1) Загрузка памяти
+        # Загрузка памяти
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
         )
 
-        # 2) Построение истории
+        # Построение истории
         # history = json.loads(tool_result.content[0].text)
-        # В начале invoke, сразу после загрузки memory:
         if not tool_result.content:
             logger.warning("[Consultant.invoke] no content in memory tool_result, starting fresh")
             history = []
@@ -65,23 +64,20 @@ class AI_consultant(OpenAIAgents):
             customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
             assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
             messages.extend([customer_msg, assistant_msg])
-        logger.debug(f"[Consultant.invoke] built history messages count={len(messages)}")
 
-        # 3) Собираем входящие сообщения
+        # Собираем входящие сообщения
         input_messages = messages + [{"role": "user", "content": user_message}]
         if len(input_messages) > 30:
             input_messages = input_messages[-30:]
-        logger.info(f"[Consultant.invoke] input_messages length={len(input_messages)}")
 
-        # 4) Запускаем Runner
+        # Запускаем Runner
         try:
             result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
         except Exception as e:
             logger.exception(f"[Consultant.invoke] Runner.run failed")
             raise
-        logger.info(f"[Consultant.invoke] Runner output={result.final_output!r}")
 
-        # 5) Сохранение истории
+        # Сохранение истории
         await self.mcp_memory.call_tool(
             "save_memory", {
                 "session_id": session_id,

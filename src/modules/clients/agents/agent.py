@@ -1,13 +1,12 @@
 import json
 import uuid
 import logging
-import asyncio
+from typing import Any, Dict
 from pydantic import BaseModel
-from typing import AsyncGenerator, Any, Dict, List
 from agents import Agent, Runner, FunctionTool, RunContextWrapper
 
-from src.modules.clients.agents.agent_client import call_agent
 from src.modules.bots.agent.subagents import OpenAIAgents
+from src.modules.clients.agents.agent_client import call_agent
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -32,6 +31,8 @@ async def invoke_ask_consultant(ctx: RunContextWrapper[Dict[str, Any]], args_jso
         session_id=session_id,
         task_id=task_id,
     )
+    logger.info(f"[invoke_ask_consultant] result: {json.dumps(result, indent=4, ensure_ascii=False)}")
+
     return result
 
 # FunctionTool для invoke
@@ -68,7 +69,6 @@ class AI_assistant(OpenAIAgents):
         )
 
     async def invoke(self, user_message: str, session_id: str) -> str:
-        logger.info(f"Начало invoke для session_id: {session_id}")
         try:
             # Получаем историю из памяти
             mem = await self.mcp_memory.call_tool(
