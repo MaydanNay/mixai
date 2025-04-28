@@ -105,13 +105,13 @@ class AI_assistant(OpenAIAgents):
             )
             logging.info(f"[assistant] invoke -> result:{json.dumps(result, indent=2, ensure_ascii=False, default=str)}")
 
-            # Проверяем, был ли вызван инструмент ask_consultant
-            if result.tool_calls:
-                for tool_call in result.tool_calls:
-                    if tool_call.name == "ask_consultant" and isinstance(tool_call.result, dict):
-                        direct_response = tool_call.result.get("direct_response")
-                        if direct_response:
-                            return direct_response
+            # # Проверяем, был ли вызван инструмент ask_consultant
+            # if result.tool_calls:
+            #     for tool_call in result.tool_calls:
+            #         if tool_call.name == "ask_consultant" and isinstance(tool_call.result, dict):
+            #             direct_response = tool_call.result.get("direct_response")
+            #             if direct_response:
+            #                 return direct_response
                         
             # Сохраняем историю
             await self.mcp_memory.call_tool(
