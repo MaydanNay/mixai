@@ -66,12 +66,11 @@ class AIResponseHandler:
 
     @staticmethod
     def split_into_blocks(text: str) -> List[str]:
-        # 1) По двойным переносам строк
+        # По двойным переносам строк
         paras = [p.strip() for p in re.split(r'\n{2,}', text) if p.strip()]
         blocks = []
         for para in paras:
-            # 2) По предложениям
-            # sentences = re.split(r'(?<=[.!?]) +', para)
+            # По предложениям
             sentences = re.split(r'(?<=[.!?])\s+', para)
             blocks.extend([s.strip() for s in sentences if s.strip()])
         return blocks
@@ -79,8 +78,7 @@ class AIResponseHandler:
 
     @classmethod
     def process_block(cls, block: str) -> Dict[str, str]:
-        """
-        Обрабатывает блок текста, извлекая текстовую и изображенческую составляющие.
+        """Обрабатывает блок текста, извлекая текстовую и изображенческую составляющие.
         Если в блоке присутствует URL изображения, извлекается первый найденный, а затем удаляется из текста.
         Также удаляются все конструкции markdown-изображений.
         """
@@ -109,8 +107,7 @@ class AIResponseHandler:
 
     @classmethod
     def extract_entry(cls, entry: str) -> List[Dict[str, str]]:
-        """
-        Если в блоке присутствует символ '|', разделяет его на части и обрабатывает каждую,
+        """Если в блоке присутствует символ '|', разделяет его на части и обрабатывает каждую,
         иначе обрабатывает весь блок.
         """
         if "|" in entry:
@@ -177,7 +174,6 @@ class AIResponseHandler:
 
         result = []
         for block in blocks:
-            # дальше ваш прежний process_block
             msg = cls.process_block(block)
             text = msg["text_response"]
             if len(text) > max_length:
