@@ -106,7 +106,7 @@ class AI_assistant(OpenAIAgents):
             )
             logging.info(f"[invoke] agent_response:\n{json.dumps(agent_response, indent=2, ensure_ascii=False, default=str)}")
 
-            logger.info(f"new_items: {json.dumps(agent_response.new_items, indent=3, default=str)}")
+            logger.info(f"new_items: {json.dumps(agent_response.new_items, indent=3, ensure_ascii=False, default=str)}")
             
             # Проверяем new_items на результат вызова ask_consultant
             for item in agent_response.new_items:
