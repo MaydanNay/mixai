@@ -71,7 +71,7 @@ class Dispatch():
                     if self.channel == "whatsapp_business_account":
                         await send_whatsapp_message(
                             self.access_token,
-                            self.phone_number_id,
+                            self.bot_id,
                             self.customer_id,
                             assistant_message["text_response"],
                             assistant_message.get("image_response") or image_request,

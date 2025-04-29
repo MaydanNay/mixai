@@ -21,15 +21,6 @@ PHONE_ID = os.getenv("WHATSAPP_PHONE_ID")
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY) if ENCRYPTION_KEY else None
 
-def a(access_token):
-    url = f"{BASE_URL}/1178674743578545?fields=health_status"
-    headers = {
-        "Authorization": f"Bearer {access_token}",
-    }
-    with httpx.Client() as client:
-        response = client.post(url, headers=headers)
-        logging.info(response)
-
 async def send_whatsapp_message(
     access_token: str,
     phone_number_id: str,
@@ -108,5 +99,3 @@ async def send_whatsapp_message(
             logger.info(f"Код ответа: {response.status_code}")
             logger.info(f"Тело ответа: {response.text}")
             await asyncio.sleep(1)
-
-a(ACCESS_TOKEN)
