@@ -35,7 +35,7 @@ async def send_whatsapp_message(
 ):
     """Отправляет сообщения разных типов через WhatsApp Cloud API.
     """
-    url = f"{BASE_URL}/{PHONE_ID}/messages"
+    url = f"{BASE_URL}/1132215088289071/messages"
 
     headers = {
         "Authorization": f"Bearer {access_token}",
