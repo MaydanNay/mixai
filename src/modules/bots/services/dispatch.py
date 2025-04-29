@@ -6,6 +6,7 @@ from src.modules.clients.agents.agent import AI_assistant
 from src.modules.bots.foryouflowers.agent import AI_consultant
 from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
+from src.modules.auth.whatsapp.send_message_whatsapp import send_whatsapp_message
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
 class Dispatch():
@@ -17,7 +18,8 @@ class Dispatch():
             channel: str = None, 
             manager: str = None, 
             customer_name: str = None, 
-            assistant_name: str = None
+            assistant_name: str = None,
+            phone_number_id: str = None
         ) -> None:
 
         self.bot_id = bot_id
@@ -29,6 +31,7 @@ class Dispatch():
         self.manager = manager
         self.customer_name = customer_name
         self.assistant_name = assistant_name
+        self.phone_number_id = phone_number_id
 
     async def dispatch_user_message(self, content: str ) -> str:
         """Отправляет ответ агента пользователю
@@ -57,12 +60,21 @@ class Dispatch():
                     if not isinstance(assistant_message["text_response"], str):
                         logging.error(f"Некорректный формат ответа: {assistant_message}")
                         raise ValueError("Ответ ассистента должен быть строкой")
-                    
+
                     if self.channel == "instagram":
                         await send_message_user(
                             self.access_token, self.customer_id, 
                             assistant_message["text_response"], 
                             assistant_message.get("image_response") or image_request
+                        )
+                    
+                    if self.channel == "whatsapp_business_account":
+                        await send_whatsapp_message(
+                            self.access_token,
+                            self.phone_number_id,
+                            self.customer_id,
+                            assistant_message["text_response"],
+                            assistant_message.get("image_response") or image_request,
                         )
                     
                     if self.channel == "ws":

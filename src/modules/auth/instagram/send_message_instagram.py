@@ -74,8 +74,8 @@ async def send_message_user(
     # Отправляем каждое сообщение отдельно
     async with httpx.AsyncClient() as client:
         for msg in messages:
-            await asyncio.sleep(1)
             response = await client.post(url, headers=headers, json=msg)
             logger.info(f"Отправка сообщения: {msg}")
             logger.info(f"Статус код: {response.status_code}")
             logger.info(f"Ответ сервера: {response.text}")
+            await asyncio.sleep(1)

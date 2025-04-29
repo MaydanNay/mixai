@@ -22,7 +22,8 @@ class UserMessageHandler:
         channel: str = None, 
         manager: str = None,
         customer_name: str = None,
-        assistant_name: str = None
+        assistant_name: str = None,
+        phone_number_id: str = None
     ) -> None:
         
         self.bot_id: str = bot_id
@@ -41,6 +42,7 @@ class UserMessageHandler:
         self.manager=manager
         self.customer_name=customer_name
         self.assistant_name=assistant_name
+        self.phone_number_id=phone_number_id
 
 
     # Запускает фоновую задачу обработки пакетов
@@ -255,7 +257,7 @@ class UserMessageHandler:
                     try:
                         content = self.get_combined_content(batch)
                         if self.process_callback:
-                            asyncio.create_task(self.process_callback(self.access_token, self.bot_id, user_id, content, self.channel, self.manager, self.customer_name, self.assistant_name))
+                            asyncio.create_task(self.process_callback(self.access_token, self.bot_id, user_id, content, self.channel, self.manager, self.customer_name, self.assistant_name, self.phone_number_id))
                         else:
                             logging.info(f"[{user_id}] Нет callback для обработки пакета.")
                     except Exception as e:
@@ -302,7 +304,8 @@ async def process_callback(
     channel: str, 
     manager: str, 
     customer_name: str, 
-    assistant_name: str
+    assistant_name: str,
+    phone_number_id: str
 ) -> Any:
     """Callback для обработки пакета сообщений с добавлением даты и время сообщения.
     """
@@ -333,7 +336,8 @@ async def process_callback(
         channel=channel, 
         manager=manager, 
         customer_name=customer_name, 
-        assistant_name=assistant_name
+        assistant_name=assistant_name,
+        phone_number_id=phone_number_id
     )
     response = asyncio.create_task(ai_consultant.dispatch_user_message(prompt))
     return response

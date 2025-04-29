@@ -141,7 +141,7 @@ def webhook_whatsapp(private_router: APIRouter):
 
         # Получаем или создаем обработчик для данного whatsapp_id и добавляем сообщение
         try:
-            bot_handler = await get_bot_handler(whatsapp_id, access_token, bot_service)
+            bot_handler = await get_bot_handler(whatsapp_id, access_token, bot_service, display_phone_number)
             await bot_handler.add_message(
                 from_number, user_message_text, user_audio_transcription, 
                 user_url_image, user_url_share, user_url_story, user_reply_to_message_id
