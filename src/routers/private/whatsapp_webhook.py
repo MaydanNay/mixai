@@ -113,10 +113,10 @@ def webhook_whatsapp(private_router: APIRouter):
             text_obj = message.get("text", {})
             user_message_text = text_obj.get("body")
 
-        if reply_to:
-            reply_to = messages.get("reply_to", {})
-        if attachments:
-            attachments = messages.get("attachments", [])
+        reply_to = None
+        attachments = []
+        reply_to = messages.get("reply_to", {})
+        attachments = messages.get("attachments", [])
 
         # Если message содержит флаг is_echo, то это эхо, пропускаем его
         if messages.get("is_echo"):
