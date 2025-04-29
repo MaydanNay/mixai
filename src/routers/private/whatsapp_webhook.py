@@ -12,6 +12,8 @@ from src.modules.bots.handler.handler_user_message import UserMessageHandler, pr
 # Глобальный словарь для хранения экземпляров обработчиков по bot_id
 _bot_handlers = {}
 
+SECRET_TOKEN = os.getenv('SECRET_TOKEN')
+
 # Токен доступа для работы с Instagram Graph API
 access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
 
