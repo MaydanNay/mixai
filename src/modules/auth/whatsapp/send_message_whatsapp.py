@@ -49,7 +49,7 @@ async def send_whatsapp_message(
         messages.append({
             "messaging_product": "whatsapp",
             "recipient_type": "individual",
-            "to": recipient,
+            "to": "+77024383624",
             "type": "text",
             "text": {"preview_url": False, "body": text}
         })
