@@ -19,18 +19,18 @@ async def create_client(agent_reference: Union[AgentCard, str]) -> A2AClient:
     """Создаёт и возвращает A2AClient, корректно обрабатывая путь к JSON-файлу,
     URL сервера агента или уже загруженный объект AgentCard.
     """
-    # Путь к локальному файлу agent.json
+    # Локальному файлу agent.json
     if isinstance(agent_reference, str) and os.path.isfile(agent_reference):
         raw = Path(agent_reference).read_text(encoding="utf-8")
         agent_card = AgentCard.model_validate_json(raw)
 
-    # URL базового адреса агента
+    # URL агента
     elif isinstance(agent_reference, str):
         base_url = agent_reference.rstrip('/')
         resolver = A2ACardResolver(base_url)
         agent_card = await resolver.get_agent_card()
 
-    # Уже готовый объект AgentCard
+    # AgentCard
     elif isinstance(agent_reference, AgentCard):
         agent_card = agent_reference
     else:

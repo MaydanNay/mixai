@@ -14,7 +14,7 @@ def chat(mixs_router: APIRouter, templates):
     access_token = "1"
     customer_id = "111"
     customer_name = "Maydan"
-    assistant_name = "M"
+    assistant_name = "AI_assistant"
     
     _bot_handlers = {}
     manager = ConnectionManager()

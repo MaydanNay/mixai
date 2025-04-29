@@ -85,11 +85,11 @@ def webhook_instagram(private_router: APIRouter):
             logging.error(f"Ошибка при разборе JSON: {json_err}")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
 
-        # Если подпись передана, можно проверить её
-        if x_hub_signature_256:
-            if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
-                logging.error("Неверная подпись X-Hub-Signature-256")
-                return JSONResponse(status_code=403, content={"status": "error", "message": "Неверная подпись"})
+        # # Если подпись передана, можно проверить её
+        # if x_hub_signature_256:
+        #     if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
+        #         logging.error("Неверная подпись X-Hub-Signature-256")
+        #         return JSONResponse(status_code=403, content={"status": "error", "message": "Неверная подпись"})
 
         # Для Instagram API ожидается структура с ключами "object" и "entry"
         if "object" not in data or "entry" not in data:
@@ -151,7 +151,7 @@ def webhook_instagram(private_router: APIRouter):
         is_business_follow_user = profile_info.get("is_business_follow_user")
 
         # Определяем обработчик в зависимости от сервиса
-        service_handlers = {"instagram": handler_instagram, "whatsapp": handler_whatsapp}
+        service_handlers = {"instagram": handler_instagram, "whatsapp_business_account": handler_whatsapp}
 
         if bot_service not in service_handlers:
             error_msg = f"Неизвестный сервис: {bot_service}"

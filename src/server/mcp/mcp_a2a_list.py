@@ -1,51 +1,100 @@
 import json
 import logging
-from mcp import Tool
-from typing import Optional
-from pydantic import BaseModel
+from typing import Optional, Union, Dict, Any
+from fastapi import FastAPI, Request, HTTPException
+from pydantic import BaseModel, Field
+from mcp import JSONRPCRequest, JSONRPCResponse, Tool
 from mcp.types import TextContent
-from fastapi import HTTPException
 from agents.mcp.server import MCPServer, CallToolResult
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Статичный словарь агентов
-agent_business = {
+# Статический словарь агентов с единообразными ключами
+agent_business: Dict[str, Dict[str, str]] = {
     "For You Flowers": {
         "business_name": "For You Flowers",
-        "business_niche": "Цветочный магазин",
-        "agent_name": "Агент консультант цветочного магазина For You Flowers",
-        "agent_card": "https://mxr.kz/a2a/foryouflowers"
+        "niche": "Цветочный магазин",
+        "agent_name": "Агент-консультант цветочного магазина For You Flowers",
+        "url": "https://mxr.kz/a2a/foryouflowers"
     },
     "Chernika": {
         "business_name": "Chernika",
-        "business_niche": "Кафе и ресторан",
-        "agent_name": "Агент консультант кофейни Chernika",
-        "agent_card": "https://mxr.kz/a2a/chernika"
+        "niche": "Кафе и ресторан",
+        "agent_name": "Агент-консультант кофейни Chernika",
+        "url": "https://mxr.kz/a2a/chernika"
     },
     "Burbon": {
         "business_name": "Burbon",
-        "business_niche": "Кафе и ресторан",
-        "agent_name": "Агент консультант кофейни Burbon",
-        "agent_card": "https://mxr.kz/a2a/burbon"
+        "niche": "Кафе и ресторан",
+        "agent_name": "Агент-консультант кофейни Burbon",
+        "url": "https://mxr.kz/a2a/burbon"
     }
 }
 
-class DetermineRequest(BaseModel):
-    request: str
 
-class URLRequest(BaseModel):
-    agent_name: str
+app = FastAPI()
 
-class MCPResponse(BaseModel):
-    jsonrpc: str = "2.0"
-    result: Optional[str]
-    id: Optional[int]
+@app.post("/mcp", response_model=JSONRPCResponse)
+async def mcp_endpoint(request: Request):
+    payload = await request.json()
+    req = JSONRPCRequest(**payload)
+    res = JSONRPCResponse(id=req.id)
+    try:
+        if req.method == "determine_a2a_agent":
+            user_text = req.params or {}
+            agent_key = await _determine_a2a_agent(user_text.get("request", ""))
+            res.result = agent_key
 
+        elif req.method == "get_available_agents":
+            res.result = list(agent_business.keys())
+            
+        elif req.method == "get_a2a_agent_url":
+            name = (req.params or {}).get("agent_name")
+            url = await _get_a2a_agent_url(name)
+            res.result = url
+        else:
+            raise HTTPException(status_code=400, detail=f"Unknown method {req.method}")
+    except HTTPException as e:
+        res.error = {"code": e.status_code, "message": e.detail}
+    except Exception as e:
+        logger.exception("Internal error in MCP endpoint")
+        res.error = {"code": 500, "message": str(e)}
+    return res
+
+# Логика работы инструментов
+async def _determine_a2a_agent(request_text: str) -> Optional[str]:
+    text = request_text.lower()
+    # Поиск по точному названию бизнеса
+    for key, info in agent_business.items():
+        if info["business_name"].lower() in text:
+            logger.info(f"Matched agent by name: {key}")
+            return key
+    # Определение ниши
+    if any(word in text for word in ["цветы", "flower"]):
+        niche = "Цветочный магазин"
+    elif any(word in text for word in ["кофе", "cafe"]):
+        niche = "Кафе и ресторан"
+    else:
+        return None
+    # Первый подходящий по нише
+    for key, info in agent_business.items():
+        if info.get("niche") == niche:
+            logger.info(f"Matched agent by niche: {key}")
+            return key
+    return None
+
+async def _get_a2a_agent_url(agent_name: Optional[str]) -> str:
+    if not agent_name or agent_name not in agent_business:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    url = agent_business[agent_name]["url"]
+    logger.info(f"Returning URL {url} for agent {agent_name}")
+    return url
+
+# MCPServer-класс для внутреннего подключения агентов
 class A2AList(MCPServer):
-    """MCP-сервер для хранения списка всех A2A агентов.
+    """MCP-сервер для списка всех A2A агентов
     """
     def __init__(self):
         self._name = "A2AList"
@@ -54,87 +103,45 @@ class A2AList(MCPServer):
     def name(self) -> str:
         return self._name
 
-    # Подключение к серверу
     async def connect(self):
-        pass
+        # Инициализация ресурсов при старте
+        logger.info("Connecting A2AList MCPServer...")
 
-    # Очистка ресурсов сервера
     async def cleanup(self):
-        pass
+        # Освобождение ресурсов при остановке
+        logger.info("Cleaning up A2AList MCPServer...")
 
     async def list_tools(self):
         return [
             Tool(
-                name="determine_a2a_agentt",
-                description="Получить историю диалога JSON-строкой",
-                inputSchema={
-                    "type": "object",
-                    "properties": {"customer_id": {"type": "string"}},
-                    "required": ["customer_id"]
-                }
+                name="determine_a2a_agent",
+                description="Определить имя агента по запросу пользователя",
+                inputSchema={"type": "object", "properties": {"request": {"type": "string"}}, "required": ["request"]}
             ),
             Tool(
-                name="save_memory",
-                description="Сохранить сообщение пользователя и ответ ассистента",
-                inputSchema={
-                    "type": "object",
-                    "properties": {
-                        "customer_id": {"type": "string"},
-                        "user_message": {"type": "string"},
-                        "assistant_message": {"type": "string"},
-                    },
-                    "required": ["customer_id", "user_message", "assistant_message"]
-                }
+                name="get_available_agents",
+                description="Получить список всех доступных агентов",
+                inputSchema={"type": "object", "properties": {}, "required": []}
+            ),
+            Tool(
+                name="get_a2a_agent_url",
+                description="Получить URL агента по имени",
+                inputSchema={"type": "object", "properties": {"agent_name": {"type": "string"}}, "required": ["agent_name"]}
             ),
         ]
-    
+
     async def call_tool(self, tool_name: str, parameters: dict) -> CallToolResult:
-        if tool_name == "determine_a2a_agentt":
-            # Возвращаем агенту JSON-строку
-            return CallToolResult(
-                content=[TextContent(type="text", text=json.dumps())]
-            )
+        if tool_name == "determine_a2a_agent":
+            key = await _determine_a2a_agent(parameters.get("request", ""))
+            return CallToolResult(content=[TextContent(type="text", text=json.dumps({"agent_name": key}))])
+
+        if tool_name == "get_available_agents":
+            agents_list = list(agent_business.keys())
+            return CallToolResult(content=[TextContent(type="text", text=json.dumps({"agents": agents_list}))])
 
         if tool_name == "get_a2a_agent_url":
+            url = await _get_a2a_agent_url(parameters.get("agent_name"))
+            return CallToolResult(content=[TextContent(type="text", text=json.dumps({"agent_url": url}))])
 
-            # Подтверждение
-            return CallToolResult(
-                content=[TextContent(type="text", text="ok")]
-            )
-        return CallToolResult(
-            content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}")],
-            isError=True
-        )
-    
-    async def determine_a2a_agentt(body: DetermineRequest, id: Optional[int] = None):
-        req_lower = body.request.lower()
-
-        # Ищем по названию
-        for agent_key, details in agent_business.items():
-            if details["business_name"].lower() in req_lower:
-                logger.info(f"Matched agent by name: {agent_key}")
-                return MCPResponse(result=agent_key, id=id)
-
-        # Ищем по нише
-        if "цветы" in req_lower or "flower" in req_lower:
-            niche = "Цветочный магазин"
-        elif "кофе" in req_lower or "cafe" in req_lower:
-            niche = "Кафе и ресторан"
-        else:
-            return MCPResponse(result=None, id=id)
-
-        # Первый подходимщий
-        for agent_key, details in agent_business.items():
-            if details.get("business_niche") == niche:
-                logger.info(f"Matched agent by niche: {agent_key}")
-                return MCPResponse(result=agent_key, id=id)
-
-        return MCPResponse(result=None, id=id)
-
-    async def get_a2a_agent_url(body: URLRequest, id: Optional[int] = None):
-        details = agent_business.get(body.agent_name)
-        if not details:
-            raise HTTPException(status_code=404, detail="Agent not found")
-        url = details.get("agent_card")
-        logger.info(f"Returning URL {url} for agent {body.agent_name}")
-        return MCPResponse(result=url, id=id)
+        # Неизвестный инструмент
+        return CallToolResult(content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}")], isError=True)
