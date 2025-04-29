@@ -17,9 +17,9 @@ SECRET_TOKEN = os.getenv('SECRET_TOKEN')
 # Токен доступа для работы с Instagram Graph API
 access_token = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
-async def get_bot_handler(bot_id: str, access_token: str, channel: str, phone_number_id: str) -> UserMessageHandler:
+async def get_bot_handler(bot_id: str, access_token: str, channel: str, display_phone_number: str) -> UserMessageHandler:
     if bot_id not in _bot_handlers:
-        handler = UserMessageHandler(bot_id, process_callback=process_callback, access_token=access_token, channel=channel, phone_number_id=phone_number_id)
+        handler = UserMessageHandler(bot_id, process_callback=process_callback, access_token=access_token, channel=channel, display_phone_number=display_phone_number)
         await handler.start()
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
@@ -141,7 +141,7 @@ def webhook_whatsapp(private_router: APIRouter):
 
         # Получаем или создаем обработчик для данного whatsapp_id и добавляем сообщение
         try:
-            bot_handler = await get_bot_handler(whatsapp_id, access_token, bot_service, phone_number_id)
+            bot_handler = await get_bot_handler(whatsapp_id, access_token, bot_service, display_phone_number)
             await bot_handler.add_message(
                 from_number, user_message_text, user_audio_transcription, 
                 user_url_image, user_url_share, user_url_story, user_reply_to_message_id
