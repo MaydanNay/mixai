@@ -2,8 +2,8 @@ from fastapi import APIRouter
 
 from src.routers.private.images import images
 from src.routers.private.poster_webhook import poster_webhook
-from routers.private.whatsapp_webhook import webhook_whatsapp
-from routers.private.instagram_webhook import webhook_instagram
+from src.routers.private.whatsapp_webhook import webhook_whatsapp
+from src.routers.private.instagram_webhook import webhook_instagram
 
 # Создаем экземпляр APIRouter
 private_router = APIRouter()
