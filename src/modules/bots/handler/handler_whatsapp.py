@@ -1,51 +1,47 @@
 import logging
+from src.modules.bots.utils.process_user_audio import transcribe_audio_url
 
-def handler_whatsapp(data):
+async def handler_whatsapp(user_id, user_attachment, user_reply_to):
     try:
         # Инициализация переменных
-        user_id = user_name = user_message = user_image = audio_transcription = user_share = user_story = user_video = None
+        user_audio_transcription = user_image = user_share = user_story = user_reply_to_message_id = None
 
-        message = data.get('info', {}).get('message', {}).get('channel_data', {}).get('message', {})
+        if isinstance(user_attachment, list) and user_attachment:
+            user_attachment = user_attachment[0]
+            user_message_type = user_attachment.get("type")
+            user_message_payload = user_attachment.get("payload", {}).get("url")
 
-        user_id = str(data.get('contact', {}).get('id'))
-        user_name = str(data.get('contact', {}).get('username'))
-        user_phone = str(data.get('contact', {}).get('phone'))
+            # Получаем изображение
+            if user_message_type == "image": 
+                user_image = user_message_payload
+                logging.info(f"Изображение: {user_image if user_image else 'Отсутствует'}")
 
-        # Проверяем текстовое сообщение
-        if message.get("text"): 
-            user_message = str(message.get('text', {}).get('body'))
-            if user_message:
-                print(f"Текстовое сообщение: {user_message}")
-            else:
-                logging.info(f"Текстовое сообщение отсутствует")
+            # Получаем транскрибацию
+            if user_message_type == "audio":
+                user_audio_transcription = await transcribe_audio_url(user_id, user_message_payload, user_message_type)
+                logging.info(f"Транскрибация: {user_audio_transcription if user_audio_transcription else 'Отсутствует'}")
 
-        # Проверяем изображение
-        if message.get("image"): 
-            user_image = str(message.get('image', {}).get('url'))
-            if user_image:
-                print(f"Изображение: {user_image}")
-            else:
-                logging.info(f"Изображение отсутствует")
+            # Получаем пост
+            if user_message_type == "share":
+                user_share = user_attachment.get("payload", {}).get("url")
+                logging.info(f"Пост: {user_share if user_share else 'Отсутствует'}")
 
-        # Проверяем транскрибацию голосового сообщения
-        if message.get("audio"):
-            audio_transcription = message.get("audio", {}).get("audio_transcription", {}).get("text")
-            if audio_transcription:
-                logging.info(f"Транскрибация голосового сообщения: {audio_transcription}")
-            else:
-                logging.info(f"Транскрибация отсутствует")
+            # Получаем видео
+            if user_message_type == "video":
+                video = user_attachment.get("payload", {}).get("url")
+                logging.info(f"Видео: {video if video else 'Отсутствует'}")
 
-        # Проверяем видео
-        if message.get("video"):
-            user_video = message.get("video", {}).get("url")
-            if user_video:
-                logging.info(f"Видео: {user_video}")
-            else:
-                logging.info(f"Видео отсутствует")
+        # Получаем историю
+        if user_reply_to.get("story"):
+            user_story = user_reply_to.get("story", {}).get("url")
+            logging.info(f"История: {user_story if user_story else 'Отсутствует'}")
+        
+        # Получаем ID сообщения
+        if user_reply_to.get("mid"):
+            user_reply_to_message_id = user_reply_to.get("mid")
+            logging.info(f"ID сообщения на которое поступил ответ: {user_reply_to_message_id}")
 
-
-        return user_id, user_name, user_message, audio_transcription, user_image, user_share, user_story
-    
+        return user_audio_transcription, user_image, user_share, user_story, user_reply_to_message_id
     except Exception as e:
         logging.error(f"Ошибка при извлечении данных: {e}")
         raise e

@@ -59,7 +59,7 @@ async def update_webhook_instagram_id_by_business_name(business_name: str, webho
 
 # Вебхук для instagram
 def webhook_instagram(private_router: APIRouter):
-    @private_router.get('/webhook')
+    @private_router.get('/instagram/webhook')
     async def verify_webhook(
         hub_mode: str = Query(..., alias="hub.mode"),
         hub_challenge: str = Query(..., alias="hub.challenge"),
@@ -71,7 +71,7 @@ def webhook_instagram(private_router: APIRouter):
         return PlainTextResponse(content=hub_challenge, status_code=200)
 
     # POST-запрос для получения уведомлений
-    @private_router.post('/webhook')
+    @private_router.post('/instagram/webhook')
     async def handle_webhook(
         request: Request,
         background_tasks: BackgroundTasks,
@@ -85,11 +85,11 @@ def webhook_instagram(private_router: APIRouter):
             logging.error(f"Ошибка при разборе JSON: {json_err}")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
 
-        # # Если подпись передана, можно проверить её
-        # if x_hub_signature_256:
-        #     if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
-        #         logging.error("Неверная подпись X-Hub-Signature-256")
-        #         return JSONResponse(status_code=403, content={"status": "error", "message": "Неверная подпись"})
+        # Если подпись передана, можно проверить её
+        if x_hub_signature_256:
+            if not verify_signature(raw_body, x_hub_signature_256, SECRET_TOKEN):
+                logging.error("Неверная подпись X-Hub-Signature-256")
+                return JSONResponse(status_code=403, content={"status": "error", "message": "Неверная подпись"})
 
         # Для Instagram API ожидается структура с ключами "object" и "entry"
         if "object" not in data or "entry" not in data:
