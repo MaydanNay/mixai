@@ -3,13 +3,11 @@ import httpx
 import asyncio
 import logging
 from cryptography.fernet import Fernet
-import os
 from dotenv import load_dotenv
-import json
-
 
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
+
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -22,6 +20,15 @@ PHONE_ID = os.getenv("WHATSAPP_PHONE_ID")
 # Настройка шифрования (при желании можно шифровать внутренние данные)
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY) if ENCRYPTION_KEY else None
+
+def a(access_token):
+    url = f"{BASE_URL}/1178674743578545?fields=health_status"
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+    }
+    with httpx.Client() as client:
+        response = client.post(url, headers=headers)
+        logging.info(response)
 
 async def send_whatsapp_message(
     access_token: str,
@@ -38,6 +45,7 @@ async def send_whatsapp_message(
     """Отправляет сообщения разных типов через WhatsApp Cloud API.
     """
     url = f"{BASE_URL}/{phone_number_id}/messages"
+
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json"
@@ -100,3 +108,5 @@ async def send_whatsapp_message(
             logger.info(f"Код ответа: {response.status_code}")
             logger.info(f"Тело ответа: {response.text}")
             await asyncio.sleep(1)
+
+a(ACCESS_TOKEN)
