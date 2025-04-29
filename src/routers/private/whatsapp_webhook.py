@@ -15,7 +15,7 @@ _bot_handlers = {}
 SECRET_TOKEN = os.getenv('SECRET_TOKEN')
 
 # Токен доступа для работы с Instagram Graph API
-access_token = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
+access_token = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
 async def get_bot_handler(bot_id: str, access_token: str, channel: str, phone_number_id: str) -> UserMessageHandler:
     if bot_id not in _bot_handlers:
