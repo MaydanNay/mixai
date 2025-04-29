@@ -101,7 +101,7 @@ def webhook_whatsapp(private_router: APIRouter):
             customer_id = contact.get("wa_id")
 
         # Сообщения
-        messages = value.get("messages", [])
+        messages = value.get("messages", []) or ""
         if messages:
             message = messages[0]
             from_number = message.get("from")
