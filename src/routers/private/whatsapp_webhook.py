@@ -117,7 +117,7 @@ def webhook_whatsapp(private_router: APIRouter):
         attachments = message.get("attachments", [])
 
         # Если message содержит флаг is_echo, то это эхо, пропускаем его
-        if messages.get("is_echo"):
+        if message.get("is_echo"):
             if display_phone_number:
                 try:
                     await update_webhook_whatsapp_id_by_business_name(whatsapp_id, display_phone_number)
