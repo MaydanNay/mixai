@@ -5,8 +5,7 @@ import random
 from typing import Dict, Optional, List, Any
 
 def load_config(file_path: str) -> Dict[str, Any]:
-    """
-    Загружает конфигурацию из JSON файла.
+    """Загружает конфигурацию из JSON файла.
     """
     try:
         with open(file_path, 'r', encoding='utf-8') as file:
@@ -30,8 +29,7 @@ APOLOGY_PATTERN = re.compile(apology_pattern_str, re.IGNORECASE) if apology_patt
 WAIT_PATTERN = re.compile(wait_pattern_str, re.IGNORECASE) if wait_pattern_str else None
 
 def load_image_urls(config: Dict[str, Any]) -> Dict[str, str]:
-    """
-    Загружает ключевые слова и URL изображений из "keywords" конфигурации.
+    """Загружает ключевые слова и URL изображений из "keywords" конфигурации.
     """
     keywords = config.get("keywords", [])
     return {entry['name'].lower(): entry['url'] for entry in keywords}
@@ -40,24 +38,21 @@ def load_image_urls(config: Dict[str, Any]) -> Dict[str, str]:
 image_urls = load_image_urls(config)
 
 def is_apology_message(message: str) -> bool:
-    """
-    Проверяет, содержит ли сообщение извинительные фразы.
+    """Проверяет, содержит ли сообщение извинительные фразы.
     """
     if APOLOGY_PATTERN:
         return bool(APOLOGY_PATTERN.search(message))
     return False
 
 def is_wait_message(message: str) -> bool:
-    """
-    Проверяет, содержит ли сообщение фразы ожидания.
+    """Проверяет, содержит ли сообщение фразы ожидания.
     """
     if WAIT_PATTERN:
         return bool(WAIT_PATTERN.search(message))
     return False
 
 def get_image_url(message: str, image_urls: Dict[str, str]) -> Optional[str]:
-    """
-    Возвращает URL изображения по ключевым словам, найденным в сообщении.
+    """Возвращает URL изображения по ключевым словам, найденным в сообщении.
     Если совпадений несколько, возвращается случайное изображение.
     """
     message_lower = message.lower()
@@ -68,8 +63,7 @@ def get_image_url(message: str, image_urls: Dict[str, str]) -> Optional[str]:
     return random.choice(matched_urls) if matched_urls else None
 
 def process_user_message(message: str) -> Optional[str]:
-    """
-    Объединённая функция для обработки сообщения.
+    """Объединённая функция для обработки сообщения.
     Сначала проверяет наличие извинений, затем ожидания, иначе ищет ключевые слова.
     """
     if is_apology_message(message):

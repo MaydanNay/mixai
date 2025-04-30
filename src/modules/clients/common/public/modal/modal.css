@@ -1,0 +1,68 @@
+/* Общий контейнер модального окна (тёмный фон) */
+.modal {
+    display: none; /* Скрыто по умолчанию */
+    position: fixed;
+    z-index: 9999; /* Поверх всех элементов */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5); /* Прозрачный чёрный фон */
+    backdrop-filter: blur(2px); /* Дополнительное размытие фона (не все браузеры поддерживают) */
+  }
+  
+  /* Содержимое модального окна */
+  .modal-content {
+    position: relative; 
+    margin: 10% auto; /* Отступ сверху, чтобы окно располагалось примерно по центру */
+    width: 100%;
+    max-width: 332px;
+    background-color: #B4B4B4;
+    border-radius: 24px; /* Скруглённые углы */
+    padding: 20px 20px 30px; 
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  
+  /* Кнопка закрытия (иконка крестика) */
+  .close-button {
+    position: absolute;
+    top: 5px;    /* Отступ от верхнего края */
+    right: 5px;  /* Отступ от правого края */
+    background: none;
+    cursor: pointer;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+    z-index: 2;
+  }
+  
+  .close-button img {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+  }
+  
+  /* Заголовок внутри модального окна */
+  .modal-title {
+    font-size: 16px;
+    font-weight: 900;
+    margin-bottom: 20px;
+    font-family: 'Unbounded', sans-serif;
+    line-height: 1.4;
+  }
+  
+  /* Гифка в центре */
+  .modal-gif {
+    max-width: 200px;
+    width: 100%;
+    height: auto;
+    border-radius: 25px;
+  }
+  

@@ -1,0 +1,128 @@
+.profile-info {
+    text-align: center;
+    color: #C0C0C0;
+    padding: 0 20px;
+}
+
+.business-name {
+    font-size: 17px;
+    font-weight: 600;
+    color: #C0C0C0;
+    padding: 10px;
+}
+
+.profile-field {
+    background-color: #1C1C1C;
+    border: 1px solid #252525;
+    width: 100%;
+    border-radius: 40px;
+    padding: 18px 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    outline: none;
+    font-weight: 600;
+    justify-content: space-between;
+    display: flex;
+    margin: 0 auto;
+    width: calc(100% - 40px);
+    margin-bottom: 10px;   
+    }
+
+    .field-label {
+        font-weight: 600;
+        color: #5D5D5D;
+    }
+
+    .field-value {
+        font-weight: 500;
+        color: #949494;
+}
+
+/* Блок кнопок действий */
+.profile-actions {
+    display: flex;
+    flex-direction: column; /* Размещаем кнопки в столбец */
+    gap: 10px; /* Отступ между кнопками */
+    align-items: center; /* Выравниваем по центру */
+    width: 100%;
+}
+
+.action-button {
+    width: 100%;
+    max-width: 320px;
+    padding: 18px 20px;
+    background-color: #CFCFCF;
+    border: none;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #101010;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    }
+
+    .action-button:hover {
+        background-color: #1C1C1C;
+        color: #949494;;
+}
+
+#contracts-button {
+    max-width: 383px;
+    text-align: left;
+    justify-content: flex-start;
+    padding-left: 20px;
+}
+
+#edit-button {
+    max-width: 200px;
+    justify-content: center;
+    margin-bottom: 60px;
+    margin-top: 30px;
+}
+
+.right-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+}
+
+.right-icon img {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+}
+
+.logout {
+    width: 100%;
+    max-width: 320px;
+    padding: 18px 20px;
+    background-color: #101010;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #953636; 
+    border: 2px solid #953636;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    
+}
+    #logout-button {
+        max-width: 383px;
+        text-align: left;
+        justify-content: flex-start;
+        padding-left: 20px;
+    }
+
+    .logout:hover{
+        border-color: #5a1e1e;
+        color: #5a1e1e;
+}

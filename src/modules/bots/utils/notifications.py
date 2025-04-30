@@ -4,15 +4,13 @@ from aiogram import Bot
 from aiogram.enums import ParseMode
 
 def escape_html(text: str) -> str:
-    """
-    Экранирует символы <, >, & для безопасной HTML-разметки.
+    """Экранирует символы <, >, & для безопасной HTML-разметки.
     """
     return html.escape(text)
 
 
 async def format_order_message(order_data: dict) -> str:
-    """
-    Форматирует данные заказа для уведомления, используя HTML-разметку.
+    """Форматирует данные заказа для уведомления, используя HTML-разметку.
     """
     # Данные клиента
     client_name = escape_html(str(order_data.get("customer_name", "Не указано")))
@@ -75,8 +73,7 @@ async def format_order_message(order_data: dict) -> str:
 
 
 async def send_notification_telegram(bot: Bot, chat_id: int, order_data: dict) -> None:
-    """
-    Отправляет уведомление о новом заказе в чат Telegram с parse_mode=HTML.
+    """Отправляет уведомление о новом заказе в чат Telegram с parse_mode=HTML.
     """
     text = await format_order_message(order_data)
     bot_id = order_data.get("bot_id")

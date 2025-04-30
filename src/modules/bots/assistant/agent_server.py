@@ -1,7 +1,7 @@
 import logging
 
 from src.a2a.server import A2AServer
-from src.modules.clients.agents.agent import AI_assistant
+from src.modules.bots.assistant.agent import AI_assistant
 from src.a2a.agent.agent_task_manager import AgentTaskManager
 from src.a2a.types import AgentCapabilities, AgentCard, AgentSkill
 

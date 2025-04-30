@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Pasiflora Integration</title>
+</head>
+<body>
+    <h2>Введите учетные данные Pasiflora</h2>
+    {% if error %}
+        <div style="color: red;">{{ error }}</div>
+    {% endif %}
+    <form action="/auth/pasiflora/start" method="post">
+        <label for="crm_username">CRM Username:</label><br>
+        <input type="text" id="crm_username" name="crm_username" required><br>
+        <label for="crm_password">CRM Password:</label><br>
+        <input type="password" id="crm_password" name="crm_password" required><br><br>
+        <input type="submit" value="Запустить интеграцию">
+    </form> 
+</body>
+</html>

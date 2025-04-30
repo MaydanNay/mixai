@@ -9,8 +9,7 @@ from unidecode import unidecode
 url_images = os.getenv('URL_IMAGES')
 
 def sanitize_filename_component(component: str) -> str:
-    """
-    Очищает название изображения
+    """Очищает название изображения
     """
     # Преобразуем кириллицу в латиницу
     component = unidecode(component)
@@ -27,9 +26,7 @@ def sanitize_filename_component(component: str) -> str:
     return component
 
 def download_images_combined(image_list, save_folder, headers=None, start_index=1):
-    """
-    Загружает изображения из списка, сохраняет их в указанную папку и возвращает список публичных URL.
-    
+    """Загружает изображения из списка, сохраняет их в указанную папку и возвращает список публичных URL.
     Описание:
         Функция проверяет наличие каталога для сохранения изображений и создает его при необходимости.
         Для каждого изображения формируется уникальное имя файла. Если файл уже существует, его URL добавляется в список.

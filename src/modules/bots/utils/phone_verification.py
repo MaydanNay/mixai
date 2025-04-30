@@ -6,8 +6,7 @@ import phonenumbers
 from phonenumbers.phonenumberutil import NumberParseException
 
 async def phone_verification(user_phone) -> str:
-    """
-    Цикличная проверка и обработка номера телефона клиента.
+    """Цикличная проверка и обработка номера телефона клиента.
     """
     if not user_phone or not str(user_phone).strip():
         return {"error": "Номер не должен быть пустым"}

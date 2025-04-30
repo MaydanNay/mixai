@@ -1,0 +1,54 @@
+.education-header {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 1px;
+    color: #CFCFCF;
+    text-align: center;
+}
+
+.education-section {
+    padding: 20px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+    justify-content: center;
+}
+
+.education-card {
+    position: relative;
+    height: 88px;
+    overflow: hidden;
+    border-radius: 25px;
+    background-color: #1C1C1C;
+    border: 1px solid #252525;
+    padding: 20px;
+    color: #FFFFFF;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    font-size: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-transform: uppercase;
+}
+
+.education-card:hover {
+    opacity: 0.8;
+    transition: opacity 0.3s;
+    background-color: #2F2F2F;
+}
+
+.education-card img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: translate(-50%, -50%);
+    border-radius: 25px;
+}
