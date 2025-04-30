@@ -2,10 +2,14 @@ from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, FileSystemLoader
 
+from src.modules.clients.business_platform.controllers.social_media import social_media
+from src.modules.clients.business_platform.controllers.connect_crm import connect_crm
 from src.modules.clients.business_platform.controllers.business_profile import business_profile
 from src.modules.clients.business_platform.controllers.business_dashboard import business_dashboard
 from src.modules.clients.business_platform.controllers.bussiness_notifications import bussiness_notifications
 from src.modules.clients.business_platform.controllers.business_update_profile import business_update_profile
+from src.modules.clients.business_platform.controllers.form_business_data import form_business_data
+from src.modules.clients.business_platform.controllers.ai_agent import ai_agent
 
 # Создаем экземпляры APIRouter
 business_router = APIRouter()
@@ -18,7 +22,11 @@ templates.env.loader = ChoiceLoader([
 ])
 
 # Регистрируем маршруты роли business
+social_media(business_router, templates)
+connect_crm(business_router, templates)
 business_profile(business_router, templates)
 business_dashboard(business_router, templates)
 bussiness_notifications(business_router, templates)
 business_update_profile(business_router, templates)
+form_business_data(business_router, templates)
+ai_agent(business_router, templates)

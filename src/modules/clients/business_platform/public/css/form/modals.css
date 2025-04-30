@@ -97,26 +97,7 @@ textarea::placeholder {
 }
 
 
-.modal-content .submit-btn {
-    padding: 18px 20px;
-    background-color: #CFCFCF;
-    color: #101010;
-    border: none;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 15px;
-    font-weight: 700;
-    border-radius: 40px;
-    cursor: pointer;
-    display: block;
-    margin: 15px auto 0;
-    width: 200px;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-    margin-top: 30px;
-  }
-  .modal-content .submit-btn:hover {
-    background-color: #1C1C1C;
-    color: #949494;
-  }
+
   
 
 /* Крестик закрытия */

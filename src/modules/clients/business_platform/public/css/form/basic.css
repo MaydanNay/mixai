@@ -53,3 +53,35 @@ body {
     position: relative;
     box-sizing: border-box;
 }
+
+
+.form-buttons {
+    display: flex;
+    gap: 10px;                 /* отступ между кнопками */
+    justify-content: space-between; /* выровнять кнопки по краям или можно center */
+    margin-top: 20px;          /* отступ сверху, по вкусу */
+  }
+
+  .modal-content .submit-btn,
+  .back-btn {
+    padding: 18px 20px;
+    background-color: #CFCFCF;
+    color: #101010;
+    border: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 40px;
+    cursor: pointer;
+    display: block;
+    margin: 15px auto 0;
+    width: 200px;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    margin-top: 10px;
+    margin-bottom: 20px;
+  }
+  .modal-content .submit-btn:hover,
+  .back-btn:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+  }

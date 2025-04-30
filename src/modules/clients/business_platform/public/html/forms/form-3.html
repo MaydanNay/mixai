@@ -1,4 +1,23 @@
-<!-- Модальное окно 3: Контакты для связи с вашим бизнесом -->
+{% extends "business-base.html" %}
+
+{% block title %}MixAI | Данные о бизнесе{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/business-profile/basic.css">
+    <link rel="stylesheet" href="/business/css/business-profile/header.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Создание AI-сотрудника</div>
+        <div class="header-right">
+            <button class="close-button" id="close-button" onclick="window.location.href='/ai-agent'">
+                <img src="/business/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
     <div id="ai-modal-step3" class="modal">
         <div class="modal-content">
             <!-- <span class="close" data-modal="ai-modal-step3">&times;</span> -->
@@ -17,7 +36,7 @@
                 <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
                 Добавить номер
                 <span class="plus">
-                    <img src="/images/plus.svg" alt="plus" />
+                    <img src="/business/images/plus.svg" alt="plus" />
                 </span>
                 </button>
             
@@ -38,12 +57,19 @@
                 <button type="button" id="add-link" class="add-input-btn add-phone-btn">
                 Добавить ссылку
                 <span class="plus">
-                    <img src="/images/plus.svg" alt="plus" />
+                    <img src="/business/images/plus.svg" alt="plus" />
                 </span>
                 </button>
             
-                <button type="submit" class="submit-btn">Готово</button>
+
+                <div class="form-buttons">
+                    <button type="button" class="back-btn" onclick="window.location.href='/form-2'">Назад</button>
+
+                    <!-- <button type="submit" class="submit-btn" onclick="window.location.href='/form-1'">Далее</button> -->
+                    <button type="button" class="submit-btn" onclick="window.location.href='/form-4'">Далее</button>
+                </div>
+                <!-- <button type="submit" class="submit-btn">Готово</button> -->
             </form>                      
         </div>
     </div>
-{% include "/modals/modal-4.html" %}
+{% endblock %}    

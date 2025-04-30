@@ -1,0 +1,193 @@
+{% extends "business-base.html" %}
+
+{% block title %}MixAI | Данные о бизнесе{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/business-profile/basic.css">
+    <link rel="stylesheet" href="/business/css/business-profile/header.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+    <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Создание AI-сотрудника</div>
+        <div class="header-right">
+            <button class="close-button" id="close-button" onclick="window.location.href='/ai-agent'">
+                <img src="/business/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+    <div id="ai-modal-step2" class="modal">
+        <div class="modal-content">
+            <h4>Введите дополнительные данные вашего бизнеса, чтобы AI-сотрудник знал больше о вашем бизнесе</h4>
+            <form id="business-data-form-step2">
+                
+                <!-- <h2>Оплата</h2>
+                <label for="business_payment">Какая оплата?</label>
+                <input type="text" id="business_payment" name="business_payment" required
+                placeholder="Способ оплаты" required>
+
+                <h2>Доставка</h2>
+                <label for="business_delivery">Какая доставка есть у вашего бизнеса?</label>
+                <input type="text" id="business_delivery" name="business_delivery" required
+                placeholder="Способ доставки" required> -->
+
+                <!-- <label for="business_payment_type">Какой вариант оплаты?</label>
+                <input type="text" id="business_payment_type" name="business_payment_type" required
+                placeholder="Вариант оплаты" required> -->
+
+                <h2>Оплата</h2>
+                <!-- Группа чекбоксов для нескольких способов оплаты -->
+                <div class="options-group payment-options">
+                    <!-- Пример одного варианта -->
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Наличными">
+                        <span class="circle">
+                        <!-- Вставь свой путь к SVG-иконке галочки ниже -->
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Наличными</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Перевод">
+                        <span class="circle">
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Перевод</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Kaspi RED">
+                        <span class="circle">
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Kaspi RED</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Рассрочка">
+                        <span class="circle">
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Рассрочка</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Halyk Bank">
+                        <span class="circle">
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Halyk Bank</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Bereke Bank">
+                        <span class="circle">
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Bereke Bank</span>
+                    </label>
+                </div>
+                
+
+
+                <h2>Доставка</h2>
+                <div class="options-group delivery-options">
+
+                    <label class="option">
+                        <input type="checkbox" name="delivery[]" value="Самовывоз">
+                        <span class="circle">
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Самовывоз</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="delivery[]" value="Курьерская">
+                        <span class="circle">
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Курьерская</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="delivery[]" value="Бесплатная доставка">
+                        <span class="circle">
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Бесплатная<br>доставка</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="delivery[]" value="Платная доставка">
+                        <span class="circle">
+                        <img src="/business/images/check.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Платная<br>доставка</span>
+                    </label>
+                </div>
+
+                <h2>График работы</h2>
+                <div class="schedule-container" id="schedule-container">
+                    <div class="schedule-labels">
+                        <span class="day-label">Рабочие дни</span>
+                        <span class="time-label">Рабочие часы</span>
+                    </div>
+                    <!-- Одна «строка графика» по умолчанию -->
+                    <div class="schedule-row">
+                      <div class="day-range">
+                        <!-- <label for="day_start_1" class="visible-label">Выберите рабочие дни:</label> -->
+                        <select name="day_start_1" class="day-start">
+                          <option value="ПН" selected>ПН</option>
+                          <option value="ВТ">ВТ</option>
+                          <option value="СР">СР</option>
+                          <option value="ЧТ">ЧТ</option>
+                          <option value="ПТ">ПТ</option>
+                          <option value="СБ">СБ</option>
+                          <option value="ВС">ВС</option>
+                        </select>
+                        <span>-</span>
+                        <!-- Выпадающий список конца периода (ПТ) -->
+                        <select name="day_end_1" class="day-end">
+                          <option value="ПН">ПН</option>
+                          <option value="ВТ">ВТ</option>
+                          <option value="СР">СР</option>
+                          <option value="ЧТ">ЧТ</option>
+                          <option value="ПТ" selected>ПТ</option>
+                          <option value="СБ">СБ</option>
+                          <option value="ВС">ВС</option>
+                        </select>
+                      </div>
+                      <span>:</span>
+                      <div class="time-range">
+                        <!-- Время начала -->
+                        <!-- <label for="time_start_1" class="visible-label">Выберите рабочие часы:</label> -->
+                        <input type="time" name="time_start_1" class="time-start" value="10:00">
+                        <span>-</span>
+                        <!-- Время конца -->
+                        <input type="time" name="time_end_1" class="time-end" value="22:00">
+                      </div>
+                    </div>
+                
+                  
+                  <!-- Кнопка «Добавить график» -->
+                  <button type="button" id="add-schedule" class="add-schedule-btn">Добавить график
+                    <span class="plus">
+                        <img src="/business/images/plus.svg" alt="plus" />
+                      </span>
+                  </button>
+                </div>
+
+                <div class="form-buttons">
+                    <button type="button" class="back-btn" onclick="window.location.href='/form-1'">Назад</button>
+
+                    <!-- <button type="submit" class="submit-btn" onclick="window.location.href='/form-1'">Далее</button> -->
+                    <button type="button" class="submit-btn" onclick="window.location.href='/form-3'">Далее</button>
+                </div> 
+            </form>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,8 @@
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+
+def social_media(business_router: APIRouter, templates: Jinja2Templates):
+    @business_router.get("/social-media", response_class=HTMLResponse)
+    async def social_media(request: Request):
+        return templates.TemplateResponse("/social-media.html", {"request": request})

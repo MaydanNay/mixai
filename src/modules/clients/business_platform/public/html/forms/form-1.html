@@ -1,0 +1,94 @@
+{% extends "business-base.html" %}
+
+{% block title %}MixAI | Данные о бизнесе{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/business-profile/basic.css">
+    <link rel="stylesheet" href="/business/css/business-profile/header.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Создание AI-сотрудника</div>
+        <div class="header-right">
+            <button class="close-button" id="close-button" onclick="window.location.href='/ai-agent'">
+                <img src="/business/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+    <div id="ai-modal" class="modal">
+        <div class="modal-content">
+            <h4>Введите основные данные вашего бизнеса, чтобы AI-сотрудник знал, на какой бизнес он будет работать</h4>
+            <h2>Основные данные</h2>
+            <form id="business-data-form">
+
+                <label for="business_name">Введите название бизнеса</label>
+                <input type="text" id="business_name" name="business_name" required
+                placeholder="Введите название бизнеса" required>
+
+                <div class="input-dropdown">
+                    <!-- Кнопка‑дропдаун -->
+                    <button type="button" id="business_niche_btn" class="dropdown-btn">
+                    <span class="btn-text">Ниша бизнеса</span>
+                    <span class="arrow">
+                        <img src="/business/images/vector.svg" alt="arrow" />
+                    </span>
+                    </button>
+                
+                    <!-- Скрытый инпут, который уйдёт на сервер -->
+                    <input type="hidden" id="business_niche" name="business_niche" required>
+                
+                    <!-- Список опций -->
+                    <ul id="business_niche_list" class="dropdown-list">
+                        <li data-value="Ресторан">Ресторан</li>
+                        <li data-value="Кафе">Кафе</li>
+                        <li data-value="Кондитерская">Кондитерская</li>
+                        <li data-value="Фудтрак">Фудтрак</li>
+                        <li data-value="Розничная торговля">Розничная торговля</li>
+                        <li data-value="Интернет-магазин">Интернет-магазин</li>
+                        <li data-value="IT‑услуги">IT‑услуги</li>
+                        <li data-value="Маркетинговое агентство">Маркетинговое агентство</li>
+                        <li data-value="Дизайн‑студия">Дизайн‑студия</li>
+                        <li data-value="Производство">Производство</li>
+                        <li data-value="Складская логистика">Складская логистика</li>
+                        <li data-value="Образовательный центр">Образовательный центр</li>
+                        <li data-value="Языковая школа">Языковая школа</li>
+                        <li data-value="Консалтинг">Консалтинг</li>
+                        <li data-value="Бухгалтерские услуги">Бухгалтерские услуги</li>
+                        <li data-value="Юридические услуги">Юридические услуги</li>
+                        <li data-value="Туристическое агентство">Туристическое агентство</li>
+                        <li data-value="Ивент‑агентство">Ивент‑агентство</li>
+                        <li data-value="Фитнес‑центр">Фитнес‑центр</li>
+                        <li data-value="Салон красоты">Салон красоты</li>
+                        <li data-value="Медицинская клиника">Медицинская клиника</li>
+                        <li data-value="Коворкинг">Коворкинг</li>
+                        <li data-value="Услуги по уборке">Услуги по уборке</li>
+                        <li data-value="Ремонт и сервис техники">Ремонт и сервис техники</li>
+                        <li data-value="Агропредприятие">Агропредприятие</li>
+                        <li data-value="Недвижимость">Агентство недвижимости</li>
+                        <li data-value="Пет‑сервис">Услуги для животных</li>
+                        <li data-value="Wellness‑центр">Wellness‑центр</li>
+                    </ul>                              
+                </div>
+
+                <label for="business_address" class="visible-label">Полный адрес (с указанием города)</label>
+                <input type="text" id="business_address" name="business_address" required
+                placeholder="Например: г. Урасльк, ул. Строитель 19" required>
+                
+            <div class="business_description">        
+                <label for="business_description" class="visible-label">Кратко опишите ваш бизнес (необязательно)</label>
+                <textarea id="business_description" name="business_description"
+                placeholder="Например: Цветочный магазин, который предлагает стильные букеты, композиции для мероприятий, оформление интерьеров и подарочные наборы." required></textarea>
+            </div>
+                <div class="form-buttons">
+                    <button type="button" class="back-btn" onclick="window.location.href='/ai-agent'">Назад</button>
+
+                    <!-- <button type="submit" class="submit-btn" onclick="window.location.href='/form-2'">Далее</button> -->
+                    <button type="button" class="submit-btn" onclick="window.location.href='/form-2'">Далее</button>
+                </div> 
+            </form>
+        </div>
+    </div>
+{% endblock %}
