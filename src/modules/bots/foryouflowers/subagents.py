@@ -63,7 +63,7 @@ class OpenAIAgents():
                         - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
             """,
             mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
-            # tool_use_behavior='stop_on_first_tool'
+            tool_use_behavior='stop_on_first_tool'
         )
 
         self.order_agent = Agent(
