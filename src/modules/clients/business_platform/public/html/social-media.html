@@ -51,7 +51,7 @@
             </button>
             {% else %}
             <button class="small-button">
-                <img class="button-background" src="/business/images/whatsapp.svg" alt="Войти в соцсети">
+                <img class="button-background" src="/business/images/whatsapp.svg" alt="Войти в соцсети" onclick="openWhatsAppAuthPopup()">
                 <span class="button-text">Войти в<br>WhatsApp</span>
             </button>
             {% endif %}
@@ -73,5 +73,24 @@
 
 <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
+    <script>
+      window.fbAsyncInit = function() {
+        FB.init({
+          appId            : '994026419363205',
+          autoLogAppEvents : true,
+          xfbml            : true,
+          version          : 'v22.0'
+        });
+      };
+
+      // Load the JavaScript SDK asynchronously
+      (function (d, s, id) {
+        var js, fjs = d.getElementsByTagName(s)[0];
+        if (d.getElementById(id)) return;
+        js = d.createElement(s); js.id = id;
+        js.src = "https://connect.facebook.net/en_US/sdk.js";
+        fjs.parentNode.insertBefore(js, fjs);
+      }(document, 'script', 'facebook-jssdk'));
+    </script>
     <script src="/business/js/openAuthPopup.js"></script>
 {% endblock %}

@@ -1,12 +1,11 @@
 let socket;
 
 function connectWebSocket() {
-    // socket = new WebSocket('wss://mxr.kz/ws/chat');
     socket = new WebSocket(
         (location.protocol === 'https:' ? 'wss://' : 'ws://')
         + location.host
         + '/ws/chat'
-      );
+    );
     socket.onopen = () => console.log("WebSocket открыт");
     socket.onmessage = (event) => {
         const msg = JSON.parse(event.data);
@@ -14,18 +13,18 @@ function connectWebSocket() {
             appendErrorMessage(msg.error);
             return;
         }
-    
+
         // Сначала текст (если есть)
         if (msg.text_response) {
             appendAiMessage(msg.text_response);
         }
-    
+
         // Потом изображение (если есть)
         if (msg.image_response) {
             appendAiImage(msg.image_response);
         }
     };
-    
+
     socket.onclose = () => console.log("WebSocket закрыт");
     socket.onerror = (err) => console.error("WebSocket ошибка:", err);
 }
@@ -50,14 +49,18 @@ function appendAiMessage(text) {
 function appendAiImage(url) {
     const chatMessages = document.getElementById("chat-messages");
     const msg = document.createElement("div");
-    msg.className = "chat-message ai";
+     msg.className = "chat-message ai";
+     msg.className = "chat-message ai image";  // <-- добавили класс image
     msg.innerHTML = `
-        <img src="${url}" alt="AI Image" class="message-image"/>
-        <span class="message-time">${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
+        <div class="image-time-container">
+            <img src="${url}" alt="AI Image" class="message-image"/>
+            <div class="message-time">${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
+        </div>
     `;
     chatMessages.appendChild(msg);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
+
 
 function appendErrorMessage(text) {
     const chatMessages = document.getElementById("chat-messages");

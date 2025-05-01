@@ -33,6 +33,7 @@ def business_dashboard(business_router: APIRouter, templates: Jinja2Templates):
         # Извлечение значений из cookies
         access_token_instagram = request.cookies.get("access_token_instagram")
         auth_instagram_id = request.cookies.get("auth_instagram_id")
+        # auth_whatsapp_id = request.cookies.get("auth_whatsapp_id")
         
         # Проверяем наличие Instagram-токена в БД
         query_token = """
@@ -42,10 +43,11 @@ def business_dashboard(business_router: APIRouter, templates: Jinja2Templates):
         """
         token_result = await db_conn.execute_query(query_token, (auth_instagram_id,))
         instagram_connected = True if token_result else False
+        # whatsapp_connected = True if token_result else False
 
         return templates.TemplateResponse("business-dashboard.html", {
             "request": request,
             "user": current_user,
             "avatar_image": avatar_image,
-            "instagram_connected": instagram_connected
+            "instagram_connected": instagram_connected,
         })

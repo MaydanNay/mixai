@@ -2,8 +2,8 @@ import os
 import httpx
 import asyncio
 import logging
-from cryptography.fernet import Fernet
 from dotenv import load_dotenv
+from cryptography.fernet import Fernet
 
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
@@ -14,8 +14,9 @@ logger = logging.getLogger(__name__)
 
 # Базовый URL для WhatsApp Cloud API (Graph API)
 BASE_URL = "https://graph.facebook.com/v22.0"
-ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
+
 PHONE_ID = os.getenv("WHATSAPP_PHONE_ID")
+ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
 # Настройка шифрования (при желании можно шифровать внутренние данные)
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")

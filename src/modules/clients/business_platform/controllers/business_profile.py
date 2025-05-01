@@ -45,13 +45,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             "cover_image": current_user.get("business_profile_cover_image") or "",
             "avatar_image": current_user.get("business_profile_avatar_image") or ""
         }
-
-    # @business_router.get("/logout")
-    # async def logout(response: Response):
-    #     redirect_response = RedirectResponse(url="/select-role", status_code=302)
-    #     redirect_response.delete_cookie("access_token")
-    #     redirect_response.delete_cookie("refresh_token")
-    #     return redirect_response
+    
     
     @business_router.get("/logout")
     async def logout(response: Response, current_refresh_token: str = Cookie(None)):
