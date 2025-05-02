@@ -14,14 +14,14 @@ async def save_instagram_token(auth_instagram_id: str, business_name: str, acces
     # Шифруем токен перед сохранением
     encrypted_access_token = cipher.encrypt(access_token.encode())
     query = """
-    INSERT INTO meta.instagram_business (auth_instagram_id, business_name, access_token, expires_in)
-    VALUES ($1, $2, $3, $4)
-    ON CONFLICT (auth_instagram_id) DO UPDATE 
-        SET business_name = EXCLUDED.business_name,
-            access_token = EXCLUDED.access_token,
-            expires_in = EXCLUDED.expires_in,
-            updated_at = CURRENT_TIMESTAMP
-    RETURNING id;
+        INSERT INTO meta.instagram_business (auth_instagram_id, business_name, access_token, expires_in)
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT (auth_instagram_id) DO UPDATE 
+            SET business_name = EXCLUDED.business_name,
+                access_token = EXCLUDED.access_token,
+                expires_in = EXCLUDED.expires_in,
+                updated_at = CURRENT_TIMESTAMP
+        RETURNING id;
     """
     try:
         result = await db_conn.execute_query(query, (str(auth_instagram_id), str(business_name), str(encrypted_access_token), expires_in))

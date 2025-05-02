@@ -5,9 +5,9 @@ import logging
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, HTTPException, Query
 
-# from src.modules.connections.instagram.send_message_instagram import send_message_user
-# from src.modules.connections.instagram.fetch_instagram_profile import get_instagram_profile
-from src.modules.auth.auth_instagram.refresh_token import save_instagram_token, refresh_tokens_periodically
+from src.modules.auth.instagram.send_message_instagram import send_message_user
+from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import get_instagram_profile
+from src.modules.auth.instagram.auth_instagram.refresh_token import save_instagram_token, refresh_tokens_periodically
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 META_APP_ID = os.getenv("META_APP_ID")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
 INSTAGRAM_REDIRECT_URI = os.getenv("INSTAGRAM_REDIRECT_URI")
+if not all([META_APP_ID, META_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
+    raise ValueError("Не заданы необходимые переменные окружения: META_APP_ID, META_APP_SECRET, WHATSAPP_REDIRECT_URI")
 
 # Временное хранилище для state (в реальном приложении рекомендуется использовать Redis или другой механизм)
 state_store = {}
@@ -115,18 +117,18 @@ def auth_instagram(private_router: APIRouter):
         logger.info(f"Долгосрочный токен {access_token}")
 
         # Получаем информацию о профиле пользователя Instagram
-        # profile_info = await get_instagram_profile(access_token, auth_instagram_id)
-        # business_name = profile_info.get("username")
+        profile_info = await get_instagram_profile(access_token, auth_instagram_id)
+        business_name = profile_info.get("username")
 
         # Пример вызова функции для получения списка публикаций
         # media_list = await get_instagram_media(instagram_user_id, access_token_data["access_token"])
 
         # Сохраняем долгосрочный токен в БД
-        # await save_instagram_token(auth_instagram_id, business_name, access_token, expires_in)
+        await save_instagram_token(auth_instagram_id, business_name, access_token, expires_in)
 
         # Отправляем сообщение MixAI для подтверждения
         user_id = "1760319581499155"
-        # await send_message_user(access_token, user_id, "Я успешно подключил Instagram в MixAI!")
+        await send_message_user(access_token, user_id, "Я успешно подключил Instagram в MixAI!")
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
         await refresh_tokens_periodically(auth_instagram_id)

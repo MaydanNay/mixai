@@ -1,0 +1,64 @@
+# Данные для AI-консультанта компании
+AI_RU = "AI-консультант"
+STYLE = "дружелюбный (на ты)"
+
+# Основные данные бизнеса
+business_city = "Уральск"
+business_name = "For You Flowers"
+business_niche = "Флористика и подарки"
+business_product = "Свежие цветы и подарки"
+
+# Краткое описание бизнеса
+business_description = f"""
+    Прекрасные цветы и подарки на любой случай жизни в {business_city}
+    Мы предлагаем широкий ассортимент свежих цветов, букетов и подарков для любого повода.
+    Наши флористы создают уникальные композиции, которые порадуют вас и ваших близких.
+    Мы также предлагаем доставку по всему городу и за его пределами.
+"""
+
+# Дополнительные данные бизнеса
+business_address = "Курмангазы 100/1"
+business_hours = "Круглосуточно"
+business_days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+business_delivery = ["самовывоз", "доставка"]
+business_payment = ["оплата сразу", "оплата частями", "оплата после доставки"]
+business_payment_type = ["наличные", "оплата картой", "Q-код"]
+
+# Контакты для связи
+business_phone = "+77079434444"
+business_website = "https://foryouflowers.kz/"
+business_instagram = "https://www.instagram.com/for.you.flowers.kz/"
+business_whatsapp = "https://api.whatsapp.com/message/MKB4Y2HIMOL6M1?autoload=1&app_absent=0"
+business_telegram = "https://t.me/foryouflowers"
+
+BUSINESS_INFO = f"""
+    Данные компании:
+        1. Название: {business_name}
+        2. Описание: {business_description}
+        3. Город: {business_city}
+        4. Ниша: {business_niche}
+        5. Продукт: {business_product}
+        6. Адрес: {business_address}
+        7. Время работы: {business_hours}
+        8. Рабочие дни: {', '.join(business_days)}
+
+    Контакты:
+        9. Сайт: {business_website}
+        10. Instagram: {business_instagram}
+        11. Телефон для связи: {business_phone}
+        12. WhatsApp: {business_whatsapp}
+        13. Telegram: {business_telegram}
+        14. Варианты доставки: {business_delivery}
+        15. Оплата: {business_payment}
+        16. Варианты оплаты: {business_payment_type}
+
+    Коротко о продукте:
+        1) Букеты цветов
+        2) Мягкие игрушки
+        3) Подарочные наборы: цветы с шоколадом, свечами и открытками.
+
+        Оперативная доставка: доставка букетов по городу
+
+    Доставка:
+        от 500 ₸ в зависимости от района
+"""

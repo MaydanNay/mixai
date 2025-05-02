@@ -7,7 +7,6 @@ from pydantic import BaseModel
 META_APP_ID = os.getenv("META_APP_ID")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
 WHATSAPP_REDIRECT_URI = os.getenv("WHATSAPP_REDIRECT_URI")
-
 if not all([META_APP_ID, META_APP_SECRET, WHATSAPP_REDIRECT_URI]):
     raise ValueError("Не заданы необходимые переменные окружения: META_APP_ID, META_APP_SECRET, WHATSAPP_REDIRECT_URI")
 

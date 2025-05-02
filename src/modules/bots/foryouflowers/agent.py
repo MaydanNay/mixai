@@ -3,8 +3,7 @@ import logging
 from agents import Agent, Runner
 
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
-from src.modules.bots.foryouflowers.agents_config import INSTRUCTION_BASE
-from src.modules.bots.foryouflowers.agent_instructions import BUSINESS_INFO, SYSTEM_INSTRUCTIONS_EN
+from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION_BASE, BUSINESS_INFO, SYSTEM_INSTRUCTIONS
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -28,13 +27,14 @@ class AI_consultant(OpenAIAgents):
         self.customer_name = customer_name
         self.assistant_name = assistant_name
 
+
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name="AI-консультант",
             instructions= f"""{BUSINESS_INFO}
                 ## Задача главного агента  
                 Ты должен вести диалог с пользователем строго на русском или казахском языке
-                {SYSTEM_INSTRUCTIONS_EN}
+                {SYSTEM_INSTRUCTIONS}
 
                 ## Основная инструкция
                 {INSTRUCTION_BASE}
