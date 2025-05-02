@@ -3,11 +3,9 @@ import time
 import logging
 import requests
 from pydantic import BaseModel
-from fastapi import APIRouter, HTTPException
 from cryptography.fernet import Fernet
-from datetime import datetime, timedelta, timezone
+from fastapi import APIRouter, HTTPException
 
-from src.database.db_connection import db_conn
 from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import refresh_whatsapp_token, save_whatsapp_token
 
 # Переменные окружения

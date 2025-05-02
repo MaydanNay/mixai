@@ -3,31 +3,30 @@ import json
 import hmac
 import hashlib
 import logging
-from fastapi.responses import JSONResponse, PlainTextResponse
-from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
+from fastapi.responses import PlainTextResponse, JSONResponse
+from fastapi import APIRouter, Request, BackgroundTasks, Header, HTTPException
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
 from src.modules.bots.handler.handler_whatsapp import handler_whatsapp
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 
-# Глобальный словарь для хранения экземпляров обработчиков по bot_id
-_bot_handlers = {}
-
-APP_SECRET   = os.getenv("META_APP_SECRET")
+# Глобальные переменные
 VERIFY_TOKEN = os.getenv("SECRET_TOKEN")
+META_APP_SECRET = os.getenv("META_APP_SECRET")
 ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
+# Хранилище обработчиков
+_bot_handlers = {}
 
 def verify_signature(raw_body: bytes, sig_header: str) -> bool:
-    """Вычисляет HMAC-SHA256(raw_body, APP_SECRET) и сравнивает
-    с заголовком вида "sha256=<hexdigest>"
+    """Сравнивает HMAC-SHA256(raw_body, META_APP_SECRET) с X-Hub-Signature-256.
     """
     if not sig_header:
         return False
     received = sig_header.split("=", 1)[-1]
-    computed = hmac.new(APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(received, computed)
+    expected = hmac.new(META_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(received, expected)
 
 async def get_bot_handler(business_account_id: str, channel: str, phone_number_id: str):
     if business_account_id not in _bot_handlers:
@@ -57,19 +56,18 @@ async def update_webhook_whatsapp_id_by_business_name(whatsapp_id: str, business
     """
     await db_conn.execute_query(query, (whatsapp_id, business_name))
 
+
 def webhook_whatsapp(private_router: APIRouter):
     @private_router.get("/whatsapp/business/webhook")
     async def verify_webhook(
-        hub_mode: str  = Query(..., alias="hub.mode"),
-        hub_challenge: str = Query(..., alias="hub.challenge"),
-        hub_token: str = Query(..., alias="hub.verify_token")
+        hub_mode: str  = Header(..., alias="hub.mode"),
+        hub_challenge: str = Header(..., alias="hub.challenge"),
+        hub_token: str = Header(..., alias="hub.verify_token")
     ):
-        # Проверяем режим и токен подписки :contentReference[oaicite:6]{index=6}
         if hub_mode == "subscribe" and hub_token == VERIFY_TOKEN:
             return PlainTextResponse(hub_challenge, status_code=200)
-        return PlainTextResponse("Verification token mismatch", status_code=403)
-    
-    # POST-запрос для получения уведомлений
+        raise HTTPException(status_code=403, detail="Verification token mismatch")
+
     @private_router.post("/whatsapp/business/webhook")
     async def handle_webhook(
         request: Request,
@@ -78,21 +76,29 @@ def webhook_whatsapp(private_router: APIRouter):
     ):
         raw_body = await request.body()
 
-        # Верификация подписи перед разбором тела :contentReference[oaicite:7]{index=7}
+        # Проверка подписи до разбора JSON
         if not verify_signature(raw_body, x_hub_signature_256):
             logging.warning("Invalid signature")
-            return JSONResponse(403, {"status": "error", "message": "Invalid signature"})
+            raise HTTPException(status_code=403, detail="Invalid signature")
 
+        # Разбор JSON
         try:
             data = json.loads(raw_body)
         except json.JSONDecodeError as e:
             logging.error(f"JSON parse error: {e}")
-            return JSONResponse(400, {"status": "error", "message": "Invalid JSON"})
+            return JSONResponse(
+                content={"status": "error", "message": "Invalid JSON"},
+                status_code=400
+            )
 
-        # Структура: {object, entry: [{id, changes: [...]}, ...]} :contentReference[oaicite:8]{index=8}
+        # Валидация структуры
         if data.get("object") != "whatsapp_business_account" or not data.get("entry"):
-            return JSONResponse(400, {"status": "error", "message": "Bad payload structure"})
+            return JSONResponse(
+                content={"status": "error", "message": "Bad payload structure"},
+                status_code=400
+            )
 
+        # Обработка каждого entry
         for entry in data["entry"]:
             wa_account_id = entry.get("id")
             for change in entry.get("changes", []):
@@ -100,12 +106,9 @@ def webhook_whatsapp(private_router: APIRouter):
                 value = change.get("value", {})
                 metadata = value.get("metadata", {})
 
-                # Общие данные
                 display_phone = metadata.get("display_phone_number")
                 phone_id      = metadata.get("phone_number_id")
-                product       = value.get("messaging_product")
 
-                # События с сообщениями
                 if field == "messages":
                     contacts = value.get("contacts", [])
                     msgs     = value.get("messages", [])
@@ -118,39 +121,40 @@ def webhook_whatsapp(private_router: APIRouter):
 
                     msg = msgs[0]
                     if msg.get("is_echo"):
-                        # Обновление webhook_id при эхо-сообщении :contentReference[oaicite:9]{index=9}
                         await update_webhook_whatsapp_id_by_business_name(wa_account_id, display_phone)
-                        return JSONResponse(200, {"status": "success", "message": "Echo skipped"})
+                        return JSONResponse(
+                            content={"status": "success", "message": "Echo skipped"},
+                            status_code=200
+                        )
 
-                    # Детали сообщения
                     from_number = msg.get("from")
                     text_body   = msg.get("text", {}).get("body")
                     attachments = msg.get("image") or msg.get("document") or []
-                    # Обработка через handler_whatsapp(...)
+
                     audio, img_url, share_url, story_url, reply_id = await handler_whatsapp(
                         from_number, attachments, msg.get("reply_to", {})
                     )
-                    # Сохраняем в БД асинхронно
+
                     background_tasks.add_task(
                         save_db,
                         wa_account_id, display_phone, data["object"],
                         from_number, customer_name
                     )
-                    # Передаём в пакет обработчику диалогов
+
                     bot_h = await get_bot_handler(wa_account_id, data["object"], phone_id)
                     await bot_h.add_message(
                         from_number, text_body, audio, img_url,
                         share_url, story_url, reply_id
                     )
 
-                # Статус отправленных сообщений (outbound notifications) :contentReference[oaicite:10]{index=10}
                 elif field == "statuses":
-                    # Здесь можно обработать delivery/read статусы
-                    statuses = value.get("statuses", [])
-                    for status in statuses:
-                        msg_id = status.get("id")
-                        status_type = status.get("status")
-                        timestamp = status.get("timestamp")
-                        logging.info(f"Message {msg_id} status: {status_type} at {timestamp}")
+                    for status in value.get("statuses", []):
+                        logging.info(
+                            f"Message {status.get('id')} status: {status.get('status')} "
+                            f"at {status.get('timestamp')}"
+                        )
 
-        return JSONResponse(200, {"status": "success", "message": "Processed"})
+        return JSONResponse(
+            content={"status": "success", "message": "Processed"},
+            status_code=200
+        )
