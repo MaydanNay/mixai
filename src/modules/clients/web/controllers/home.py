@@ -7,8 +7,8 @@ from fastapi.templating import Jinja2Templates
 
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
-ALGORITHM = os.getenv("ALGORITHM", "HS256")
-SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key")
+ALGORITHM = os.getenv("ALGORITHM")
+SECRET_KEY = os.getenv("SECRET_KEY")
 
 def home(web_router: APIRouter, templates: Jinja2Templates):
     # Маршрут для отображения главной страницы

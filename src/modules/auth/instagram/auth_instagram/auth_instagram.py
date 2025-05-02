@@ -14,21 +14,22 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Переменные окружения
-META_APP_ID = os.getenv("META_APP_ID")
-META_APP_SECRET = os.getenv("META_APP_SECRET")
+INSTAGRAM_APP_ID = os.getenv("META_APP_ID")
+INSTAGRAM_APP_SECRET = os.getenv("INSTAGRAM_APP_SECRET")
 INSTAGRAM_REDIRECT_URI = os.getenv("INSTAGRAM_REDIRECT_URI")
-if not all([META_APP_ID, META_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
-    raise ValueError("Не заданы необходимые переменные окружения: META_APP_ID, META_APP_SECRET, WHATSAPP_REDIRECT_URI")
+if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
+    raise ValueError("Не заданы необходимые переменные окружения: INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI")
 
 # Временное хранилище для state (в реальном приложении рекомендуется использовать Redis или другой механизм)
 state_store = {}
 
-# Асинхронная функция для получения долгосрочного токена на основе короткоживущего токена
 async def get_long_lived_token(access_token: str):
+    """Асинхронная функция для получения долгосрочного токена на основе короткоживущего токена.
+    """
     url = "https://graph.instagram.com/access_token"
     params = {
         "grant_type": "ig_exchange_token",
-        "client_secret": META_APP_SECRET,
+        "client_secret": INSTAGRAM_APP_SECRET,
         "access_token": access_token,
     }
     async with httpx.AsyncClient() as client:
@@ -41,7 +42,6 @@ async def get_long_lived_token(access_token: str):
         return None
 
 
-# Функция для авторизации Instagram
 def auth_instagram(private_router: APIRouter):
     @private_router.get("/auth/instagram")
     async def instagram_auth():
@@ -57,7 +57,7 @@ def auth_instagram(private_router: APIRouter):
         state_store["current"] = state
         auth_url = (
             f"https://www.instagram.com/oauth/authorize"
-            f"?client_id={META_APP_ID}"
+            f"?client_id={INSTAGRAM_APP_ID}"
             f"&redirect_uri={INSTAGRAM_REDIRECT_URI}"
             f"&scope={scope}"
             f"&response_type=code"
@@ -68,9 +68,10 @@ def auth_instagram(private_router: APIRouter):
         logger.info("Перенаправление на страницу авторизации Instagram.")
         return RedirectResponse(auth_url)
 
-    # Эндпоинт для обработки callback после авторизации
     @private_router.get("/auth/instagram/callback")
     async def instagram_callback(code: str = Query(None), state: str = Query(None), error: str = Query(None)):
+        """Эндпоинт для обработки callback после авторизации.
+        """
         if error:
             logger.error(f"Ошибка авторизации: {error}")
             raise HTTPException(status_code=400, detail=f"Ошибка авторизации: {error}")
@@ -88,8 +89,8 @@ def auth_instagram(private_router: APIRouter):
 
         token_url = "https://api.instagram.com/oauth/access_token"
         payload = {
-            "client_id": META_APP_ID,
-            "client_secret": META_APP_SECRET,
+            "client_id": INSTAGRAM_APP_ID,
+            "client_secret": INSTAGRAM_APP_SECRET,
             "grant_type": "authorization_code",
             "redirect_uri": INSTAGRAM_REDIRECT_URI,
             "code": code,
@@ -119,9 +120,6 @@ def auth_instagram(private_router: APIRouter):
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
         business_name = profile_info.get("username")
-
-        # Пример вызова функции для получения списка публикаций
-        # media_list = await get_instagram_media(instagram_user_id, access_token_data["access_token"])
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(auth_instagram_id, business_name, access_token, expires_in)

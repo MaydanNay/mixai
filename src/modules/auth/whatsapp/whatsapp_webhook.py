@@ -12,7 +12,7 @@ from src.modules.bots.handler.handler_whatsapp import handler_whatsapp
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 
 # Глобальные переменные
-VERIFY_TOKEN = os.getenv("SECRET_TOKEN")
+VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
 ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 

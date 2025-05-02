@@ -17,8 +17,8 @@ from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import f
 _bot_handlers = {}
 
 # Секретный токен, используемый как verify_token для Instagram webhook
-VERIFY_TOKEN = os.getenv('SECRET_TOKEN')
-META_APP_SECRET = os.getenv('META_APP_SECRET')
+VERIFY_TOKEN = os.getenv('VERIFY_TOKEN')
+INSTAGRAM_APP_SECRET = os.getenv('INSTAGRAM_APP_SECRET')
 
 # Токен доступа для работы с Instagram Graph API
 ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
@@ -32,14 +32,12 @@ async def get_bot_handler(bot_id: str, access_token: str, channel) -> UserMessag
         _bot_handlers[bot_id] = handler
     return _bot_handlers[bot_id]
 
-
 async def save_db(bot_id, business_name, bot_service, customer_id, customer_name):
     try:
         await bot_db.insert_bots(bot_id, business_name, bot_service)
         await bot_db.insert_bot_customers(bot_id, customer_id, customer_name)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
-
 
 # # Проверяет подпись X-Hub-Signature-256, если она присутствует
 # def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
@@ -56,10 +54,8 @@ def verify_signature(raw_body: bytes, sig_header: str) -> bool:
         received = sig_header.split('=', 1)[-1]
     except IndexError:
         return False
-    computed = hmac.new(META_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
+    computed = hmac.new(INSTAGRAM_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(received, computed)
-
-
 
 # Обновляет данные Instagram в БД
 async def update_webhook_instagram_id(business_name: str, webhook_id: str):
@@ -82,7 +78,6 @@ def webhook_instagram(private_router: APIRouter):
         if hub_mode == 'subscribe' and hub_token == VERIFY_TOKEN:
             return PlainTextResponse(hub_challenge, status_code=200)
         return PlainTextResponse('Verification token mismatch', status_code=403)
-
 
     # POST-запрос для получения уведомлений
     @private_router.post('/instagram/webhook')

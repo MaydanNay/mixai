@@ -9,8 +9,9 @@ from src.database.db_connection import db_conn
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
 
-# Функция сохранения токена Instagram в БД (сохраняется только долгосрочный токен)
 async def save_instagram_token(auth_instagram_id: str, business_name: str, access_token: str, expires_in: int):
+    """Функция сохранения токена Instagram в БД (сохраняется только долгосрочный токен).
+    """
     # Шифруем токен перед сохранением
     encrypted_access_token = cipher.encrypt(access_token.encode())
     query = """
@@ -31,9 +32,9 @@ async def save_instagram_token(auth_instagram_id: str, business_name: str, acces
         logging.error(f"Ошибка при сохранении токена для пользователя {auth_instagram_id}: {e}")
         raise
 
-
-# Асинхронная функция для обновления долгосрочного токена
 async def refresh_long_lived_token(access_token: str):
+    """Асинхронная функция для обновления долгосрочного токена.
+    """
     url = "https://graph.instagram.com/refresh_access_token"
     params = {
         "grant_type": "ig_refresh_token",
@@ -48,10 +49,10 @@ async def refresh_long_lived_token(access_token: str):
         logging.error(f"Не удалось обновить долгосрочный токен: {response.text}")
         return None
     
-
-# Функция, которая периодически проверяет и обновляет токены
 # (В продакшене следует использовать планировщик, например, APScheduler или Celery)
 async def refresh_tokens_periodically(auth_instagram_id):
+    """Функция, которая периодически проверяет и обновляет токены.
+    """
     query = """
         SELECT auth_instagram_id, access_token, expires_in FROM meta.instagram_business WHERE auth_instagram_id = $1;
     """
