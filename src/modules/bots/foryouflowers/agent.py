@@ -3,7 +3,8 @@ import logging
 from agents import Agent, Runner
 
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
-from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION_BASE, BUSINESS_INFO, SYSTEM_INSTRUCTIONS
+from src.modules.bots.foryouflowers.business_info import BUSINESS_INFO
+from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION_BASE, SYSTEM_INSTRUCTIONS
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)

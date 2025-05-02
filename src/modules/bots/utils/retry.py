@@ -4,7 +4,7 @@ from typing import Optional
 from tenacity import retry, wait_exponential, stop_after_attempt
 
 from src.modules.bots.utils.process_user_image import url_image
-from src.modules.auth.instagram.fetch.fetch_instagram_message import get_user_message_by_id
+from src.modules.auth.instagram.fetch_instagram.fetch_instagram_message import get_user_message_by_id
 
 async def retry_async(func, *args, retries=3, delay=1, **kwargs):
     """Вспомогательная функция для повторных попыток выполнения асинхронных операций.
