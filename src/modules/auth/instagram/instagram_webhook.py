@@ -111,6 +111,9 @@ def webhook_instagram(private_router: APIRouter):
             logging.error("Некорректный формат данных: отсутствуют 'object' или 'entry'")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Некорректный формат данных"})
 
+        # Определяем канал связи 
+        service = data.get("object")
+
         # Обрабатываем каждую запись
         for entry in data['entry']:
             business_account_id = entry.get('id')
@@ -161,27 +164,21 @@ def webhook_instagram(private_router: APIRouter):
                         save_db,
                         business_account_id,
                         profile_info.get('username'),
-                        'instagram',
+                        service,
                         sender_id,
                         user_name
                     )
 
                     # Передаём сообщение в пакет обработчику диалога
-                    bot_handler = await get_bot_handler(
-                        business_account_id, ACCESS_TOKEN, 'instagram'
-                    )
-                    await bot_handler.add_message(
-                        sender_id,
-                        text_body,
-                        audio,
-                        img_url,
-                        share_url,
-                        story_url,
-                        reply_id
-                    )
-
-
-
+                    try:
+                        bot_handler = await get_bot_handler(business_account_id, ACCESS_TOKEN, service)
+                        await bot_handler.add_message(
+                            sender_id, text_body, audio, 
+                            img_url, share_url, story_url, reply_id
+                        )
+                    except Exception as add_msg_err:
+                        logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
+                        return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
 
 
 
@@ -263,16 +260,5 @@ def webhook_instagram(private_router: APIRouter):
 
         # # Сохраняем данные в БД
         # background_tasks.add_task(save_db, bot_id, business_name, bot_service, sender_id, user_name)
-
-        # # Получаем или создаем обработчик для данного bot_id и добавляем сообщение
-        # try:
-        #     bot_handler = await get_bot_handler(bot_id, ACCESS_TOKEN, bot_service)
-        #     await bot_handler.add_message(
-        #         user_id, user_message_text, user_audio_transcription, 
-        #         user_url_image, user_url_share, user_url_story, user_reply_to_message_id
-        #     )
-        # except Exception as add_msg_err:
-        #     logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
-        #     return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
 
         return JSONResponse(status_code=200, content={"status": "success", "message": "Сообщение добавлено в пакет"})
