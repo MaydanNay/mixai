@@ -15,12 +15,12 @@ async def save_instagram_token(auth_instagram_id: str, business_name: str, acces
     # Шифруем токен перед сохранением
     encrypted_access_token = cipher.encrypt(access_token.encode())
     query = """
-        INSERT INTO services.instagram_business (auth_instagram_id, business_name, instagram_access_token, instagram_expires_in)
-        VALUES ($1, $2, $3, $4)
+        INSERT INTO services.instagram_business (auth_instagram_id, business_name, instagram_access_token, whatsapp_expires_at)
+        VALUES ($1, $2, $3, $4::timestamp)
         ON CONFLICT (auth_instagram_id) DO UPDATE 
             SET business_name = EXCLUDED.business_name,
                 instagram_access_token = EXCLUDED.instagram_access_token,
-                instagram_expires_in = EXCLUDED.expires_in,
+                whatsapp_expires_at = EXCLUDED.whatsapp_expires_at,
                 updated_at = CURRENT_TIMESTAMP
         RETURNING auth_instagram_id;
     """

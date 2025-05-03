@@ -27,7 +27,7 @@ CREATE_instagram_business_TABLE = """
         auth_instagram_id TEXT UNIQUE,
         instagram_access_token TEXT NOT NULL,
         instagram_refresh_token TEXT,
-        instagram_expires_in INTEGER,
+        instagram_expires_in TIMESTAMPTZ NOT NULL,
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
@@ -39,11 +39,9 @@ CREATE_whatsapp_business_TABLE = """
         business_id TEXT,
         business_name TEXT,
         whatsapp_id SERIAL PRIMARY KEY,
-        webhook_whatsapp_id TEXT,
         auth_whatsapp_id TEXT UNIQUE,
         whatsapp_access_token TEXT NOT NULL,
-        whatsapp_refresh_token TEXT,
-        whatsapp_expires_in INTEGER,
+        whatsapp_expires_at TIMESTAMPTZ NOT NULL,
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );

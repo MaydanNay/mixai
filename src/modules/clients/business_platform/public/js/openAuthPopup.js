@@ -10,35 +10,6 @@ function openInstagramAuthPopup() {
     window.open('/auth/instagram', 'InstagramAuth', 'width=' + width + ',height=' + height + ',top=' + top + ',left=' + left);
 }
 
-function openWhatsAppAuthPopup() {
-    FB.login(function(response) {
-        if (response.authResponse) {
-            fetch('/auth/whatsapp', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ accessToken: response.authResponse.accessToken })
-            }).then(response => {
-                if (response.ok) {
-                    location.reload();
-                } else {
-                    return response.json().then(data => {
-                        console.error('Ошибка подключения WhatsApp:', data);
-                        alert('Не удалось подключить WhatsApp: ' + (data.detail || 'Неизвестная ошибка'));
-                    });
-                }
-            }).catch(error => {
-                console.error('Ошибка при отправке запроса:', error);
-                alert('Произошла ошибка при подключении WhatsApp');
-            });
-        } else {
-            alert('Вход отменен');
-        }
-    }, {scope: 'business_management,whatsapp_business_management'});
-}
-
-
 function openPasifloraAuthPopup() {
     var width = 600;
     var height = 600;
@@ -50,3 +21,70 @@ function openPasifloraAuthPopup() {
     // Открываем новое окно с заданными параметрами
     window.open('/auth/pasiflora', 'PasifloraAuth', 'width=' + width + ',height=' + height + ',top=' + top + ',left=' + left);
 }
+
+
+
+
+
+// 1) Инициализация SDK
+window.fbAsyncInit = function() {
+    FB.init({
+      appId            : '994026419363205',
+      autoLogAppEvents : true,
+      xfbml            : true,
+      version          : 'v22.0'
+    });
+  };
+  
+  // 2) Колбэк для получения exchangeable code
+  function fbLoginCallback(response) {
+    if (response.authResponse && response.authResponse.code) {
+      const code = response.authResponse.code;
+      fetch('/auth/whatsapp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error('Ошибка при обмене кода');
+        return res.json();
+      })
+      .then(data => {
+        console.log('WhatsApp подключён:', data);
+        location.reload();
+      })
+      .catch(err => {
+        console.error(err);
+        alert('Не удалось завершить регистрацию WhatsApp');
+      });
+    } else {
+      console.error('Embedded Signup отменён или ошибка', response);
+      alert('Регистрация прервана');
+    }
+  }
+  
+  // 3) Функция запуска Embedded Signup
+  function openWhatsAppAuthPopup() {
+    FB.login(fbLoginCallback, {
+      config_id: '1226329279015707',
+      response_type: 'code',
+      override_default_response_type: true,
+      scope: 'business_management,whatsapp_business_management',
+      extras: {
+        setup: {},
+        featureType: '',
+        sessionInfoVersion: '3'
+      }
+    });
+  }
+  
+  // 4) Ловим postMessage для asset-данных
+  window.addEventListener('message', event => {
+    if (!event.origin.endsWith('facebook.com')) return;
+    let data;
+    try { data = JSON.parse(event.data); } catch { return; }
+    if (data.type === 'WA_EMBEDDED_SIGNUP') {
+      console.log('Embedded Signup data:', data);
+      // сюда можно отправить waba_id, phone_number_id на бэкенд
+    }
+  });

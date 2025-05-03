@@ -64,6 +64,7 @@ def webhook_whatsapp(private_router: APIRouter):
         hub_challenge: str = Header(..., alias="hub.challenge"),
         hub_token: str = Header(..., alias="hub.verify_token")
     ):
+        logging.info(f"Webhook verification: mode={hub_mode}, token={hub_token}")
         if hub_mode == "subscribe" and hub_token == VERIFY_TOKEN:
             return PlainTextResponse(hub_challenge, status_code=200)
         raise HTTPException(status_code=403, detail="Verification token mismatch")
@@ -76,7 +77,7 @@ def webhook_whatsapp(private_router: APIRouter):
     ):
         raw_body = await request.body()
 
-        # Проверка подписи до разбора JSON
+        # Проверка подписи
         if not verify_signature(raw_body, x_hub_signature_256):
             logging.warning("Invalid signature")
             raise HTTPException(status_code=403, detail="Invalid signature")
@@ -86,75 +87,69 @@ def webhook_whatsapp(private_router: APIRouter):
             data = json.loads(raw_body)
         except json.JSONDecodeError as e:
             logging.error(f"JSON parse error: {e}")
-            return JSONResponse(
-                content={"status": "error", "message": "Invalid JSON"},
-                status_code=400
-            )
+            return JSONResponse(content={"status": "error", "message": "Invalid JSON"}, status_code=400)
 
         # Валидация структуры
         if data.get("object") != "whatsapp_business_account" or not data.get("entry"):
-            return JSONResponse(
-                content={"status": "error", "message": "Bad payload structure"},
-                status_code=400
-            )
+            return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
 
         # Обработка каждого entry
-        for entry in data["entry"]:
-            wa_account_id = entry.get("id")
-            for change in entry.get("changes", []):
-                field = change.get("field")
-                value = change.get("value", {})
-                metadata = value.get("metadata", {})
+        try:
+            for entry in data["entry"]:
+                wa_account_id = entry.get("id")
+                for change in entry.get("changes", []):
+                    field = change.get("field")
+                    value = change.get("value", {})
+                    metadata = value.get("metadata", {})
 
-                display_phone = metadata.get("display_phone_number")
-                phone_id      = metadata.get("phone_number_id")
+                    display_phone = metadata.get("display_phone_number")
+                    phone_id = metadata.get("phone_number_id")
 
-                if field == "messages":
-                    contacts = value.get("contacts", [])
-                    msgs     = value.get("messages", [])
-                    if not contacts or not msgs:
-                        continue
+                    logging.info(f"Received webhook for wa_account_id={wa_account_id}, field={field}")
 
-                    contact = contacts[0]
-                    customer_id   = contact.get("wa_id")
-                    customer_name = contact.get("profile", {}).get("name")
+                    if field == "messages":
+                        contacts = value.get("contacts", [])
+                        msgs     = value.get("messages", [])
+                        if not contacts or not msgs:
+                            continue
 
-                    msg = msgs[0]
-                    if msg.get("is_echo"):
-                        await update_webhook_whatsapp_id_by_business_name(wa_account_id, display_phone)
-                        return JSONResponse(
-                            content={"status": "success", "message": "Echo skipped"},
-                            status_code=200
+                        contact = contacts[0]
+                        customer_id   = contact.get("wa_id")
+                        customer_name = contact.get("profile", {}).get("name")
+
+                        msg = msgs[0]
+                        if msg.get("is_echo"):
+                            await update_webhook_whatsapp_id_by_business_name(wa_account_id, display_phone)
+                            return JSONResponse(content={"status": "success", "message": "Echo skipped"}, status_code=200)
+
+                        from_number = msg.get("from")
+                        text_body   = msg.get("text", {}).get("body")
+                        attachments = msg.get("image") or msg.get("document") or []
+
+                        audio, img_url, share_url, story_url, reply_id = await handler_whatsapp(
+                            from_number, attachments, msg.get("reply_to", {})
                         )
 
-                    from_number = msg.get("from")
-                    text_body   = msg.get("text", {}).get("body")
-                    attachments = msg.get("image") or msg.get("document") or []
-
-                    audio, img_url, share_url, story_url, reply_id = await handler_whatsapp(
-                        from_number, attachments, msg.get("reply_to", {})
-                    )
-
-                    background_tasks.add_task(
-                        save_db,
-                        wa_account_id, display_phone, data["object"],
-                        from_number, customer_name
-                    )
-
-                    bot_h = await get_bot_handler(wa_account_id, data["object"], phone_id)
-                    await bot_h.add_message(
-                        from_number, text_body, audio, img_url,
-                        share_url, story_url, reply_id
-                    )
-
-                elif field == "statuses":
-                    for status in value.get("statuses", []):
-                        logging.info(
-                            f"Message {status.get('id')} status: {status.get('status')} "
-                            f"at {status.get('timestamp')}"
+                        background_tasks.add_task(
+                            save_db,
+                            wa_account_id, display_phone, data["object"],
+                            from_number, customer_name
                         )
 
-        return JSONResponse(
-            content={"status": "success", "message": "Processed"},
-            status_code=200
-        )
+                        bot_h = await get_bot_handler(wa_account_id, data["object"], phone_id)
+                        await bot_h.add_message(
+                            from_number, text_body, audio, img_url,
+                            share_url, story_url, reply_id
+                        )
+
+                    elif field == "statuses":
+                        for status in value.get("statuses", []):
+                            logging.info(
+                                f"Message {status.get('id')} status: {status.get('status')} "
+                                f"at {status.get('timestamp')}"
+                            )
+        except Exception as e:
+            logging.error(f"Error processing webhook: {e}")
+            return JSONResponse(content={"status": "error", "message": "Internal server error"}, status_code=500)
+
+        return JSONResponse(content={"status": "success", "message": "Processed"}, status_code=200)

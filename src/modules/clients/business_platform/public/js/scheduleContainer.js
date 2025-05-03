@@ -92,13 +92,6 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 
-
-
-
-
-
-
-
 document.addEventListener("DOMContentLoaded", function () {
 
   // Обработчик для добавления нового номера телефона
