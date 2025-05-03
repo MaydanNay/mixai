@@ -1,16 +1,16 @@
 import os
 import json
+import hmac
 import httpx
+import base64
+import hashlib
 import asyncio
 import logging
 from pydantic import BaseModel
 from cryptography.fernet import Fernet
 from fastapi import APIRouter, HTTPException, Request, Response
 
-import base64
-import hmac
-import hashlib
-
+from src.database.db_connection import db_conn
 from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import refresh_whatsapp_token, save_whatsapp_token
 
 # Переменные окружения
@@ -73,6 +73,14 @@ async def make_api_call(url, method='GET', headers=None, params=None, json=None,
 
 
 def auth_whatsapp(private_router: APIRouter):
+    @private_router.post('/auth/whatsapp/assets')
+    async def save_whatsapp_assets(data: dict):
+        waba_id = data.get('waba_id')
+        phone_number_id = data.get('phone_number_id')
+        # Здесь можно добавить логику сохранения в БД
+        logging.info(f"Получены данные: waba_id={waba_id}, phone_number_id={phone_number_id}")
+        return {'success': True}
+
     @private_router.post('/auth/whatsapp')
     async def connect_whatsapp(token_request: TokenRequest):
         code = token_request.code
@@ -186,8 +194,13 @@ def auth_whatsapp(private_router: APIRouter):
         data = parse_signed_request(signed_request, META_APP_SECRET)
         user_id = data.get('user_id')
 
-        # TODO: удалите или деактивируйте все данные пользователя из БД
-        logging.info(f"Deauthorize callback: удаляем данные для user_id={user_id}")
+        # Удаление данных из БД
+        query = """
+            DELETE FROM services.whatsapp_business WHERE auth_whatsapp_id = $1
+        """
+        await db_conn.execute_query(query, (user_id,))
+        logging.info(f"Данные удалены для user_id={user_id}")
+        
         return Response(status_code=200)
 
     @private_router.post('/auth/whatsapp/data_deletion')
@@ -200,8 +213,12 @@ def auth_whatsapp(private_router: APIRouter):
         uid = req.user_id
         code = req.confirmation_code
 
-        # TODO: удалите всю информацию по uid из вашей системы
-        logging.info(f"Data deletion for user_id={uid}")
+        # Удаление данных из БД
+        query = """
+            DELETE FROM services.whatsapp_business WHERE auth_whatsapp_id = $1
+        """
+        await db_conn.execute_query(query, (uid,))
+        logging.info(f"Данные удалены для user_id={uid}")
 
         # URL, где пользователь может проверять статус удаления
         status_url = f"https://mxr.kz/deletion-status?user_id={uid}"

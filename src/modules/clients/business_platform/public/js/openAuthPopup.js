@@ -34,10 +34,10 @@ window.fbAsyncInit = function() {
       xfbml            : true,
       version          : 'v22.0'
     });
-  };
+};
   
-  // 2) Колбэк для получения exchangeable code
-  function fbLoginCallback(response) {
+// 2) Колбэк для получения exchangeable code
+function fbLoginCallback(response) {
     if (response.authResponse && response.authResponse.code) {
       const code = response.authResponse.code;
       fetch('/auth/whatsapp', {
@@ -54,17 +54,17 @@ window.fbAsyncInit = function() {
         location.reload();
       })
       .catch(err => {
-        console.error(err);
-        alert('Не удалось завершить регистрацию WhatsApp');
+        console.error('Ошибка при обмене кода:', err.message, err.stack);
+        alert('Не удалось завершить регистрацию WhatsApp: ' + err.message);
       });
     } else {
       console.error('Embedded Signup отменён или ошибка', response);
       alert('Регистрация прервана');
     }
-  }
+}
   
-  // 3) Функция запуска Embedded Signup
-  function openWhatsAppAuthPopup() {
+// 3) Функция запуска Embedded Signup
+function openWhatsAppAuthPopup() {
     FB.login(fbLoginCallback, {
       config_id: '1226329279015707',
       response_type: 'code',
@@ -76,15 +76,26 @@ window.fbAsyncInit = function() {
         sessionInfoVersion: '3'
       }
     });
-  }
+}
   
-  // 4) Ловим postMessage для asset-данных
-  window.addEventListener('message', event => {
+// 4) Ловим postMessage для asset-данных
+window.addEventListener('message', event => {
     if (!event.origin.endsWith('facebook.com')) return;
     let data;
     try { data = JSON.parse(event.data); } catch { return; }
     if (data.type === 'WA_EMBEDDED_SIGNUP') {
-      console.log('Embedded Signup data:', data);
-      // сюда можно отправить waba_id, phone_number_id на бэкенд
+        console.log('Embedded Signup data:', data);
+        // Отправка данных на сервер
+        fetch('/auth/whatsapp/assets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data.data)
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Ошибка при отправке данных');
+            return res.json();
+        })
+        .then(result => console.log('Данные отправлены:', result))
+        .catch(err => console.error('Ошибка:', err));
     }
-  });
+});
