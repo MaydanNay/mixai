@@ -97,7 +97,7 @@ def auth_whatsapp(private_router: APIRouter):
             "code": code,
         }
         async with httpx.AsyncClient() as client:
-            resp = await client.get(url, params=params)
+            resp = await client.post(url, json=params)
             if resp.status_code != 200:
                 logging.error(f"Ошибка обмена токена: {resp.text}")
                 raise HTTPException(status_code=resp.status_code, detail=f"Ошибка обмена токена: {resp.text}")
