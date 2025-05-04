@@ -79,9 +79,8 @@ def auth_whatsapp(private_router: APIRouter):
     async def save_whatsapp_assets(data: dict):
         waba_id = data.get('waba_id')
         phone_number_id = data.get('phone_number_id')
-        logging.info(data)
-        # await save_whatsapp_id(waba_id, phone_number_id)
-        logging.info(f"Получены данные: waba_id={waba_id}, phone_number_id={phone_number_id}")
+        business_id = data.get('business_id')
+        logging.info(f"Получены данные: {data}")
         return {'success': True}
 
     @private_router.post('/oauth/whatsapp')
@@ -136,31 +135,31 @@ def auth_whatsapp(private_router: APIRouter):
             logging.error(f"Не удалось обновить токен: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Не удалось обновить токен: {str(e)}")
 
-        # Получение WABA ID
-        waba_url = 'https://graph.facebook.com/v22.0/me/whatsapp_business_accounts'
-        waba = await make_api_call(waba_url, params={'access_token': current_access_token})
-        items = waba.get('data', [])
-        if not items:
-            raise HTTPException(status_code=404, detail='WABA не найден')
+        # # Получение WABA ID
+        # waba_url = 'https://graph.facebook.com/v22.0/me/whatsapp_business_accounts'
+        # waba = await make_api_call(waba_url, params={'access_token': current_access_token})
+        # items = waba.get('data', [])
+        # if not items:
+        #     raise HTTPException(status_code=404, detail='WABA не найден')
         
-        logging.info(f"items: {json.dumps(items, indent=4, ensure_ascii=False)}")
-        waba_id = items[0]['id']
+        # logging.info(f"items: {json.dumps(items, indent=4, ensure_ascii=False)}")
+        # waba_id = items[0]['id']
 
-        # Проверка верификации бизнеса
-        biz_info = items[0].get('on_behalf_of_business_info', {})
-        biz_id = biz_info.get('id')
-        if not biz_id:
-            raise HTTPException(status_code=500, detail='Не удалось получить ID бизнеса')
+        # # Проверка верификации бизнеса
+        # biz_info = items[0].get('on_behalf_of_business_info', {})
+        # biz_id = biz_info.get('id')
+        # if not biz_id:
+        #     raise HTTPException(status_code=500, detail='Не удалось получить ID бизнеса')
 
-        biz_url = f'https://graph.facebook.com/v22.0/{biz_id}'
-        biz = await make_api_call(biz_url, params={'fields': 'verification_status', 'access_token': access_token})
-        if biz.get('verification_status') != 'verified':
-            raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
+        # biz_url = f'https://graph.facebook.com/v22.0/{biz_id}'
+        # biz = await make_api_call(biz_url, params={'fields': 'verification_status', 'access_token': access_token})
+        # if biz.get('verification_status') != 'verified':
+        #     raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
-        # Подписка приложения на события WABA
-        sub_url = f'https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps'
-        headers = {'Authorization': f'Bearer {access_token}'}
-        await make_api_call(sub_url, method='POST', headers=headers)
+        # # Подписка приложения на события WABA
+        # sub_url = f'https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps'
+        # headers = {'Authorization': f'Bearer {access_token}'}
+        # await make_api_call(sub_url, method='POST', headers=headers)
 
         # Получение имени бизнеса
         auth_whatsapp_id = data.get('user_id')
@@ -175,13 +174,12 @@ def auth_whatsapp(private_router: APIRouter):
                 raise ValueError("Не удалось получить имя бизнеса")
             
             logging.info(f"items: {json.dumps(user_info, indent=4, ensure_ascii=False)}")
-
         except Exception as e:
             logging.error(f"Ошибка получения имени бизнеса для auth_whatsapp_id {auth_whatsapp_id}: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Не удалось получить имя бизнеса: {str(e)}")
 
         # Сохранение долгосрочного токена и статуса подключения
-        await save_whatsapp_token(auth_whatsapp_id, business_name, biz_id, access_token, expires_in_short)
+        await save_whatsapp_token(auth_whatsapp_id, business_name, "123", access_token, expires_in_short)
 
         return {'success': True}
     
