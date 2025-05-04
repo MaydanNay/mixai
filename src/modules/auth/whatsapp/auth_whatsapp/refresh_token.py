@@ -34,7 +34,7 @@ async def save_whatsapp_id(whatsapp_id: str, phone_number_id: str=None, whatsapp
         result = await db_conn.execute_query(query, (whatsapp_id, str(phone_number_id), str(whatsapp_business_id)))
         logging.info(f"Токен сохранён для whatsapp_id {whatsapp_id}, phone_number_id {phone_number_id}")
         return result
-    except Exception as e:``
+    except Exception as e:
         logging.error(f"Ошибка сохранения whatsapp_id {whatsapp_id}: {e}")
         raise
 
