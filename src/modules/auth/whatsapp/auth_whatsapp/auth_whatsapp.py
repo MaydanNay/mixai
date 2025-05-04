@@ -120,6 +120,8 @@ def auth_whatsapp(private_router: APIRouter):
         data_debug = debug.get("data", {})
         if not data_debug.get("is_valid"):
             raise HTTPException(401, "Недействительный токен доступа")
+        
+        logging.info(data_debug)
 
         # Обязательный scope для WhatsApp Business Management API
         scopes = data_debug.get('scopes', [])
@@ -135,31 +137,31 @@ def auth_whatsapp(private_router: APIRouter):
             logging.error(f"Не удалось обновить токен: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Не удалось обновить токен: {str(e)}")
 
-        # # Получение WABA ID
-        # waba_url = 'https://graph.facebook.com/v22.0/me/whatsapp_business_accounts'
-        # waba = await make_api_call(waba_url, params={'access_token': current_access_token})
-        # items = waba.get('data', [])
-        # if not items:
-        #     raise HTTPException(status_code=404, detail='WABA не найден')
+        # Получение WABA ID
+        waba_url = 'https://graph.facebook.com/v22.0/me/whatsapp_business_accounts'
+        waba = await make_api_call(waba_url, params={'access_token': current_access_token})
+        items = waba.get('data', [])
+        if not items:
+            raise HTTPException(status_code=404, detail='WABA не найден')
         
-        # logging.info(f"items: {json.dumps(items, indent=4, ensure_ascii=False)}")
-        # waba_id = items[0]['id']
+        logging.info(f"items: {json.dumps(items, indent=4, ensure_ascii=False)}")
+        waba_id = items[0]['id']
 
-        # # Проверка верификации бизнеса
-        # biz_info = items[0].get('on_behalf_of_business_info', {})
-        # biz_id = biz_info.get('id')
-        # if not biz_id:
-        #     raise HTTPException(status_code=500, detail='Не удалось получить ID бизнеса')
+        # Проверка верификации бизнеса
+        biz_info = items[0].get('on_behalf_of_business_info', {})
+        biz_id = biz_info.get('id')
+        if not biz_id:
+            raise HTTPException(status_code=500, detail='Не удалось получить ID бизнеса')
 
-        # biz_url = f'https://graph.facebook.com/v22.0/{biz_id}'
-        # biz = await make_api_call(biz_url, params={'fields': 'verification_status', 'access_token': access_token})
-        # if biz.get('verification_status') != 'verified':
-        #     raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
+        biz_url = f'https://graph.facebook.com/v22.0/{biz_id}'
+        biz = await make_api_call(biz_url, params={'fields': 'verification_status', 'access_token': access_token})
+        if biz.get('verification_status') != 'verified':
+            raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
-        # # Подписка приложения на события WABA
-        # sub_url = f'https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps'
-        # headers = {'Authorization': f'Bearer {access_token}'}
-        # await make_api_call(sub_url, method='POST', headers=headers)
+        # Подписка приложения на события WABA
+        sub_url = f'https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps'
+        headers = {'Authorization': f'Bearer {access_token}'}
+        await make_api_call(sub_url, method='POST', headers=headers)
 
         # Получение имени бизнеса
         auth_whatsapp_id = data.get('user_id')
