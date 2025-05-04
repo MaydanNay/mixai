@@ -98,7 +98,6 @@ def auth_whatsapp(private_router: APIRouter):
             "client_id": META_APP_ID, 
             "client_secret": META_APP_SECRET, 
             "code": code, 
-            "redirect_uri": WHATSAPP_REDIRECT_URI
         }
         data = await make_api_call(url, params=params)
         current_access_token = data.get("access_token")
@@ -183,7 +182,7 @@ def auth_whatsapp(private_router: APIRouter):
         user_id = data.get('user_id')
         await db_conn.execute_query("""
                 DELETE FROM services.whatsapp_business WHERE auth_whatsapp_id = $1
-            """,(user_id,)
+            """, (user_id,)
         )
         logging.info(f"Данные удалены для user_id={user_id}")
         return Response(status_code=200)
