@@ -11,7 +11,7 @@ from cryptography.fernet import Fernet
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
-from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import refresh_whatsapp_token, save_whatsapp_token
+from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import refresh_whatsapp_token, save_whatsapp_token, save_whatsapp_id, get_whatsapp_business
 
 # Переменные окружения
 META_APP_ID = os.getenv("META_APP_ID")
@@ -79,7 +79,7 @@ def auth_whatsapp(private_router: APIRouter):
     async def save_whatsapp_assets(data: dict):
         waba_id = data.get('waba_id')
         phone_number_id = data.get('phone_number_id')
-        # Здесь можно добавить логику сохранения в БД
+        await save_whatsapp_id(waba_id, phone_number_id)
         logging.info(f"Получены данные: waba_id={waba_id}, phone_number_id={phone_number_id}")
         return {'success': True}
 
@@ -102,6 +102,8 @@ def auth_whatsapp(private_router: APIRouter):
                 logging.error(f"Ошибка обмена токена: {resp.text}")
                 raise HTTPException(status_code=resp.status_code, detail=f"Ошибка обмена токена: {resp.text}")
         data = resp.json()
+        logging.info(f"refresh_whatsapp_token {json.dumps(data, indent=4,ensure_ascii=False)}")
+
         current_access_token = data.get("access_token")
         expires_in_short  = data.get("expires_in", 3600)
         logging.info(f"[exchange_code] token: {current_access_token}, expires_in: {expires_in_short}")
@@ -128,7 +130,7 @@ def auth_whatsapp(private_router: APIRouter):
         try:
             refreshed = await refresh_whatsapp_token(current_access_token)
             logging.info(f"refresh_whatsapp_token {json.dumps(refreshed, indent=4,ensure_ascii=False)}")
-            access_token = refreshed["access_token"]
+            access_token = refreshed.get("access_token")
         except Exception as e:
             logging.error(f"Не удалось обновить токен: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Не удалось обновить токен: {str(e)}")
@@ -148,6 +150,7 @@ def auth_whatsapp(private_router: APIRouter):
         biz_id = biz_info.get('id')
         if not biz_id:
             raise HTTPException(status_code=500, detail='Не удалось получить ID бизнеса')
+
         biz_url = f'https://graph.facebook.com/v22.0/{biz_id}'
         biz = await make_api_call(biz_url, params={'fields': 'verification_status', 'access_token': access_token})
         if biz.get('verification_status') != 'verified':

@@ -39,6 +39,8 @@ CREATE_whatsapp_business_TABLE = """
         business_id TEXT,
         business_name TEXT,
         whatsapp_id SERIAL PRIMARY KEY,
+        phone_number_id TEXT,
+        whatsapp_business_id TEXT,
         auth_whatsapp_id TEXT UNIQUE,
         whatsapp_access_token TEXT NOT NULL,
         whatsapp_expires_at TIMESTAMPTZ NOT NULL,

@@ -19,8 +19,27 @@ if not all([META_APP_ID, META_APP_SECRET, ENCRYPTION_KEY]):
 # Настройка шифрования
 cipher = Fernet(ENCRYPTION_KEY)
 
+# Сохранение whatsapp_id, phone_number_id и whatsapp_business_id в БД
+async def save_whatsapp_id(whatsapp_id: str, phone_number_id: str=None, whatsapp_business_id: str=None):
+    query = """
+        INSERT INTO services.whatsapp_business (
+            whatsapp_id, phone_number_id, whatsapp_business_id
+        ) VALUES ($1, $2, $3)
+        ON CONFLICT (whatsapp_id) 
+        DO UPDATE SET
+            phone_number_id = EXCLUDED.phone_number_id,
+            whatsapp_business_id = EXCLUDED.whatsapp_business_id
+    """
+    try:
+        result = await db_conn.execute_query(query, (str(whatsapp_id), str(phone_number_id), str(whatsapp_business_id)))
+        logging.info(f"Токен сохранён для whatsapp_id {whatsapp_id}, phone_number_id {phone_number_id}")
+        return result
+    except Exception as e:
+        logging.error(f"Ошибка сохранения whatsapp_id {whatsapp_id}: {e}")
+        raise
+
 # Сохранение access_token и expires_at в БД
-async def save_whatsapp_token(auth_whatsapp_id: str, business_name: str, business_id: str, access_token: str, expires_in: int):
+async def save_whatsapp_token(auth_whatsapp_id: str=None, business_name: str=None, business_id: str=None, access_token: str=None, expires_in: int=None):
     encrypted_token = cipher.encrypt(access_token.encode())
     expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
     query = """
@@ -45,6 +64,21 @@ async def save_whatsapp_token(auth_whatsapp_id: str, business_name: str, busines
         logging.error(f"Ошибка сохранения токена для auth_whatsapp_id {auth_whatsapp_id}: {e}")
         raise
 
+# Извлекаем whatsapp_id, phone_number_id и whatsapp_business_id в БД
+async def get_whatsapp_business(whatsapp_id: str):
+    query = """
+        SELECT whatsapp_id, phone_number_id, whatsapp_business_id
+        FROM services.whatsapp_business
+        WHERE whatsapp_id = $1;
+    """
+    try:
+        result = await db_conn.execute_query(query, (whatsapp_id,))
+        return result
+    except Exception as e:
+        logging.error(f"Ошибка при получении данных для whatsapp_id {whatsapp_id}: {e}")
+        raise
+
+
 # Обмен короткоживущего токена на долгоживущий с retry
 @retry(stop=stop_after_attempt(3), wait=wait_fixed(1))
 async def refresh_whatsapp_token(short_access_token: str):
@@ -55,7 +89,7 @@ async def refresh_whatsapp_token(short_access_token: str):
         "grant_type": "fb_exchange_token",
         "client_id": META_APP_ID,
         "client_secret": META_APP_SECRET,
-        "fb_exchange_token": short_access_token
+        "fb_exchange_token": short_access_token,
     }
     async with httpx.AsyncClient() as client:
         resp = await client.get(url, params=params)
