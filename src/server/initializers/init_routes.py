@@ -14,15 +14,14 @@ from src.routers.business_router import business_router
 
 # Инициализируем роутеры
 async def init_routes(app: FastAPI):
-    # Инициализация chat 
+    # Инициализация crm 
     app.include_router(crm_router)
+
+    # Инициализация private
     app.include_router(private_router)
 
     app.include_router(mixs_router)
     app.mount("/chat", StaticFiles(directory="src/modules/clients/chat/public"), name="chat")
-
-    # Инициализация private
-    app.include_router(private_router)
 
     # Основная инициализация
     app.mount("/common", StaticFiles(directory="src/modules/clients/common/public"), name="common")

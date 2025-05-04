@@ -93,28 +93,30 @@ def auth_whatsapp(private_router: APIRouter):
             raise HTTPException(status_code=400, detail='Токен доступа не предоставлен')
 
         # Обмен code на короткий access_token
-        url = f"https://graph.facebook.com/v22.0/oauth/access_token"
-        params = {
-            "client_id": META_APP_ID, 
-            "client_secret": META_APP_SECRET, 
-            "code": code, 
-        }
-        data = await make_api_call(url, params=params)
+        data = await make_api_call(
+            f"https://graph.facebook.com/v22.0/oauth/access_token", 
+            params = {
+                "client_id": META_APP_ID, 
+                "client_secret": META_APP_SECRET, 
+                "code": code, 
+            }
+        )
+        logging.info(f"Получен access_token: {data}")
         current_access_token = data.get("access_token")
         expires_in_short = data.get("expires_in", 3600)
         if not current_access_token:
             raise HTTPException(400, "Не вернулся access_token при обмене кода")
 
         # Проверка валидности токена
-        debug_url = 'https://graph.facebook.com/v22.0/debug_token'
         debug = await make_api_call(
-            debug_url,
+            f"https://graph.facebook.com/v22.0/debug_token",
             params={
                 'input_token': current_access_token,
                 'access_token': f"{META_APP_ID}|{META_APP_SECRET}"
             }
         )
         data_debug = debug.get('data', {})
+        logging.info(f"Получен data_debug: {data_debug}")
         if not data_debug.get('is_valid'):
             raise HTTPException(401, "Недействительный токен доступа")
 
@@ -128,21 +130,22 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Получение Business Manager ID
         biz_list = await make_api_call(
-            "https://graph.facebook.com/v22.0/me/businesses",
+            f"https://graph.facebook.com/v22.0/me/businesses",
             params={'access_token': access_token}
         )
         items_biz = biz_list.get('data', [])
+        logging.info(f"Получен Business Manager ID: {items_biz}")
         if not items_biz:
             raise HTTPException(status_code=404, detail='Business Manager не найден')
         business_id = items_biz[0]['id']
 
         # Получение WABA через Business Manager
-        waba_url = f"https://graph.facebook.com/v22.0/{business_id}/owned_whatsapp_business_accounts"
         waba_resp = await make_api_call(
-            waba_url,
+            f"https://graph.facebook.com/v22.0/{business_id}/owned_whatsapp_business_accounts",
             params={'access_token': access_token}
         )
         items = waba_resp.get('data', [])
+        logging.info(f"Получен WABA через Business Manager: {items}")
         if not items:
             raise HTTPException(status_code=404, detail='WABA не найден')
         waba_id = items[0]['id']
@@ -151,17 +154,22 @@ def auth_whatsapp(private_router: APIRouter):
         biz_info = items[0].get('on_behalf_of_business_info', {})
         biz_id = biz_info.get('id') or business_id
         biz_details = await make_api_call(
-            f'https://graph.facebook.com/v22.0/{biz_id}',
+            f"https://graph.facebook.com/v22.0/{biz_id}",
             params={'fields': 'verification_status', 'access_token': access_token}
         )
+        logging.info(f"Получен верификации бизнеса: {biz_details}")
         if biz_details.get('verification_status') != 'verified':
             raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
         # Подписка приложения на события WABA
-        sub_url = f'https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps'
-        await make_api_call(sub_url, method='POST', headers={'Authorization': f'Bearer {access_token}'})
+        subscription_waba = await make_api_call(
+            f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
+            method='POST', 
+            headers={'Authorization': f'Bearer {access_token}'}
+        )
+        logging.info(f"Получен подписка приложения на события WABA: {subscription_waba}")
 
-        # Сохранение токена и статуса
+        # Сохранение токена
         auth_whatsapp_id = data_debug.get('user_id')
         user_info = await make_api_call(
             f'https://graph.facebook.com/v22.0/{auth_whatsapp_id}',
@@ -169,8 +177,10 @@ def auth_whatsapp(private_router: APIRouter):
         )
         business_name = user_info.get('name')
         await save_whatsapp_token(auth_whatsapp_id, business_name, waba_id, access_token, expires_in_short)
+        logging.info(f"Данные для сохранения токена: {user_info}")
 
         return {'success': True}
+
 
     @private_router.post('/oauth/whatsapp/deauthorize')
     async def deauthorize(request: Request):
@@ -186,6 +196,7 @@ def auth_whatsapp(private_router: APIRouter):
         )
         logging.info(f"Данные удалены для user_id={user_id}")
         return Response(status_code=200)
+
 
     @private_router.post('/oauth/whatsapp/data_deletion')
     async def data_deletion(req: DataDeletionRequest):
