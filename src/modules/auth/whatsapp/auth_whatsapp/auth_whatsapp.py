@@ -92,8 +92,6 @@ def auth_whatsapp(private_router: APIRouter):
         params = {
             "client_id": META_APP_ID,
             "client_secret": META_APP_SECRET,
-            "grant_type": "authorization_code",
-            "redirect_uri": WHATSAPP_REDIRECT_URI,
             "code": code,
         }
         async with httpx.AsyncClient() as client:
