@@ -67,6 +67,7 @@ function fbLoginCallback(response) {
 function openWhatsAppAuthPopup() {
     FB.login(fbLoginCallback, {
       config_id: '1226329279015707',
+      redirect_uri: 'https://mxr.kz/oauth/whatsapp',
       response_type: 'code',
       override_default_response_type: true,
       scope: 'business_management,whatsapp_business_management',
