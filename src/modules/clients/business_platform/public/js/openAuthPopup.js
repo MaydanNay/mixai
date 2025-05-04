@@ -98,5 +98,8 @@ window.addEventListener('message', event => {
         })
         .then(result => console.log('Данные отправлены:', result))
         .catch(err => console.error('Ошибка:', err));
+    if (data.type === 'FINISH') {
+      console.log("WhatsApp подключён")
+    }
     }
 });
