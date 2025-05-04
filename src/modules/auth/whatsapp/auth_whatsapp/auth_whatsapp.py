@@ -131,9 +131,8 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Получение Business Manager ID
         biz_list = await make_api_call(
-            f"https://graph.facebook.com/v22.0/me/client_whatsapp_business_accounts",
+            f"https://graph.facebook.com/v22.0/me/businesses",
             params={
-                "fields": "id,name,currency,owner_business_info",
                 'access_token': access_token
             }
         )
