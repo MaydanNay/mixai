@@ -87,6 +87,6 @@ async def refresh_whatsapp_tokens_periodically(auth_whatsapp_id: str):
                 business_name=biz_name,
                 business_id=biz_id,
                 access_token=refreshed["access_token"],
-                expires_in=refreshed["expires_in", "5180000"]
+                expires_in=refreshed["4752000"]
             )
             logging.info(f"Токен обновлён для auth_whatsapp_id {aid}, expires_at {refreshed['expires_in']}")
