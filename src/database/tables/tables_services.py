@@ -38,7 +38,7 @@ CREATE_whatsapp_business_TABLE = """
     CREATE TABLE IF NOT EXISTS services.whatsapp_business (
         business_id TEXT,
         business_name TEXT,
-        whatsapp_id SERIAL PRIMARY KEY,
+        whatsapp_id BIGSERIAL PRIMARY KEY,
         phone_number_id TEXT,
         whatsapp_business_id TEXT,
         auth_whatsapp_id TEXT UNIQUE,
