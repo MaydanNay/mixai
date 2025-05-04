@@ -73,7 +73,7 @@ async def make_api_call(url, method='GET', headers=None, params=None, json=None,
 
 
 def auth_whatsapp(private_router: APIRouter):
-    @private_router.post('/auth/whatsapp/assets')
+    @private_router.post('/oauth/whatsapp/assets')
     async def save_whatsapp_assets(data: dict):
         waba_id = data.get('waba_id')
         phone_number_id = data.get('phone_number_id')
@@ -81,7 +81,7 @@ def auth_whatsapp(private_router: APIRouter):
         logging.info(f"Получены данные: waba_id={waba_id}, phone_number_id={phone_number_id}")
         return {'success': True}
 
-    @private_router.post('/auth/whatsapp')
+    @private_router.post('/oauth/whatsapp')
     async def connect_whatsapp(token_request: TokenRequest):
         code = token_request.code
         if not code:
@@ -106,7 +106,7 @@ def auth_whatsapp(private_router: APIRouter):
         current_access_token = data["access_token"]
         expires_in = data.get("expires_in", 3600)
         
-        # Проверка токена через Meta Graph API v22.0
+        # Проверка токена через Graph API
         debug_url = 'https://graph.facebook.com/v22.0/debug_token'
         params = {
             'input_token': current_access_token,
@@ -180,7 +180,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         return {'success': True}
     
-    @private_router.post('/auth/whatsapp/deauthorize')
+    @private_router.post('/oauth/whatsapp/deauthorize')
     async def deauthorize(request: Request):
         """Facebook шлёт form-POST с параметром signed_request,
         когда пользователь деавторизует ваше приложение. 
@@ -203,7 +203,7 @@ def auth_whatsapp(private_router: APIRouter):
         
         return Response(status_code=200)
 
-    @private_router.post('/auth/whatsapp/data_deletion')
+    @private_router.post('/oauth/whatsapp/data_deletion')
     async def data_deletion(req: DataDeletionRequest):
         """Обработка запроса пользователя на удаление его данных.
         Facebook ожидает строго такой JSON-ответ:

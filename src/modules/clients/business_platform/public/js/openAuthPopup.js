@@ -40,7 +40,7 @@ window.fbAsyncInit = function() {
 function fbLoginCallback(response) {
     if (response.authResponse && response.authResponse.code) {
       const code = response.authResponse.code;
-      fetch('/auth/whatsapp', {
+      fetch('/oauth/whatsapp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code })
@@ -86,7 +86,7 @@ window.addEventListener('message', event => {
     if (data.type === 'WA_EMBEDDED_SIGNUP') {
         console.log('Embedded Signup data:', data);
         // Отправка данных на сервер
-        fetch('/auth/whatsapp/assets', {
+        fetch('/oauth/whatsapp/assets', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data.data)
