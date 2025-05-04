@@ -1,3 +1,4 @@
+import json
 import os
 import httpx
 import logging
@@ -79,11 +80,13 @@ async def refresh_whatsapp_tokens_periodically(auth_whatsapp_id: str):
         if now > expires_at - timedelta(days=15):
             current = cipher.decrypt(enc_token).decode()
             refreshed = await refresh_whatsapp_token(current)
+            logging.info(f"refresh_whatsapp_token {json.dumps(refreshed, indent=4,ensure_ascii=False)}")
+
             await save_whatsapp_token(
                 auth_whatsapp_id=aid,
                 business_name=biz_name,
                 business_id=biz_id,
                 access_token=refreshed["access_token"],
-                expires_in=refreshed["expires_in"]
+                expires_in=refreshed["expires_in", "5180000"]
             )
             logging.info(f"Токен обновлён для auth_whatsapp_id {aid}, expires_at {refreshed['expires_in']}")
