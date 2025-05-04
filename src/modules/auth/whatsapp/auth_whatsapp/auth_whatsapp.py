@@ -137,7 +137,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Получение WABA ID
         waba_url = 'https://graph.facebook.com/v22.0/me/whatsapp_business_accounts'
-        waba = await make_api_call(waba_url, params={'access_token': access_token})
+        waba = await make_api_call(waba_url, params={'access_token': current_access_token})
         items = waba.get('data', [])
         if not items:
             raise HTTPException(status_code=404, detail='WABA не найден')
