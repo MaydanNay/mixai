@@ -11,7 +11,12 @@ from cryptography.fernet import Fernet
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
-from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import refresh_whatsapp_token, save_whatsapp_token, save_whatsapp_id, get_whatsapp_business
+from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import (
+    refresh_whatsapp_token,
+    save_whatsapp_token,
+    save_whatsapp_id,
+    get_whatsapp_business,
+)
 
 # Переменные окружения
 META_APP_ID = os.getenv("META_APP_ID")
@@ -88,144 +93,111 @@ def auth_whatsapp(private_router: APIRouter):
             raise HTTPException(status_code=400, detail='Токен доступа не предоставлен')
 
         # Обмен code на короткий access_token
-        url = "https://graph.facebook.com/v22.0/oauth/access_token"
+        url = f"https://graph.facebook.com/v22.0/oauth/access_token"
         params = {
-            "client_id": META_APP_ID,
-            "client_secret": META_APP_SECRET,
-            "code": code,
+            "client_id": META_APP_ID, 
+            "client_secret": META_APP_SECRET, 
+            "code": code, 
+            "redirect_uri": WHATSAPP_REDIRECT_URI
         }
-        async with httpx.AsyncClient() as client:
-            resp = await client.get(url, params=params)
-            if resp.status_code != 200:
-                logging.error(f"Ошибка обмена токена: {resp.text}")
-                raise HTTPException(status_code=resp.status_code, detail=f"Ошибка обмена токена: {resp.text}")
-        data = resp.json()
-        logging.info(f"refresh_whatsapp_token {json.dumps(data, indent=4,ensure_ascii=False)}")
-
+        data = await make_api_call(url, params=params)
         current_access_token = data.get("access_token")
-        expires_in_short  = data.get("expires_in", 3600)
-        logging.info(f"[exchange_code] token: {current_access_token}, expires_in: {expires_in_short}")
+        expires_in_short = data.get("expires_in", 3600)
         if not current_access_token:
             raise HTTPException(400, "Не вернулся access_token при обмене кода")
-    
-        # Проверка токена через Graph API
-        debug_url = 'https://graph.facebook.com/v22.0/debug_token'
-        params = {
-            'input_token': current_access_token,
-            'access_token': f"{META_APP_ID}|{META_APP_SECRET}"
-        }
-        debug = await make_api_call(debug_url, params=params)
-        data_debug = debug.get("data", {})
-        if not data_debug.get("is_valid"):
-            raise HTTPException(401, "Недействительный токен доступа")
-        
-        logging.info(data_debug)
 
-        # Обязательный scope для WhatsApp Business Management API
+        # Проверка валидности токена
+        debug_url = 'https://graph.facebook.com/v22.0/debug_token'
+        debug = await make_api_call(
+            debug_url,
+            params={
+                'input_token': current_access_token,
+                'access_token': f"{META_APP_ID}|{META_APP_SECRET}"
+            }
+        )
+        data_debug = debug.get('data', {})
+        if not data_debug.get('is_valid'):
+            raise HTTPException(401, "Недействительный токен доступа")
+
         scopes = data_debug.get('scopes', [])
         if 'whatsapp_business_management' not in scopes:
             raise HTTPException(status_code=403, detail='Отсутствуют права whatsapp_business_management')
 
         # Обмен краткосрочного токена на долгосрочный
-        try:
-            refreshed = await refresh_whatsapp_token(current_access_token)
-            logging.info(f"refresh_whatsapp_token {json.dumps(refreshed, indent=4,ensure_ascii=False)}")
-            access_token = refreshed.get("access_token")
-        except Exception as e:
-            logging.error(f"Не удалось обновить токен: {str(e)}")
-            raise HTTPException(status_code=500, detail=f"Не удалось обновить токен: {str(e)}")
+        refreshed = await refresh_whatsapp_token(current_access_token)
+        access_token = refreshed.get("access_token")
 
-        # Получение WABA ID
-        waba_url = 'https://graph.facebook.com/v22.0/me/whatsapp_business_accounts'
-        waba = await make_api_call(waba_url, params={'access_token': access_token})
-        items = waba.get('data', [])
+        # Получение Business Manager ID
+        biz_list = await make_api_call(
+            "https://graph.facebook.com/v22.0/me/businesses",
+            params={'access_token': access_token}
+        )
+        items_biz = biz_list.get('data', [])
+        if not items_biz:
+            raise HTTPException(status_code=404, detail='Business Manager не найден')
+        business_id = items_biz[0]['id']
+
+        # Получение WABA через Business Manager
+        waba_url = f"https://graph.facebook.com/v22.0/{business_id}/owned_whatsapp_business_accounts"
+        waba_resp = await make_api_call(
+            waba_url,
+            params={'access_token': access_token}
+        )
+        items = waba_resp.get('data', [])
         if not items:
             raise HTTPException(status_code=404, detail='WABA не найден')
-        
-        logging.info(f"items: {json.dumps(items, indent=4, ensure_ascii=False)}")
         waba_id = items[0]['id']
 
         # Проверка верификации бизнеса
         biz_info = items[0].get('on_behalf_of_business_info', {})
-        biz_id = biz_info.get('id')
-        if not biz_id:
-            raise HTTPException(status_code=500, detail='Не удалось получить ID бизнеса')
-
-        biz_url = f'https://graph.facebook.com/v22.0/{biz_id}'
-        biz = await make_api_call(biz_url, params={'fields': 'verification_status', 'access_token': access_token})
-        if biz.get('verification_status') != 'verified':
+        biz_id = biz_info.get('id') or business_id
+        biz_details = await make_api_call(
+            f'https://graph.facebook.com/v22.0/{biz_id}',
+            params={'fields': 'verification_status', 'access_token': access_token}
+        )
+        if biz_details.get('verification_status') != 'verified':
             raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
         # Подписка приложения на события WABA
         sub_url = f'https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps'
-        headers = {'Authorization': f'Bearer {access_token}'}
-        await make_api_call(sub_url, method='POST', headers=headers)
+        await make_api_call(sub_url, method='POST', headers={'Authorization': f'Bearer {access_token}'})
 
-        # Получение имени бизнеса
-        auth_whatsapp_id = data.get('user_id')
-        if not auth_whatsapp_id:
-            raise HTTPException(status_code=400, detail='Не удалось определить auth_whatsapp_id')
-        
-        try:
-            user_url = f'https://graph.facebook.com/v22.0/{auth_whatsapp_id}'
-            user_info = await make_api_call(user_url, params={'access_token': access_token})
-            business_name = user_info.get('name')
-            if not business_name:
-                raise ValueError("Не удалось получить имя бизнеса")
-            
-            logging.info(f"items: {json.dumps(user_info, indent=4, ensure_ascii=False)}")
-        except Exception as e:
-            logging.error(f"Ошибка получения имени бизнеса для auth_whatsapp_id {auth_whatsapp_id}: {str(e)}")
-            raise HTTPException(status_code=500, detail=f"Не удалось получить имя бизнеса: {str(e)}")
-
-        # Сохранение долгосрочного токена и статуса подключения
-        await save_whatsapp_token(auth_whatsapp_id, business_name, "123", access_token, expires_in_short)
+        # Сохранение токена и статуса
+        auth_whatsapp_id = data_debug.get('user_id')
+        user_info = await make_api_call(
+            f'https://graph.facebook.com/v22.0/{auth_whatsapp_id}',
+            params={'access_token': access_token}
+        )
+        business_name = user_info.get('name')
+        await save_whatsapp_token(auth_whatsapp_id, business_name, waba_id, access_token, expires_in_short)
 
         return {'success': True}
-    
+
     @private_router.post('/oauth/whatsapp/deauthorize')
     async def deauthorize(request: Request):
-        """Facebook шлёт form-POST с параметром signed_request,
-        когда пользователь деавторизует ваше приложение. 
-        Нужно распарсить, получить user_id и удалить/пометить данные.
-        """
         form = await request.form()
         signed_request = form.get('signed_request')
         if not signed_request:
             raise HTTPException(status_code=400, detail="signed_request отсутствует")
-        
         data = parse_signed_request(signed_request, META_APP_SECRET)
         user_id = data.get('user_id')
-
-        # Удаление данных из БД
-        query = """
-            DELETE FROM services.whatsapp_business WHERE auth_whatsapp_id = $1
-        """
-        await db_conn.execute_query(query, (user_id,))
+        await db_conn.execute_query("""
+                DELETE FROM services.whatsapp_business WHERE auth_whatsapp_id = $1
+            """,(user_id,)
+        )
         logging.info(f"Данные удалены для user_id={user_id}")
-        
         return Response(status_code=200)
 
     @private_router.post('/oauth/whatsapp/data_deletion')
     async def data_deletion(req: DataDeletionRequest):
-        """Обработка запроса пользователя на удаление его данных.
-        Facebook ожидает строго такой JSON-ответ:
-        { url: '<url>', confirmation_code: '<code>' }
-        без кавычек вокруг ключей и со значениями в одинарных кавычках. 
-        """
         uid = req.user_id
         code = req.confirmation_code
-
-        # Удаление данных из БД
-        query = """
-            DELETE FROM services.whatsapp_business WHERE auth_whatsapp_id = $1
-        """
-        await db_conn.execute_query(query, (uid,))
-        logging.info(f"Данные удалены для user_id={uid}")
-
-        # URL, где пользователь может проверять статус удаления
+        await db_conn.execute_query("""
+                DELETE FROM services.whatsapp_business WHERE auth_whatsapp_id = $1
+            """, (uid,)
+        )
         status_url = f"https://mxr.kz/deletion-status?user_id={uid}"
-
-        # Формируем ответ в формате, ожидаемом Facebook
         payload = f"{{ url: '{status_url}', confirmation_code: '{code}' }}"
         return Response(content=payload, media_type="application/json")
+
+    return private_router
