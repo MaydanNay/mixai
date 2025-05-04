@@ -63,14 +63,12 @@ async def make_api_call(url, method='GET', headers=None, params=None, json=None,
                     raise ValueError('Unsupported method')
                 response.raise_for_status()
                 return response.json()
-            except httpx.RequestError as e:
+            except httpx.HTTPStatusError as e:
+                logging.error(f"Ошибка API: {e.response.text}")
                 if attempt == retries - 1:
-                    if isinstance(e, httpx.HTTPStatusError):
-                        error_data = e.response.json()
-                        error_message = error_data.get('error', {}).get('message', 'Unknown error')
-                        raise HTTPException(status_code=e.response.status_code, detail=error_message)
-                    else:
-                        raise HTTPException(status_code=500, detail=f'Network error: {str(e)}')
+                    error_data = e.response.json()
+                    error_message = error_data.get('error', {}).get('message', 'Unknown error')
+                    raise HTTPException(status_code=e.response.status_code, detail=error_message)
                 await asyncio.sleep(1)
 
 
@@ -139,7 +137,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Получение WABA ID
         waba_url = 'https://graph.facebook.com/v22.0/me/whatsapp_business_accounts'
-        waba = await make_api_call(waba_url, params={'access_token': current_access_token})
+        waba = await make_api_call(waba_url, params={'access_token': access_token})
         items = waba.get('data', [])
         if not items:
             raise HTTPException(status_code=404, detail='WABA не найден')
