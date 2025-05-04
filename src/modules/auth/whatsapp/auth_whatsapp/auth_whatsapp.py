@@ -37,10 +37,12 @@ def parse_signed_request(signed_request: str, secret: str) -> dict:
     """Разбираем signed_request от Facebook (Deauthorize Callback).
     """
     sig_encoded, payload_encoded = signed_request.split('.', 1)
+
     # Восстанавливаем Base64 paddings
     sig = base64.urlsafe_b64decode(sig_encoded + '=' * (-len(sig_encoded) % 4))
     payload = base64.urlsafe_b64decode(payload_encoded + '=' * (-len(payload_encoded) % 4))
     data = json.loads(payload)
+
     # Проверяем HMAC-SHA256
     expected = hmac.new(secret.encode(), payload_encoded.encode(), hashlib.sha256).digest()
     if not hmac.compare_digest(sig, expected):
@@ -91,6 +93,7 @@ def auth_whatsapp(private_router: APIRouter):
         url = "https://graph.facebook.com/v22.0/oauth/access_token"
         params = {
             "client_id": META_APP_ID,
+            "redirect_uri": WHATSAPP_REDIRECT_URI,
             "client_secret": META_APP_SECRET,
             "code": code,
         }
@@ -99,25 +102,26 @@ def auth_whatsapp(private_router: APIRouter):
             if resp.status_code != 200:
                 logging.error(f"Ошибка обмена токена: {resp.text}")
                 raise HTTPException(status_code=resp.status_code, detail=f"Ошибка обмена токена: {resp.text}")
-        
         data = resp.json()
-        current_access_token = data["access_token"]
-        expires_in = data.get("expires_in", 3600)
-        
+        current_access_token = data.get("access_token")
+        expires_in_short  = data.get("expires_in", 3600)
+        logging.info(f"[exchange_code] token: {current_access_token}, expires_in: {expires_in_short}")
+        if not current_access_token:
+            raise HTTPException(400, "Не вернулся access_token при обмене кода")
+    
         # Проверка токена через Graph API
         debug_url = 'https://graph.facebook.com/v22.0/debug_token'
         params = {
             'input_token': current_access_token,
             'access_token': f"{META_APP_ID}|{META_APP_SECRET}"
         }
-        info = await make_api_call(debug_url, params=params)
+        debug = await make_api_call(debug_url, params=params)
+        data_debug = debug.get("data", {})
+        if not data_debug.get("is_valid"):
+            raise HTTPException(401, "Недействительный токен доступа")
 
-        data = info.get('data', {})
-        if not data.get('is_valid'):
-            raise HTTPException(status_code=401, detail='Недействительный токен доступа')
-
-        # Проверка необходимых прав
-        scopes = data.get('scopes', [])
+        # Обязательный scope для WhatsApp Business Management API
+        scopes = data_debug.get('scopes', [])
         if 'whatsapp_business_management' not in scopes:
             raise HTTPException(status_code=403, detail='Отсутствуют права whatsapp_business_management')
 
@@ -174,7 +178,7 @@ def auth_whatsapp(private_router: APIRouter):
             raise HTTPException(status_code=500, detail=f"Не удалось получить имя бизнеса: {str(e)}")
 
         # Сохранение долгосрочного токена и статуса подключения
-        await save_whatsapp_token(auth_whatsapp_id, business_name, biz_id, access_token, expires_in)
+        await save_whatsapp_token(auth_whatsapp_id, business_name, biz_id, access_token, expires_in_short)
 
         return {'success': True}
     

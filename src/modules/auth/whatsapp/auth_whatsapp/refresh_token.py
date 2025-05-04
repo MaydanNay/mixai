@@ -47,15 +47,15 @@ async def save_whatsapp_token(auth_whatsapp_id: str, business_name: str, busines
 
 # Обмен короткоживущего токена на долгоживущий с retry
 @retry(stop=stop_after_attempt(3), wait=wait_fixed(1))
-async def refresh_whatsapp_token(current_access_token: str):
+async def refresh_whatsapp_token(short_access_token: str):
     """Обмен краткосрочного токена на долгосрочный с повторными попытками.
     """
     url = "https://graph.facebook.com/v22.0/oauth/access_token"
     params = {
+        "grant_type": "fb_exchange_token",
         "client_id": META_APP_ID,
         "client_secret": META_APP_SECRET,
-        "grant_type": "fb_exchange_token",
-        "fb_exchange_token": current_access_token
+        "fb_exchange_token": short_access_token
     }
     async with httpx.AsyncClient() as client:
         resp = await client.get(url, params=params)
