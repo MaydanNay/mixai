@@ -79,7 +79,8 @@ def auth_whatsapp(private_router: APIRouter):
     async def save_whatsapp_assets(data: dict):
         waba_id = data.get('waba_id')
         phone_number_id = data.get('phone_number_id')
-        await save_whatsapp_id(waba_id, phone_number_id)
+        logging.info(data)
+        # await save_whatsapp_id(waba_id, phone_number_id)
         logging.info(f"Получены данные: waba_id={waba_id}, phone_number_id={phone_number_id}")
         return {'success': True}
 
