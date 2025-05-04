@@ -93,7 +93,6 @@ def auth_whatsapp(private_router: APIRouter):
         url = "https://graph.facebook.com/v22.0/oauth/access_token"
         params = {
             "client_id": META_APP_ID,
-            "redirect_uri": WHATSAPP_REDIRECT_URI,
             "client_secret": META_APP_SECRET,
             "code": code,
         }
