@@ -130,17 +130,19 @@ def auth_whatsapp(private_router: APIRouter):
         logging.info(f"refresh_whatsapp_token: {refreshed}")
         access_token = refreshed.get("access_token")
 
-        # Получение Business Manager ID
-        biz_list = await make_api_call(
-            f"https://graph.facebook.com/v22.0/me/businesses",
-            params={'access_token': access_token}
-        )
-        items_biz = biz_list.get('data', [])
-        logging.info(f"Получен Business Manager ID: {items_biz}")
-        if not items_biz:
-            raise HTTPException(status_code=400, detail='У вас нет связанного Business Manager. Создайте его в Meta Business Manager.')
+        # # Получение Business Manager ID
+        # biz_list = await make_api_call(
+        #     f"https://graph.facebook.com/v22.0/me/businesses",
+        #     params={'access_token': access_token}
+        # )
+        # items_biz = biz_list.get('data', [])
+        # logging.info(f"Получен Business Manager ID: {items_biz}")
+        # if not items_biz:
+        #     raise HTTPException(status_code=400, detail='У вас нет связанного Business Manager. Создайте его в Meta Business Manager.')
 
-        business_id = items_biz[0]['id']
+        # business_id = items_biz[0]['id']
+        business_id = "993667597882571"
+
 
         # Получение WABA через Business Manager
         waba_resp = await make_api_call(
