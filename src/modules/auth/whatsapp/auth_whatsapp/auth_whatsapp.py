@@ -124,8 +124,10 @@ def auth_whatsapp(private_router: APIRouter):
         # Обмен краткосрочного токена на долгосрочный
         try:
             refreshed = await refresh_whatsapp_token(current_access_token)
+            logging.info(f"refresh_whatsapp_token {json.dumps(refreshed, indent=4,ensure_ascii=False)}")
+
             access_token = refreshed["access_token"]
-            expires_in = refreshed["expires_in"]
+            expires_in = refreshed["expires_in", "5180000"]
         except Exception as e:
             logging.error(f"Не удалось обновить токен: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Не удалось обновить токен: {str(e)}")
