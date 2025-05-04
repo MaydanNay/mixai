@@ -129,23 +129,23 @@ def auth_whatsapp(private_router: APIRouter):
         refreshed = await refresh_whatsapp_token(current_access_token)
         access_token = refreshed.get("access_token")
 
-        # Получение Business Manager ID
-        biz_list = await make_api_call(
-            f"https://graph.facebook.com/v22.0/me/client_whatsapp_business_accounts",
-            params={
-                'access_token': access_token
-            }
-        )
-        items_biz = biz_list.get('data', [])
-        logging.info(f"Получен Business Manager ID: {items_biz}")
-        if not items_biz:
-            raise HTTPException(status_code=400, detail='У вас нет связанного Business Manager. Создайте его в Meta Business Manager.')
+        # # Получение Business Manager ID
+        # biz_list = await make_api_call(
+        #     f"https://graph.facebook.com/v22.0/me/client_whatsapp_business_accounts",
+        #     params={
+        #         'access_token': access_token
+        #     }
+        # )
+        # items_biz = biz_list.get('data', [])
+        # logging.info(f"Получен Business Manager ID: {items_biz}")
+        # if not items_biz:
+        #     raise HTTPException(status_code=400, detail='У вас нет связанного Business Manager. Создайте его в Meta Business Manager.')
 
-        business_id = items_biz[0]['id']
+        # business_id = items_biz[0]['id']
 
         # Получение WABA через Business Manager
         waba_resp = await make_api_call(
-            f"https://graph.facebook.com/v22.0/{business_id}/owned_whatsapp_business_accounts",
+            f"https://graph.facebook.com/v22.0/me/owned_whatsapp_business_accounts",
             params={'access_token': access_token}
         )
         items = waba_resp.get('data', [])
@@ -156,7 +156,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Проверка верификации бизнеса
         biz_info = items[0].get('on_behalf_of_business_info', {})
-        biz_id = biz_info.get('id') or business_id
+        biz_id = biz_info.get('id')
         biz_details = await make_api_call(
             f"https://graph.facebook.com/v22.0/{biz_id}",
             params={'fields': 'verification_status', 'access_token': access_token}
