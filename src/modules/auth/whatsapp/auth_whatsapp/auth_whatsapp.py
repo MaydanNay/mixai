@@ -127,11 +127,12 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Обмен краткосрочного токена на долгосрочный
         refreshed = await refresh_whatsapp_token(current_access_token)
+        logging.info(f"refresh_whatsapp_token: {refreshed}")
         access_token = refreshed.get("access_token")
 
         # Получение Business Manager ID
         biz_list = await make_api_call(
-            f"https://graph.facebook.com/v22.0/me/client_whatsapp_business_accounts",
+            f"https://graph.facebook.com/v22.0/me/businesses",
             params={'access_token': access_token}
         )
         items_biz = biz_list.get('data', [])
