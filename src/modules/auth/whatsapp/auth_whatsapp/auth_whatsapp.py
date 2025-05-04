@@ -86,6 +86,7 @@ def auth_whatsapp(private_router: APIRouter):
         logging.info(f"Получены данные: {data}")
         return {'success': True}
 
+
     @private_router.post('/oauth/whatsapp')
     async def connect_whatsapp(token_request: TokenRequest):
         code = token_request.code
@@ -94,11 +95,12 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Обмен code на короткий access_token
         data = await make_api_call(
-            f"https://graph.facebook.com/v22.0/oauth/access_token", 
+            f"https://graph.facebook.com/v26.0/oauth/access_token", 
             params = {
                 "client_id": META_APP_ID, 
                 "client_secret": META_APP_SECRET, 
-                "code": code, 
+                "code": code,
+                "redirect_uri": "https://mxr.kz/oauth/whatsapp"
             }
         )
         logging.info(f"Получен access_token: {data}")
@@ -136,7 +138,8 @@ def auth_whatsapp(private_router: APIRouter):
         items_biz = biz_list.get('data', [])
         logging.info(f"Получен Business Manager ID: {items_biz}")
         if not items_biz:
-            raise HTTPException(status_code=404, detail='Business Manager не найден')
+            raise HTTPException(status_code=400, detail='У вас нет связанного Business Manager. Создайте его в Meta Business Manager.')
+
         business_id = items_biz[0]['id']
 
         # Получение WABA через Business Manager
