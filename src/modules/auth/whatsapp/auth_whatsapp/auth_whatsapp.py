@@ -95,14 +95,11 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Обмен code на короткий access_token
         data = await make_api_call(
-            url=f"https://graph.facebook.com/v22.0/oauth/access_token",
-            method="POST",
-            json = {
+            f"https://graph.facebook.com/v22.0/oauth/access_token", 
+            params = {
                 "client_id": META_APP_ID, 
                 "client_secret": META_APP_SECRET, 
                 "code": code,
-                "grant_type": "authorization_code",
-                "redirect_uri": WHATSAPP_REDIRECT_URI
             }
         )
         logging.info(f"Получен access_token: {data}")
