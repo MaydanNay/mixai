@@ -87,6 +87,7 @@ def webhook_whatsapp(private_router: APIRouter):
         # Разбор JSON
         try:
             data = json.loads(raw_body)
+            logging.info(json.dumps(data, indent=4, ensure_ascii=False))
         except json.JSONDecodeError as e:
             logging.error(f"JSON parse error: {e}")
             return JSONResponse(content={"status": "error", "message": "Invalid JSON"}, status_code=400)
