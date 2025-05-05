@@ -9,7 +9,7 @@ logging.basicConfig(level=logging.INFO)
 load_dotenv('src/config/.env', override=True)
 PHONE_NUMBER_ID = "589201940951393"
 
-def register_whatsapp_account(phone_number_id: str, pin: str):
+def register_whatsapp_account(phone_number_id: str, pin: str=None):
     """Регистрирует бизнес-номер WhatsApp в Cloud API.
 
     :param phone_number_id: Идентификатор номера телефона в формате строки.
@@ -39,5 +39,3 @@ def register_whatsapp_account(phone_number_id: str, pin: str):
             logging.error(f"Ошибка регистрации: {response.status_code} {response.text}")
     except Exception as e:
         logging.error(f"Исключение при регистрации номера: {e}")
-
-a = register_whatsapp_account(PHONE_NUMBER_ID, "362436")

@@ -12,6 +12,7 @@ from cryptography.fernet import Fernet
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
+from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_account
 from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import (
     refresh_whatsapp_token,
     save_whatsapp_token,
@@ -100,6 +101,10 @@ def auth_whatsapp(private_router: APIRouter):
         # logging.info(f"Получен верификации бизнеса: {biz_details}")
         # if biz_details.get('verification_status') != 'verified':
         #     raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
+
+        # Регистрируем номер телефона
+        register = register_whatsapp_account(waba_phone_number_id)
+        logging.info(f"register: {register}")
 
         # Получение предоставленных данных аккаунта WhatsApp Business
         waba_info = await make_api_call(
