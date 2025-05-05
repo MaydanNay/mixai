@@ -129,12 +129,11 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Обмен краткосрочного токена на долгосрочный
         refreshed = await refresh_whatsapp_token(current_access_token)
-        logging.info(f"refresh_whatsapp_token: {refreshed}")
         access_token = refreshed.get("access_token")
 
         # Получение Business Manager ID
         biz_list = await make_api_call(
-            f"https://graph.facebook.com/v22.0/1132215088289071/businesses",
+            f"https://graph.facebook.com/v22.0/1132215088289071/client_whatsapp_business_accounts",
             params={'access_token': WHATSAPP_ACCESS_TOKEN}
         )
         items_biz = biz_list.get('data', [])
@@ -159,7 +158,7 @@ def auth_whatsapp(private_router: APIRouter):
         # Проверка верификации бизнеса
         biz_details = await make_api_call(
             f"https://graph.facebook.com/v22.0/{business_id}",
-            params={'fields': 'verification_status', 'access_token': access_token}
+            params={'fields': 'verification_status', 'access_token': WHATSAPP_ACCESS_TOKEN}
         )
         logging.info(f"Получен верификации бизнеса: {biz_details}")
         if biz_details.get('verification_status') != 'verified':
@@ -169,7 +168,7 @@ def auth_whatsapp(private_router: APIRouter):
         subscription_waba = await make_api_call(
             f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
             method='POST', 
-            headers={'Authorization': f'Bearer {access_token}'}
+            headers={'Authorization': f'Bearer {WHATSAPP_ACCESS_TOKEN}'}
         )
         logging.info(f"Получен подписка приложения на события WABA: {subscription_waba}")
 
