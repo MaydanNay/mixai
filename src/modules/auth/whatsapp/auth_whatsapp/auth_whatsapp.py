@@ -55,6 +55,7 @@ def parse_signed_request(signed_request: str, secret: str) -> dict:
     expected = hmac.new(secret.encode(), payload_encoded.encode(), hashlib.sha256).digest()
     if not hmac.compare_digest(sig, expected):
         raise HTTPException(status_code=400, detail="Invalid signed_request")
+    
     return data
 
 async def make_api_call(url, method='GET', headers=None, params=None, json=None, retries=3):
@@ -86,7 +87,8 @@ def auth_whatsapp(private_router: APIRouter):
         waba_id = data.get('waba_id')
         phone_number_id = data.get('phone_number_id')
         business_id = data.get('business_id')
-        logging.info(f"Получены данные: {data}")
+
+        logging.info(f"\nПолучены данные: {data}\n")
 
         # # Проверка верификации бизнеса
         # biz_details = await make_api_call(
@@ -104,19 +106,21 @@ def auth_whatsapp(private_router: APIRouter):
         waba_info = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}",
             params = {
+                "fields": "id,name,currency,owner_business_info",
                 "access_token": WHATSAPP_ACCESS_TOKEN
             }
         )
-        logging.info(f"Получены предоставленные данные аккаунта WhatsApp Business: {json.dumps(waba_info, indent=4, ensure_ascii=False)}")
+        logging.info(f"\nПолучены предоставленные данные аккаунта WhatsApp Business: {json.dumps(waba_info, indent=4, ensure_ascii=False)}\n")
 
         # Получить номера телефонов
         user_phone_number = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}/phone_numbers",
             params={
+                "fields": "id,cc,country_dial_code,display_phone_number,verified_name,status,quality_rating,search_visibility,platform_type,code_verification_status",
                 "access_token": WHATSAPP_ACCESS_TOKEN
             }
         )
-        logging.info(f"Получен номера телефонов: {json.dumps(user_phone_number, indent=4, ensure_ascii=False)}")
+        logging.info(f"\nПолучен номера телефонов: {json.dumps(user_phone_number, indent=4, ensure_ascii=False)}\n")
 
         # Получение шаблонов сообщений
         user_message_templates = await make_api_call(
@@ -127,7 +131,7 @@ def auth_whatsapp(private_router: APIRouter):
                 "access_token": WHATSAPP_ACCESS_TOKEN
             }
         )
-        logging.info(f"Получен номера телефонов: {json.dumps(user_message_templates, indent=4, ensure_ascii=False)}")
+        logging.info(f"\nПолучен номера телефонов: {json.dumps(user_message_templates, indent=4, ensure_ascii=False)}\n")
 
         # Подписка приложения на аккаунт WhatsApp Business
         subscription_waba = await make_api_call(
@@ -135,14 +139,14 @@ def auth_whatsapp(private_router: APIRouter):
             method='POST', 
             headers={'Authorization': f'Bearer {WHATSAPP_ACCESS_TOKEN}'}
         )
-        logging.info(f"Получен подписка приложения на события WABA: {subscription_waba}")
+        logging.info(f"\nПолучен подписка приложения на события WABA: {subscription_waba}\n")
 
         # Получение приложений, подписанных на аккаунт WhatsApp Business
         subscription_waba_list = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps",
             params={"access_token": WHATSAPP_ACCESS_TOKEN}
         )
-        logging.info(f"Получен подписка приложения на события WABA: {subscription_waba_list}")
+        logging.info(f"\nПолучены все приложения события WABA на которые подписан пользователь: {subscription_waba_list}\n")
 
         return {'success': True}
 
@@ -160,7 +164,6 @@ def auth_whatsapp(private_router: APIRouter):
                 "client_id": META_APP_ID, 
                 "client_secret": META_APP_SECRET, 
                 "code": code,
-                "redirect_uri": {WHATSAPP_REDIRECT_URI}
             }
         )
         user_short_access_token = data.get("access_token")
@@ -177,9 +180,9 @@ def auth_whatsapp(private_router: APIRouter):
             }
         )
         data_debug = debug.get('data', {})
-        logging.info(f"Получен data_debug: {data_debug}")
         if not data_debug.get('is_valid'):
             raise HTTPException(401, "Недействительный токен доступа")
+        logging.info(f"\nПолучен data_debug: {data_debug}\n")
 
         scopes = data_debug.get('scopes', [])
         if 'whatsapp_business_management' not in scopes:
@@ -188,32 +191,6 @@ def auth_whatsapp(private_router: APIRouter):
         # Обмен краткосрочного токена на долгосрочный
         refreshed = await refresh_whatsapp_token(user_short_access_token)
         user_access_token = refreshed.get("access_token")
-
-        # Получение Business Manager ID
-        biz_list = await make_api_call(
-            url=f"https://graph.facebook.com/v22.0/{WHATSAPP_SYSTEM_USER_ID}/client_whatsapp_business_accounts",
-            params={
-                "fields": "id,name,currency,owner_business_info",
-                "limit": 20,
-                'access_token': WHATSAPP_ACCESS_TOKEN
-            }
-        )
-        items_biz = biz_list.get('data', [])
-        if not items_biz:
-            raise HTTPException(status_code=400, detail='У вас нет связанного Business Manager. Создайте его в Meta Business Manager.')
-        logging.info(f"Получен Business Manager ID: {json.dumps(items_biz, indent=4, ensure_ascii=False)}")
-
-        waba_id = items_biz[0]['id']
-
-        # Сохранение токена
-        auth_whatsapp_id = data_debug.get('user_id')
-        user_info = await make_api_call(
-            f'https://graph.facebook.com/v22.0/{auth_whatsapp_id}',
-            params={'access_token': WHATSAPP_ACCESS_TOKEN}
-        )
-        business_name = user_info.get('name')
-        await save_whatsapp_token(auth_whatsapp_id, business_name, waba_id, user_access_token, expires_in_short)
-        logging.info(f"Данные для сохранения токена: {user_info}")
 
         return {'success': True}
 
@@ -232,6 +209,7 @@ def auth_whatsapp(private_router: APIRouter):
         signed_request = form.get('signed_request')
         if not signed_request:
             raise HTTPException(status_code=400, detail="signed_request отсутствует")
+        
         data = parse_signed_request(signed_request, META_APP_SECRET)
         user_id = data.get('user_id')
         await db_conn.execute_query("""
