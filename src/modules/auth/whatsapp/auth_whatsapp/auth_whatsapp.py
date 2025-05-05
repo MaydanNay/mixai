@@ -145,34 +145,41 @@ def auth_whatsapp(private_router: APIRouter):
         if not items_biz:
             raise HTTPException(status_code=400, detail='У вас нет связанного Business Manager. Создайте его в Meta Business Manager.')
 
-        business_id = items_biz[0]['id']
+        waba_id = items_biz[0]['id']
 
-        # Получение WABA через Business Manager
-        waba_resp = await make_api_call(
-            f"https://graph.facebook.com/v22.0/1132215088289071/owned_whatsapp_business_accounts",
+        # # Получение WABA через Business Manager
+        # waba_resp = await make_api_call(
+        #     f"https://graph.facebook.com/v22.0/1132215088289071/owned_whatsapp_business_accounts",
+        #     params={
+        #         "fields": "id,name,currency,owner_business_info",
+        #         "limit": 20,
+        #         'access_token': WHATSAPP_ACCESS_TOKEN
+        #     }
+        # )
+        # items = waba_resp.get('data', [])
+        # if not items:
+        #     raise HTTPException(status_code=404, detail='WABA не найден')
+        # logging.info(f"Получен WABA через Business Manager: {json.dumps(items, indent=4, ensure_ascii=False)}")
+        
+        # # waba_id = items[0]['id']
+
+        # Получаем данные бизнеса
+        waba_details = await make_api_call(
+            f"https://graph.facebook.com/v22.0/{waba_id}",
             params={
                 "fields": "id,name,currency,owner_business_info",
-                "limit": 20,
                 'access_token': WHATSAPP_ACCESS_TOKEN
             }
         )
-        items = waba_resp.get('data', [])
-        if not items:
-            raise HTTPException(status_code=404, detail='WABA не найден')
-        logging.info(f"Получен WABA через Business Manager: {json.dumps(items, indent=4, ensure_ascii=False)}")
+        logging.info(f"Получаем данные бизнеса: {biz_details}")
         
-        waba_id = items[0]['id']
-
-        params={
-            'fields': 'verification_status', 
-            'access_token': WHATSAPP_ACCESS_TOKEN
-        }
+        business_id = waba_details.get("owner_business_info", {}).get("id")
 
         # Проверка верификации бизнеса
         biz_details = await make_api_call(
             f"https://graph.facebook.com/v22.0/{business_id}",
             params={
-                "fields": "id,name,currency,owner_business_info",
+                'fields': 'verification_status', 
                 'access_token': WHATSAPP_ACCESS_TOKEN
             }
         )
