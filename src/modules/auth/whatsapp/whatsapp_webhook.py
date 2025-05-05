@@ -15,7 +15,7 @@ from src.modules.bots.handler.handler_user_message import UserMessageHandler, pr
 VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
 ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
-
+ACCESS_TOKEN="EAAOID8ZBfnYUBOy1M1InidMFujrgZAjInXRHGpyngcm7DkQrqimOf2RL8RDm5WMo1CBGRUnMJ4qeN3rYsMXyJZA8VQkiXfJQBySsZAUIAnAVrMS1MNRAQUZCPVLl59XKyS6agRNm3nhoeWjTCO5ZAxHWZCbPUNwyVRDTxGMp4F69aaWgTSnMXRoVWuwrBoTSqj1"
 # Хранилище обработчиков
 _bot_handlers = {}
 
