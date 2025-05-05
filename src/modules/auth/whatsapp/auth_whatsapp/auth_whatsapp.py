@@ -86,6 +86,27 @@ def auth_whatsapp(private_router: APIRouter):
         phone_number_id = data.get('phone_number_id')
         business_id = data.get('business_id')
         logging.info(f"Получены данные: {data}")
+
+        # Проверка верификации бизнеса
+        biz_details = await make_api_call(
+            f"https://graph.facebook.com/v22.0/{business_id}",
+            params={
+                'fields': 'verification_status', 
+                'access_token': WHATSAPP_ACCESS_TOKEN
+            }
+        )
+        logging.info(f"Получен верификации бизнеса: {biz_details}")
+        if biz_details.get('verification_status') != 'verified':
+            raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
+
+        # Подписка приложения на события WABA
+        subscription_waba = await make_api_call(
+            f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
+            method='POST', 
+            headers={'Authorization': f'Bearer {WHATSAPP_ACCESS_TOKEN}'}
+        )
+        logging.info(f"Получен подписка приложения на события WABA: {subscription_waba}")
+
         return {'success': True}
 
 
@@ -174,7 +195,7 @@ def auth_whatsapp(private_router: APIRouter):
         
         # business_id = waba_details.get("owner_business_info", {}).get("id")
 
-        ## Проверка верификации бизнеса
+        # # Проверка верификации бизнеса
         # biz_details = await make_api_call(
         #     f"https://graph.facebook.com/v22.0/{business_id}",
         #     params={
@@ -186,20 +207,20 @@ def auth_whatsapp(private_router: APIRouter):
         # if biz_details.get('verification_status') != 'verified':
         #     raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
-        # Подписка приложения на события WABA
-        subscription_waba = await make_api_call(
-            f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
-            method='POST', 
-            headers={'Authorization': f'Bearer {WHATSAPP_ACCESS_TOKEN}'}
-        )
-        logging.info(f"Получен подписка приложения на события WABA: {subscription_waba}")
+        # # Подписка приложения на события WABA
+        # subscription_waba = await make_api_call(
+        #     f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
+        #     method='POST', 
+        #     headers={'Authorization': f'Bearer {WHATSAPP_ACCESS_TOKEN}'}
+        # )
+        # logging.info(f"Получен подписка приложения на события WABA: {subscription_waba}")
 
         # Сохранение токена
-        auth_whatsapp_id = data_debug.get('user_id')
-        user_info = await make_api_call(
-            f'https://graph.facebook.com/v22.0/{auth_whatsapp_id}',
-            params={'access_token': WHATSAPP_ACCESS_TOKEN}
-        )
+        # auth_whatsapp_id = data_debug.get('user_id')
+        # user_info = await make_api_call(
+        #     f'https://graph.facebook.com/v22.0/{auth_whatsapp_id}',
+        #     params={'access_token': WHATSAPP_ACCESS_TOKEN}
+        # )
         # business_name = user_info.get('name')
         # await save_whatsapp_token(auth_whatsapp_id, business_name, waba_id, user_access_token, expires_in_short)
         # logging.info(f"Данные для сохранения токена: {user_info}")
