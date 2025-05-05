@@ -146,7 +146,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Получение WABA через Business Manager
         waba_resp = await make_api_call(
-            f"https://graph.facebook.com/v22.0/{business_id}/owned_whatsapp_business_accounts",
+            f"https://graph.facebook.com/v22.0/1132215088289071/owned_whatsapp_business_accounts",
             params={'access_token': WHATSAPP_ACCESS_TOKEN}
         )
         items = waba_resp.get('data', [])
