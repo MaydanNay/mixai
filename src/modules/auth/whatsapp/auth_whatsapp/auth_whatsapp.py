@@ -6,7 +6,6 @@ import base64
 import hashlib
 import asyncio
 import logging
-import requests
 from pydantic import BaseModel
 from cryptography.fernet import Fernet
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -103,7 +102,7 @@ def auth_whatsapp(private_router: APIRouter):
         #     raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
         # Регистрируем номер телефона
-        register = register_whatsapp_account(waba_phone_number_id)
+        register = register_whatsapp_account(waba_phone_number_id, "362436")
         logging.info(f"register: {register}")
 
         # Получение предоставленных данных аккаунта WhatsApp Business
@@ -218,7 +217,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         waba_id = items_biz[0]['id']
 
-        # Сохранение токена
+        # Сохранение токена в БД
         await save_whatsapp_token(
             waba_id=waba_id, 
             waba_access_token=str(user_access_token), 
@@ -230,14 +229,6 @@ def auth_whatsapp(private_router: APIRouter):
 
     @private_router.post('/oauth/whatsapp/deauthorize')
     async def deauthorize(request: Request):
-        deauthorize = await make_api_call(
-            url=f"https://graph.facebook.com/v22.0/1088046346496287/subscribed_apps",
-            params = {
-                "access_token": WHATSAPP_ACCESS_TOKEN
-            }
-        )
-        logging.info(f"Удален: {json.dumps(deauthorize, indent=4, ensure_ascii=False)}")
-        
         form = await request.form()
         signed_request = form.get('signed_request')
         if not signed_request:
