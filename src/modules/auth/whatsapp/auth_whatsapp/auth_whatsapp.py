@@ -171,7 +171,7 @@ def auth_whatsapp(private_router: APIRouter):
                 'access_token': WHATSAPP_ACCESS_TOKEN
             }
         )
-        logging.info(f"Получаем данные бизнеса: {biz_details}")
+        logging.info(f"Получаем данные бизнеса: {waba_details}")
         
         business_id = waba_details.get("owner_business_info", {}).get("id")
 
