@@ -7,23 +7,21 @@ logging.basicConfig(level=logging.INFO)
 
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
-PHONE_NUMBER_ID = "589201940951393"
 
-def register_whatsapp_account(phone_number_id: str, pin: str=None):
+def register_whatsapp_account(phone_number_id: str, pin: str=""):
     """Регистрирует бизнес-номер WhatsApp в Cloud API.
 
     :param phone_number_id: Идентификатор номера телефона в формате строки.
     :param pin: 6-значный PIN-код для двухфакторной аутентификации.
     """
-    ACCESS_TOKEN = os.getenv('WHATSAPP_ACCESS_TOKEN')
-
-    if not ACCESS_TOKEN:
+    WHATSAPP_ACCESS_TOKEN = os.getenv('WHATSAPP_ACCESS_TOKEN')
+    if not WHATSAPP_ACCESS_TOKEN:
         logging.error("Токен доступа не найден. Проверьте файл .env.")
         return
 
     url = f"https://graph.facebook.com/v22.0/{phone_number_id}/register"
     headers = {
-        "Authorization": f"Bearer {ACCESS_TOKEN}",
+        "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}",
         "Content-Type": "application/json"
     }
     payload = {
