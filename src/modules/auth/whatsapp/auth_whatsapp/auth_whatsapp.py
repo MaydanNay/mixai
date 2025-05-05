@@ -104,17 +104,15 @@ def auth_whatsapp(private_router: APIRouter):
         waba_info = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}",
             params = {
-                "fields": "id,name,currency,owner_business_info",
                 "access_token": WHATSAPP_ACCESS_TOKEN
             }
         )
-        logging.info(f"Получен номера телефонов: {json.dumps(waba_info, indent=4, ensure_ascii=False)}")
+        logging.info(f"Получены предоставленные данные аккаунта WhatsApp Business: {json.dumps(waba_info, indent=4, ensure_ascii=False)}")
 
         # Получить номера телефонов
         user_phone_number = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}/phone_numbers",
             params={
-                "fields": "id,cc,country_dial_code,display_phone_number,verified_name,status,quality_rating,search_visibility,platform_type,code_verification_status",
                 "access_token": WHATSAPP_ACCESS_TOKEN
             }
         )
