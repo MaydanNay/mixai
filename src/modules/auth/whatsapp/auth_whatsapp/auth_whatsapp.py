@@ -200,9 +200,9 @@ def auth_whatsapp(private_router: APIRouter):
             f'https://graph.facebook.com/v22.0/{auth_whatsapp_id}',
             params={'access_token': WHATSAPP_ACCESS_TOKEN}
         )
-        business_name = user_info.get('name')
-        await save_whatsapp_token(auth_whatsapp_id, business_name, waba_id, user_access_token, expires_in_short)
-        logging.info(f"Данные для сохранения токена: {user_info}")
+        # business_name = user_info.get('name')
+        # await save_whatsapp_token(auth_whatsapp_id, business_name, waba_id, user_access_token, expires_in_short)
+        # logging.info(f"Данные для сохранения токена: {user_info}")
 
         return {'success': True}
 
