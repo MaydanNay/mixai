@@ -86,7 +86,7 @@ def auth_whatsapp(private_router: APIRouter):
         logging.info(f"\nПолучены данные: {data}\n")
 
         waba_id = data.get('waba_id')
-        phone_number_id = data.get('phone_number_id')
+        waba_phone_number_id = data.get('phone_number_id')
         waba_business_id = data.get('business_id')
 
         # # Проверка верификации бизнеса
@@ -148,8 +148,11 @@ def auth_whatsapp(private_router: APIRouter):
         logging.info(f"\nПолучены все приложения события WABA на которые подписан пользователь: {subscription_waba_list}\n")
 
         # Сохраняем данные в БД
-        await save_whatsapp_id(waba_id, phone_number_id, waba_business_id)
-
+        await save_whatsapp_id(
+            waba_id=str(waba_id), 
+            waba_phone_number_id=str(waba_phone_number_id), 
+            waba_business_id=str(waba_business_id)
+        )
         return {'success': True}
 
 
