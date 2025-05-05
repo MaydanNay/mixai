@@ -39,7 +39,7 @@ async def save_whatsapp_id(waba_id: str, waba_phone_number_id: str=None, waba_bu
         raise
 
 # Сохранение waba_access_token и expires_at в БД
-async def save_whatsapp_token(waba_id: str=None, business_name: str=None, business_id: str=None, waba_access_token: str=None, waba_expires_at: int=None):
+async def save_whatsapp_token(waba_id: str=None, business_id: str=None, business_name: str=None, waba_access_token: str=None, waba_expires_at: int=None):
     waba_encrypted_token = cipher.encrypt(waba_access_token.encode())
     waba_expires_at = datetime.now(timezone.utc) + timedelta(seconds=waba_expires_at)
     query = """

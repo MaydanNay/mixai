@@ -211,7 +211,10 @@ def auth_whatsapp(private_router: APIRouter):
         waba_id = items_biz[0]['id']
 
         # Сохранение токена
-        await save_whatsapp_token(waba_id, waba_id, user_access_token, expires_in_short)
+        await save_whatsapp_token(
+            waba_id=str(waba_id), 
+            waba_access_token=str(user_access_token), 
+            waba_expires_at=expires_in_short)
         logging.info(f"Данные для сохранения токена: {waba_id}")
 
         return {'success': True}
