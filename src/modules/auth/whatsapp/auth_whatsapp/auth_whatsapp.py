@@ -87,17 +87,17 @@ def auth_whatsapp(private_router: APIRouter):
         business_id = data.get('business_id')
         logging.info(f"Получены данные: {data}")
 
-        # Проверка верификации бизнеса
-        biz_details = await make_api_call(
-            f"https://graph.facebook.com/v22.0/{business_id}",
-            params={
-                'fields': 'verification_status', 
-                'access_token': WHATSAPP_ACCESS_TOKEN
-            }
-        )
-        logging.info(f"Получен верификации бизнеса: {biz_details}")
-        if biz_details.get('verification_status') != 'verified':
-            raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
+        # # Проверка верификации бизнеса
+        # biz_details = await make_api_call(
+        #     f"https://graph.facebook.com/v22.0/{business_id}",
+        #     params={
+        #         'fields': 'verification_status', 
+        #         'access_token': WHATSAPP_ACCESS_TOKEN
+        #     }
+        # )
+        # logging.info(f"Получен верификации бизнеса: {biz_details}")
+        # if biz_details.get('verification_status') != 'verified':
+        #     raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
         # Подписка приложения на события WABA
         subscription_waba = await make_api_call(
