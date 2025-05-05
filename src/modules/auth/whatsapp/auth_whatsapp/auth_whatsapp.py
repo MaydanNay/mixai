@@ -149,7 +149,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Сохраняем данные в БД
         await save_whatsapp_id(
-            waba_id=str(waba_id), 
+            waba_id=waba_id, 
             waba_phone_number_id=str(waba_phone_number_id), 
             waba_business_id=str(waba_business_id)
         )
@@ -215,7 +215,7 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Сохранение токена
         await save_whatsapp_token(
-            waba_id=str(waba_id), 
+            waba_id=waba_id, 
             waba_access_token=str(user_access_token), 
             waba_expires_at=expires_in_short)
         logging.info(f"Данные для сохранения токена: {waba_id}")

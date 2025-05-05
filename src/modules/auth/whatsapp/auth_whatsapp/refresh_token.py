@@ -20,7 +20,7 @@ if not all([META_APP_ID, META_APP_SECRET, ENCRYPTION_KEY]):
 cipher = Fernet(ENCRYPTION_KEY)
 
 # Сохранение waba_id, waba_phone_number_id и waba_business_id в БД
-async def save_whatsapp_id(waba_id: str, waba_phone_number_id: str=None, waba_business_id: str=None):
+async def save_whatsapp_id(waba_id: int, waba_phone_number_id: str=None, waba_business_id: str=None):
     query = """
         INSERT INTO services.whatsapp_business (
             waba_id, waba_phone_number_id, waba_business_id
@@ -39,7 +39,7 @@ async def save_whatsapp_id(waba_id: str, waba_phone_number_id: str=None, waba_bu
         raise
 
 # Сохранение waba_access_token и expires_at в БД
-async def save_whatsapp_token(waba_id: str, business_id: str=None, business_name: str=None, waba_access_token: str=None, waba_expires_at: int=None):
+async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name: str=None, waba_access_token: str=None, waba_expires_at: int=None):
     waba_encrypted_token = cipher.encrypt(waba_access_token.encode())
     waba_expires_at = datetime.now(timezone.utc) + timedelta(seconds=waba_expires_at)
     query = """
@@ -56,7 +56,7 @@ async def save_whatsapp_token(waba_id: str, business_id: str=None, business_name
     """
     try:
         result = await db_conn.execute_query(query, (
-            str(waba_id), str(business_id), str(business_name), str(waba_encrypted_token), waba_expires_at
+            int(waba_id), str(business_id), str(business_name), str(waba_encrypted_token), waba_expires_at
         ))
         logging.info(f"Токен сохранён для waba_id {waba_id}, business_id {business_id}")
         return result
@@ -64,18 +64,18 @@ async def save_whatsapp_token(waba_id: str, business_id: str=None, business_name
         logging.error(f"Ошибка сохранения токена для waba_id {waba_id}: {e}")
         raise
 
-# Извлекаем whatsapp_id, phone_number_id и whatsapp_business_id в БД
-async def get_whatsapp_business(whatsapp_id: str):
+# Извлекаем waba_id, waba_phone_number_id и waba_business_id в БД
+async def get_whatsapp_business(waba_id: str):
     query = """
-        SELECT whatsapp_id, phone_number_id, whatsapp_business_id
+        SELECT waba_id, waba_phone_number_id, waba_business_id
         FROM services.whatsapp_business
-        WHERE whatsapp_id = $1;
+        WHERE waba_id = $1;
     """
     try:
-        result = await db_conn.execute_query(query, (whatsapp_id,))
+        result = await db_conn.execute_query(query, (waba_id,))
         return result
     except Exception as e:
-        logging.error(f"Ошибка при получении данных для whatsapp_id {whatsapp_id}: {e}")
+        logging.error(f"Ошибка при получении данных для waba_id {waba_id}: {e}")
         raise
 
 
