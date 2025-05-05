@@ -105,16 +105,16 @@ def auth_whatsapp(private_router: APIRouter):
             }
         )
         logging.info(f"Получен access_token: {data}")
-        current_access_token = data.get("access_token")
+        user_short_access_token = data.get("access_token")
         expires_in_short = data.get("expires_in", 3600)
-        if not current_access_token:
+        if not user_short_access_token:
             raise HTTPException(400, "Не вернулся access_token при обмене кода")
 
         # Проверка валидности токена
         debug = await make_api_call(
             f"https://graph.facebook.com/v22.0/debug_token",
             params={
-                'input_token': current_access_token,
+                'input_token': user_short_access_token,
                 'access_token': f"{META_APP_ID}|{META_APP_SECRET}"
             }
         )
@@ -128,13 +128,17 @@ def auth_whatsapp(private_router: APIRouter):
             raise HTTPException(status_code=403, detail='Отсутствуют права whatsapp_business_management')
 
         # Обмен краткосрочного токена на долгосрочный
-        refreshed = await refresh_whatsapp_token(current_access_token)
-        access_token = refreshed.get("access_token")
+        refreshed = await refresh_whatsapp_token(user_short_access_token)
+        user_access_token = refreshed.get("access_token")
 
         # Получение Business Manager ID
         biz_list = await make_api_call(
             f"https://graph.facebook.com/v22.0/1132215088289071/client_whatsapp_business_accounts",
-            params={'access_token': WHATSAPP_ACCESS_TOKEN}
+            params={
+                "fields": "id,name,currency,owner_business_info",
+                "limit": 20,
+                'access_token': WHATSAPP_ACCESS_TOKEN
+            }
         )
         items_biz = biz_list.get('data', [])
         logging.info(f"Получен Business Manager ID: {json.dumps(items_biz, indent=4, ensure_ascii=False)}")
@@ -146,19 +150,31 @@ def auth_whatsapp(private_router: APIRouter):
         # Получение WABA через Business Manager
         waba_resp = await make_api_call(
             f"https://graph.facebook.com/v22.0/1132215088289071/owned_whatsapp_business_accounts",
-            params={'access_token': WHATSAPP_ACCESS_TOKEN}
+            params={
+                "fields": "id,name,currency,owner_business_info",
+                "limit": 20,
+                'access_token': WHATSAPP_ACCESS_TOKEN
+            }
         )
         items = waba_resp.get('data', [])
-        logging.info(f"Получен WABA через Business Manager: {json.dumps(items, indent=4, ensure_ascii=False)}")
-
         if not items:
             raise HTTPException(status_code=404, detail='WABA не найден')
+        logging.info(f"Получен WABA через Business Manager: {json.dumps(items, indent=4, ensure_ascii=False)}")
+        
         waba_id = items[0]['id']
+
+        params={
+            'fields': 'verification_status', 
+            'access_token': WHATSAPP_ACCESS_TOKEN
+        }
 
         # Проверка верификации бизнеса
         biz_details = await make_api_call(
             f"https://graph.facebook.com/v22.0/{business_id}",
-            params={'fields': 'verification_status', 'access_token': WHATSAPP_ACCESS_TOKEN}
+            params={
+                "fields": "id,name,currency,owner_business_info",
+                'access_token': WHATSAPP_ACCESS_TOKEN
+            }
         )
         logging.info(f"Получен верификации бизнеса: {biz_details}")
         if biz_details.get('verification_status') != 'verified':
@@ -176,10 +192,10 @@ def auth_whatsapp(private_router: APIRouter):
         auth_whatsapp_id = data_debug.get('user_id')
         user_info = await make_api_call(
             f'https://graph.facebook.com/v22.0/{auth_whatsapp_id}',
-            params={'access_token': access_token}
+            params={'access_token': WHATSAPP_ACCESS_TOKEN}
         )
         business_name = user_info.get('name')
-        await save_whatsapp_token(auth_whatsapp_id, business_name, waba_id, access_token, expires_in_short)
+        await save_whatsapp_token(auth_whatsapp_id, business_name, waba_id, user_access_token, expires_in_short)
         logging.info(f"Данные для сохранения токена: {user_info}")
 
         return {'success': True}
