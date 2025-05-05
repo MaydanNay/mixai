@@ -16,7 +16,8 @@ logger = logging.getLogger(__name__)
 BASE_URL = "https://graph.facebook.com/v22.0"
 
 PHONE_ID = os.getenv("WHATSAPP_PHONE_ID")
-ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
+PHONE_ID="601020913101589"
+WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
 # Настройка шифрования (при желании можно шифровать внутренние данные)
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
@@ -50,7 +51,7 @@ async def send_whatsapp_message(
         messages.append({
             "messaging_product": "whatsapp",
             "recipient_type": "individual",
-            "to": "+77024383624",
+            "to": recipient,
             "type": "text",
             "text": {"preview_url": False, "body": text}
         })
