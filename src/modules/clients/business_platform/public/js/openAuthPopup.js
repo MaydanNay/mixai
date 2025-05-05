@@ -23,9 +23,6 @@ function openPasifloraAuthPopup() {
 }
 
 
-
-
-
 // 1) Инициализация SDK
 window.fbAsyncInit = function() {
     FB.init({
