@@ -14,8 +14,9 @@ from src.modules.bots.handler.handler_user_message import UserMessageHandler, pr
 # Глобальные переменные
 VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
-ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
-ACCESS_TOKEN="EAAOID8ZBfnYUBOy1M1InidMFujrgZAjInXRHGpyngcm7DkQrqimOf2RL8RDm5WMo1CBGRUnMJ4qeN3rYsMXyJZA8VQkiXfJQBySsZAUIAnAVrMS1MNRAQUZCPVLl59XKyS6agRNm3nhoeWjTCO5ZAxHWZCbPUNwyVRDTxGMp4F69aaWgTSnMXRoVWuwrBoTSqj1"
+WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
+WHATSAPP_ACCESS_TOKEN="EAAOID8ZBfnYUBOy1M1InidMFujrgZAjInXRHGpyngcm7DkQrqimOf2RL8RDm5WMo1CBGRUnMJ4qeN3rYsMXyJZA8VQkiXfJQBySsZAUIAnAVrMS1MNRAQUZCPVLl59XKyS6agRNm3nhoeWjTCO5ZAxHWZCbPUNwyVRDTxGMp4F69aaWgTSnMXRoVWuwrBoTSqj1"
+
 # Хранилище обработчиков
 _bot_handlers = {}
 
@@ -33,7 +34,7 @@ async def get_bot_handler(business_account_id: str, channel: str, phone_number_i
         handler = UserMessageHandler(
             business_account_id,
             process_callback=process_callback,
-            access_token=ACCESS_TOKEN,
+            access_token=WHATSAPP_ACCESS_TOKEN,
             channel=channel,
             phone_number_id=phone_number_id
         )
@@ -77,9 +78,8 @@ def webhook_whatsapp(private_router: APIRouter):
     ):
         # Оптимизируй обновление webhook_whatsapp_id: Возможно, обновлять его только при подписке, а не при каждом эхо-сообщении.
 
-        raw_body = await request.body()
-
         # Проверка подписи
+        raw_body = await request.body()
         if not verify_signature(raw_body, x_hub_signature_256):
             logging.warning("Invalid signature")
             raise HTTPException(status_code=403, detail="Invalid signature")

@@ -1,15 +1,14 @@
 import os
-from dotenv import load_dotenv
 import httpx
 import logging
+from dotenv import load_dotenv
 
 logging.basicConfig(level=logging.INFO)
 
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
-PHONE_NUMBER_ID = "601020913101589"
 
-def register_whatsapp_account(waba_phone_number_id: str, pin: str):
+def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"):
     """Регистрирует бизнес-номер WhatsApp в Cloud API.
 
     :param phone_number_id: Идентификатор номера телефона в формате строки.
@@ -33,9 +32,10 @@ def register_whatsapp_account(waba_phone_number_id: str, pin: str):
         response = httpx.post(url, json=payload, headers=headers, timeout=None)
         if response.status_code == 200:
             logging.info("Номер успешно зарегистрирован.")
+            return f"Номер успешно зарегистрирован"
         else:
             logging.error(f"Ошибка регистрации: {response.status_code} {response.text}")
+            return f"Ошибка регистрации: {response.status_code} {response.text}"
     except Exception as e:
         logging.error(f"Исключение при регистрации номера: {e}")
-
-a = register_whatsapp_account(PHONE_NUMBER_ID, "362436")
+        return f"Ошибка при регистрации {e}"
