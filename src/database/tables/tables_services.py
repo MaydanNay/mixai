@@ -38,12 +38,11 @@ CREATE_whatsapp_business_TABLE = """
     CREATE TABLE IF NOT EXISTS services.whatsapp_business (
         business_id TEXT,
         business_name TEXT,
-        whatsapp_id BIGSERIAL PRIMARY KEY,
-        phone_number_id TEXT,
-        whatsapp_business_id TEXT,
-        auth_whatsapp_id TEXT UNIQUE,
-        whatsapp_access_token TEXT NOT NULL,
-        whatsapp_expires_at TIMESTAMPTZ NOT NULL,
+        waba_id BIGSERIAL PRIMARY KEY,
+        waba_phone_number_id TEXT,
+        waba_business_id TEXT,
+        waba_access_token TEXT,
+        waba_expires_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );

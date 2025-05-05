@@ -19,49 +19,49 @@ if not all([META_APP_ID, META_APP_SECRET, ENCRYPTION_KEY]):
 # Настройка шифрования
 cipher = Fernet(ENCRYPTION_KEY)
 
-# Сохранение whatsapp_id, phone_number_id и whatsapp_business_id в БД
-async def save_whatsapp_id(whatsapp_id: str, phone_number_id: str=None, whatsapp_business_id: str=None):
+# Сохранение waba_id, waba_phone_number_id и waba_business_id в БД
+async def save_whatsapp_id(waba_id: str, waba_phone_number_id: str=None, waba_business_id: str=None):
     query = """
         INSERT INTO services.whatsapp_business (
-            whatsapp_id, phone_number_id, whatsapp_business_id
+            waba_id, waba_phone_number_id, waba_business_id
         ) VALUES ($1, $2, $3)
-        ON CONFLICT (whatsapp_id) 
+        ON CONFLICT (waba_id) 
         DO UPDATE SET
-            phone_number_id = EXCLUDED.phone_number_id,
-            whatsapp_business_id = EXCLUDED.whatsapp_business_id
+            waba_phone_number_id = EXCLUDED.waba_phone_number_id,
+            waba_business_id = EXCLUDED.waba_business_id
     """
     try:
-        result = await db_conn.execute_query(query, (int(whatsapp_id), str(phone_number_id), whatsapp_business_id))
-        logging.info(f"Токен сохранён для whatsapp_id {whatsapp_id}, phone_number_id {phone_number_id}")
+        result = await db_conn.execute_query(query, (int(waba_id), str(waba_phone_number_id), waba_business_id))
+        logging.info(f"Токен сохранён для waba_id {waba_id}, waba_phone_number_id {waba_phone_number_id}")
         return result
     except Exception as e:
-        logging.error(f"Ошибка сохранения whatsapp_id {whatsapp_id}: {e}")
+        logging.error(f"Ошибка сохранения waba_id {waba_id}: {e}")
         raise
 
-# Сохранение access_token и expires_at в БД
-async def save_whatsapp_token(auth_whatsapp_id: str=None, business_name: str=None, business_id: str=None, access_token: str=None, expires_in: int=None):
-    encrypted_token = cipher.encrypt(access_token.encode())
-    expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
+# Сохранение waba_access_token и expires_at в БД
+async def save_whatsapp_token(waba_id: str=None, business_name: str=None, business_id: str=None, waba_access_token: str=None, waba_expires_at: int=None):
+    waba_encrypted_token = cipher.encrypt(waba_access_token.encode())
+    waba_expires_at = datetime.now(timezone.utc) + timedelta(seconds=waba_expires_at)
     query = """
         INSERT INTO services.whatsapp_business (
-            auth_whatsapp_id, business_name, business_id, whatsapp_access_token, whatsapp_expires_at
+            waba_id, business_id, business_name, waba_access_token, waba_expires_at
         ) VALUES ($1, $2, $3, $4, $5::timestamp)
-        ON CONFLICT (auth_whatsapp_id) DO UPDATE SET
-            business_name = EXCLUDED.business_name,
+        ON CONFLICT (waba_id) DO UPDATE SET
             business_id = EXCLUDED.business_id,
-            whatsapp_access_token = EXCLUDED.whatsapp_access_token,
-            whatsapp_expires_at = EXCLUDED.whatsapp_expires_at,
+            business_name = EXCLUDED.business_name,
+            waba_access_token = EXCLUDED.waba_access_token,
+            waba_expires_at = EXCLUDED.waba_expires_at,
             updated_at = CURRENT_TIMESTAMP
-        RETURNING auth_whatsapp_id;
+        RETURNING waba_id;
     """
     try:
         result = await db_conn.execute_query(query, (
-            str(auth_whatsapp_id), str(business_name), str(business_id), str(encrypted_token), expires_at
+            str(waba_id), str(business_id), str(business_name), str(waba_encrypted_token), waba_expires_at
         ))
-        logging.info(f"Токен сохранён для auth_whatsapp_id {auth_whatsapp_id}, business_id {business_id}")
+        logging.info(f"Токен сохранён для waba_id {waba_id}, business_id {business_id}")
         return result
     except Exception as e:
-        logging.error(f"Ошибка сохранения токена для auth_whatsapp_id {auth_whatsapp_id}: {e}")
+        logging.error(f"Ошибка сохранения токена для waba_id {waba_id}: {e}")
         raise
 
 # Извлекаем whatsapp_id, phone_number_id и whatsapp_business_id в БД
@@ -101,13 +101,13 @@ async def refresh_whatsapp_token(short_access_token: str):
     return data
 
 # Периодическое обновление токена
-async def refresh_whatsapp_tokens_periodically(auth_whatsapp_id: str):
+async def refresh_whatsapp_tokens_periodically(whatsapp_id: str):
     query = """
-        SELECT auth_whatsapp_id, whatsapp_access_token, whatsapp_expires_at, business_name, business_id
+        SELECT whatsapp_id, whatsapp_access_token, whatsapp_expires_at, business_name, business_id
         FROM services.whatsapp_business
-        WHERE auth_whatsapp_id = $1;
+        WHERE whatsapp_id = $1;
     """
-    records = await db_conn.execute_query(query, (auth_whatsapp_id,))
+    records = await db_conn.execute_query(query, (whatsapp_id,))
     now = datetime.now(timezone.utc)
     for rec in records:
         aid, enc_token, expires_at, biz_name, biz_id = rec
@@ -123,4 +123,4 @@ async def refresh_whatsapp_tokens_periodically(auth_whatsapp_id: str):
                 access_token=refreshed["access_token"],
                 expires_in=refreshed["expires_in"]
             )
-            logging.info(f"Токен обновлён для auth_whatsapp_id {aid}, expires_at {refreshed['expires_in']}")
+            logging.info(f"Токен обновлён для whatsapp_id {aid}, expires_at {refreshed['expires_in']}")

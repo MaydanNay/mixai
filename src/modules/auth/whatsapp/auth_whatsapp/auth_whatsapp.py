@@ -55,7 +55,6 @@ def parse_signed_request(signed_request: str, secret: str) -> dict:
     expected = hmac.new(secret.encode(), payload_encoded.encode(), hashlib.sha256).digest()
     if not hmac.compare_digest(sig, expected):
         raise HTTPException(status_code=400, detail="Invalid signed_request")
-    
     return data
 
 async def make_api_call(url, method='GET', headers=None, params=None, json=None, retries=3):
@@ -84,15 +83,15 @@ async def make_api_call(url, method='GET', headers=None, params=None, json=None,
 def auth_whatsapp(private_router: APIRouter):
     @private_router.post('/oauth/whatsapp/assets')
     async def save_whatsapp_assets(data: dict):
+        logging.info(f"\nПолучены данные: {data}\n")
+
         waba_id = data.get('waba_id')
         phone_number_id = data.get('phone_number_id')
-        business_id = data.get('business_id')
-
-        logging.info(f"\nПолучены данные: {data}\n")
+        waba_business_id = data.get('business_id')
 
         # # Проверка верификации бизнеса
         # biz_details = await make_api_call(
-        #     f"https://graph.facebook.com/v22.0/{business_id}",
+        #     f"https://graph.facebook.com/v22.0/{waba_business_id}",
         #     params={
         #         'fields': 'verification_status', 
         #         'access_token': WHATSAPP_ACCESS_TOKEN
@@ -148,6 +147,9 @@ def auth_whatsapp(private_router: APIRouter):
         )
         logging.info(f"\nПолучены все приложения события WABA на которые подписан пользователь: {subscription_waba_list}\n")
 
+        # Сохраняем данные в БД
+        await save_whatsapp_id(waba_id, phone_number_id, waba_business_id)
+
         return {'success': True}
 
 
@@ -192,6 +194,26 @@ def auth_whatsapp(private_router: APIRouter):
         refreshed = await refresh_whatsapp_token(user_short_access_token)
         user_access_token = refreshed.get("access_token")
 
+        # Получение Business Manager ID
+        waba_list = await make_api_call(
+            url=f"https://graph.facebook.com/v22.0/{WHATSAPP_SYSTEM_USER_ID}/client_whatsapp_business_accounts",
+            params={
+                "fields": "id,name,currency,owner_business_info",
+                "limit": 20,
+                'access_token': user_access_token
+            }
+        )
+        items_biz = waba_list.get('data', [])
+        if not items_biz:
+            raise HTTPException(status_code=400, detail='У вас нет связанного Business Manager. Создайте его в Meta Business Manager.')
+        logging.info(f"Получен Business Manager ID: {json.dumps(items_biz, indent=4, ensure_ascii=False)}")
+
+        waba_id = items_biz[0]['id']
+
+        # Сохранение токена
+        await save_whatsapp_token(waba_id, waba_id, user_access_token, expires_in_short)
+        logging.info(f"Данные для сохранения токена: {waba_id}")
+
         return {'success': True}
 
 
@@ -209,7 +231,6 @@ def auth_whatsapp(private_router: APIRouter):
         signed_request = form.get('signed_request')
         if not signed_request:
             raise HTTPException(status_code=400, detail="signed_request отсутствует")
-        
         data = parse_signed_request(signed_request, META_APP_SECRET)
         user_id = data.get('user_id')
         await db_conn.execute_query("""

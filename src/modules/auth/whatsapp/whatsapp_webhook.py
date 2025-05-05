@@ -4,7 +4,7 @@ import hmac
 import hashlib
 import logging
 from fastapi.responses import PlainTextResponse, JSONResponse
-from fastapi import APIRouter, Request, BackgroundTasks, Header, HTTPException
+from fastapi import APIRouter, Query, Request, BackgroundTasks, Header, HTTPException
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
@@ -60,9 +60,9 @@ async def update_webhook_whatsapp_id_by_business_name(whatsapp_id: str, business
 def webhook_whatsapp(private_router: APIRouter):
     @private_router.get("/whatsapp/business/webhook")
     async def verify_webhook(
-        hub_mode: str  = Header(..., alias="hub.mode"),
-        hub_challenge: str = Header(..., alias="hub.challenge"),
-        hub_token: str = Header(..., alias="hub.verify_token")
+        hub_mode: str  = Query(..., alias="hub.mode"),
+        hub_challenge: str = Query(..., alias="hub.challenge"),
+        hub_token: str = Query(..., alias="hub.verify_token")
     ):
         logging.info(f"Webhook verification: mode={hub_mode}, token={hub_token}")
         if hub_mode == "subscribe" and hub_token == VERIFY_TOKEN:
@@ -75,6 +75,8 @@ def webhook_whatsapp(private_router: APIRouter):
         background_tasks: BackgroundTasks,
         x_hub_signature_256: str = Header(None, alias="X-Hub-Signature-256")
     ):
+        # Оптимизируй обновление webhook_whatsapp_id: Возможно, обновлять его только при подписке, а не при каждом эхо-сообщении.
+
         raw_body = await request.body()
 
         # Проверка подписи
@@ -109,7 +111,7 @@ def webhook_whatsapp(private_router: APIRouter):
 
                     if field == "messages":
                         contacts = value.get("contacts", [])
-                        msgs     = value.get("messages", [])
+                        msgs = value.get("messages", [])
                         if not contacts or not msgs:
                             continue
 
