@@ -4,7 +4,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
-from modules.auth.auth_mixai.utils.cookie_utils import set_cookies
+from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
