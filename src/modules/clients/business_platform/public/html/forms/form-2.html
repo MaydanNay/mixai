@@ -20,30 +20,19 @@
         </div>
     </div>
     <div id="ai-modal-step2" class="modal">
+
         <div class="modal-content">
             <h4>Введите дополнительные данные вашего бизнеса, чтобы AI-сотрудник знал больше о вашем бизнесе</h4>
-            <form id="business-data-form-step2">
-                
-                <!-- <h2>Оплата</h2>
-                <label for="business_payment">Какая оплата?</label>
-                <input type="text" id="business_payment" name="business_payment" required
-                placeholder="Способ оплаты" required>
-
-                <h2>Доставка</h2>
-                <label for="business_delivery">Какая доставка есть у вашего бизнеса?</label>
-                <input type="text" id="business_delivery" name="business_delivery" required
-                placeholder="Способ доставки" required> -->
-
-                <!-- <label for="business_payment_type">Какой вариант оплаты?</label>
-                <input type="text" id="business_payment_type" name="business_payment_type" required
-                placeholder="Вариант оплаты" required> -->
-
+            <form id="business-data-form-step2" method="post" action="/form-2">
+                <input type="hidden" name="biz_id" value="{{ biz.id }}">
                 <h2>Оплата</h2>
                 <!-- Группа чекбоксов для нескольких способов оплаты -->
                 <div class="options-group payment-options">
                     <!-- Пример одного варианта -->
                     <label class="option">
-                        <input type="checkbox" name="payment[]" value="Наличными">
+                        <input type="checkbox" name="payment[]" value="Наличными"
+                        {% if 'Наличными' in biz.business_payment.split(',') %}checked{% endif %}>
+
                         <span class="circle">
                         <!-- Вставь свой путь к SVG-иконке галочки ниже -->
                         <img src="/business/images/check.svg" alt="check" />
@@ -92,11 +81,8 @@
                     </label>
                 </div>
                 
-
-
                 <h2>Доставка</h2>
                 <div class="options-group delivery-options">
-
                     <label class="option">
                         <input type="checkbox" name="delivery[]" value="Самовывоз">
                         <span class="circle">
@@ -139,7 +125,6 @@
                     <!-- Одна «строка графика» по умолчанию -->
                     <div class="schedule-row">
                       <div class="day-range">
-                        <!-- <label for="day_start_1" class="visible-label">Выберите рабочие дни:</label> -->
                         <select name="day_start_1" class="day-start">
                           <option value="ПН" selected>ПН</option>
                           <option value="ВТ">ВТ</option>
@@ -164,7 +149,6 @@
                       <span>:</span>
                       <div class="time-range">
                         <!-- Время начала -->
-                        <!-- <label for="time_start_1" class="visible-label">Выберите рабочие часы:</label> -->
                         <input type="time" name="time_start_1" class="time-start" value="10:00">
                         <span>-</span>
                         <!-- Время конца -->
@@ -183,9 +167,7 @@
 
                 <div class="form-buttons">
                     <button type="button" class="back-btn" onclick="window.location.href='/form-1'">Назад</button>
-
-                    <!-- <button type="submit" class="submit-btn" onclick="window.location.href='/form-1'">Далее</button> -->
-                    <button type="button" class="submit-btn" onclick="window.location.href='/form-3'">Далее</button>
+                    <button type="submit" class="submit-btn" onclick="window.location.href='/form-3'">Далее</button>
                 </div> 
             </form>
         </div>

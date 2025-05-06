@@ -1,25 +1,64 @@
-from typing import List
-from pydantic import BaseModel
+# business_data.py
+from typing import List, Optional
 from pydantic import BaseModel, Field
+from sqlalchemy import Column, Integer, String, Table, ForeignKey, Text
+from sqlalchemy.orm import relationship, declarative_base
+from sqlalchemy.dialects.postgresql import JSON
+business_days = Column(JSON, nullable=True)
 
-# Основные данные о бизнесе
-class BusinessData(BaseModel):
-    # Основная информация о бизнесе
-    business_name: str = Field(..., title="Название бизнеса", description="Например: 'MixAI'")
-    business_niche: str = Field(..., title="Ниша и сфера бизнеса", description="Например: 'AI-технологии'")
-    business_description: str = Field(..., title="Краткое описание бизнеса")
+Base = declarative_base()
 
-    # Дополнительная информация о бизнесе
-    business_address: str = Field(..., title="Адрес бизнеса", description="Например: 'г.Уральск, ул.Курмангазы 100/1'")
-    business_hours: str = Field(..., title="Время работы (со сколько до скольки)", description="Например: 'Круглосуточно' или 'с 9:00 до 18:00'")
-    business_days: List[str] = Field(..., title="Работие дни недели", description="Например: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']")
-    business_delivery: List[str] = Field(..., title="Варианты доставки",description="Например: ['самовывоз', 'доставка']")
-    business_payment: List[str] = Field(..., title="Варианты оплаты 2", description="Например: ['оплата сразу', 'оплата частями', 'оплата после доставки', 'не указывать']")
-    business_payment_type: List[str] = Field(..., title="Варианты оплаты", description="Например: ['наличные', 'оплата картой', 'Q-код', 'не указывать']")
+# ORM-модель для хранения в БД
+class BusinessDataORM(Base):
+    __tablename__ = 'business_data'
 
-    # Контактная информация
-    business_phone: str = None
-    business_website: str = None
-    business_instagram: str = None
-    business_whatsapp: str = None
-    business_telegram: str = None
+    id = Column(Integer, primary_key=True, index=True)
+    business_name = Column(String(255), nullable=False)
+    business_niche = Column(String(255), nullable=False)
+    business_description = Column(Text, nullable=True)
+    business_address = Column(String(255), nullable=False)
+
+    # Доп. поля
+    business_hours = Column(String(100), nullable=True)
+    
+    # Для списковых полей создадим простые JSON-строки или отдельные таблицы
+    business_days = Column(JSON, nullable=True)
+    business_delivery = Column(JSON, nullable=True)
+    business_payment = Column(JSON, nullable=True)
+    business_payment_type = Column(JSON, nullable=True)
+
+    # Контакты
+    business_phone = Column(String(100), nullable=True)
+    business_website = Column(String(255), nullable=True)
+    business_instagram = Column(String(255), nullable=True)
+    business_whatsapp = Column(String(255), nullable=True)
+    business_telegram = Column(String(255), nullable=True)
+
+    bot_name  = Column(String(100), nullable=True)
+    bot_style = Column(String(100), nullable=True)
+
+
+# Pydantic-схемы для валидации входящих/исходящих данных
+class BusinessDataBase(BaseModel):
+    business_name: str = Field(..., title="Название бизнеса")
+    business_niche: str = Field(..., title="Ниша")
+    business_description: Optional[str] = Field(None, title="Описание")
+    business_address: str = Field(..., title="Адрес")
+
+class BusinessDataStep2(BaseModel):
+    business_hours: Optional[str] = Field(None, title="Часы работы")
+    business_days: Optional[List[str]] = Field(None, title="Дни работы")
+    business_delivery: Optional[List[str]] = Field(None, title="Варианты доставки")
+    business_payment: Optional[List[str]] = Field(None, title="Варианты оплаты")
+    business_payment_type: Optional[List[str]] = Field(None, title="Тип оплаты")
+
+class BusinessDataStep3(BaseModel):
+    business_phone: Optional[str]
+    business_website: Optional[str]
+    business_instagram: Optional[str]
+    business_whatsapp: Optional[str]
+    business_telegram: Optional[str]
+
+class BusinessDataStep4(BaseModel):
+    bot_name: str
+    bot_style: str

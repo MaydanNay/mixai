@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from src.routers.crm_router import crm_router
@@ -10,7 +10,7 @@ from src.routers.auth_router import auth_router
 from src.routers.chat_router import mixs_router
 from src.routers.private_router import private_router
 from src.routers.manager_router import manager_router
-from src.routers.business_router import business_router
+from src.routers.business_router import business_router, templates
 
 # Инициализируем роутеры
 async def init_routes(app: FastAPI):
@@ -39,7 +39,7 @@ async def init_routes(app: FastAPI):
     app.mount("/manager", StaticFiles(directory="src/modules/clients/manager_platform/public"), name="manager")
     
     # Инициализация bussiness
-    app.include_router(business_router)
+    app.include_router(business_router, dependencies=[Depends(lambda: templates)])
     app.mount("/business", StaticFiles(directory="src/modules/clients/business_platform/public"), name="business")
 
     # Инициализация для хранения изображений профиля

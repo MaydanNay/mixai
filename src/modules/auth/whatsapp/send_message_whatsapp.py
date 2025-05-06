@@ -16,7 +16,6 @@ logger = logging.getLogger(__name__)
 BASE_URL = "https://graph.facebook.com/v22.0"
 
 PHONE_ID = os.getenv("WHATSAPP_PHONE_ID")
-PHONE_ID="601020913101589"
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
 # Настройка шифрования (при желании можно шифровать внутренние данные)
@@ -38,7 +37,6 @@ async def send_whatsapp_message(
     """Отправляет сообщения разных типов через WhatsApp Cloud API.
     """
     url = f"{BASE_URL}/{phone_number_id}/messages"
-
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json"

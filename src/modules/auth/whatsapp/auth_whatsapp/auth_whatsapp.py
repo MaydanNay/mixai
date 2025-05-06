@@ -236,7 +236,7 @@ def auth_whatsapp(private_router: APIRouter):
         data = parse_signed_request(signed_request, META_APP_SECRET)
         user_id = data.get('user_id')
         await db_conn.execute_query("""
-                DELETE FROM services.whatsapp_business WHERE auth_whatsapp_id = $1
+                DELETE FROM services.whatsapp_business WHERE waba_id = $1
             """, (user_id,)
         )
         logging.info(f"Данные удалены для user_id={user_id}")
@@ -248,7 +248,7 @@ def auth_whatsapp(private_router: APIRouter):
         uid = req.user_id
         code = req.confirmation_code
         await db_conn.execute_query("""
-                DELETE FROM services.whatsapp_business WHERE auth_whatsapp_id = $1
+                DELETE FROM services.whatsapp_business WHERE waba_id = $1
             """, (uid,)
         )
         status_url = f"https://mxr.kz/deletion-status?user_id={uid}"

@@ -20,17 +20,17 @@
     </div>
     <div id="ai-modal-step3" class="modal">
         <div class="modal-content">
-            <!-- <span class="close" data-modal="ai-modal-step3">&times;</span> -->
             <h4>Введите контактную информацию для связи с вашим бизнесом, чтобы <br>AI-сотрудник знал как направить клиента</h4>
             <h2>Контактные данные:</h2>
             <form id="business-data-form-step3">
 
                 <!-- Phone Section -->
                 <label for="business_phone" class="visible-label">Номер телефона бизнеса:</label>
+                
                 <!-- Основной номер -->
                 <div id="phone-container">
-                <input type="text" id="business_phone" name="business_phone" required
-                        placeholder="Введите номер телефона" required>
+                    <input type="text" id="business_phone" name="business_phone" required
+                    placeholder="+77024383624" required>
                 </div>
                 <!-- Кнопка для добавления нового номера -->
                 <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
@@ -42,17 +42,19 @@
             
                 <!-- Links Section -->
                 <label for="business_instagram" class="visible-label">Ссылки:</label>
+
                 <!-- Основные ссылки -->
                 <div id="links-container">
-                <input type="url" id="business_instagram" name="business_instagram"
+                    <input type="url" id="business_instagram" name="business_instagram"
                         placeholder="Ссылка Instagram" required>
-                <input type="url" id="business_whatsapp" name="business_whatsapp"
+                    <input type="url" id="business_whatsapp" name="business_whatsapp"
                         placeholder="Ссылка WhatsApp" required>
-                <input type="url" id="business_telegram" name="business_telegram"
+                    <input type="url" id="business_telegram" name="business_telegram"
                         placeholder="Ссылка Telegram" required>
-                <input type="url" id="business_website" name="business_website"
+                    <input type="url" id="business_website" name="business_website"
                         placeholder="Ссылка на сайт" required>
                 </div>
+
                 <!-- Кнопка для добавления новой ссылки -->
                 <button type="button" id="add-link" class="add-input-btn add-phone-btn">
                 Добавить ссылку
@@ -61,14 +63,10 @@
                 </span>
                 </button>
             
-
                 <div class="form-buttons">
                     <button type="button" class="back-btn" onclick="window.location.href='/form-2'">Назад</button>
-
-                    <!-- <button type="submit" class="submit-btn" onclick="window.location.href='/form-1'">Далее</button> -->
                     <button type="button" class="submit-btn" onclick="window.location.href='/form-4'">Далее</button>
                 </div>
-                <!-- <button type="submit" class="submit-btn">Готово</button> -->
             </form>                      
         </div>
     </div>
