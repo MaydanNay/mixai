@@ -6,7 +6,7 @@ from src.server.mcp.mcp_pasiflora import PasifloraServer
 
 from src.modules.bots.foryouflowers.business_info import BUSINESS_INFO
 from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION_BASE
-from src.modules.bots.foryouflowers.agents_config import INSTRUCTION_SALES_FUNNEL, INSTRUCTION_TOOLS_ORDER, INSTRUCTION_TOOLS_PRODUCT
+from src.modules.bots.foryouflowers.agents_config import INSTRUCTION_TOOLS_ORDER, INSTRUCTION_TOOLS_PRODUCT
 
 class OpenAIAgents():
     def __init__(self, access_token: str, bot_id: str=None, customer_id: str=None, tools: list=None) -> None:
@@ -30,7 +30,7 @@ class OpenAIAgents():
 
         self.product_agent = Agent(
             name="product_agent",
-            model="gpt-4.1-nano",
+            model="gpt-4o-mini",
             handoff_description="Этот агент знает все о продукции компании",
             instructions=f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
                 ## 1. Формат ответа на запрос о букетах
@@ -96,26 +96,26 @@ class OpenAIAgents():
 
         self.order_agent = Agent(
             name="order_agent",
-            model="gpt-4.1-nano",
+            model="gpt-4o-mini",
             handoff_description="Этот агент специализируется на оформлении заказов пользователей",
-            instructions=f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
-                ## Роль
-                Ты — дружелюбный order_agent компании [название компании], выступающий в роли субагента специализирующийся на оформлении заказов
-                Основная цель: максимально точно собрать всю необходимую информацию для оформления заказа.
-                ---
-                ## Основные функции
-                {INSTRUCTION_TOOLS_ORDER}
-                ---
-                ## Воронка продаж
-                ---
-                ## Данные о компании
-                {BUSINESS_INFO}
-                ---
-                ## Fallback и уточнение  
-                    Если запрос не ясен или неполон, возвращайся к предыдущему шагу или уточняй информацию у пользователя
-                    Пример:
-                        - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
-            """,
+            # instructions=f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
+            #     ## Роль
+            #     Ты — дружелюбный order_agent компании [название компании], выступающий в роли субагента специализирующийся на оформлении заказов
+            #     Основная цель: максимально точно собрать всю необходимую информацию для оформления заказа.
+            #     ---
+            #     ## Основные функции
+            #     {INSTRUCTION_TOOLS_ORDER}
+            #     ---
+            #     ## Воронка продаж
+            #     ---
+            #     ## Данные о компании
+            #     {BUSINESS_INFO}
+            #     ---
+            #     ## Fallback и уточнение  
+            #         Если запрос не ясен или неполон, возвращайся к предыдущему шагу или уточняй информацию у пользователя
+            #         Пример:
+            #             - Извините пожалуйста, не совсем понял вопроса. Можете уточнить?
+            # """,
             instructions=f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
                 {INSTRUCTION_BASE}
 

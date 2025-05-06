@@ -189,8 +189,8 @@ class CachePasiflora:
                 if row["active_points"] <= 0:
                     continue
 
-                cache["Категория": row["category_title"]] = {
-                    "Название": row["title"],
+                cache[row["title"]] = {
+                    "Категория": row["category_title"],
                     "ID": row["id"],
                     "Количество": row["active_points"],
                     "Минимальная цена": row["min_price"],
@@ -200,7 +200,7 @@ class CachePasiflora:
             self.catalog_cache = cache
             return self.catalog_cache
         self.catalog_cache = await fetch_with_retry(pool, query, process, "items_catalog")
-        logging.info(f"items_catalog: {json.dumps(self.catalog_cache, indent=2, ensure_ascii=False, default=str)}")
+        # logging.info(f"items_catalog: {json.dumps(self.catalog_cache, indent=2, ensure_ascii=False, default=str)}")
         
         return self.catalog_cache
 

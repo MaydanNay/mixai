@@ -6,7 +6,7 @@ from agents import Agent, Runner
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 from src.modules.bots.foryouflowers.example_dialog import dialog, instruction
 from src.modules.bots.foryouflowers.business_info import BUSINESS_INFO
-from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION_BASE, SYSTEM_INSTRUCTIONS
+from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION_BASE
 from src.modules.bots.foryouflowers.agent_instructions import BUSINESS_INFO, INSTRUCTION_BASE, INSTRUCTION_SALES_FUNNEL
 
 # Настройка логирования
@@ -200,7 +200,6 @@ class AI_consultant(OpenAIAgents):
             """Вызов агента AI-консультанта для общения с пользователем 
             с учетом истории предложенных товаров.
             """
-            
             tool_result = await self.mcp_memory.call_tool(
                 "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
             )
