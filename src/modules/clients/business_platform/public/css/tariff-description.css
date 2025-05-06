@@ -1,0 +1,34 @@
+/* Описание тарифа */
+.tariff-description {
+    text-align: center;
+    color: #C0C0C0;
+}
+
+.tariff-status{
+    color: #5B9D5D!important;
+}
+
+.tariff-field {
+    background-color: #1C1C1C;
+    border: 1px solid #252525;
+    width: 100%;
+    border-radius: 40px;
+    padding: 18px 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    width: calc(100% - 40px);
+    margin-bottom: 10px;
+}
+
+.tariff-label {
+    color: #5D5D5D;
+    font-weight: 600;
+}
+
+.tariff-value {
+    color: #949494;
+    font-weight: 500;
+}

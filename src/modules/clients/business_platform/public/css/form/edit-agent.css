@@ -1,0 +1,96 @@
+/* Скрываем всё содержимое */
+.accordion-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    padding: 0 20px;      /* отступы внутри */
+    margin-bottom: 10px;  /* расстояние под контентом */
+  }
+
+  .accordion{
+    margin-top: 30px;
+  }
+  
+  /* Когда класс active — показываем */
+  .accordion-content.active {
+    max-height: 1000px; /* достаточно большой, чтобы вместить контент */
+  }
+  
+  .accordion-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-inline: 20px;
+    background-color: #CFCFCF;
+    color: #1C1C1C;
+    border: none;
+    border-radius: 30px;
+    padding: 10px 10px 10px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.3s, color 0.3s;
+    width: 380px;
+    position: relative;
+
+  }
+  
+  /* Ховер для кнопки */
+  .accordion-btn:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+  }
+  
+  /* Круглая стрелка внутри кнопки */
+  .accordion-btn::after {
+    content: "";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background-color: #1C1C1C;          /* всегда серый фон круга */
+    background-image: url("/business/ai-staff/images/vector_white.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 15px 15px;
+    transition: transform 0.3s ease;
+    margin-left: 10px;
+  }
+  
+  /* Поворот стрелки при активном состоянии */
+  .accordion-btn.active::after {
+    transform: rotate(-180deg);
+  }
+  
+  /* Переопределяем ховер на псевдоэлемент, чтобы он не менял фон */
+  .accordion-btn:hover::after {
+    background-color: #ccc;  /* оставляем серым */
+    background-image: url("/modals/images/vector.svg");
+  }
+  
+
+
+  .mobile-container .submit-btn {
+    padding: 18px 20px;
+    background-color: #CFCFCF;
+    color: #101010;
+    border: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 40px;
+    cursor: pointer;
+    display: block;
+    margin: 15px auto 0;
+    width: 200px;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    margin-top: 30px;
+    margin-bottom: 30px;
+  }
+  .mobile-container .submit-btn:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+  }

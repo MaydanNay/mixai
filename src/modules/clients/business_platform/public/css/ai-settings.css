@@ -1,0 +1,80 @@
+.ai-settings {
+    margin: 20px;
+
+}
+
+.ai-settings h2 {
+    font-size: 24px;
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 900;
+    color: #CFCFCF;
+    padding: 10px;
+}
+
+
+.buttons{
+    margin-top: 40px;
+    margin-bottom: 60px;
+}
+
+.edit-ai-button,
+.change-ai-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #CFCFCF;
+    color: #1C1C1C;
+    border: none;
+    border-radius: 30px;
+    padding: 18px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.3s;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.edit-ai-button:hover,
+.change-ai-button:hover {
+    background-color: #1C1C1C;
+    color: #949494;;
+}
+
+.ai-skills-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #CFCFCF;
+    color: #1C1C1C;
+    border: none;
+    border-radius: 30px;
+    padding: 18px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.3s;
+    width: 100%;
+}
+
+.ai-skills-button:hover {
+    background-color: #1C1C1C;
+    color: #949494;;
+}
+
+.right-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 10px;
+}
+
+.right-icon img {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+}
