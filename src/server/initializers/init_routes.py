@@ -39,7 +39,7 @@ async def init_routes(app: FastAPI):
     app.mount("/manager", StaticFiles(directory="src/modules/clients/manager_platform/public"), name="manager")
     
     # Инициализация bussiness
-    app.include_router(business_router, dependencies=[Depends(lambda: templates)])
+    app.include_router(business_router)
     app.mount("/business", StaticFiles(directory="src/modules/clients/business_platform/public"), name="business")
 
     # Инициализация для хранения изображений профиля
