@@ -7,7 +7,7 @@ async def set_cookies(response, cookies: dict):
             value=value,
             httponly=True,
             max_age=60*60*24*30,
-            secure=False,  # установить True при использовании HTTPS
+            secure=True,
             samesite="lax",
             path="/"
         )

@@ -78,7 +78,9 @@ async def store_refresh_token(token_data: dict):
 
 # Отмечаем refresh‑token как отозванный в БД
 async def revoke_refresh_token(jti: str):
-    update_query = "UPDATE auth.refresh_tokens SET revoked = TRUE WHERE jti = $1;"
+    update_query = """
+        UPDATE auth.refresh_tokens SET revoked = TRUE WHERE jti = $1;
+    """
     try:
         await db_conn.execute_query(update_query, params=(jti,), fetch=False)
     except Exception as e:
@@ -88,7 +90,9 @@ async def revoke_refresh_token(jti: str):
 
 #  Проверяем, что refresh‑token существует в БД и валиден.
 async def verify_refresh_token_db(jti: str):
-    token_query = "SELECT * FROM auth.refresh_tokens WHERE jti = $1;"
+    token_query = """
+        SELECT * FROM auth.refresh_tokens WHERE jti = $1;
+    """
     try:
         db_result = await db_conn.execute_query(token_query, params=(jti,))
     except Exception as e:
@@ -97,17 +101,20 @@ async def verify_refresh_token_db(jti: str):
     
     if not db_result:
         return None
+    
     token_record = db_result[0]
     if token_record.get("revoked"):
         return None
+    
     now = datetime.now(timezone.utc)
     if token_record.get("expires_at") < now:
         return None
     return token_record
 
 
-# Проверяем токен доступа и извлекаем информацию о пользователе
 async def get_current_user_optional(access_token: str = Cookie(None)) -> Optional[Dict]:
+    """Проверяем токен доступа и извлекаем информацию о пользователе
+    """
     if access_token is None:
         return None
     try:
@@ -123,9 +130,13 @@ async def get_current_user_optional(access_token: str = Cookie(None)) -> Optiona
     
     # Выбор таблицы в зависимости от роли пользователя
     if role == "manager":
-        user_query = f"SELECT * FROM managers_and_businesses.managers WHERE {role}_phone = $1;"
+        user_query = f"""
+            SELECT * FROM managers_and_businesses.managers WHERE {role}_phone = $1;
+        """
     elif role == "business":
-        user_query = f"SELECT * FROM managers_and_businesses.businesses WHERE {role}_phone = $1;"
+        user_query = f"""
+            SELECT * FROM managers_and_businesses.businesses WHERE {role}_phone = $1;
+        """
     else:
         return None
     

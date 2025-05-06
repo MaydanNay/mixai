@@ -17,8 +17,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))
 def refresh_tokens(private_router: APIRouter):
     @private_router.post("/refresh")
     async def refresh_tokens_endpoint(refresh_token: str = Cookie(None)):
-        """
-        Эндпоинт для обновления токенов.
+        """Эндпоинт для обновления токенов.
         Принимает refresh‑токен из куки, проверяет его через базу данных и генерирует новые access и refresh токены.
         """
         if not refresh_token:
@@ -37,13 +36,17 @@ def refresh_tokens(private_router: APIRouter):
             raise HTTPException(status_code=401, detail="Неверный refresh токен")
         
         # Проверка refresh токена в БД
-        token_query = "SELECT * FROM auth.refresh_tokens WHERE jti = $1;"
+        token_query = """
+            SELECT * FROM auth.refresh_tokens WHERE jti = $1;
+        """
         db_result = await db_conn.execute_query(token_query, params=(old_jti,))
         if not db_result:
             raise HTTPException(status_code=401, detail="Refresh token не найден в базе")
+        
         token_record = db_result[0]
         if token_record.get("revoked"):
             raise HTTPException(status_code=401, detail="Refresh token отозван")
+        
         now = datetime.now(timezone.utc)
         if token_record.get("expires_at") < now:
             raise HTTPException(status_code=401, detail="Refresh token просрочен")
