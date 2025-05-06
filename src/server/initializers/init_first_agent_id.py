@@ -19,7 +19,7 @@ async def add_bot():
     query_bots = """
         INSERT INTO bots.bots (
             business_id, business_name, agent_id, agent_service, agent_name, crm
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+        ) VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (agent_id) DO UPDATE 
         SET agent_id = EXCLUDED.agent_id,
             crm = EXCLUDED.crm

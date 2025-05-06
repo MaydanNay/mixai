@@ -9,11 +9,11 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent", response_class=HTMLResponse)
     async def get_agent(request: Request):
-        return templates.TemplateResponse("/agent.html", {"request": request})
+        return templates.TemplateResponse("/agent/agent.html", {"request": request})
     
     @business_router.get("/agent/create", response_class=HTMLResponse)
     async def get_create_agent(request: Request):
-        return templates.TemplateResponse("/agent-create.html", {"request": request})
+        return templates.TemplateResponse("/agent/agent-create.html", {"request": request})
 
     @business_router.post("/agent/create")
     async def post_create_agent(
@@ -41,5 +41,5 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
     async def get_agent_staff(request: Request):
-        return templates.TemplateResponse("/agent-staff.html", {"request": request})
+        return templates.TemplateResponse("/agent/agent-staff.html", {"request": request})
 
