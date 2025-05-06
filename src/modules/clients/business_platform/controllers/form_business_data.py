@@ -111,9 +111,3 @@
 
 #         await db.commit()
 #         return RedirectResponse(f"/form-4?biz_id={biz.id}", status_code=303)
-
-#     # ==== Шаг 4 ====
-#     @business_router.get("/form-4", response_class=HTMLResponse)
-#     async def form_4(request: Request, biz_id: int, templates: Jinja2Templates, db: AsyncSession = Depends(get_db)):
-#         biz = await db.get(BusinessDataORM, biz_id)
-#         return templates.TemplateResponse("forms/form-4.html", {"request": request, "biz": biz})

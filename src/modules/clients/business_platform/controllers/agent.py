@@ -11,23 +11,19 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     async def ai_agent(request: Request):
         return templates.TemplateResponse("/agent.html", {"request": request})
     
+    @business_router.get("/agent/data", response_class=HTMLResponse)
+    async def form_4(request: Request, templates: Jinja2Templates):
+        return templates.TemplateResponse("/agent-data.html", {"request": request})
+
     @business_router.post("/agent/data")
     async def form_4_post(
         request: Request,
         biz_id: int = Form(...),
         bot_name: str = Form(...),
         bot_style: str = Form(...),
-        # db: AsyncSession = Depends(get_db),
     ):
-        # biz = await db.get(BusinessDataORM, biz_id)
-        # if biz is None:
-        #     raise HTTPException(status_code=404, detail="Business not found")
-        
         # Сохраняем настройки бота
         bot_name = bot_name
         bot_style = bot_style
 
-
-
-        # await db.commit()
         return RedirectResponse("/agent", status_code=303)
