@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, FileSystemLoader
 
-from modules.clients.business_platform.controllers.agent import ai_agent
+from src.modules.clients.business_platform.controllers.agent import ai_agent
 from src.modules.clients.business_platform.controllers.connect_crm import connect_crm
 from src.modules.clients.business_platform.controllers.social_media import social_media
 from src.modules.clients.business_platform.controllers.business_profile import business_profile
