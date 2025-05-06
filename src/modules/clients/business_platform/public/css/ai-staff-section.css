@@ -1,6 +1,12 @@
+/* Секция для добавления клиента */
+.ai-staff-section {
+    padding: 20px;
+    box-sizing: border-box;
+    margin-top: 20px;
+}
+
 .ai-settings {
     margin: 20px;
-
 }
 
 .connect-ai h2 {
@@ -170,7 +176,7 @@
         line-height: 0.8;
 }
 
-/* .ai-staff-subtitle {
+.ai-staff-subtitle {
     color: #5D5D5D;
     font-size: 16px;
     text-align: center;
@@ -243,9 +249,22 @@
     height: 20px;
     margin-left: 10px;
     }
+    
+    .right-icon {
+        display: flex;
+        left: 317px;
+        top: 3px;
+        position: absolute;
+        /* align-items: center;
+        justify-content: center; */
+        width: 20px;
+        height: 20px;
+        margin-left: 10px;
+        z-index: 5;
+    }
 
     .right-icon img {
         width: 50px;
         height: 50px;
         object-fit: cover;
-}  */
+}
