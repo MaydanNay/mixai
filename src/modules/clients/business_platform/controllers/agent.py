@@ -1,8 +1,10 @@
+from urllib import response
 import uuid
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
+from modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
@@ -22,7 +24,7 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         bot_style: str = Form(...),
         current_user: dict = Depends(get_current_user_optional)
     ):
-        if current_user is None:
+        if current_user is None and current_user.get("agent_id"):
             request.session["error"] = ""
             return RedirectResponse(url=f"/agent", status_code=303)
 
@@ -37,9 +39,23 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
             params=(business_id, agent_id, agent_name, bot_style),
             fetch=False
         )
+        await set_cookies(response, {"agent_id": agent_id})
+
         return RedirectResponse("/agent/dashboard", status_code=303)
     
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
     async def get_agent_staff(request: Request):
         return templates.TemplateResponse("/agent/agent-staff.html", {"request": request})
+    
+    @business_router.get("/agent/edit", response_class=HTMLResponse)
+    async def get_agent_staff(request: Request):
+        return templates.TemplateResponse("/agent/agent-edit.html", {"request": request})
+    
+    @business_router.get("/agent/tariff", response_class=HTMLResponse)
+    async def get_agent_staff(request: Request):
+        return templates.TemplateResponse("/agent/agent-tariff.html", {"request": request})
+    
+    @business_router.get("/agent/skills", response_class=HTMLResponse)
+    async def get_agent_staff(request: Request):
+        return templates.TemplateResponse("/agent/agent-skills.html", {"request": request})
 
