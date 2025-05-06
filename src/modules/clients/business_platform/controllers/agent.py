@@ -24,7 +24,7 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user:
             raise HTTPException(status_code=401, detail="Authentication required")
 
-        bot_id = str(uuid.uuid4())
+        bot_id = uuid.uuid4()
         business_id = current_user.get("business_id")
         
         # Вставляем строку
