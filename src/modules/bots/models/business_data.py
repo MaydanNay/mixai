@@ -34,7 +34,7 @@
 #     business_whatsapp = Column(String(255), nullable=True)
 #     business_telegram = Column(String(255), nullable=True)
 
-#     bot_name  = Column(String(100), nullable=True)
+#     agent_name  = Column(String(100), nullable=True)
 #     bot_style = Column(String(100), nullable=True)
 
 
@@ -60,5 +60,5 @@
 #     business_telegram: Optional[str]
 
 # class BusinessDataStep4(BaseModel):
-#     bot_name: str
+#     agent_name: str
 #     bot_style: str

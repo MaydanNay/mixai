@@ -9,8 +9,8 @@ from src.modules.connections.pasiflora.database.db import bouquets_recipes_updat
 from src.modules.connections.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer
 
 class BouquetsSpecifications(PasifloraSynchronizer):
-    def __init__(self, pool: asyncpg.Pool, bot_id: str, interval: int) -> None:
-        super().__init__(pool, bot_id, interval)
+    def __init__(self, pool: asyncpg.Pool, agent_id: str, interval: int) -> None:
+        super().__init__(pool, agent_id, interval)
         self.remote_ids: list[str] = []
 
     async def fetch_data(self) -> dict | None:
@@ -91,7 +91,7 @@ class BouquetsSpecifications(PasifloraSynchronizer):
                     specvariants_type = variant.get("type")
                     composite_id = f"{spec_id}_{specvariants_id}"
                     record = (
-                        self.bot_id,                               # 0 bot_id
+                        self.agent_id,                               # 0 agent_id
                         composite_id,                              # 1 составной ключ
                         spec_id,                                   # 2 исходный id
                         spec_type,                                 # 3 тип ресурса
@@ -118,7 +118,7 @@ class BouquetsSpecifications(PasifloraSynchronizer):
             else:
                 # Если вариантов нет, записываем данные с полями для варианта как None
                 record = (
-                    self.bot_id,                                # 0 bot_id
+                    self.agent_id,                                # 0 agent_id
                     spec_id,                                    # 1 используем spec_id в качестве составного ключа
                     spec_id,                                    # 2 id букета
                     spec_type,                                  # 3 тип ресурса
@@ -151,17 +151,17 @@ class BouquetsSpecifications(PasifloraSynchronizer):
         await bouquets_recipes_update_db(self.pool, records, self.remote_ids)
 
     @classmethod
-    async def start_sync(cls, pool, bot_id) -> "BouquetsSpecifications":
+    async def start_sync(cls, pool, agent_id) -> "BouquetsSpecifications":
         # Интервал синхронизации
         interval = 1 * 60 * 60
-        instance = cls(pool, bot_id, interval)
+        instance = cls(pool, agent_id, interval)
         asyncio.create_task(PasifloraSynchronizer.start_synchronizer(instance))
         return instance
 
 # Инициализация синхронизации
 bouquets_specifications: BouquetsSpecifications | None = None
-async def init_bouquets_specifications(pool, bot_id) -> None:
+async def init_bouquets_specifications(pool, agent_id) -> None:
     global bouquets_specifications
     await asyncio.sleep(10)
-    bouquets_specifications = await BouquetsSpecifications.start_sync(pool, bot_id)
+    bouquets_specifications = await BouquetsSpecifications.start_sync(pool, agent_id)
     logging.info("bouquets_recipes_instance подключен")

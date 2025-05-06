@@ -76,13 +76,13 @@ async def send_notification_telegram(bot: Bot, chat_id: int, order_data: dict) -
     """Отправляет уведомление о новом заказе в чат Telegram с parse_mode=HTML.
     """
     text = await format_order_message(order_data)
-    bot_id = order_data.get("bot_id")
+    agent_id = order_data.get("agent_id")
     try:
         await bot.send_message(
             chat_id=chat_id,
             text=text,
             parse_mode=ParseMode.HTML
         )
-        logging.info(f"[{bot_id}] Уведомление Telegram успешно отправлено.")
+        logging.info(f"[{agent_id}] Уведомление Telegram успешно отправлено.")
     except Exception as e:
-        logging.error(f"[{bot_id}] Ошибка при отправке: {e}. Текст сообщения: {text}")
+        logging.error(f"[{agent_id}] Ошибка при отправке: {e}. Текст сообщения: {text}")

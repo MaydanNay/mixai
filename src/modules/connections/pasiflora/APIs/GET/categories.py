@@ -7,8 +7,8 @@ from src.modules.connections.pasiflora.database.db import categories_update_db
 from src.modules.connections.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer
 
 class Categories(PasifloraSynchronizer):
-    def __init__(self, pool: asyncpg.Pool, bot_id: str, interval: int) -> None:
-        super().__init__(pool, bot_id, interval)
+    def __init__(self, pool: asyncpg.Pool, agent_id: str, interval: int) -> None:
+        super().__init__(pool, agent_id, interval)
         self.remote_ids: list[str] = []
 
     async def fetch_data(self) -> dict | None:
@@ -48,7 +48,7 @@ class Categories(PasifloraSynchronizer):
             category_group_info = relationships.get("group", {}).get("data")
             category_links = category.get("links")
 
-            record = (self.bot_id,
+            record = (self.agent_id,
                 category_id, category_type, category_title, category_status,
                 json.dumps(category_path) if category_path is not None else None,
                 json.dumps(category_path_ids) if category_path_ids is not None else None,
@@ -67,19 +67,19 @@ class Categories(PasifloraSynchronizer):
         await categories_update_db(self.pool, records, self.remote_ids)
 
     @classmethod
-    async def start_sync(cls, pool, bot_id) -> "Categories":
+    async def start_sync(cls, pool, agent_id) -> "Categories":
         # Интервал синхронизации
         interval = 1 * 60 * 60
 
 
-        instance = cls(pool, bot_id, interval)
+        instance = cls(pool, agent_id, interval)
         asyncio.create_task(PasifloraSynchronizer.start_synchronizer(instance))
         return instance
 
 # Инициализация синхронизации
 categories: Categories | None = None
-async def init_categories(pool, bot_id) -> None:
+async def init_categories(pool, agent_id) -> None:
     global categories
     await asyncio.sleep(10)
-    categories = await Categories.start_sync(pool, bot_id)
+    categories = await Categories.start_sync(pool, agent_id)
     logging.info(f"categories подключен")

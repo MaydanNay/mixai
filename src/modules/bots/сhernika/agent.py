@@ -14,19 +14,19 @@ class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
     def __init__(self, 
-            bot_id: str = None, 
+            agent_id: str = None, 
             access_token: str = None, 
             customer_id: str = None, 
             crm: str = None, 
             channel: str = None, 
             customer_name: str = None, 
-            assistant_name: str = None
+            agent_name: str = None
         ):
-        super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
+        super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name
-        self.assistant_name = assistant_name
+        self.agent_name = agent_name
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
@@ -134,7 +134,7 @@ class AI_consultant(OpenAIAgents):
         await self.mcp_memory.call_tool(
             "save_memory", {
                 "session_id": session_id,
-                "bot_service": self.channel,
+                "agent_service": self.channel,
                 "customer_id": self.customer_id,
                 "customer_name": self.customer_name,
                 "user_message": user_message, 

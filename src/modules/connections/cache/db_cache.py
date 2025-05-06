@@ -252,7 +252,7 @@ class CachePasiflora:
         self.orders_cache = await fetch_with_retry(pool, query, process, "orders")
         return self.orders_cache
 
-    async def update_all_caches(self, bot_id, pool) -> None:
+    async def update_all_caches(self, agent_id, pool) -> None:
         await asyncio.gather(
             self.bouquets_recipes_update_cache(pool),
             self.bouquets_showcase_update_cache(pool),
@@ -262,7 +262,7 @@ class CachePasiflora:
             self.orders_update_cache(pool)
         )
 
-    async def periodic_update(self, bot_id, pool) -> None:
+    async def periodic_update(self, agent_id, pool) -> None:
         while True:
-            await self.update_all_caches(bot_id, pool)
+            await self.update_all_caches(agent_id, pool)
             await asyncio.sleep(RETRY_DELAY)

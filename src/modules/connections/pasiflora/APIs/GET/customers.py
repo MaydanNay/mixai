@@ -7,8 +7,8 @@ from src.modules.connections.pasiflora.database.db import customets_update_db
 from src.modules.connections.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer
 
 class Customers(PasifloraSynchronizer):
-    def __init__(self, pool: asyncpg.Pool, bot_id: str, interval: int) -> None:
-        super().__init__(pool, bot_id, interval)
+    def __init__(self, pool: asyncpg.Pool, agent_id: str, interval: int) -> None:
+        super().__init__(pool, agent_id, interval)
         self.remote_ids: list[str] = []
 
     async def fetch_data(self) -> dict | None:
@@ -54,7 +54,7 @@ class Customers(PasifloraSynchronizer):
             customer_country_code = str(attributes.get('countryCode')) if attributes.get('countryCode') is not None else None
             bonus_group_id = int(bonus_group_data.get('id')) if bonus_group_data and bonus_group_data.get('id') is not None else None
 
-            record = (self.bot_id,
+            record = (self.agent_id,
                 customer_id, customer_title, customer_birthday, customer_email, customer_instagram, 
                 customer_status, customer_is_person, customer_bonus_card, customer_notes, customer_average_check, 
                 customer_orders_amount, customer_orders_qty, customer_created_at, customer_updated_at, customer_spent_points,
@@ -71,18 +71,18 @@ class Customers(PasifloraSynchronizer):
         await customets_update_db(self.pool, records, self.remote_ids)
 
     @classmethod
-    async def start_sync(cls, pool, bot_id) -> "Customers":
+    async def start_sync(cls, pool, agent_id) -> "Customers":
         # Интервал обновления
         interval = 3 * 60 * 60
 
-        instance = cls(pool, bot_id, interval)
+        instance = cls(pool, agent_id, interval)
         asyncio.create_task(PasifloraSynchronizer.start_synchronizer(instance))
         return instance
 
 # Инициализация синхронизации
 customers: Customers | None = None
-async def init_customers(pool, bot_id) -> None:
+async def init_customers(pool, agent_id) -> None:
     global customers
     await asyncio.sleep(10)
-    customers = await Customers.start_sync(pool, bot_id)
+    customers = await Customers.start_sync(pool, agent_id)
     logging.info(f"customers подключен")

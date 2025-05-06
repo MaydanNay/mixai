@@ -17,22 +17,29 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.post("/agent/create")
     async def post_create_agent(
-        bot_name: str = Form(...),
+        request: Request,
+        agent_name: str = Form(...),
         bot_style: str = Form(...),
         current_user: dict = Depends(get_current_user_optional)
     ):
-        if not current_user:
-            raise HTTPException(status_code=401, detail="Authentication required")
+        if current_user is None:
+            request.session["error"] = ""
+            return RedirectResponse(url=f"/agent", status_code=303)
 
-        bot_id = str(uuid.uuid4())
+        agent_id = str(uuid.uuid4())
         business_id = str(current_user.get("business_id"))
         
         # Вставляем строку
         await db_conn.execute_query(f"""
-                INSERT INTO bots.bots (business_id, bot_id, assistant_name, assistant_style)
+                INSERT INTO bots.bots (business_id, agent_id, agent_name, agent_style)
                 VALUES ($1, $2, $3, $4)
             """,
-            params=(business_id, bot_id, bot_name, bot_style),
+            params=(business_id, agent_id, agent_name, bot_style),
             fetch=False
         )
-        return RedirectResponse("/agent", status_code=303)
+        return RedirectResponse("/agent/dashboard", status_code=303)
+    
+    @business_router.get("/agent/dashboard", response_class=HTMLResponse)
+    async def get_agent_staff(request: Request):
+        return templates.TemplateResponse("/agent-staff.html", {"request": request})
+

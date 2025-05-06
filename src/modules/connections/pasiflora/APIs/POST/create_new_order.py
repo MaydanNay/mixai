@@ -60,11 +60,11 @@ def create_order_lines(order_items):
     
     return {"data": order_lines}
 
-async def create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data):
+async def create_order(agent_id, order_data, customer_id, bouquet_id, bouquet_data):
     """
     Отправляет POST запрос на создание заказа в Pasiflora
     """
-    auth_data = await pasiflora_connection(bot_id)
+    auth_data = await pasiflora_connection(agent_id)
     BASE_URL = auth_data[2]
     headers = auth_data[3]
     url = f'{BASE_URL}/orders'

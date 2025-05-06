@@ -10,21 +10,21 @@ from src.modules.bots.foryouflowers.agents_config import INSTRUCTION_SALES_FUNNE
 from src.modules.bots.foryouflowers.agents_config import INSTRUCTION_TOOLS_PRODUCT
 
 class OpenAIAgents():
-    def __init__(self, access_token: str, bot_id: str=None, customer_id: str=None, tools: list=None) -> None:
+    def __init__(self, access_token: str, agent_id: str=None, customer_id: str=None, tools: list=None) -> None:
         self.access_token: str = access_token
-        self.bot_id: str = bot_id
+        self.agent_id: str = agent_id
         self.customer_id: str = customer_id
         self.tools: list = tools
 
         # Подключаем MCPserver для памяти
         self.mcp_memory = MemoryServer(
-            bot_id=self.bot_id, 
+            agent_id=self.agent_id, 
             customer_id=self.customer_id
         )
 
         # Подключаем MCPserver для Pasiflora
         self.mcp_server_pasiflora = PasifloraServer(
-            bot_id=self.bot_id,
+            agent_id=self.agent_id,
             customer_id=self.customer_id,
             access_token=self.access_token,
         )

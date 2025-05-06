@@ -48,18 +48,18 @@ class AI_assistant(OpenAIAgents):
 
     def __init__(
         self, 
-        bot_id: str = None, 
+        agent_id: str = None, 
         access_token: str = None, 
         customer_id: str = None,
         channel: str = None,
         customer_name: str = None,
-        assistant_name: str = "AI-помощник"
+        agent_name: str = "AI-помощник"
     ) -> None:
         
-        super().__init__(access_token=access_token, bot_id=bot_id, customer_id=customer_id)
+        super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
         self.channel = channel
         self.customer_name = customer_name
-        self.assistant_name = assistant_name
+        self.agent_name = agent_name
 
         self.agent_card = "https://mxr.kz/a2a/foryouflowers"
 

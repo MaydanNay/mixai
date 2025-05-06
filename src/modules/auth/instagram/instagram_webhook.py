@@ -13,7 +13,7 @@ from src.modules.bots.handler.handler_instagram import handler_instagram
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
 
-# Глобальный словарь для хранения экземпляров обработчиков по bot_id
+# Глобальный словарь для хранения экземпляров обработчиков по agent_id
 _bot_handlers = {}
 
 # Секретный токен, используемый как verify_token для Instagram webhook
@@ -25,17 +25,17 @@ ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN')
 # access_token = "IGAAKi8AS9NYFBZAE96WmRKbG9Odk5pNTNXbE4xak9FYTdxb3BfSENrOUtCNDltYnFQUldpeDBVMU0wZAnYwaUJnNmdqRmNNSHJ6RnNjUW5pTU5nY3FfTzNBVUZAaUlhyRkVhcVNrT2hxamRCRHlhWWduYnNn"
 # access_token = "IGAAKi8AS9NYFBZAE1Oc2xxamEzbUpOVHZANYnZAaaFdvMG54Uk4zUERaWDBLNEhMRzQ1T3NOS0pXYmdJbzRpS190ZAFl0UlBxOTE1ZADA5WlI1Ym1lNVc1NTF2R0NoMkd1ZAjB5RVN6bVBUV0REV0RtRFVweXV3"
 
-async def get_bot_handler(bot_id: str, access_token: str, channel) -> UserMessageHandler:
-    if bot_id not in _bot_handlers:
-        handler = UserMessageHandler(bot_id, process_callback=process_callback, access_token=access_token, channel=channel)
+async def get_bot_handler(agent_id: str, access_token: str, channel) -> UserMessageHandler:
+    if agent_id not in _bot_handlers:
+        handler = UserMessageHandler(agent_id, process_callback=process_callback, access_token=access_token, channel=channel)
         await handler.start()
-        _bot_handlers[bot_id] = handler
-    return _bot_handlers[bot_id]
+        _bot_handlers[agent_id] = handler
+    return _bot_handlers[agent_id]
 
-async def save_db(bot_id, business_name, bot_service, customer_id, customer_name):
+async def save_db(agent_id, business_name, agent_service, customer_id, customer_name):
     try:
-        await bot_db.insert_bots(bot_id, business_name, bot_service)
-        await bot_db.insert_bot_customers(bot_id, customer_id, customer_name)
+        await bot_db.insert_bots(agent_id, business_name, agent_service)
+        await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
@@ -182,14 +182,14 @@ def webhook_instagram(private_router: APIRouter):
 
 
 
-        # bot_service = data.get("object")
+        # agent_service = data.get("object")
         # entry = data.get("entry", [])
         # if not entry:
         #     logging.error("Список entry пуст")
         #     return JSONResponse(status_code=400, content={"status": "error", "message": "Список entry пуст"})
 
         # entry0 = entry[0]
-        # bot_id = entry0.get("id")
+        # agent_id = entry0.get("id")
         # messaging_list = entry0.get("messaging", [])
         # if not messaging_list:
         #     logging.error("Список messaging пуст")
@@ -207,24 +207,24 @@ def webhook_instagram(private_router: APIRouter):
         # reply_to = message.get("reply_to", {})
         # attachments = message.get("attachments", [])
 
-        # business_info = await get_instagram_profile(ACCESS_TOKEN, bot_id)
+        # business_info = await get_instagram_profile(ACCESS_TOKEN, agent_id)
         # logging.info(f"get_instagram_profile {business_info}")
         # business_name = business_info.get("username")
 
-        # # await get_instagram_media(bot_id, access_token)
+        # # await get_instagram_media(agent_id, access_token)
 
         # # Если message содержит флаг is_echo, то это эхо, пропускаем его
         # if message.get("is_echo"):
         #     if business_name:
         #         try:
-        #             await update_webhook_instagram_id(business_name, bot_id)
-        #             await bot_db.insert_bots(bot_id, business_name, bot_service)
+        #             await update_webhook_instagram_id(business_name, agent_id)
+        #             await bot_db.insert_bots(agent_id, business_name, agent_service)
         #             logging.info("webhook_id сохранен в БД")
         #         except Exception as e:
         #             logging.error(f"Ошибка при обновлении webhook_id: {e}")
         #     return JSONResponse(status_code=200, content={"status": "success", "message": "Эхо-сообщение пропущено"})
 
-        # logging.info(f'{bot_service} поступило сообщение от {sender_id}')
+        # logging.info(f'{agent_service} поступило сообщение от {sender_id}')
         
         # # Получаем информацию о профиле пользователя Instagram
         # profile_info = await fetch_instagram_profile(ACCESS_TOKEN, sender_id)
@@ -239,21 +239,21 @@ def webhook_instagram(private_router: APIRouter):
         # # Определяем обработчик в зависимости от сервиса
         # service_handlers = {"instagram": handler_instagram, "whatsapp_business_account": handler_whatsapp}
 
-        # if bot_service not in service_handlers:
-        #     error_msg = f"Неизвестный сервис: {bot_service}"
+        # if agent_service not in service_handlers:
+        #     error_msg = f"Неизвестный сервис: {agent_service}"
         #     logging.error(error_msg)
         #     return JSONResponse(status_code=400, content={"status": "error", "message": error_msg})
 
-        # handler = service_handlers[bot_service]
+        # handler = service_handlers[agent_service]
 
         # # Обрабатываем данные с помощью соответствующего обработчика
         # try:
         #     user_audio_transcription, user_url_image, user_url_share, user_url_story, user_reply_to_message_id = await handler(sender_id, attachments, reply_to)
         # except Exception as handler_err:
-        #     logging.error(f"Ошибка обработки данных сервисом {bot_service}: {handler_err}")
+        #     logging.error(f"Ошибка обработки данных сервисом {agent_service}: {handler_err}")
         #     return JSONResponse(status_code=500, content={"status": "error", "message": f"Ошибка {handler}: {handler_err}"})
 
         # # Сохраняем данные в БД
-        # background_tasks.add_task(save_db, bot_id, business_name, bot_service, sender_id, user_name)
+        # background_tasks.add_task(save_db, agent_id, business_name, agent_service, sender_id, user_name)
 
         return JSONResponse(status_code=200, content={"status": "success", "message": "Сообщение добавлено в пакет"})

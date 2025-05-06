@@ -11,18 +11,18 @@ from src.modules.bots.handler.handler_agent_response import assistant_response_h
 
 class Dispatch():
     def __init__(self, 
-            bot_id: str, 
+            agent_id: str, 
             access_token: str, 
             customer_id: str, 
             crm: str = None, 
             channel: str = None, 
             manager: str = None, 
             customer_name: str = None, 
-            assistant_name: str = None,
+            agent_name: str = None,
             phone_number_id: str = None
         ) -> None:
 
-        self.bot_id = bot_id
+        self.agent_id = agent_id
         self.access_token = access_token
         self.customer_id = customer_id
         self.crm = crm
@@ -30,18 +30,18 @@ class Dispatch():
         self.channel = channel
         self.manager = manager
         self.customer_name = customer_name
-        self.assistant_name = assistant_name
+        self.agent_name = agent_name
         self.phone_number_id = phone_number_id
 
     async def dispatch_user_message(self, content: str ) -> str:
         """Отправляет ответ агента пользователю
         """
-        if self.assistant_name == "AI_assistant":
-            ai = AI_assistant(self.bot_id, self.access_token, self.customer_id, self.channel, self.customer_name, self.assistant_name)
-            assistant_response: str = await asyncio.wait_for(ai.invoke(user_message=content, session_id=self.bot_id), timeout=60)
+        if self.agent_name == "AI_assistant":
+            ai = AI_assistant(self.agent_id, self.access_token, self.customer_id, self.channel, self.customer_name, self.agent_name)
+            assistant_response: str = await asyncio.wait_for(ai.invoke(user_message=content, session_id=self.agent_id), timeout=60)
         else:
-            ai = AI_consultant(self.bot_id, self.access_token, self.customer_id, self.crm, self.channel, self.customer_name, self.assistant_name)
-            assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.bot_id), timeout=60)
+            ai = AI_consultant(self.agent_id, self.access_token, self.customer_id, self.crm, self.channel, self.customer_name, self.agent_name)
+            assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.agent_id), timeout=60)
         
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")

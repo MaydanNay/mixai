@@ -4,8 +4,8 @@ import logging
 
 from src.modules.connections.pasiflora.APIs.pasiflora_connection import pasiflora_connection
 
-async def create_customer(bot_id, user_name, user_phone, user_instagram, user_gender):
-    auth_data = pasiflora_connection(bot_id)
+async def create_customer(agent_id, user_name, user_phone, user_instagram, user_gender):
+    auth_data = pasiflora_connection(agent_id)
     BASE_URL = auth_data[2]
     headers = auth_data[3]
     

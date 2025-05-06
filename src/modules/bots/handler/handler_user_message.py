@@ -15,18 +15,18 @@ UserBatchesDict = Dict[str, Dict[str, Any]]
 
 class UserMessageHandler:
     def __init__(self, 
-        bot_id: str, 
+        agent_id: str, 
         process_callback: Optional[Any] = None, 
         access_token: str = None, 
         cleanup_timeout: int = 2 * 60, 
         channel: str = None, 
         manager: str = None,
         customer_name: str = None,
-        assistant_name: str = None,
+        agent_name: str = None,
         phone_number_id: str = None
     ) -> None:
         
-        self.bot_id: str = bot_id
+        self.agent_id: str = agent_id
         self.user_batches: UserBatchesDict = {}
         self.last_activity: Dict[str, float] = {}
 
@@ -41,7 +41,7 @@ class UserMessageHandler:
         self.channel = channel
         self.manager=manager
         self.customer_name=customer_name
-        self.assistant_name=assistant_name
+        self.agent_name=agent_name
         self.phone_number_id=phone_number_id
 
 
@@ -257,7 +257,7 @@ class UserMessageHandler:
                     try:
                         content = self.get_combined_content(batch)
                         if self.process_callback:
-                            asyncio.create_task(self.process_callback(self.access_token, self.bot_id, user_id, content, self.channel, self.manager, self.customer_name, self.assistant_name, self.phone_number_id))
+                            asyncio.create_task(self.process_callback(self.access_token, self.agent_id, user_id, content, self.channel, self.manager, self.customer_name, self.agent_name, self.phone_number_id))
                         else:
                             logging.info(f"[{user_id}] Нет callback для обработки пакета.")
                     except Exception as e:
@@ -298,13 +298,13 @@ class UserMessageHandler:
 
 async def process_callback(
     access_token: str, 
-    bot_id: str, 
+    agent_id: str, 
     user_id: str, 
     content: List[Dict[str, Any]], 
     channel: str, 
     manager: str, 
     customer_name: str, 
-    assistant_name: str,
+    agent_name: str,
     phone_number_id: str
 ) -> Any:
     """Callback для обработки пакета сообщений с добавлением даты и время сообщения.
@@ -326,17 +326,17 @@ async def process_callback(
         
     texts = [item["text"] for item in content if item.get("type") == "text"]
     prompt = "\n".join(texts).strip()
-    logging.info(f"[bot_id={bot_id} user_id={user_id}] Callback: получен пакет: {content}")
+    logging.info(f"[agent_id={agent_id} user_id={user_id}] Callback: получен пакет: {content}")
 
     ai_consultant = Dispatch(
-        bot_id, 
+        agent_id, 
         access_token, 
         user_id, 
         crm="pasiflora", 
         channel=channel, 
         manager=manager, 
         customer_name=customer_name, 
-        assistant_name=assistant_name,
+        agent_name=agent_name,
         phone_number_id=phone_number_id
     )
     response = asyncio.create_task(ai_consultant.dispatch_user_message(prompt))

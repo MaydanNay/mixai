@@ -5,9 +5,9 @@ import logging
 from src.modules.connections.pasiflora.APIs.pasiflora_connection import pasiflora_connection
 
 class PasifloraSynchronizer:
-    def __init__(self, pool, bot_id, interval):
+    def __init__(self, pool, agent_id, interval):
         self.pool = pool
-        self.bot_id = bot_id
+        self.agent_id = agent_id
         self.interval = interval
         self.base_url = None
         self.headers = None
@@ -18,7 +18,7 @@ class PasifloraSynchronizer:
         async with aiohttp.ClientSession() as session:
             self.session = session
             while True:
-                auth_data = await pasiflora_connection(self.bot_id)
+                auth_data = await pasiflora_connection(self.agent_id)
                 self.base_url = auth_data[2]
                 self.headers = auth_data[3]
                 try:

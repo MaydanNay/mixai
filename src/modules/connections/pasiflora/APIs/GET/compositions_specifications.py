@@ -7,8 +7,8 @@ from src.modules.connections.pasiflora.database.db import specifications_composi
 from src.modules.connections.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer
 
 class SpecificationsCompositions(PasifloraSynchronizer):
-    def __init__(self, pool: asyncpg.Pool, bot_id: str, interval: int) -> None:
-        super().__init__(pool, bot_id, interval)
+    def __init__(self, pool: asyncpg.Pool, agent_id: str, interval: int) -> None:
+        super().__init__(pool, agent_id, interval)
 
     def extract_included_params(self, included):
         # 1. Собираем словарь для быстрого поиска inventory-items по id
@@ -202,18 +202,18 @@ class SpecificationsCompositions(PasifloraSynchronizer):
         await specifications_compositions_update_db(self.pool, records)
 
     @classmethod
-    async def start_sync(cls, pool, bot_id):
+    async def start_sync(cls, pool, agent_id):
         # Интервал синхронизации
         interval = 1 * 60 * 60
 
-        instance = cls(pool, bot_id, interval)
+        instance = cls(pool, agent_id, interval)
         asyncio.create_task(PasifloraSynchronizer.start_synchronizer(instance))
         return instance
 
 # Инициализация синхронизации
 specifications_compositions: SpecificationsCompositions | None = None
-async def init_specifications_compositions(pool, bot_id) -> dict:
+async def init_specifications_compositions(pool, agent_id) -> dict:
     global specifications_compositions
     await asyncio.sleep(10)
-    specifications_compositions = await SpecificationsCompositions.start_sync(pool, bot_id)
+    specifications_compositions = await SpecificationsCompositions.start_sync(pool, agent_id)
     return logging.info(f"specifications_compositions подключен")

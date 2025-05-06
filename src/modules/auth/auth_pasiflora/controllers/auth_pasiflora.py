@@ -32,7 +32,7 @@ def auth_pasiflora(auth_router: APIRouter, templates: Jinja2Templates):
             )
 
         # Адаптировать
-        bot_id = "676f0fb65532f652c20a8d8a"
+        agent_id = "676f0fb65532f652c20a8d8a"
 
         # Вызов внутреннего роутера /crm/run
         try:
@@ -40,7 +40,7 @@ def auth_pasiflora(auth_router: APIRouter, templates: Jinja2Templates):
                 resp = await client.post(
                     "https://mxr.kz/crm/run",
                     json={
-                        "bot_id": bot_id,
+                        "agent_id": agent_id,
                         "crm": "pasiflora",
                         "crm_username": crm_username,
                         "crm_password": crm_password

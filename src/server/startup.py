@@ -8,7 +8,7 @@ from src.database.db_connection import db_conn
 from src.server.initializers.init_db import init_db
 from src.server.initializers.init_routes import init_routes
 from src.routers.private.init_crm import run_bot_crm_process
-from src.server.initializers.init_first_bot_id import add_bot
+from src.server.initializers.init_first_agent_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
 
 # Новые импорты: sub-apps агентов
@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
     await init_db()
 
     # Получение конфигурации бота и CRM
-    bot_id, crm, crm_username, crm_password = await add_bot()
+    agent_id, crm, crm_username, crm_password = await add_bot()
     
     # Инициализация маршрутов FastAPI
     await init_routes(app)
@@ -42,8 +42,8 @@ async def lifespan(app: FastAPI):
     
 
     # Запуск фоновых процессов с сохранением ссылок на задачи
-    task_crm = asyncio.create_task(run_bot_crm_process(bot_id, crm, crm_username, crm_password))
-    # task_ai = asyncio.create_task(telegram_bot(bot_id))
+    task_crm = asyncio.create_task(run_bot_crm_process(agent_id, crm, crm_username, crm_password))
+    # task_ai = asyncio.create_task(telegram_bot(agent_id))
     
     try:
         yield

@@ -11,8 +11,8 @@ from src.modules.connections.pasiflora.database.db import bouquets_showcase_upda
 from src.modules.connections.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer
 
 class BouquetsShowcase(PasifloraSynchronizer):
-    def __init__(self, pool: asyncpg.Pool, bot_id: str, interval: int) -> None:
-        super().__init__(pool, bot_id, interval)
+    def __init__(self, pool: asyncpg.Pool, agent_id: str, interval: int) -> None:
+        super().__init__(pool, agent_id, interval)
         self.remote_ids: list[str] = []
     
     async def fetch_data(self) -> dict | None:
@@ -111,7 +111,7 @@ class BouquetsShowcase(PasifloraSynchronizer):
                 image_files, "bouquets_showcase_images", self.headers
             )
             
-            record = (self.bot_id,
+            record = (self.agent_id,
                 bouquet_id, bouquet_type, bouquet_title, bouquet_description, bouquet_qty, bouquet_height,
                 bouquet_width, bouquet_amount, bouquet_sale_amount, bouquet_true_sale_amount, bouquet_status,
                 bouquet_doc_no, bouquet_created_at_dt, bouquet_updated_at_dt, bouquet_on_window_at_dt, bouquet_completed_at_dt,
@@ -132,18 +132,18 @@ class BouquetsShowcase(PasifloraSynchronizer):
         await bouquets_showcase_update_db(self.pool, records, self.remote_ids)
 
     @classmethod
-    async def start_sync(cls, pool, bot_id) -> "BouquetsShowcase":
+    async def start_sync(cls, pool, agent_id) -> "BouquetsShowcase":
         # Интервал синхронизации
         interval = 20 * 60
 
-        instance = cls(pool, bot_id, interval)
+        instance = cls(pool, agent_id, interval)
         asyncio.create_task(PasifloraSynchronizer.start_synchronizer(instance))
         return instance
 
 # Инициализация синхронизации
 bouquets_showcase: BouquetsShowcase | None = None
-async def init_bouquets_showcase(pool, bot_id) -> dict:
+async def init_bouquets_showcase(pool, agent_id) -> dict:
     global bouquets_showcase
     await asyncio.sleep(10)
-    bouquets_showcase = await BouquetsShowcase.start_sync(pool, bot_id)
+    bouquets_showcase = await BouquetsShowcase.start_sync(pool, agent_id)
     logging.info(f"bouquets_showcase подключен")

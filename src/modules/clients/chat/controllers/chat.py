@@ -10,29 +10,29 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 def chat(mixs_router: APIRouter, templates):
-    bot_id = "17841469658549096"
+    agent_id = "17841469658549096"
     access_token = "1"
     customer_id = "111"
     customer_name = "Maydan"
-    assistant_name = "AI_assistantt"
+    agent_name = "AI_assistantt"
     
     _bot_handlers = {}
     manager = ConnectionManager()
 
-    async def get_bot_handler(bot_id: str, access_token: str) -> UserMessageHandler:
-        if bot_id not in _bot_handlers:
+    async def get_bot_handler(agent_id: str, access_token: str) -> UserMessageHandler:
+        if agent_id not in _bot_handlers:
             handler = UserMessageHandler(
-                bot_id, 
+                agent_id, 
                 process_callback = process_callback, 
                 access_token = access_token, 
                 channel = "ws", 
                 manager = manager,
                 customer_name = customer_name,
-                assistant_name = assistant_name,
+                agent_name = agent_name,
             )
             await handler.start()
-            _bot_handlers[bot_id] = handler
-        return _bot_handlers[bot_id]
+            _bot_handlers[agent_id] = handler
+        return _bot_handlers[agent_id]
 
     @mixs_router.get("/chat")
     async def chat_get(request: Request):
@@ -48,7 +48,7 @@ def chat(mixs_router: APIRouter, templates):
                 logging.info(user_msg)
 
                 try:
-                    bot_handler = await get_bot_handler(bot_id, access_token)
+                    bot_handler = await get_bot_handler(agent_id, access_token)
                     await bot_handler.add_message(customer_id, user_msg, None, None, None, None, None)
                 except asyncio.TimeoutError:
                     await websocket.send_json({"error": "Превышено время ожидания ответа"})

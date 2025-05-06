@@ -5,8 +5,8 @@ CREATE_bot_crm_TABLE = '''
     CREATE TABLE IF NOT EXISTS services.bot_crm(
         business_id text UNIQUE,
         business_name text,
-        bot_id text NOT NULL PRIMARY KEY,
-        bot_name text,
+        agent_id text NOT NULL PRIMARY KEY,
+        agent_name text,
         crm text,
         crm_username text,
         crm_password text,
@@ -53,14 +53,14 @@ CREATE_bot_telegram_TABLE = '''
     CREATE TABLE IF NOT EXISTS services.bot_telegram(
         business_id text NOT NULL,
         business_name text,
-        bot_id text NOT NULL PRIMARY KEY,
-        bot_name text,
-        bot_service text,
+        agent_id text NOT NULL PRIMARY KEY,
+        agent_name text,
+        agent_service text,
         telegram_token text NOT NULL,
         telegram_personal_chat_id text,
         telegram_group_id text,
         telegram_channel_id text,
-        CONSTRAINT fk_bot_id FOREIGN key(bot_id) REFERENCES bots.bots(bot_id)
+        CONSTRAINT fk_agent_id FOREIGN key(agent_id) REFERENCES bots.bots(agent_id)
     );
 '''
 

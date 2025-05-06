@@ -9,8 +9,8 @@ from src.modules.connections.pasiflora.database.db import items_catalog_update_d
 from src.modules.connections.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer
 
 class ItemsCatalog(PasifloraSynchronizer):
-    def __init__(self, pool: asyncpg.Pool, bot_id: str, interval: int) -> None:
-        super().__init__(pool, bot_id, interval)
+    def __init__(self, pool: asyncpg.Pool, agent_id: str, interval: int) -> None:
+        super().__init__(pool, agent_id, interval)
         self.remote_ids: list[str] = []
 
     async def fetch_catalog_for_category(self, category_id) -> dict | None:
@@ -131,7 +131,7 @@ class ItemsCatalog(PasifloraSynchronizer):
 
             # Новая структура: первые 14 полей, затем category_title, затем оставшиеся поля (logo_id, logo_public_url)
             new_item = item[:14] + (cat_title,) + item[14:]
-            new_all_items.append((self.bot_id,) + new_item)
+            new_all_items.append((self.agent_id,) + new_item)
         logging.info(f"Данные для items_catalog получены")
         
         return new_all_items
@@ -140,18 +140,18 @@ class ItemsCatalog(PasifloraSynchronizer):
         await items_catalog_update_db(self.pool, records, self.remote_ids)
 
     @classmethod
-    async def start_sync(cls, pool, bot_id) -> "ItemsCatalog":
+    async def start_sync(cls, pool, agent_id) -> "ItemsCatalog":
         # Интервал синхронизации
         interval = 1 * 60 * 60
         
-        instance = cls(pool, bot_id, interval)
+        instance = cls(pool, agent_id, interval)
         asyncio.create_task(PasifloraSynchronizer.start_synchronizer(instance))
         return instance
 
 # Инициализация синхронизации
 items_catalog: ItemsCatalog | None = None
-async def init_items_catalog(pool, bot_id) -> None:
+async def init_items_catalog(pool, agent_id) -> None:
     global items_catalog
     await asyncio.sleep(10)
-    items_catalog = await ItemsCatalog.start_sync(pool, bot_id)
+    items_catalog = await ItemsCatalog.start_sync(pool, agent_id)
     logging.info(f"items_catalog подключен")

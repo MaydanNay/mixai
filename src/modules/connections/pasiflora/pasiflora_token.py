@@ -6,9 +6,9 @@ from datetime import datetime, timezone, timedelta
 from src.database.db_connection import db_conn
 
 class PasifloraToken():
-    def __init__(self, bot_id: str, crm_username: str, crm_password: str):
+    def __init__(self, agent_id: str, crm_username: str, crm_password: str):
         self.logger = logging.getLogger(__name__)
-        self.bot_id = bot_id
+        self.agent_id = agent_id
         self.interval = 1 * 60
         
         # Данные для авторизации Pasiflora
@@ -51,9 +51,9 @@ class PasifloraToken():
                 await connection.execute('''
                         UPDATE services.bot_crm 
                         SET crm_access_token = $1, crm_refresh_token = $2 
-                        WHERE bot_id = $3
+                        WHERE agent_id = $3
                     ''',
-                    self.access_token, self.refresh_token, self.bot_id
+                    self.access_token, self.refresh_token, self.agent_id
                 )
             self.logger.info("✅ Токены успешно обновлены в БД")
         except Exception as e:

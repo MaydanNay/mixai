@@ -1,7 +1,7 @@
 from openai import BaseModel
 
 class OrderData(BaseModel):
-    bot_id: str
+    agent_id: str
     bouquet_id: str
     bouquet_title: str
     bouquet_type: str

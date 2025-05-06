@@ -94,7 +94,7 @@ async def get_specifications_data(bouquet_id, bouquet_title, variant_bouquet_tit
             return {"error": "Информация о букете не найдена после нескольких попыток (get_specifications_data)"}
         await asyncio.sleep(1)
 
-async def process_order_data(bot_id, order_data):
+async def process_order_data(agent_id, order_data):
     """Процесс оформления заказа
     """
     bouquet = order_data.get('bouquet', {})
@@ -105,7 +105,7 @@ async def process_order_data(bot_id, order_data):
 
     # Проверка или создание клиента в системе
     response_ai_pasiflora = await check_or_create_customer(
-        bot_id,
+        agent_id,
         order_data.get('customer_name'),
         order_data.get('customer_phone'),
         order_data.get('customer_gender'),
@@ -119,7 +119,7 @@ async def process_order_data(bot_id, order_data):
             return {"error": "Время ожидания ответа от сервиса истекло"}
         await asyncio.sleep(1)
         response_ai_pasiflora = await check_or_create_customer(
-            bot_id, 
+            agent_id, 
             order_data.get('customer_name'),
             order_data.get('customer_phone'),
             order_data.get('customer_gender'),
@@ -136,7 +136,7 @@ async def process_order_data(bot_id, order_data):
 
     logging.info(f"bouquet_data из process_order_data: {json.dumps(bouquet_data, indent=4, ensure_ascii=False)}")
     
-    response_create_order = await create_order(bot_id, order_data, customer_id, bouquet_id, bouquet_data)
+    response_create_order = await create_order(agent_id, order_data, customer_id, bouquet_id, bouquet_data)
     if response_create_order:
         logging.info("Заказ оформлен в Pasiflora")
     else:

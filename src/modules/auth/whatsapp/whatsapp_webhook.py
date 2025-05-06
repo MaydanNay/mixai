@@ -42,10 +42,10 @@ async def get_bot_handler(business_account_id: str, channel: str, phone_number_i
         _bot_handlers[business_account_id] = handler
     return _bot_handlers[business_account_id]
 
-async def save_db(bot_id, business_name, bot_service, customer_id, customer_name):
+async def save_db(agent_id, business_name, agent_service, customer_id, customer_name):
     try:
-        await bot_db.insert_bots(bot_id, business_name, bot_service)
-        await bot_db.insert_bot_customers(bot_id, customer_id, customer_name)
+        await bot_db.insert_bots(agent_id, business_name, agent_service)
+        await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
     except Exception as e:
         logging.error(f"DB save error: {e}")
 

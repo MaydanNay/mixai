@@ -5,13 +5,12 @@ CREATE_bots_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.bots(
         business_id text,
         business_name text,
-        bot_id text NOT NULL PRIMARY KEY,
-        bot_service text,
-        assistant_id text,
-        assistant_name text,
-        assistant_style text,
-        assistant_model text,
-        instructions_assistant text,
+        agent_id text NOT NULL PRIMARY KEY,
+        agent_name text,
+        agent_service text,
+        agent_style text,
+        agent_model text,
+        agent_instructions text,
         crm text,
         bot_access_token text,
         bot_refresh_token text,
@@ -25,20 +24,20 @@ CREATE_bot_customers_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.bot_customers(
         business_id text,
         business_name text,
-        bot_id text NOT NULL,
-        bot_name text,
+        agent_id text NOT NULL,
+        agent_name text,
         customer_id text NOT NULL,
         customer_name text,
         thread_id text,
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        CONSTRAINT bot_users_bot_id_fkey FOREIGN key(bot_id) REFERENCES bots.bots(bot_id)
+        CONSTRAINT bot_users_agent_id_fkey FOREIGN key(agent_id) REFERENCES bots.bots(agent_id)
     );
 '''
 
 # Создание уникального индекса для bot_customers
 CREATE_bot_customers_INDEX ='''
-    CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_bot_customer_unique ON bots.bot_customers("bot_id", "customer_id");
+    CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_bot_customer_unique ON bots.bot_customers("agent_id", "customer_id");
 '''
 
 # Создание таблицы bot_customer_messages
@@ -46,8 +45,8 @@ CREATE_bot_customer_messages_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.bot_customer_messages(
         business_id text,
         business_name text,
-        bot_id text,
-        bot_name text,
+        agent_id text,
+        agent_name text,
         customer_id text NOT NULL,
         customer_name text,
         customer_message jsonb,
@@ -66,8 +65,8 @@ CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER = '''
         LANGUAGE plpgsql
     AS $function$
     BEGIN
-        SELECT bot_id, customer_name, thread_id
-            INTO NEW.bot_id, NEW.customer_name, NEW.thread_id
+        SELECT agent_id, customer_name, thread_id
+            INTO NEW.agent_id, NEW.customer_name, NEW.thread_id
             FROM bots.bot_customers
         WHERE customer_id = NEW.customer_id
             ORDER BY created_at DESC

@@ -3,17 +3,17 @@ import logging
 from src.database.db_connection import db_conn
 
 # Коннектор для подключения к API Pasiflora.
-async def pasiflora_connection(bot_id):
+async def pasiflora_connection(agent_id):
     try:
         pool = await db_conn.init_db_pool()
         async with pool.acquire() as connection:
             row = await connection.fetchrow("""
-                SELECT crm_username, crm_access_token, crm_refresh_token FROM services.bot_crm WHERE bot_id = $1
-            """, bot_id
+                SELECT crm_username, crm_access_token, crm_refresh_token FROM services.bot_crm WHERE agent_id = $1
+            """, agent_id
             )
 
         if row is None:
-            logging.error("Данные подключения не найдены для bot_id: %s", bot_id)
+            logging.error("Данные подключения не найдены для agent_id: %s", agent_id)
             return None, None, None, None
         
         crm_username = row["crm_username"] if row else None

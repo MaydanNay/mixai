@@ -6,7 +6,7 @@ from src.modules.connections.cache.get_cache import get_cache
 from src.modules.connections.pasiflora.APIs.GET.customers import Customers
 from src.modules.connections.pasiflora.APIs.POST.create_customer import create_customer
 
-async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, user_instagram):
+async def check_or_create_customer(agent_id, user_name, user_phone, user_gender, user_instagram):
     try:
         # Извлекаем кэш клиентов (ключ — номер телефона)
         cache = await get_cache.get_customers_cache()
@@ -36,11 +36,11 @@ async def check_or_create_customer(bot_id, user_name, user_phone, user_gender, u
         # Если клиент не найден, создаём его
         else:
             logging.info(f"Клиент с телефоном {user_phone} не найден, выполняется создание...")
-            await create_customer(bot_id, user_name, user_phone, user_instagram, user_gender)
+            await create_customer(agent_id, user_name, user_phone, user_instagram, user_gender)
 
             # Запускаем разовую работу класса Customers 
             pool = await db_conn.init_db_pool()
-            sync = Customers(pool=pool, bot_id=bot_id, interval=0)
+            sync = Customers(pool=pool, agent_id=agent_id, interval=0)
             raw = await sync.fetch_data()
             if raw is None:
                 logging.info("Не удалось получить данные от Pasiflora")

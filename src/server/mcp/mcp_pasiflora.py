@@ -16,10 +16,10 @@ from src.modules.connections.pasiflora.tools.get_specifications import tool_get_
 from src.modules.connections.pasiflora.tools.order_data_collection import tool_order_data_collection
 
 class PasifloraServer(MCPServer):
-    def __init__(self, bot_id: str, customer_id: str, access_token: str):
+    def __init__(self, agent_id: str, customer_id: str, access_token: str):
         self._name = "PasifloraServer"
         self._cached_tools = None
-        self.bot_id = bot_id
+        self.agent_id = agent_id
         self.customer_id = customer_id
         self.access_token = access_token
 
@@ -107,7 +107,7 @@ class PasifloraServer(MCPServer):
             bouquet_title = bouquet_info.get("bouquet_title")
             bouquet_type = bouquet_info.get("bouquet_type")
             params = {
-                "bot_id": self.bot_id,
+                "agent_id": self.agent_id,
                 "bouquet_id": bouquet_id,
                 "bouquet_title": bouquet_title,
                 "bouquet_type": bouquet_type,

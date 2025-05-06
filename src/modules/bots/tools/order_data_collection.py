@@ -70,7 +70,7 @@ async def order_data_collection(data: OrderData):
 
         # Формируем итоговый словарь заказа
         order_payload = {
-            "bot_id": data.bot_id,
+            "agent_id": data.agent_id,
             "bouquet": {
                 "id": data.bouquet_id,
                 "name": data.bouquet_title,
@@ -105,9 +105,9 @@ async def order_data_collection(data: OrderData):
             "customer_instagram": data.customer_instagram,
         }
         # Сохраняем и ставим в очередь
-        await process_order_data(data.bot_id, order_payload)
+        await process_order_data(data.agent_id, order_payload)
         logging.info(f"[COLLECTION] Заказ сформирован: {order_payload}")
-        await order_manager.enqueue_order(data.bot_id, order_payload)
+        await order_manager.enqueue_order(data.agent_id, order_payload)
 
         return order_payload
     except Exception as e:

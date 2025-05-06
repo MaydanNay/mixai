@@ -8,7 +8,7 @@ async def bouquets_showcase_update_db(pool, records: list[tuple], remote_ids) ->
         async with pool.acquire() as connection:
             async with connection.transaction():
                 update_query = """
-                    INSERT INTO pasiflora.bouquets_showcase (bot_id,
+                    INSERT INTO pasiflora.bouquets_showcase (agent_id,
                         bouquet_id, bouquet_type, bouquet_title, bouquet_description, bouquet_qty, bouquet_height, bouquet_width, 
                         bouquet_amount, bouquet_sale_amount, bouquet_true_sale_amount, bouquet_status, bouquet_doc_no, bouquet_created_at, 
                         bouquet_updated_at, bouquet_on_window_at, bouquet_completed_at, bouquet_public, bouquet_discount, bouquet_discount_type, 
@@ -23,7 +23,7 @@ async def bouquets_showcase_update_db(pool, records: list[tuple], remote_ids) ->
                         $23, $24, $25, $26, $27, $28, $29
                     )
                     ON CONFLICT (bouquet_id) DO UPDATE
-                    SET bot_id = EXCLUDED.bot_id,
+                    SET agent_id = EXCLUDED.agent_id,
                         bouquet_type = EXCLUDED.bouquet_type,
                         bouquet_title = EXCLUDED.bouquet_title,
                         bouquet_description = EXCLUDED.bouquet_description,
@@ -94,7 +94,7 @@ async def bouquets_recipes_update_db(pool, records: list[tuple], remote_ids):
         async with pool.acquire() as connection:
             async with connection.transaction():
                 update_query = """
-                    INSERT INTO pasiflora.specifications (bot_id,
+                    INSERT INTO pasiflora.specifications (agent_id,
                         key, id, resource_type, title, description, status, created_at, updated_at, public,
                         max_price, min_price, have_invalid_variant_price, video_url, revision, category_id,
                         images_ids, images_urls, created_by, tags, specvariants_id, specvariants_type
@@ -104,7 +104,7 @@ async def bouquets_recipes_update_db(pool, records: list[tuple], remote_ids):
                         $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22
                     )
                     ON CONFLICT (key) DO UPDATE
-                    SET bot_id = EXCLUDED.bot_id,
+                    SET agent_id = EXCLUDED.agent_id,
                         id = EXCLUDED.id,
                         resource_type = EXCLUDED.resource_type,
                         title = EXCLUDED.title,
@@ -169,7 +169,7 @@ async def categories_update_db(pool, records: list[tuple], remote_ids):
         async with pool.acquire() as connection:
             async with connection.transaction():
                 update_query = """
-                INSERT INTO pasiflora.categories (bot_id,
+                INSERT INTO pasiflora.categories (agent_id,
                     id, type, title, status, path, path_ids, color,
                     count_public_items, deleted, revision, parent,
                     group_info, links
@@ -178,7 +178,7 @@ async def categories_update_db(pool, records: list[tuple], remote_ids):
                     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
                 )
                 ON CONFLICT (id) DO UPDATE
-                SET bot_id = EXCLUDED.bot_id,
+                SET agent_id = EXCLUDED.agent_id,
                     type = EXCLUDED.type,
                     title = EXCLUDED.title,
                     status = EXCLUDED.status,
@@ -209,7 +209,7 @@ async def items_catalog_update_db(pool, records: list[tuple], remote_ids):
         async with pool.acquire() as connection:
             async with connection.transaction():
                 update_query = """
-                INSERT INTO pasiflora.items_catalog (bot_id,
+                INSERT INTO pasiflora.items_catalog (agent_id,
                     id, type, item_id, item_type, title, active_points, min_price, max_price,
                     updated_at, public, fractional, revision, deleted, category_id, category_title, images_ids, images_urls
                 )
@@ -217,7 +217,7 @@ async def items_catalog_update_db(pool, records: list[tuple], remote_ids):
                     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18
                 )
                 ON CONFLICT (id) DO UPDATE 
-                SET bot_id = EXCLUDED.bot_id,
+                SET agent_id = EXCLUDED.agent_id,
                     type = EXCLUDED.type,
                     item_id = EXCLUDED.item_id,
                     item_type = EXCLUDED.item_type,
@@ -252,7 +252,7 @@ async def order_update_db(pool, records: list[tuple], remote_ids):
         async with pool.acquire() as connection:
             async with connection.transaction():
                 update_query = """
-                INSERT INTO pasiflora.orders (bot_id,
+                INSERT INTO pasiflora.orders (agent_id,
                     id, order_type, status, order_date, doc_no, description, budget, due_time,
                     delivery, delivery_comments, delivery_city, delivery_street, delivery_house,
                     delivery_apartment, delivery_building, delivery_time_from, delivery_time_to,
@@ -273,7 +273,7 @@ async def order_update_db(pool, records: list[tuple], remote_ids):
                     $40, $41, $42, $43, $44, $45, $46, $47
                 )
                 ON CONFLICT (id) DO UPDATE
-                SET bot_id = EXCLUDED.bot_id,
+                SET agent_id = EXCLUDED.agent_id,
                     order_type = EXCLUDED.order_type,
                     status = EXCLUDED.status,
                     order_date = EXCLUDED.order_date,
@@ -338,7 +338,7 @@ async def customets_update_db(pool, records: list[tuple], remote_ids):
         async with pool.acquire() as connection:
             async with connection.transaction():
                 query = """
-                INSERT INTO pasiflora.customers (bot_id,
+                INSERT INTO pasiflora.customers (agent_id,
                     id, title, birthday, email, instagram, status, is_person, bonus_card, notes,
                     average_check, orders_amount, orders_qty, created_at, updated_at, spent_points,
                     current_points, gender, phone, revision, country_code, bonus_group_id
@@ -349,7 +349,7 @@ async def customets_update_db(pool, records: list[tuple], remote_ids):
                     $16, $17, $18, $19, $20, $21, $22
                 )
                 ON CONFLICT (id) DO UPDATE SET
-                    bot_id = EXCLUDED.bot_id,
+                    agent_id = EXCLUDED.agent_id,
                     title = EXCLUDED.title,
                     birthday = EXCLUDED.birthday,
                     email = EXCLUDED.email,

@@ -8,8 +8,8 @@ from src.modules.connections.pasiflora.database.db import order_update_db
 from src.modules.connections.pasiflora.APIs.pasiflora_synchronizer import PasifloraSynchronizer
 
 class Order(PasifloraSynchronizer):
-    def __init__(self, pool: asyncpg.Pool, bot_id: str, interval: int) -> None:
-        super().__init__(pool, bot_id, interval)
+    def __init__(self, pool: asyncpg.Pool, agent_id: str, interval: int) -> None:
+        super().__init__(pool, agent_id, interval)
         self.remote_ids: list[str] = []
 
     async def fetch_data(self) -> dict | None:
@@ -65,7 +65,7 @@ class Order(PasifloraSynchronizer):
             links = order.get("links") or {}
             self_link = links.get("self")
 
-            record = (self.bot_id,
+            record = (self.agent_id,
                 order_id, order_type,
                 attributes.get("status"),
                 order_date,
@@ -122,18 +122,18 @@ class Order(PasifloraSynchronizer):
         await order_update_db(self.pool, records, self.remote_ids)
 
     @classmethod
-    async def start_sync(cls, pool, bot_id) -> "Order":        
+    async def start_sync(cls, pool, agent_id) -> "Order":        
         # Интервал синхронизации
         interval = 1 * 60
 
-        instance = cls(pool, bot_id, interval)
+        instance = cls(pool, agent_id, interval)
         asyncio.create_task(PasifloraSynchronizer.start_synchronizer(instance))
         return instance
 
 # Инициализация синхронизации
 orders: Order | None = None
-async def init_orders(pool, bot_id) -> None:
+async def init_orders(pool, agent_id) -> None:
     global orders
     await asyncio.sleep(10)
-    orders = await Order.start_sync(pool, bot_id)
+    orders = await Order.start_sync(pool, agent_id)
     logging.info(f"orders подключен")
