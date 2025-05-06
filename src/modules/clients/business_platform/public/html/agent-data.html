@@ -13,7 +13,7 @@
     <div class="header">
         <div class="header-title">Создание AI-сотрудника</div>
         <div class="header-right">
-            <button class="close-button" id="close-button" onclick="window.location.href='/ai-agent'">
+            <button class="close-button" id="close-button" onclick="window.location.href='/agent'">
                 <img src="/business/images/close_button.svg" alt="Закрыть" />
             </button>
         </div>
@@ -32,6 +32,7 @@
             <!-- Выпадающий список для выбора стиля общения -->
             <label for="bot_style" class="visible-label">Выберите стиль общения</label>
             <div class="input-dropdown">
+
             <!-- Кнопка‑дропдаун (аналогична для ниш бизнеса) -->
             <button type="button" id="bot_style_btn" class="dropdown-btn">
                 <span class="btn-text">Выберите стиль общения</span>
@@ -39,6 +40,7 @@
                 <img src="/business/images/vector.svg" alt="arrow" />
                 </span>
             </button>
+            
             <!-- Скрытый input, в который попадёт выбранное значение -->
             <input type="hidden" id="bot_style" name="bot_style" required>
 
@@ -51,8 +53,7 @@
             </div>
 
             <div class="form-buttons">
-                <button type="button" class="back-btn" onclick="window.location.href='/form-3'">Назад</button>
-                <button type="submit" class="submit-btn" onclick="window.location.href='/ai-agent'">Сохранить</button>
+                <button type="submit" class="submit-btn" onclick="window.location.href='/agent'">Сохранить</button>
             </div>
         </form>
         </div>

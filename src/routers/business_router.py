@@ -9,7 +9,7 @@ from src.modules.clients.business_platform.controllers.business_dashboard import
 from src.modules.clients.business_platform.controllers.bussiness_notifications import bussiness_notifications
 from src.modules.clients.business_platform.controllers.business_update_profile import business_update_profile
 from src.modules.clients.business_platform.controllers.form_business_data import form_business_data
-from src.modules.clients.business_platform.controllers.ai_agent import ai_agent
+from modules.clients.business_platform.controllers.agent import ai_agent
 
 # Создаем экземпляры APIRouter
 business_router = APIRouter()
