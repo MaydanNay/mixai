@@ -13,6 +13,7 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     async def get_agent_data(request: Request):
         return templates.TemplateResponse("/agent-data.html", {"request": request})
 
+    @business_router.post("/agent/data")
     async def post_agent_data(
         bot_name: str = Form(...),
         bot_style: str = Form(...),
