@@ -5,7 +5,8 @@ from src.modules.connections.cache.db_cache import CachePasiflora
 
 
 def convert_all_to_string(data: Any) -> Any:
-    """Рекурсивно преобразует все ключи и значения в строку."""
+    """Рекурсивно преобразует все ключи и значения в строку.
+    """
     if isinstance(data, dict):
         return {str(key): convert_all_to_string(value) for key, value in data.items()}
     elif isinstance(data, list):
@@ -15,10 +16,12 @@ def convert_all_to_string(data: Any) -> Any:
 
 class GetCache(CachePasiflora):
     async def get_items(self, category: str) -> Dict[str, Union[dict, str]]:
-        """Получаем кэш дополнительных товаров."""
-        pool = await db_conn.init_db_pool()
+        """Получаем кэш дополнительных товаров.
+        """
         if not category:
             return {"error": "Параметр 'category' не может быть пустым."}
+        
+        pool = await db_conn.init_db_pool()
         
         VALID_CATEGORIES = {"Игрушки", "Сладости", "Услуги", "Упаковка"}
         if category not in VALID_CATEGORIES:
@@ -35,19 +38,22 @@ class GetCache(CachePasiflora):
         return convert_all_to_string(filtered_items)
 
     async def get_specifications(self) -> Dict[str, Any]:
-        """Получаем кэш всех букетов."""
+        """Получаем кэш всех букетов.
+        """
         if self.spec_cache:
             return convert_all_to_string(self.spec_cache)
         return {"error": "Кэш ассортимента букетов пуст."}
 
     async def get_showcase(self) -> Dict[str, Any]:
-        """Получаем кэш букетов из витрины."""
+        """Получаем кэш букетов из витрины.
+        """
         if self.bouquet_cache:
             return convert_all_to_string(self.bouquet_cache)
         return {"error": "Кэш витрины пуст."}
 
     async def get_categories_cache(self) -> Dict[str, Any]:
-        """Получаем кэш всех категорий товаров."""
+        """Получаем кэш всех категорий товаров.
+        """
         if self.categories_cache:
             return convert_all_to_string(self.categories_cache)
         return {"error": "Кэш категорий товаров пуст."}

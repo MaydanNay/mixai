@@ -36,21 +36,6 @@ CREATE_bot_customers_TABLE = '''
     );
 '''
 
-# # Создание таблицы bot_customers
-# CREATE_bot_customers_TABLE = '''
-#     CREATE TABLE IF NOT EXISTS bots.bot_customers(
-#         business_id text,
-#         business_name text,
-#         bot_id text NOT NULL,
-#         bot_name text,
-#         customer_id text NOT NULL,
-#         customer_name text,
-#         thread_id text,
-#         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-#         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
-#     );
-# '''
-
 # Создание уникального индекса для bot_customers
 CREATE_bot_customers_INDEX ='''
     CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_bot_customer_unique ON bots.bot_customers("bot_id", "customer_id");
@@ -76,20 +61,20 @@ CREATE_bot_customer_messages_TABLE = '''
 
 # Создание триггер-функции для bot_customer_messages
 CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER = '''
-CREATE OR REPLACE FUNCTION bots.bot_customer_messages_duplicate()
-    RETURNS trigger
-    LANGUAGE plpgsql
-AS $function$
-BEGIN
-    SELECT bot_id, customer_name, thread_id
-        INTO NEW.bot_id, NEW.customer_name, NEW.thread_id
-        FROM bots.bot_customers
-    WHERE customer_id = NEW.customer_id
-        ORDER BY created_at DESC
-        LIMIT 1;
-    RETURN NEW;
-END;
-$function$;
+    CREATE OR REPLACE FUNCTION bots.bot_customer_messages_duplicate()
+        RETURNS trigger
+        LANGUAGE plpgsql
+    AS $function$
+    BEGIN
+        SELECT bot_id, customer_name, thread_id
+            INTO NEW.bot_id, NEW.customer_name, NEW.thread_id
+            FROM bots.bot_customers
+        WHERE customer_id = NEW.customer_id
+            ORDER BY created_at DESC
+            LIMIT 1;
+        RETURN NEW;
+    END;
+    $function$;
 '''
 
 # Создание триггера для bot_customer_messages
@@ -105,8 +90,7 @@ CREATE_bot_customer_messages_TRIGGER = '''
 '''
 
 async def setup_tables_bots(db_conn):
-    """
-    Создает таблицы в БД внутри схемы bots, если они еще не существуют.
+    """Создает таблицы в БД внутри схемы bots, если они еще не существуют.
     """
     await db_conn.execute_query(CREATE_bots_TABLE)
 

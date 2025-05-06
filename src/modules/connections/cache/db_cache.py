@@ -3,11 +3,11 @@ import asyncio
 import logging
 from typing import Any, Dict, List, Callable
 
-
 RETRY_DELAY = 60
 
 def safe_json_loads(value: Any) -> Any:
-    """Пытается выполнить json.loads, если value – строка, иначе возвращает value."""
+    """Пытается выполнить json.loads, если value – строка, иначе возвращает value.
+    """
     if isinstance(value, str):
         try:
             return json.loads(value)
@@ -16,16 +16,16 @@ def safe_json_loads(value: Any) -> Any:
             return []
     return value
 
-
 def join_images(image_value: Any) -> str:
-    """Преобразует список изображений в строку через запятую, если это список."""
+    """Преобразует список изображений в строку через запятую, если это список.
+    """
     if isinstance(image_value, list):
         return ", ".join(image_value)
     return image_value
 
-
 async def fetch_with_retry(pool, query: str, process_rows: Callable[[List[Dict[str, Any]]], Any], error_context: str) -> Any:
-    """Общая функция для выборки данных из БД с повторными попытками."""
+    """Общая функция для выборки данных из БД с повторными попытками.
+    """
     while True:
         try:
             async with pool.acquire() as connection:
@@ -188,8 +188,8 @@ class CachePasiflora:
             for row in rows:
                 if row["active_points"] <= 0:
                     continue
-                cache[row["title"]] = {
-                    "Категория": row["category_title"],
+
+                cache["Категория": row["category_title"]] = {
                     "Название": row["title"],
                     "ID": row["id"],
                     "Количество": row["active_points"],
@@ -200,7 +200,7 @@ class CachePasiflora:
             self.catalog_cache = cache
             return self.catalog_cache
         self.catalog_cache = await fetch_with_retry(pool, query, process, "items_catalog")
-        # logging.info(f"items_catalog: {json.dumps(self.catalog_cache, indent=2, ensure_ascii=False, default=str)}")
+        logging.info(f"items_catalog: {json.dumps(self.catalog_cache, indent=2, ensure_ascii=False, default=str)}")
         
         return self.catalog_cache
 
