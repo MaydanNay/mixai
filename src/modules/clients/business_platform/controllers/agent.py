@@ -1,5 +1,4 @@
 import uuid
-from urllib import response
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -51,18 +50,22 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         set_cookies(response, {"agent_id": agent_id})
         return response
     
+
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
     async def get_agent_staff(request: Request):
         return templates.TemplateResponse("/agent/agent-staff.html", {"request": request})
     
+
     @business_router.get("/agent/edit", response_class=HTMLResponse)
     async def get_agent_staff(request: Request):
         return templates.TemplateResponse("/agent/agent-edit.html", {"request": request})
     
+
     @business_router.get("/agent/tariff", response_class=HTMLResponse)
     async def get_agent_staff(request: Request):
         return templates.TemplateResponse("/agent/agent-tariff.html", {"request": request})
     
+
     @business_router.get("/agent/skills", response_class=HTMLResponse)
     async def get_agent_staff(request: Request):
         return templates.TemplateResponse("/agent/agent-skills.html", {"request": request})

@@ -56,7 +56,7 @@ def create_refresh_token(data: dict):
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-# Сохраняет refresh‑token в базе данных.
+# Сохраняет refresh‑token в БД.
 async def store_refresh_token(token_data: dict):
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
@@ -140,7 +140,7 @@ async def get_current_user_optional(access_token: str = Cookie(None)) -> Optiona
     else:
         return None
     
-    # Выполнение запроса к базе данных
+    # Выполнение запроса к БД
     try:
         user = await db_conn.execute_query(user_query, params=(phone,))
     except Exception as e:
@@ -149,7 +149,7 @@ async def get_current_user_optional(access_token: str = Cookie(None)) -> Optiona
     if not user or str(user[0].get(f"{role}_id")) != user_id:
         return None
     
-    # Проверка соответствия токена в базе данных
+    # Проверка соответствия токена в БД
     user_record = user[0]
     user_dict = dict(user_record)
     user_dict["role"] = role
