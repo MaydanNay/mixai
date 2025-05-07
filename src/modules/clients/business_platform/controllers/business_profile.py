@@ -58,7 +58,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                     await revoke_refresh_token(jti)
             except JWTError:
                 pass
-        redirect_response = RedirectResponse(url="/select-role", status_code=302)
+        redirect_response = RedirectResponse(url="/business/login", status_code=302)
         redirect_response.delete_cookie("access_token")
         redirect_response.delete_cookie("refresh_token")
         return redirect_response

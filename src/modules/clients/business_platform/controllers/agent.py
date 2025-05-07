@@ -1,23 +1,22 @@
 import uuid
-import logging
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Form, HTTPException, Request
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent", response_class=HTMLResponse)
-    async def get_agent_home(request: Request, current_user: dict = Depends(get_current_user_optional), agent_id: str = Cookie(None)):
+    async def get_agent_home(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Стартовая страница агента или редирект на дашборд.
         """
         business_id = str(current_user.get("business_id"))
         if not business_id:
-            request.session["error"] = ""
+            request.session["error"] = "Вам нужно авторизоваться"
             return RedirectResponse(url=f"/business/login", status_code=303)
         
+        agent_id = str(current_user.get("agent_id"))
         if agent_id:
             return RedirectResponse(url=f"/agent/dashboard", status_code=303)
         else:
@@ -27,7 +26,6 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
             )
             if result_agent_id:
                 return RedirectResponse(url=f"/agent/dashboard", status_code=303)
-            
         return templates.TemplateResponse("/agent/agent.html", {"request": request})
 
 
@@ -59,7 +57,7 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         if result_agent_id:
             agent_id = result_agent_id[0]["agent_id"]
             await db_conn.execute_query("""
-                    UPDATE bots.bots SET agent_name=$1, agent_style=$2 WHERE business_id=$3
+                    UPDATE bots.bots SET agent_name = $1, agent_style = $2 WHERE business_id = $3
                 """, params=(agent_name, bot_style, business_id),
                 fetch=False
             )
@@ -70,19 +68,21 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
                 """, params=(business_id, agent_id, agent_name, bot_style),
                 fetch=False
             )
-        response = RedirectResponse("/agent/dashboard", status_code=303)
-        await set_cookies(response, {"agent_id": agent_id})
-
-        return response
+            await db_conn.execute_query("""
+                    INSERT INTO managers_and_businesses.businesses (agent_id) VALUES ($1)
+                """, params=(agent_id, ),
+                fetch=False
+            )
+        return RedirectResponse("/agent/dashboard", status_code=303)
 
 
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
-    async def get_agent_dashboard(request: Request, agent_id: str = Cookie(None)):
+    async def get_agent_dashboard(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Дашборд агента.
         """
+        agent_id = str(current_user.get("agent_id"))
         if not agent_id:
             return RedirectResponse(url=f"/agent", status_code=303)
-    
         return templates.TemplateResponse("agent/agent-staff.html", {"request": request})
 
 
