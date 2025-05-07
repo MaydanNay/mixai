@@ -26,11 +26,13 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
 
         return templates.TemplateResponse("/agent/agent.html", {"request": request})
 
+
     @business_router.get("/agent/create", response_class=HTMLResponse)
     async def get_create_agent(request: Request):
         """Форма создания нового агента.
         """
         return templates.TemplateResponse("agent/agent-create.html", {"request": request})
+
 
     @business_router.post("/agent/create")
     async def post_create_agent(
@@ -67,11 +69,13 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
 
         return RedirectResponse("/agent/dashboard", status_code=303)
 
+
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
     async def get_agent_dashboard(request: Request):
         """Дашборд агента.
         """
         return templates.TemplateResponse("agent/agent-staff.html", {"request": request})
+
 
     @business_router.get("/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request):
@@ -79,11 +83,13 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         """
         return templates.TemplateResponse("agent/agent-edit.html", {"request": request})
 
+
     @business_router.get("/agent/tariff", response_class=HTMLResponse)
     async def get_agent_tariff(request: Request):
         """Страница тарифов агента.
         """
         return templates.TemplateResponse("agent/agent-tariff.html", {"request": request})
+
 
     @business_router.get("/agent/skills", response_class=HTMLResponse)
     async def get_agent_skills(request: Request):
