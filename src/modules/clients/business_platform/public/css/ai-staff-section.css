@@ -64,7 +64,7 @@
     color: #949494;;
 }
 
-.right-icon {
+/* .right-icon {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -79,14 +79,14 @@
     object-fit: cover;
 }
 
-.connections h3{
+.connections h3 {
     font-size: 16px;
     font-family: 'montserrat', sans-serif;
     color: #5D5D5D;
     font-weight: 500;
     padding: 10px;
     padding-bottom: 0px;
-}
+} */
 
 .connect-social-media,
 .connect-srm{
@@ -131,11 +131,7 @@
     line-height: 0.8;
 }
 
-
-
-
-
- .add-ai {
+.add-ai {
     position: relative;
     width: 100%;
     height: 130px;
@@ -252,11 +248,9 @@
     
     .right-icon {
         display: flex;
-        left: 317px;
+        /* left: 317px;
         top: 3px;
-        position: absolute;
-        /* align-items: center;
-        justify-content: center; */
+        position: absolute; */
         width: 20px;
         height: 20px;
         margin-left: 10px;

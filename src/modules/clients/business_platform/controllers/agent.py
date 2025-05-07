@@ -1,11 +1,11 @@
-from urllib import response
 import uuid
+from urllib import response
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
-from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.database.db_connection import db_conn
+from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
@@ -29,10 +29,16 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user.get("agent_id"):
             request.session["error"] = "У вас нету AI-сотрудника"
             return RedirectResponse(url=f"/agent", status_code=303)
-
-        agent_id = str(uuid.uuid4())
+        
+        agent_id = current_user.get("agent_id") or str(uuid.uuid4())
         business_id = str(current_user.get("business_id"))
         
+        # await db_conn.execute_query(f"""
+        #         SELECT agent_id FROM bots.bots WHERE business_id = $1
+        #     """,
+        #     params=(business_id)
+        # )
+
         # Вставляем строку
         await db_conn.execute_query(f"""
                 INSERT INTO bots.bots (business_id, agent_id, agent_name, agent_style)
@@ -41,9 +47,9 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
             params=(business_id, agent_id, agent_name, bot_style),
             fetch=False
         )
-        await set_cookies(response, {"agent_id": agent_id})
-
-        return RedirectResponse("/agent/dashboard", status_code=303)
+        response = RedirectResponse("/agent/dashboard", status_code=303)
+        set_cookies(response, {"agent_id": agent_id})
+        return response
     
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
     async def get_agent_staff(request: Request):
