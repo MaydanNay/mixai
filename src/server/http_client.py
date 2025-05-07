@@ -18,7 +18,7 @@ timeout = Timeout(connect=30.0, read=15.0, write=15.0, pool=15.0,)
 # Настраиваем лимиты
 limits = Limits(max_connections=100, max_keepalive_connections=20)
 
-# Настраиваем транспорт с 5 повторными попытками при ConnectTimeout/ConnectError
+# Настраиваем транспорт с 5 повторными попытками при ConnectTimeout / ConnectError
 retry_strategy = Retry(total=5, backoff_factor=1.0)
 transport = RetryTransport(retry=retry_strategy, transport=AsyncHTTPTransport())
 

@@ -1,3 +1,4 @@
+import logging
 import uuid
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -25,6 +26,8 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         bot_style: str = Form(...),
         current_user: dict = Depends(get_current_user_optional)
     ):
+        logging.info(f"current_user: {current_user}")
+
         if not current_user.get("agent_id"):
             request.session["error"] = "У вас нету AI-сотрудника"
             return RedirectResponse(url=f"/agent", status_code=303)
