@@ -24,8 +24,10 @@ def serialize_data(data: dict) -> dict:
             serialized[key] = value
     return serialized
 
-# Создаем access-токен с коротким сроком действия
+
 def create_access_token(data: dict):
+    """Создаем access-токен с коротким сроком действия
+    """
     required_fields = ['phone', 'role', 'mxr', 'user_id', 'jti']
 
     # Проверяем наличие обязательных полей
@@ -40,8 +42,9 @@ def create_access_token(data: dict):
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-# Создаёт refresh-токен с более длительным сроком действия
 def create_refresh_token(data: dict):
+    """Создаёт refresh-токен с более длительным сроком действия
+    """
     required_fields = ['phone', 'role', 'mxr', 'user_id', 'jti']
 
     # Проверяем наличие обязательных полей
@@ -56,8 +59,9 @@ def create_refresh_token(data: dict):
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-# Сохраняет refresh‑token в БД.
 async def store_refresh_token(token_data: dict):
+    """Сохраняет refresh‑token в БД.
+    """
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     jti = token_data.get("jti")
@@ -76,8 +80,9 @@ async def store_refresh_token(token_data: dict):
         raise
 
 
-# Отмечаем refresh‑token как отозванный в БД
 async def revoke_refresh_token(jti: str):
+    """Отмечаем refresh‑token как отозванный в БД
+    """
     update_query = """
         UPDATE auth.refresh_tokens SET revoked = TRUE WHERE jti = $1;
     """

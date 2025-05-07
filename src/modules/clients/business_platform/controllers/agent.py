@@ -2,26 +2,18 @@ import uuid
 import logging
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Cookie, Depends, Form, HTTPException, Request
 
+from modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent", response_class=HTMLResponse)
-    async def get_agent_home(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_agent_home(request: Request, agent_id: str = Cookie(None)):
         """Стартовая страница агента или редирект на дашборд.
         """
-        business_id = str(current_user.get("business_id"))
-        if not business_id:
-            request.session["error"] = ""
-            return RedirectResponse(url=f"/business/login", status_code=303)
-
-        result_agent_id = await db_conn.execute_query("""
-                SELECT agent_id FROM bots.bots WHERE business_id = $1
-            """, params=(business_id,)
-        )
-        if result_agent_id:
+        if agent_id:
             return RedirectResponse(url=f"/agent/dashboard", status_code=303)
 
         return templates.TemplateResponse("/agent/agent.html", {"request": request})
@@ -46,34 +38,27 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             request.session["error"] = ""
-            return RedirectResponse(url=f"/business/login", status_code=303)
+            return RedirectResponse(url="/business/login", status_code=303)
 
-        result_agent_id = await db_conn.execute_query("""
-                SELECT agent_id FROM bots.bots WHERE business_id = $1
-            """, params=(business_id,)
+        agent_id = str(uuid.uuid4())
+        await db_conn.execute_query("""
+                INSERT INTO bots.bots (business_id, agent_id, agent_name, agent_style) VALUES ($1, $2, $3, $4)
+            """, params=(business_id, agent_id, agent_name, bot_style),
+            fetch=False
         )
-        if result_agent_id:
-            agent_id = result_agent_id[0]["agent_id"]
-            await db_conn.execute_query("""
-                    UPDATE bots.bots SET agent_name=$1, agent_style=$2 WHERE business_id=$3
-                """, params=(agent_name, bot_style, business_id),
-                fetch=False
-            )
-        else:
-            agent_id = str(uuid.uuid4())
-            await db_conn.execute_query("""
-                    INSERT INTO bots.bots (business_id, agent_id, agent_name, agent_style) VALUES ($1, $2, $3, $4)
-                """, params=(business_id, agent_id, agent_name, bot_style),
-                fetch=False
-            )
+        response = RedirectResponse("/agent/dashboard", status_code=303)
+        await set_cookies(response, {"agent_id": agent_id})
 
-        return RedirectResponse("/agent/dashboard", status_code=303)
+        return response
 
 
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
-    async def get_agent_dashboard(request: Request):
+    async def get_agent_dashboard(request: Request, agent_id: str = Cookie(None)):
         """Дашборд агента.
         """
+        if not agent_id:
+            return RedirectResponse(url=f"/agent", status_code=303)
+        
         return templates.TemplateResponse("agent/agent-staff.html", {"request": request})
 
 
