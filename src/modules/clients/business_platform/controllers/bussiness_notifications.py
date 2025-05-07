@@ -8,4 +8,4 @@ def bussiness_notifications(business_router: APIRouter, templates: Jinja2Templat
         """Обработчик для страницы уведомлений бизнеса.
         Отображает шаблон bussiness_notifications.html
         """
-        return templates.TemplateResponse("/business-notifications.html", {"request": request})
+        return templates.TemplateResponse("business-notifications.html", {"request": request})
