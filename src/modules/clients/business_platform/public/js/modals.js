@@ -123,25 +123,6 @@ document.getElementById('go-to-dashboard').addEventListener('click', function() 
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 document.addEventListener('DOMContentLoaded', () => {
     const btn   = document.getElementById('business_niche_btn');
     const list  = document.getElementById('business_niche_list');

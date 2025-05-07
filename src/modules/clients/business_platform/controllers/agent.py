@@ -12,9 +12,19 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     async def get_agent_home(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Стартовая страница агента или редирект на дашборд.
         """
-        if current_user.get("agent_id"):
-            return RedirectResponse(url="/agent/dashboard", status_code=303)
-        return templates.TemplateResponse("agent/agent.html", {"request": request})
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            request.session["error"] = ""
+            return RedirectResponse(url=f"/business/login", status_code=303)
+
+        result_agent_id = await db_conn.execute_query("""
+                SELECT agent_id FROM bots.bots WHERE business_id = $1
+            """, params=(business_id,)
+        )
+        if result_agent_id:
+            return RedirectResponse(url=f"/agent/dashboard", status_code=303)
+
+        return templates.TemplateResponse("/agent/agent.html", {"request": request})
 
     @business_router.get("/agent/create", response_class=HTMLResponse)
     async def get_create_agent(request: Request):
@@ -34,7 +44,7 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             request.session["error"] = ""
-            return RedirectResponse(url=f"/agent", status_code=303)
+            return RedirectResponse(url=f"/business/login", status_code=303)
 
         result_agent_id = await db_conn.execute_query("""
                 SELECT agent_id FROM bots.bots WHERE business_id = $1
