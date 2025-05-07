@@ -51,25 +51,6 @@ class AI_consultant(OpenAIAgents):
         self.customer_name = customer_name
         self.agent_name = agent_name
 
-
-        # # Главный агент - AI-консультант
-        # self.AIconsultant = Agent(
-        #     name="AI-консультант",
-        #     instructions= f"""{BUSINESS_INFO}
-        #         ## Задача главного агента  
-        #         Ты должен вести диалог с пользователем строго на русском или казахском языке
-        #         {SYSTEM_INSTRUCTIONS}
-
-        #         ## Основная инструкция
-        #         {INSTRUCTION_BASE}
-                
-        #         Если role="agent", отвечай кратко и по делу. Если role="user", предоставляй полную информацию с приветствием.            
-        #     """,
-        #     model="gpt-4.1-nano",
-        #     mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
-        #     handoffs=[self.product_agent, self.order_agent],
-        # )
-
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name="AI-консультант",
@@ -148,10 +129,9 @@ class AI_consultant(OpenAIAgents):
         )
 
         # Построение истории
-        # history = json.loads(tool_result.content[0].text)
         if not tool_result.content:
-            logger.warning("[Consultant.invoke] no content in memory tool_result, starting fresh")
             history = []
+            logger.warning("[Consultant.invoke] no content in memory tool_result, starting fresh")
         else:
             raw = tool_result.content[0].text or ""
             if not raw.strip():
