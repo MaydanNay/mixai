@@ -1,335 +1,327 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Dashboard client</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600,700,800,900" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Unbounded:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap" rel="stylesheet">
+{% extends "business-base.html" %}
 
+{% block title %}MixAI | AI AI-сотрудник{% endblock %}
+
+<!-- Блок для дополнительных стилей в дочерних шаблонах -->
+{% block extra_css %}
     <link rel="stylesheet" href="/business/css/basic.css">
     <link rel="stylesheet" href="/business/css/header.css">
     <link rel="stylesheet" href="/business/css/ai-staff-section.css">
-    
+
     <link rel="stylesheet" href="/business/css/form/edit-agent.css">
     <link rel="stylesheet" href="/business/css/form/modals.css">
     <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
     <link rel="stylesheet" href="/business/css/form/schedule-container.css">
     <link rel="stylesheet" href="/business/css/form/options.css">
-</head>
-<body>
-    <div class="background">
-        <div class="mobile-container">
-            <!-- Шапка (header) -->
-            <div class="header">
-                <div class="header-title">Главная страница</div>
+{% endblock %}
 
-                <div class="header-right">
-                    <button class="notification-button" id="notification-button">
-                        <img src="/business/images/notification.svg" alt="Уведомления" />
-                    </button>
+<!-- Подключение основной контент для этой страницы -->
+{% block content %}
+    <!-- Шапка (header) -->
+    <div class="header">
+        <div class="header-title">Главная страница</div>
+
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/business-notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" />
+            </button>
+
+            <button class="close-button" id="close-button" onclick="location.href='/agent/dashboard'">
+                <img src="/business/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
     
-                    <button class="close-button" id="close-button">
-                        <img src="/business/images/close_button.svg" onclick="location.href='/business/agent/agent-staff.html'" alt="Закрыть" />
-                    </button>
-                </div>
-            </div>
-            
-            <div class="accordion">
-                <button type="button" class="accordion-btn">Основные данные</button>
-                <div class="accordion-content">
-                    <div class="modal-content">
-                        <form id="business-data-form">
-    
-                            <label for="business_name">Введите название бизнеса</label>
-                            <input type="text" id="business_name" name="business_name" required
-                            placeholder="Введите название бизнеса" required>
-    
-                            <div class="input-dropdown">
-                                <!-- Кнопка‑дропдаун -->
-                                <button type="button" id="business_niche_btn" class="dropdown-btn">
-                                    <span class="btn-text">Ниша бизнеса</span>
-                                    <span class="arrow">
-                                    <img src="/modals/images/vector.svg" alt="arrow" />
-                                    </span>
-                                </button>
-                                
-                                <!-- Скрытый инпут, который уйдёт на сервер -->
-                                <input type="hidden" id="business_niche" name="business_niche" required>
-                                
-                                <!-- Список опций -->
-                                <ul id="business_niche_list" class="dropdown-list">
-                                    <li data-value="Ресторан">Ресторан</li>
-                                    <li data-value="Кафе">Кафе</li>
-                                    <li data-value="Кондитерская">Кондитерская</li>
-                                    <li data-value="Фудтрак">Фудтрак</li>
-                                    <li data-value="Розничная торговля">Розничная торговля</li>
-                                    <li data-value="Интернет-магазин">Интернет-магазин</li>
-                                    <li data-value="IT‑услуги">IT‑услуги</li>
-                                    <li data-value="Маркетинговое агентство">Маркетинговое агентство</li>
-                                    <li data-value="Дизайн‑студия">Дизайн‑студия</li>
-                                    <li data-value="Производство">Производство</li>
-                                    <li data-value="Складская логистика">Складская логистика</li>
-                                    <li data-value="Образовательный центр">Образовательный центр</li>
-                                    <li data-value="Языковая школа">Языковая школа</li>
-                                    <li data-value="Консалтинг">Консалтинг</li>
-                                    <li data-value="Бухгалтерские услуги">Бухгалтерские услуги</li>
-                                    <li data-value="Юридические услуги">Юридические услуги</li>
-                                    <li data-value="Туристическое агентство">Туристическое агентство</li>
-                                    <li data-value="Ивент‑агентство">Ивент‑агентство</li>
-                                    <li data-value="Фитнес‑центр">Фитнес‑центр</li>
-                                    <li data-value="Салон красоты">Салон красоты</li>
-                                    <li data-value="Медицинская клиника">Медицинская клиника</li>
-                                    <li data-value="Коворкинг">Коворкинг</li>
-                                    <li data-value="Услуги по уборке">Услуги по уборке</li>
-                                    <li data-value="Ремонт и сервис техники">Ремонт и сервис техники</li>
-                                    <li data-value="Агропредприятие">Агропредприятие</li>
-                                    <li data-value="Недвижимость">Агентство недвижимости</li>
-                                    <li data-value="Пет‑сервис">Услуги для животных</li>
-                                    <li data-value="Wellness‑центр">Wellness‑центр</li>
-                                    </ul>                              
-                                </div>
-    
-                            <label for="business_address" class="visible-label">Полный адрес (с указанием города)</label>
-                            <input type="text" id="business_address" name="business_address" required
-                            placeholder="Например: г. Урасльк, ул. Строитель 19" required>
-                                
-                            <div class="business_description">        
-                                <label for="business_description" class="visible-label">Кратко опишите ваш бизнес (необязательно)</label>
-                                <textarea id="business_description" name="business_description"
-                                placeholder="Например: Цветочный магазин, который предлагает стильные букеты, композиции для мероприятий, оформление интерьеров и подарочные наборы." required></textarea>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-              
-                <button type="button" class="accordion-btn">График работы</button>
-                <div class="accordion-content"> 
-                    <div class="modal-content">        
-                        <div class="schedule-container" id="schedule-container">
-                            <div class="schedule-labels">
-                                <span class="day-label">Рабочие дни</span>
-                                <span class="time-label">Рабочие часы</span>
-                            </div>
-                            <!-- Одна «строка графика» по умолчанию -->
-                            <div class="schedule-row">
-                            <div class="day-range">
-                                
-                                <!-- <label for="day_start_1" class="visible-label">Выберите рабочие дни:</label> -->
-                                <select name="day_start_1" class="day-start">
-                                <option value="ПН" selected>ПН</option>
-                                <option value="ВТ">ВТ</option>
-                                <option value="СР">СР</option>
-                                <option value="ЧТ">ЧТ</option>
-                                <option value="ПТ">ПТ</option>
-                                <option value="СБ">СБ</option>
-                                <option value="ВС">ВС</option>
-                                </select>
-                                <span>-</span>
+    <div class="accordion">
+        <button type="button" class="accordion-btn">Основные данные</button>
+        <div class="accordion-content">
+            <div class="modal-content">
+                <form id="business-data-form">
 
-                                <!-- Выпадающий список конца периода (ПТ) -->
-                                <select name="day_end_1" class="day-end">
-                                <option value="ПН">ПН</option>
-                                <option value="ВТ">ВТ</option>
-                                <option value="СР">СР</option>
-                                <option value="ЧТ">ЧТ</option>
-                                <option value="ПТ" selected>ПТ</option>
-                                <option value="СБ">СБ</option>
-                                <option value="ВС">ВС</option>
-                                </select>
-                            </div>
-                            <span>:</span>
-                            <div class="time-range">
+                    <label for="business_name">Введите название бизнеса</label>
+                    <input type="text" id="business_name" name="business_name" required
+                    placeholder="Введите название бизнеса" required>
 
-                                <!-- Время начала -->
-                                <!-- <label for="time_start_1" class="visible-label">Выберите рабочие часы:</label> -->
-                                <input type="time" name="time_start_1" class="time-start" value="10:00">
-                                <span>-</span>
-
-                                <!-- Время конца -->
-                                <input type="time" name="time_end_1" class="time-end" value="22:00">
-                            </div>
-                            </div>
-                        
-                        <button type="button" id="add-schedule" class="add-schedule-btn">Добавить график
-                            <span class="plus">
-                                <img src="/business/images/plus.svg" alt="plus" />
-                            </span>
-                        </button>
-                        </div>
-                    </div>     
-                </div>
-              
-                <button type="button" class="accordion-btn">Оплата</button>
-                <div class="accordion-content">
-                    <div class="modal-content">
-                        <div class="options-group payment-options">           
-                            <label class="option">
-                                <input type="checkbox" name="payment[]" value="Наличными">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Наличными</span>
-                            </label>
-
-                            <label class="option">
-                                <input type="checkbox" name="payment[]" value="Перевод">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Перевод</span>
-                            </label>
-
-                            <label class="option">
-                                <input type="checkbox" name="payment[]" value="Kaspi RED">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Kaspi RED</span>
-                            </label>
-
-                            <label class="option">
-                                <input type="checkbox" name="payment[]" value="Рассрочка">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Рассрочка</span>
-                            </label>
-
-                            <label class="option">
-                                <input type="checkbox" name="payment[]" value="Halyk Bank">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Halyk Bank</span>
-                            </label>
-
-                            <label class="option">
-                                <input type="checkbox" name="payment[]" value="Bereke Bank">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Bereke Bank</span>
-                            </label>
-                        </div>
-                    </div>    
-                </div>
-              
-                <button type="button" class="accordion-btn">Доставка</button>
-                <div class="accordion-content">
-                    <div class="modal-content">
-                        <div class="options-group delivery-options">
-
-                            <label class="option">
-                                <input type="checkbox" name="delivery[]" value="Самовывоз">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Самовывоз</span>
-                            </label>
-
-                            <label class="option">
-                                <input type="checkbox" name="delivery[]" value="Курьерская">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Курьерская</span>
-                            </label>
-
-                            <label class="option">
-                                <input type="checkbox" name="delivery[]" value="Бесплатная доставка">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Бесплатная<br>доставка</span>
-                            </label>
-
-                            <label class="option">
-                                <input type="checkbox" name="delivery[]" value="Платная доставка">
-                                <span class="circle">
-                                <img src="/business/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">Платная<br>доставка</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-              
-                <button type="button" class="accordion-btn">Контактные данные</button>
-                <div class="accordion-content">
-                    <div class="modal-content">
-                        <label for="business_phone" class="visible-label">Номер телефона бизнеса:</label>
-                        <div id="phone-container">
-                            <input type="text" id="business_phone" name="business_phone" required
-                                    placeholder="Введите номер телефона" required>
-                        </div>
-                        <!-- Кнопка для добавления нового номера -->
-                        <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
-                            Добавить номер
-                            <span class="plus">
-                            <img src="/business/images/plus.svg" alt="plus" />
-                            </span>
-                        </button>
-                        
-                        <!-- Links Section -->
-                        <label for="business_instagram" class="visible-label">Ссылки:</label>
-                        <!-- Основные ссылки -->
-                        <div id="links-container">
-                            <input type="url" id="business_instagram" name="business_instagram"
-                                    placeholder="Ссылка Instagram" required>
-                            <input type="url" id="business_whatsapp" name="business_whatsapp"
-                                    placeholder="Ссылка WhatsApp" required>
-                            <input type="url" id="business_telegram" name="business_telegram"
-                                    placeholder="Ссылка Telegram" required>
-                            <input type="url" id="business_website" name="business_website"
-                                    placeholder="Ссылка на сайт" required>
-                        </div>
-                        <!-- Кнопка для добавления новой ссылки -->
-                        <button type="button" id="add-link" class="add-input-btn add-phone-btn">
-                            Добавить ссылку
-                            <span class="plus">
-                            <img src="/business/images/plus.svg" alt="plus" />
-                            </span>
-                        </button>
-                    </div>    
-                </div>
-              
-                <button type="button" class="accordion-btn">Стиль общения</button>
-                <div class="accordion-content">
-                    <div class="modal-content">
-                        <!-- Поле для ввода имени AI‑ассистента -->
-                        <label for="bot_name" class="visible-label">Имя AI‑ассистента</label>
-                        <input type="text" id="bot_name" name="bot_name" required
-                            placeholder="Введите имя ассистента" required>
-                
-                        <!-- Выпадающий список для выбора стиля общения -->
-                        <label for="bot_style" class="visible-label">Выберите стиль общения</label>
-                        <div class="input-dropdown">
-
-                        <!-- Кнопка‑дропдаун (аналогична для ниш бизнеса) -->
-                        <button type="button" id="bot_style_btn" class="dropdown-btn">
-                            <span class="btn-text">Выберите стиль общения</span>
+                    <div class="input-dropdown">
+                        <!-- Кнопка‑дропдаун -->
+                        <button type="button" id="business_niche_btn" class="dropdown-btn">
+                            <span class="btn-text">Ниша бизнеса</span>
                             <span class="arrow">
                             <img src="/business/images/vector.svg" alt="arrow" />
                             </span>
                         </button>
-
-                        <!-- Скрытый input, в который попадёт выбранное значение -->
-                        <input type="hidden" id="bot_style" name="bot_style" required>
-
+                        
+                        <!-- Скрытый инпут, который уйдёт на сервер -->
+                        <input type="hidden" id="business_niche" name="business_niche" required>
+                        
                         <!-- Список опций -->
-                        <ul id="bot_style_list" class="dropdown-list">
-                            <li data-value="nonformal">Не формальный (на ты)</li>
-                            <li data-value="formal">Формальный (на вы)</li>
-                            <li data-value="personal">Персональный (общается в том же стиле, что и клиент)</li>
-                        </ul>
+                        <ul id="business_niche_list" class="dropdown-list">
+                            <li data-value="Ресторан">Ресторан</li>
+                            <li data-value="Кафе">Кафе</li>
+                            <li data-value="Кондитерская">Кондитерская</li>
+                            <li data-value="Фудтрак">Фудтрак</li>
+                            <li data-value="Розничная торговля">Розничная торговля</li>
+                            <li data-value="Интернет-магазин">Интернет-магазин</li>
+                            <li data-value="IT‑услуги">IT‑услуги</li>
+                            <li data-value="Маркетинговое агентство">Маркетинговое агентство</li>
+                            <li data-value="Дизайн‑студия">Дизайн‑студия</li>
+                            <li data-value="Производство">Производство</li>
+                            <li data-value="Складская логистика">Складская логистика</li>
+                            <li data-value="Образовательный центр">Образовательный центр</li>
+                            <li data-value="Языковая школа">Языковая школа</li>
+                            <li data-value="Консалтинг">Консалтинг</li>
+                            <li data-value="Бухгалтерские услуги">Бухгалтерские услуги</li>
+                            <li data-value="Юридические услуги">Юридические услуги</li>
+                            <li data-value="Туристическое агентство">Туристическое агентство</li>
+                            <li data-value="Ивент‑агентство">Ивент‑агентство</li>
+                            <li data-value="Фитнес‑центр">Фитнес‑центр</li>
+                            <li data-value="Салон красоты">Салон красоты</li>
+                            <li data-value="Медицинская клиника">Медицинская клиника</li>
+                            <li data-value="Коворкинг">Коворкинг</li>
+                            <li data-value="Услуги по уборке">Услуги по уборке</li>
+                            <li data-value="Ремонт и сервис техники">Ремонт и сервис техники</li>
+                            <li data-value="Агропредприятие">Агропредприятие</li>
+                            <li data-value="Недвижимость">Агентство недвижимости</li>
+                            <li data-value="Пет‑сервис">Услуги для животных</li>
+                            <li data-value="Wellness‑центр">Wellness‑центр</li>
+                            </ul>                              
                         </div>
-                    </div>    
-                </div>          
-            </div>
 
-            <button type="submit" class="submit-btn">Сохранить</button>
+                    <label for="business_address" class="visible-label">Полный адрес (с указанием города)</label>
+                    <input type="text" id="business_address" name="business_address" required
+                    placeholder="Например: г. Урасльк, ул. Строитель 19" required>
+                        
+                    <div class="business_description">        
+                        <label for="business_description" class="visible-label">Кратко опишите ваш бизнес (необязательно)</label>
+                        <textarea id="business_description" name="business_description"
+                        placeholder="Например: Цветочный магазин, который предлагает стильные букеты, композиции для мероприятий, оформление интерьеров и подарочные наборы." required></textarea>
+                    </div>
+                </form>
+            </div>
         </div>
+        
+        <button type="button" class="accordion-btn">График работы</button>
+        <div class="accordion-content"> 
+            <div class="modal-content">        
+                <div class="schedule-container" id="schedule-container">
+                    <div class="schedule-labels">
+                        <span class="day-label">Рабочие дни</span>
+                        <span class="time-label">Рабочие часы</span>
+                    </div>
+                    <!-- Одна «строка графика» по умолчанию -->
+                    <div class="schedule-row">
+                    <div class="day-range">
+                        
+                        <!-- <label for="day_start_1" class="visible-label">Выберите рабочие дни:</label> -->
+                        <select name="day_start_1" class="day-start">
+                        <option value="ПН" selected>ПН</option>
+                        <option value="ВТ">ВТ</option>
+                        <option value="СР">СР</option>
+                        <option value="ЧТ">ЧТ</option>
+                        <option value="ПТ">ПТ</option>
+                        <option value="СБ">СБ</option>
+                        <option value="ВС">ВС</option>
+                        </select>
+                        <span>-</span>
+
+                        <!-- Выпадающий список конца периода (ПТ) -->
+                        <select name="day_end_1" class="day-end">
+                        <option value="ПН">ПН</option>
+                        <option value="ВТ">ВТ</option>
+                        <option value="СР">СР</option>
+                        <option value="ЧТ">ЧТ</option>
+                        <option value="ПТ" selected>ПТ</option>
+                        <option value="СБ">СБ</option>
+                        <option value="ВС">ВС</option>
+                        </select>
+                    </div>
+                    <span>:</span>
+                    <div class="time-range">
+
+                        <!-- Время начала -->
+                        <!-- <label for="time_start_1" class="visible-label">Выберите рабочие часы:</label> -->
+                        <input type="time" name="time_start_1" class="time-start" value="10:00">
+                        <span>-</span>
+
+                        <!-- Время конца -->
+                        <input type="time" name="time_end_1" class="time-end" value="22:00">
+                    </div>
+                    </div>
+                
+                <button type="button" id="add-schedule" class="add-schedule-btn">Добавить график
+                    <span class="plus">
+                        <img src="/business/images/plus.svg" alt="plus" />
+                    </span>
+                </button>
+                </div>
+            </div>     
+        </div>
+        
+        <button type="button" class="accordion-btn">Оплата</button>
+        <div class="accordion-content">
+            <div class="modal-content">
+                <div class="options-group payment-options">           
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Наличными">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Наличными</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Перевод">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Перевод</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Kaspi RED">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Kaspi RED</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Рассрочка">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Рассрочка</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Halyk Bank">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Halyk Bank</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="payment[]" value="Bereke Bank">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Bereke Bank</span>
+                    </label>
+                </div>
+            </div>    
+        </div>
+        
+        <button type="button" class="accordion-btn">Доставка</button>
+        <div class="accordion-content">
+            <div class="modal-content">
+                <div class="options-group delivery-options">
+
+                    <label class="option">
+                        <input type="checkbox" name="delivery[]" value="Самовывоз">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Самовывоз</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="delivery[]" value="Курьерская">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Курьерская</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="delivery[]" value="Бесплатная доставка">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Бесплатная<br>доставка</span>
+                    </label>
+
+                    <label class="option">
+                        <input type="checkbox" name="delivery[]" value="Платная доставка">
+                        <span class="circle">
+                        <img src="/business/images/tick.svg" alt="check" />
+                        </span>
+                        <span class="option-text">Платная<br>доставка</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <button type="button" class="accordion-btn">Контактные данные</button>
+        <div class="accordion-content">
+            <div class="modal-content">
+                <label for="business_phone" class="visible-label">Номер телефона бизнеса:</label>
+                <div id="phone-container">
+                    <input type="text" id="business_phone" name="business_phone" required
+                            placeholder="Введите номер телефона" required>
+                </div>
+                <!-- Кнопка для добавления нового номера -->
+                <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
+                    Добавить номер
+                    <span class="plus">
+                    <img src="/business/images/plus.svg" alt="plus" />
+                    </span>
+                </button>
+                
+                <!-- Links Section -->
+                <label for="business_instagram" class="visible-label">Ссылки:</label>
+                <!-- Основные ссылки -->
+                <div id="links-container">
+                    <input type="url" id="business_instagram" name="business_instagram"
+                            placeholder="Ссылка Instagram" required>
+                    <input type="url" id="business_whatsapp" name="business_whatsapp"
+                            placeholder="Ссылка WhatsApp" required>
+                    <input type="url" id="business_telegram" name="business_telegram"
+                            placeholder="Ссылка Telegram" required>
+                    <input type="url" id="business_website" name="business_website"
+                            placeholder="Ссылка на сайт" required>
+                </div>
+                <!-- Кнопка для добавления новой ссылки -->
+                <button type="button" id="add-link" class="add-input-btn add-phone-btn">
+                    Добавить ссылку
+                    <span class="plus">
+                    <img src="/business/images/plus.svg" alt="plus" />
+                    </span>
+                </button>
+            </div>    
+        </div>
+        
+        <button type="button" class="accordion-btn">Стиль общения</button>
+        <div class="accordion-content">
+            <div class="modal-content">
+                <!-- Поле для ввода имени AI‑ассистента -->
+                <label for="bot_name" class="visible-label">Имя AI‑ассистента</label>
+                <input type="text" id="bot_name" name="bot_name" required
+                    placeholder="Введите имя ассистента" required>
+        
+                <!-- Выпадающий список для выбора стиля общения -->
+                <label for="bot_style" class="visible-label">Выберите стиль общения</label>
+                <div class="input-dropdown">
+
+                <!-- Кнопка‑дропдаун (аналогична для ниш бизнеса) -->
+                <button type="button" id="bot_style_btn" class="dropdown-btn">
+                    <span class="btn-text">Выберите стиль общения</span>
+                    <span class="arrow">
+                    <img src="/business/images/vector.svg" alt="arrow" />
+                    </span>
+                </button>
+
+                <!-- Скрытый input, в который попадёт выбранное значение -->
+                <input type="hidden" id="bot_style" name="bot_style" required>
+
+                <!-- Список опций -->
+                <ul id="bot_style_list" class="dropdown-list">
+                    <li data-value="nonformal">Не формальный (на ты)</li>
+                    <li data-value="formal">Формальный (на вы)</li>
+                    <li data-value="personal">Персональный (общается в том же стиле, что и клиент)</li>
+                </ul>
+                </div>
+            </div>    
+        </div>          
     </div>
-</body>
-</html>    
+    <button type="submit" class="submit-btn">Сохранить</button>
