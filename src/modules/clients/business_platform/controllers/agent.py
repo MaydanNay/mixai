@@ -1,23 +1,26 @@
-import logging
 import uuid
+import logging
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent", response_class=HTMLResponse)
-    async def get_agent(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_agent_home(request: Request, current_user: dict = Depends(get_current_user_optional)):
+        """Стартовая страница агента или редирект на дашборд.
+        """
         if current_user.get("agent_id"):
-            return RedirectResponse(url=f"/agent/dashboard", status_code=303)
-        return templates.TemplateResponse("/agent/agent.html", {"request": request})
-    
+            return RedirectResponse(url="/agent/dashboard", status_code=303)
+        return templates.TemplateResponse("agent/agent.html", {"request": request})
+
     @business_router.get("/agent/create", response_class=HTMLResponse)
     async def get_create_agent(request: Request):
-        return templates.TemplateResponse("/agent/agent-create.html", {"request": request})
+        """Форма создания нового агента.
+        """
+        return templates.TemplateResponse("agent/agent-create.html", {"request": request})
 
     @business_router.post("/agent/create")
     async def post_create_agent(
@@ -26,50 +29,54 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         bot_style: str = Form(...),
         current_user: dict = Depends(get_current_user_optional)
     ):
-        logging.info(f"current_user: {current_user}")
-
-        if not current_user.get("agent_id"):
-            request.session["error"] = "У вас нету AI-сотрудника"
-            return RedirectResponse(url=f"/agent", status_code=303)
-        
-        agent_id = current_user.get("agent_id") or str(uuid.uuid4())
+        """Обработка создания или обновления записи об агенте.
+        """
         business_id = str(current_user.get("business_id"))
-        
-        # await db_conn.execute_query(f"""
-        #         SELECT agent_id FROM bots.bots WHERE business_id = $1
-        #     """,
-        #     params=(business_id)
-        # )
+        if not business_id:
+            request.session["error"] = ""
+            return RedirectResponse(url=f"/agent", status_code=303)
 
-        # Вставляем строку
-        await db_conn.execute_query(f"""
-                INSERT INTO bots.bots (business_id, agent_id, agent_name, agent_style)
-                VALUES ($1, $2, $3, $4)
-            """,
-            params=(business_id, agent_id, agent_name, bot_style),
-            fetch=False
+        result_agent_id = await db_conn.execute_query("""
+                SELECT agent_id FROM bots.bots WHERE business_id = $1
+            """, params=(business_id,)
         )
-        response = RedirectResponse("/agent/dashboard", status_code=303)
-        set_cookies(response, {"agent_id": agent_id})
-        return response
-    
+        if result_agent_id:
+            agent_id = result_agent_id[0]["agent_id"]
+            await db_conn.execute_query("""
+                    UPDATE bots.bots SET agent_name=$1, agent_style=$2 WHERE business_id=$3
+                """, params=(agent_name, bot_style, business_id),
+                fetch=False
+            )
+        else:
+            agent_id = str(uuid.uuid4())
+            await db_conn.execute_query("""
+                    INSERT INTO bots.bots (business_id, agent_id, agent_name, agent_style) VALUES ($1, $2, $3, $4)
+                """, params=(business_id, agent_id, agent_name, bot_style),
+                fetch=False
+            )
+
+        return RedirectResponse("/agent/dashboard", status_code=303)
 
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
-    async def get_agent_staff(request: Request):
-        return templates.TemplateResponse("/agent/agent-staff.html", {"request": request})
-    
+    async def get_agent_dashboard(request: Request):
+        """Дашборд агента.
+        """
+        return templates.TemplateResponse("agent/agent-staff.html", {"request": request})
 
     @business_router.get("/agent/edit", response_class=HTMLResponse)
-    async def get_agent_staff(request: Request):
-        return templates.TemplateResponse("/agent/agent-edit.html", {"request": request})
-    
+    async def get_agent_edit(request: Request):
+        """Редактирование настроек агента.
+        """
+        return templates.TemplateResponse("agent/agent-edit.html", {"request": request})
 
     @business_router.get("/agent/tariff", response_class=HTMLResponse)
-    async def get_agent_staff(request: Request):
-        return templates.TemplateResponse("/agent/agent-tariff.html", {"request": request})
-    
+    async def get_agent_tariff(request: Request):
+        """Страница тарифов агента.
+        """
+        return templates.TemplateResponse("agent/agent-tariff.html", {"request": request})
 
     @business_router.get("/agent/skills", response_class=HTMLResponse)
-    async def get_agent_staff(request: Request):
-        return templates.TemplateResponse("/agent/agent-skills.html", {"request": request})
-
+    async def get_agent_skills(request: Request):
+        """Управление навыками агента.
+        """
+        return templates.TemplateResponse("agent/agent-skills.html", {"request": request})
