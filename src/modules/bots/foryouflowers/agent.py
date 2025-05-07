@@ -233,8 +233,8 @@ class AI_consultant(OpenAIAgents):
 
             # Собираем входящие сообщения
             messages = history + [{"role": "user", "content": user_message}]
-            if len(messages) > 20:
-                messages = messages[-20:]
+            if len(messages) > 100:
+                messages = messages[-100:]
 
             # Передаем историю предложенных товаров в контекст
             context = {

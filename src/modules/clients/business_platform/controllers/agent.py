@@ -10,7 +10,9 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 
 def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent", response_class=HTMLResponse)
-    async def get_agent(request: Request):
+    async def get_agent(request: Request, current_user: dict = Depends(get_current_user_optional)):
+        if current_user.get("agent_id"):
+            return RedirectResponse(url=f"/agent/dashboard", status_code=303)
         return templates.TemplateResponse("/agent/agent.html", {"request": request})
     
     @business_router.get("/agent/create", response_class=HTMLResponse)
@@ -24,8 +26,8 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         bot_style: str = Form(...),
         current_user: dict = Depends(get_current_user_optional)
     ):
-        if current_user is None and current_user.get("agent_id"):
-            request.session["error"] = ""
+        if not current_user.get("agent_id"):
+            request.session["error"] = "У вас нету AI-сотрудника"
             return RedirectResponse(url=f"/agent", status_code=303)
 
         agent_id = str(uuid.uuid4())
