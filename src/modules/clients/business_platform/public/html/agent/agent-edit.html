@@ -111,25 +111,26 @@
                         <div class="day-range">
                             <!-- <label for="day_start_1" class="visible-label">Выберите рабочие дни:</label> -->
                             <select name="day_start_1" class="day-start">
-                            <option value="ПН" selected>ПН</option>
-                            <option value="ВТ">ВТ</option>
-                            <option value="СР">СР</option>
-                            <option value="ЧТ">ЧТ</option>
-                            <option value="ПТ">ПТ</option>
-                            <option value="СБ">СБ</option>
-                            <option value="ВС">ВС</option>
+                                <option value="ПН" selected>ПН</option>
+                                <option value="ВТ">ВТ</option>
+                                <option value="СР">СР</option>
+                                <option value="ЧТ">ЧТ</option>
+                                <option value="ПТ">ПТ</option>
+                                <option value="СБ">СБ</option>
+                                <option value="ВС">ВС</option>
                             </select>
+
                             <span>-</span>
 
                             <!-- Выпадающий список конца периода (ПТ) -->
                             <select name="day_end_1" class="day-end">
-                            <option value="ПН">ПН</option>
-                            <option value="ВТ">ВТ</option>
-                            <option value="СР">СР</option>
-                            <option value="ЧТ">ЧТ</option>
-                            <option value="ПТ" selected>ПТ</option>
-                            <option value="СБ">СБ</option>
-                            <option value="ВС">ВС</option>
+                                <option value="ПН">ПН</option>
+                                <option value="ВТ">ВТ</option>
+                                <option value="СР">СР</option>
+                                <option value="ЧТ">ЧТ</option>
+                                <option value="ПТ" selected>ПТ</option>
+                                <option value="СБ">СБ</option>
+                                <option value="ВС">ВС</option>
                             </select>
                         </div>
                         <span>:</span>
@@ -137,6 +138,7 @@
                             <!-- Время начала -->
                             <!-- <label for="time_start_1" class="visible-label">Выберите рабочие часы:</label> -->
                             <input type="time" name="time_start_1" class="time-start" value="10:00">
+
                             <span>-</span>
 
                             <!-- Время конца -->
@@ -158,47 +160,47 @@
                     <label class="option">
                         <input type="checkbox" name="payment[]" value="Наличными">
                         <span class="circle">
-                        <img src="/business/images/tick.svg" alt="check" />
+                            <img src="/business/images/tick.svg" alt="check" />
                         </span>
                         <span class="option-text">Наличными</span>
                     </label>
 
                     <label class="option">
                         <input type="checkbox" name="payment[]" value="Перевод">
-                        <span class="circle">
-                        <img src="/business/images/tick.svg" alt="check" />
-                        </span>
+                            <span class="circle">
+                                <img src="/business/images/tick.svg" alt="check" />
+                            </span>
                         <span class="option-text">Перевод</span>
                     </label>
 
                     <label class="option">
                         <input type="checkbox" name="payment[]" value="Kaspi RED">
-                        <span class="circle">
-                        <img src="/business/images/tick.svg" alt="check" />
-                        </span>
+                            <span class="circle">
+                                <img src="/business/images/tick.svg" alt="check" />
+                            </span>
                         <span class="option-text">Kaspi RED</span>
                     </label>
 
                     <label class="option">
                         <input type="checkbox" name="payment[]" value="Рассрочка">
-                        <span class="circle">
-                        <img src="/business/images/tick.svg" alt="check" />
-                        </span>
+                            <span class="circle">
+                                <img src="/business/images/tick.svg" alt="check" />
+                            </span>
                         <span class="option-text">Рассрочка</span>
                     </label>
 
                     <label class="option">
                         <input type="checkbox" name="payment[]" value="Halyk Bank">
-                        <span class="circle">
-                        <img src="/business/images/tick.svg" alt="check" />
-                        </span>
+                            <span class="circle">
+                                <img src="/business/images/tick.svg" alt="check" />
+                            </span>
                         <span class="option-text">Halyk Bank</span>
                     </label>
 
                     <label class="option">
                         <input type="checkbox" name="payment[]" value="Bereke Bank">
                         <span class="circle">
-                        <img src="/business/images/tick.svg" alt="check" />
+                            <img src="/business/images/tick.svg" alt="check" />
                         </span>
                         <span class="option-text">Bereke Bank</span>
                     </label>
@@ -222,7 +224,7 @@
                     <label class="option">
                         <input type="checkbox" name="delivery[]" value="Курьерская">
                         <span class="circle">
-                        <img src="/business/images/tick.svg" alt="check" />
+                            <img src="/business/images/tick.svg" alt="check" />
                         </span>
                         <span class="option-text">Курьерская</span>
                     </label>
@@ -230,7 +232,7 @@
                     <label class="option">
                         <input type="checkbox" name="delivery[]" value="Бесплатная доставка">
                         <span class="circle">
-                        <img src="/business/images/tick.svg" alt="check" />
+                            <img src="/business/images/tick.svg" alt="check" />
                         </span>
                         <span class="option-text">Бесплатная<br>доставка</span>
                     </label>
@@ -238,7 +240,7 @@
                     <label class="option">
                         <input type="checkbox" name="delivery[]" value="Платная доставка">
                         <span class="circle">
-                        <img src="/business/images/tick.svg" alt="check" />
+                            <img src="/business/images/tick.svg" alt="check" />
                         </span>
                         <span class="option-text">Платная<br>доставка</span>
                     </label>
@@ -279,7 +281,7 @@
                 <button type="button" id="add-link" class="add-input-btn add-phone-btn">
                     Добавить ссылку
                     <span class="plus">
-                    <img src="/business/images/plus.svg" alt="plus" />
+                        <img src="/business/images/plus.svg" alt="plus" />
                     </span>
                 </button>
             </div>    
@@ -296,24 +298,23 @@
                 <!-- Выпадающий список для выбора стиля общения -->
                 <label for="bot_style" class="visible-label">Выберите стиль общения</label>
                 <div class="input-dropdown">
+                    <!-- Кнопка‑дропдаун (аналогична для ниш бизнеса) -->
+                    <button type="button" id="bot_style_btn" class="dropdown-btn">
+                        <span class="btn-text">Выберите стиль общения</span>
+                        <span class="arrow">
+                        <img src="/business/images/vector.svg" alt="arrow" />
+                        </span>
+                    </button>
 
-                <!-- Кнопка‑дропдаун (аналогична для ниш бизнеса) -->
-                <button type="button" id="bot_style_btn" class="dropdown-btn">
-                    <span class="btn-text">Выберите стиль общения</span>
-                    <span class="arrow">
-                    <img src="/business/images/vector.svg" alt="arrow" />
-                    </span>
-                </button>
+                    <!-- Скрытый input, в который попадёт выбранное значение -->
+                    <input type="hidden" id="bot_style" name="bot_style" required>
 
-                <!-- Скрытый input, в который попадёт выбранное значение -->
-                <input type="hidden" id="bot_style" name="bot_style" required>
-
-                <!-- Список опций -->
-                <ul id="bot_style_list" class="dropdown-list">
-                    <li data-value="nonformal">Не формальный (на ты)</li>
-                    <li data-value="formal">Формальный (на вы)</li>
-                    <li data-value="personal">Персональный (общается в том же стиле, что и клиент)</li>
-                </ul>
+                    <!-- Список опций -->
+                    <ul id="bot_style_list" class="dropdown-list">
+                        <li data-value="nonformal">Не формальный (на ты)</li>
+                        <li data-value="formal">Формальный (на вы)</li>
+                        <li data-value="personal">Персональный (общается в том же стиле, что и клиент)</li>
+                    </ul>
                 </div>
             </div>    
         </div>          

@@ -15,7 +15,6 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         """
         business_id = str(current_user.get("business_id"))
         if not business_id:
-            request.session["error"] = "Вам нужно авторизоваться"
             return RedirectResponse(url=f"/business/login", status_code=303)
         
         # agent_id = str(current_user.get("agent_id"))
@@ -57,11 +56,6 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         if not business_id:
             return RedirectResponse("/business/login", status_code=303)
 
-        # Дефолтные пустые инструкции/инструменты
-        user_instructions = []
-        selected_tools = []
-        selected_subagents = []
-
         # UPSERT в одну операцию
         await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs
@@ -71,22 +65,15 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
                 DO UPDATE SET
                     agent_name = EXCLUDED.agent_name,
                     agent_style = EXCLUDED.agent_style,
-                    agent_instructions = EXCLUDED.agent_instructions,
-                    agent_tools = EXCLUDED.agent_tools,
-                    agent_subagents = EXCLUDED.agent_subagents;
             """,
             params=(
                 business_id,
                 str(uuid.uuid4()),
                 agent_name,
                 bot_style,
-                json.dumps(user_instructions),
-                json.dumps(selected_tools),
-                json.dumps(selected_subagents),
             ),
             fetch=False
         )
-
         # Получим реальный agent_id из таблицы после insert/update
         row = await db_conn.execute_query("""
             SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
@@ -125,7 +112,6 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
 
             if not result_agent_id:
                 return RedirectResponse(url="/agent", status_code=303)
-
             return templates.TemplateResponse("agent/agent-staff.html", {"request": request})
         except Exception as e:
             logging.error(f"Ошибка при получении дашборда агента: {e}")
@@ -133,9 +119,39 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/agent/edit", response_class=HTMLResponse)
-    async def get_agent_edit(request: Request):
+    async def get_agent_edit(
+        request: Request,
+        user_instructions: str = Form(...),
+        selected_tools: json = Form(...),
+        selected_subagents: json = Form(...),
+        current_user: dict = Depends(get_current_user_optional)
+    ):
         """Редактирование настроек агента.
         """
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        
+        await db_conn.execute_query("""
+                INSERT INTO bots.agent_configs
+                    (business_id, agent_id, agent_instructions, agent_tools, agent_subagents)
+                VALUES ($1, $2, $3, $4, $5)
+                ON CONFLICT (business_id)
+                DO UPDATE SET
+                    agent_instructions = EXCLUDED.agent_instructions,
+                    agent_tools = EXCLUDED.agent_tools,
+                    agent_subagents = EXCLUDED.agent_subagents;
+            """,
+            params=(
+                business_id,
+                str(uuid.uuid4()),
+                json.dumps(user_instructions),
+                json.dumps(selected_tools),
+                json.dumps(selected_subagents),
+            ),
+            fetch=False
+        )
+
         return templates.TemplateResponse("agent/agent-edit.html", {"request": request})
 
 
