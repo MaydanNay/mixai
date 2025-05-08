@@ -1,59 +1,80 @@
 /* Универсальный контейнер для всех шагов */
 .modal-step {
-    display: none;
-}
-.modal-step.active {
-    display: block;
-}
+        display: none;
+    }
+    
+    .modal-step.active {
+        display: block;
+    }
 
-/* Стили для контента модалки */
-.modal-content {
-    padding: 20px;
-    width: 100%;
-    position: relative;
-    box-sizing: border-box;
-    overflow-y: auto;
-}
+    /* Стили для контента модалки */
+    .modal-content {
+        padding: 20px;
+        width: 100%;
+        position: relative;
+        box-sizing: border-box;
+        overflow-y: auto;
+    }
 
-/* Небольшие окна загрузки/успеха */
-.modal-content.small {
-    max-width: 300px;
-    margin: 0 auto;
-    height: auto;
-    border-radius: 15px;
-    text-align: center;
-}
+    /* Небольшие окна загрузки/успеха */
+    .modal-content.small {
+        max-width: 300px;
+        margin: 0 auto;
+        height: auto;
+        border-radius: 15px;
+        text-align: center;
+    }
 
-/* Заголовки и формы внутри модалки */
-.modal-content h2 {
-    margin-top: 40px;
-    color: #CFCFCF;
-    font-size: 15px;
-    font-weight: 600;
-    text-align: center;
-}
+    /* Заголовки и формы внутри модалки */
+    .modal-content h2 {
+        margin-top: 40px;
+        color: #CFCFCF;
+        font-size: 15px;
+        font-weight: 600;
+        text-align: center;
+    }
 
-.modal-content h4 {
-    margin-top: 30px;
-    color: #5D5D5D;
-    font-size: 16px;
-    font-weight: 500;
-}
+    .modal-content h4 {
+        margin-top: 30px;
+        color: #5D5D5D;
+        font-size: 16px;
+        font-weight: 500;
+    }
 
+    /* Скрываем все лейблы — останутся только placeholder'ы */
+    .modal-content label {
+        display: none !important;
+    }
 
-/* Скрываем все лейблы — останутся только placeholder'ы */
-.modal-content label {
-    display: none !important;
-}
+    .modal-content label.visible-label {
+        display: block !important;
+        color: #5D5D5D;
+        margin-top: 15px;
+        font-size: 15px;
+        font-weight: 500;
+        margin-left: 10px;
+        margin-bottom: -5px;
+    }
 
-.modal-content label.visible-label {
-    display: block !important;
-    color: #5D5D5D;
-    margin-top: 15px;
-    font-size: 15px;
-    font-weight: 500;
-    margin-left: 10px;
-    margin-bottom: -5px;
+    .modal-content input,
+    .modal-content textarea {
+        background-color: #1C1C1C;
+        width: calc(100% - 40px);
+        padding: 18px 20px;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+        color: #CFCFCF;
+        margin-top: 10px;
+        border: 1px solid #252525;
+        border-radius: 40px;
+    }
+
+    /* Focus для полей ввода */
+    .modal-content input:focus,
+    .modal-content textarea:focus {
+        outline: none; 
+        box-shadow: 0 0 5px #000000;
 }
 
 .business_description textarea {
@@ -68,50 +89,24 @@
     resize: vertical;     /* разрешает изменение размера только по вертикали */
 }
   
-  
 input::placeholder,
 textarea::placeholder {
     color: #5D5D5D;
 }
 
-
-.modal-content input,
-.modal-content textarea {
-    background-color: #1C1C1C;
-    width: calc(100% - 40px);
-    padding: 18px 20px;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 15px;
-    font-weight: 600;
-    color: #CFCFCF;
-    margin-top: 10px;
-    border: 1px solid #252525;
-    border-radius: 40px;
-}
-
-/* Focus для полей ввода */
-.modal-content input:focus,
-.modal-content textarea:focus {
-    outline: none; 
-    box-shadow: 0 0 5px #000000;
-}
-
-
-
-  
-
 /* Крестик закрытия */
 .close {
-    color: #aaa;
-    position: absolute;
-    top: 10px;
-    right: 15px;
-    font-size: 28px;
-    font-weight: bold;
-    cursor: pointer;
-}
-.close:hover {
-    color: #000;
+        color: #aaa;
+        position: absolute;
+        top: 10px;
+        right: 15px;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .close:hover {
+        color: #000;
 }
 
 /* Стили для лоадера */
@@ -124,6 +119,7 @@ textarea::placeholder {
     animation: spin 1s linear infinite;
     margin: 20px auto;
 }
+
 @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
