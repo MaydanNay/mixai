@@ -25,7 +25,7 @@ CREATE_agent_configs_TABLE = '''
 
 # Создание таблицы subagent_configs
 CREATE_subagent_configs_TABLE = """
-    CREATE TABLE bots.subagent_configs (
+    CREATE TABLE IF NOT EXISTS bots.subagent_configs (
         agent_config_id TEXT REFERENCES bots.agent_configs(agent_id),
         subagent_id TEXT PRIMARY KEY,
         subagent_name TEXT,
