@@ -1,9 +1,9 @@
 import json
-import logging
 import uuid
+import logging
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, Cookie, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
@@ -99,9 +99,6 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
             ),
             fetch=False
         )
-        # Сохраняем в сессии или в токене идентификатор agent_id
-        request.session["agent_config_id"] = agent_id
-
         return RedirectResponse("/agent/dashboard", status_code=303)
 
 
@@ -114,16 +111,26 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url=f"/business/login", status_code=303)
         logging.info(f"business_id {business_id}")
         
-        # Проверяем есть ли у пользователя агент
-        result_agent_id = await db_conn.execute_query("""
+        try:
+            # Проверяем наличие агента
+            result_agent_id = await db_conn.execute_query("""
                 SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
             """, params=(business_id,)
-        )
-        logging.info(f"result_agent_id {result_agent_id}")
-        # if not result_agent_id:
-        #     return RedirectResponse(url=f"/agent", status_code=303)
+            )
+            logging.debug(f"business_id: {business_id}, result_agent_id: {result_agent_id}")
 
-        return templates.TemplateResponse("agent/agent-staff.html", {"request": request})
+            if not result_agent_id:
+                return RedirectResponse(url="/agent", status_code=303)
+
+            # Передаём данные в шаблон
+            context = {
+                "request": request,
+                "agent_id": result_agent_id[0]["agent_id"],  # Предполагаем, что возвращается словарь
+            }
+            return templates.TemplateResponse("agent/agent-staff.html", context)
+        except Exception as e:
+            logging.error(f"Ошибка при получении дашборда агента: {e}")
+            raise HTTPException(status_code=500, detail="Внутренняя ошибка сервера")
 
 
     @business_router.get("/agent/edit", response_class=HTMLResponse)
