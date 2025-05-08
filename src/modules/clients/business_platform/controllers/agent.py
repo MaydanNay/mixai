@@ -84,8 +84,8 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
                 fetch=False
             )
             await db_conn.execute_query("""
-                    INSERT INTO managers_and_businesses.businesses (agent_id) VALUES ($1)
-                """, params=(agent_id, ),
+                    UPDATE managers_and_businesses.businesses SET agent_id = $1 WHERE business_id = $2
+                """, params=(agent_id, business_id,),
                 fetch=False
             )
 
