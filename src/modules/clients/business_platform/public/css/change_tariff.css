@@ -1,0 +1,199 @@
+/* Селектор тарифов */
+.tariff-switcher {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 30px 20px 20px;
+  }
+  .tariff-switcher__btn {
+    background-color: #1C1C1C;
+    color: #CFCFCF;
+    border: none;
+    border-radius: 30px;
+    /* padding: 15px 30px; */
+    height: 50px;
+    width: 120px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s, color 0.3s, border 0.3s;
+  }
+  .tariff-switcher__btn.active {
+    background: transparent;
+    border: 1px solid #CFCFCF;
+    color: #CFCFCF;
+  }
+  .tariff-switcher__btn:hover:not(.active) {
+    background-color: #2A2A2A;
+  }
+  
+  /* Панели тарифов */
+  .tariff-panels {
+    position: relative;
+    overflow: hidden;
+  }
+  .tariff-panel {
+    display: none;
+    padding: 0 20px 20px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .tariff-panel.active {
+    display: block;
+    opacity: 1;
+  }
+  
+  /* Шапка тарифа */
+  .tariff-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    background-color: #1C1C1C;
+    border-radius: 20px;
+    padding: 15px
+  }
+
+  .tariff-header__left {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tariff-header__right {
+    text-align: right;
+  }
+
+  .tariff-price {
+    display: inline-block;
+    color: #8DD690;
+    border: 1px solid #8DD690;
+    border-radius: 25px;
+    /* padding: 4px 12px; */
+    height: 45px;
+    width: 145px;
+    text-align: center;
+    line-height: 45px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .tariff-name {
+    font-size: 46px;
+    font-weight: 900;
+    color: #CFCFCF;
+    margin: 10px 0;
+    font-family: "Unbounded", sans-serif;
+    line-height: 0.9;
+  }
+
+ .tariff-name span {
+    font-size: 35px; /* или любой другой размер */
+  }
+
+  .tariff-name span {
+    display: block;
+  }
+
+  .tariff-desc {
+    font-size: 12px;
+    font-weight: 400;
+    font-family: "Unbounded", sans-serif;
+    color: #CFCFCF;
+    margin: 0px 0px 0px 5px;
+    max-width: 280px;
+  }
+  
+  /* Список фич */
+  .tariff-features {
+    list-style: none;
+    padding: 0;
+    margin: 20px;
+  }
+  .tariff-features li {
+    display: flex;
+    align-items: center;
+    font-size: 15px;
+    color: #878787;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .tariff-features li::before {
+    content: '';
+    display: inline-block;
+    flex-shrink: 0;  
+    border: 1px solid #8DD690;
+    border-radius: 50%; 
+    width: 24px;
+    height: 24px;
+    margin-right: 10px;
+    background: url("/business/images/tick.svg") center/contain no-repeat;
+    background-size: 12px 12px; 
+  }
+  
+  /* Дополнительные умения */
+  .tariff-add-title {
+    font-size: 12px;
+    font-weight: 900;
+    font-family: "Unbounded", sans-serif;
+    color: #CFCFCF;
+    padding-top: 10px;
+    padding-left: 20px;
+    text-transform: uppercase;
+  }
+  .tariff-additional {
+    list-style: none;
+    counter-reset: add;
+    padding: 0;
+    margin: 20px;
+    font-weight: 600;
+  }
+/* Сбросим счётчик в UL */
+.tariff-additional {
+  counter-reset: add;
+}
+
+/* Сам LI остаётся без изменений */
+.tariff-additional li {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: #949494;
+  margin-bottom: 8px;
+}
+
+/* Псевдо‑элемент: только число, без точки, центрируем внутри круга */
+.tariff-additional li::before {
+  counter-increment: add;
+  content: counter(add);          /* только число, без "." */
+  display: flex;                  /* делаем flex-контейнер */
+  align-items: center;            /* центрируем по вертикали */
+  justify-content: center;        /* центрируем по горизонтали */
+  width: 24px;
+  height: 24px;
+  margin-right: 10px;
+  border: 1px solid #CFCFCF;
+  border-radius: 50%;
+  color: #CFCFCF;
+  font-weight: 600;               /* при желании — сделать цифру жирнее */
+}
+
+  /* Кнопка действия */
+  .tariff-action {
+    display: block;
+    width: calc(100% - 40px);
+    margin: 0 auto;
+    padding: 14px 0;
+    background-color: #CFCFCF;
+    color: #101010;
+    border: none;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s, color 0.3s;
+    margin-bottom: 20px;
+  }
+  .tariff-action:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+  }
