@@ -1,6 +1,5 @@
 from src.modules.bots.foryouflowers.business_info import BUSINESS_INFO
 from src.modules.bots.foryouflowers.example_dialog import dialog, instruction
-from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION_BASE
 
 # Общая инструкция для AI-консультанта
 INSTRUCTION_BASE = f"""
