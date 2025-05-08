@@ -64,23 +64,24 @@ class AI_consultant(OpenAIAgents):
 
         # Загружаем субагентов
         self.subagents = []
-        for sub in self.cfg["agent_subagents"]:
-                sub_cfg = await db_conn.execute_query("""
-                    SELECT * FROM bots.subagent_configs WHERE subagent_id = $1
-                """, params=(sub["subagent_id"],), fetch=True)
+        subagents_list = self.cfg.get("agent_subagents") or []
+        for sub in subagents_list:
+            sub_cfg = await db_conn.execute_query("""
+                SELECT * FROM bots.subagent_configs WHERE subagent_id = $1
+            """, params=(sub["subagent_id"],), fetch=True)
 
-                if sub_cfg:
-                    self.subagents.append(
-                        Agent(
-                            name=sub_cfg[0]["subagent_name"],
-                            instructions=sub_cfg[0]["subagent_instructions"],
-                            model="gpt-4o-mini",
-                            tools=sub_cfg[0]["subagent_tools"],
-                            mcp_servers=[]
-                        )
+            if sub_cfg:
+                self.subagents.append(
+                    Agent(
+                        name=sub_cfg[0]["subagent_name"],
+                        instructions=sub_cfg[0]["subagent_instructions"],
+                        model="gpt-4o-mini",
+                        tools=sub_cfg[0]["subagent_tools"],
+                        mcp_servers=[]
                     )
-                else:
-                    logger.warning(f"Субагент с ID {sub['subagent_id']} не найден")
+                )
+            else:
+                logger.warning(f"Субагент с ID {sub['subagent_id']} не найден")
         return self.cfg, self.subagents
     
     def __init__(self, 
