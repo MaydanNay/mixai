@@ -83,22 +83,21 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         selected_subagents = []
 
         # Пример внутри post_create_agent
-        config_id = str(uuid.uuid4())
         await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs
                 (business_id, agent_id, agent_name, agent_instructions, agent_tools, agent_subagents)
                 VALUES ($1, $2, $3, $4, $5, $6)
             """,
             params=(
-                business_id, config_id, agent_name,
+                business_id, agent_id, agent_name,
                 json.dumps(user_instructions),
                 json.dumps(selected_tools),
                 json.dumps(selected_subagents),
             ),
             fetch=False
         )
-        # Сохраняем в сессии или в токене идентификатор config_id
-        request.session["agent_config_id"] = config_id
+        # Сохраняем в сессии или в токене идентификатор agent_id
+        request.session["agent_config_id"] = agent_id
 
         return RedirectResponse("/agent/dashboard", status_code=303)
 
