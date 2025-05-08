@@ -69,11 +69,11 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
                 VALUES ($1, $2, $3, $4, $5, $6, $7)
                 ON CONFLICT (business_id)
                 DO UPDATE SET
-                    agent_name        = EXCLUDED.agent_name,
-                    agent_style       = EXCLUDED.agent_style,
+                    agent_name = EXCLUDED.agent_name,
+                    agent_style = EXCLUDED.agent_style,
                     agent_instructions = EXCLUDED.agent_instructions,
-                    agent_tools       = EXCLUDED.agent_tools,
-                    agent_subagents   = EXCLUDED.agent_subagents;
+                    agent_tools = EXCLUDED.agent_tools,
+                    agent_subagents = EXCLUDED.agent_subagents;
             """,
             params=(
                 business_id,
@@ -95,18 +95,15 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         agent_id = row[0]["agent_id"]
 
         # Обновим таблицу businesses
-        await db_conn.execute_query(
-            """
+        await db_conn.execute_query("""
             UPDATE managers_and_businesses.businesses
-               SET agent_id = $1
-             WHERE business_id = $2
+                SET agent_id = $1
+            WHERE business_id = $2
             """,
             params=(agent_id, business_id),
             fetch=False
         )
-
         return RedirectResponse("/agent/dashboard", status_code=303)
-
 
 
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
@@ -129,12 +126,7 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
             if not result_agent_id:
                 return RedirectResponse(url="/agent", status_code=303)
 
-            # Передаём данные в шаблон
-            context = {
-                "request": request,
-                "agent_id": result_agent_id[0]["agent_id"],  # Предполагаем, что возвращается словарь
-            }
-            return templates.TemplateResponse("agent/agent-staff.html", context)
+            return templates.TemplateResponse("agent/agent-staff.html", {"request": request})
         except Exception as e:
             logging.error(f"Ошибка при получении дашборда агента: {e}")
             raise HTTPException(status_code=500, detail="Внутренняя ошибка сервера")

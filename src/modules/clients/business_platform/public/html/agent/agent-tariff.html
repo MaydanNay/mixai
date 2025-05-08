@@ -1,143 +1,135 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <title>Сменить тариф</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+{% extends "business-base.html" %}
 
-  <link rel="stylesheet" href="/business/ai-staff/css/basic.css">
-  <link rel="stylesheet" href="/business/ai-staff/css/header.css">
-  <link rel="stylesheet" href="/business/ai-staff/css/change_tariff/change_tariff.css">
-</head>
-<body>
-  <div class="background">
-    <div class="mobile-container">
-
-      <!-- Заголовок и крестик -->
-      <div class="header">
-        <div class="header-title">Тарифы</div>
-
-        <div class="header-right">
-            <button class="notification-button" id="notification-button">
-                <img src="/business/dashboard-client/public/header/images/notification.svg" alt="Уведомления" />
-            </button>
-
-            <button class="close-button" id="close-button">
-                <img src="/business/business-profile/images/close_button.svg" onclick="location.href='/business/ai-staff/ai_staff.html'" alt="Закрыть" />
-            </button>
-        </div>
+{% block title %}
+    Сменить тариф | MixAI
+{% endblock %}
+    
+<!-- Блок для дополнительных стилей в дочерних шаблонах -->
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/change_tariff.css">
+{% endblock %}
+    
+{% block content %} 
+    <!-- Заголовок и крестик -->
+    <div class="header">
+    <div class="header-title">Тарифы</div>
+    <div class="header-right">
+        <button class="notification-button" id="notification-button" onclick="window.location.href='/business-notifications'">
+            <img src="/common/images/notification.svg" alt="Уведомления" />
+        </button>
+        <button class="close-button" id="close-button">
+            <img src="/business/images/close_button.svg" onclick="location.href='/business/agent-staff.html'" alt="Закрыть" />
+        </button>
+    </div>
     </div>
 
-      <!-- Селектор тарифов -->
-      <div class="tariff-switcher">
+    <!-- Селектор тарифов -->
+    <div class="tariff-switcher">
         <button class="tariff-switcher__btn active" data-tariff="spark">Spark</button>
-        <button class="tariff-switcher__btn"      data-tariff="boost">Boost</button>
-        <button class="tariff-switcher__btn"      data-tariff="synergy">Synergy</button>
-      </div>
+        <button class="tariff-switcher__btn" data-tariff="boost">Boost</button>
+        <button class="tariff-switcher__btn" data-tariff="synergy">Synergy</button>
+    </div>
 
-      <!-- Контейнер панелей тарифов -->
-      <div class="tariff-panels">
-
+    <!-- Контейнер панелей тарифов -->
+    <div class="tariff-panels">
         <!-- Панель SPARK -->
         <div id="spark" class="tariff-panel active">
             <div class="tariff-header">
                 <div class="tariff-header__left">
-                  <div class="tariff-price">*Free</div>
-                  <p class="tariff-desc">Старт без вложений<br> и с поддержкой</p>
+                    <div class="tariff-price">*Free</div>
+                    <p class="tariff-desc">Старт без вложений<br> и с поддержкой</p>
                 </div>
                 <div class="tariff-header__right">
-                  <h3 class="tariff-name">MixAI<br><span>Spark</span></h3>
+                    <h3 class="tariff-name">MixAI<br><span>Spark</span></h3>
                 </div>
             </div>           
-          <ul class="tariff-features">
-            <!-- Список основных фич -->
-            <li>AI‑помощник (чат‑бот)</li>
-            <li>Базовый MixLink</li>
-            <!-- … -->
-          </ul>
-          <p class="tariff-add-title">*Возможность купить<br>дополнительные умения</p>
-          <ul class="tariff-additional">
-            <!-- Список, который можно докупить -->
-            <li>Запись звонков</li>
-            <li>Google Sheets</li>
-            <!-- … -->
-          </ul>
-          <button class="tariff-action">Текущий тариф</button>
+            <ul class="tariff-features">
+                <!-- Список основных фич -->
+                <li>AI‑помощник (чат‑бот)</li>
+                <li>Базовый MixLink</li>
+            </ul>
+            <p class="tariff-add-title">*Возможность купить<br>дополнительные умения</p>
+            <ul class="tariff-additional">
+                <!-- Список, который можно докупить -->
+                <li>Запись звонков</li>
+                <li>Google Sheets</li>
+                <!-- … -->
+            </ul>
+            <button class="tariff-action">Текущий тариф</button>
         </div>
 
         <!-- Панель BOOST -->
         <div id="boost" class="tariff-panel">
             <div class="tariff-header">
                 <div class="tariff-header__left">
-                  <div class="tariff-price">20 000 ₸/мес</div>
-                  <p class="tariff-desc">Увеличение продаж<br>с помощью  AI</p>
+                    <div class="tariff-price">20 000 ₸/мес</div>
+                    <p class="tariff-desc">Увеличение продаж<br>с помощью  AI</p>
                 </div>
                 <div class="tariff-header__right">
-                  <h3 class="tariff-name">MixAI<br><span>Boost</span></h3>
+                    <h3 class="tariff-name">MixAI<br><span>Boost</span></h3>
                 </div>
             </div>             
-          <ul class="tariff-features">
-            <li>AI‑консультант</li>
-            <li>Запись (Google Календарь)</li>
-            <li>Google Sheets</li>
-            <li>Google Docs</li>
-            <li>База знаний</li>
-            <li>Telegram бот</li>
-          </ul>
-          <p class="tariff-add-title">*Возможность купить<br>дополнительные умения</p>
-          <ul class="tariff-additional">
-            <li>Повторные касания</li>
-            <li>CRM</li>
-            <li>WhatsApp рассылка</li>
-            <li>Воронка продаж</li>
-          </ul>
-          <button class="tariff-action">Перейти на этот тариф</button>
+            <ul class="tariff-features">
+                <li>AI‑консультант</li>
+                <li>Запись (Google Календарь)</li>
+                <li>Google Sheets</li>
+                <li>Google Docs</li>
+                <li>База знаний</li>
+                <li>Telegram бот</li>
+            </ul>
+            <p class="tariff-add-title">*Возможность купить<br>дополнительные умения</p>
+            <ul class="tariff-additional">
+                <li>Повторные касания</li>
+                <li>CRM</li>
+                <li>WhatsApp рассылка</li>
+                <li>Воронка продаж</li>
+            </ul>
+            <button class="tariff-action">Перейти на этот тариф</button>
         </div>
 
         <!-- Панель SYNERGY -->
         <div id="synergy" class="tariff-panel">
             <div class="tariff-header">
-                <div class="tariff-header__left">
-                  <div class="tariff-price">50 000 ₸/мес</div>
-                  <p class="tariff-desc">Краткое описание тарифа Synergy…</p>
-                </div><div class="tariff-header__right">
-                    <h3 class="tariff-name">MixAI<br><span>Synergy</span></h3>
-                  </div>
-              </div>             
+            <div class="tariff-header__left">
+                <div class="tariff-price">50 000 ₸/мес</div>
+                <p class="tariff-desc">Краткое описание тарифа Synergy…</p>
+            </div>
+            <div class="tariff-header__right">
+                <h3 class="tariff-name">MixAI<br><span>Synergy</span></h3>
+            </div>
+            </div>             
             <ul class="tariff-features">
-              <li>AI‑продавец</li>
-              <li>Полная CRM‑интеграция</li>
-              <!-- … -->
+                <li>AI‑продавец</li>
+                <li>Полная CRM‑интеграция</li>
+                <!-- … -->
             </ul>
             <p class="tariff-add-title">*Возможность купить<br>дополнительные умения</p>
             <ul class="tariff-additional">
-              <li>Автоматизация маркетинга</li>
-              <li>Мобильное приложение</li>
-              <!-- … -->
+                <li>Автоматизация маркетинга</li>
+                <li>Мобильное приложение</li>
+                <!-- … -->
             </ul>
             <button class="tariff-action">Перейти на этот тариф</button>
-          </div>
-  
         </div>
-      </div>
     </div>
-  
+{% endblock %}
+
+{% block extra_js %}
     <!-- Опциональный JS для переключения табов -->
     <script>
-      document.querySelectorAll('.tariff-switcher__btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          // снять active у кнопок
-          document.querySelectorAll('.tariff-switcher__btn').forEach(b=>b.classList.remove('active'));
-          btn.classList.add('active');
-          // переключить панели
-          const target = btn.dataset.tariff;
-          document.querySelectorAll('.tariff-panel').forEach(panel=>{
-            panel.id === target
-              ? panel.classList.add('active')
-              : panel.classList.remove('active');
-          });
+        document.querySelectorAll('.tariff-switcher__btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+            // снять active у кнопок
+            document.querySelectorAll('.tariff-switcher__btn').forEach(b=>b.classList.remove('active'));
+            btn.classList.add('active');
+            // переключить панели
+            const target = btn.dataset.tariff;
+            document.querySelectorAll('.tariff-panel').forEach(panel=>{
+                panel.id === target
+                ? panel.classList.add('active')
+                : panel.classList.remove('active');
+            });
+            });
         });
-      });
     </script>
-  </body>
-  </html>
+{% endblock %}

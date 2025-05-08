@@ -49,20 +49,20 @@
 }
 
 .action-button {
-    width: 100%;
-    max-width: 320px;
-    padding: 18px 20px;
-    background-color: #CFCFCF;
-    border: none;
-    border-radius: 30px;
-    font-size: 16px;
-    font-weight: 600;
-    color: #101010;
-    cursor: pointer;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+        width: 100%;
+        max-width: 320px;
+        padding: 18px 20px;
+        background-color: #CFCFCF;
+        border: none;
+        border-radius: 30px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #101010;
+        cursor: pointer;
+        transition: background-color 0.3s ease, transform 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
     }
 
     .action-button:hover {
