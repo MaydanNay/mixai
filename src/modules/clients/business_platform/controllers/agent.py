@@ -1,4 +1,5 @@
 import json
+import logging
 import uuid
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -115,6 +116,7 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
                 SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
             """, params=(business_id,)
         )
+        logging.info(f"{result_agent_id}")
         # if not result_agent_id:
         #     return RedirectResponse(url=f"/agent", status_code=303)
 
