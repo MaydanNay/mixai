@@ -10,6 +10,7 @@
     /* Стили для контента модалки */
     .modal-content {
         padding-top: 20px;
+        padding-bottom: 20px;
         width: 100%;
         position: relative;
         box-sizing: border-box;
