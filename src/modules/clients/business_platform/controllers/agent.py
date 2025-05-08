@@ -18,17 +18,25 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Вам нужно авторизоваться"
             return RedirectResponse(url=f"/business/login", status_code=303)
         
-        agent_id = str(current_user.get("agent_id"))
-        if agent_id:
+        # agent_id = str(current_user.get("agent_id"))
+        # if agent_id:
+        #     return RedirectResponse(url=f"/agent/dashboard", status_code=303)
+        # else:
+        #     result_agent_id = await db_conn.execute_query("""
+        #             SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
+        #         """, params=(business_id,)
+        #     )
+        #     if result_agent_id:
+        #         return RedirectResponse(url=f"/agent/dashboard", status_code=303)
+
+        result_agent_id = await db_conn.execute_query("""
+            SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
+        """, params=(business_id,)
+        )
+        if result_agent_id:
             return RedirectResponse(url=f"/agent/dashboard", status_code=303)
-        else:
-            result_agent_id = await db_conn.execute_query("""
-                    SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
-                """, params=(business_id,)
-            )
-            if result_agent_id:
-                return RedirectResponse(url=f"/agent/dashboard", status_code=303)
-        return templates.TemplateResponse("/agent/agent.html", {"request": request})
+        
+        return templates.TemplateResponse("agent/agent.html", {"request": request})
 
 
     @business_router.get("/agent/create", response_class=HTMLResponse)

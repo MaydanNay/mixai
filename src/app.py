@@ -1,9 +1,9 @@
 import os
+import logging
 import uvicorn
-from pathlib import Path
-from fastapi import FastAPI
 from dotenv import load_dotenv
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException, Request
 from starlette.middleware.sessions import SessionMiddleware
 
 from src.server.startup import lifespan
@@ -19,6 +19,12 @@ load_dotenv('src/config/.env', override=True)
 # Запускаем логирование и приложение
 log.setup()
 app = FastAPI(lifespan=lifespan)
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    if exc.status_code == 429:
+        logging.warning(f"[429] {request.client.host} → {request.url}")
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 # SessionMiddleware: настройка сессий
 app.add_middleware(SessionMiddleware, secret_key=os.getenv("SECRET_KEY"),max_age=604800)
