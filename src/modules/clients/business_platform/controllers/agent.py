@@ -121,9 +121,9 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(
         request: Request,
-        user_instructions: str = Form(...),
-        selected_tools: json = Form(...),
-        selected_subagents: json = Form(...),
+        # user_instructions: str = Form(...),
+        # selected_tools: json = Form(...),
+        # selected_subagents: json = Form(...),
         current_user: dict = Depends(get_current_user_optional)
     ):
         """Редактирование настроек агента.
@@ -132,25 +132,25 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
         
-        await db_conn.execute_query("""
-                INSERT INTO bots.agent_configs
-                    (business_id, agent_id, agent_instructions, agent_tools, agent_subagents)
-                VALUES ($1, $2, $3, $4, $5)
-                ON CONFLICT (business_id)
-                DO UPDATE SET
-                    agent_instructions = EXCLUDED.agent_instructions,
-                    agent_tools = EXCLUDED.agent_tools,
-                    agent_subagents = EXCLUDED.agent_subagents;
-            """,
-            params=(
-                business_id,
-                str(uuid.uuid4()),
-                json.dumps(user_instructions),
-                json.dumps(selected_tools),
-                json.dumps(selected_subagents),
-            ),
-            fetch=False
-        )
+        # await db_conn.execute_query("""
+        #         INSERT INTO bots.agent_configs
+        #             (business_id, agent_id, agent_instructions, agent_tools, agent_subagents)
+        #         VALUES ($1, $2, $3, $4, $5)
+        #         ON CONFLICT (business_id)
+        #         DO UPDATE SET
+        #             agent_instructions = EXCLUDED.agent_instructions,
+        #             agent_tools = EXCLUDED.agent_tools,
+        #             agent_subagents = EXCLUDED.agent_subagents;
+        #     """,
+        #     params=(
+        #         business_id,
+        #         str(uuid.uuid4()),
+        #         json.dumps(user_instructions),
+        #         json.dumps(selected_tools),
+        #         json.dumps(selected_subagents),
+        #     ),
+        #     fetch=False
+        # )
 
         return templates.TemplateResponse("agent/agent-edit.html", {"request": request})
 
