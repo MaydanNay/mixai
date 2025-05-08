@@ -103,10 +103,10 @@ class AI_consultant(OpenAIAgents):
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name=f"AI-консультант {cfg['agent_name']}",
-            instructions=cfg['agent_instructions'],
+            instructions=cfg['agent_instructions'] or [],
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_memory],
-            tools=[t for t in cfg['agent_tools']],
+            tools=[t for t in cfg['agent_tools']] or [],
             handoffs=subagents,
         )
         logger.info(f"AIconsultant: {json.dumps(self.AIconsultant, indent=4, ensure_ascii=False)}")
