@@ -9,7 +9,7 @@
 
     /* Стили для контента модалки */
     .modal-content {
-        /* padding: 20px; */
+        padding-top: 20px;
         width: 100%;
         position: relative;
         box-sizing: border-box;
