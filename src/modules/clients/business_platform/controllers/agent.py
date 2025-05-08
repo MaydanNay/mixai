@@ -47,7 +47,6 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         # user_instructions: str = Form(...),
         # selected_tools: str = Form(...),
         # selected_subagents: str = Form(...)
-
     ):
         """Обработка создания или обновления записи об агенте.
         """
@@ -87,11 +86,11 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         config_id = str(uuid.uuid4())
         await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs
-                (id, business_id, name, instructions, tools, subagents)
+                (business_id, agent_id, agent_name, agent_instructions, agent_tools, agent_subagents)
                 VALUES ($1, $2, $3, $4, $5, $6)
             """,
             params=(
-                config_id, business_id, agent_name,
+                business_id, config_id, agent_name,
                 json.dumps(user_instructions),
                 json.dumps(selected_tools),
                 json.dumps(selected_subagents),
