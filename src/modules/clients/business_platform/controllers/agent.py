@@ -52,62 +52,61 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         agent_name: str = Form(...),
         bot_style: str = Form(...),
         current_user: dict = Depends(get_current_user_optional),
-
-        # user_instructions: str = Form(...),
-        # selected_tools: str = Form(...),
-        # selected_subagents: str = Form(...)
     ):
-        """Обработка создания или обновления записи об агенте.
-        """
         business_id = str(current_user.get("business_id"))
         if not business_id:
-            return RedirectResponse(url=f"/business/login", status_code=303)
+            return RedirectResponse("/business/login", status_code=303)
 
-        result_agent_id = await db_conn.execute_query("""
-                SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
-            """, params=(business_id,)
-        )
-        logging.info(f"result_agent_id {result_agent_id}")
-
-        if result_agent_id:
-            agent_id = result_agent_id[0]["agent_id"]
-            await db_conn.execute_query("""
-                    UPDATE bots.agent_configs SET agent_name = $1, agent_style = $2 WHERE business_id = $3
-                """, params=(agent_name, bot_style, business_id),
-                fetch=False
-            )
-        else:
-            agent_id = str(uuid.uuid4())
-            await db_conn.execute_query("""
-                    INSERT INTO bots.agent_configs (business_id, agent_id, agent_name, agent_style) VALUES ($1, $2, $3, $4)
-                """, params=(business_id, agent_id, agent_name, bot_style),
-                fetch=False
-            )
-            await db_conn.execute_query("""
-                    UPDATE managers_and_businesses.businesses SET agent_id = $1 WHERE business_id = $2
-                """, params=(agent_id, business_id,),
-                fetch=False
-            )
-
+        # Дефолтные пустые инструкции/инструменты
         user_instructions = []
         selected_tools = []
         selected_subagents = []
 
-        # Пример внутри post_create_agent
+        # UPSERT в одну операцию
         await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs
-                (business_id, agent_id, agent_name, agent_instructions, agent_tools, agent_subagents)
-                VALUES ($1, $2, $3, $4, $5, $6)
+                    (business_id, agent_id, agent_name, agent_style, agent_instructions, agent_tools, agent_subagents)
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
+                ON CONFLICT (business_id)
+                DO UPDATE SET
+                    agent_name        = EXCLUDED.agent_name,
+                    agent_style       = EXCLUDED.agent_style,
+                    agent_instructions = EXCLUDED.agent_instructions,
+                    agent_tools       = EXCLUDED.agent_tools,
+                    agent_subagents   = EXCLUDED.agent_subagents;
             """,
             params=(
-                business_id, agent_id, agent_name,
+                business_id,
+                str(uuid.uuid4()),
+                agent_name,
+                bot_style,
                 json.dumps(user_instructions),
                 json.dumps(selected_tools),
                 json.dumps(selected_subagents),
             ),
             fetch=False
         )
+
+        # Получим реальный agent_id из таблицы после insert/update
+        row = await db_conn.execute_query("""
+            SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
+        """, params=(business_id,)
+        )
+        agent_id = row[0]["agent_id"]
+
+        # Обновим таблицу businesses
+        await db_conn.execute_query(
+            """
+            UPDATE managers_and_businesses.businesses
+               SET agent_id = $1
+             WHERE business_id = $2
+            """,
+            params=(agent_id, business_id),
+            fetch=False
+        )
+
         return RedirectResponse("/agent/dashboard", status_code=303)
+
 
 
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)

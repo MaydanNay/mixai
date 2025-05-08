@@ -1,0 +1,71 @@
+{% extends "business-base.html" %}
+
+{% block title %}
+    Дополнительные умения | MixAI
+{% endblock %}
+    
+<!-- Блок для дополнительных стилей в дочерних шаблонах -->
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/skills_ai.css">
+{% endblock %}
+    
+{% block content %}  
+    <!-- Шапка -->
+    <div class="header">
+    <div class="header-title">Дополнительные умения</div>
+    <div class="header-right">
+        <button class="notification-button" id="notification-button">
+            <img src="/business/dashboard-client/public/header/images/notification.svg" alt="Уведомления">
+        </button>
+        <button class="close-button" id="close-button" onclick="location.href='/business/ai-staff/ai_staff.html'">
+            <img src="/business/business-profile/images/close_button.svg" alt="Закрыть">
+        </button>
+    </div>
+    </div>
+        <!-- Название текущего тарифа -->
+        <h2 class="ai-page-title">MixAI Spark</h2>
+
+        <!-- Список умений -->
+        <ul class="skills-list">
+            <li>
+                <label class="skill-item option">
+                    <input type="checkbox" />
+                    <span class="circle skill-icon">
+                        <img src="/business/ai-staff/images/tick.svg" alt="✓">
+                    </span>
+                    <span class="skill-label">Использование эмодзи в общении</span>
+                    <span class="skill-badge free">Free</span>
+                </label>
+            </li>
+            <li>
+                <label class="skill-item option">
+                    <input type="checkbox" />
+                    <span class="circle skill-icon">
+                        <img src="/business/ai-staff/images/tick.svg" alt="✓">
+                    </span>
+                    <span class="skill-label">Запись (Google календарь)</span>
+                    <span class="skill-badge">+ 2 000 ₸</span>
+                </label>
+            </li>
+            <li>
+                <label class="skill-item option">
+                    <input type="checkbox" />
+                    <span class="circle skill-icon">
+                        <img src="/business/ai-staff/images/tick.svg" alt="✓">
+                    </span>
+                    <span class="skill-label">Google Sheets</span>
+                    <span class="skill-badge">+ 2 000 ₸</span>
+                </label>
+            </li>
+
+            <h3>*Все эти доп.умения входят в пакет MixAI Boost</h3>
+            <!-- …добавьте остальные пункты по тому же шаблону… -->
+        </ul>
+
+        <!-- Кнопка подключения -->
+        <button class="skill-action">Подключить</button>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="/business/ai-staff/js/skills_ai.js"></script>
+{% endblock %}
