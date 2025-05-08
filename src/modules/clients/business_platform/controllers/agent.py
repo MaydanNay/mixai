@@ -59,6 +59,8 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
                 SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
             """, params=(business_id,)
         )
+        logging.info(f"result_agent_id {result_agent_id}")
+
         if result_agent_id:
             agent_id = result_agent_id[0]["agent_id"]
             await db_conn.execute_query("""
@@ -110,13 +112,14 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
+        logging.info(f"business_id {business_id}")
         
         # Проверяем есть ли у пользователя агент
         result_agent_id = await db_conn.execute_query("""
                 SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
             """, params=(business_id,)
         )
-        logging.info(f"{result_agent_id}")
+        logging.info(f"result_agent_id {result_agent_id}")
         # if not result_agent_id:
         #     return RedirectResponse(url=f"/agent", status_code=303)
 
