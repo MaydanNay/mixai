@@ -60,7 +60,7 @@ CREATE_bot_telegram_TABLE = '''
         telegram_personal_chat_id text,
         telegram_group_id text,
         telegram_channel_id text,
-        CONSTRAINT fk_agent_id FOREIGN key(agent_id) REFERENCES bots.bots(agent_id)
+        CONSTRAINT fk_agent_id FOREIGN key(agent_id) REFERENCES bots.agent_configs(agent_id)
     );
 '''
 

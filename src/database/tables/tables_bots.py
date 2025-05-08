@@ -1,23 +1,41 @@
-import logging
+# REFERENCES managers_and_businesses.businesses(business_id)
 
 # Создание таблицы bots
-CREATE_bots_TABLE = '''
-    CREATE TABLE IF NOT EXISTS bots.bots(
+CREATE_agent_configs_TABLE = '''
+    CREATE TABLE IF NOT EXISTS bots.agent_configs(
         business_id text,
         business_name text,
+        crm text,
+
         agent_id text NOT NULL PRIMARY KEY,
         agent_name text,
         agent_service text,
         agent_style text,
         agent_model text,
-        agent_instructions text,
-        crm text,
+        agent_instructions JSONB,
+        agent_tools JSONB,
+        agent_subagents JSONB,
+
         bot_access_token text,
         bot_refresh_token text,
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     );
 '''
+
+# Создание таблицы subagent_configs
+CREATE_subagent_configs_TABLE = """
+    CREATE TABLE bots.subagent_configs (
+        agent_config_id TEXT REFERENCES bots.agent_configs(agent_id),
+        subagent_id TEXT PRIMARY KEY,
+        subagent_name TEXT,
+        subagent_instructions JSONB,
+        subagent_tools JSONB,
+        subagent_mcp_server TEXT,
+        created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
+    );
+    """
 
 # Создание таблицы bot_customers
 CREATE_bot_customers_TABLE = '''
@@ -31,7 +49,7 @@ CREATE_bot_customers_TABLE = '''
         thread_id text,
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        CONSTRAINT bot_users_agent_id_fkey FOREIGN key(agent_id) REFERENCES bots.bots(agent_id)
+        CONSTRAINT bot_users_agent_id_fkey FOREIGN key(agent_id) REFERENCES bots.agent_configs(agent_id)
     );
 '''
 
@@ -91,7 +109,8 @@ CREATE_bot_customer_messages_TRIGGER = '''
 async def setup_tables_bots(db_conn):
     """Создает таблицы в БД внутри схемы bots, если они еще не существуют.
     """
-    await db_conn.execute_query(CREATE_bots_TABLE)
+    await db_conn.execute_query(CREATE_agent_configs_TABLE)
+    await db_conn.execute_query(CREATE_subagent_configs_TABLE)
 
     await db_conn.execute_query(CREATE_bot_customers_TABLE)
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
@@ -101,5 +120,3 @@ async def setup_tables_bots(db_conn):
 
     await db_conn.execute_query(DROP_bot_customer_messages_TRIGGER)
     await db_conn.execute_query(CREATE_bot_customer_messages_TRIGGER)
-
-    logging.debug(f'Все таблицы в схеме "bots" успешно созданы.')

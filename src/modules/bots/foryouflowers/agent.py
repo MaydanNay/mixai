@@ -1,13 +1,27 @@
+        # # Главный агент - AI-консультант
+        # self.AIconsultant = Agent(
+        #     name=f"AI-консультант {agent_name}",
+        #     instructions=INSTRUCTION,
+        #     model="gpt-4o-mini",
+        #     mcp_servers=[self.mcp_memory],
+        #     tools=[
+        #         self.product_agent.as_tool(
+        #             tool_name="product_agent", 
+        #             tool_description="""
+        #                 Предоставляет список букетов на витрине, состав букетов, возможность сборки букетов на заказ и ассортимент дополнительных товаров (игрушки, сладости).
+        #             """)
+        #            ],
+        #     handoffs=[self.order_agent],
+        # )
+
+
 import re
 import json
 import logging
 from agents import Agent, Runner
 
+from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
-from src.modules.bots.foryouflowers.example_dialog import dialog, instruction
-from src.modules.bots.foryouflowers.business_info import BUSINESS_INFO
-from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION_BASE
-from src.modules.bots.foryouflowers.agent_instructions import BUSINESS_INFO, INSTRUCTION_BASE, INSTRUCTION_SALES_FUNNEL
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -34,8 +48,41 @@ class AI_consultant(OpenAIAgents):
                 return []
             
             items = re.findall(pattern, text, re.DOTALL)
+            if not items:
+                logger.debug(f"Не удалось извлечь {item_type} из сообщения: {text}")
             return [item.strip() for item in items if item.strip()]
 
+    async def initialize(self):
+        # Извлекаем данные агента из БД
+        config = await db_conn.execute_query("""
+            SELECT * FROM bots.agent_configs WHERE agent_id = $1
+        """, params=(self.agent_id,),
+        )
+        if not config:
+            raise ValueError(f"Агент с ID {self.agent_id} не найден")
+        self.cfg = config[0]
+
+        # Загружаем субагентов
+        self.subagents = []
+        for sub in self.cfg["agent_subagents"]:
+                sub_cfg = await db_conn.execute_query("""
+                    SELECT * FROM bots.subagent_configs WHERE subagent_id = $1
+                """, params=(sub["subagent_id"],), fetch=True)
+
+                if sub_cfg:
+                    self.subagents.append(
+                        Agent(
+                            name=sub_cfg[0]["subagent_name"],
+                            instructions=sub_cfg[0]["subagent_instructions"],
+                            model="gpt-4o-mini",
+                            tools=sub_cfg[0]["subagent_tools"],
+                            mcp_servers=[]
+                        )
+                    )
+                else:
+                    logger.warning(f"Субагент с ID {sub['subagent_id']} не найден")
+        return self.cfg, self.subagents
+    
     def __init__(self, 
             agent_id: str = None, 
             access_token: str = None, 
@@ -43,85 +90,33 @@ class AI_consultant(OpenAIAgents):
             crm: str = None, 
             channel: str = None, 
             customer_name: str = None, 
-            agent_name: str = None
         ):
         super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name
-        self.agent_name = agent_name
+    
+    async def setup(self):
+        cfg, subagents = await self.initialize()
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
-            name="AI-консультант",
-            instructions=f"""{BUSINESS_INFO}
-                ## Задача главного агента
-                Ты ведешь диалог с пользователем на русском или казахском языках. Определяй язык по запросу.
-
-                ### Эталонный диалог
-                Агент должен строго следовать формату и логике диалога из "## Пример диалога", а также учитывать "## Инструкция для диалога".
-                Этот файл содержит пример взаимодействия от приветствия до оформления заказа, включая обработку запросов подарков, исключение ранее предложенных товаров и подтверждение доставки.
-    
-                ## Пример диалога
-                {dialog}
-
-                ## Инструкция для диалога
-                {instruction}
-
-                ## Классификация и делегирование
-                - **Букеты** (триггеры: "Какие букеты?", "Букеты для свадьбы", "Состав букета"):
-                  <<DELEGATE agent="product_agent" verify="true" validate="links,content" max_retries="3">>
-                  TASK: Предоставить 3 готовых букета (название, цена, рабочая ссылка) и предложить собрать букет на заказ. Завершить вопросом: "Хотите выбрать готовый букет или собрать свой?"
-                  <</DELEGATE>>
-
-                - **Подарки** (триггеры: "Какие есть подарки?", "Хочу добавить подарок", "Сыйлықтар"):
-                  <<DELEGATE agent="product_agent" verify="true" validate="links,content" max_retries="3">>
-                  TASK: Предложить 3 игрушки и 3 сладости (название, цена, рабочая ссылка). Завершить вопросом: "Понравилось ли что-то? Могу показать другие варианты."
-                  Если ничего не понравилось, отправить другие варианты, не повторяя уже предложенные.
-                  <</DELEGATE>>
-
-                - Заказы (триггеры: "Хочу заказать", "Доставка", "Оформить заказ"):
-                  <<DELEGATE agent="order_agent" verify="true" validate="content" max_retries="2">>
-                  TASK: Собрать данные для заказа (bouquet_id, delivery, customer_name).
-                  <</DELEGATE>>
-
-                ## Проверка ответов
-                - Для букетов: 3 букета с рабочими ссылками, предложение сборки, вопрос.
-                - Для подарков: 6 товаров (3 игрушки + 3 сладости) с рабочими ссылками, вопрос.
-                - Для заказов: все обязательные поля заполнены.
-                - Если ошибка: повторить до max_retries, затем: "Извините, попробуйте позже или свяжитесь с менеджером по телефону [номер]."
-
-                ## Общие правила
-                - Отвечай на языке запроса.
-                - Будь дружелюбен.
-                - Не повторяй информацию.
-                - Отправляй разные товары при повторных запросах.
-                - Если запрос неясен: "Извините, не совсем понял. Можете уточнить?"
-                - Если вне компетенции: "Свяжитесь с менеджером по телефону [номер]."
-
-                ## Основная инструкция
-                {INSTRUCTION_BASE}
-
-                ## Воронка продаж
-                {INSTRUCTION_SALES_FUNNEL}
-            """,
+            name=f"AI-консультант {cfg['agent_name']}",
+            instructions=cfg['agent_instructions'],
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_memory],
-            tools=[
-                self.product_agent.as_tool(
-                    tool_name="product_agent", 
-                    tool_description="""
-                        Предоставляет список букетов на витрине, состав букетов, возможность сборки букетов на заказ и ассортимент дополнительных товаров (игрушки, сладости).
-                    """)
-                   ],
-            handoffs=[self.order_agent],
+            tools=[t for t in cfg['agent_tools']],
+            handoffs=subagents,
         )
-
+        logger.info(f"AIconsultant: {json.dumps(self.AIconsultant, indent=4, ensure_ascii=False)}")
+        return self.AIconsultant
 
     async def invoke(self, user_message: str, session_id: str) -> str:
         """Вызов агента AI-консультанта для общения с другими агентами по A2A
         """
         logger.info(f"[Consultant.invoke] START session={session_id!r}, user_message={user_message!r}")
+        if not hasattr(self, 'AIconsultant'):
+            raise RuntimeError("Агент не инициализирован. Вызовите await setup().")
 
         # Загрузка памяти
         tool_result = await self.mcp_memory.call_tool(
@@ -180,10 +175,12 @@ class AI_consultant(OpenAIAgents):
             """Вызов агента AI-консультанта для общения с пользователем 
             с учетом истории предложенных товаров.
             """
+            if not hasattr(self, 'AIconsultant'):
+                raise RuntimeError("Агент не инициализирован. Вызовите await setup().")
+            
             tool_result = await self.mcp_memory.call_tool(
                 "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
             )
-            
             if not tool_result.content:
                 history = []
                 proposed_items = {"bouquets": [], "toys": [], "sweets": []}

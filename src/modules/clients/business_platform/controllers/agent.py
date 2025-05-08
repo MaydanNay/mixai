@@ -1,3 +1,4 @@
+import json
 import uuid
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -21,7 +22,7 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url=f"/agent/dashboard", status_code=303)
         else:
             result_agent_id = await db_conn.execute_query("""
-                    SELECT agent_id FROM bots.bots WHERE business_id = $1
+                    SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
                 """, params=(business_id,)
             )
             if result_agent_id:
@@ -41,30 +42,34 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
         request: Request,
         agent_name: str = Form(...),
         bot_style: str = Form(...),
-        current_user: dict = Depends(get_current_user_optional)
+        current_user: dict = Depends(get_current_user_optional),
+
+        # user_instructions: str = Form(...),
+        # selected_tools: str = Form(...),
+        # selected_subagents: str = Form(...)
+
     ):
         """Обработка создания или обновления записи об агенте.
         """
         business_id = str(current_user.get("business_id"))
         if not business_id:
-            request.session["error"] = ""
             return RedirectResponse(url=f"/business/login", status_code=303)
 
         result_agent_id = await db_conn.execute_query("""
-                SELECT agent_id FROM bots.bots WHERE business_id = $1
+                SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
             """, params=(business_id,)
         )
         if result_agent_id:
             agent_id = result_agent_id[0]["agent_id"]
             await db_conn.execute_query("""
-                    UPDATE bots.bots SET agent_name = $1, agent_style = $2 WHERE business_id = $3
+                    UPDATE bots.agent_configs SET agent_name = $1, agent_style = $2 WHERE business_id = $3
                 """, params=(agent_name, bot_style, business_id),
                 fetch=False
             )
         else:
             agent_id = str(uuid.uuid4())
             await db_conn.execute_query("""
-                    INSERT INTO bots.bots (business_id, agent_id, agent_name, agent_style) VALUES ($1, $2, $3, $4)
+                    INSERT INTO bots.agent_configs (business_id, agent_id, agent_name, agent_style) VALUES ($1, $2, $3, $4)
                 """, params=(business_id, agent_id, agent_name, bot_style),
                 fetch=False
             )
@@ -73,6 +78,29 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
                 """, params=(agent_id, ),
                 fetch=False
             )
+
+        user_instructions = []
+        selected_tools = []
+        selected_subagents = []
+
+        # Пример внутри post_create_agent
+        config_id = str(uuid.uuid4())
+        await db_conn.execute_query("""
+                INSERT INTO bots.agent_configs
+                (id, business_id, name, instructions, tools, subagents)
+                VALUES ($1, $2, $3, $4, $5, $6)
+            """,
+            params=(
+                config_id, business_id, agent_name,
+                json.dumps(user_instructions),
+                json.dumps(selected_tools),
+                json.dumps(selected_subagents),
+            ),
+            fetch=False
+        )
+        # Сохраняем в сессии или в токене идентификатор config_id
+        request.session["agent_config_id"] = config_id
+
         return RedirectResponse("/agent/dashboard", status_code=303)
 
 
@@ -80,9 +108,18 @@ def ai_agent(business_router: APIRouter, templates: Jinja2Templates):
     async def get_agent_dashboard(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Дашборд агента.
         """
-        agent_id = str(current_user.get("agent_id"))
-        if not agent_id:
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        
+        # Проверяем есть ли у пользователя агент
+        result_agent_id = await db_conn.execute_query("""
+                SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
+            """, params=(business_id,)
+        )
+        if not result_agent_id:
             return RedirectResponse(url=f"/agent", status_code=303)
+
         return templates.TemplateResponse("agent/agent-staff.html", {"request": request})
 
 

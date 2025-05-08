@@ -9,6 +9,7 @@ from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.whatsapp.send_message_whatsapp import send_whatsapp_message
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
+
 class Dispatch():
     def __init__(self, 
             agent_id: str, 
@@ -37,10 +38,11 @@ class Dispatch():
         """Отправляет ответ агента пользователю
         """
         if self.agent_name == "AI_assistant":
-            ai = AI_assistant(self.agent_id, self.access_token, self.customer_id, self.channel, self.customer_name, self.agent_name)
+            ai = AI_assistant(self.agent_id, self.access_token, self.customer_id, self.channel, self.customer_name)
             assistant_response: str = await asyncio.wait_for(ai.invoke(user_message=content, session_id=self.agent_id), timeout=60)
         else:
-            ai = AI_consultant(self.agent_id, self.access_token, self.customer_id, self.crm, self.channel, self.customer_name, self.agent_name)
+            ai = AI_consultant(self.agent_id, self.access_token, self.customer_id, self.crm, self.channel, self.customer_name)
+            await ai.setup()
             assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.agent_id), timeout=60)
         
         if not assistant_response:

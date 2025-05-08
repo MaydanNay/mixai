@@ -66,7 +66,7 @@ class QueriesBotDatabase:
         """
         try:
             query: str = '''
-                INSERT INTO bots.bots (agent_id, agent_name, agent_service)
+                INSERT INTO bots.agent_configs (agent_id, agent_name, agent_service)
                 VALUES ($1, $2, $3)
                 ON CONFLICT (agent_id) DO UPDATE SET
                     agent_name = EXCLUDED.agent_name,

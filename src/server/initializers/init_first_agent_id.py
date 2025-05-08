@@ -15,9 +15,9 @@ async def add_bot():
     telegram_token = "7642177751:AAGM9pLnvOZWOgKU6LB3QtirYjCD-ZxThlU"
     telegram_group_id = "-1002372703152"
 
-    # Запрос для таблицы bots.bots
+    # Запрос для таблицы bots.agent_configs
     query_bots = """
-        INSERT INTO bots.bots (
+        INSERT INTO bots.agent_configs (
             business_id, business_name, agent_id, agent_service, agent_name, crm
         ) VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (agent_id) DO UPDATE 
@@ -47,7 +47,7 @@ async def add_bot():
     """
     
     try:
-        # Выполняем запрос для bots.bots
+        # Выполняем запрос для bots.agent_configs
         await db_conn.execute_query(
             query_bots,
             params=(business_id, business_name, agent_id, agent_service, agent_name, crm),
