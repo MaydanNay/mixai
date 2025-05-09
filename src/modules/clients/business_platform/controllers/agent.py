@@ -98,3 +98,12 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка при получении дашборда агента: {e}")
             raise HTTPException(status_code=500, detail="Внутренняя ошибка сервера")
+        
+
+    @business_router.get("/agent/tariff", response_class=HTMLResponse)
+    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_user_optional)):
+        """Тарифы."""
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        return templates.TemplateResponse("agent/agent-tariff.html", {"request": request})

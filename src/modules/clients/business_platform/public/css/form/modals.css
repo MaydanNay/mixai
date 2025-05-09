@@ -7,8 +7,6 @@
         display: block;
     }
 
-
-
     /* Стили для контента модалки */
     .modal-content {
         padding-top: 20px;
@@ -17,6 +15,7 @@
         position: relative;
         box-sizing: border-box;
         overflow-y: auto;
+        overflow-x: hidden;
     }
 
     /* Стили для контента модалки */
@@ -35,6 +34,7 @@
         height: auto;
         border-radius: 15px;
         text-align: center;
+        
     }
 
     /* Заголовки и формы внутри модалки */

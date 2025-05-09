@@ -73,15 +73,13 @@
                         </ul>                              
                     </div>
 
-                    <label for="business_address" class="visible-label">Полный адрес с указанием города</label>
-                    <input type="text" id="business_address" name="business_address" value="{{ agent_data.business_address }}" placeholder="г.Урасльк, ул.Строитель 19" required>
+                    <label for="business_address" class="visible-label">Адрес бизнеса</label>
+                    <input type="text" id="business_address" name="business_address" value="{{ agent_data.business_address }}" placeholder="Укажите полный адрес с указанием города" required>
                         
                     <div class="business_description">        
-                        <label for="business_description" class="visible-label">Кратко опишите ваш бизнес (необязательно)</label>
+                        <label for="business_description" class="visible-label">Описание бизнеса</label>
                         <textarea id="business_description" name="business_description" 
-                            placeholder="Цветочный магазин, который предлагает стильные букеты, композиции для мероприятий, оформление интерьеров и подарочные наборы.">
-                            {{ agent_data.business_description }}
-                        </textarea>
+                            placeholder="Кратко опишите ваш бизнес (необязательно)">{{ agent_data.business_description }}</textarea>
                     </div>
                 </div>
             </div>
@@ -247,7 +245,7 @@
             <div class="accordion-content">
                 <div class="modal-content">
                     <div class="options-group delivery-options">
-                        {% for option in ['Самовывоз', 'Курьерская', 'Бесплатная доставка', 'Платная доставка'] %}
+                        {% for option in ['Самовывоз', 'Курьерская', 'Бесплатная', 'Платная'] %}
                         <label class="option">
                             <input type="checkbox" name="delivery" value="{{ option }}" {% if option in agent_data.business_delivery %}checked{% endif %}>
                             <span class="circle">
