@@ -61,7 +61,7 @@ async def refresh_tokens_periodically(business_id, business_name, auth_instagram
     """Функция, которая периодически проверяет и обновляет токены.
     """
     query = """
-        SELECT auth_instagram_id, access_token, expires_in FROM meta.instagram_business WHERE auth_instagram_id = $1;
+        SELECT auth_instagram_id, access_token, expires_in FROM services.instagram_business WHERE auth_instagram_id = $1;
     """
     try:
         tokens = await db_conn.execute_query(query, (str(auth_instagram_id),))
