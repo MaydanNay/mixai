@@ -59,7 +59,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 ON CONFLICT (business_id, agent_id)
                 DO UPDATE SET
                     agent_name = EXCLUDED.agent_name,
-                    agent_style = EXCLUDED.agent_style,
+                    agent_style = EXCLUDED.agent_style;
             """,
             params=(
                 business_id,
@@ -72,7 +72,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         await db_conn.execute_query("""
                 UPDATE managers_and_businesses.businesses
                 SET agent_id = $1
-                WHERE business_id = $2
+                WHERE business_id = $2;
             """, params=(agent_id, business_id), fetch=False)
         
         return RedirectResponse("/agent/dashboard", status_code=303)
@@ -89,7 +89,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         # Проверяем наличие агента
         try:
             result_agent_id = await db_conn.execute_query("""
-                SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
+                SELECT agent_id FROM bots.agent_configs WHERE business_id = $1;
             """, params=(business_id,))
             if not result_agent_id:
                 return RedirectResponse(url="/agent", status_code=303)
