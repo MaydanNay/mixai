@@ -4,8 +4,6 @@ from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 from src.server.mcp.mcp_memory import MemoryServer
 from src.server.mcp.mcp_pasiflora import PasifloraServer
 
-from src.modules.bots.foryouflowers.business_info import BUSINESS_INFO
-from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION_BASE
 from src.modules.bots.foryouflowers.subagents_config import INSTRUCTION_TOOLS_ORDER, INSTRUCTION_TOOLS_PRODUCT
 
 INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
@@ -73,8 +71,6 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
 """
 
 INSTRUCTION_ORDER_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
-    {INSTRUCTION_BASE}
-
     ## Роль
     Ты — дружелюбный order_agent компании [название компании], специализирующийся на оформлении заказов.
     Основная цель: собрать всю информацию для заказа, проверить её и передать на выполнение.

@@ -15,7 +15,7 @@
         <div class="header-title">Соцсети</div>
 
         <div class="header-right">
-            <button class="notification-button" id="notification-button" onclick="window.location.href='/business-notifications'">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
                 <img src="/common/images/notification.svg" alt="Уведомления" />
             </button>
 
@@ -33,7 +33,7 @@
 
         <div class="connections">
             {% if instagram_connected %}
-            <button class="large-button" onclick="'/business/instagram'">
+            <button class="large-button" onclick="window.location.href='/business/instagram'">
                 <img class="button-background" src="/business/images/instagram.svg" alt="Войти в соцсети">
                 <span class="button-text">Instagram<br>Подключен</span>
             </button>
@@ -45,7 +45,7 @@
             {% endif %}
 
             {% if whatsapp_connected %}
-            <button class="small-button" onclick="'/business/whatsapp'">
+            <button class="small-button" onclick="window.location.href='/business/whatsapp'">
                 <img class="button-background" src="/business/images/whatsapp.svg" alt="Войти в соцсети">
                 <span class="button-text">WhatsApp<br>Подключен</span>
             </button>
