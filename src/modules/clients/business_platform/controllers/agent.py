@@ -54,8 +54,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         # UPSERT в одну операцию
         await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs
-                    (business_id, agent_id, agent_name, agent_style, agent_instructions, agent_tools, agent_subagents)
-                VALUES ($1, $2, $3, $4, $5, $6, $7)
+                    (business_id, agent_id, agent_name, agent_style)
+                VALUES ($1, $2, $3, $4)
                 ON CONFLICT (business_id, agent_id)
                 DO UPDATE SET
                     agent_name = EXCLUDED.agent_name,
