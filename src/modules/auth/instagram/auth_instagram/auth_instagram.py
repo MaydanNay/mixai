@@ -124,7 +124,7 @@ def auth_instagram(private_router: APIRouter):
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
         business_name = profile_info.get("username")
 
-        logger.info(f"[Instagram] business_id: {business_name}, business_name: {business_name}")
+        logger.info(f"[Instagram] business_id: {business_id}, business_name: {business_name}")
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(business_id, business_name, auth_instagram_id, access_token, expires_in)
