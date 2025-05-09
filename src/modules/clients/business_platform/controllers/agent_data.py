@@ -30,7 +30,7 @@ class AgentData(BaseModel):
     schedule: List[ScheduleItem] = []
 
 
-def agent_config(business_router: APIRouter, templates: Jinja2Templates):
+def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request,):
         """Редактирование настроек агента."""
