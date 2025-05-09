@@ -74,12 +74,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (url) data.links.push({ type, url });
         });
 
-        // Валидация
-        if (!data.business_name || !data.business_niche || !data.business_address) {
-            alert('Пожалуйста, заполните все обязательные поля.');
-            return;
-        }
-
         console.log('Собранные данные:', data);
 
         // Отправка данных
