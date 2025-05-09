@@ -83,6 +83,9 @@ class AI_consultant(OpenAIAgents):
     async def setup(self):
         cfg, subagents = await self.initialize()
 
+        ins=cfg['agent_instructions']
+        logger.info(f"{ins}")
+
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name=f"AI-консультант {cfg['agent_name']}",

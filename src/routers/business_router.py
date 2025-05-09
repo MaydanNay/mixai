@@ -11,8 +11,6 @@ from src.modules.clients.business_platform.controllers.business_dashboard import
 from src.modules.clients.business_platform.controllers.bussiness_notifications import bussiness_notifications
 from src.modules.clients.business_platform.controllers.business_update_profile import business_update_profile
 
-# from src.modules.clients.business_platform.controllers.form_business_data import form_business_data
-
 # Создаем экземпляры APIRouter
 business_router = APIRouter()
 templates = Jinja2Templates(directory="src/modules/clients/business_platform/public/html")
@@ -32,5 +30,3 @@ business_profile(business_router, templates)
 business_dashboard(business_router, templates)
 bussiness_notifications(business_router, templates)
 business_update_profile(business_router, templates)
-
-# form_business_data(business_router, templates)

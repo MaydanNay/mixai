@@ -2,6 +2,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
+from src.database.db_connection import db_conn
+
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
     async def social_media(request: Request):
@@ -9,8 +11,34 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.get("/business/instagram", response_class=HTMLResponse)
     async def get_instagram(request: Request):
+        # Извлечение значений из cookies
+        instagram_access_token = request.cookies.get("access_token_instagram")
+        instagram_auth_id = request.cookies.get("auth_instagram_id")
+        
+        # Проверяем наличие Instagram в БД
+        query_token = """
+            SELECT instagram_access_token 
+            FROM services.instagram_business
+            WHERE auth_instagram_id = $1;
+        """
+        instagram_token_result = await db_conn.execute_query(query_token, (instagram_auth_id,))
+        instagram_connected = True if instagram_token_result else False
+
         return templates.TemplateResponse("/instagram.html", {"request": request})
+    # {"request": request,
+    # "instagram_connected": instagram_connected
+    # })
     
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(request: Request):
+        waba_auth_id = request.cookies.get("auth_whatsapp_id")
+
+        # Проверяем наличие WABA в БД
+        query_token = """
+            SELECT waba_access_token 
+            FROM services.whatsapp_business
+            WHERE waba_id = $1
+        """
+        waba_token_result = await db_conn.execute_query(query_token, (waba_auth_id,))
+        waba_connected = True if waba_token_result else False
         return templates.TemplateResponse("/whatsapp.html", {"request": request})
