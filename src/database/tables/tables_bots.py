@@ -20,10 +20,6 @@ CREATE_agent_instructions_TABLE = '''
         PRIMARY KEY (business_id, agent_id)
     );
 '''
-CREATE_agent_instructions_INDEX ="""
-    CREATE UNIQUE INDEX IF NOT EXISTS ux_agent_instructions_business_agent
-        ON bots.agent_instructions(business_id, agent_id);
-"""
 
 # Создание таблицы agent_configs
 CREATE_agent_configs_TABLE = '''
@@ -141,6 +137,7 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(CREATE_agent_configs_TABLE)
     await db_conn.execute_query(CREATE_agent_configs_INDEX)
     await db_conn.execute_query(CREATE_subagent_configs_TABLE)
+    await db_conn.execute_query(CREATE_agent_instructions_TABLE)
 
     await db_conn.execute_query(CREATE_bot_customers_TABLE)
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
