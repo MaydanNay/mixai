@@ -1,6 +1,31 @@
 # REFERENCES managers_and_businesses.businesses(business_id)
 
-# Создание таблицы bots
+# Создание таблицы agent_instructions
+CREATE_agent_instructions_TABLE = '''
+    CREATE TABLE IF NOT EXISTS bots.agent_instructions(
+        business_id text NOT NULL, 
+        agent_id text NOT NULL,
+        business_name text, 
+        business_niche text, 
+        business_description text, 
+        business_address text, 
+        business_payment text, 
+        business_delivery text, 
+        business_schedule JSONB, 
+        business_phones JSONB,
+        business_links JSONB,
+
+        created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (business_id, agent_id)
+    );
+'''
+CREATE_agent_instructions_INDEX ="""
+    CREATE UNIQUE INDEX IF NOT EXISTS ux_agent_instructions_business_agent
+        ON bots.agent_instructions(business_id, agent_id);
+"""
+
+# Создание таблицы agent_configs
 CREATE_agent_configs_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_configs(
         business_id text,
@@ -26,6 +51,7 @@ CREATE_agent_configs_INDEX ="""
     CREATE UNIQUE INDEX IF NOT EXISTS ux_agent_configs_business_agent
         ON bots.agent_configs(business_id, agent_id);
 """
+
 # Создание таблицы subagent_configs
 CREATE_subagent_configs_TABLE = """
     CREATE TABLE IF NOT EXISTS bots.subagent_configs (

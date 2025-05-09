@@ -93,3 +93,39 @@
         background-color: #1C1C1C;
         color: #949494;
 }
+
+
+
+/* Стили для контейнера ссылок */
+#links-container {
+    background-color: #2c2c2c; /* Темный фон */
+    padding: 10px;
+    border-radius: 5px;
+    margin-bottom: 10px;
+}
+
+/* Стили для строк ссылок */
+.link-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.link-row select,
+.link-row input {
+    margin-right: 10px;
+}
+
+/* Стили для выпадающих списков (тип ссылки) */
+select.link-type {
+    background-color: #3a3a3a; /* Темный фон */
+    color: #f0f0f0; /* Светлый текст */
+    border: 1px solid #555; /* Темная граница */
+    padding: 5px;
+    border-radius: 3px;
+}
+
+select.link-type option {
+    background-color: #3a3a3a;
+    color: #f0f0f0;
+}

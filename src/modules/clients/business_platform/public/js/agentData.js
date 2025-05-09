@@ -6,26 +6,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const nicheList = document.getElementById('business_niche_list');
     const nicheInput = document.getElementById('business_niche');
 
-    // nicheBtn.addEventListener('click', () => {
-    //     nicheList.classList.toggle('show'); // Показать/скрыть список
-    // });
-
-    // nicheList.addEventListener('click', (e) => {
-    //     if (e.target.tagName === 'LI') {
-    //         const value = e.target.getAttribute('data-value');
-    //         nicheBtn.querySelector('.btn-text').textContent = e.target.textContent; // Обновить текст кнопки
-    //         nicheInput.value = value; // Обновить скрытое поле
-    //         nicheList.classList.remove('show'); // Скрыть список после выбора
-    //     }
-    // });
-
-    // // Закрытие списка при клике вне его
-    // document.addEventListener('click', (e) => {
-    //     if (!nicheBtn.contains(e.target) && !nicheList.contains(e.target)) {
-    //         nicheList.classList.remove('show');
-    //     }
-    // });
-
     // Обработка кнопки "Добавить график"
     const addScheduleBtn = document.getElementById('add-schedule');
     const scheduleContainer = document.getElementById('schedule-container');
