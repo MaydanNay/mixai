@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 import os
 import httpx
 import logging
@@ -12,6 +13,12 @@ cipher = Fernet(ENCRYPTION_KEY)
 async def save_instagram_token(business_id: str, business_name: str, auth_instagram_id: str, access_token: str, expires_in: int):
     """Функция сохранения токена Instagram в БД (сохраняется только долгосрочный токен).
     """
+    # Получаем текущее время
+    now_utc = datetime.now(timezone.utc)
+
+    # Прибавляем expires_in секунд
+    expires_dt = now_utc + timedelta(seconds=expires_in)
+    
     # Шифруем токен перед сохранением
     encrypted_access_token = cipher.encrypt(access_token.encode())
     query = """
@@ -25,7 +32,7 @@ async def save_instagram_token(business_id: str, business_name: str, auth_instag
         RETURNING auth_instagram_id;
     """
     try:
-        result = await db_conn.execute_query(query, (str(business_id), str(business_name), str(auth_instagram_id), str(encrypted_access_token), expires_in))
+        result = await db_conn.execute_query(query, (str(business_id), str(business_name), str(auth_instagram_id), str(encrypted_access_token), expires_dt))
         logging.info(f"Токен успешно сохранён для пользователя {auth_instagram_id} (ID записи: {result}).")
         return result
     except Exception as e:

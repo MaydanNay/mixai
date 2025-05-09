@@ -39,12 +39,6 @@ async def save_db(agent_id, business_name, agent_service, customer_id, customer_
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
-# # Проверяет подпись X-Hub-Signature-256, если она присутствует
-# def verify_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
-#     computed_hmac = hmac.new(key=secret.encode('utf-8'), msg=raw_body, digestmod=hashlib.sha256).hexdigest()
-#     expected_signature = f"sha256={computed_hmac}"
-#     return hmac.compare_digest(expected_signature, signature_header)
-
 def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     """Проверяет HMAC-SHA256 подпись от Instagram Webhook
     """
