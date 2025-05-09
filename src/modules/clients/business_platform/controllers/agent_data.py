@@ -40,7 +40,8 @@ class AgentData(BaseModel):
 def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        """Редактирование настроек агента."""
+        """Редактирование настроек агента.
+        """
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
@@ -51,24 +52,36 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         """, params=(business_id,))
         agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
 
-        # Проверяем, есть ли agent_id, если нет — создаем новый
+        # Извлекаем данные агента
         last_agent_data = await db_conn.execute_query("""
             SELECT * FROM bots.agent_instructions WHERE business_id = $1 AND agent_id = $2
         """, params=(business_id, agent_id))
 
         if last_agent_data:
-            return {
-                "business_name": last_agent_data.get("business_name") or "",
-                "business_niche": last_agent_data.get("business_niche") or "",
-                "business_description": last_agent_data.get("business_description") or "",
-                "business_address": last_agent_data.get("business_address") or "",
-                "business_payment": last_agent_data.get("business_payment") or "",
-                "business_delivery": last_agent_data.get("business_delivery") or "",
-                "business_schedule": last_agent_data.get("business_schedule") or "",
-                "business_phones": last_agent_data.get("business_phones") or "",
-                "business_links": last_agent_data.get("business_links") or ""
+            agent_data = last_agent_data[0]
+            agent_data["business_payment"] = json.loads(agent_data.get("business_payment", "[]"))
+            agent_data["business_delivery"] = json.loads(agent_data.get("business_delivery", "[]"))
+            agent_data["business_schedule"] = json.loads(agent_data.get("business_schedule", "[]"))
+            agent_data["business_phones"] = json.loads(agent_data.get("business_phones", "[]"))
+            agent_data["business_links"] = json.loads(agent_data.get("business_links", "[]"))
+        else:
+            # Если данных нет, задаем значения по умолчанию
+            agent_data = {
+                "business_name": "",
+                "business_niche": "",
+                "business_description": "",
+                "business_address": "",
+                "business_payment": [],
+                "business_delivery": [],
+                "business_schedule": [],
+                "business_phones": [],
+                "business_links": []
             }
-        return templates.TemplateResponse("agent/agent-data.html", {"request": request})
+        # Передаем данные в шаблон
+        return templates.TemplateResponse(
+            "agent/agent-data.html", {"request": request, "agent_data": agent_data}
+        )
+
 
     @business_router.post("/agent/edit")
     async def post_agent_edit(data: AgentData, current_user: dict = Depends(get_current_user_optional)):
