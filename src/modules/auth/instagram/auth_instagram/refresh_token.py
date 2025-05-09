@@ -9,23 +9,23 @@ from src.database.db_connection import db_conn
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
 
-async def save_instagram_token(auth_instagram_id: str, business_name: str, access_token: str, expires_in: int):
+async def save_instagram_token(business_id: str, business_name: str, auth_instagram_id: str, access_token: str, expires_in: int):
     """Функция сохранения токена Instagram в БД (сохраняется только долгосрочный токен).
     """
     # Шифруем токен перед сохранением
     encrypted_access_token = cipher.encrypt(access_token.encode())
     query = """
-        INSERT INTO services.instagram_business (auth_instagram_id, business_name, instagram_access_token, whatsapp_expires_at)
-        VALUES ($1, $2, $3, $4::timestamp)
+        INSERT INTO services.instagram_business (business_id, business_name, auth_instagram_id, instagram_access_token, instagram_expires_at)
+        VALUES ($1, $2, $3, $4, $5::timestamp)
         ON CONFLICT (auth_instagram_id) DO UPDATE 
             SET business_name = EXCLUDED.business_name,
                 instagram_access_token = EXCLUDED.instagram_access_token,
-                whatsapp_expires_at = EXCLUDED.whatsapp_expires_at,
+                instagram_expires_at = EXCLUDED.instagram_expires_at,
                 updated_at = CURRENT_TIMESTAMP
         RETURNING auth_instagram_id;
     """
     try:
-        result = await db_conn.execute_query(query, (str(auth_instagram_id), str(business_name), str(encrypted_access_token), expires_in))
+        result = await db_conn.execute_query(query, str(business_id), str(business_name), (str(auth_instagram_id), str(encrypted_access_token), expires_in))
         logging.info(f"Токен успешно сохранён для пользователя {auth_instagram_id} (ID записи: {result}).")
         return result
     except Exception as e:
@@ -50,7 +50,7 @@ async def refresh_long_lived_token(access_token: str):
         return None
     
 # (В продакшене следует использовать планировщик, например, APScheduler или Celery)
-async def refresh_tokens_periodically(auth_instagram_id):
+async def refresh_tokens_periodically(business_id, business_name, auth_instagram_id):
     """Функция, которая периодически проверяет и обновляет токены.
     """
     query = """
@@ -67,6 +67,8 @@ async def refresh_tokens_periodically(auth_instagram_id):
                 refreshed = await refresh_long_lived_token(access_token)
                 if refreshed:
                     await save_instagram_token(
+                        business_id=business_id,
+                        business_name=business_name,
                         auth_instagram_id=auth_instagram_id,
                         access_token=refreshed["access_token"],
                         expires_in=refreshed["expires_in"]

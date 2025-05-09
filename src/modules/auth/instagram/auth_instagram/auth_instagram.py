@@ -3,9 +3,10 @@ import httpx
 import secrets
 import logging
 from fastapi.responses import RedirectResponse
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.modules.auth.instagram.send_message_instagram import send_message_user
+from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import get_instagram_profile
 from src.modules.auth.instagram.auth_instagram.refresh_token import save_instagram_token, refresh_tokens_periodically
 
@@ -17,7 +18,6 @@ logger = logging.getLogger(__name__)
 INSTAGRAM_APP_ID = os.getenv("INSTAGRAM_APP_ID")
 INSTAGRAM_APP_SECRET = os.getenv("INSTAGRAM_APP_SECRET")
 INSTAGRAM_REDIRECT_URI = os.getenv("INSTAGRAM_REDIRECT_URI")
-
 if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
     raise ValueError("Не заданы необходимые переменные окружения: INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI")
 
@@ -53,7 +53,6 @@ def auth_instagram(private_router: APIRouter):
             "instagram_business_manage_comments,instagram_business_content_publish,"
             "instagram_business_manage_insights"
         )
-        
         state = secrets.token_urlsafe(16)
         state_store["current"] = state
         auth_url = (
@@ -70,9 +69,13 @@ def auth_instagram(private_router: APIRouter):
         return RedirectResponse(auth_url)
 
     @private_router.get("/auth/instagram/callback")
-    async def instagram_callback(code: str = Query(None), state: str = Query(None), error: str = Query(None)):
+    async def instagram_callback(code: str = Query(None), state: str = Query(None), error: str = Query(None), current_user: dict = Depends(get_current_user_optional)):
         """Эндпоинт для обработки callback после авторизации.
         """
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        
         if error:
             logger.error(f"Ошибка авторизации: {error}")
             raise HTTPException(status_code=400, detail=f"Ошибка авторизации: {error}")
@@ -96,7 +99,6 @@ def auth_instagram(private_router: APIRouter):
             "redirect_uri": INSTAGRAM_REDIRECT_URI,
             "code": code,
         }
-
         async with httpx.AsyncClient() as client:
             response = await client.post(token_url, data=payload)
         if response.status_code != 200:
@@ -123,14 +125,14 @@ def auth_instagram(private_router: APIRouter):
         business_name = profile_info.get("username")
 
         # Сохраняем долгосрочный токен в БД
-        await save_instagram_token(auth_instagram_id, business_name, access_token, expires_in)
+        await save_instagram_token(business_id, business_name, auth_instagram_id, access_token, expires_in)
 
         # Отправляем сообщение MixAI для подтверждения
         user_id = "1760319581499155"
         await send_message_user(access_token, user_id, "Я успешно подключил Instagram в MixAI!")
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
-        await refresh_tokens_periodically(auth_instagram_id)
+        await refresh_tokens_periodically(business_id, business_name, auth_instagram_id)
 
         logger.info("Перенаправление на дашборд бизнеса.")
         response = RedirectResponse(url="/business/dashboard", status_code=303)
