@@ -11,6 +11,10 @@ from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.agent_instructions import agent_config
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
+# Настройка логирования
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 # Модель для данных агента
 class ScheduleItem(BaseModel):
     day_start: str
@@ -56,14 +60,11 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
         business_name: str = data.business_name
         business_niche: str = data.business_niche
-        business_description: str = data.business_description\
-        
+        business_description: str = data.business_description
         business_address: str = data.business_address
         business_payment: str = json.dumps(data.payment)
         business_delivery: str = json.dumps(data.delivery)
-
         business_schedule: json = json.dumps([item.model_dump() for item in data.schedule])
-
         business_phones: str = json.dumps(data.phones)
         business_links: str = json.dumps(data.links)
 
@@ -78,15 +79,15 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_phones,
             business_links
         )
-        logging.info(f"business_name {json.dumps(business_name, indent=4, ensure_ascii=False)}")
-        logging.info(f"business_niche {json.dumps(business_niche, indent=4, ensure_ascii=False)}")
-        logging.info(f"business_description {json.dumps(business_description, indent=4, ensure_ascii=False)}")
-        logging.info(f"business_address {json.dumps(business_address, indent=4, ensure_ascii=False)}")
-        logging.info(f"business_payment {json.dumps(business_payment, indent=4, ensure_ascii=False)}")
-        logging.info(f"business_delivery {json.dumps(business_delivery, indent=4, ensure_ascii=False)}")
-        logging.info(f"business_schedule {json.dumps(business_schedule, indent=4, ensure_ascii=False)}")
-        logging.info(f"business_phones {json.dumps(business_phones, indent=4, ensure_ascii=False)}")
-        logging.info(f"business_links {json.dumps(business_links, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_name {json.dumps(business_name, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_niche {json.dumps(business_niche, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_description {json.dumps(business_description, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_address {json.dumps(business_address, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_payment {json.dumps(business_payment, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_delivery {json.dumps(business_delivery, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_schedule {json.dumps(business_schedule, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_phones {json.dumps(business_phones, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_links {json.dumps(business_links, indent=4, ensure_ascii=False)}")
 
         await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs

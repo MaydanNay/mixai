@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   buttons.forEach(btn => {
     btn.addEventListener('click', () => {
-      const content = btn.nextElementSibling; // соседний .accordion-content
+      const content = btn.nextElementSibling;
 
       // переключаем класс видимости
       content.classList.toggle('active');
@@ -31,3 +31,4 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
+
