@@ -41,6 +41,9 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.post("/agent/edit")
     async def post_agent_edit(data: AgentData, current_user: dict = Depends(get_current_user_optional)):
+        if not current_user:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
