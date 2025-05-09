@@ -21,6 +21,33 @@ CREATE_agent_instructions_TABLE = '''
     );
 '''
 
+# -- 1. Удаляем старую версию функции, если есть
+DROP_update_agent_instructions_updated_at_FUNCTION = """
+    DROP FUNCTION IF EXISTS bots.update_agent_instructions_updated_at() CASCADE;
+"""
+
+# -- 2. Создаем новую функцию-триггер
+CREATE_update_agent_instructions_updated_at_FUNCTION ="""
+    CREATE OR REPLACE FUNCTION bots.update_agent_instructions_updated_at()
+        RETURNS trigger
+        LANGUAGE plpgsql
+    AS $$
+    BEGIN
+    -- Присваиваем NEW.updated_at текущее время
+        NEW.updated_at := NOW();
+        RETURN NEW;
+    END;
+    $$;
+"""
+CREATE_trg_agent_instructions_before_update_TRIGGER = """
+    CREATE TRIGGER trg_agent_instructions_before_update
+        BEFORE UPDATE
+        ON bots.agent_instructions
+        FOR EACH ROW
+        EXECUTE FUNCTION bots.update_agent_instructions_updated_at();
+"""
+
+
 # Создание таблицы agent_configs
 CREATE_agent_configs_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_configs(
@@ -138,6 +165,11 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(CREATE_agent_configs_INDEX)
     await db_conn.execute_query(CREATE_subagent_configs_TABLE)
     await db_conn.execute_query(CREATE_agent_instructions_TABLE)
+
+    await db_conn.execute_query(DROP_update_agent_instructions_updated_at_FUNCTION)
+    await db_conn.execute_query(CREATE_update_agent_instructions_updated_at_FUNCTION)
+    await db_conn.execute_query(CREATE_trg_agent_instructions_before_update_TRIGGER)
+
 
     await db_conn.execute_query(CREATE_bot_customers_TABLE)
     await db_conn.execute_query(CREATE_bot_customers_INDEX)

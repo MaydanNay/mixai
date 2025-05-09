@@ -12,7 +12,10 @@ from src.modules.bots.foryouflowers.agent_instructions import agent_config
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 # Настройка логирования
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(
+    level=logging.INFO,
+    encoding="utf-8"
+)
 logger = logging.getLogger(__name__)
 
 # Модель для данных агента
@@ -89,8 +92,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_payment: str = json.dumps(data.payment)
         business_delivery: str = json.dumps(data.delivery)
         business_schedule: json = json.dumps([item.model_dump() for item in data.schedule])
-        business_phones: str = json.dumps(data.phones)
-        business_links: str = json.dumps(data.links)
+        business_phones: str = data.phones
+        business_links: str = data.links
 
         agent_instructions = await agent_config(
             business_name, 
