@@ -92,8 +92,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_payment: str = json.dumps(data.payment)
         business_delivery: str = json.dumps(data.delivery)
         business_schedule: json = json.dumps([item.model_dump() for item in data.schedule])
-        business_phones: str = data.phones
-        business_links: str = data.links
+        business_phones: str = json.dumps(data.phones)
+        business_links: str = json.dumps(data.links)
 
         agent_instructions = await agent_config(
             business_name, 
