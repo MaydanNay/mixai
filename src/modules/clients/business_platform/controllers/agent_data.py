@@ -32,8 +32,11 @@ class AgentData(BaseModel):
 
 def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent/edit", response_class=HTMLResponse)
-    async def get_agent_edit(request: Request,):
+    async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Редактирование настроек агента."""
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url=f"/business/login", status_code=303)
         return templates.TemplateResponse("agent/agent-edit.html", {"request": request})
 
     @business_router.post("/agent/edit")
