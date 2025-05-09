@@ -22,7 +22,11 @@ CREATE_agent_configs_TABLE = '''
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     );
 '''
-
+ALTER_agent_configs_TABLE ="""
+    ALTER TABLE bots.agent_configs
+        ADD CONSTRAINT ux_agent_configs_business_agent
+        UNIQUE(business_id, agent_id);
+"""
 # Создание таблицы subagent_configs
 CREATE_subagent_configs_TABLE = """
     CREATE TABLE IF NOT EXISTS bots.subagent_configs (
@@ -110,6 +114,7 @@ async def setup_tables_bots(db_conn):
     """Создает таблицы в БД внутри схемы bots, если они еще не существуют.
     """
     await db_conn.execute_query(CREATE_agent_configs_TABLE)
+    await db_conn.execute_query(ALTER_agent_configs_TABLE)
     await db_conn.execute_query(CREATE_subagent_configs_TABLE)
 
     await db_conn.execute_query(CREATE_bot_customers_TABLE)

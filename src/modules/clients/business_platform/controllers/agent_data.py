@@ -84,7 +84,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 INSERT INTO bots.agent_configs
                     (business_id, agent_id, agent_instructions)
                 VALUES ($1, $2, $3)
-                ON CONFLICT (business_id)
+                ON CONFLICT (business_id, agent_id)
                 DO UPDATE SET
                     agent_instructions = EXCLUDED.agent_instructions;
             """,
@@ -115,7 +115,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 INSERT INTO bots.agent_configs
                     (business_id, agent_id, agent_tools, agent_subagents)
                 VALUES ($1, $2, $3, $4)
-                ON CONFLICT (business_id)
+                ON CONFLICT (business_id, agent_id)
                 DO UPDATE SET
                     agent_tools = EXCLUDED.agent_tools,
                     agent_subagents = EXCLUDED.agent_subagents;
