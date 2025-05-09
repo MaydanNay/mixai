@@ -26,54 +26,54 @@ document.addEventListener('DOMContentLoaded', () => {
     //     }
     // });
 
-    // // Обработка кнопки "Добавить график"
-    // const addScheduleBtn = document.getElementById('add-schedule');
-    // const scheduleContainer = document.getElementById('schedule-container');
+    // Обработка кнопки "Добавить график"
+    const addScheduleBtn = document.getElementById('add-schedule');
+    const scheduleContainer = document.getElementById('schedule-container');
 
-    // addScheduleBtn.addEventListener('click', () => {
-    //     const newScheduleRow = document.createElement('div');
-    //     newScheduleRow.className = 'schedule-row';
-    //     newScheduleRow.innerHTML = `
-    //         <div class="day-range">
-    //             <select name="day_start" class="day-start">
-    //                 <option value="ПН">ПН</option>
-    //                 <option value="ВТ">ВТ</option>
-    //                 <option value="СР">СР</option>
-    //                 <option value="ЧТ">ЧТ</option>
-    //                 <option value="ПТ">ПТ</option>
-    //                 <option value="СБ">СБ</option>
-    //                 <option value="ВС">ВС</option>
-    //             </select>
-    //             <span>-</span>
-    //             <select name="day_end" class="day-end">
-    //                 <option value="ПН">ПН</option>
-    //                 <option value="ВТ">ВТ</option>
-    //                 <option value="СР">СР</option>
-    //                 <option value="ЧТ">ЧТ</option>
-    //                 <option value="ПТ">ПТ</option>
-    //                 <option value="СБ">СБ</option>
-    //                 <option value="ВС">ВС</option>
-    //             </select>
-    //         </div>
-    //         <span>:</span>
-    //         <div class="time-range">
-    //             <input type="time" name="time_start" class="time-start">
-    //             <span>-</span>
-    //             <input type="time" name="time_end" class="time-end">
-    //         </div>
-    //     `;
-    //     scheduleContainer.insertBefore(newScheduleRow, addScheduleBtn); // Вставляем перед кнопкой
-    // });
+    addScheduleBtn.addEventListener('click', () => {
+        const newScheduleRow = document.createElement('div');
+        newScheduleRow.className = 'schedule-row';
+        newScheduleRow.innerHTML = `
+            <div class="day-range">
+                <select name="day_start" class="day-start">
+                    <option value="ПН">ПН</option>
+                    <option value="ВТ">ВТ</option>
+                    <option value="СР">СР</option>
+                    <option value="ЧТ">ЧТ</option>
+                    <option value="ПТ">ПТ</option>
+                    <option value="СБ">СБ</option>
+                    <option value="ВС">ВС</option>
+                </select>
+                <span>-</span>
+                <select name="day_end" class="day-end">
+                    <option value="ПН">ПН</option>
+                    <option value="ВТ">ВТ</option>
+                    <option value="СР">СР</option>
+                    <option value="ЧТ">ЧТ</option>
+                    <option value="ПТ">ПТ</option>
+                    <option value="СБ">СБ</option>
+                    <option value="ВС">ВС</option>
+                </select>
+            </div>
+            <span>:</span>
+            <div class="time-range">
+                <input type="time" name="time_start" class="time-start">
+                <span>-</span>
+                <input type="time" name="time_end" class="time-end">
+            </div>
+        `;
+        scheduleContainer.insertBefore(newScheduleRow, addScheduleBtn); // Вставляем перед кнопкой
+    });
 
-    // // Добавление нового телефона
-    // document.getElementById('add-phone').addEventListener('click', () => {
-    //     const phoneContainer = document.getElementById('phone-container');
-    //     const newPhoneInput = document.createElement('input');
-    //     newPhoneInput.type = 'text';
-    //     newPhoneInput.name = 'business_phone';
-    //     newPhoneInput.placeholder = 'Введите номер телефона';
-    //     phoneContainer.appendChild(newPhoneInput);
-    // });
+    // Добавление нового телефона
+    document.getElementById('add-phone').addEventListener('click', () => {
+        const phoneContainer = document.getElementById('phone-container');
+        const newPhoneInput = document.createElement('input');
+        newPhoneInput.type = 'text';
+        newPhoneInput.name = 'business_phone';
+        newPhoneInput.placeholder = 'Введите номер телефона';
+        phoneContainer.appendChild(newPhoneInput);
+    });
 
     // Добавление новой ссылки
     document.getElementById('add-link').addEventListener('click', () => {
