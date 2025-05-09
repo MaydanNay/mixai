@@ -117,11 +117,17 @@ def auth_instagram(private_router: APIRouter):
         access_token = access_token_data["access_token"]
         expires_in = access_token_data["expires_in"]
 
-        logger.info(f"Долгосрочный токен {access_token}")
-
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
         logger.info(f"[Auth Instagram] auth_instagram_id: {auth_instagram_id}\n\nprofile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
+
+        #  | INFO - [Auth Instagram] auth_instagram_id: 9653126878086230
+        #  | profile_info: {
+        #  |     "id": "9653126878086230",
+        #  |     "username": "themixai",
+        #  |     "account_type": "BUSINESS",
+        #  |     "media_count": 5
+        #  | }
 
         business_name = profile_info.get("username")
 
