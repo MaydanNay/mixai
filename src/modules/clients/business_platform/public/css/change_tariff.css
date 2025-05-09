@@ -126,7 +126,7 @@
     width: 24px;
     height: 24px;
     margin-right: 10px;
-    background: url("/business/images/tick.svg") center/contain no-repeat;
+    background: url("/common/images/tick.svg") center/contain no-repeat;
     background-size: 12px 12px; 
   }
   

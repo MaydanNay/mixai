@@ -25,4 +25,4 @@ set_tracing_disabled(False)
 set_trace_processors([])
 
 # Если нужен более подробный stdout:
-enable_verbose_stdout_logging()
+# enable_verbose_stdout_logging()

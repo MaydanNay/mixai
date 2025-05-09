@@ -52,7 +52,7 @@
         height: 35px;
         border-radius: 50%;
         background-color: #1C1C1C;
-        background-image: url("/business/images/vector_white.svg");
+        background-image: url("/common/images/vector_white.svg");
         background-repeat: no-repeat;
         background-position: center;
         background-size: 15px 15px;
@@ -68,7 +68,7 @@
     /* Переопределяем ховер на псевдоэлемент, чтобы он не менял фон */
     .accordion-btn:hover::after {
         background-color: #ccc;
-        background-image: url("/business/images/vector.svg");
+        background-image: url("/common/images/vector.svg");
 }
   
 .mobile-container .submit-btn {

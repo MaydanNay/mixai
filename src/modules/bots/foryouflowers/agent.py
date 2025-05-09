@@ -1,20 +1,3 @@
-        # # Главный агент - AI-консультант
-        # self.AIconsultant = Agent(
-        #     name=f"AI-консультант {agent_name}",
-        #     instructions=INSTRUCTION,
-        #     model="gpt-4o-mini",
-        #     mcp_servers=[self.mcp_memory],
-        #     tools=[
-        #         self.product_agent.as_tool(
-        #             tool_name="product_agent", 
-        #             tool_description="""
-        #                 Предоставляет список букетов на витрине, состав букетов, возможность сборки букетов на заказ и ассортимент дополнительных товаров (игрушки, сладости).
-        #             """)
-        #            ],
-        #     handoffs=[self.order_agent],
-        # )
-
-
 import re
 import json
 import logging
@@ -26,6 +9,7 @@ from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
@@ -56,8 +40,7 @@ class AI_consultant(OpenAIAgents):
         # Извлекаем данные агента из БД
         config = await db_conn.execute_query("""
             SELECT * FROM bots.agent_configs WHERE agent_id = $1
-        """, params=(self.agent_id,),
-        )
+        """, params=(self.agent_id,),)
         if not config:
             raise ValueError(f"Агент с ID {self.agent_id} не найден")
         self.cfg = config[0]
@@ -109,7 +92,6 @@ class AI_consultant(OpenAIAgents):
             tools=[t for t in cfg['agent_tools'] or []],
             handoffs=subagents,
         )
-
         return self.AIconsultant
 
     async def invoke(self, user_message: str, session_id: str) -> str:
@@ -246,6 +228,26 @@ class AI_consultant(OpenAIAgents):
     
 
 
+
+
+
+
+
+        # # Главный агент - AI-консультант
+        # self.AIconsultant = Agent(
+        #     name=f"AI-консультант {agent_name}",
+        #     instructions=INSTRUCTION,
+        #     model="gpt-4o-mini",
+        #     mcp_servers=[self.mcp_memory],
+        #     tools=[
+        #         self.product_agent.as_tool(
+        #             tool_name="product_agent", 
+        #             tool_description="""
+        #                 Предоставляет список букетов на витрине, состав букетов, возможность сборки букетов на заказ и ассортимент дополнительных товаров (игрушки, сладости).
+        #             """)
+        #            ],
+        #     handoffs=[self.order_agent],
+        # )
 
 
     # async def invoke_for_user(self, user_message: str, session_id: str) -> str:

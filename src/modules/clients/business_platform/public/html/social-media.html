@@ -34,36 +34,36 @@
         <div class="connections">
             {% if instagram_connected %}
             <button class="large-button" onclick="window.location.href='/business/instagram'">
-                <img class="button-background" src="/business/images/instagram.svg" alt="Войти в соцсети">
+                <img class="button-background" src="/common/images/instagram.svg" alt="Войти в соцсети">
                 <span class="button-text">Instagram<br>Подключен</span>
             </button>
             {% else %}
             <button class="large-button" onclick="openInstagramAuthPopup()">
-                <img class="button-background" src="/business/images/instagram.svg" alt="Войти в соцсети">
+                <img class="button-background" src="/common/images/instagram.svg" alt="Войти в соцсети">
                 <span class="button-text">Войти в<br>Instagram</span>
             </button>
             {% endif %}
 
             {% if whatsapp_connected %}
             <button class="small-button" onclick="window.location.href='/business/whatsapp'">
-                <img class="button-background" src="/business/images/whatsapp.svg" alt="Войти в соцсети">
+                <img class="button-background" src="/common/images/whatsapp.svg" alt="Войти в соцсети">
                 <span class="button-text">WhatsApp<br>Подключен</span>
             </button>
             {% else %}
             <button class="small-button" onclick="openWhatsAppAuthPopup()">
-                <img class="button-background" src="/business/images/whatsapp.svg" alt="Войти в соцсети">
+                <img class="button-background" src="/common/images/whatsapp.svg" alt="Войти в соцсети">
                 <span class="button-text">Войти в<br>WhatsApp</span>
             </button>
             {% endif %}
 
             {% if telegram_connected %}
             <button class="small-button">
-                <img class="button-background" src="/business/images/telegram.png" alt="Войти в соцсети">
+                <img class="button-background" src="/common/images/telegram.png" alt="Войти в соцсети">
                 <span class="button-text">Telegram<br>Подключен</span>
             </button>
             {% else %}
             <button class="small-button">
-                <img class="button-background" src="/business/images/telegram.png" alt="Войти в соцсети">
+                <img class="button-background" src="/common/images/telegram.png" alt="Войти в соцсети">
                 <span class="button-text">Войти в<br>Telegram</span>
             </button>
             {% endif %}
