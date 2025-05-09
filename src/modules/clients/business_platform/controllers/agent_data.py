@@ -78,7 +78,15 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_phones,
             business_links
         )
-        logging.info(f"agent_instructions {json.dumps(agent_instructions, indent=4, ensure_ascii=False)}")
+        logging.info(f"business_name {json.dumps(business_name, indent=4, ensure_ascii=False)}")
+        logging.info(f"business_niche {json.dumps(business_niche, indent=4, ensure_ascii=False)}")
+        logging.info(f"business_description {json.dumps(business_description, indent=4, ensure_ascii=False)}")
+        logging.info(f"business_address {json.dumps(business_address, indent=4, ensure_ascii=False)}")
+        logging.info(f"business_payment {json.dumps(business_payment, indent=4, ensure_ascii=False)}")
+        logging.info(f"business_delivery {json.dumps(business_delivery, indent=4, ensure_ascii=False)}")
+        logging.info(f"business_schedule {json.dumps(business_schedule, indent=4, ensure_ascii=False)}")
+        logging.info(f"business_phones {json.dumps(business_phones, indent=4, ensure_ascii=False)}")
+        logging.info(f"business_links {json.dumps(business_links, indent=4, ensure_ascii=False)}")
 
         await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs
