@@ -32,10 +32,10 @@ async def get_bot_handler(agent_id: str, access_token: str, channel) -> UserMess
         _bot_handlers[agent_id] = handler
     return _bot_handlers[agent_id]
 
-async def save_db(agent_id, business_name, agent_service, customer_id, customer_name):
+async def save_db(business_account_id, business_name, service, customer_id, customer_name):
     try:
-        await bot_db.insert_bots(agent_id, business_name, agent_service)
-        await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
+        await bot_db.insert_bots(business_account_id, business_name, service)
+        await bot_db.insert_bot_customers(business_account_id, customer_id, customer_name)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
@@ -90,7 +90,7 @@ def webhook_instagram(private_router: APIRouter):
         # Пытаемся распарсить JSON
         try:
             data = json.loads(raw_body)
-            logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}")
+            logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
         except Exception as json_err:
             logging.error(f"Ошибка при разборе JSON: {json_err}")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
@@ -111,14 +111,10 @@ def webhook_instagram(private_router: APIRouter):
                 message = msg_event.get('message')
                 field = 'messages'
 
-                # Если присланы уведомления других типов, могут быть поля 'changes', 'comment', 'mention' и т.д.
-                # Здесь можно расширить обработку в зависимости от потребностей
-
                 # Обработка входящих сообщений
                 if message:
                     # Эхо-сообщение
                     if message.get('is_echo'):
-                        # сохраняем webhook_id при эхо
                         username = (await get_instagram_profile(ACCESS_TOKEN, business_account_id)).get('username')
                         if username:
                             background_tasks.add_task(
@@ -134,14 +130,13 @@ def webhook_instagram(private_router: APIRouter):
 
                     # Получаем информацию о пользователе
                     profile_info = await fetch_instagram_profile(ACCESS_TOKEN, sender_id)
-                    user_name = profile_info.get('name')
+                    logging.info(f"Данные из fetch_instagram_profile: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
-                    # Выбор обработчика
-                    handler = handler_instagram
+                    user_name = profile_info.get('name')
 
                     # Асинхронная обработка
                     try:
-                        audio, img_url, share_url, story_url, reply_id = await handler(
+                        audio, img_url, share_url, story_url, reply_id = await handler_instagram(
                             sender_id, attachments, message.get('reply_to', {})
                         )
                     except Exception as e:

@@ -1,3 +1,4 @@
+import json
 import os
 import httpx
 import secrets
@@ -65,7 +66,6 @@ def auth_instagram(private_router: APIRouter):
             f"&force_authentication=1"
             f"&state={state}"
         )
-        logger.info("Перенаправление на страницу авторизации Instagram.")
         return RedirectResponse(auth_url)
 
     @private_router.get("/auth/instagram/callback")
@@ -75,7 +75,6 @@ def auth_instagram(private_router: APIRouter):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
-        
         if error:
             logger.error(f"Ошибка авторизации: {error}")
             raise HTTPException(status_code=400, detail=f"Ошибка авторизации: {error}")
@@ -106,7 +105,7 @@ def auth_instagram(private_router: APIRouter):
             raise HTTPException(status_code=response.status_code, detail="Не удалось получить Access Token")
 
         token_data = response.json()
-        logger.info(token_data)
+        logger.info(f"{token_data}")
         
         # Получаем долгосрочный токен на основе короткоживущего токена
         access_token_data = await get_long_lived_token(token_data["access_token"])
@@ -122,9 +121,9 @@ def auth_instagram(private_router: APIRouter):
 
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
-        business_name = profile_info.get("username")
+        logger.info(f"[Auth Instagram] auth_instagram_id: {auth_instagram_id}\n\nprofile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
-        logger.info(f"[Instagram] business_id: {business_id}, business_name: {business_name}")
+        business_name = profile_info.get("username")
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(business_id, business_name, auth_instagram_id, access_token, expires_in)
