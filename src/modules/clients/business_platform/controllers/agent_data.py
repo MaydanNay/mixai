@@ -58,14 +58,13 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         """, params=(business_id, agent_id))
 
         if last_agent_data:
-            agent_data = last_agent_data[0]
+            agent_data = dict(last_agent_data[0])
             agent_data["business_payment"] = json.loads(agent_data.get("business_payment", "[]"))
             agent_data["business_delivery"] = json.loads(agent_data.get("business_delivery", "[]"))
             agent_data["business_schedule"] = json.loads(agent_data.get("business_schedule", "[]"))
             agent_data["business_phones"] = json.loads(agent_data.get("business_phones", "[]"))
             agent_data["business_links"] = json.loads(agent_data.get("business_links", "[]"))
         else:
-            # Если данных нет, задаем значения по умолчанию
             agent_data = {
                 "business_name": "",
                 "business_niche": "",
@@ -77,7 +76,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 "business_phones": [],
                 "business_links": []
             }
-        # Передаем данные в шаблон
         return templates.TemplateResponse(
             "agent/agent-data.html", {"request": request, "agent_data": agent_data}
         )
