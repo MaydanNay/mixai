@@ -79,15 +79,15 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_phones,
             business_links
         )
-        logger.info(f"business_name {json.dumps(business_name, indent=4, ensure_ascii=False)}")
-        logger.info(f"business_niche {json.dumps(business_niche, indent=4, ensure_ascii=False)}")
-        logger.info(f"business_description {json.dumps(business_description, indent=4, ensure_ascii=False)}")
-        logger.info(f"business_address {json.dumps(business_address, indent=4, ensure_ascii=False)}")
-        logger.info(f"business_payment {json.dumps(business_payment, indent=4, ensure_ascii=False)}")
-        logger.info(f"business_delivery {json.dumps(business_delivery, indent=4, ensure_ascii=False)}")
-        logger.info(f"business_schedule {json.dumps(business_schedule, indent=4, ensure_ascii=False)}")
-        logger.info(f"business_phones {json.dumps(business_phones, indent=4, ensure_ascii=False)}")
-        logger.info(f"business_links {json.dumps(business_links, indent=4, ensure_ascii=False)}")
+        logger.info(f"business_name {business_name}")
+        logger.info(f"business_niche {business_niche}")
+        logger.info(f"business_description {business_description}")
+        logger.info(f"business_address {business_address}")
+        logger.info(f"business_payment {business_payment}")
+        logger.info(f"business_delivery {business_delivery}")
+        logger.info(f"business_schedule {business_schedule}")
+        logger.info(f"business_phones {business_phones}")
+        logger.info(f"business_links {business_links}")
 
         await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs
