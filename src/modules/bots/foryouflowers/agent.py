@@ -109,7 +109,7 @@ class AI_consultant(OpenAIAgents):
             tools=[t for t in cfg['agent_tools'] or []],
             handoffs=subagents,
         )
-        logger.info(f"AIconsultant: {json.dumps(self.AIconsultant, indent=4, ensure_ascii=False)}")
+
         return self.AIconsultant
 
     async def invoke(self, user_message: str, session_id: str) -> str:
