@@ -23,7 +23,7 @@ CREATE_agent_configs_TABLE = '''
     );
 '''
 ALTER_agent_configs_TABLE ="""
-    ALTER TABLE bots.agent_configs
+    ALTER TABLE IF NOT EXISTS bots.agent_configs
         ADD CONSTRAINT ux_agent_configs_business_agent
         UNIQUE(business_id, agent_id);
 """
