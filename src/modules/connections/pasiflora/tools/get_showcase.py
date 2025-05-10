@@ -36,6 +36,7 @@ INSTRUCTION_GET_SHOWCASE = f"""
 
     "3. Букет 'Красный 15-101' - 18 500 ₸ |\n\n 
     'https://mxr.kz/images/bouquets_showcase_images/Krasnyi-15-101-(25)_5cfa40cf-48eb-44ee-99c0-879fc52fab35_f25ee054-b79d-4d46-9249-d3155891e59b.jpg' |\n\n"
+    
     - Краткое описание состава в списке:
     - "Букет 'Лавандовый рассвет' - розы, хризантемы - 24 650 ₸"
 
