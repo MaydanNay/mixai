@@ -1,3 +1,4 @@
+import datetime
 import json
 import logging
 from typing import Any, Dict, List, Set
@@ -10,64 +11,92 @@ from src.server.mcp.mcp_pasiflora import PasifloraServer
 from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION
 from src.modules.bots.foryouflowers.subagents_config import INSTRUCTION_TOOLS_ORDER, INSTRUCTION_TOOLS_PRODUCT
 
+# INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
+#     ## 1. Формат ответа на запрос о букетах
+#     - При запросе вроде «Какие есть букеты?» вызывай функцию `get_showcase` и возвращай **ровно 3 букета** в формате:
+#         Формат ответа:
+#         "Вот такие букеты у нас есть на витрине:
+#             "1. Букет 'Хризантемы (хриз 7 / 5 эвкалипт)' - стоит 14 500 ₸ |\n\n
+#             'https://mxr.kz/images/bouquets_showcase_images/khrizantemy-(khriz-7--5-evkalipt)_8bf261e2-e30d-45b9-ba76-62172ff7f2c1_85422a23-acdb-4107-b7fe-7a877dc44452.jpg'|\n\n"  
+
+#             "2. Букет 'Жизель гортензия' - стоит 33 200 ₸ |\n\n
+#             'https://mxr.kz/images/bouquets_showcase_images/zhizel-gortenziia_380f7d17-19e4-45f6-b518-878cc0554ed7_5b5a7e31-510e-4386-96f6-ac2dba5764b2.jpg'|\n\n"  
+
+#             "3. Букет 'Красный 15-101' - стоит 18 500 ₸ |\n\n 
+#             'https://mxr.kz/images/bouquets_showcase_images/Krasnyi-15-101-(25)_5cfa40cf-48eb-44ee-99c0-879fc52fab35_f25ee054-b79d-4d46-9249-d3155891e59b.jpg'|\n\n"
+
+#     - Если фото недоступно, укажи: «Фото для этого букета временно недоступно».
+#     - **НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.**
+
+#     ## 2. Запросы о подарках или дополнительных товарах
+#     - При запросе вроде «Какие есть подарки?», «Хочу добавить подарок», «Сыйлықтар»:
+#         - Вызывай get_items дважды:
+#         - get_items(category="Игрушки", for_gift=true)
+#         - get_items(category="Сладости", for_gift=true)
+
+#         - Возвращай ровно 6 товаров (3 игрушки + 3 сладости) в формате:
+#             Формат ответа:
+#             "Вот варианты подарков:  
+#             Игрушки:
+#                 "1. Melody Любава — 7 000 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-1bef4475-4b2e-4695-b2c9-55a800070ac7_94a74be9-561d-46ef-926c-18a580919413.jpg' |\n\n"
+
+#                 "2. Зайчик — 5 000 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-1d59ff68-e4e0-42af-ab2b-7b55ab0191ec_84c0e151-cc67-45b8-9f5d-2f7ce6075516.jpg' |\n\n"
+
+#                 "3. Куроми без пледа — 6 500 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-2151c536-3642-437d-ba2d-175cf1aa1f8e_02b01c2b-6470-4f0f-8ef4-33d4e88868c8.jpg' |\n\n"
+
+#             Сладости:
+#                 "1. Милка 85г. — 930 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-0494e32d-8663-4173-9817-91cdd8bfe670_29130e1b-9ee6-4385-8860-42699a5c44d4.jpg' |\n\n"
+
+#                 "2. Киндер Country — 1 700 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-1fa44935-9888-4008-a456-e2e52b63e52d_e91fdbfb-b8d7-4be3-86af-cfa04769dcce.jpg' |\n\n"
+
+#                 "3. Рафаэлло 70г — 1 800 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-b17c7def-4633-4180-a4bc-6c764a4afb1a_2980393b-d816-4e2c-b6f5-54d7ce9b2a12.jpg' |\n\n"
+            
+#             Понравилось ли что-то из предложенного? Если хотите, могу показать другие варианты!"
+            
+#         - Если в категории меньше 3 товаров, укажи: "Больше товаров в этой категории сейчас нет."
+
+#     ## Основные функции
+#     {INSTRUCTION_TOOLS_PRODUCT}
+
+#     ## Важно 
+#     - Строго следуй инструкции "Основные функции".
+#     - Для подарков всегда вызывай get_items с for_gift=true и возвращай ровно 6 товаров.
+#     - НЕ придумывай ссылки или товары. Используй только данные из get_items, get_showcase, get_specifications.
+#     - НЕ предлагай искать фото похожих товаров.
+
+#     ## Обработка ошибок
+#     - Если букет недоступен: "К сожалению, этот букет закончился, но я могу предложить похожий или собрать новый!"
+#     - Если запрос неясен: "Извините, не совсем понял. Можете рассказать больше о том, что вам нужно? 😊" (или на казахском: "Кешіріңіз, толық түсінбедім. Не қызықтыратынын нақтылай аласыз ба? 😊")
+# """
+
+
 INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
     ## 1. Формат ответа на запрос о букетах
-    - При запросе вроде «Какие есть букеты?» вызывай функцию `get_showcase` и возвращай **ровно 3 букета** в формате:
-        Формат ответа:
-        "Вот такие букеты у нас есть на витрине:
-            "1. Букет 'Хризантемы (хриз 7 / 5 эвкалипт)' - стоит 14 500 ₸ |\n\n
-            'https://mxr.kz/images/bouquets_showcase_images/khrizantemy-(khriz-7--5-evkalipt)_8bf261e2-e30d-45b9-ba76-62172ff7f2c1_85422a23-acdb-4107-b7fe-7a877dc44452.jpg'|\n\n"  
-
-            "2. Букет 'Жизель гортензия' - стоит 33 200 ₸ |\n\n
-            'https://mxr.kz/images/bouquets_showcase_images/zhizel-gortenziia_380f7d17-19e4-45f6-b518-878cc0554ed7_5b5a7e31-510e-4386-96f6-ac2dba5764b2.jpg'|\n\n"  
-
-            "3. Букет 'Красный 15-101' - стоит 18 500 ₸ |\n\n 
-            'https://mxr.kz/images/bouquets_showcase_images/Krasnyi-15-101-(25)_5cfa40cf-48eb-44ee-99c0-879fc52fab35_f25ee054-b79d-4d46-9249-d3155891e59b.jpg'|\n\n"
-
+    - При запросе вроде «Какие есть букеты?» вызывай функцию "get_showcase"
     - Если фото недоступно, укажи: «Фото для этого букета временно недоступно».
-    - **НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.**
+    - НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
 
     ## 2. Запросы о подарках или дополнительных товарах
     - При запросе вроде «Какие есть подарки?», «Хочу добавить подарок», «Сыйлықтар»:
-        - Вызывай get_items дважды:
+        Вызывай get_items дважды:
         - get_items(category="Игрушки", for_gift=true)
         - get_items(category="Сладости", for_gift=true)
 
         - Возвращай ровно 6 товаров (3 игрушки + 3 сладости) в формате:
             Формат ответа:
-            "Вот варианты подарков:  
-            Игрушки:
-                "1. Melody Любава — 7 000 ₸ |\n\n 
-                'https://mxr.kz/images/items_catalog_images/catalog-items_item-1bef4475-4b2e-4695-b2c9-55a800070ac7_94a74be9-561d-46ef-926c-18a580919413.jpg' |\n\n"
-
-                "2. Зайчик — 5 000 ₸ |\n\n 
-                'https://mxr.kz/images/items_catalog_images/catalog-items_item-1d59ff68-e4e0-42af-ab2b-7b55ab0191ec_84c0e151-cc67-45b8-9f5d-2f7ce6075516.jpg' |\n\n"
-
-                "3. Куроми без пледа — 6 500 ₸ |\n\n 
-                'https://mxr.kz/images/items_catalog_images/catalog-items_item-2151c536-3642-437d-ba2d-175cf1aa1f8e_02b01c2b-6470-4f0f-8ef4-33d4e88868c8.jpg' |\n\n"
-
-            Сладости:
-                "1. Милка 85г. — 930 ₸ |\n\n 
-                'https://mxr.kz/images/items_catalog_images/catalog-items_item-0494e32d-8663-4173-9817-91cdd8bfe670_29130e1b-9ee6-4385-8860-42699a5c44d4.jpg' |\n\n"
-
-                "2. Киндер Country — 1 700 ₸ |\n\n 
-                'https://mxr.kz/images/items_catalog_images/catalog-items_item-1fa44935-9888-4008-a456-e2e52b63e52d_e91fdbfb-b8d7-4be3-86af-cfa04769dcce.jpg' |\n\n"
-
-                "3. Рафаэлло 70г — 1 800 ₸ |\n\n 
-                'https://mxr.kz/images/items_catalog_images/catalog-items_item-b17c7def-4633-4180-a4bc-6c764a4afb1a_2980393b-d816-4e2c-b6f5-54d7ce9b2a12.jpg' |\n\n"
-            
-            Понравилось ли что-то из предложенного? Если хотите, могу показать другие варианты!"
-            
-        - Если в категории меньше 3 товаров, укажи: "Больше товаров в этой категории сейчас нет."
 
     ## Основные функции
     {INSTRUCTION_TOOLS_PRODUCT}
 
     ## Важно 
-    - Строго следуй инструкции "Основные функции".
     - Для подарков всегда вызывай get_items с for_gift=true и возвращай ровно 6 товаров.
     - НЕ придумывай ссылки или товары. Используй только данные из get_items, get_showcase, get_specifications.
-    - НЕ предлагай искать фото похожих товаров.
 
     ## Обработка ошибок
     - Если букет недоступен: "К сожалению, этот букет закончился, но я могу предложить похожий или собрать новый!"
@@ -112,6 +141,7 @@ class OpenAIAgents():
 
         # Множество уже показанных пользователю элементов (идентификаторы букетов и товаров)
         self.shown_ids: Set[str] = set()
+        self._last_reset: datetime.datetime = datetime.datetime.now()
 
         # Подключаем MCPserver для памяти
         self.mcp_memory = MemoryServer(
@@ -152,14 +182,17 @@ class OpenAIAgents():
                 self.product_agent.as_tool(
                     tool_name="product_agent", 
                     tool_description="""
-                        Предоставляет get_showcase, get_specifications и get_items с данными о букетах и товарах.
+                        Предоставляет данные из фукнций 
+                            get_showcase - возвращает информацию о готовых букетах на витрине, доступных для немедленной покупки.
+                            get_specifications - возвращает информацию о букетах из полного ассортимента магазина, если их нет в get_showcase.
+                            get_items - возвращает информацию о доп. продуктах доступных в магазине, такие как подарки (игрушки, сладости), упаковка, услуги.
                     """,
                     custom_output_extractor=self._extract_product
                 ),
                 self.order_agent.as_tool(
                     tool_name="order_agent",
                     tool_description="""
-                        Собирает данные для оформления заказа и оформляет заказ
+                        Собирает все необходимые данные и оформляет заказ.
                     """
                 ),
             ],
@@ -172,7 +205,13 @@ class OpenAIAgents():
         """
         logging.info(f"_extract_product: {result!r}")
 
-        # 1) Находим ToolCallItem
+        # Ленивый сброс раз в 24 ч
+        now = datetime.datetime.now()
+        if (now - self._last_reset) >= datetime.timedelta(hours=24):
+            self.shown_ids.clear()
+            self._last_reset = now
+            
+        # Находим ToolCallItem
         tool_call_item = next(
             (item for item in result.new_items if isinstance(item, ToolCallItem)),
             None
@@ -181,12 +220,12 @@ class OpenAIAgents():
             # если модель не вызвала инструмент — возвращаем текст
             return ItemHelpers.text_message_outputs(result.new_items)
 
-        # 2) Извлекаем имя инструмента и аргументы
+        # Извлекаем имя инструмента и аргументы
         raw_call = tool_call_item.raw_item
-        action = getattr(raw_call, "name", None)             # имя функции
-        arguments = getattr(raw_call, "arguments", {})       # dict аргументов
+        action = getattr(raw_call, "name", None)
+        arguments = getattr(raw_call, "arguments", {})
 
-        # 3) Парсим JSON-ответ модели
+        # Парсим JSON-ответ модели
         raw_output = result.final_output
         try:
             data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
@@ -194,42 +233,20 @@ class OpenAIAgents():
             return ItemHelpers.text_message_outputs(result.new_items)
 
         # Утилиты для выбора и форматирования
-        def pick_and_format(
-            entries: List[Dict[str, Any]],
-            id_key: str,
-            title_key: str,
-            price_key: str,
-            url_key: str,
-            prefix: str = ""
-        ) -> List[str]:
-            
-            picked = []
-
-            # Берем новые
-            for e in entries:
-                eid = str(e.get(id_key, ""))
-                if eid in self.shown_ids:
-                    continue
-                picked.append(e)
-                if len(picked) == 3:
-                    break
-
-            # Если мало — сбрасываем и берем заново
-            if len(picked) < 3:
-                self.shown_ids -= {str(e.get(id_key)) for e in picked}
-                picked = entries[:3]
-
-            # Форматируем и сохраняем в shown_ids
+        def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
+            # 1) соберём новые
+            new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+            # 2) если не хватает — добавим из уже показанных, но без удаления
+            if len(new_items) < 3:
+                old_items = [e for e in entries if str(e[id_key]) in self.shown_ids]
+                new_items += old_items[: (3 - len(new_items))]
+            picked = new_items[:3]
+            # 3) форматируем и добавляем новые ID
             formatted = []
             for idx, e in enumerate(picked, 1):
-                eid = str(e.get(id_key, ""))
+                eid = str(e[id_key])
                 self.shown_ids.add(eid)
-                title = e.get(title_key, "Без названия")
-                price = e.get(price_key, "—")
-                url = e.get(url_key)
-                if isinstance(url, list):
-                    url = url[0] if url else "-"
-                formatted.append(f"{prefix}{idx}. {title} — {price} ₸\n\n{url}\n")
+                formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
             return formatted
 
         # В зависимости от action обрабатываем data

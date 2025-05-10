@@ -5,9 +5,14 @@ from src.modules.connections.pasiflora.tools.get_specifications import INSTRUCTI
 INSTRUCTION_TOOLS_PRODUCT = f"""
     ### Использование инструментов для работы с продуктами
         Предлагай максимум 3 букета за раз. Если пользователь хочет больше, предлагай до 5 вариантов.
-            - **get_showcase**: См. {INSTRUCTION_GET_SHOWCASE}
-            - **get_specifications**: См. {INSTRUCTION_GET_SPECIFICATIONS}
-            - **get_items**: См. {INSTRUCTION_GET_ITEMS}
+            **get_showcase**: 
+                {INSTRUCTION_GET_SHOWCASE}
+
+            **get_specifications**: 
+                {INSTRUCTION_GET_SPECIFICATIONS}
+                
+            **get_items**: 
+                {INSTRUCTION_GET_ITEMS}
 """
 
 INSTRUCTION_TOOLS_ORDER = f"""
