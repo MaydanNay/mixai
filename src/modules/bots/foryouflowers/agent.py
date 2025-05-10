@@ -3,8 +3,8 @@ import json
 import logging
 from agents import Agent, Runner
 
-from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
+from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -35,37 +35,6 @@ class AI_consultant(OpenAIAgents):
             if not items:
                 logger.debug(f"Не удалось извлечь {item_type} из сообщения: {text}")
             return [item.strip() for item in items if item.strip()]
-
-    async def initialize(self):
-        # Извлекаем данные агента из БД
-        config = await db_conn.execute_query("""
-            SELECT * FROM bots.agent_configs WHERE agent_id = $1
-        """, params=(self.agent_id,),)
-        if not config:
-            raise ValueError(f"Агент с ID {self.agent_id} не найден")
-        self.cfg = config[0]
-
-        # Загружаем субагентов
-        self.subagents = []
-        subagents_list = self.cfg.get("agent_subagents") or []
-        for sub in subagents_list:
-            sub_cfg = await db_conn.execute_query("""
-                SELECT * FROM bots.subagent_configs WHERE subagent_id = $1
-            """, params=(sub["subagent_id"],), fetch=True)
-
-            if sub_cfg:
-                self.subagents.append(
-                    Agent(
-                        name=sub_cfg[0]["subagent_name"],
-                        instructions=sub_cfg[0]["subagent_instructions"],
-                        model="gpt-4o-mini",
-                        tools=sub_cfg[0]["subagent_tools"],
-                        mcp_servers=[]
-                    )
-                )
-            else:
-                logger.warning(f"Субагент с ID {sub['subagent_id']} не найден")
-        return self.cfg, self.subagents
     
     def __init__(self, 
             agent_id: str = None, 
@@ -79,24 +48,23 @@ class AI_consultant(OpenAIAgents):
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name
-    
-    async def setup(self):
-        cfg, subagents = await self.initialize()
-
-        ins=cfg['agent_instructions']
-        logger.info(f"{ins}")
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
-            name=f"AI-консультант {cfg['agent_name']}",
-            instructions=cfg['agent_instructions'] or [],
+            name=f"AI-консультант For You Flowers",
+            instructions=INSTRUCTION,
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_memory],
-            tools=[t for t in cfg['agent_tools'] or []],
-            handoffs=subagents,
+            tools=[
+                self.product_agent.as_tool(
+                    tool_name="product_agent", 
+                    tool_description="""
+                        Предоставляет список букетов на витрине, состав букетов, возможность сборки букетов на заказ и ассортимент дополнительных товаров (игрушки, сладости).
+                    """)
+                   ],
+            handoffs=[self.order_agent],
         )
-        return self.AIconsultant
-
+    
     async def invoke(self, user_message: str, session_id: str) -> str:
         """Вызов агента AI-консультанта для общения с другими агентами по A2A
         """
@@ -236,21 +204,7 @@ class AI_consultant(OpenAIAgents):
 
 
 
-        # # Главный агент - AI-консультант
-        # self.AIconsultant = Agent(
-        #     name=f"AI-консультант {agent_name}",
-        #     instructions=INSTRUCTION,
-        #     model="gpt-4o-mini",
-        #     mcp_servers=[self.mcp_memory],
-        #     tools=[
-        #         self.product_agent.as_tool(
-        #             tool_name="product_agent", 
-        #             tool_description="""
-        #                 Предоставляет список букетов на витрине, состав букетов, возможность сборки букетов на заказ и ассортимент дополнительных товаров (игрушки, сладости).
-        #             """)
-        #            ],
-        #     handoffs=[self.order_agent],
-        # )
+
 
 
     # async def invoke_for_user(self, user_message: str, session_id: str) -> str:

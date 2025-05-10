@@ -42,7 +42,7 @@ class Dispatch():
             assistant_response: str = await asyncio.wait_for(ai.invoke(user_message=content, session_id=self.agent_id), timeout=60)
         else:
             ai = AI_consultant(self.agent_id, self.access_token, self.customer_id, self.crm, self.channel, self.customer_name)
-            await ai.setup()
+            # await ai.setup()
             assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.agent_id), timeout=60)
         
         if not assistant_response:

@@ -91,6 +91,57 @@ def webhook_instagram(private_router: APIRouter):
         try:
             data = json.loads(raw_body)
             logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+
+            # 0|mxr-api  | INFO - Данные из Instagram: {
+            # 0|mxr-api  |     "object": "instagram",
+            # 0|mxr-api  |     "entry": [
+            # 0|mxr-api  |         {
+            # 0|mxr-api  |             "time": 1746836076448,
+            # 0|mxr-api  |             "id": "17841469658549096",
+            # 0|mxr-api  |             "messaging": [
+            # 0|mxr-api  |                 {
+            # 0|mxr-api  |                     "sender": {
+            # 0|mxr-api  |                         "id": "886572386616956"
+            # 0|mxr-api  |                     },
+            # 0|mxr-api  |                     "recipient": {
+            # 0|mxr-api  |                         "id": "17841469658549096"
+            # 0|mxr-api  |                     },
+            # 0|mxr-api  |                     "timestamp": 1746836075978,
+            # 0|mxr-api  |                     "message": {
+            # 0|mxr-api  |                         "mid": "aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlEOjE3ODQxNDY5NjU4NTQ5MDk2OjM0MDI4MjM2Njg0MTcxMDMwMTI0NDI3NjIyMDU0NTcyMzQwNzgxNzozMjIyMzQzODAzMjI5OTczNDE4MzExMzMwMzEyNDg2OTEyMAZDZD",
+            # 0|mxr-api  |                         "text": "а"
+            # 0|mxr-api  |                     }
+            # 0|mxr-api  |                 }
+            # 0|mxr-api  |             ]
+            # 0|mxr-api  |         }
+            # 0|mxr-api  |     ]
+            # 0|mxr-api  | }
+
+            # 0|mxr-api  | INFO - Данные из Instagram: {
+            # 0|mxr-api  |     "object": "instagram",
+            # 0|mxr-api  |     "entry": [
+            # 0|mxr-api  |         {
+            # 0|mxr-api  |             "time": 1746836084447,
+            # 0|mxr-api  |             "id": "17841469658549096",
+            # 0|mxr-api  |             "messaging": [
+            # 0|mxr-api  |                 {
+            # 0|mxr-api  |                     "sender": {
+            # 0|mxr-api  |                         "id": "17841469658549096"
+            # 0|mxr-api  |                     },
+            # 0|mxr-api  |                     "recipient": {
+            # 0|mxr-api  |                         "id": "886572386616956"
+            # 0|mxr-api  |                     },
+            # 0|mxr-api  |                     "timestamp": 1746836084244,
+            # 0|mxr-api  |                     "message": {
+            # 0|mxr-api  |                         "mid": "aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlEOjE3ODQxNDY5NjU4NTQ5MDk2OjM0MDI4MjM2Njg0MTcxMDMwMTI0NDI3NjIyMDU0NTcyMzQwNzgxNzozMjIyMzQzODE4NDc3NDU4MDg0NDgwNDcyMjMwNzEwNDc2OAZDZD",
+            # 0|mxr-api  |                         "text": "Если у тебя есть вопрос или тема для обсуждения, просто напиши! Я здесь, чтобы помочь.",
+            # 0|mxr-api  |                         "is_echo": true
+            # 0|mxr-api  |                     }
+            # 0|mxr-api  |                 }
+            # 0|mxr-api  |             ]
+            # 0|mxr-api  |         }
+            # 0|mxr-api  |     ]
+            # 0|mxr-api  | }
         except Exception as json_err:
             logging.error(f"Ошибка при разборе JSON: {json_err}")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
@@ -132,6 +183,15 @@ def webhook_instagram(private_router: APIRouter):
                     profile_info = await fetch_instagram_profile(ACCESS_TOKEN, sender_id)
                     logging.info(f"Данные из fetch_instagram_profile: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
+                    #  | INFO - Данные из fetch_instagram_profile: {
+                    #  |     "name": "Найманов Майдан",
+                    #  |     "username": "naymanov.maydan",
+                    #  |     "profile_pic": "https://scontent-fra5-1.cdninstagram.com/v/t51.2885-19/365472106_274105611911931_1116080113439369313_n.jpg?stp=dst-jpg_s206x206_tt6&_nc_cat=102&ccb=7-5&_nc_sid=bf7eb4&_nc_ohc=G2mnUB5r8UoQ7kNvwE26h_Z&_nc_oc=AdlD8owbcWxwUaOPgHBntRnbiUB2srG2WIrB4-BUfOYQXRTuJRC-0t9-QXZPh4qxtXGjdcrfpmd4SroLzGmkOmLX&_nc_zt=24&_nc_ht=scontent-fra5-1.cdninstagram.com&edm=ALmAK4EEAAAA&oh=00_AfLdFlkpQaWsenf6BWTVIrkaKI6T9LZmKCwPKv2mcPo-4w&oe=68245D42",
+                    #  |     "follower_count": 145,
+                    #  |     "is_user_follow_business": true,
+                    #  |     "is_business_follow_user": false,
+                    #  |     "id": "886572386616956"
+                    #  | }
                     user_name = profile_info.get('name')
 
                     # Асинхронная обработка
