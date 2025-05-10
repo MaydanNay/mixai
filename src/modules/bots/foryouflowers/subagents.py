@@ -170,7 +170,7 @@ class OpenAIAgents():
         Разбираем result.input и result.input.arguments['action'], чтобы
         понять, какую функцию нужно обработать.
         """
-        logging.info(f"_extract_product: {json.dumps(result, indent=4, ensure_ascii=False)}")
+        logging.info(f"_extract_product: {str(result)}")
 
         # Определим, что именно вызвали у product_agent
         action = None
