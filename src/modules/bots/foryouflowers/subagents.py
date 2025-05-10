@@ -1,7 +1,7 @@
 import json
 import logging
 from typing import Any, Dict, List, Set
-from agents import Agent, ItemHelpers, RunResult
+from agents import Agent, ItemHelpers, RunResult, ToolCallItem
 from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
 from src.server.mcp.mcp_memory import MemoryServer
@@ -142,51 +142,55 @@ class OpenAIAgents():
             mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
         )
 
-        # # Главный агент - AI-консультант
-        # self.AIconsultant = Agent(
-        #     name=f"AI-консультант For You Flowers",
-        #     instructions=INSTRUCTION,
-        #     model="gpt-4o-mini",
-        #     mcp_servers=[self.mcp_memory],
-        #     tools=[
-        #         self.product_agent.as_tool(
-        #             tool_name="product_agent", 
-        #             tool_description="""
-        #                 Предоставляет get_showcase, get_specifications и get_items с данными о букетах и товарах.
-        #             """,
-        #             custom_output_extractor=self._extract_product
-        #         ),
-        #         self.order_agent.as_tool(
-        #             tool_name="order_agent",
-        #             tool_description="""
-        #                 Собирает данные для оформления заказа и оформляет заказ
-        #             """
-        #         ),
-        #     ],
-        # )
+        # Главный агент - AI-консультант
+        self.AIconsultant = Agent(
+            name=f"AI-консультант For You Flowers",
+            instructions=INSTRUCTION,
+            model="gpt-4o-mini",
+            mcp_servers=[self.mcp_memory],
+            tools=[
+                self.product_agent.as_tool(
+                    tool_name="product_agent", 
+                    tool_description="""
+                        Предоставляет get_showcase, get_specifications и get_items с данными о букетах и товарах.
+                    """,
+                    custom_output_extractor=self._extract_product
+                ),
+                self.order_agent.as_tool(
+                    tool_name="order_agent",
+                    tool_description="""
+                        Собирает данные для оформления заказа и оформляет заказ
+                    """
+                ),
+            ],
+        )
 
     async def _extract_product(self, result: RunResult) -> str:
         """Вызывается после того, как модель отработала product_agent.
         Разбираем result.input и result.input.arguments['action'], чтобы
         понять, какую функцию нужно обработать.
         """
-        logging.info(f"_extract_product: {str(result)}")
+        logging.info(f"_extract_product: {result!r}")
 
-        # Определим, что именно вызвали у product_agent
-        action = None
-        if hasattr(result, "input") and isinstance(result.input, dict):
-            action = result.input.get("arguments", {}).get("action")
+        # 1) Находим ToolCallItem
+        tool_call_item = next(
+            (item for item in result.new_items if isinstance(item, ToolCallItem)),
+            None
+        )
+        if not tool_call_item:
+            # если модель не вызвала инструмент — возвращаем текст
+            return ItemHelpers.text_message_outputs(result.new_items)
 
-        # Если action не нашлось — fallback на tool_name
-        if not action:
-            action = result.tool_name
+        # 2) Извлекаем имя инструмента и аргументы
+        raw_call = tool_call_item.raw_item
+        action = getattr(raw_call, "name", None)             # имя функции
+        arguments = getattr(raw_call, "arguments", {})       # dict аргументов
 
-        # Парсим JSON-данные
-        raw = result.final_output
+        # 3) Парсим JSON-ответ модели
+        raw_output = result.final_output
         try:
-            data = json.loads(raw) if isinstance(raw, str) else raw
+            data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
         except Exception:
-            # fallback — текстовое сообщение
             return ItemHelpers.text_message_outputs(result.new_items)
 
         # Утилиты для выбора и форматирования
