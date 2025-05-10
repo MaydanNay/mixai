@@ -1,4 +1,5 @@
 import json
+import logging
 from typing import Any, Dict, List, Set
 from agents import Agent, ItemHelpers, RunResult
 from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
@@ -165,20 +166,22 @@ class OpenAIAgents():
         )
 
     async def _extract_product(self, result: RunResult) -> str:
-        """
-        Вызывается после того, как модель отработала product_agent.
+        """Вызывается после того, как модель отработала product_agent.
         Разбираем result.input и result.input.arguments['action'], чтобы
         понять, какую функцию нужно обработать.
         """
-        # 1) Определим, что именно вызвали у product_agent
+        logging.info(json.dumps(result, indent=4, ensure_ascii=False))
+
+        # Определим, что именно вызвали у product_agent
         action = None
         if hasattr(result, "input") and isinstance(result.input, dict):
             action = result.input.get("arguments", {}).get("action")
+
         # Если action не нашлось — fallback на tool_name
         if not action:
             action = result.tool_name
 
-        # 2) Парсим JSON-данные
+        # Парсим JSON-данные
         raw = result.final_output
         try:
             data = json.loads(raw) if isinstance(raw, str) else raw
@@ -195,8 +198,10 @@ class OpenAIAgents():
             url_key: str,
             prefix: str = ""
         ) -> List[str]:
+            
             picked = []
-            # берем новые
+
+            # Берем новые
             for e in entries:
                 eid = str(e.get(id_key, ""))
                 if eid in self.shown_ids:
@@ -204,11 +209,13 @@ class OpenAIAgents():
                 picked.append(e)
                 if len(picked) == 3:
                     break
-            # если мало — сбрасываем и берем заново
+
+            # Если мало — сбрасываем и берем заново
             if len(picked) < 3:
                 self.shown_ids -= {str(e.get(id_key)) for e in picked}
                 picked = entries[:3]
-            # форматируем и сохраняем в shown_ids
+
+            # Форматируем и сохраняем в shown_ids
             formatted = []
             for idx, e in enumerate(picked, 1):
                 eid = str(e.get(id_key, ""))
@@ -221,7 +228,7 @@ class OpenAIAgents():
                 formatted.append(f"{prefix}{idx}. {title} — {price} ₸\n\n{url}\n")
             return formatted
 
-        # 3) В зависимости от action обрабатываем data
+        # В зависимости от action обрабатываем data
         lines: List[str] = []
 
         if action == "get_showcase" and isinstance(data, list):
