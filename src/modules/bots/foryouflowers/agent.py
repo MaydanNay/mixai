@@ -59,10 +59,17 @@ class AI_consultant(OpenAIAgents):
                 self.product_agent.as_tool(
                     tool_name="product_agent", 
                     tool_description="""
-                        Предоставляет список букетов на витрине, состав букетов, возможность сборки букетов на заказ и ассортимент дополнительных товаров (игрушки, сладости).
-                    """)
-                   ],
-            handoffs=[self.order_agent],
+                        Предоставляет get_showcase, get_specifications и get_items с данными о букетах и товарах.
+                    """,
+                    custom_output_extractor=self._extract_product
+                ),
+                self.order_agent.as_tool(
+                    tool_name="order_agent",
+                    tool_description="""
+                        Собирает данные для оформления заказа и оформляет заказ
+                    """
+                ),
+            ],
         )
     
     async def invoke(self, user_message: str, session_id: str) -> str:

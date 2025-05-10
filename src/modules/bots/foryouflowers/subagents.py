@@ -142,28 +142,28 @@ class OpenAIAgents():
             mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
         )
 
-        # Главный агент - AI-консультант
-        self.AIconsultant = Agent(
-            name=f"AI-консультант For You Flowers",
-            instructions=INSTRUCTION,
-            model="gpt-4o-mini",
-            mcp_servers=[self.mcp_memory],
-            tools=[
-                self.product_agent.as_tool(
-                    tool_name="product_agent", 
-                    tool_description="""
-                        Предоставляет get_showcase, get_specifications и get_items с данными о букетах и товарах.
-                    """,
-                    custom_output_extractor=self._extract_product
-                ),
-                self.order_agent.as_tool(
-                    tool_name="order_agent",
-                    tool_description="""
-                        Собирает данные для оформления заказа и оформляет заказ
-                    """
-                ),
-            ],
-        )
+        # # Главный агент - AI-консультант
+        # self.AIconsultant = Agent(
+        #     name=f"AI-консультант For You Flowers",
+        #     instructions=INSTRUCTION,
+        #     model="gpt-4o-mini",
+        #     mcp_servers=[self.mcp_memory],
+        #     tools=[
+        #         self.product_agent.as_tool(
+        #             tool_name="product_agent", 
+        #             tool_description="""
+        #                 Предоставляет get_showcase, get_specifications и get_items с данными о букетах и товарах.
+        #             """,
+        #             custom_output_extractor=self._extract_product
+        #         ),
+        #         self.order_agent.as_tool(
+        #             tool_name="order_agent",
+        #             tool_description="""
+        #                 Собирает данные для оформления заказа и оформляет заказ
+        #             """
+        #         ),
+        #     ],
+        # )
 
     async def _extract_product(self, result: RunResult) -> str:
         """Вызывается после того, как модель отработала product_agent.
