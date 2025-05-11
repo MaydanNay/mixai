@@ -127,6 +127,19 @@ class OpenAIAgents():
         Разбираем result.input и result.input.arguments['action'], чтобы
         понять, какую функцию нужно обработать.
         """
+        # Логируем начало обработки
+        logging.info("=== Начало обработки _extract_product ===")
+
+        # Логируем объект result
+        try:
+            result_dict = {
+                "new_items": [item.__dict__ for item in result.new_items] if hasattr(result, 'new_items') else None,
+                "final_output": result.final_output if hasattr(result, 'final_output') else None
+            }
+            logging.info(f"Received result: {json.dumps(result_dict, indent=4, ensure_ascii=False, default=str)}")
+        except Exception as e:
+            logging.error(f"Ошибка при логировании result: {e}")
+
         # Множество уже показанных пользователю элементов
         self.shown_ids: Set[str] = set()
         self._last_reset: datetime.datetime = datetime.datetime.now()
@@ -150,11 +163,17 @@ class OpenAIAgents():
         action = getattr(raw_call, "name", None)
         arguments = getattr(raw_call, "arguments", {})
 
+        # Логируем действие и аргументы
+        logging.info(f"Action: {action}")
+        logging.info(f"Arguments: {json.dumps(arguments, indent=4, ensure_ascii=False)}")
+
         # Парсим JSON-ответ модели
         raw_output = result.final_output
         try:
             data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
+            logging.info(f"Data: {json.dumps(data, indent=4, ensure_ascii=False)}")
         except Exception:
+            logging.error(f"Ошибка при парсинге JSON: {e}")
             return ItemHelpers.text_message_outputs(result.new_items)
 
         async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
@@ -226,7 +245,9 @@ class OpenAIAgents():
         else:
             return ItemHelpers.text_message_outputs(result.new_items)
 
-        logging.info(f"lines: {json.dumps(self.lines, indent=4, ensure_ascii=False)}")
+        # Логируем результат обработки
+        logging.info(f"Lines: {json.dumps(self.lines, indent=4, ensure_ascii=False)}")
+        logging.info("=== Конец обработки _extract_product ===")
         return "\n".join(self.lines)
     
 

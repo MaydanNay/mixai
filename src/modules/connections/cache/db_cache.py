@@ -97,7 +97,7 @@ class CachePasiflora:
             return self.bouquet_cache
         
         self.bouquet_cache = await fetch_with_retry(pool, query, process, "bouquets_showcase")
-        logging.info(f"bouquet_cache: {json.dumps(self.bouquet_cache, indent=2, ensure_ascii=False, default=str)}")
+        # logging.info(f"bouquet_cache: {json.dumps(self.bouquet_cache, indent=2, ensure_ascii=False, default=str)}")
         return self.bouquet_cache
     
     async def bouquets_recipes_update_cache(self, pool) -> Dict[str, Any]:
