@@ -122,10 +122,7 @@ class OpenAIAgents():
         )
 
     async def _extract_product(self, result: RunResult) -> str:
-        """Вызывается после того, как модель отработала product_agent.
-        Разбираем result.input и result.input.arguments['action'], чтобы
-        понять, какую функцию нужно обработать.
-        """
+        """Вызывается после того, как модель отработала product_agent."""
         logging.info("=== Начало обработки _extract_product ===")
 
         # Логируем объект result
@@ -135,22 +132,12 @@ class OpenAIAgents():
         }
         logging.info(f"Received result: {json.dumps(result_dict, indent=4, ensure_ascii=False, default=str)}")
 
-        # Множество уже показанных пользователю элементов
-        self.shown_ids: Set[str] = set()
-        self._last_reset: datetime.datetime = datetime.datetime.now()
-        self.lines: List[str] = []
-
-        # Ленивый сброс раз в 24 часа
-        now = datetime.datetime.now()
-        if (now - self._last_reset) >= datetime.timedelta(hours=24):
-            self.shown_ids.clear()
-            self._last_reset = now
-
         # Находим ToolCallItem
         tool_call_item = next(
             (item for item in result.new_items if isinstance(item, ToolCallItem)), None
         )
         if not tool_call_item:
+            logging.info("ToolCallItem не найден, возвращаем текстовый вывод")
             return ItemHelpers.text_message_outputs(result.new_items)
 
         # Извлекаем имя инструмента и аргументы
@@ -161,19 +148,20 @@ class OpenAIAgents():
         logging.info(f"Action: {action}")
         logging.info(f"Arguments: {json.dumps(arguments, indent=4, ensure_ascii=False)}")
 
-        # Парсим JSON-ответ модели
-        raw_output = result.final_output
-        try:
-            # Если final_output — это текст, берем данные из tool_call_item.raw_item.output
-            for item in result.new_items:
-                if hasattr(item, 'raw_item') and hasattr(item.raw_item, 'output'):
-                    raw_output = item.raw_item.output
-                    break
+        # Извлекаем output из tool_call_item.raw_item
+        raw_output = getattr(tool_call_item.raw_item, 'output', None)
+        if not raw_output:
+            logging.error("Не удалось найти output в tool_call_item.raw_item")
+            return "Извините, возникла ошибка при обработке данных. Попробуйте еще раз!"
 
+        try:
             # Распарсиваем внешний JSON
             outer_data = json.loads(raw_output)
             # Извлекаем текст из поля 'text'
             inner_json_str = outer_data.get('text', '')
+            if not inner_json_str:
+                raise ValueError("Поле 'text' отсутствует или пустое")
+
             # Распарсиваем внутренний JSON
             data = json.loads(inner_json_str)
             logging.info(f"Data: {json.dumps(data, indent=4, ensure_ascii=False)}")
@@ -183,6 +171,18 @@ class OpenAIAgents():
         except Exception as e:
             logging.error(f"Неожиданная ошибка: {e}")
             return "Извините, возникла ошибка при обработке данных. Попробуйте еще раз!"
+
+        # Множество уже показанных пользователю элементов
+        if not hasattr(self, 'shown_ids'):
+            self.shown_ids: Set[str] = set()
+            self._last_reset: datetime.datetime = datetime.datetime.now()
+            self.lines: List[str] = []
+
+        # Ленивый сброс раз в 24 часа
+        now = datetime.datetime.now()
+        if (now - self._last_reset) >= datetime.timedelta(hours=24):
+            self.shown_ids.clear()
+            self._last_reset = now
 
         async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
             """Утилита для выбора и форматирования."""
@@ -220,25 +220,6 @@ class OpenAIAgents():
                 price_key="Стоимость",
                 url_key="Изображение"
             )
-
-        # Обработка get_showcase (если вдруг список)
-        if action == "get_showcase" and isinstance(data, dict):
-                entries_list = [
-                    {
-                        "bouquet_id": info.get("bouquet_id"),
-                        "bouquet_title": title,
-                        "Стоимость": info.get("Стоимость"),
-                        "Изображение": info.get("Изображение", "")
-                    }
-                    for title, info in data.items()
-                ]
-                self.lines = await pick_and_format(
-                    entries=entries_list,
-                    id_key="bouquet_id",
-                    title_key="bouquet_title",
-                    price_key="Стоимость",
-                    url_key="Изображение"
-                )
 
         # Обработка get_specifications
         elif action == "get_specifications" and isinstance(data, dict):
@@ -278,6 +259,7 @@ class OpenAIAgents():
             self.lines += await pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
 
         else:
+            logging.error(f"Неизвестное действие или неверный формат данных: {action}")
             return "Не удалось обработать запрос. Проверьте данные или попробуйте снова!"
 
         logging.info(f"Lines: {json.dumps(self.lines, indent=4, ensure_ascii=False)}")
