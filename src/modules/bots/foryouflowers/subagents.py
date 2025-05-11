@@ -208,29 +208,29 @@ class OpenAIAgents():
             #     url_key="images_urls"
             # )
 
-        elif action == "get_items" and isinstance(data, dict):
-            toys = []
-            sweets = []
-            for title, info in data.items():
-                item = {
-                    "id": info.get("ID"),
-                    "title": title,
-                    "price": info.get("Минимальная цена"),
-                    "url": info.get("URL изображений"),
-                }
-                if info.get("Категория") == "Игрушки":
-                    toys.append(item)
-                elif info.get("Категория") == "Сладости":
-                    sweets.append(item)
+        # elif action == "get_items" and isinstance(data, dict):
+        #     toys = []
+        #     sweets = []
+        #     for title, info in data.items():
+        #         item = {
+        #             "id": info.get("ID"),
+        #             "title": title,
+        #             "price": info.get("Минимальная цена"),
+        #             "url": info.get("URL изображений"),
+        #         }
+        #         if info.get("Категория") == "Игрушки":
+        #             toys.append(item)
+        #         elif info.get("Категория") == "Сладости":
+        #             sweets.append(item)
 
-            self.lines = await pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
-            self.lines += await pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
+        #     self.lines = await pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
+        #     self.lines += await pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
 
-        else:
-            return ItemHelpers.text_message_outputs(result.new_items)
+        # else:
+        #     return ItemHelpers.text_message_outputs(result.new_items)
 
-        logging.info(f"lines: {self.lines}")
-        return "\n".join(self.lines)
+        # logging.info(f"lines: {self.lines}")
+        # return "\n".join(self.lines)
     
 
 
