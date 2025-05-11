@@ -85,7 +85,7 @@ class OpenAIAgents():
             name="product_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_PRODUCT_SUBAGENT,
-            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_server_pasiflora],
         )
 
         # Субагент по оформлению заказа
@@ -93,7 +93,7 @@ class OpenAIAgents():
             name="order_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_ORDER_SUBAGENT,
-            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_server_pasiflora],
         )
 
         # Главный агент - AI-консультант
@@ -127,19 +127,6 @@ class OpenAIAgents():
         Разбираем result.input и result.input.arguments['action'], чтобы
         понять, какую функцию нужно обработать.
         """
-        # Логируем начало обработки
-        logging.info("=== Начало обработки _extract_product ===")
-
-        # Логируем объект result
-        try:
-            result_dict = {
-                "new_items": [item.__dict__ for item in result.new_items] if hasattr(result, 'new_items') else None,
-                "final_output": result.final_output if hasattr(result, 'final_output') else None
-            }
-            logging.info(f"Received result: {json.dumps(result_dict, indent=4, ensure_ascii=False, default=str)}")
-        except Exception as e:
-            logging.error(f"Ошибка при логировании result: {e}")
-
         # Множество уже показанных пользователю элементов
         self.shown_ids: Set[str] = set()
         self._last_reset: datetime.datetime = datetime.datetime.now()
@@ -163,16 +150,11 @@ class OpenAIAgents():
         action = getattr(raw_call, "name", None)
         arguments = getattr(raw_call, "arguments", {})
 
-        # Логируем действие и аргументы
-        logging.info(f"Action: {action}")
-        logging.info(f"Arguments: {json.dumps(arguments, indent=4, ensure_ascii=False)}")
-
         # Парсим JSON-ответ модели
         raw_output = result.final_output
         try:
             data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
         except Exception:
-            logging.error(f"Ошибка при парсинге JSON: {e}")
             return ItemHelpers.text_message_outputs(result.new_items)
 
         async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
@@ -180,6 +162,8 @@ class OpenAIAgents():
             """
             # Фильтруем товары, исключая те, что уже были показаны
             new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+                
+            # Если новых товаров нет, сообщаем об этом
             if not new_items:
                 return ["Новых товаров нет."]
             
@@ -201,8 +185,8 @@ class OpenAIAgents():
                 entries=data,
                 id_key="bouquet_id",
                 title_key="bouquet_title",
-                price_key="Стоимость",
-                url_key="Изображение"
+                price_key="bouquet_sale_amount",
+                url_key="images_urls"
             )
 
         elif action == "get_specifications" and isinstance(data, dict):
@@ -244,7 +228,7 @@ class OpenAIAgents():
         else:
             return ItemHelpers.text_message_outputs(result.new_items)
 
-        logging.info("=== Конец обработки _extract_product ===")
+        logging.info(f"lines: {self.lines}")
         return "\n".join(self.lines)
     
 
