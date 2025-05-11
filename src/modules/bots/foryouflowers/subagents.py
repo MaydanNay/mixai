@@ -127,18 +127,14 @@ class OpenAIAgents():
         Разбираем result.input и result.input.arguments['action'], чтобы
         понять, какую функцию нужно обработать.
         """
-        # Логируем начало обработки
         logging.info("=== Начало обработки _extract_product ===")
 
         # Логируем объект result
-        try:
-            result_dict = {
-                "new_items": [item.__dict__ for item in result.new_items] if hasattr(result, 'new_items') else None,
-                "final_output": result.final_output if hasattr(result, 'final_output') else None
-            }
-            logging.info(f"Received result: {json.dumps(result_dict, indent=4, ensure_ascii=False, default=str)}")
-        except Exception as e:
-            logging.error(f"Ошибка при логировании result: {e}")
+        result_dict = {
+            "new_items": [item.__dict__ for item in result.new_items] if hasattr(result, 'new_items') else None,
+            "final_output": result.final_output if hasattr(result, 'final_output') else None
+        }
+        logging.info(f"Received result: {json.dumps(result_dict, indent=4, ensure_ascii=False, default=str)}")
 
         # Множество уже показанных пользователю элементов
         self.shown_ids: Set[str] = set()
@@ -150,7 +146,7 @@ class OpenAIAgents():
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
             self.shown_ids.clear()
             self._last_reset = now
-            
+
         # Находим ToolCallItem
         tool_call_item = next(
             (item for item in result.new_items if isinstance(item, ToolCallItem)), None
@@ -163,7 +159,6 @@ class OpenAIAgents():
         action = getattr(raw_call, "name", None)
         arguments = getattr(raw_call, "arguments", {})
 
-        # Логируем действие и аргументы
         logging.info(f"Action: {action}")
         logging.info(f"Arguments: {json.dumps(arguments, indent=4, ensure_ascii=False)}")
 
@@ -172,32 +167,49 @@ class OpenAIAgents():
         try:
             data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
             logging.info(f"Data: {json.dumps(data, indent=4, ensure_ascii=False)}")
-        except Exception:
+        except Exception as e:
             logging.error(f"Ошибка при парсинге JSON: {e}")
-            return ItemHelpers.text_message_outputs(result.new_items)
+            return "Извините, возникла ошибка при обработке данных. Попробуйте еще раз!"
 
         async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
-            """Утилиты для выбора и форматирования
-            """
-            # Фильтруем товары, исключая те, что уже были показаны
+            """Утилита для выбора и форматирования."""
             new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
             if not new_items:
                 return ["Новых товаров нет."]
             
-            # Выбираем первые 3 новых товара
             picked = new_items[:3]
-            
-            # Сохраняем ID только тех товаров, которые показываем
             for e in picked:
                 self.shown_ids.add(str(e[id_key]))
             
-            # Форматируем информацию о товарах для вывода
             formatted = []
             for idx, e in enumerate(picked, 1):
-                formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
+                title = e.get(title_key, "Название не указано")
+                price = e.get(price_key, "Цена не указана")
+                url = e.get(url_key, "")
+                formatted.append(f"{prefix}{idx}. {title} — {price} ₸\n\n{url if url else 'Нету фотографии'}\n")
             return formatted
 
-        if action == "get_showcase" and isinstance(data, list):
+        # Обработка get_showcase (словарь)
+        if action == "get_showcase" and isinstance(data, dict):
+            entries_list = [
+                {
+                    "bouquet_id": info.get("bouquet_id"),
+                    "bouquet_title": title,
+                    "Стоимость": info.get("Стоимость"),
+                    "Изображение": info.get("Изображение", "")
+                }
+                for title, info in data.items()
+            ]
+            self.lines = await pick_and_format(
+                entries=entries_list,
+                id_key="bouquet_id",
+                title_key="bouquet_title",
+                price_key="Стоимость",
+                url_key="Изображение"
+            )
+
+        # Обработка get_showcase (если вдруг список)
+        elif action == "get_showcase" and isinstance(data, list):
             self.lines = await pick_and_format(
                 entries=data,
                 id_key="bouquet_id",
@@ -206,13 +218,14 @@ class OpenAIAgents():
                 url_key="Изображение"
             )
 
+        # Обработка get_specifications
         elif action == "get_specifications" and isinstance(data, dict):
             specs = [
                 {
                     "bouquet_id": v.get("bouquet_id"),
                     "bouquet_title": v.get("bouquet_title"),
                     "bouquet_sale_amount": v.get("Максимальная цена"),
-                    "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
+                    "images_urls": v.get("Изображение", "").split(", ")[0] if v.get("Изображение") else ""
                 }
                 for v in data.values()
             ]
@@ -224,6 +237,7 @@ class OpenAIAgents():
                 url_key="images_urls"
             )
 
+        # Обработка get_items
         elif action == "get_items" and isinstance(data, dict):
             toys = []
             sweets = []
@@ -232,20 +246,18 @@ class OpenAIAgents():
                     "id": info.get("ID"),
                     "title": title,
                     "price": info.get("Минимальная цена"),
-                    "url": info.get("URL изображений"),
+                    "url": info.get("URL изображений", "")
                 }
                 if info.get("Категория") == "Игрушки":
                     toys.append(item)
                 elif info.get("Категория") == "Сладости":
                     sweets.append(item)
-
             self.lines = await pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
             self.lines += await pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
 
         else:
-            return ItemHelpers.text_message_outputs(result.new_items)
+            return "Не удалось обработать запрос. Проверьте данные или попробуйте снова!"
 
-        # Логируем результат обработки
         logging.info(f"Lines: {json.dumps(self.lines, indent=4, ensure_ascii=False)}")
         logging.info("=== Конец обработки _extract_product ===")
         return "\n".join(self.lines)
