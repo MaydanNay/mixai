@@ -85,7 +85,7 @@ class OpenAIAgents():
             name="product_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_PRODUCT_SUBAGENT,
-            mcp_servers=[self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
         )
 
         # Субагент по оформлению заказа
@@ -93,7 +93,7 @@ class OpenAIAgents():
             name="order_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_ORDER_SUBAGENT,
-            mcp_servers=[self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
         )
 
         # Главный агент - AI-консультант
@@ -111,7 +111,7 @@ class OpenAIAgents():
                             get_specifications - возвращает информацию о букетах из полного ассортимента магазина, если их нет в get_showcase.
                             get_items - возвращает информацию о доп. продуктах доступных в магазине, такие как подарки (игрушки, сладости), упаковка, услуги.
                     """,
-                    custom_output_extractor=self._extract_product
+                    # custom_output_extractor=self._extract_product
                 ),
                 self.order_agent.as_tool(
                     tool_name="order_agent",
@@ -127,16 +127,16 @@ class OpenAIAgents():
         Разбираем result.input и result.input.arguments['action'], чтобы
         понять, какую функцию нужно обработать.
         """
-        # Множество уже показанных пользователю элементов
-        self.shown_ids: Set[str] = set()
-        self._last_reset: datetime.datetime = datetime.datetime.now()
-        self.lines: List[str] = []
+        # # Множество уже показанных пользователю элементов
+        # self.shown_ids: Set[str] = set()
+        # self._last_reset: datetime.datetime = datetime.datetime.now()
+        # self.lines: List[str] = []
 
-        # Ленивый сброс раз в 24 часа
-        now = datetime.datetime.now()
-        if (now - self._last_reset) >= datetime.timedelta(hours=24):
-            self.shown_ids.clear()
-            self._last_reset = now
+        # # Ленивый сброс раз в 24 часа
+        # now = datetime.datetime.now()
+        # if (now - self._last_reset) >= datetime.timedelta(hours=24):
+        #     self.shown_ids.clear()
+        #     self._last_reset = now
             
         # Находим ToolCallItem
         tool_call_item = next(
@@ -157,56 +157,56 @@ class OpenAIAgents():
         except Exception:
             return ItemHelpers.text_message_outputs(result.new_items)
 
-        async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
-            """Утилиты для выбора и форматирования
-            """
-            # Фильтруем товары, исключая те, что уже были показаны
-            new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+        # async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
+        #     """Утилиты для выбора и форматирования
+        #     """
+        #     # Фильтруем товары, исключая те, что уже были показаны
+        #     new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
                 
-            # Если новых товаров нет, сообщаем об этом
-            if not new_items:
-                return ["Новых товаров нет."]
+        #     # Если новых товаров нет, сообщаем об этом
+        #     if not new_items:
+        #         return ["Новых товаров нет."]
             
-            # Выбираем первые 3 новых товара
-            picked = new_items[:3]
+        #     # Выбираем первые 3 новых товара
+        #     picked = new_items[:3]
             
-            # Сохраняем ID только тех товаров, которые показываем
-            for e in picked:
-                self.shown_ids.add(str(e[id_key]))
+        #     # Сохраняем ID только тех товаров, которые показываем
+        #     for e in picked:
+        #         self.shown_ids.add(str(e[id_key]))
             
-            # Форматируем информацию о товарах для вывода
-            formatted = []
-            for idx, e in enumerate(picked, 1):
-                formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
-            return formatted
+        #     # Форматируем информацию о товарах для вывода
+        #     formatted = []
+        #     for idx, e in enumerate(picked, 1):
+        #         formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
+        #     return formatted
 
-        if action == "get_showcase" and isinstance(data, list):
-            logging.info("\n\n=== Активированна обработка get_showcase ===\n\n")
-            self.lines = await pick_and_format(
-                entries=data,
-                id_key="bouquet_id",
-                title_key="bouquet_title",
-                price_key="bouquet_sale_amount",
-                url_key="images_urls"
-            )
+        # if action == "get_showcase" and isinstance(data, list):
+        #     logging.info("\n\n=== Активированна обработка get_showcase ===\n\n")
+        #     self.lines = await pick_and_format(
+        #         entries=data,
+        #         id_key="bouquet_id",
+        #         title_key="bouquet_title",
+        #         price_key="bouquet_sale_amount",
+        #         url_key="images_urls"
+        #     )
 
-        elif action == "get_specifications" and isinstance(data, dict):
-            specs = [
-                {
-                    "bouquet_id": v.get("bouquet_id"),
-                    "bouquet_title": v.get("bouquet_title"),
-                    "bouquet_sale_amount": v.get("Максимальная цена"),
-                    "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
-                }
-                for v in data.values()
-            ]
-            self.lines = await pick_and_format(
-                entries=specs,
-                id_key="bouquet_id",
-                title_key="bouquet_title",
-                price_key="bouquet_sale_amount",
-                url_key="images_urls"
-            )
+        # elif action == "get_specifications" and isinstance(data, dict):
+            # specs = [
+            #     {
+            #         "bouquet_id": v.get("bouquet_id"),
+            #         "bouquet_title": v.get("bouquet_title"),
+            #         "bouquet_sale_amount": v.get("Максимальная цена"),
+            #         "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
+            #     }
+            #     for v in data.values()
+            # ]
+            # self.lines = await pick_and_format(
+            #     entries=specs,
+            #     id_key="bouquet_id",
+            #     title_key="bouquet_title",
+            #     price_key="bouquet_sale_amount",
+            #     url_key="images_urls"
+            # )
 
         elif action == "get_items" and isinstance(data, dict):
             toys = []
