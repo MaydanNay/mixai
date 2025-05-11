@@ -3,7 +3,6 @@ import json
 import logging
 from typing import Any, Dict, List, Set
 from agents import Agent, ItemHelpers, RunResult, ToolCallItem
-from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
 from src.server.mcp.mcp_memory import MemoryServer
 from src.server.mcp.mcp_pasiflora import PasifloraServer
@@ -165,10 +164,24 @@ class OpenAIAgents():
         # Парсим JSON-ответ модели
         raw_output = result.final_output
         try:
-            data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
+            # Если final_output — это текст, берем данные из tool_call_item.raw_item.output
+            for item in result.new_items:
+                if hasattr(item, 'raw_item') and hasattr(item.raw_item, 'output'):
+                    raw_output = item.raw_item.output
+                    break
+
+            # Распарсиваем внешний JSON
+            outer_data = json.loads(raw_output)
+            # Извлекаем текст из поля 'text'
+            inner_json_str = outer_data.get('text', '')
+            # Распарсиваем внутренний JSON
+            data = json.loads(inner_json_str)
             logging.info(f"Data: {json.dumps(data, indent=4, ensure_ascii=False)}")
-        except Exception as e:
+        except json.JSONDecodeError as e:
             logging.error(f"Ошибка при парсинге JSON: {e}")
+            return "Извините, возникла ошибка при обработке данных. Попробуйте еще раз!"
+        except Exception as e:
+            logging.error(f"Неожиданная ошибка: {e}")
             return "Извините, возникла ошибка при обработке данных. Попробуйте еще раз!"
 
         async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
@@ -209,14 +222,23 @@ class OpenAIAgents():
             )
 
         # Обработка get_showcase (если вдруг список)
-        elif action == "get_showcase" and isinstance(data, list):
-            self.lines = await pick_and_format(
-                entries=data,
-                id_key="bouquet_id",
-                title_key="bouquet_title",
-                price_key="Стоимость",
-                url_key="Изображение"
-            )
+        if action == "get_showcase" and isinstance(data, dict):
+                entries_list = [
+                    {
+                        "bouquet_id": info.get("bouquet_id"),
+                        "bouquet_title": title,
+                        "Стоимость": info.get("Стоимость"),
+                        "Изображение": info.get("Изображение", "")
+                    }
+                    for title, info in data.items()
+                ]
+                self.lines = await pick_and_format(
+                    entries=entries_list,
+                    id_key="bouquet_id",
+                    title_key="bouquet_title",
+                    price_key="Стоимость",
+                    url_key="Изображение"
+                )
 
         # Обработка get_specifications
         elif action == "get_specifications" and isinstance(data, dict):
@@ -261,89 +283,3 @@ class OpenAIAgents():
         logging.info(f"Lines: {json.dumps(self.lines, indent=4, ensure_ascii=False)}")
         logging.info("=== Конец обработки _extract_product ===")
         return "\n".join(self.lines)
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
-#     ## 1. Формат ответа на запрос о букетах
-#     - При запросе вроде «Какие есть букеты?» вызывай функцию `get_showcase` и возвращай **ровно 3 букета** в формате:
-#         Формат ответа:
-#         "Вот такие букеты у нас есть на витрине:
-#             "1. Букет 'Хризантемы (хриз 7 / 5 эвкалипт)' - стоит 14 500 ₸ |\n\n
-#             'https://mxr.kz/images/bouquets_showcase_images/khrizantemy-(khriz-7--5-evkalipt)_8bf261e2-e30d-45b9-ba76-62172ff7f2c1_85422a23-acdb-4107-b7fe-7a877dc44452.jpg'|\n\n"  
-
-#             "2. Букет 'Жизель гортензия' - стоит 33 200 ₸ |\n\n
-#             'https://mxr.kz/images/bouquets_showcase_images/zhizel-gortenziia_380f7d17-19e4-45f6-b518-878cc0554ed7_5b5a7e31-510e-4386-96f6-ac2dba5764b2.jpg'|\n\n"  
-
-#             "3. Букет 'Красный 15-101' - стоит 18 500 ₸ |\n\n 
-#             'https://mxr.kz/images/bouquets_showcase_images/Krasnyi-15-101-(25)_5cfa40cf-48eb-44ee-99c0-879fc52fab35_f25ee054-b79d-4d46-9249-d3155891e59b.jpg'|\n\n"
-
-#     - Если фото недоступно, укажи: «Фото для этого букета временно недоступно».
-#     - **НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.**
-
-#     ## 2. Запросы о подарках или дополнительных товарах
-#     - При запросе вроде «Какие есть подарки?», «Хочу добавить подарок», «Сыйлықтар»:
-#         - Вызывай get_items дважды:
-#         - get_items(category="Игрушки", for_gift=true)
-#         - get_items(category="Сладости", for_gift=true)
-
-#         - Возвращай ровно 6 товаров (3 игрушки + 3 сладости) в формате:
-#             Формат ответа:
-#             "Вот варианты подарков:  
-#             Игрушки:
-#                 "1. Melody Любава — 7 000 ₸ |\n\n 
-#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-1bef4475-4b2e-4695-b2c9-55a800070ac7_94a74be9-561d-46ef-926c-18a580919413.jpg' |\n\n"
-
-#                 "2. Зайчик — 5 000 ₸ |\n\n 
-#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-1d59ff68-e4e0-42af-ab2b-7b55ab0191ec_84c0e151-cc67-45b8-9f5d-2f7ce6075516.jpg' |\n\n"
-
-#                 "3. Куроми без пледа — 6 500 ₸ |\n\n 
-#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-2151c536-3642-437d-ba2d-175cf1aa1f8e_02b01c2b-6470-4f0f-8ef4-33d4e88868c8.jpg' |\n\n"
-
-#             Сладости:
-#                 "1. Милка 85г. — 930 ₸ |\n\n 
-#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-0494e32d-8663-4173-9817-91cdd8bfe670_29130e1b-9ee6-4385-8860-42699a5c44d4.jpg' |\n\n"
-
-#                 "2. Киндер Country — 1 700 ₸ |\n\n 
-#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-1fa44935-9888-4008-a456-e2e52b63e52d_e91fdbfb-b8d7-4be3-86af-cfa04769dcce.jpg' |\n\n"
-
-#                 "3. Рафаэлло 70г — 1 800 ₸ |\n\n 
-#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-b17c7def-4633-4180-a4bc-6c764a4afb1a_2980393b-d816-4e2c-b6f5-54d7ce9b2a12.jpg' |\n\n"
-            
-#             Понравилось ли что-то из предложенного? Если хотите, могу показать другие варианты!"
-            
-#         - Если в категории меньше 3 товаров, укажи: "Больше товаров в этой категории сейчас нет."
-
-#     ## Основные функции
-#     {INSTRUCTION_TOOLS_PRODUCT}
-
-#     ## Важно 
-#     - Строго следуй инструкции "Основные функции".
-#     - Для подарков всегда вызывай get_items с for_gift=true и возвращай ровно 6 товаров.
-#     - НЕ придумывай ссылки или товары. Используй только данные из get_items, get_showcase, get_specifications.
-#     - НЕ предлагай искать фото похожих товаров.
-
-#     ## Обработка ошибок
-#     - Если букет недоступен: "К сожалению, этот букет закончился, но я могу предложить похожий или собрать новый!"
-#     - Если запрос неясен: "Извините, не совсем понял. Можете рассказать больше о том, что вам нужно? 😊" (или на казахском: "Кешіріңіз, толық түсінбедім. Не қызықтыратынын нақтылай аласыз ба? 😊")
-# """
