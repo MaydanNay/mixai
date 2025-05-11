@@ -5,9 +5,9 @@ from src.server.mcp.mcp_memory import MemoryServer
 from src.server.mcp.mcp_pasiflora import PasifloraServer
 
 from src.modules.bots.foryouflowers.agent_instructions import BUSINESS_INFO
-from modules.bots.foryouflowers.subagents_config import INSTRUCTION_BASE
-from modules.bots.foryouflowers.subagents_config import INSTRUCTION_SALES_FUNNEL, INSTRUCTION_TOOLS_ORDER
-from modules.bots.foryouflowers.subagents_config import INSTRUCTION_TOOLS_PRODUCT
+from src.modules.bots.foryouflowers.subagents_config import INSTRUCTION_BASE
+from src.modules.bots.foryouflowers.subagents_config import INSTRUCTION_SALES_FUNNEL, INSTRUCTION_TOOLS_ORDER
+from src.modules.bots.foryouflowers.subagents_config import INSTRUCTION_TOOLS_PRODUCT
 
 class OpenAIAgents():
     def __init__(self, access_token: str, agent_id: str=None, customer_id: str=None, tools: list=None) -> None:
