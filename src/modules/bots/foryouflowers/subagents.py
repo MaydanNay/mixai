@@ -127,8 +127,6 @@ class OpenAIAgents():
         Разбираем result.input и result.input.arguments['action'], чтобы
         понять, какую функцию нужно обработать.
         """
-        logging.info(f"_extract_product: {result!r}")
-
         # Множество уже показанных пользователю элементов
         self.shown_ids: Set[str] = set()
         self._last_reset: datetime.datetime = datetime.datetime.now()

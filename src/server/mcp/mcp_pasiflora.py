@@ -71,16 +71,20 @@ class PasifloraServer(MCPServer):
         
         if tool_name == "get_showcase":
             output = await get_cache.get_showcase()
+            logging.info(f"Ответ get_bouquets: {json.dumps(output, indent=4, ensure_ascii=False)}")
+
             self._last_bouquet_list = output
+
             content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-            # logging.info(f"Ответ get_bouquets: {json.dumps(output, indent=4, ensure_ascii=False)}")
             return CallToolResult(content=content)
         
         if tool_name == "get_specifications":
             output = await get_cache.get_specifications()
+            logging.info(f"Ответ get_specifications: {json.dumps(output, indent=4, ensure_ascii=False)}")
+
             self._last_bouquet_list = output
+
             content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-            # logging.info(f"Ответ get_specifications: {json.dumps(output, indent=4, ensure_ascii=False)}")
             return CallToolResult(content=content)
         
         if tool_name == "get_items":
@@ -90,8 +94,9 @@ class PasifloraServer(MCPServer):
             
             # Получаем данные товарах по категории товаров
             output = await get_cache.get_items(category=category)
+            logging.info(f"Ответ get_items: {json.dumps(output, ensure_ascii=False)}")
+
             content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-            # logging.info(f"Ответ get_items: {json.dumps(output, ensure_ascii=False)}")
             return CallToolResult(content=content)
         
         # Оформление заказа с автозаполнением
@@ -143,8 +148,9 @@ class PasifloraServer(MCPServer):
 
             # Вызов бизнес-функции
             output = await order_data_collection(order_model)
-            content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
             logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, ensure_ascii=False, indent=4)}")
+
+            content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
             return CallToolResult(content=content)
 
         # Неизвестный инструмент
