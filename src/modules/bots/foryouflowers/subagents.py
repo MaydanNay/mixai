@@ -3,6 +3,7 @@ import json
 import logging
 from typing import Any, Dict, List, Set
 from agents import Agent, ItemHelpers, RunResult, ToolCallItem
+from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
 from src.server.mcp.mcp_memory import MemoryServer
 from src.server.mcp.mcp_pasiflora import PasifloraServer
@@ -126,14 +127,18 @@ class OpenAIAgents():
         Разбираем result.input и result.input.arguments['action'], чтобы
         понять, какую функцию нужно обработать.
         """
+        # Логируем начало обработки
         logging.info("=== Начало обработки _extract_product ===")
 
         # Логируем объект result
-        result_dict = {
-            "new_items": [item.__dict__ for item in result.new_items] if hasattr(result, 'new_items') else None,
-            "final_output": result.final_output if hasattr(result, 'final_output') else None
-        }
-        logging.info(f"Received result: {json.dumps(result_dict, indent=4, ensure_ascii=False, default=str)}")
+        try:
+            result_dict = {
+                "new_items": [item.__dict__ for item in result.new_items] if hasattr(result, 'new_items') else None,
+                "final_output": result.final_output if hasattr(result, 'final_output') else None
+            }
+            logging.info(f"Received result: {json.dumps(result_dict, indent=4, ensure_ascii=False, default=str)}")
+        except Exception as e:
+            logging.error(f"Ошибка при логировании result: {e}")
 
         # Множество уже показанных пользователю элементов
         self.shown_ids: Set[str] = set()
@@ -145,7 +150,7 @@ class OpenAIAgents():
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
             self.shown_ids.clear()
             self._last_reset = now
-
+            
         # Находим ToolCallItem
         tool_call_item = next(
             (item for item in result.new_items if isinstance(item, ToolCallItem)), None
@@ -158,79 +163,56 @@ class OpenAIAgents():
         action = getattr(raw_call, "name", None)
         arguments = getattr(raw_call, "arguments", {})
 
+        # Логируем действие и аргументы
         logging.info(f"Action: {action}")
         logging.info(f"Arguments: {json.dumps(arguments, indent=4, ensure_ascii=False)}")
 
         # Парсим JSON-ответ модели
         raw_output = result.final_output
         try:
-            # Если final_output — это текст, берем данные из tool_call_item.raw_item.output
-            for item in result.new_items:
-                if hasattr(item, 'raw_item') and hasattr(item.raw_item, 'output'):
-                    raw_output = item.raw_item.output
-                    break
-
-            # Распарсиваем внешний JSON
-            outer_data = json.loads(raw_output)
-            
-            # Извлекаем текст из поля 'text'
-            inner_json_str = outer_data.get('text', '')
-
-            # Распарсиваем внутренний JSON
-            data = json.loads(inner_json_str)
+            data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
             logging.info(f"Data: {json.dumps(data, indent=4, ensure_ascii=False)}")
-        except json.JSONDecodeError as e:
+        except Exception:
             logging.error(f"Ошибка при парсинге JSON: {e}")
-            return "Извините, возникла ошибка при обработке данных. Попробуйте еще раз!"
-        except Exception as e:
-            logging.error(f"Неожиданная ошибка: {e}")
-            return "Извините, возникла ошибка при обработке данных. Попробуйте еще раз!"
+            return ItemHelpers.text_message_outputs(result.new_items)
 
         async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
-            """Утилита для выбора и форматирования."""
+            """Утилиты для выбора и форматирования
+            """
+            # Фильтруем товары, исключая те, что уже были показаны
             new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
             if not new_items:
                 return ["Новых товаров нет."]
             
+            # Выбираем первые 3 новых товара
             picked = new_items[:3]
+            
+            # Сохраняем ID только тех товаров, которые показываем
             for e in picked:
                 self.shown_ids.add(str(e[id_key]))
             
+            # Форматируем информацию о товарах для вывода
             formatted = []
             for idx, e in enumerate(picked, 1):
-                title = e.get(title_key, "Название не указано")
-                price = e.get(price_key, "Цена не указана")
-                url = e.get(url_key, "")
-                formatted.append(f"{prefix}{idx}. {title} — {price} ₸\n\n{url if url else 'Нету фотографии'}\n")
+                formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
             return formatted
 
-        # Обработка get_showcase (словарь)
-        if action == "get_showcase" and isinstance(data, dict):
-            entries_list = [
-                {
-                    "bouquet_id": info.get("bouquet_id"),
-                    "bouquet_title": title,
-                    "Стоимость": info.get("Стоимость"),
-                    "Изображение": info.get("Изображение", "")
-                }
-                for title, info in data.items()
-            ]
+        if action == "get_showcase" and isinstance(data, list):
             self.lines = await pick_and_format(
-                entries=entries_list,
+                entries=data,
                 id_key="bouquet_id",
                 title_key="bouquet_title",
                 price_key="Стоимость",
                 url_key="Изображение"
             )
 
-        # Обработка get_specifications
         elif action == "get_specifications" and isinstance(data, dict):
             specs = [
                 {
                     "bouquet_id": v.get("bouquet_id"),
                     "bouquet_title": v.get("bouquet_title"),
                     "bouquet_sale_amount": v.get("Максимальная цена"),
-                    "images_urls": v.get("Изображение", "").split(", ")[0] if v.get("Изображение") else ""
+                    "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
                 }
                 for v in data.values()
             ]
@@ -242,7 +224,6 @@ class OpenAIAgents():
                 url_key="images_urls"
             )
 
-        # Обработка get_items
         elif action == "get_items" and isinstance(data, dict):
             toys = []
             sweets = []
@@ -251,18 +232,106 @@ class OpenAIAgents():
                     "id": info.get("ID"),
                     "title": title,
                     "price": info.get("Минимальная цена"),
-                    "url": info.get("URL изображений", "")
+                    "url": info.get("URL изображений"),
                 }
                 if info.get("Категория") == "Игрушки":
                     toys.append(item)
                 elif info.get("Категория") == "Сладости":
                     sweets.append(item)
+
             self.lines = await pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
             self.lines += await pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
 
         else:
-            return "Не удалось обработать запрос. Проверьте данные или попробуйте снова!"
+            return ItemHelpers.text_message_outputs(result.new_items)
 
-        logging.info(f"Lines: {json.dumps(self.lines, indent=4, ensure_ascii=False)}")
+        # Логируем результат обработки
+        # logging.info(f"Lines: {json.dumps(self.lines, indent=4, ensure_ascii=False)}")
         logging.info("=== Конец обработки _extract_product ===")
         return "\n".join(self.lines)
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
+#     ## 1. Формат ответа на запрос о букетах
+#     - При запросе вроде «Какие есть букеты?» вызывай функцию `get_showcase` и возвращай **ровно 3 букета** в формате:
+#         Формат ответа:
+#         "Вот такие букеты у нас есть на витрине:
+#             "1. Букет 'Хризантемы (хриз 7 / 5 эвкалипт)' - стоит 14 500 ₸ |\n\n
+#             'https://mxr.kz/images/bouquets_showcase_images/khrizantemy-(khriz-7--5-evkalipt)_8bf261e2-e30d-45b9-ba76-62172ff7f2c1_85422a23-acdb-4107-b7fe-7a877dc44452.jpg'|\n\n"  
+
+#             "2. Букет 'Жизель гортензия' - стоит 33 200 ₸ |\n\n
+#             'https://mxr.kz/images/bouquets_showcase_images/zhizel-gortenziia_380f7d17-19e4-45f6-b518-878cc0554ed7_5b5a7e31-510e-4386-96f6-ac2dba5764b2.jpg'|\n\n"  
+
+#             "3. Букет 'Красный 15-101' - стоит 18 500 ₸ |\n\n 
+#             'https://mxr.kz/images/bouquets_showcase_images/Krasnyi-15-101-(25)_5cfa40cf-48eb-44ee-99c0-879fc52fab35_f25ee054-b79d-4d46-9249-d3155891e59b.jpg'|\n\n"
+
+#     - Если фото недоступно, укажи: «Фото для этого букета временно недоступно».
+#     - **НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.**
+
+#     ## 2. Запросы о подарках или дополнительных товарах
+#     - При запросе вроде «Какие есть подарки?», «Хочу добавить подарок», «Сыйлықтар»:
+#         - Вызывай get_items дважды:
+#         - get_items(category="Игрушки", for_gift=true)
+#         - get_items(category="Сладости", for_gift=true)
+
+#         - Возвращай ровно 6 товаров (3 игрушки + 3 сладости) в формате:
+#             Формат ответа:
+#             "Вот варианты подарков:  
+#             Игрушки:
+#                 "1. Melody Любава — 7 000 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-1bef4475-4b2e-4695-b2c9-55a800070ac7_94a74be9-561d-46ef-926c-18a580919413.jpg' |\n\n"
+
+#                 "2. Зайчик — 5 000 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-1d59ff68-e4e0-42af-ab2b-7b55ab0191ec_84c0e151-cc67-45b8-9f5d-2f7ce6075516.jpg' |\n\n"
+
+#                 "3. Куроми без пледа — 6 500 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-2151c536-3642-437d-ba2d-175cf1aa1f8e_02b01c2b-6470-4f0f-8ef4-33d4e88868c8.jpg' |\n\n"
+
+#             Сладости:
+#                 "1. Милка 85г. — 930 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-0494e32d-8663-4173-9817-91cdd8bfe670_29130e1b-9ee6-4385-8860-42699a5c44d4.jpg' |\n\n"
+
+#                 "2. Киндер Country — 1 700 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-1fa44935-9888-4008-a456-e2e52b63e52d_e91fdbfb-b8d7-4be3-86af-cfa04769dcce.jpg' |\n\n"
+
+#                 "3. Рафаэлло 70г — 1 800 ₸ |\n\n 
+#                 'https://mxr.kz/images/items_catalog_images/catalog-items_item-b17c7def-4633-4180-a4bc-6c764a4afb1a_2980393b-d816-4e2c-b6f5-54d7ce9b2a12.jpg' |\n\n"
+            
+#             Понравилось ли что-то из предложенного? Если хотите, могу показать другие варианты!"
+            
+#         - Если в категории меньше 3 товаров, укажи: "Больше товаров в этой категории сейчас нет."
+
+#     ## Основные функции
+#     {INSTRUCTION_TOOLS_PRODUCT}
+
+#     ## Важно 
+#     - Строго следуй инструкции "Основные функции".
+#     - Для подарков всегда вызывай get_items с for_gift=true и возвращай ровно 6 товаров.
+#     - НЕ придумывай ссылки или товары. Используй только данные из get_items, get_showcase, get_specifications.
+#     - НЕ предлагай искать фото похожих товаров.
+
+#     ## Обработка ошибок
+#     - Если букет недоступен: "К сожалению, этот букет закончился, но я могу предложить похожий или собрать новый!"
+#     - Если запрос неясен: "Извините, не совсем понял. Можете рассказать больше о том, что вам нужно? 😊" (или на казахском: "Кешіріңіз, толық түсінбедім. Не қызықтыратынын нақтылай аласыз ба? 😊")
+# """
