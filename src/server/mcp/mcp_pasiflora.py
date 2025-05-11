@@ -39,19 +39,30 @@ class PasifloraServer(MCPServer):
         self._last_reset = datetime.datetime.now()
         self.lines: List[str] = []
 
-    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, prefix=""):
-        """Утилиты для выбора и форматирования
-        """
+        # Словарь для сопоставления имен инструментов и их функций
+        self.tool_map = {
+            "get_showcase": self._get_showcase,
+            "get_specifications": self._get_specifications,
+            "get_items": self._get_items,
+            "order_data_collection": self._order_data_collection
+        }
 
-        # Ленивый сброс раз в 24 ч
+    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, prefix=""):
+        """Утилита для выбора и форматирования элементов"""
+        # Ленивый сброс раз в 24 часа
         now = datetime.datetime.now()
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
             self.shown_ids.clear()
             self._last_reset = now
 
-        # Фильтруем товары, исключая те, что уже были показаны
-        new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-            
+        # Проверка, что entries — это список словарей
+        if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+            logging.error(f"Неверный формат данных в entries: {entries}")
+            return ["Ошибка: данные должны быть списком словарей."]
+
+        # Фильтруем товары, исключая уже показанные
+        new_items = [e for e in entries if str(e.get(id_key)) not in self.shown_ids]
+        
         # Если новых товаров нет, сообщаем об этом
         if not new_items:
             return ["Новых товаров нет."]
@@ -59,31 +70,30 @@ class PasifloraServer(MCPServer):
         # Выбираем первые 3 новых товара
         picked = new_items[:3]
         
-        # Сохраняем ID только тех товаров, которые показываем
+        # Сохраняем ID показанных товаров
         for e in picked:
-            self.shown_ids.add(str(e[id_key]))
+            self.shown_ids.add(str(e.get(id_key)))
         
-        # Форматируем информацию о товарах для вывода
+        # Форматируем информацию о товарах
         formatted = []
         for idx, e in enumerate(picked, 1):
-            formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
+            formatted.append(f"{prefix}{idx}. {e.get(title_key)} — {e.get(price_key)} ₸\n\n{(e.get(url_key)[0] if isinstance(e.get(url_key), list) else e.get(url_key))}\n")
         return formatted
         
     @property
     def name(self) -> str:
         return self._name
 
-    # Подключение к серверу (пока пустое)
     async def connect(self):
+        """Подключение к серверу (пока пустое)"""
         pass
 
-    # Очистка ресурсов сервера (пока пустое)
     async def cleanup(self):
+        """Очистка ресурсов сервера (пока пустое)"""
         pass
 
     async def list_tools(self):
-        """Список функций
-        """
+        """Возвращает список доступных инструментов"""
         if self._cached_tools is None:
             self._cached_tools = []
             for tool_def in self.tools:
@@ -100,137 +110,150 @@ class PasifloraServer(MCPServer):
                 )
         return self._cached_tools
 
-
     async def call_tool(self, tool_name: str, parameters: dict):
-        """Выполняет вызов инструмента
-        """
-        self._current_tool = tool_name
+        """Выполняет вызов указанного инструмента"""
         logging.info(f"Вызов инструмента: {tool_name} с параметрами: {json.dumps(parameters, ensure_ascii=False, indent=4)}")
         
-        if tool_name == "get_showcase":
-            output = await get_cache.get_showcase()
-            # logging.info(f"Ответ get_bouquets: {json.dumps(output, indent=4, ensure_ascii=False)}")
-
-            self._last_bouquet_list = output
-
-            self.lines = await self.pick_and_format(
-                entries=output,
-                id_key="bouquet_id",
-                title_key="bouquet_title",
-                price_key="bouquet_sale_amount",
-                url_key="images_urls"
-            )
-            content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
-            return CallToolResult(content=content)
-        
-        if tool_name == "get_specifications":
-            output = await get_cache.get_specifications()
-            # logging.info(f"Ответ get_specifications: {json.dumps(output, indent=4, ensure_ascii=False)}")
-
-            self._last_bouquet_list = output
-
-            specs = [
-                {
-                    "bouquet_id": v.get("bouquet_id"),
-                    "bouquet_title": v.get("bouquet_title"),
-                    "bouquet_sale_amount": v.get("Максимальная цена"),
-                    "images_urls": v.get("Изображение"),
-                } for v in output.values()
-            ]
-            self.lines = await self.pick_and_format(
-                entries=specs,
-                id_key="bouquet_id",
-                title_key="bouquet_title",
-                price_key="bouquet_sale_amount",
-                url_key="images_urls"
-            )
-            content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
-            return CallToolResult(content=content)
-        
-        if tool_name == "get_items":
-            category = parameters.get("category")
-            if not category:
-                return CallToolResult(error="Отсутствует обязательный параметр 'category'")
-            
-            # Получаем данные товарах по категории товаров
-            output = await get_cache.get_items(category=category)
-            # logging.info(f"Ответ get_items: {json.dumps(output, ensure_ascii=False)}")
-
-            toys = []
-            sweets = []
-            for title, info in output.items():
-                item = {
-                    "id": info.get("ID"),
-                    "title": title,
-                    "price": info.get("Минимальная цена"),
-                    "url": info.get("URL изображений"),
-                }
-                if info.get("Категория") == "Игрушки":
-                    toys.append(item)
-                elif info.get("Категория") == "Сладости":
-                    sweets.append(item)
-
-            self.lines = await self.pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
-            self.lines += await self.pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
-
-            content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
-            return CallToolResult(content=content)
-        
-        # Оформление заказа с автозаполнением
-        if tool_name == "order_data_collection":
-            bouquet_info = await get_bouquet_by_title( 
-                bouquet_title=parameters.get("bouquet_title")
-            )
-            logging.info(f"bouquet_info mcp_pasiflora: {bouquet_info}")
-
-            bouquet_id = bouquet_info.get("bouquet_id")
-            bouquet_title = bouquet_info.get("bouquet_title")
-            bouquet_type = bouquet_info.get("bouquet_type")
-            params = {
-                "agent_id": self.agent_id,
-                "bouquet_id": bouquet_id,
-                "bouquet_title": bouquet_title,
-                "bouquet_type": bouquet_type,
-                "bouquet_quantity": parameters.get("bouquet_quantity"),
-                "bouquet_price": parameters.get("bouquet_price"),
-                "variant_bouquet_title": parameters.get("variant_bouquet_title"),
-                "variant_bouquet_data": parameters.get("variant_bouquet_data"),
-                "additional_product_name": parameters.get("additional_product_name", ""),
-                "additional_product_quantity": parameters.get("additional_product_quantity", 0),
-                "additional_product_price": parameters.get("additional_product_price", 0.0),
-                "description_order": parameters.get("description_order", ""),
-                "delivery": parameters.get("delivery", False),
-                "delivery_address": parameters.get("delivery_address", ""),
-                "delivery_street": parameters.get("delivery_street", ""),
-                "delivery_house": parameters.get("delivery_house", ""),
-                "delivery_building": parameters.get("delivery_building", ""),
-                "delivery_apartment": parameters.get("delivery_apartment", ""),
-                "delivery_comments": parameters.get("delivery_comments", ""),
-                "delivery_contact": parameters.get("delivery_contact", ""),
-                "delivery_phone": parameters.get("delivery_phone", ""),
-                "delivery_datetime": parameters.get("delivery_datetime", ""),
-                "total_cost": parameters.get("total_cost"),
-                "customer_name": parameters.get("customer_name", ""),
-                "customer_phone": parameters.get("customer_phone", ""),
-                "customer_gender": parameters.get("customer_gender", ""),
-                "customer_instagram": parameters.get("customer_instagram", ""),
-            }
+        if tool_name in self.tool_map:
             try:
-                order_model = OrderData(**params)
-            except ValidationError as e:
+                output = await self.tool_map[tool_name](parameters)
+                return output
+            except Exception as e:
+                logging.error(f"Ошибка при вызове инструмента {tool_name}: {str(e)}")
                 return CallToolResult(
-                    content=[TextContent(type="text", text=f"Ошибка данных: {e}", ensure_ascii=False)],
+                    content=[TextContent(type="text", text=f"Ошибка: {str(e)}")],
                     isError=True
                 )
+        else:
+            return CallToolResult(
+                content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}")],
+                isError=True
+            )
 
-            # Вызов бизнес-функции
-            output = await order_data_collection(order_model)
-            content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-            logging.info(f"Ответ от функции {tool_name}: {json.dumps(output, ensure_ascii=False, indent=4)}")
-            return CallToolResult(content=content)
-
-        # Неизвестный инструмент
-        return CallToolResult(
-            content=[TextContent(type="text", text=json.dumps(f"Неизвестный инструмент: {tool_name}"), ensure_ascii=False)],
-            isError=True
+    async def _get_showcase(self, parameters: dict):
+        """Получение витрины товаров"""
+        output = await get_cache.get_showcase()
+        logging.info(f"Ответ get_showcase: {json.dumps(output, ensure_ascii=False, indent=4)}")
+        
+        if not isinstance(output, list):
+            raise ValueError("Ожидался список букетов, получен неверный тип данных")
+        
+        self._last_bouquet_list = output
+        self.lines = await self.pick_and_format(
+            entries=output,
+            id_key="bouquet_id",
+            title_key="bouquet_title",
+            price_key="bouquet_sale_amount",
+            url_key="images_urls"
         )
+        content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+        return CallToolResult(content=content)
+
+    async def _get_specifications(self, parameters: dict):
+        """Получение спецификаций товаров"""
+        output = await get_cache.get_specifications()
+        logging.info(f"Ответ get_specifications: {json.dumps(output, ensure_ascii=False, indent=4)}")
+        
+        if not isinstance(output, dict):
+            raise ValueError("Ожидался словарь спецификаций, получен неверный тип данных")
+        
+        self._last_bouquet_list = output
+        specs = [
+            {
+                "bouquet_id": v.get("bouquet_id"),
+                "bouquet_title": v.get("bouquet_title"),
+                "bouquet_sale_amount": v.get("Максимальная цена"),
+                "images_urls": v.get("Изображение"),
+            } for v in output.values()
+        ]
+        self.lines = await self.pick_and_format(
+            entries=specs,
+            id_key="bouquet_id",
+            title_key="bouquet_title",
+            price_key="bouquet_sale_amount",
+            url_key="images_urls"
+        )
+        content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+        return CallToolResult(content=content)
+
+    async def _get_items(self, parameters: dict):
+        """Получение товаров по категории"""
+        category = parameters.get("category")
+        if not category:
+            return CallToolResult(error="Отсутствует обязательный параметр 'category'")
+        
+        output = await get_cache.get_items(category=category)
+        logging.info(f"Ответ get_items: {json.dumps(output, ensure_ascii=False, indent=4)}")
+        
+        if not isinstance(output, dict):
+            raise ValueError("Ожидался словарь товаров, получен неверный тип данных")
+        
+        toys = []
+        sweets = []
+        for title, info in output.items():
+            item = {
+                "id": info.get("ID"),
+                "title": title,
+                "price": info.get("Минимальная цена"),
+                "url": info.get("URL изображений"),
+            }
+            if info.get("Категория") == "Игрушки":
+                toys.append(item)
+            elif info.get("Категория") == "Сладости":
+                sweets.append(item)
+
+        self.lines = await self.pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
+        self.lines += await self.pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
+        
+        content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+        return CallToolResult(content=content)
+
+    async def _order_data_collection(self, parameters: dict):
+        """Сбор данных для оформления заказа"""
+        bouquet_info = await get_bouquet_by_title(bouquet_title=parameters.get("bouquet_title"))
+        logging.info(f"bouquet_info: {json.dumps(bouquet_info, ensure_ascii=False, indent=4)}")
+
+        bouquet_id = bouquet_info.get("bouquet_id")
+        bouquet_title = bouquet_info.get("bouquet_title")
+        bouquet_type = bouquet_info.get("bouquet_type")
+        params = {
+            "agent_id": self.agent_id,
+            "bouquet_id": bouquet_id,
+            "bouquet_title": bouquet_title,
+            "bouquet_type": bouquet_type,
+            "bouquet_quantity": parameters.get("bouquet_quantity"),
+            "bouquet_price": parameters.get("bouquet_price"),
+            "variant_bouquet_title": parameters.get("variant_bouquet_title"),
+            "variant_bouquet_data": parameters.get("variant_bouquet_data"),
+            "additional_product_name": parameters.get("additional_product_name", ""),
+            "additional_product_quantity": parameters.get("additional_product_quantity", 0),
+            "additional_product_price": parameters.get("additional_product_price", 0.0),
+            "description_order": parameters.get("description_order", ""),
+            "delivery": parameters.get("delivery", False),
+            "delivery_address": parameters.get("delivery_address", ""),
+            "delivery_street": parameters.get("delivery_street", ""),
+            "delivery_house": parameters.get("delivery_house", ""),
+            "delivery_building": parameters.get("delivery_building", ""),
+            "delivery_apartment": parameters.get("delivery_apartment", ""),
+            "delivery_comments": parameters.get("delivery_comments", ""),
+            "delivery_contact": parameters.get("delivery_contact", ""),
+            "delivery_phone": parameters.get("delivery_phone", ""),
+            "delivery_datetime": parameters.get("delivery_datetime", ""),
+            "total_cost": parameters.get("total_cost"),
+            "customer_name": parameters.get("customer_name", ""),
+            "customer_phone": parameters.get("customer_phone", ""),
+            "customer_gender": parameters.get("customer_gender", ""),
+            "customer_instagram": parameters.get("customer_instagram", ""),
+        }
+        try:
+            order_model = OrderData(**params)
+        except ValidationError as e:
+            return CallToolResult(
+                content=[TextContent(type="text", text=f"Ошибка данных: {str(e)}")],
+                isError=True
+            )
+
+        output = await order_data_collection(order_model)
+        content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
+        logging.info(f"Ответ order_data_collection: {json.dumps(output, ensure_ascii=False, indent=4)}")
+        return CallToolResult(content=content)

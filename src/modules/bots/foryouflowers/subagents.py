@@ -11,7 +11,7 @@ from src.server.mcp.mcp_pasiflora import PasifloraServer
 from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION
 from src.modules.bots.foryouflowers.subagents_config import INSTRUCTION_TOOLS_ORDER, INSTRUCTION_TOOLS_PRODUCT
 
-INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
+INSTRUCTION_PRODUCT_SUBAGENT = f"""
     ## 1. Формат ответа на запрос о букетах
         1. При запросе вроде «Какие есть букеты?» вызывай функцию "get_showcase"
         2. Если фото недоступно, укажи: 
@@ -40,7 +40,7 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
             - "Извините, не совсем понял. Можете рассказать больше о том, что вам нужно? 😊"
 """
 
-INSTRUCTION_ORDER_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
+INSTRUCTION_ORDER_SUBAGENT = f"""
     ## Роль
         Основная цель: собрать всю информацию для заказа, проверить её и передать на выполнение.
 
