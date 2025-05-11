@@ -163,7 +163,7 @@ class AI_consultant(OpenAIAgents):
 
             # Запускаем Runner
             try:
-                result = await Runner.run(self.AIconsultant, input=messages, context=context)
+                result = await Runner.run(self.AIconsultant, input=messages, context=context, max_turns=10)
             except Exception as e:
                 logger.exception(f"[Consultant.invoke] Runner.run failed")
                 raise
