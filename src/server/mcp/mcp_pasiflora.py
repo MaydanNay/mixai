@@ -44,8 +44,7 @@ class PasifloraServer(MCPServer):
         pass
 
     async def list_tools(self):
-        """
-        Список функций
+        """Список функций
         """
         if self._cached_tools is None:
             self._cached_tools = []
@@ -65,8 +64,7 @@ class PasifloraServer(MCPServer):
 
 
     async def call_tool(self, tool_name: str, parameters: dict):
-        """
-        Выполняет вызов инструмента
+        """Выполняет вызов инструмента
         """
         self._current_tool = tool_name
         logging.info(f"Вызов инструмента: {tool_name} с параметрами: {json.dumps(parameters, ensure_ascii=False, indent=4)}")

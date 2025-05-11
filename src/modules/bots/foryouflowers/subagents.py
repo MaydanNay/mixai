@@ -15,8 +15,10 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
     ## 1. Формат ответа на запрос о букетах
         1. При запросе вроде «Какие есть букеты?» вызывай функцию "get_showcase"
         2. Если фото недоступно, укажи: 
-            - «Фото для этого букета временно недоступно».
+            assistant: > «Нету фотографии».
+
         3. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
+        Предлагай максимум 3 букета за раз. Если пользователь хочет больше, предлагай до 5 вариантов.
 
     ## 2. Запросы о подарках или дополнительных товарах
         1. При запросе вроде «Какие есть подарки?», «Хочу добавить подарок»:
@@ -66,7 +68,7 @@ INSTRUCTION_ORDER_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
             - "Извините, для этого лучше обратиться к product_agent."
         4. Ссылки на фото бери только из ответа функции "get_showcase". НЕ придумывай ссылки (например, 'https://example.com/...').
         5. Если фото недоступно, укажи: 
-            - «Фото для этого букета недоступно».
+            - «Нету фотографии».
         6. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
 """
 
@@ -99,7 +101,7 @@ class OpenAIAgents():
             name="product_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_PRODUCT_SUBAGENT,
-            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_server_pasiflora],
         )
 
         # Субагент по оформлению заказа
@@ -107,12 +109,12 @@ class OpenAIAgents():
             name="order_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_ORDER_SUBAGENT,
-            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_server_pasiflora],
         )
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
-            name=f"AI-консультант For You Flowers",
+            name=f"AI-консультант",
             instructions=INSTRUCTION,
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_memory],
