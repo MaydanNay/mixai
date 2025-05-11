@@ -1,5 +1,3 @@
-from src.modules.bots.foryouflowers.example_dialog import dialog, instruction
-
 # Общая инструкция для AI-консультанта
 INSTRUCTION_SALES_FUNNEL = f"""
     # Воронка продаж
