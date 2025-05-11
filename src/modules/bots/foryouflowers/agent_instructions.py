@@ -59,15 +59,6 @@ INSTRUCTION_SALES_FUNNEL = f"""
                 - "Отлично, сейчас передам ваш заказ на оформление!"
 """
 
-            # Контакты:
-            #     9. Сайт: {business_links.business_website}
-            #     10. Instagram: {business_links.business_instagram}
-            #     11. Телефон для связи: {business_links.business_phone}
-            #     12. WhatsApp: https://api.whatsapp.com/message/MKB4Y2HIMOL6M1?autoload=1&app_absent=0
-            #     13. Telegram: {business_links.business_telegram}
-            #     14. Варианты доставки: {business_delivery}
-            #     15. Оплата: {business_payment}
-
 # Данные для AI-консультанта компании
 AI_RU = "AI-консультант"
 STYLE = "дружелюбный (на ты)"
@@ -202,7 +193,7 @@ INSTRUCTION = f"""
 
         ---
         
-    Данные компании:
+    # Данные компании:
         1. Название: {business_name}
         2. Описание: {business_description}
         3. Город: {business_city}

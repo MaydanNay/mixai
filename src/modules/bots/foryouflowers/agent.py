@@ -1,10 +1,9 @@
 import re
 import json
 import logging
-from agents import Agent, Runner
+from agents import Runner
 
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
-from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -49,32 +48,7 @@ class AI_consultant(OpenAIAgents):
         self.channel = channel
         self.customer_name = customer_name
 
-        # Главный агент - AI-консультант
-        self.AIconsultant = Agent(
-            name=f"AI-консультант",
-            instructions=INSTRUCTION,
-            model="gpt-4o-mini",
-            mcp_servers=[self.mcp_memory],
-            tools=[
-                self.product_agent.as_tool(
-                    tool_name="product_agent", 
-                    tool_description="""
-                        Предоставляет данные из фукнций:
-                            1. get_showcase - возвращает информацию о готовых букетах на витрине, доступных для немедленной покупки.
-                            2. get_specifications - возвращает информацию о букетах из полного ассортимента магазина, если их нет в get_showcase.
-                            3. get_items - возвращает информацию о доп. продуктах доступных в магазине, такие как подарки (игрушки, сладости), упаковка, услуги.
-                    """,
-                    custom_output_extractor=self._extract_product
-                ),
-                self.order_agent.as_tool(
-                    tool_name="order_agent",
-                    tool_description="""
-                        Собирает все необходимые данные и оформляет заказ.
-                    """
-                ),
-            ],
-        )
-    
+
     async def invoke(self, user_message: str, session_id: str) -> str:
         """Вызов агента AI-консультанта для общения с другими агентами по A2A
         """

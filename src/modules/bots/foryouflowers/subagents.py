@@ -16,7 +16,6 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
         1. При запросе вроде «Какие есть букеты?» вызывай функцию "get_showcase"
         2. Если фото недоступно, укажи: 
             assistant: > «Нету фотографии».
-
         3. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
         Предлагай максимум 3 букета за раз. Если пользователь хочет больше, предлагай до 5 вариантов.
 
@@ -68,10 +67,6 @@ class OpenAIAgents():
         self.customer_id: str = customer_id
         self.tools: list = tools
 
-        # Множество уже показанных пользователю элементов
-        self.shown_ids: Set[str] = set()
-        self._last_reset: datetime.datetime = datetime.datetime.now()
-
         # Подключаем MCPserver для памяти
         self.mcp_memory = MemoryServer(
             agent_id=self.agent_id, 
@@ -116,7 +111,7 @@ class OpenAIAgents():
                             get_specifications - возвращает информацию о букетах из полного ассортимента магазина, если их нет в get_showcase.
                             get_items - возвращает информацию о доп. продуктах доступных в магазине, такие как подарки (игрушки, сладости), упаковка, услуги.
                     """,
-                    custom_output_extractor=self._extract_product
+                    # custom_output_extractor=self._extract_product
                 ),
                 self.order_agent.as_tool(
                     tool_name="order_agent",
@@ -127,129 +122,119 @@ class OpenAIAgents():
             ],
         )
 
-    async def _extract_product(self, result: RunResult) -> str:
-        """Вызывается после того, как модель отработала product_agent.
-        Разбираем result.input и result.input.arguments['action'], чтобы
-        понять, какую функцию нужно обработать.
-        """
-        logging.info(f"_extract_product: {result!r}")
+    # async def _extract_product(self, result: RunResult) -> str:
+    #     """Вызывается после того, как модель отработала product_agent.
+    #     Разбираем result.input и result.input.arguments['action'], чтобы
+    #     понять, какую функцию нужно обработать.
+    #     """
+    #     logging.info(f"_extract_product: {result!r}")
 
-        # Ленивый сброс раз в 24 ч
-        now = datetime.datetime.now()
-        if (now - self._last_reset) >= datetime.timedelta(hours=24):
-            self.shown_ids.clear()
-            self._last_reset = now
+    #     # # Множество уже показанных пользователю элементов
+    #     # shown_ids: Set[str] = set()
+    #     # _last_reset: datetime.datetime = datetime.datetime.now()
+
+    #     # # Ленивый сброс раз в 24 ч
+    #     # now = datetime.datetime.now()
+    #     # if (now - _last_reset) >= datetime.timedelta(hours=24):
+    #     #     shown_ids.clear()
+    #     #     _last_reset = now
             
-        # Находим ToolCallItem
-        tool_call_item = next(
-            (item for item in result.new_items if isinstance(item, ToolCallItem)),
-            None
-        )
-        if not tool_call_item:
-            # Если модель не вызвала инструмент — возвращаем текст
-            return ItemHelpers.text_message_outputs(result.new_items)
+    #     # Находим ToolCallItem
+    #     tool_call_item = next(
+    #         (item for item in result.new_items if isinstance(item, ToolCallItem)),
+    #         None
+    #     )
+    #     if not tool_call_item:
+    #         # Если модель не вызвала инструмент — возвращаем текст
+    #         return ItemHelpers.text_message_outputs(result.new_items)
 
-        # Извлекаем имя инструмента и аргументы
-        raw_call = tool_call_item.raw_item
-        action = getattr(raw_call, "name", None)
-        arguments = getattr(raw_call, "arguments", {})
+    #     # Извлекаем имя инструмента и аргументы
+    #     raw_call = tool_call_item.raw_item
+    #     action = getattr(raw_call, "name", None)
+    #     arguments = getattr(raw_call, "arguments", {})
 
-        # Парсим JSON-ответ модели
-        raw_output = result.final_output
-        try:
-            data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
-        except Exception:
-            return ItemHelpers.text_message_outputs(result.new_items)
+    #     # Парсим JSON-ответ модели
+    #     raw_output = result.final_output
+    #     try:
+    #         data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
+    #     except Exception:
+    #         return ItemHelpers.text_message_outputs(result.new_items)
 
-        # Утилиты для выбора и форматирования
-        def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
-            # Фильтруем товары, исключая те, что уже были показаны
-            new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+        # # Утилиты для выбора и форматирования
+        # def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
+            
+        #     # Фильтруем товары, исключая те, что уже были показаны
+        #     new_items = [e for e in entries if str(e[id_key]) not in shown_ids]
                 
-            # Если новых товаров нет, сообщаем об этом
-            if not new_items:
-                return ["Новых товаров нет."]
+        #     # Если новых товаров нет, сообщаем об этом
+        #     if not new_items:
+        #         return ["Новых товаров нет."]
             
-            # # Если не хватает — добавим из уже показанных, но без удаления
-            # if len(new_items) < 3:
-            #     old_items = [e for e in entries if str(e[id_key]) in self.shown_ids]
-            #     new_items += old_items[: (3 - len(new_items))]
-            # picked = new_items[:3]
+        #     # Выбираем первые 3 новых товара
+        #     picked = new_items[:3]
             
-            # Выбираем первые 3 новых товара
-            picked = new_items[:3]
+        #     # Сохраняем ID только тех товаров, которые показываем
+        #     for e in picked:
+        #         shown_ids.add(str(e[id_key]))
             
-            # Сохраняем ID только тех товаров, которые показываем
-            for e in picked:
-                self.shown_ids.add(str(e[id_key]))
-            
-            # Форматируем информацию о товарах для вывода
-            formatted = []
-            for idx, e in enumerate(picked, 1):
-                formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
-            return formatted
+        #     # Форматируем информацию о товарах для вывода
+        #     formatted = []
+        #     for idx, e in enumerate(picked, 1):
+        #         formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
+        #     return formatted
         
-            # # Форматируем и добавляем новые ID
-            # formatted = []
-            # for idx, e in enumerate(picked, 1):
-            #     eid = str(e[id_key])
-            #     self.shown_ids.add(eid)
-            #     formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
-            # return formatted
+        # # В зависимости от action обрабатываем data
+        # lines: List[str] = []
 
-        # В зависимости от action обрабатываем data
-        lines: List[str] = []
+        # if action == "get_showcase" and isinstance(data, list):
+        #     lines = pick_and_format(
+        #         entries=data,
+        #         id_key="bouquet_id",
+        #         title_key="bouquet_title",
+        #         price_key="bouquet_sale_amount",
+        #         url_key="images_urls"
+        #     )
 
-        if action == "get_showcase" and isinstance(data, list):
-            lines = pick_and_format(
-                entries=data,
-                id_key="bouquet_id",
-                title_key="bouquet_title",
-                price_key="bouquet_sale_amount",
-                url_key="images_urls"
-            )
+        # elif action == "get_specifications" and isinstance(data, dict):
+        #     specs = [
+        #         {
+        #             "bouquet_id": v.get("bouquet_id"),
+        #             "bouquet_title": v.get("bouquet_title"),
+        #             "bouquet_sale_amount": v.get("Максимальная цена"),
+        #             "images_urls": v.get("Изображение"),
+        #         }
+        #         for v in data.values()
+        #     ]
+        #     lines = pick_and_format(
+        #         entries=specs,
+        #         id_key="bouquet_id",
+        #         title_key="bouquet_title",
+        #         price_key="bouquet_sale_amount",
+        #         url_key="images_urls"
+        #     )
 
-        elif action == "get_specifications" and isinstance(data, dict):
-            specs = [
-                {
-                    "bouquet_id": v.get("bouquet_id"),
-                    "bouquet_title": v.get("bouquet_title"),
-                    "bouquet_sale_amount": v.get("Максимальная цена"),
-                    "images_urls": v.get("Изображение"),
-                }
-                for v in data.values()
-            ]
-            lines = pick_and_format(
-                entries=specs,
-                id_key="bouquet_id",
-                title_key="bouquet_title",
-                price_key="bouquet_sale_amount",
-                url_key="images_urls"
-            )
+        # elif action == "get_items" and isinstance(data, dict):
+        #     toys = []
+        #     sweets = []
+        #     for title, info in data.items():
+        #         item = {
+        #             "id": info.get("ID"),
+        #             "title": title,
+        #             "price": info.get("Минимальная цена"),
+        #             "url": info.get("URL изображений"),
+        #         }
+        #         if info.get("Категория") == "Игрушки":
+        #             toys.append(item)
+        #         elif info.get("Категория") == "Сладости":
+        #             sweets.append(item)
 
-        elif action == "get_items" and isinstance(data, dict):
-            toys = []
-            sweets = []
-            for title, info in data.items():
-                item = {
-                    "id": info.get("ID"),
-                    "title": title,
-                    "price": info.get("Минимальная цена"),
-                    "url": info.get("URL изображений"),
-                }
-                if info.get("Категория") == "Игрушки":
-                    toys.append(item)
-                elif info.get("Категория") == "Сладости":
-                    sweets.append(item)
+        #     lines = pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
+        #     lines += pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
 
-            lines = pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
-            lines += pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
+        # else:
+        #     return ItemHelpers.text_message_outputs(result.new_items)
 
-        else:
-            # Если action неизвестен
-            return ItemHelpers.text_message_outputs(result.new_items)
-
-        return "\n".join(lines)
+        # return "\n".join(lines)
     
 
 
