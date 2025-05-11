@@ -171,7 +171,6 @@ class OpenAIAgents():
         raw_output = result.final_output
         try:
             data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
-            logging.info(f"Data: {json.dumps(data, indent=4, ensure_ascii=False)}")
         except Exception:
             logging.error(f"Ошибка при парсинге JSON: {e}")
             return ItemHelpers.text_message_outputs(result.new_items)
@@ -245,8 +244,6 @@ class OpenAIAgents():
         else:
             return ItemHelpers.text_message_outputs(result.new_items)
 
-        # Логируем результат обработки
-        # logging.info(f"Lines: {json.dumps(self.lines, indent=4, ensure_ascii=False)}")
         logging.info("=== Конец обработки _extract_product ===")
         return "\n".join(self.lines)
     
