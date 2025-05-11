@@ -1,7 +1,7 @@
 import json
 import asyncio
 import logging
-from typing import Any, Dict, List, Callable
+from typing import Any, Dict, List, Callable, Union
 
 RETRY_DELAY = 60
 
@@ -16,30 +16,34 @@ def safe_json_loads(value: Any) -> Any:
             return []
     return value
 
-def join_images(image_value: Any) -> str:
+def join_images(image_value: Any, as_string: bool = True) -> Union[str, List[str]]:
     """Преобразует список изображений в строку через запятую, если это список.
     """
     if isinstance(image_value, list):
-        return ", ".join(image_value)
-    return image_value
+        return ", ".join(image_value) if as_string else image_value
+    return image_value if as_string else [image_value]
 
 async def fetch_with_retry(pool, query: str, process_rows: Callable[[List[Dict[str, Any]]], Any], error_context: str) -> Any:
     """Общая функция для выборки данных из БД с повторными попытками.
     """
-    while True:
+    attempt = 1
+    max_attempts = 5
+    while attempt <= max_attempts:
         try:
             async with pool.acquire() as connection:
                 rows = await connection.fetch(query)
                 if not rows:
-                    logging.warning(f"Нет данных ({error_context}), повторная попытка через {RETRY_DELAY} секунд.")
+                    logging.warning(f"Нет данных ({error_context}), попытка {attempt}/{max_attempts}, повтор через {RETRY_DELAY} сек.")
                     await asyncio.sleep(RETRY_DELAY)
+                    attempt += 1
                     continue
-                processed = process_rows(rows)
-                # logging.debug(f"Обработанные данные ({error_context}): {processed}")
-                return processed
+                return process_rows(rows)
         except Exception as e:
-            logging.exception(f"Ошибка при обновлении кэша {error_context}: {e}. Повторная попытка через {RETRY_DELAY} секунд.")
+            logging.exception(f"Ошибка ({error_context}, попытка {attempt}/{max_attempts}): {e}. Повтор через {RETRY_DELAY} сек.")
             await asyncio.sleep(RETRY_DELAY)
+            attempt += 1
+    logging.error(f"Превышено максимальное количество попыток ({max_attempts}) для {error_context}.")
+    return {}
 
 
 class CachePasiflora:
@@ -51,63 +55,6 @@ class CachePasiflora:
         self.customer_cache: Dict[str, Any] = {}
         self.orders_cache: Dict[str, Any] = {}
 
-    async def bouquets_recipes_update_cache(self, pool) -> Dict[str, Any]:
-        query = """
-            SELECT id, resource_type, title, description, status, created_at, updated_at, public,
-                   max_price, min_price, have_invalid_variant_price, video_url, revision,
-                   category_id, images_ids, images_urls, created_by, tags, specvariants_id, specvariants_type, 
-                   included_variant_type, included_variant_id, included_variant_title, included_compositions, included_price
-            FROM pasiflora.specifications
-        """
-        def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
-            bouquets = {}
-            for row in rows:
-                bouquet_id = row["id"]
-                bouquet_title = row["title"]
-                if bouquet_id not in bouquets:
-                    bouquets[bouquet_title] = {
-                        "bouquet_type": row["resource_type"],
-                        "bouquet_title": bouquet_title,
-                        "bouquet_id": bouquet_id,
-                        "Описание": row["description"],
-                        "Минимальная цена": row["min_price"],
-                        "Максимальная цена": row["max_price"],
-                        "Наличие невалидной цены": row["have_invalid_variant_price"],
-                        "Категория": row["category_id"],
-                        "Изображение": join_images(row["images_urls"]),
-                        "Варианты букета": []
-                    }
-                variant_title = row["included_variant_title"]
-
-                # Обработка состава букета
-                compositions = safe_json_loads(row["included_compositions"]) or []
-                title_qty_items = [
-                    f"{comp.get('title')} - {comp.get('qty')} шт." for comp in compositions if isinstance(comp, dict)
-                ]
-                all_title_qty = "\n".join(f"- {item}" for item in title_qty_items)
-
-                # Обработка цены варианта букета
-                included_price = safe_json_loads(row["included_price"])
-                price_value = None
-                if included_price and isinstance(included_price, list):
-                    first_price_obj = included_price[0]
-                    variant_prices = first_price_obj.get("prices", [])
-                    if variant_prices and isinstance(variant_prices, list):
-                        price_value = variant_prices[0].get("priceValue")
-                
-                if variant_title or title_qty_items:
-                    bouquets[bouquet_title]["Варианты букета"].append({
-                        "Название варианта букета": variant_title,
-                        "Состав букета": all_title_qty,
-                        "Стоимость варианта букета": f"{price_value} ₸" if price_value else "N/A"
-                    })
-            return {f"{idx}.{b['bouquet_title']}": b for idx, b in enumerate(bouquets.values(), start=1)}
-        
-        self.spec_cache = await fetch_with_retry(pool, query, process, "specifications")
-        # logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
-
-        return self.spec_cache
-
     async def bouquets_showcase_update_cache(self, pool) -> Dict[str, Any]:
         query = """
             SELECT  bouquet_id, bouquet_title, bouquet_type, 
@@ -115,7 +62,6 @@ class CachePasiflora:
                     images_urls, included_compositions
             FROM pasiflora.bouquets_showcase
         """
-
         def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             cache = {}
             for row in rows:
@@ -141,7 +87,6 @@ class CachePasiflora:
                 cache[bouquet_title] = {
                     "bouquet_type": row["bouquet_type"],
                     "bouquet_id": row["bouquet_id"],
-                    "Описание": row["bouquet_description"],
                     "Количество": row["bouquet_qty"],
                     "Стоимость": row["bouquet_sale_amount"],
                     "Изображение": join_images(row["images_urls"]),
@@ -152,8 +97,64 @@ class CachePasiflora:
             return self.bouquet_cache
         
         self.bouquet_cache = await fetch_with_retry(pool, query, process, "bouquets_showcase")
-        # logging.info(f"bouquet_cache: {json.dumps(self.bouquet_cache, indent=2, ensure_ascii=False, default=str)}")
+        logging.info(f"bouquet_cache: {json.dumps(self.bouquet_cache, indent=2, ensure_ascii=False, default=str)}")
         return self.bouquet_cache
+    
+    async def bouquets_recipes_update_cache(self, pool) -> Dict[str, Any]:
+        query = """
+            SELECT id, resource_type, title, description, status, created_at, updated_at, public,
+                   max_price, min_price, have_invalid_variant_price, video_url, revision,
+                   category_id, images_ids, images_urls, created_by, tags, specvariants_id, specvariants_type, 
+                   included_variant_type, included_variant_id, included_variant_title, included_compositions, included_price
+            FROM pasiflora.specifications
+        """
+        def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+            bouquets = {}
+            for row in rows:
+                bouquet_id = row["id"]
+                bouquet_title = row["title"]
+                if bouquet_id not in bouquets:
+                    bouquets[bouquet_title] = {
+                        "bouquet_type": row["resource_type"],
+                        "bouquet_title": bouquet_title,
+                        "bouquet_id": bouquet_id,
+                        "Минимальная цена": row["min_price"],
+                        "Максимальная цена": row["max_price"],
+                        "Наличие невалидной цены": row["have_invalid_variant_price"],
+                        "Категория": row["category_id"],
+                        "Изображение": join_images(row["images_urls"]),
+                        "Варианты букета": []
+                    }
+                variant_title = row["included_variant_title"]
+
+                # Обработка состава букета
+                compositions = safe_json_loads(row.get("included_compositions", "[]")) or []
+                title_qty_items = [
+                    f"{comp.get('title')} - {comp.get('qty')} шт." for comp in compositions if isinstance(comp, dict)
+                ]
+                all_title_qty = "\n".join(f"- {item}" for item in title_qty_items)
+
+                # Обработка цены варианта букета
+                included_price = safe_json_loads(row.get("included_price", "[]"))
+                price_value = None
+                if included_price and isinstance(included_price, list):
+                    first_price_obj = included_price[0]
+                    variant_prices = first_price_obj.get("prices", [])
+                    if variant_prices and isinstance(variant_prices, list):
+                        price_value = variant_prices[0].get("priceValue")
+                
+                if variant_title or title_qty_items:
+                    bouquets[bouquet_title]["Варианты букета"].append({
+                        "Название варианта букета": variant_title,
+                        "Состав букета": all_title_qty,
+                        "Стоимость варианта букета": f"{price_value} ₸" if price_value else "N/A"
+                    })
+            return {f"{idx}.{b['bouquet_title']}": b for idx, b in enumerate(bouquets.values(), start=1)}
+        
+        self.spec_cache = await fetch_with_retry(pool, query, process, "specifications")
+        # logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
+
+        return self.spec_cache
 
     async def categories_update_cache(self, pool) -> Dict[str, Any]:
         query = """

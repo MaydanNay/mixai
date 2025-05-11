@@ -3,7 +3,6 @@ from typing import Any, Dict, Union
 from src.database.db_connection import db_conn
 from src.modules.connections.cache.db_cache import CachePasiflora
 
-
 def convert_all_to_string(data: Any) -> Any:
     """Рекурсивно преобразует все ключи и значения в строку.
     """
@@ -11,8 +10,9 @@ def convert_all_to_string(data: Any) -> Any:
         return {str(key): convert_all_to_string(value) for key, value in data.items()}
     elif isinstance(data, list):
         return [convert_all_to_string(item) for item in data]
-    return str(data)
-
+    elif not isinstance(data, str):
+        return str(data)
+    return data
 
 class GetCache(CachePasiflora):
     async def get_items(self, category: str) -> Dict[str, Union[dict, str]]:
@@ -23,8 +23,8 @@ class GetCache(CachePasiflora):
         
         pool = await db_conn.init_db_pool()
         
-        VALID_CATEGORIES = {"Игрушки", "Сладости", "Услуги", "Упаковка"}
-        if category not in VALID_CATEGORIES:
+        VALID_CATEGORIES = {"игрушки", "сладости", "услуги", "упаковка"}
+        if category.lower() not in VALID_CATEGORIES:
             return {"error": f"Недопустимая категория. Допустимые категории: {', '.join(VALID_CATEGORIES)}."}
         
         catalog_result = await self.items_catalog_update_cache(pool)

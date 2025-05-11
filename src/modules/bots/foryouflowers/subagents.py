@@ -85,7 +85,7 @@ class OpenAIAgents():
             name="product_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_PRODUCT_SUBAGENT,
-            mcp_servers=[self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
         )
 
         # Субагент по оформлению заказа
@@ -93,7 +93,7 @@ class OpenAIAgents():
             name="order_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_ORDER_SUBAGENT,
-            mcp_servers=[self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
         )
 
         # Главный агент - AI-консультант
@@ -162,8 +162,6 @@ class OpenAIAgents():
             """
             # Фильтруем товары, исключая те, что уже были показаны
             new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-                
-            # Если новых товаров нет, сообщаем об этом
             if not new_items:
                 return ["Новых товаров нет."]
             
@@ -185,8 +183,8 @@ class OpenAIAgents():
                 entries=data,
                 id_key="bouquet_id",
                 title_key="bouquet_title",
-                price_key="bouquet_sale_amount",
-                url_key="images_urls"
+                price_key="Стоимость",
+                url_key="Изображение"
             )
 
         elif action == "get_specifications" and isinstance(data, dict):
@@ -195,7 +193,7 @@ class OpenAIAgents():
                     "bouquet_id": v.get("bouquet_id"),
                     "bouquet_title": v.get("bouquet_title"),
                     "bouquet_sale_amount": v.get("Максимальная цена"),
-                    "images_urls": v.get("Изображение"),
+                    "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
                 }
                 for v in data.values()
             ]
@@ -228,6 +226,7 @@ class OpenAIAgents():
         else:
             return ItemHelpers.text_message_outputs(result.new_items)
 
+        logging.info(f"lines: {json.dumps(self.lines, indent=4, ensure_ascii=False)}")
         return "\n".join(self.lines)
     
 
