@@ -59,14 +59,17 @@ class AI_consultant(OpenAIAgents):
                 self.product_agent.as_tool(
                     tool_name="product_agent", 
                     tool_description="""
-                        Предоставляет get_showcase, get_specifications и get_items с данными о букетах и товарах.
+                        Предоставляет данные из фукнций:
+                            1. get_showcase - возвращает информацию о готовых букетах на витрине, доступных для немедленной покупки.
+                            2. get_specifications - возвращает информацию о букетах из полного ассортимента магазина, если их нет в get_showcase.
+                            3. get_items - возвращает информацию о доп. продуктах доступных в магазине, такие как подарки (игрушки, сладости), упаковка, услуги.
                     """,
                     custom_output_extractor=self._extract_product
                 ),
                 self.order_agent.as_tool(
                     tool_name="order_agent",
                     tool_description="""
-                        Собирает данные для оформления заказа и оформляет заказ
+                        Собирает все необходимые данные и оформляет заказ.
                     """
                 ),
             ],
