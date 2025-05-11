@@ -51,7 +51,7 @@ class AI_consultant(OpenAIAgents):
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
-            name=f"AI-консультант For You Flowers",
+            name=f"AI-консультант",
             instructions=INSTRUCTION,
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_memory],

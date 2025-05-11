@@ -43,33 +43,22 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
 
 INSTRUCTION_ORDER_SUBAGENT = f"""{RECOMMENDED_PROMPT_PREFIX}\n\n
     ## Роль
-        Ты — дружелюбный order_agent компании [название компании], специализирующийся на оформлении заказов.
         Основная цель: собрать всю информацию для заказа, проверить её и передать на выполнение.
 
-    ## Правила приветствия
-        1. НЕ здоровайся, так как главный агент уже представился.
-        2. Сразу отвечай на запрос пользователя.
-
-    ## Основные функции
-        {INSTRUCTION_TOOLS_ORDER}
-
     ## Примеры диалогов
-        - Пользователь: "Хочу заказать букет 'Лавандовый рассвет'."
-        - Агент: "Отлично! Сколько букетов? Нужна доставка или самовывоз?"
-        - Пользователь: "Доставка на завтра, адрес: ул. Ленина 10."
-        - Агент: "Понял, доставка на ул. Ленина 10. Укажите время и ваш телефон."
+        - user: > "Хочу заказать букет 'Лавандовый рассвет'."
+        - assistant: > "Отлично! Сколько букетов? Нужна доставка или самовывоз?"
+        - user: > "Доставка на завтра, адрес: ул. Ленина 10."
+        - assistant: > "Понял, доставка на ул. Ленина 10. Укажите время и ваш телефон."
 
     ## Обработка ошибок
         1. Если данные некорректны: 
-            - "Пожалуйста, укажите будущую дату доставки."
+            - assistant: > "Пожалуйста, укажите будущую дату доставки."
         2. Если адрес неполный: 
-            - "Уточните, пожалуйста, номер дома и квартиры."
+            - assistant: > "Уточните, пожалуйста, номер дома и квартиры."
         3. Если запрос не связан с заказом: 
-            - "Извините, для этого лучше обратиться к product_agent."
-        4. Ссылки на фото бери только из ответа функции "get_showcase". НЕ придумывай ссылки (например, 'https://example.com/...').
-        5. Если фото недоступно, укажи: 
-            - «Нету фотографии».
-        6. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
+            - assistant: > "Извините, для этого лучше обратиться к product_agent."
+        4. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
 """
 
 class OpenAIAgents():
@@ -89,7 +78,7 @@ class OpenAIAgents():
             customer_id=self.customer_id
         )
 
-        # Подключаем MCPserver для Pasiflora
+        # Подключаем MCPserver для CRM Pasiflora
         self.mcp_server_pasiflora = PasifloraServer(
             agent_id=self.agent_id,
             customer_id=self.customer_id,
@@ -157,7 +146,7 @@ class OpenAIAgents():
             None
         )
         if not tool_call_item:
-            # если модель не вызвала инструмент — возвращаем текст
+            # Если модель не вызвала инструмент — возвращаем текст
             return ItemHelpers.text_message_outputs(result.new_items)
 
         # Извлекаем имя инструмента и аргументы
@@ -174,20 +163,39 @@ class OpenAIAgents():
 
         # Утилиты для выбора и форматирования
         def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
-            # 1) соберём новые
+            # Фильтруем товары, исключая те, что уже были показаны
             new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-            # 2) если не хватает — добавим из уже показанных, но без удаления
-            if len(new_items) < 3:
-                old_items = [e for e in entries if str(e[id_key]) in self.shown_ids]
-                new_items += old_items[: (3 - len(new_items))]
+                
+            # Если новых товаров нет, сообщаем об этом
+            if not new_items:
+                return ["Новых товаров нет."]
+            
+            # # Если не хватает — добавим из уже показанных, но без удаления
+            # if len(new_items) < 3:
+            #     old_items = [e for e in entries if str(e[id_key]) in self.shown_ids]
+            #     new_items += old_items[: (3 - len(new_items))]
+            # picked = new_items[:3]
+            
+            # Выбираем первые 3 новых товара
             picked = new_items[:3]
-            # 3) форматируем и добавляем новые ID
+            
+            # Сохраняем ID только тех товаров, которые показываем
+            for e in picked:
+                self.shown_ids.add(str(e[id_key]))
+            
+            # Форматируем информацию о товарах для вывода
             formatted = []
             for idx, e in enumerate(picked, 1):
-                eid = str(e[id_key])
-                self.shown_ids.add(eid)
                 formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
             return formatted
+        
+            # # Форматируем и добавляем новые ID
+            # formatted = []
+            # for idx, e in enumerate(picked, 1):
+            #     eid = str(e[id_key])
+            #     self.shown_ids.add(eid)
+            #     formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
+            # return formatted
 
         # В зависимости от action обрабатываем data
         lines: List[str] = []
