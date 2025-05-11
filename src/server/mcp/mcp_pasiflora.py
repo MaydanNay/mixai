@@ -77,7 +77,17 @@ class PasifloraServer(MCPServer):
         # Форматируем информацию о товарах
         formatted = []
         for idx, e in enumerate(picked, 1):
-            formatted.append(f"{prefix}{idx}. {e.get(title_key)} — {e.get(price_key)} ₸\n\n{(e.get(url_key)[0] if isinstance(e.get(url_key), list) else e.get(url_key))}\n")
+            # Проверяем наличие всех ключей
+            if all(key in e for key in [title_key, price_key, url_key]):
+                title = e.get(title_key)
+                price = e.get(price_key)
+                url = e.get(url_key)
+                if isinstance(url, list):
+                    url = url[0] if url else ""
+                formatted.append(f"{prefix}{idx}. {title} — {price} ₸\n\n{url}\n")
+            else:
+                logging.warning(f"Недостающие ключи в элементе: {e}")
+                formatted.append(f"{prefix}{idx}. Данные неполные\n")
         return formatted
         
     @property
@@ -135,16 +145,22 @@ class PasifloraServer(MCPServer):
         output = await get_cache.get_showcase()
         logging.info(f"Ответ get_showcase: {json.dumps(output, ensure_ascii=False, indent=4)}")
         
-        if not isinstance(output, list):
-            raise ValueError("Ожидался список букетов, получен неверный тип данных")
+        if not isinstance(output, dict):
+            raise ValueError("Ожидался словарь букетов, получен неверный тип данных")
         
-        self._last_bouquet_list = output
+        # Преобразуем словарь в список словарей, добавляя название букета как поле
+        bouquet_list = [
+            {**value, "bouquet_title": key}
+            for key, value in output.items()
+        ]
+        
+        self._last_bouquet_list = bouquet_list
         self.lines = await self.pick_and_format(
-            entries=output,
+            entries=bouquet_list,
             id_key="bouquet_id",
             title_key="bouquet_title",
-            price_key="bouquet_sale_amount",
-            url_key="images_urls"
+            price_key="Стоимость",
+            url_key="Изображение"
         )
         content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
         return CallToolResult(content=content)
