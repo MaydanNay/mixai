@@ -181,6 +181,7 @@ class OpenAIAgents():
             return formatted
 
         if action == "get_showcase" and isinstance(data, list):
+            logging.info("\n\n=== Активированна обработка get_showcase ===\n\n")
             self.lines = await pick_and_format(
                 entries=data,
                 id_key="bouquet_id",
