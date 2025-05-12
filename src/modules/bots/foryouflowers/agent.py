@@ -13,27 +13,27 @@ logger = logging.getLogger(__name__)
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
-    def _extract_item_ids(self, message, item_type: str) -> list:
-            """Извлекает идентификаторы или названия товаров из ответа агента.
-            """
-            if isinstance(message, dict) and "content" in message:
-                text = message["content"]
-            else:
-                text = str(message)
+    # def _extract_item_ids(self, message, item_type: str) -> list:
+    #         """Извлекает идентификаторы или названия товаров из ответа агента.
+    #         """
+    #         if isinstance(message, dict) and "content" in message:
+    #             text = message["content"]
+    #         else:
+    #             text = str(message)
             
-            if item_type == "bouquets":
-                pattern = r"Букет (.+?) - \d+ ₸"
-            elif item_type == "toys":
-                pattern = r"Игрушк[аи]: (.+?) - \d+ ₸"
-            elif item_type == "sweets":
-                pattern = r"Сладост[ьи]: (.+?) - \d+ ₸"
-            else:
-                return []
+    #         if item_type == "bouquets":
+    #             pattern = r"Букет (.+?) - \d+ ₸"
+    #         elif item_type == "toys":
+    #             pattern = r"Игрушк[аи]: (.+?) - \d+ ₸"
+    #         elif item_type == "sweets":
+    #             pattern = r"Сладост[ьи]: (.+?) - \d+ ₸"
+    #         else:
+    #             return []
             
-            items = re.findall(pattern, text, re.DOTALL)
-            if not items:
-                logger.debug(f"Не удалось извлечь {item_type} из сообщения: {text}")
-            return [item.strip() for item in items if item.strip()]
+    #         items = re.findall(pattern, text, re.DOTALL)
+    #         if not items:
+    #             logger.debug(f"Не удалось извлечь {item_type} из сообщения: {text}")
+    #         return [item.strip() for item in items if item.strip()]
     
     def __init__(self, 
             agent_id: str = None, 
@@ -107,77 +107,77 @@ class AI_consultant(OpenAIAgents):
 
         return result.final_output
     
-    async def invoke_for_user(self, user_message: str, session_id: str) -> str:
-            """Вызов агента AI-консультанта для общения с пользователем 
-            с учетом истории предложенных товаров.
-            """
-            if not hasattr(self, 'AIconsultant'):
-                raise RuntimeError("Агент не инициализирован. Вызовите await setup().")
+    # async def invoke_for_user(self, user_message: str, session_id: str) -> str:
+    #         """Вызов агента AI-консультанта для общения с пользователем 
+    #         с учетом истории предложенных товаров.
+    #         """
+    #         if not hasattr(self, 'AIconsultant'):
+    #             raise RuntimeError("Агент не инициализирован. Вызовите await setup().")
             
-            tool_result = await self.mcp_memory.call_tool(
-                "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
-            )
-            if not tool_result.content:
-                history = []
-                proposed_items = {"bouquets": [], "toys": [], "sweets": []}
-            else:
-                raw = tool_result.content[0].text or ""
-                if not raw.strip():
-                    history = []
-                    proposed_items = {"bouquets": [], "toys": [], "sweets": []}
-                else:
-                    try:
-                        memory_data = json.loads(raw)
-                        history = []
-                        proposed_items = {"bouquets": [], "toys": [], "sweets": []}
-                        for record in memory_data:
-                            customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
-                            assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
-                            history.extend([customer_msg, assistant_msg])
-                            if "букет" in str(assistant_msg).lower():
-                                proposed_items["bouquets"].extend(self._extract_item_ids(assistant_msg, "bouquets"))
-                            if "игруш" in str(assistant_msg).lower():
-                                proposed_items["toys"].extend(self._extract_item_ids(assistant_msg, "toys"))
-                            if "сладост" in str(assistant_msg).lower():
-                                proposed_items["sweets"].extend(self._extract_item_ids(assistant_msg, "sweets"))
-                    except json.JSONDecodeError:
-                        history = []
-                        proposed_items = {"bouquets": [], "toys": [], "sweets": []}
+    #         tool_result = await self.mcp_memory.call_tool(
+    #             "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
+    #         )
+    #         if not tool_result.content:
+    #             history = []
+    #             proposed_items = {"bouquets": [], "toys": [], "sweets": []}
+    #         else:
+    #             raw = tool_result.content[0].text or ""
+    #             if not raw.strip():
+    #                 history = []
+    #                 proposed_items = {"bouquets": [], "toys": [], "sweets": []}
+    #             else:
+    #                 try:
+    #                     memory_data = json.loads(raw)
+    #                     history = []
+    #                     proposed_items = {"bouquets": [], "toys": [], "sweets": []}
+    #                     for record in memory_data:
+    #                         customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
+    #                         assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
+    #                         history.extend([customer_msg, assistant_msg])
+    #                         if "букет" in str(assistant_msg).lower():
+    #                             proposed_items["bouquets"].extend(self._extract_item_ids(assistant_msg, "bouquets"))
+    #                         if "игруш" in str(assistant_msg).lower():
+    #                             proposed_items["toys"].extend(self._extract_item_ids(assistant_msg, "toys"))
+    #                         if "сладост" in str(assistant_msg).lower():
+    #                             proposed_items["sweets"].extend(self._extract_item_ids(assistant_msg, "sweets"))
+    #                 except json.JSONDecodeError:
+    #                     history = []
+    #                     proposed_items = {"bouquets": [], "toys": [], "sweets": []}
 
-            # Собираем входящие сообщения
-            messages = history + [{"role": "user", "content": user_message}]
-            if len(messages) > 100:
-                messages = messages[-100:]
+    #         # Собираем входящие сообщения
+    #         messages = history + [{"role": "user", "content": user_message}]
+    #         if len(messages) > 100:
+    #             messages = messages[-100:]
 
-            # Передаем историю предложенных товаров в контекст
-            context = {
-                "memory": self.mcp_memory,
-                "proposed_items": {
-                    "bouquets": list(set(proposed_items["bouquets"])),
-                    "toys": list(set(proposed_items["toys"])),
-                    "sweets": list(set(proposed_items["sweets"]))
-                }
-            }
+    #         # Передаем историю предложенных товаров в контекст
+    #         context = {
+    #             "memory": self.mcp_memory,
+    #             "proposed_items": {
+    #                 "bouquets": list(set(proposed_items["bouquets"])),
+    #                 "toys": list(set(proposed_items["toys"])),
+    #                 "sweets": list(set(proposed_items["sweets"]))
+    #             }
+    #         }
 
-            # Запускаем Runner
-            try:
-                result = await Runner.run(self.AIconsultant, input=messages, context=context, max_turns=10)
-            except Exception as e:
-                logger.exception(f"[Consultant.invoke] Runner.run failed")
-                raise
+    #         # Запускаем Runner
+    #         try:
+    #             result = await Runner.run(self.AIconsultant, input=messages, context=context, max_turns=10)
+    #         except Exception as e:
+    #             logger.exception(f"[Consultant.invoke] Runner.run failed")
+    #             raise
 
-            # Сохраняем историю диалога
-            await self.mcp_memory.call_tool(
-                "save_memory", {
-                    "session_id": session_id,
-                    "agent_service": self.channel,
-                    "customer_id": self.customer_id,
-                    "customer_name": self.customer_name,
-                    "user_message": user_message,
-                    "assistant_message": result.final_output
-                }
-            )
-            return result.final_output
+    #         # Сохраняем историю диалога
+    #         await self.mcp_memory.call_tool(
+    #             "save_memory", {
+    #                 "session_id": session_id,
+    #                 "agent_service": self.channel,
+    #                 "customer_id": self.customer_id,
+    #                 "customer_name": self.customer_name,
+    #                 "user_message": user_message,
+    #                 "assistant_message": result.final_output
+    #             }
+    #         )
+    #         return result.final_output
     
 
 
@@ -189,41 +189,41 @@ class AI_consultant(OpenAIAgents):
 
 
 
-    # async def invoke_for_user(self, user_message: str, session_id: str) -> str:
-    #     """Вызов агента AI-консультанта для общения с пользователем.
-    #     """
-    #     # Загружаем историю диалога из MCP-памяти
-    #     tool_result = await self.mcp_memory.call_tool(
-    #         "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
-    #     )
-    #     logger.info(tool_result)
-    #     # Преобразуем в список
-    #     history = json.loads(tool_result.content[0].text)
-    #     messages = []
-    #     for record in history:
-    #         customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
-    #         assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
-    #         messages.extend([customer_msg, assistant_msg])
+    async def invoke_for_user(self, user_message: str, session_id: str) -> str:
+        """Вызов агента AI-консультанта для общения с пользователем.
+        """
+        # Загружаем историю диалога из MCP-памяти
+        tool_result = await self.mcp_memory.call_tool(
+            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
+        )
+        logger.info(tool_result)
+        # Преобразуем в список
+        history = json.loads(tool_result.content[0].text)
+        messages = []
+        for record in history:
+            customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
+            assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
+            messages.extend([customer_msg, assistant_msg])
 
-    #     logging.info(messages)
+        logging.info(messages)
 
-    #     # Добавляем историю диалога и новое сообщение пользователя
-    #     input_messages = messages + [{"role": "user", "content": user_message}]
-    #     if len(input_messages) > 30:
-    #         input_messages = input_messages[-30:]
+        # Добавляем историю диалога и новое сообщение пользователя
+        input_messages = messages + [{"role": "user", "content": user_message}]
+        if len(input_messages) > 100:
+            input_messages = input_messages[-100:]
 
-    #     # Запускаем агента с заданными входными данными
-    #     result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
+        # Запускаем агента с заданными входными данными
+        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
 
-    #     # Сохраняем историю диалога
-    #     await self.mcp_memory.call_tool(
-    #         "save_memory", {
-    #             "session_id": session_id,
-    #             "agent_service": self.channel,
-    #             "customer_id": self.customer_id,
-    #             "customer_name": self.customer_name,
-    #             "user_message": user_message, 
-    #             "assistant_message": result.final_output
-    #         }
-    #     )
-    #     return result.final_output
+        # Сохраняем историю диалога
+        await self.mcp_memory.call_tool(
+            "save_memory", {
+                "session_id": session_id,
+                "agent_service": self.channel,
+                "customer_id": self.customer_id,
+                "customer_name": self.customer_name,
+                "user_message": user_message, 
+                "assistant_message": result.final_output
+            }
+        )
+        return result.final_output
