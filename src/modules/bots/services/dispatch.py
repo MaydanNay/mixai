@@ -9,7 +9,6 @@ from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.whatsapp.send_message_whatsapp import send_whatsapp_message
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
-
 class Dispatch():
     def __init__(self, 
             agent_id: str, 
@@ -39,6 +38,8 @@ class Dispatch():
         """Возвращает существующий агент из кэша или создаёт новый для данного session_id.
         """
         if session_id not in self._agents:
+            logging.info(f"Создан новый агент для {session_id}, id={id(self._agents[session_id])}")
+
             if self.agent_name == "AI_assistant":
                 self._agents[session_id] = AI_assistant(
                     self.agent_id,
@@ -56,6 +57,7 @@ class Dispatch():
                     self.channel,
                     self.customer_name,
                 )
+        logging.info(f"Используется кешированный агент для {session_id}, id={id(self._agents[session_id])}")
         return self._agents[session_id]
     
     async def dispatch_user_message(self, content: str) -> str:
@@ -64,6 +66,7 @@ class Dispatch():
         """
         # Получаем или создаём агента из кэша
         ai = self._get_agent(self.customer_id)
+        logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
         # Вызываем нужный метод агента
         if self.agent_name == "AI_assistant":

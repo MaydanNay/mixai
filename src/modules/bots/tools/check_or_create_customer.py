@@ -2,7 +2,7 @@ import logging
 from decimal import Decimal
 
 from src.database.db_connection import db_conn
-from src.modules.connections.cache.get_cache import get_cache
+from src.modules.connections.pasiflora.cache.get_cache import get_cache
 from src.modules.connections.pasiflora.APIs.GET.customers import Customers
 from src.modules.connections.pasiflora.APIs.POST.create_customer import create_customer
 

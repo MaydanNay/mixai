@@ -2,7 +2,7 @@ import asyncio
 import logging
 
 from src.database.db_connection import db_conn
-from src.modules.connections.cache.get_cache import get_cache
+from src.modules.connections.pasiflora.cache.get_cache import get_cache
 
 from src.modules.connections.pasiflora.APIs.GET.orders import init_orders
 from src.modules.connections.pasiflora.APIs.GET.customers import init_customers
