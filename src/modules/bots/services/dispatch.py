@@ -97,7 +97,7 @@ class Dispatch():
 
                     if self.channel == "instagram":
                         await send_message_user(
-                            self.access_token, self.customer_id, 
+                            self.access_token, customer_id, 
                             assistant_message["text_response"], 
                             assistant_message.get("image_response") or image_request
                         )
@@ -106,7 +106,7 @@ class Dispatch():
                         await send_whatsapp_message(
                             self.access_token,
                             self.phone_number_id,
-                            self.customer_id,
+                            customer_id,
                             assistant_message["text_response"],
                             assistant_message.get("image_response") or image_request,
                         )
@@ -114,15 +114,15 @@ class Dispatch():
                     if self.channel == "ws":
                         await self.manager.send_personal_message(
                             access_token=self.access_token, 
-                            customer_id=self.customer_id, 
+                            customer_id=customer_id, 
                             assistant_text=assistant_message["text_response"], 
                             assistant_image=assistant_message.get("image_response") or image_request
                         )
-                    logging.info(f"Отправка сообщения пользователю {self.customer_id}: {assistant_message}\n")
+                    logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:
                     retries += 1
-                    logging.warning(f"Попытка {retries} для {self.customer_id}: {e}")
+                    logging.warning(f"Попытка {retries} для {customer_id}: {e}")
                     if retries == MAX_RETRIES:
                         logging.error(f"Не удалось отправить сообщение после {MAX_RETRIES} попыток: {e}")
                         raise
