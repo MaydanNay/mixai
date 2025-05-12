@@ -89,7 +89,7 @@ class CachePasiflora:
                     "bouquet_id": row["bouquet_id"],
                     "Количество": row["bouquet_qty"],
                     "Стоимость": row["bouquet_sale_amount"],
-                    "Изображение": join_images(row["images_urls"]),
+                    "Изображение": join_images(row["images_urls"]) or "Фотография отсуствует",
                     "Состав букета": formatted_compositions
                 }
 

@@ -35,10 +35,6 @@ INSTRUCTION_TOOLS_ORDER = f"""
                 customer_phone, 
                 customer_gender, 
 
-            Примеры вопросов:
-                - "Как вас зовут? Какой букет выбрали?"
-                - "Нужна доставка? Если да, укажите адрес и время."
-
         ### 2. Опциональные поля
             Спрашивай ненавязчиво: additional_product_name, additional_product_quantity, additional_product_price, customer_instagram, description_order.
                 Примеры: 
