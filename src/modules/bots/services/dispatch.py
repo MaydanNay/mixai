@@ -13,7 +13,6 @@ class Dispatch():
     def __init__(self, 
             agent_id: str, 
             access_token: str, 
-            customer_id: str, 
             crm: str = None, 
             channel: str = None, 
             manager: str = None, 
@@ -23,7 +22,6 @@ class Dispatch():
         ) -> None:
         self.agent_id = agent_id
         self.access_token = access_token
-        self.customer_id = customer_id
         self.crm = crm
         self.channel = channel
         self.manager = manager
@@ -34,49 +32,49 @@ class Dispatch():
         # Кэш агентов по customer_id
         self._agents: dict[str, object] = {}
 
-    def _get_agent(self, session_id: str):
-        """Возвращает существующий агент из кэша или создаёт новый для данного session_id.
+    def _get_agent(self, customer_id: str):
+        """Возвращает существующий агент из кэша или создаёт новый для данного customer_id.
         """
-        if session_id not in self._agents:
+        if customer_id not in self._agents:
             if self.agent_name == "AI_assistant":
-                self._agents[session_id] = AI_assistant(
+                self._agents[customer_id] = AI_assistant(
                     self.agent_id,
                     self.access_token,
-                    self.customer_id,
+                    customer_id,
                     self.channel,
                     self.customer_name,
                 )
             else:
-                self._agents[session_id] = AI_consultant(
+                self._agents[customer_id] = AI_consultant(
                     self.agent_id,
                     self.access_token,
-                    self.customer_id,
+                    customer_id,
                     self.crm,
                     self.channel,
                     self.customer_name,
                 )
-            logging.info(f"Создан новый агент для {session_id}, id={id(self._agents[session_id])}")
+            logging.info(f"Создан новый агент для {customer_id}, id={id(self._agents[customer_id])}")
         else:
-            logging.info(f"Используется кешированный агент для {session_id}, id={id(self._agents[session_id])}")
-        return self._agents[session_id]
+            logging.info(f"Используется кешированный агент для {customer_id}, id={id(self._agents[customer_id])}")
+        return self._agents[customer_id]
     
-    async def dispatch_user_message(self, content: str) -> str:
+    async def dispatch_user_message(self, customer_id, content: str) -> str:
         """Отправляет ответ агента пользователю
         session_id определяет, какой экземпляр агента использовать.
         """
         # Получаем или создаём агента из кэша
-        ai = self._get_agent(self.customer_id)
+        ai = self._get_agent(customer_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
         # Вызываем нужный метод агента
         if self.agent_name == "AI_assistant":
             assistant_response = await asyncio.wait_for(
-                ai.invoke(user_message=content, session_id=self.customer_id),
+                ai.invoke(user_message=content, session_id=customer_id),
                 timeout=60,
             )
         else:
             assistant_response = await asyncio.wait_for(
-                ai.invoke_for_user(user_message=content, session_id=self.customer_id),
+                ai.invoke_for_user(user_message=content, session_id=customer_id),
                 timeout=60,
             )
         if not assistant_response:
@@ -131,3 +129,26 @@ class Dispatch():
                     await asyncio.sleep(1)
 
         return assistant_response
+
+
+def get_dispatch(
+        agent_id, 
+        access_token, 
+        crm, 
+        channel,
+        manager,
+        customer_name,
+        agent_name,
+        phone_number_id
+) -> Dispatch:
+
+    return Dispatch(
+        agent_id=agent_id, 
+        access_token=access_token, 
+        crm=crm, 
+        channel=channel, 
+        manager=manager, 
+        customer_name=customer_name, 
+        agent_name=agent_name, 
+        phone_number_id=phone_number_id
+    )

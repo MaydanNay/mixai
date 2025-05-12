@@ -6,7 +6,7 @@ from tenacity import RetryError
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone, timedelta
 
-from src.modules.bots.services.dispatch import Dispatch
+from src.modules.bots.services.dispatch import get_dispatch
 from src.modules.bots.utils.retry import get_image_url_with_retry, get_processed_message_with_retry
 
 # Тип для пакета пользователя
@@ -25,14 +25,11 @@ class UserMessageHandler:
         agent_name: str = None,
         phone_number_id: str = None
     ) -> None:
-        
         self.agent_id: str = agent_id
         self.user_batches: UserBatchesDict = {}
         self.last_activity: Dict[str, float] = {}
-
         self.lock = asyncio.Lock()
         self.condition = asyncio.Condition(self.lock)
-
         self.batch_timeout = 5
         self.cleanup_timeout = cleanup_timeout
         self.process_callback = process_callback
@@ -44,14 +41,9 @@ class UserMessageHandler:
         self.agent_name=agent_name
         self.phone_number_id=phone_number_id
 
-
-    # Запускает фоновую задачу обработки пакетов
     async def start(self) -> None:
         self.processor_task = asyncio.create_task(self._process_batches())
-        logging.info("Запущен фоновой процесс обработки пакетов.")
 
-
-    # Корректно останавливает фоновую задачу
     async def stop(self) -> None:
         if self.processor_task:
             self.processor_task.cancel()
@@ -60,19 +52,7 @@ class UserMessageHandler:
             except asyncio.CancelledError:
                 logging.info("Фоновая задача успешно отменена.")
 
-
     async def _start_new_batch(self, user_id: str) -> None:
-        """Инициализирует новый пакет (batch) для указанного пользователя.
-        Описание:
-            1. Создает новый объект batch с пустыми списками для сообщений и изображений.
-            2. Если для пользователя ещё не создана запись в user_batches, инициализирует её с полями:
-                - "current_batch": текущий пакет (изначально None),
-                - "batch_queue": очередь пакетов (deque),
-                - "batch_start": время начала пакета.
-            3. Назначает новый пакет как текущий и фиксирует время начала.
-            4. Обновляет время последней активности пользователя.
-            5. Логирует сообщение об инициализации нового пакета.
-        """
         batch: UserBatch = {"messages": [], "images": []}
         if user_id not in self.user_batches:
             self.user_batches[user_id] = {"current_batch": None, "batch_queue": deque(), "batch_start": None}
@@ -81,17 +61,7 @@ class UserMessageHandler:
         self.last_activity[user_id] = time.time()
         logging.debug(f"[{user_id}] Начат новый пакет.")
 
-
     async def _finalize_batch(self, user_id: str) -> None:
-        """Завершает текущий пакет для указанного пользователя и, если пакет не пустой, добавляет его в очередь.
-        Описание:
-            1. Получает данные пользователя из user_batches.
-            2. Если существует текущий пакет (current_batch) для пользователя:
-            - Проверяет, содержит ли пакет сообщения или изображения.
-            - Если пакет не пустой, добавляет его в очередь (batch_queue) и уведомляет ожидающие задачи через self.condition.notify_all().
-            - Логирует завершение пакета.
-            3. Сбрасывает текущий пакет и время его начала.
-        """
         user_data = self.user_batches.get(user_id)
         if user_data and user_data["current_batch"] is not None:
             batch = user_data["current_batch"]
@@ -102,7 +72,6 @@ class UserMessageHandler:
             user_data["current_batch"] = None
             user_data["batch_start"] = None
 
-
     async def add_message(self, user_id: str, 
         user_text_message: Optional[str] = None, 
         user_audio_transcription: Optional[str] = None,
@@ -111,18 +80,6 @@ class UserMessageHandler:
         user_url_story: Optional[str] = None, 
         user_message_id: Optional[str] = None
     ) -> None:
-        """Добавляет входящие данные в текущий пакет для указанного пользователя.
-        Описание:
-            1. Синхронно получает блокировку для безопасного доступа к пакетам.
-            2. Если для пользователя отсутствует активный пакет, инициализирует новый с помощью _start_new_batch.
-            3. Обновляет время последней активности пользователя.
-            4. Добавляет текстовое сообщение и аудио транскрипцию в список сообщений текущего пакета.
-            5. При наличии message_id выполняет попытку получить обработанное сообщение с повторными попытками;
-            в случае успеха добавляет его в пакет.
-            6. Если заданы параметры для изображения (user_image, user_share, user_story), пытается получить URL изображения 
-            с повторными попытками и, если успешно, добавляет его в список изображений текущего пакета.
-            7. Логирует информацию и ошибки, возникающие при выполнении операций.
-        """
         if not user_id:
             logging.error("add_message: получили пустой user_id!")
             return
@@ -166,16 +123,7 @@ class UserMessageHandler:
                 except Exception as e:
                     logging.error(f"[{user_id}] Ошибка при обработке изображения: {e}")
 
-
     def get_combined_content(self, batch: UserBatch) -> List[Dict[str, Any]]:
-        """Объединяет текстовые сообщения и изображения из пакета в единый формат для дальнейшей обработки.
-        Возвращаемое значение:
-            Список словарей, где:
-                - Первый элемент содержит объединённый текст всех сообщений в формате:
-                    {"type": "text", "text": объединённый_текст}.
-                - Каждый последующий элемент содержит URL изображения в формате:
-                    {"type": "image_url", "image_url": {"url": url}}.
-        """
         combined_text = " | ".join(batch["messages"])
         content: List[Dict[str, Any]] = [{"type": "text", "text": combined_text}] if combined_text else []
         for image_url in batch["images"]:
@@ -185,15 +133,7 @@ class UserMessageHandler:
                 logging.warning(f"[Не удалось] Изображение недоступно по URL: {image_url}")
         return content
 
-
     async def get_next_batch(self, user_id: str) -> Optional[UserBatch]:
-        """Извлекает следующий пакет из очереди для указанного пользователя
-        Описание:
-            1. Использует асинхронную блокировку для безопасного доступа к данным.
-            2. Проверяет, существует ли для пользователя очередь пакетов (batch_queue).
-            3. Если очередь не пуста, извлекает и возвращает первый пакет.
-            4. Если очередь пуста, логирует соответствующее сообщение и возвращает None.
-        """
         async with self.lock:
             user_data = self.user_batches.get(user_id)
             if user_data and user_data["batch_queue"]:
@@ -202,10 +142,7 @@ class UserMessageHandler:
                 logging.debug(f"[{user_id}] Нет пакетов в очереди.")
                 return None
 
-
     async def send_message_to_assistant(self, user_id: str, timeout: Optional[int] = None) -> Optional[List[Dict[str, Any]]]:
-        """Ожидает появления пакета для пользователя и возвращает сформированный контент.
-        """
         start_wait = time.time()
         batch = await self.get_next_batch(user_id)
         async with self.condition:
@@ -226,10 +163,7 @@ class UserMessageHandler:
 
         return self.get_combined_content(batch)
 
-
     async def _process_batches(self) -> None:
-        """Фоновая задача, периодически проверяющая наличие готовых пакетов и вызывающая process_callback.
-        """
         try:
             while True:
                 current_time = time.time()
@@ -267,10 +201,7 @@ class UserMessageHandler:
             logging.info("Фоновая задача _process_batches отменена.")
             raise
 
-
     async def flush_all(self) -> None:
-        """Завершает все активные пакеты и уведомляет ожидающие задачи.
-        """
         async with self.lock:
             for user_id, user_data in self.user_batches.items():
                 if user_data["current_batch"] is not None:
@@ -278,10 +209,7 @@ class UserMessageHandler:
             self.condition.notify_all()
             logging.info("Все активные пакеты завершены (flush_all).")
 
-
     async def wait_for_all_batches(self, timeout: int = 60) -> None:
-        """Ожидает обработки всех пакетов в течение заданного времени.
-        """
         start_time = time.time()
         while time.time() - start_time < timeout:
             async with self.lock:
@@ -295,7 +223,6 @@ class UserMessageHandler:
             await asyncio.sleep(1)
         logging.info("Ожидание завершения пакетов завершено по таймауту.")
 
-
 async def process_callback(
     access_token: str, 
     agent_id: str, 
@@ -305,10 +232,8 @@ async def process_callback(
     manager: str, 
     customer_name: str, 
     agent_name: str,
-    phone_number_id: str
+    phone_number_id: str,
 ) -> Any:
-    """Callback для обработки пакета сообщений с добавлением даты и время сообщения.
-    """
     rk_timezone = timezone(timedelta(hours=5))
     now = datetime.now(rk_timezone)
     current_date = now.strftime("%d-%m-%Y")
@@ -328,10 +253,9 @@ async def process_callback(
     prompt = "\n".join(texts).strip()
     logging.info(f"[agent_id={agent_id} user_id={user_id}] Callback: получен пакет: {content}")
 
-    ai_consultant = Dispatch(
+    ai_consultant = get_dispatch(
         agent_id, 
         access_token, 
-        user_id, 
         crm="pasiflora", 
         channel=channel, 
         manager=manager, 
@@ -339,5 +263,5 @@ async def process_callback(
         agent_name=agent_name,
         phone_number_id=phone_number_id
     )
-    response = asyncio.create_task(ai_consultant.dispatch_user_message(prompt))
+    response = asyncio.create_task(ai_consultant.dispatch_user_message(user_id, prompt))
     return response
