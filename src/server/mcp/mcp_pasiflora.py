@@ -150,6 +150,9 @@ class PasifloraServer(MCPServer):
         logging.info("Получение get_specifications...")
         try:
             output = await get_cache.get_specifications()
+            logging.info(f"Тип output: {type(output)}")
+            if isinstance(output, list):
+                logging.info(f"Тип первого элемента: {type(output[0]) if output else 'пустой список'}")
             logging.info(f"Получено {len(output)} из get_specifications")
         except Exception as e:
             logging.error(f"Ошибка при получении get_specifications: {e}")
@@ -183,6 +186,9 @@ class PasifloraServer(MCPServer):
         logging.info("Получение get_items...")
         try:
             output = await get_cache.get_items(category=category)
+            logging.info(f"Тип output: {type(output)}")
+            if isinstance(output, list):
+                logging.info(f"Тип первого элемента: {type(output[0]) if output else 'пустой список'}")
             logging.info(f"Получено {len(output)} из get_items")
         except Exception as e:
             logging.error(f"Ошибка при получении get_items: {e}")
