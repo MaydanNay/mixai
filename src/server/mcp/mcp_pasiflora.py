@@ -122,8 +122,18 @@ class PasifloraServer(MCPServer):
             )
 
     async def _get_showcase(self, parameters: dict):
-        output = await get_cache.get_showcase()
-        self._last_bouquet_list = output
+        logging.info("Получение get_showcase...")
+        try:
+            output = await get_cache.get_showcase()
+            if isinstance(output, list):
+                logging.info(f"Тип первого элемента: {type(output[0]) if output else 'пустой список'}")
+            logging.info(f"Получено {len(output)} из get_showcase")
+        except Exception as e:
+            logging.error(f"Ошибка при получении get_showcase: {e}")
+            return CallToolResult(
+                content=[TextContent(type="text", text="Ошибка при получении данных get_showcase.")],
+                isError=True
+            )
 
         self.lines = await self.pick_and_format(
             entries=output,
@@ -136,10 +146,16 @@ class PasifloraServer(MCPServer):
         return CallToolResult(content=content)
 
     async def _get_specifications(self, parameters: dict):
-        output = await get_cache.get_specifications()
-
-        self._last_bouquet_list = output
-
+        logging.info("Получение get_specifications...")
+        try:
+            output = await get_cache.get_specifications()
+            logging.info(f"Получено {len(output)} из get_specifications")
+        except Exception as e:
+            logging.error(f"Ошибка при получении get_specifications: {e}")
+            return CallToolResult(
+                content=[TextContent(type="text", text="Ошибка при получении данных get_specifications.")],
+                isError=True
+            )
         specs = [
             {
                 "bouquet_id": v.get("bouquet_id"),
@@ -162,8 +178,17 @@ class PasifloraServer(MCPServer):
         category = parameters.get("category")
         if not category:
             return CallToolResult(error="Отсутствует обязательный параметр 'category'")
-        output = await get_cache.get_items(category=category)
-
+        
+        logging.info("Получение get_items...")
+        try:
+            output = await get_cache.get_items(category=category)
+            logging.info(f"Получено {len(output)} из get_items")
+        except Exception as e:
+            logging.error(f"Ошибка при получении get_items: {e}")
+            return CallToolResult(
+                content=[TextContent(type="text", text="Ошибка при получении данных get_items.")],
+                isError=True
+            )
         toys = []
         sweets = []
         for title, info in output.items():
@@ -186,6 +211,11 @@ class PasifloraServer(MCPServer):
 
     async def _order_data_collection(self, parameters: dict):
         bouquet_info = await get_bouquet_by_title(bouquet_title=parameters.get("bouquet_title"))
+        if not bouquet_info:
+            return CallToolResult(
+                content=[TextContent(type="text", text="Букет с таким названием не найден.")],
+                isError=True
+            )
         logging.info(f"bouquet_info mcp_pasiflora: {bouquet_info}")
 
         bouquet_id = bouquet_info.get("bouquet_id")
