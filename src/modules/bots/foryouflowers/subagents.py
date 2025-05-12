@@ -1,7 +1,7 @@
 import json
 import logging
 import datetime
-from typing import Any, Dict, List, Set
+from typing import List, Set
 from agents import Agent, ItemHelpers, RunResult, ToolCallItem
 
 from src.server.mcp.mcp_memory import MemoryServer
@@ -16,15 +16,14 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""
         2. При запросе индивидуального букета предлагай букеты из результата вызыва функции "get_specifications"
 
         3. Если изображение недоступно, укажи: 
-            assistant: > «Нету фотографии».
+            assistant: > "Нету фотографии"
 
         4. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
         5. Не придумывай товары, которых нет в ассортименте. Если букет или товар не найден, сообщи об этом пользователю.
-
         6. Предлагай максимум 3 товара за раз. Если пользователь хочет больше, предлагай до 5 вариантов.
 
     ## Основные функции
-    {INSTRUCTION_TOOLS_PRODUCT}
+        {INSTRUCTION_TOOLS_PRODUCT}
 
     ## Важно 
         1. Для подарков всегда вызывай get_items с for_gift=true и возвращай ровно 6 товаров.
@@ -65,7 +64,7 @@ class OpenAIAgents():
         self.mcp_server_pasiflora = PasifloraServer(
             agent_id=self.agent_id,
             customer_id=self.customer_id,
-            access_token=self.access_token,
+            access_token=self.access_token
         )
 
         # Субагент по продукции компании
@@ -73,7 +72,7 @@ class OpenAIAgents():
             name="product_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_PRODUCT_SUBAGENT,
-            mcp_servers=[self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_server_pasiflora]
         )
 
         # Субагент по оформлению заказа
@@ -81,7 +80,7 @@ class OpenAIAgents():
             name="order_agent",
             model="gpt-4o-mini",
             instructions=INSTRUCTION_ORDER_SUBAGENT,
-            mcp_servers=[self.mcp_server_pasiflora],
+            mcp_servers=[self.mcp_server_pasiflora]
         )
 
         # Главный агент - AI-консультант
@@ -135,8 +134,12 @@ class OpenAIAgents():
 
         # Извлекаем имя инструмента и аргументы
         raw_call = tool_call_item.raw_item
+        logging.info(f"raw_call: {raw_call}")
+
         action = getattr(raw_call, "name", None)
         arguments = getattr(raw_call, "arguments", {})
+
+        logging.info(f"action: {action}")
 
         # Парсим JSON-ответ модели
         raw_output = result.final_output
@@ -165,7 +168,10 @@ class OpenAIAgents():
             # Форматируем информацию о товарах для вывода
             formatted = []
             for idx, e in enumerate(picked, 1):
-                formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
+                formatted.append(f"""
+                    {prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n
+                    {(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n
+                """)
             return formatted
 
         if action == "get_showcase" and isinstance(data, list):
@@ -179,14 +185,14 @@ class OpenAIAgents():
             )
 
         elif action == "get_specifications" and isinstance(data, dict):
+            logging.info("")
             specs = [
                 {
                     "bouquet_id": v.get("bouquet_id"),
                     "bouquet_title": v.get("bouquet_title"),
                     "bouquet_sale_amount": v.get("Максимальная цена"),
                     "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
-                }
-                for v in data.values()
+                } for v in data.values()
             ]
             self.lines = await pick_and_format(
                 entries=specs,
@@ -211,9 +217,8 @@ class OpenAIAgents():
                 elif info.get("Категория") == "Сладости":
                     sweets.append(item)
 
-            self.lines = await pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
-            self.lines += await pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
-
+            self.lines = await pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка")
+            self.lines += await pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость")
         else:
             return ItemHelpers.text_message_outputs(result.new_items)
 
