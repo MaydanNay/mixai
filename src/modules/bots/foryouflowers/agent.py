@@ -48,7 +48,6 @@ class AI_consultant(OpenAIAgents):
         self.channel = channel
         self.customer_name = customer_name
 
-
     async def invoke(self, user_message: str, session_id: str) -> str:
         """Вызов агента AI-консультанта для общения с другими агентами по A2A
         """
@@ -108,7 +107,6 @@ class AI_consultant(OpenAIAgents):
 
         return result.final_output
     
-
     async def invoke_for_user(self, user_message: str, session_id: str) -> str:
             """Вызов агента AI-консультанта для общения с пользователем 
             с учетом истории предложенных товаров.

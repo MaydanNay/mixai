@@ -22,29 +22,60 @@ class Dispatch():
             agent_name: str = None,
             phone_number_id: str = None
         ) -> None:
-
         self.agent_id = agent_id
         self.access_token = access_token
         self.customer_id = customer_id
         self.crm = crm
-
         self.channel = channel
         self.manager = manager
         self.customer_name = customer_name
         self.agent_name = agent_name
         self.phone_number_id = phone_number_id
 
-    async def dispatch_user_message(self, content: str ) -> str:
-        """Отправляет ответ агента пользователю
+        # Кэш агентов по customer_id
+        self._agents: dict[str, object] = {}
+
+    def _get_agent(self, session_id: str):
+        """Возвращает существующий агент из кэша или создаёт новый для данного session_id.
         """
+        if session_id not in self._agents:
+            if self.agent_name == "AI_assistant":
+                self._agents[session_id] = AI_assistant(
+                    self.agent_id,
+                    self.access_token,
+                    self.customer_id,
+                    self.channel,
+                    self.customer_name,
+                )
+            else:
+                self._agents[session_id] = AI_consultant(
+                    self.agent_id,
+                    self.access_token,
+                    self.customer_id,
+                    self.crm,
+                    self.channel,
+                    self.customer_name,
+                )
+        return self._agents[session_id]
+    
+    async def dispatch_user_message(self, content: str) -> str:
+        """Отправляет ответ агента пользователю
+        session_id определяет, какой экземпляр агента использовать.
+        """
+        # Получаем или создаём агента из кэша
+        ai = self._get_agent(self.customer_id)
+
+        # Вызываем нужный метод агента
         if self.agent_name == "AI_assistant":
-            ai = AI_assistant(self.agent_id, self.access_token, self.customer_id, self.channel, self.customer_name)
-            assistant_response: str = await asyncio.wait_for(ai.invoke(user_message=content, session_id=self.agent_id), timeout=60)
+            assistant_response = await asyncio.wait_for(
+                ai.invoke(user_message=content, session_id=self.customer_id),
+                timeout=60,
+            )
         else:
-            ai = AI_consultant(self.agent_id, self.access_token, self.customer_id, self.crm, self.channel, self.customer_name)
-            # await ai.setup()
-            assistant_response: str = await asyncio.wait_for(ai.invoke_for_user(user_message=content, session_id=self.agent_id), timeout=60)
-        
+            assistant_response = await asyncio.wait_for(
+                ai.invoke_for_user(user_message=content, session_id=self.customer_id),
+                timeout=60,
+            )
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         

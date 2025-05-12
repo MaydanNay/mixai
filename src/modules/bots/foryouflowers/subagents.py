@@ -1,9 +1,8 @@
-import datetime
 import json
 import logging
+import datetime
 from typing import Any, Dict, List, Set
 from agents import Agent, ItemHelpers, RunResult, ToolCallItem
-from agents.extensions.handoff_prompt import RECOMMENDED_PROMPT_PREFIX
 
 from src.server.mcp.mcp_memory import MemoryServer
 from src.server.mcp.mcp_pasiflora import PasifloraServer
@@ -17,7 +16,7 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""
         2. Если фото недоступно, укажи: 
             assistant: > «Нету фотографии».
         3. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
-        Предлагай максимум 3 букета за раз. Если пользователь хочет больше, предлагай до 5 вариантов.
+        4. Предлагай максимум 3 букета за раз. Если пользователь хочет больше, предлагай до 5 вариантов.
 
     ## 2. Запросы о подарках или дополнительных товарах
         1. При запросе вроде «Какие есть подарки?», «Хочу добавить подарок»:
@@ -49,6 +48,9 @@ INSTRUCTION_ORDER_SUBAGENT = f"""
         - assistant: > "Отлично! Сколько букетов? Нужна доставка или самовывоз?"
         - user: > "Доставка на завтра, адрес: ул. Ленина 10."
         - assistant: > "Понял, доставка на ул. Ленина 10. Укажите время и ваш телефон."
+
+    ## Основные функции
+        {INSTRUCTION_TOOLS_ORDER}
 
     ## Обработка ошибок
         1. Если данные некорректны: 
@@ -122,11 +124,11 @@ class OpenAIAgents():
             ],
         )
 
-    async def _extract_product(self, result: RunResult) -> str:
-        """Вызывается после того, как модель отработала product_agent.
-        Разбираем result.input и result.input.arguments['action'], чтобы
-        понять, какую функцию нужно обработать.
-        """
+    # async def _extract_product(self, result: RunResult) -> str:
+        # """Вызывается после того, как модель отработала product_agent.
+        # Разбираем result.input и result.input.arguments['action'], чтобы
+        # понять, какую функцию нужно обработать.
+        # """
         # # Множество уже показанных пользователю элементов
         # self.shown_ids: Set[str] = set()
         # self._last_reset: datetime.datetime = datetime.datetime.now()
@@ -138,24 +140,24 @@ class OpenAIAgents():
         #     self.shown_ids.clear()
         #     self._last_reset = now
             
-        # Находим ToolCallItem
-        tool_call_item = next(
-            (item for item in result.new_items if isinstance(item, ToolCallItem)), None
-        )
-        if not tool_call_item:
-            return ItemHelpers.text_message_outputs(result.new_items)
+        # # Находим ToolCallItem
+        # tool_call_item = next(
+        #     (item for item in result.new_items if isinstance(item, ToolCallItem)), None
+        # )
+        # if not tool_call_item:
+        #     return ItemHelpers.text_message_outputs(result.new_items)
 
-        # Извлекаем имя инструмента и аргументы
-        raw_call = tool_call_item.raw_item
-        action = getattr(raw_call, "name", None)
-        arguments = getattr(raw_call, "arguments", {})
+        # # Извлекаем имя инструмента и аргументы
+        # raw_call = tool_call_item.raw_item
+        # action = getattr(raw_call, "name", None)
+        # arguments = getattr(raw_call, "arguments", {})
 
-        # Парсим JSON-ответ модели
-        raw_output = result.final_output
-        try:
-            data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
-        except Exception:
-            return ItemHelpers.text_message_outputs(result.new_items)
+        # # Парсим JSON-ответ модели
+        # raw_output = result.final_output
+        # try:
+        #     data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
+        # except Exception:
+        #     return ItemHelpers.text_message_outputs(result.new_items)
 
         # async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
         #     """Утилиты для выбора и форматирования
@@ -191,22 +193,22 @@ class OpenAIAgents():
         #     )
 
         # elif action == "get_specifications" and isinstance(data, dict):
-            # specs = [
-            #     {
-            #         "bouquet_id": v.get("bouquet_id"),
-            #         "bouquet_title": v.get("bouquet_title"),
-            #         "bouquet_sale_amount": v.get("Максимальная цена"),
-            #         "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
-            #     }
-            #     for v in data.values()
-            # ]
-            # self.lines = await pick_and_format(
-            #     entries=specs,
-            #     id_key="bouquet_id",
-            #     title_key="bouquet_title",
-            #     price_key="bouquet_sale_amount",
-            #     url_key="images_urls"
-            # )
+        #     specs = [
+        #         {
+        #             "bouquet_id": v.get("bouquet_id"),
+        #             "bouquet_title": v.get("bouquet_title"),
+        #             "bouquet_sale_amount": v.get("Максимальная цена"),
+        #             "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
+        #         }
+        #         for v in data.values()
+        #     ]
+        #     self.lines = await pick_and_format(
+        #         entries=specs,
+        #         id_key="bouquet_id",
+        #         title_key="bouquet_title",
+        #         price_key="bouquet_sale_amount",
+        #         url_key="images_urls"
+        #     )
 
         # elif action == "get_items" and isinstance(data, dict):
         #     toys = []

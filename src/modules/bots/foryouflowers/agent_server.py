@@ -1,8 +1,8 @@
 import logging
 
 from src.a2a.server import A2AServer
-from src.modules.bots.foryouflowers.agent import AI_consultant
 from src.a2a.agent.agent_task_manager import AgentTaskManager
+from src.modules.bots.foryouflowers.agent import AI_consultant
 from src.a2a.types import AgentCapabilities, AgentCard, AgentSkill
 
 logging.basicConfig(level=logging.INFO)
