@@ -126,9 +126,17 @@ class PasifloraServer(MCPServer):
         try:
             output = await get_cache.get_showcase()
             logging.info(f"Тип output: {type(output)}")
-            if isinstance(output, list):
-                logging.info(f"Тип первого элемента: {type(output[0]) if output else 'пустой список'}")
-            logging.info(f"Получено {len(output)} из get_showcase")
+            # Приводим к списку, если получили словарь
+            if isinstance(output, dict):
+                entries = list(output.values())
+                logging.info("Преобразовано dict в список значений.")
+            elif isinstance(output, list):
+                entries = output
+            else:
+                raise TypeError(f"Неподдерживаемый тип данных: {type(output)}")
+
+            logging.info(f"Тип первого элемента: {type(entries[0]) if entries else 'пустой список'}")
+            logging.info(f"Получено {len(entries)} записей из get_showcase")
         except Exception as e:
             logging.error(f"Ошибка при получении get_showcase: {e}")
             return CallToolResult(
@@ -136,8 +144,9 @@ class PasifloraServer(MCPServer):
                 isError=True
             )
 
+        # Форматируем и фильтруем результаты
         self.lines = await self.pick_and_format(
-            entries=output,
+            entries=entries,
             id_key="bouquet_id",
             title_key="bouquet_title",
             price_key="bouquet_sale_amount",
