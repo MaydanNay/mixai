@@ -46,7 +46,7 @@ class PasifloraServer(MCPServer):
         self._last_reset: datetime.datetime = datetime.datetime.now()
         self.lines: List[str] = []
 
-    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, prefix=""):
+    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
         """Утилиты для выбора и форматирования
         """
         # Ленивый сброс раз в 24 часа
@@ -72,7 +72,11 @@ class PasifloraServer(MCPServer):
         # Форматируем информацию о товарах для вывода
         formatted = []
         for idx, e in enumerate(picked, 1):
-            formatted.append(f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸\n\n{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
+            formatted.append(f"""
+                {prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n
+                {composition}\n\n
+                {(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n
+            """)
         return formatted
         
     @property
@@ -156,7 +160,8 @@ class PasifloraServer(MCPServer):
             id_key="bouquet_id",
             title_key="bouquet_title",
             price_key="Стоимость",
-            url_key="Изображение"
+            url_key="Изображение",
+            composition="Состав букета",
         )
         content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
         return CallToolResult(content=content)
