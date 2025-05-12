@@ -47,8 +47,10 @@ class UserMessageHandler:
 
         self.user_batches: UserBatchesDict = {}
         self.last_activity: Dict[str, float] = {}
-        self.condition = asyncio.Condition(self.lock)
+
         self.lock = asyncio.Lock()
+        self.condition = asyncio.Condition(self.lock)
+
         self.batch_timeout = 5
         self.process_callback = process_callback
         self.processor_task: Optional[asyncio.Task] = None
