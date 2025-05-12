@@ -38,8 +38,6 @@ class Dispatch():
         """Возвращает существующий агент из кэша или создаёт новый для данного session_id.
         """
         if session_id not in self._agents:
-            logging.info(f"Создан новый агент для {session_id}, id={id(self._agents[session_id])}")
-
             if self.agent_name == "AI_assistant":
                 self._agents[session_id] = AI_assistant(
                     self.agent_id,
@@ -57,7 +55,9 @@ class Dispatch():
                     self.channel,
                     self.customer_name,
                 )
-        logging.info(f"Используется кешированный агент для {session_id}, id={id(self._agents[session_id])}")
+            logging.info(f"Создан новый агент для {session_id}, id={id(self._agents[session_id])}")
+        else:
+            logging.info(f"Используется кешированный агент для {session_id}, id={id(self._agents[session_id])}")
         return self._agents[session_id]
     
     async def dispatch_user_message(self, content: str) -> str:
