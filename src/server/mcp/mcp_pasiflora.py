@@ -122,10 +122,10 @@ class PasifloraServer(MCPServer):
             )
 
     async def _get_showcase(self, parameters: dict):
-        logging.info("Получение get_showcase...")
         try:
             output = await get_cache.get_showcase()
             logging.info(f"Тип output: {type(output)}")
+            logging.info(f"Получено {output} из get_showcase")
 
             # Подготовка списка записей
             if isinstance(output, dict):
@@ -161,20 +161,7 @@ class PasifloraServer(MCPServer):
         content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
         return CallToolResult(content=content)
 
-
-        # Форматируем и фильтруем результаты
-        self.lines = await self.pick_and_format(
-            entries=entries,
-            id_key="bouquet_id",
-            title_key="bouquet_title",
-            price_key="bouquet_sale_amount",
-            url_key="images_urls"
-        )
-        content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
-        return CallToolResult(content=content)
-
     async def _get_specifications(self, parameters: dict):
-        logging.info("Получение get_specifications...")
         try:
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
@@ -209,8 +196,6 @@ class PasifloraServer(MCPServer):
         category = parameters.get("category")
         if not category:
             return CallToolResult(error="Отсутствует обязательный параметр 'category'")
-        
-        logging.info("Получение get_items...")
         try:
             output = await get_cache.get_items(category=category)
             logging.info(f"Тип output: {type(output)}")
