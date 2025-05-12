@@ -125,6 +125,7 @@ class PasifloraServer(MCPServer):
         logging.info("Получение get_showcase...")
         try:
             output = await get_cache.get_showcase()
+            logging.info(f"Тип output: {type(output)}")
             if isinstance(output, list):
                 logging.info(f"Тип первого элемента: {type(output[0]) if output else 'пустой список'}")
             logging.info(f"Получено {len(output)} из get_showcase")
