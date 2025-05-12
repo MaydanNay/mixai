@@ -132,6 +132,8 @@ class OpenAIAgents():
         if not tool_call_item:
             return ItemHelpers.text_message_outputs(result.new_items)
 
+        logging.info(f"tool_call_item: {tool_call_item}")
+
         # Извлекаем имя инструмента и аргументы
         raw_call = tool_call_item.raw_item
         logging.info(f"raw_call: {raw_call}")
@@ -140,30 +142,15 @@ class OpenAIAgents():
         arguments = getattr(raw_call, "arguments", {})
 
         logging.info(f"action: {action}")
-        logging.info(f"arguments: {arguments}")
 
 
-        # # Парсим JSON-ответ модели
-        # raw_output = result.final_output
-        # try:
-        #     data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
-        # except Exception:
-        #     return ItemHelpers.text_message_outputs(result.new_items)
-
-        # Берём JSON-ответ именно из аргументов вызова функции
-        # raw_json = None
-
-        # в зависимости от версии может быть 'response' или 'return_value'
-        if "response" in arguments:
-            raw_json = arguments["response"]
-        elif "return_value" in arguments:
-            raw_json = arguments["return_value"]
-        else:
-            raw_json = result.final_output
+        # Парсим JSON-ответ модели
+        raw_output = result.final_output
         try:
-            data = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
+            data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
         except Exception:
             return ItemHelpers.text_message_outputs(result.new_items)
+
 
         async def pick_and_format(entries, id_key, title_key, price_key, url_key, prefix=""):
             """Утилиты для выбора и форматирования
