@@ -126,10 +126,16 @@ class PasifloraServer(MCPServer):
         try:
             output = await get_cache.get_showcase()
             logging.info(f"Тип output: {type(output)}")
-            # Приводим к списку, если получили словарь
+
+            # Подготовка списка записей
             if isinstance(output, dict):
-                entries = list(output.values())
-                logging.info("Преобразовано dict в список значений.")
+                entries = []
+                for title, v in output.items():
+                    # Копируем словарь и добавляем название букета
+                    record = v.copy()
+                    record["bouquet_title"] = title
+                    entries.append(record)
+                logging.info("Преобразовано dict в список записей с добавленным bouquet_title.")
             elif isinstance(output, list):
                 entries = output
             else:
@@ -143,6 +149,18 @@ class PasifloraServer(MCPServer):
                 content=[TextContent(type="text", text="Ошибка при получении данных get_showcase.")],
                 isError=True
             )
+
+        # Указываем ключи в соответствии с полями кэша
+        self.lines = await self.pick_and_format(
+            entries=entries,
+            id_key="bouquet_id",
+            title_key="bouquet_title",
+            price_key="Стоимость",
+            url_key="Изображение"
+        )
+        content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+        return CallToolResult(content=content)
+
 
         # Форматируем и фильтруем результаты
         self.lines = await self.pick_and_format(
