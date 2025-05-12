@@ -140,11 +140,28 @@ class OpenAIAgents():
         arguments = getattr(raw_call, "arguments", {})
 
         logging.info(f"action: {action}")
+        logging.info(f"arguments: {arguments}")
 
-        # Парсим JSON-ответ модели
-        raw_output = result.final_output
+
+        # # Парсим JSON-ответ модели
+        # raw_output = result.final_output
+        # try:
+        #     data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
+        # except Exception:
+        #     return ItemHelpers.text_message_outputs(result.new_items)
+
+        # Берём JSON-ответ именно из аргументов вызова функции
+        # raw_json = None
+
+        # в зависимости от версии может быть 'response' или 'return_value'
+        if "response" in arguments:
+            raw_json = arguments["response"]
+        elif "return_value" in arguments:
+            raw_json = arguments["return_value"]
+        else:
+            raw_json = result.final_output
         try:
-            data = json.loads(raw_output) if isinstance(raw_output, str) else raw_output
+            data = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
         except Exception:
             return ItemHelpers.text_message_outputs(result.new_items)
 
