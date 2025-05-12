@@ -11,8 +11,8 @@ from src.modules.bots.handler.handler_agent_response import assistant_response_h
 
 class Dispatch():
     def __init__(self, 
-            agent_id: str, 
-            access_token: str, 
+            agent_id: str = None, 
+            access_token: str = None, 
             crm: str = None, 
             channel: str = None, 
             manager: str = None, 
@@ -130,25 +130,3 @@ class Dispatch():
 
         return assistant_response
 
-
-def get_dispatch(
-        agent_id, 
-        access_token, 
-        crm, 
-        channel,
-        manager,
-        customer_name,
-        agent_name,
-        phone_number_id
-) -> Dispatch:
-
-    return Dispatch(
-        agent_id=agent_id, 
-        access_token=access_token, 
-        crm=crm, 
-        channel=channel, 
-        manager=manager, 
-        customer_name=customer_name, 
-        agent_name=agent_name, 
-        phone_number_id=phone_number_id
-    )

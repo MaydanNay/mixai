@@ -6,7 +6,7 @@ from tenacity import RetryError
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone, timedelta
 
-from src.modules.bots.services.dispatch import get_dispatch
+from src.modules.bots.services.dispatch import Dispatch
 from src.modules.bots.utils.retry import get_image_url_with_retry, get_processed_message_with_retry
 
 # Тип для пакета пользователя
@@ -26,20 +26,32 @@ class UserMessageHandler:
         phone_number_id: str = None
     ) -> None:
         self.agent_id: str = agent_id
-        self.user_batches: UserBatchesDict = {}
-        self.last_activity: Dict[str, float] = {}
-        self.lock = asyncio.Lock()
-        self.condition = asyncio.Condition(self.lock)
-        self.batch_timeout = 5
-        self.cleanup_timeout = cleanup_timeout
-        self.process_callback = process_callback
-        self.processor_task: Optional[asyncio.Task] = None
         self.access_token = access_token
+        self.cleanup_timeout = cleanup_timeout
         self.channel = channel
         self.manager=manager
         self.customer_name=customer_name
         self.agent_name=agent_name
         self.phone_number_id=phone_number_id
+
+        self.dispatcher = Dispatch(
+            agent_id=self.agent_id, 
+            access_token=self.access_token, 
+            crm="Pasiflora", 
+            channel=self.channel, 
+            manager=self.manager, 
+            customer_name=self.customer_name, 
+            agent_name=self.agent_name, 
+            phone_number_id=self.phone_number_id
+        )
+
+        self.user_batches: UserBatchesDict = {}
+        self.last_activity: Dict[str, float] = {}
+        self.condition = asyncio.Condition(self.lock)
+        self.lock = asyncio.Lock()
+        self.batch_timeout = 5
+        self.process_callback = process_callback
+        self.processor_task: Optional[asyncio.Task] = None
 
     async def start(self) -> None:
         self.processor_task = asyncio.create_task(self._process_batches())
@@ -191,7 +203,7 @@ class UserMessageHandler:
                     try:
                         content = self.get_combined_content(batch)
                         if self.process_callback:
-                            asyncio.create_task(self.process_callback(self.access_token, self.agent_id, user_id, content, self.channel, self.manager, self.customer_name, self.agent_name, self.phone_number_id))
+                            asyncio.create_task(self.process_callback(self.dispatcher, self.access_token, self.agent_id, user_id, content, self.channel, self.manager, self.customer_name, self.agent_name, self.phone_number_id))
                         else:
                             logging.info(f"[{user_id}] Нет callback для обработки пакета.")
                     except Exception as e:
@@ -224,6 +236,7 @@ class UserMessageHandler:
         logging.info("Ожидание завершения пакетов завершено по таймауту.")
 
 async def process_callback(
+    dispatcher: object,
     access_token: str, 
     agent_id: str, 
     user_id: str, 
@@ -252,16 +265,6 @@ async def process_callback(
     texts = [item["text"] for item in content if item.get("type") == "text"]
     prompt = "\n".join(texts).strip()
     logging.info(f"[agent_id={agent_id} user_id={user_id}] Callback: получен пакет: {content}")
-
-    ai_consultant = get_dispatch(
-        agent_id, 
-        access_token, 
-        crm="pasiflora", 
-        channel=channel, 
-        manager=manager, 
-        customer_name=customer_name, 
-        agent_name=agent_name,
-        phone_number_id=phone_number_id
-    )
-    response = asyncio.create_task(ai_consultant.dispatch_user_message(user_id, prompt))
+    
+    response = asyncio.create_task(dispatcher.dispatch_user_message(user_id, prompt))
     return response
