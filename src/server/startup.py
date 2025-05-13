@@ -15,7 +15,7 @@ from src.modules.auth.telegram.telegram_bot import telegram_bot
 from src.modules.bots.assistant.agent_server import assistant
 from src.modules.bots.foryouflowers.agent_server import consultant
 from src.modules.bots.сhernika.agent_server import consultant_2
-from src.modules.bots.burbon.agent_server import consultant_3
+from src.modules.bots.avto_lider.agent_server import consultant_3
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

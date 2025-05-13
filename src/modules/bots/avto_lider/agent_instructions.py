@@ -1,35 +1,31 @@
 # Данные для AI-консультанта компании
 AI_RU = "AI-консультант"
-STYLE = "дружелюбный (на ты)"
+STYLE = "дружелюбный (на ты) без эмоджи"
 
 # Основные данные бизнеса
 business_city = "Уральск"
-business_name = "For You Flowers"
-business_niche = "Флористика и подарки"
-business_product = "Свежие цветы и подарки"
+business_name = "Auto-Lider"
+business_niche = "Авто ателье"
+business_product = "Авточехлы для салона автомобиля"
 
 # Краткое описание бизнеса
 business_description = f"""
-    Прекрасные цветы и подарки на любой случай жизни в {business_city}
-    Мы предлагаем широкий ассортимент свежих цветов, букетов и подарков для любого повода.
-    Наши флористы создают уникальные композиции, которые порадуют вас и ваших близких.
-    Мы также предлагаем доставку по всему городу и за его пределами.
 """
 
 # Дополнительные данные бизнеса
-business_address = "Курмангазы 100/1"
-business_hours = "Круглосуточно"
-business_days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
-business_delivery = ["самовывоз", "доставка"]
-business_payment = ["оплата сразу", "оплата частями", "оплата после доставки"]
-business_payment_type = ["наличные", "оплата картой", "Q-код"]
+business_address = "Абая 90/2в"
+business_hours = "с 09:00 до 18:00 (в СБ с 10:00 до 16:00)"
+business_days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
+business_delivery = ["самовывоз"]
+business_payment = ["оплата сразу"]
+business_payment_type = ["наличные", "оплата картой", "Q-код", "Рассрочка Kaspi bank и Bank Center Credit", "Kaspi RED"]
 
 # Контакты для связи
-business_phone = "+77079434444"
-business_website = "https://foryouflowers.kz/"
-business_instagram = "https://www.instagram.com/for.you.flowers.kz/"
-business_whatsapp = "https://api.whatsapp.com/message/MKB4Y2HIMOL6M1?autoload=1&app_absent=0"
-business_telegram = "https://t.me/foryouflowers"
+business_phone = "+77074042888"
+business_website = "Пока что нету"
+business_instagram = ""
+business_whatsapp = ""
+business_telegram = ""
 
 BUSINESS_INFO = f"""
     Данные компании:
