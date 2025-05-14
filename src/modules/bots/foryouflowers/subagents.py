@@ -102,20 +102,10 @@ class OpenAIAgents():
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name=f"AI-консультант",
-            instructions=INSTRUCTION,
+            instructions=INSTRUCTION + INSTRUCTION_PRODUCT_SUBAGENT,
             model="gpt-4o-mini",
-            mcp_servers=[self.mcp_memory],
+            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
             tools=[
-                self.product_agent.as_tool(
-                    tool_name="product_agent", 
-                    tool_description="""
-                        Предоставляет данные из фукнций 
-                            1. Возвращает информацию о готовых букетах на витрине, доступных для немедленной покупки.
-                            2. Возвращает список букетах под из полного ассортимента магазина, если их нет в get_showcase.
-                            3. Возвращает информацию о доп. продуктах доступных в магазине, такие как подарки (игрушки, сладости), упаковка, услуги.
-                    """,
-                    custom_output_extractor=self._extract_product
-                ),
                 self.order_agent.as_tool(
                     tool_name="order_agent",
                     tool_description="""
@@ -125,6 +115,17 @@ class OpenAIAgents():
             ],
         )
 
+                # self.product_agent.as_tool(
+                #     tool_name="product_agent", 
+                #     tool_description="""
+                #         Предоставляет данные из фукнций 
+                #             1. Возвращает информацию о готовых букетах на витрине, которые сразу доступны для покупки.
+                #             2. Возвращает список букетах под из полного ассортимента магазина.
+                #             3. Возвращает информацию о доп. продуктах доступных в магазине, такие как подарки (игрушки, сладости), упаковка, услуги.
+                #     """,
+                #     custom_output_extractor=self._extract_product
+                # ),
+        
     async def _extract_product(self, result: RunResult) -> str:
         """Вызывается после того, как модель отработала product_agent.
         Разбираем result.input и result.input.arguments['action'], чтобы
