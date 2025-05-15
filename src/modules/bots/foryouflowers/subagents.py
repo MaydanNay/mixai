@@ -117,7 +117,7 @@ class OpenAIAgents():
                             2. Возвращает список букетах под из полного ассортимента магазина.
                             3. Возвращает информацию о доп. продуктах доступных в магазине, такие как подарки (игрушки, сладости), упаковка, услуги.
                     """,
-                    custom_output_extractor=self._extract_product()
+                    custom_output_extractor=self._extract_product
                 ),
                 self.order_agent.as_tool(
                     tool_name="order_agent",
