@@ -128,6 +128,7 @@ class PasifloraServer(MCPServer):
 
     async def _get_showcase(self, parameters: dict):
         cost = parameters.get("price")
+        logging.info(f"cost: {cost}")
         try:
             output = await get_cache.get_showcase()
             logging.info(f"Тип output: {type(output)}")
@@ -150,9 +151,24 @@ class PasifloraServer(MCPServer):
             logging.info(f"Тип первого элемента: {type(entries[0]) if entries else 'пустой список'}")
             logging.info(f"Получено {len(entries)} записей из get_showcase")
 
-            # Фильтрация по стоимости, если параметр задан
+            # Обработка cost: удаляем пробелы и преобразуем в float
             if cost is not None:
-                filtered_entries = [e for e in entries if e["Стоимость"] == cost]
+                if isinstance(cost, str):
+                    cost = float(cost.replace(" ", ""))
+                elif isinstance(cost, (int, float)):
+                    cost = float(cost)
+                else:
+                    raise ValueError("Некорректный тип для 'price'")
+
+                min_cost = cost * 0.8
+                max_cost = cost * 1.2
+
+                # Фильтрация с учетом возможных строковых цен в данных
+                filtered_entries = [
+                    e for e in entries
+                    if min_cost <= float(str(e["Стоимость"]).replace(" ", "")) <= max_cost
+                ]
+                logging.info(f"Фильтрация по цене: диапазон {min_cost} - {max_cost}, найдено {len(filtered_entries)} товаров")
             else:
                 filtered_entries = entries
 
@@ -193,9 +209,24 @@ class PasifloraServer(MCPServer):
                 } for v in output.values()
             ]
 
-            # Фильтрация по стоимости, если параметр задан
+            # Обработка cost: удаляем пробелы и преобразуем в float
             if cost is not None:
-                filtered_specs = [s for s in specs if s["bouquet_sale_amount"] == cost]
+                if isinstance(cost, str):
+                    cost = float(cost.replace(" ", ""))
+                elif isinstance(cost, (int, float)):
+                    cost = float(cost)
+                else:
+                    raise ValueError("Некорректный тип для 'price'")
+
+                min_cost = cost * 0.8
+                max_cost = cost * 1.2
+
+                # Фильтрация с учетом возможных строковых цен в данных
+                filtered_specs = [
+                    s for s in specs
+                    if min_cost <= float(str(s["bouquet_sale_amount"]).replace(" ", "")) <= max_cost
+                ]
+                logging.info(f"Фильтрация по цене: диапазон {min_cost} - {max_cost}, найдено {len(filtered_specs)} товаров")
             else:
                 filtered_specs = specs
 
@@ -241,10 +272,28 @@ class PasifloraServer(MCPServer):
                 elif info.get("Категория") == "Сладости":
                     sweets.append(item)
 
-            # Фильтрация по стоимости, если параметр задан
+            # Обработка cost: удаляем пробелы и преобразуем в float
             if cost is not None:
-                filtered_toys = [t for t in toys if t["price"] == cost]
-                filtered_sweets = [s for s in sweets if s["price"] == cost]
+                if isinstance(cost, str):
+                    cost = float(cost.replace(" ", ""))
+                elif isinstance(cost, (int, float)):
+                    cost = float(cost)
+                else:
+                    raise ValueError("Некорректный тип для 'price'")
+
+                min_cost = cost * 0.8
+                max_cost = cost * 1.2
+
+                # Фильтрация с учетом возможных строковых цен в данных
+                filtered_toys = [
+                    t for t in toys
+                    if min_cost <= float(str(t["price"]).replace(" ", "")) <= max_cost
+                ]
+                filtered_sweets = [
+                    s for s in sweets
+                    if min_cost <= float(str(s["price"]).replace(" ", "")) <= max_cost
+                ]
+                logging.info(f"Фильтрация по цене: диапазон {min_cost} - {max_cost}, найдено {len(filtered_toys)} игрушек и {len(filtered_sweets)} сладостей")
             else:
                 filtered_toys = toys
                 filtered_sweets = sweets
