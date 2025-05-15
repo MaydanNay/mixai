@@ -66,7 +66,6 @@ class AI_consultant(OpenAIAgents):
         try:
             result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
         except Exception as e:
-            logger.exception(f"[Consultant.invoke] Runner.run failed")
             raise
 
         # Сохранение истории

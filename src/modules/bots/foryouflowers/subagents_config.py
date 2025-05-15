@@ -3,15 +3,14 @@ from src.modules.connections.pasiflora.tools.get_showcase import INSTRUCTION_GET
 from src.modules.connections.pasiflora.tools.get_specifications import INSTRUCTION_GET_SPECIFICATIONS
 
 INSTRUCTION_TOOLS_PRODUCT = f"""
-    ## Использование инструментов для работы с продуктами
-        **1. get_showcase:** 
-            {INSTRUCTION_GET_SHOWCASE}
+    **1. get_showcase:** 
+        {INSTRUCTION_GET_SHOWCASE}
 
-        **2. get_specifications:**
-            {INSTRUCTION_GET_SPECIFICATIONS}
+    **2. get_specifications:**
+        {INSTRUCTION_GET_SPECIFICATIONS}
 
-        **3. get_items:**
-            {INSTRUCTION_GET_ITEMS}
+    **3. get_items:**
+        {INSTRUCTION_GET_ITEMS}
 """
 
 INSTRUCTION_TOOLS_ORDER = f"""

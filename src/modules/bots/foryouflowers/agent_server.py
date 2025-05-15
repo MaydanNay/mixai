@@ -24,6 +24,7 @@ skill_order = AgentSkill(
     name="placesAnOrder",
     description="Оформляет заказ",
 )
+
 agent_card = AgentCard(
     name="AIConsultant",
     description="Главный агент консультант цветочного магазина For You Flowers",
