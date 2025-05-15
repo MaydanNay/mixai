@@ -48,7 +48,12 @@ tool_get_showcase = [
             """,
             "parameters": {
                 "type": "object",
-                "properties": {},
+                "properties": {
+                    "price": {
+                        "type": "number",
+                        "description": "Стоимость букетов для фильтрации"
+                    }
+                },
                 "required": []
             }
         }

@@ -34,7 +34,12 @@ tool_get_specifications = [
             """,
             "parameters": {
                 "type": "object",
-                "properties": {},
+                "properties": {                    
+                    "price": {
+                        "type": "number",
+                        "description": "Стоимость букетов для фильтрации"
+                    }
+                },
                 "required": []
             }
         }

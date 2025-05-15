@@ -40,6 +40,45 @@ class PasifloraServer(MCPServer):
             "get_items": self._get_items,
             "order_data_collection": self._order_data_collection,
         }
+
+        # Множество уже показанных пользователю элементов
+        self.shown_ids: Set[str] = set()
+        self._last_reset: datetime.datetime = datetime.datetime.now()
+        self.lines: List[str] = []
+
+    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
+        """Утилиты для выбора и форматирования
+        """
+        # Ленивый сброс раз в 24 часа
+        now = datetime.datetime.now()
+        if (now - self._last_reset) >= datetime.timedelta(hours=24):
+            self.shown_ids.clear()
+            self._last_reset = now
+
+        # Фильтруем товары, исключая те, что уже были показаны
+        new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+            
+        # Если новых товаров нет, сообщаем об этом
+        if not new_items:
+            return ["Новых товаров нет, я прислал вам все, что было"]
+        
+        # Выбираем первые 3 новых товара
+        picked = new_items[:3]
+        
+        # Сохраняем ID только тех товаров, которые показываем
+        for e in picked:
+            self.shown_ids.add(str(e[id_key]))
+        
+        # Форматируем информацию о товарах для вывода
+        formatted = []
+        for idx, e in enumerate(picked, 1):
+            formatted.append(f"""
+                {prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n
+                {e[composition]}\n\n
+                {(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n
+            """)
+        logging.info(formatted)
+        return formatted
         
     @property
     def name(self) -> str:
@@ -88,37 +127,97 @@ class PasifloraServer(MCPServer):
             )
 
     async def _get_showcase(self, parameters: dict):
+        cost = parameters.get("price")
         try:
             output = await get_cache.get_showcase()
             logging.info(f"Тип output: {type(output)}")
             logging.info(f"Получено {output} из get_showcase")
-        except Exception as e:
-            logging.error(f"Ошибка при получении get_showcase: {e}")
-            return CallToolResult(
-                content=[TextContent(type="text", text="Ошибка при получении данных get_showcase.")],
-                isError=True
-            )
-        content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-        return CallToolResult(content=content)
 
+            # Подготовка списка записей
+            if isinstance(output, dict):
+                entries = []
+                for title, v in output.items():
+                    # Копируем словарь и добавляем название букета
+                    record = v.copy()
+                    record["bouquet_title"] = title
+                    entries.append(record)
+                logging.info("Преобразовано dict в список записей с добавленным bouquet_title.")
+            elif isinstance(output, list):
+                entries = output
+            else:
+                raise TypeError(f"Неподдерживаемый тип данных: {type(output)}")
+
+            logging.info(f"Тип первого элемента: {type(entries[0]) if entries else 'пустой список'}")
+            logging.info(f"Получено {len(entries)} записей из get_showcase")
+
+            # Фильтрация по стоимости, если параметр задан
+            if cost is not None:
+                filtered_entries = [e for e in entries if e["Стоимость"] == cost]
+            else:
+                filtered_entries = entries
+
+            # Указываем ключи в соответствии с полями кэша
+            self.lines = await self.pick_and_format(
+                entries=filtered_entries,
+                id_key="bouquet_id",
+                title_key="bouquet_title",
+                price_key="Стоимость",
+                url_key="Изображение",
+                composition="Состав букета",
+            )
+            content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+            return CallToolResult(content=content)
+        except Exception as e:
+                logging.error(f"Ошибка при получении get_showcase: {e}")
+                return CallToolResult(
+                    content=[TextContent(type="text", text="Ошибка при получении данных get_showcase.")],
+                    isError=True
+                )
+        
     async def _get_specifications(self, parameters: dict):
+        cost = parameters.get("price")
         try:
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
             if isinstance(output, list):
                 logging.info(f"Тип первого элемента: {type(output[0]) if output else 'пустой список'}")
             logging.info(f"Получено {len(output)} из get_specifications")
+
+            # Формируем список спецификаций
+            specs = [
+                {
+                    "bouquet_id": v.get("bouquet_id"),
+                    "bouquet_title": v.get("bouquet_title"),
+                    "bouquet_sale_amount": v.get("Максимальная цена"),
+                    "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
+                } for v in output.values()
+            ]
+
+            # Фильтрация по стоимости, если параметр задан
+            if cost is not None:
+                filtered_specs = [s for s in specs if s["bouquet_sale_amount"] == cost]
+            else:
+                filtered_specs = specs
+
+            self.lines = await self.pick_and_format(
+                entries=filtered_specs,
+                id_key="bouquet_id",
+                title_key="bouquet_title",
+                price_key="bouquet_sale_amount",
+                url_key="images_urls"
+            )
+            content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+            return CallToolResult(content=content)
         except Exception as e:
             logging.error(f"Ошибка при получении get_specifications: {e}")
             return CallToolResult(
                 content=[TextContent(type="text", text="Ошибка при получении данных get_specifications.")],
                 isError=True
             )
-        content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-        return CallToolResult(content=content)
-
+        
     async def _get_items(self, parameters: dict):
         category = parameters.get("category")
+        cost = parameters.get("price")
         if not category:
             return CallToolResult(error="Отсутствует обязательный параметр 'category'")
         try:
@@ -127,15 +226,42 @@ class PasifloraServer(MCPServer):
             if isinstance(output, list):
                 logging.info(f"Тип первого элемента: {type(output[0]) if output else 'пустой список'}")
             logging.info(f"Получено {len(output)} из get_items")
+
+            toys = []
+            sweets = []
+            for title, info in output.items():
+                item = {
+                    "id": info.get("ID"),
+                    "title": title,
+                    "price": info.get("Минимальная цена"),
+                    "url": info.get("URL изображений"),
+                }
+                if info.get("Категория") == "Игрушки":
+                    toys.append(item)
+                elif info.get("Категория") == "Сладости":
+                    sweets.append(item)
+
+            # Фильтрация по стоимости, если параметр задан
+            if cost is not None:
+                filtered_toys = [t for t in toys if t["price"] == cost]
+                filtered_sweets = [s for s in sweets if s["price"] == cost]
+            else:
+                filtered_toys = toys
+                filtered_sweets = sweets
+
+            # Передаем отфильтрованные данные в pick_and_format
+            self.lines = await self.pick_and_format(filtered_toys, "id", "title", "price", "url", prefix="Игрушка ")
+            self.lines += await self.pick_and_format(filtered_sweets, "id", "title", "price", "url", prefix="Сладость ")
+            
+            content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+            return CallToolResult(content=content)
         except Exception as e:
             logging.error(f"Ошибка при получении get_items: {e}")
             return CallToolResult(
                 content=[TextContent(type="text", text="Ошибка при получении данных get_items.")],
                 isError=True
             )
-        content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
-        return CallToolResult(content=content)
-
+        
     async def _order_data_collection(self, parameters: dict):
         bouquet_info = await get_bouquet_by_title(bouquet_title=parameters.get("bouquet_title"))
         if not bouquet_info:
@@ -193,29 +319,6 @@ class PasifloraServer(MCPServer):
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # import json
 # import logging
 # import datetime
@@ -258,45 +361,6 @@ class PasifloraServer(MCPServer):
 #             "get_items": self._get_items,
 #             "order_data_collection": self._order_data_collection,
 #         }
-
-#         # Множество уже показанных пользователю элементов
-#         self.shown_ids: Set[str] = set()
-#         self._last_reset: datetime.datetime = datetime.datetime.now()
-#         self.lines: List[str] = []
-
-#     async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
-#         """Утилиты для выбора и форматирования
-#         """
-#         # Ленивый сброс раз в 24 часа
-#         now = datetime.datetime.now()
-#         if (now - self._last_reset) >= datetime.timedelta(hours=24):
-#             self.shown_ids.clear()
-#             self._last_reset = now
-
-#         # Фильтруем товары, исключая те, что уже были показаны
-#         new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-            
-#         # Если новых товаров нет, сообщаем об этом
-#         if not new_items:
-#             return ["Новых товаров нет, я прислал вам все, что было"]
-        
-#         # Выбираем первые 3 новых товара
-#         picked = new_items[:3]
-        
-#         # Сохраняем ID только тех товаров, которые показываем
-#         for e in picked:
-#             self.shown_ids.add(str(e[id_key]))
-        
-#         # Форматируем информацию о товарах для вывода
-#         formatted = []
-#         for idx, e in enumerate(picked, 1):
-#             formatted.append(f"""
-#                 {prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n
-#                 {e[composition]}\n\n
-#                 {(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n
-#             """)
-#         logging.info(formatted)
-#         return formatted
         
 #     @property
 #     def name(self) -> str:
@@ -349,40 +413,13 @@ class PasifloraServer(MCPServer):
 #             output = await get_cache.get_showcase()
 #             logging.info(f"Тип output: {type(output)}")
 #             logging.info(f"Получено {output} из get_showcase")
-
-#             # Подготовка списка записей
-#             if isinstance(output, dict):
-#                 entries = []
-#                 for title, v in output.items():
-#                     # Копируем словарь и добавляем название букета
-#                     record = v.copy()
-#                     record["bouquet_title"] = title
-#                     entries.append(record)
-#                 logging.info("Преобразовано dict в список записей с добавленным bouquet_title.")
-#             elif isinstance(output, list):
-#                 entries = output
-#             else:
-#                 raise TypeError(f"Неподдерживаемый тип данных: {type(output)}")
-
-#             logging.info(f"Тип первого элемента: {type(entries[0]) if entries else 'пустой список'}")
-#             logging.info(f"Получено {len(entries)} записей из get_showcase")
 #         except Exception as e:
 #             logging.error(f"Ошибка при получении get_showcase: {e}")
 #             return CallToolResult(
 #                 content=[TextContent(type="text", text="Ошибка при получении данных get_showcase.")],
 #                 isError=True
 #             )
-
-#         # Указываем ключи в соответствии с полями кэша
-#         self.lines = await self.pick_and_format(
-#             entries=entries,
-#             id_key="bouquet_id",
-#             title_key="bouquet_title",
-#             price_key="Стоимость",
-#             url_key="Изображение",
-#             composition="Состав букета",
-#         )
-#         content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+#         content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
 #         return CallToolResult(content=content)
 
 #     async def _get_specifications(self, parameters: dict):
@@ -398,24 +435,7 @@ class PasifloraServer(MCPServer):
 #                 content=[TextContent(type="text", text="Ошибка при получении данных get_specifications.")],
 #                 isError=True
 #             )
-#         specs = [
-#             {
-#                 "bouquet_id": v.get("bouquet_id"),
-#                 "bouquet_title": v.get("bouquet_title"),
-#                 "bouquet_sale_amount": v.get("Максимальная цена"),
-#                 "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
-#             } for v in output.values()
-#         ]
-#         self.lines = await self.pick_and_format(
-#             entries=specs,
-#             id_key="bouquet_id",
-#             title_key="bouquet_title",
-#             price_key="bouquet_sale_amount",
-#             url_key="images_urls"
-#         )
-#         content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
-#         content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
-
+#         content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
 #         return CallToolResult(content=content)
 
 #     async def _get_items(self, parameters: dict):
@@ -434,24 +454,7 @@ class PasifloraServer(MCPServer):
 #                 content=[TextContent(type="text", text="Ошибка при получении данных get_items.")],
 #                 isError=True
 #             )
-#         toys = []
-#         sweets = []
-#         for title, info in output.items():
-#             item = {
-#                 "id": info.get("ID"),
-#                 "title": title,
-#                 "price": info.get("Минимальная цена"),
-#                 "url": info.get("URL изображений"),
-#             }
-#             if info.get("Категория") == "Игрушки":
-#                 toys.append(item)
-#             elif info.get("Категория") == "Сладости":
-#                 sweets.append(item)
-
-#         self.lines = await self.pick_and_format(toys, "id", "title", "price", "url", prefix="Игрушка ")
-#         self.lines += await self.pick_and_format(sweets, "id", "title", "price", "url", prefix="Сладость ")
-        
-#         content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+#         content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
 #         return CallToolResult(content=content)
 
 #     async def _order_data_collection(self, parameters: dict):
@@ -507,3 +510,4 @@ class PasifloraServer(MCPServer):
 
 #         content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
 #         return CallToolResult(content=content)
+    

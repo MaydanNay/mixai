@@ -99,7 +99,11 @@ tool_get_items = [
                             "type": "string"
                         },
                         "description": "Список имен товаров, которые нужно исключить из результата."
-                    } 
+                    },
+					"price": {
+                        "type": "number",
+                        "description": "Стоимость товара для фильтрации"
+                    }
                 },
                 "required": ["category"]
             }
