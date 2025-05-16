@@ -147,18 +147,18 @@ def auth_instagram(private_router: APIRouter):
         # response.set_cookie(key="auth_instagram_id", value=auth_instagram_id, max_age=expires_in, httponly=True)
 
         html = """
-        <!DOCTYPE html>
-        <html>
-          <head><meta charset="utf-8"></head>
-          <body>
-            <script>
-              if (window.opener && !window.opener.closed) {
-                window.opener.location.href = '/business/dashboard';
-              }
-              window.close();
-            </script>
-          </body>
-        </html>
+            <!DOCTYPE html>
+            <html>
+            <head><meta charset="utf-8"></head>
+            <body>
+                <script>
+                if (window.opener && !window.opener.closed) {
+                    window.opener.location.href = '/business/instagram';
+                }
+                window.close();
+                </script>
+            </body>
+            </html>
         """
         # Создаём HTMLResponse, затем через set_cookie добавляем куки
         response = HTMLResponse(content=html, status_code=200)

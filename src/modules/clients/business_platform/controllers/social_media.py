@@ -24,7 +24,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         instagram_token_result = await db_conn.execute_query(query_token, (instagram_auth_id,))
         instagram_connected = True if instagram_token_result else False
 
-        return templates.TemplateResponse("/instagram.html", {"request": request})
+        return templates.TemplateResponse("/instagram.html", {"request": request, "instagram_connected": instagram_connected})
     # {"request": request,
     # "instagram_connected": instagram_connected
     # })
