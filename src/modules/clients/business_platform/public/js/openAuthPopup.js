@@ -26,92 +26,85 @@ function openPasifloraAuthPopup() {
 // 1) Инициализация SDK
 window.fbAsyncInit = function() {
     FB.init({
-      appId            : '994026419363205',
-      autoLogAppEvents : true,
-      xfbml            : true,
-      version          : 'v22.0'
+        appId            : '994026419363205',
+        autoLogAppEvents : true,
+        xfbml            : true,
+        version          : 'v22.0'
     });
   };
   
-  // 2) Колбэк для получения exchangeable code
-  function fbLoginCallback(response) {
+// 2) Колбэк для получения exchangeable code
+function fbLoginCallback(response) {
     if (response.authResponse && response.authResponse.code) {
-      const code = response.authResponse.code;
-      fetch('/oauth/whatsapp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code })
-      })
-      .then(res => {
-        if (!res.ok) throw new Error('Ошибка при обмене кода');
-        return res.json();
-      })
-      .then(data => {
-        console.log('WhatsApp подключён:', data);
-        location.reload();
-      })
-      .catch(err => {
-        console.error('Ошибка при обмене кода:', err);
-        alert('Не удалось завершить регистрацию WhatsApp: ' + err.message);
-      });
+        const code = response.authResponse.code;
+        fetch('/oauth/whatsapp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Ошибка при обмене кода');
+            return res.json();
+        })
+        .then(data => {
+            console.log('WhatsApp подключён:', data);
+            location.reload();
+        })
+        .catch(err => {
+            console.error('Ошибка при обмене кода:', err);
+            alert('Не удалось завершить регистрацию WhatsApp: ' + err.message);
+        });
     } else {
-      console.error('Embedded Signup отменён или ошибка', response);
-      alert('Регистрация прервана');
+        console.error('Embedded Signup отменён или ошибка', response);
+        alert('Регистрация прервана');
     }
-  }
-  
-  // 3) Функция запуска Embedded Signup
-  function openWhatsAppAuthPopup() {
+}
+
+// 3) Функция запуска Embedded Signup
+function openWhatsAppAuthPopup() {
     FB.login(fbLoginCallback, {
-      config_id: '1226329279015707',
-      redirect_uri: 'https://mxr.kz/oauth/whatsapp',
-      response_type: 'code',
-      override_default_response_type: true,
-      scope: 'business_management,whatsapp_business_management',
-      extras: {
-        setup: {},
-        featureType: '',
-        sessionInfoVersion: '3'
-      }
-    });
-  }
-  
-  // 4) Ловим postMessage для asset-данных
-  window.addEventListener('message', event => {
-    const allowed = ['https://www.facebook.com', 'https://web.facebook.com'];
-    if (!allowed.includes(event.origin)) {
-      return;
+        config_id: '1226329279015707',
+        redirect_uri: 'https://mxr.kz/oauth/whatsapp',
+        response_type: 'code',
+        override_default_response_type: true,
+        scope: 'business_management,whatsapp_business_management',
+        extras: {
+            setup: {},
+            featureType: '',
+            sessionInfoVersion: '3'
+        }
+        });
     }
-  
-    let data;
-    try {
-      data = JSON.parse(event.data);
-    } catch {
-      return;
-    }
-    if (data.type === 'WA_EMBEDDED_SIGNUP') {
-      if (data.event === 'FINISH') {
-        const {phone_number_id, waba_id} = data.data;
-        console.log("Phone number ID:", phone_number_id, 
-                    "WABA ID:", waba_id);
-      } else if (data.event === 'CANCEL') {
-        console.warn("Signup cancelled at step:", data.data.current_step);
-      } else if (data.event === 'ERROR') {
-        console.error("Signup error:", data.data.error_message);
-      }
-  
-      // Отправляем asset-данные на бэкенд
-      fetch('/oauth/whatsapp/assets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data.data)
-      })
-      .then(res => {
-        if (!res.ok) throw new Error('Ошибка при отправке данных');
-        return res.json();
-      })
-      .then(result => console.log('Данные отправлены:', result))
-      .catch(err => console.error('Ошибка при отправке asset-данных:', err));
-    }
-  });
-  
+
+// 4) Ловим postMessage для asset-данных
+window.addEventListener('message', event => {
+        const allowed = ['https://www.facebook.com', 'https://web.facebook.com'];
+        if (!allowed.includes(event.origin)) {return;}
+    
+        let data;
+        try {data = JSON.parse(event.data);} catch {return;}
+        if (data.type === 'WA_EMBEDDED_SIGNUP') {
+        if (data.event === 'FINISH') {
+            const {phone_number_id, waba_id} = data.data;
+            console.log("Phone number ID:", phone_number_id, 
+                        "WABA ID:", waba_id);
+        } else if (data.event === 'CANCEL') {
+            console.warn("Signup cancelled at step:", data.data.current_step);
+        } else if (data.event === 'ERROR') {
+            console.error("Signup error:", data.data.error_message);
+        }
+    
+        // Отправляем asset-данные на бэкенд
+        fetch('/oauth/whatsapp/assets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data.data)
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Ошибка при отправке данных');
+            return res.json();
+        })
+        .then(result => console.log('Данные отправлены:', result))
+        .catch(err => console.error('Ошибка при отправке asset-данных:', err));
+        }
+});

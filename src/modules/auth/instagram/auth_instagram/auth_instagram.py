@@ -3,7 +3,7 @@ import os
 import httpx
 import secrets
 import logging
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.modules.auth.instagram.send_message_instagram import send_message_user
@@ -142,7 +142,36 @@ def auth_instagram(private_router: APIRouter):
         await refresh_tokens_periodically(business_id, business_name, auth_instagram_id)
 
         logger.info("Перенаправление на дашборд бизнеса.")
-        response = RedirectResponse(url="/business/dashboard", status_code=303)
-        response.set_cookie(key="access_token_instagram", value=access_token, max_age=expires_in, httponly=True)
-        response.set_cookie(key="auth_instagram_id", value=auth_instagram_id, max_age=expires_in, httponly=True)
+        # response = RedirectResponse(url="/business/dashboard", status_code=303)
+        # response.set_cookie(key="access_token_instagram", value=access_token, max_age=expires_in, httponly=True)
+        # response.set_cookie(key="auth_instagram_id", value=auth_instagram_id, max_age=expires_in, httponly=True)
+
+        html = """
+        <!DOCTYPE html>
+        <html>
+          <head><meta charset="utf-8"></head>
+          <body>
+            <script>
+              if (window.opener && !window.opener.closed) {
+                window.opener.location.href = '/business/dashboard';
+              }
+              window.close();
+            </script>
+          </body>
+        </html>
+        """
+        # Создаём HTMLResponse, затем через set_cookie добавляем куки
+        response = HTMLResponse(content=html, status_code=200)
+        response.set_cookie(
+            key="access_token_instagram",
+            value=access_token,
+            max_age=expires_in,
+            httponly=True
+        )
+        response.set_cookie(
+            key="auth_instagram_id",
+            value=auth_instagram_id,
+            max_age=expires_in,
+            httponly=True
+        )
         return response
