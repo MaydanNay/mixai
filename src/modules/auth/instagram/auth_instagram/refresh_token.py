@@ -61,7 +61,9 @@ async def refresh_tokens_periodically(business_id, business_name, auth_instagram
     """Функция, которая периодически проверяет и обновляет токены.
     """
     query = """
-        SELECT auth_instagram_id, access_token, expires_in FROM services.instagram_business WHERE auth_instagram_id = $1;
+        SELECT auth_instagram_id, instagram_access_token, instagram_expires_in 
+        FROM services.instagram_business 
+        WHERE auth_instagram_id = $1;
     """
     try:
         tokens = await db_conn.execute_query(query, (str(auth_instagram_id),))
@@ -77,8 +79,8 @@ async def refresh_tokens_periodically(business_id, business_name, auth_instagram
                         business_id=business_id,
                         business_name=business_name,
                         auth_instagram_id=auth_instagram_id,
-                        access_token=refreshed["access_token"],
-                        expires_in=refreshed["expires_in"]
+                        access_token=refreshed["instagram_access_token"],
+                        expires_in=refreshed["instagram_expires_in"]
                     )
                     logging.info(f"Токен обновлён для пользователя {auth_instagram_id}.")
     except Exception as e:

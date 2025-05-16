@@ -1,9 +1,4 @@
-import json
-import logging
-import datetime
-from typing import List, Set
-from agents import Agent, ItemHelpers, RunResult, ToolCallItem
-
+from agents import Agent
 from src.server.mcp.mcp_memory import MemoryServer
 from src.server.mcp.mcp_pasiflora import PasifloraServer
 
@@ -12,7 +7,7 @@ from src.modules.bots.foryouflowers.subagents_config import INSTRUCTION_TOOLS_OR
 
 INSTRUCTION_PRODUCT_SUBAGENT = f"""
     ### 1. Формат ответа на запрос о букетах
-    1. При запросе вроде user: > "Какие есть букеты?" предлагай букеты из результата вызыва функции "get_showcase", если в "get_showcase" переходи к "get_specifications"
+    1. При запросе вроде user: > "Какие есть букеты?" предлагай букеты из результата вызыва функции "get_showcase", если в "get_showcase" нету букета переходи к вызову функции "get_specifications"
     2. При запросе собрать новый или какой-то определенный букет предлагай букеты из результата вызыва функции "get_specifications"
     3. Если изображение отсутствует, укажи, что нету изображения: assistant: > "Нету фотографии"
     4. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
@@ -30,7 +25,6 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""
     1. Для подарков всегда вызывай get_items с for_gift=true и возвращай ровно 6 товаров.
     2. НЕ придумывай ссылки или товары. Используй только данные из get_showcase, get_specifications, get_items
 """
-
 
 INSTRUCTION_ORDER_SUBAGENT = f"""
     ## Роль
@@ -88,19 +82,10 @@ class OpenAIAgents():
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name=f"AI-консультант",
-            instructions=INSTRUCTION,
+            instructions=INSTRUCTION + INSTRUCTION_PRODUCT_SUBAGENT,
             model="gpt-4o-mini",
-            mcp_servers=[self.mcp_memory],
+            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
             tools=[
-                self.product_agent.as_tool(
-                    tool_name="product_agent", 
-                    tool_description="""
-                        Предоставляет данные из фукнций 
-                            1. Возвращает информацию о готовых букетах на витрине, которые сразу доступны для покупки.
-                            2. Возвращает список букетах под из полного ассортимента магазина.
-                            3. Возвращает информацию о доп. продуктах доступных в магазине, такие как подарки (игрушки, сладости), упаковка, услуги.
-                    """,
-                ),
                 self.order_agent.as_tool(
                     tool_name="order_agent",
                     tool_description="""

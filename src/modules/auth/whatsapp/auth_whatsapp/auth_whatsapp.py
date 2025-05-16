@@ -101,9 +101,9 @@ def auth_whatsapp(private_router: APIRouter):
         # if biz_details.get('verification_status') != 'verified':
         #     raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
-        # Регистрируем номер телефона
-        register = register_whatsapp_account(waba_phone_number_id, "362436")
-        logging.info(f"register: {register}")
+        # # Регистрируем номер телефона
+        # register = register_whatsapp_account(waba_phone_number_id, "362436")
+        # logging.info(f"register: {register}")
 
         # Получение предоставленных данных аккаунта WhatsApp Business
         waba_info = await make_api_call(
