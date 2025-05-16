@@ -10,19 +10,16 @@ def business_dashboard(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/dashboard", response_class=HTMLResponse)
     async def get_business_dashboard(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
-            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url=f"/business/login", status_code=303)
 
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        
         # Проверяем, является ли пользователь бизнесом
         role = current_user.get("role")
         if role != "business":
             logging.info("Доступ в личный кабинет бизнеса доступен только business")
-            return RedirectResponse(url=f"/business/login", status_code=303)
-        
-        # Проверяем, есть ли у пользователя business_id
-        business_id = current_user.get("business_id")
-        if business_id == None:
-            logging.info("Произошла ошибка в получении business_id, повторите попытку позже")
             return RedirectResponse(url=f"/business/login", status_code=303)
         
         # Получаем данные профиля, чтобы узнать, установлен ли аватар

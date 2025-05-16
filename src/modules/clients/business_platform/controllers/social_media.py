@@ -7,14 +7,13 @@ from src.database.db_connection import db_conn
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
     async def social_media(request: Request):
-        return templates.TemplateResponse("/social-media.html", {"request": request})
-    
-    @business_router.get("/business/instagram", response_class=HTMLResponse)
-    async def get_instagram(request: Request):
         # Извлечение значений из cookies
         instagram_access_token = request.cookies.get("access_token_instagram")
+        if instagram_access_token:
+            return templates.TemplateResponse("/social-media.html", {"request": request, "instagram_connected": instagram_access_token,})
+
         instagram_auth_id = request.cookies.get("auth_instagram_id")
-        
+    
         # Проверяем наличие Instagram в БД
         query_token = """
             SELECT instagram_access_token 
@@ -23,11 +22,11 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         """
         instagram_token_result = await db_conn.execute_query(query_token, (instagram_auth_id,))
         instagram_connected = True if instagram_token_result else False
-
-        return templates.TemplateResponse("/instagram.html", {"request": request, "instagram_connected": instagram_connected})
-    # {"request": request,
-    # "instagram_connected": instagram_connected
-    # })
+        return templates.TemplateResponse("/social-media.html", {"request": request, "instagram_connected": instagram_connected,})
+    
+    @business_router.get("/business/instagram", response_class=HTMLResponse)
+    async def get_instagram(request: Request):
+        return templates.TemplateResponse("/instagram.html", {"request": request})
     
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(request: Request):
