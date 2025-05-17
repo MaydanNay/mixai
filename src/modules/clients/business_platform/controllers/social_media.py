@@ -10,7 +10,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
     async def social_media(request: Request):
         # Извлечение значений из cookies
-        waba_auth_id = int(request.cookies.get("auth_waba_id"))
+        waba_auth_id = str(request.cookies.get("auth_waba_id"))
         instagram_auth_id = int(request.cookies.get("auth_instagram_id"))
         logging.info(waba_auth_id)
 
