@@ -152,7 +152,7 @@ class CachePasiflora:
             return {f"{idx}.{b['bouquet_title']}": b for idx, b in enumerate(bouquets.values(), start=1)}
         
         self.spec_cache = await fetch_with_retry(pool, query, process, "specifications")
-        logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
+        # logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
 
         return self.spec_cache
 
