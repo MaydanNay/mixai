@@ -63,8 +63,14 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """
-        row  = await db_conn.execute_query(query_waba, (waba_id,))
-        waba_phone_number_id = row["waba_phone_number_id"] if row else None
+        rows  = await db_conn.execute_query(query_waba, (waba_id,))
+        if rows:
+            first = rows[0]
+            waba_phone_number_id = first["waba_phone_number_id"]
+            # или, если элементы — кортежи, и вы знаете позицию:
+            # waba_phone_number_id = first[0]
+        else:
+            waba_phone_number_id = None
 
         # Регистрируем номер телефона
         register = await register_whatsapp_account(waba_phone_number_id, code)
