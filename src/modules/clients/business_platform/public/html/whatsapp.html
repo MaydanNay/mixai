@@ -23,6 +23,14 @@
         </div>
     </div>
 
+    <h2> Зарегистрируйте<br> номер Whatsapp</h2>
+    <button class="connect-ai-button" onclick="openWabaPhoneRegisterPopup()">
+        Зарегистрировать номер
+        <span class="right-icon">
+            <img src="/common/images/arrow.svg">
+        </span>
+    </button>
+
     <div class="page-title">
         <h2> WhatsApp<br>подключен</h2>
     </div>
@@ -47,25 +55,8 @@
             </span>
         </button>
     </div>
-
-    <form action="/business/waba/phone/register" method="post" class="register-phone-block">
-        <input type="hidden" name="waba_auth_id" value="{{ waba_auth_id }}">
-            <label for="code-input" class="field-label">
-                Введите 6‑значный код:
-            </label>
-        <input id="code-input"
-                name="code"
-                type="text"
-                pattern="\d{6}"
-                maxlength="6"
-                required
-                class="six-digit-input"
-                placeholder="123456">
-        <button type="submit" class="large-button">
-            Зарегистрировать номер
-        </button>
-    </form>
 {% endblock %}
 
 {% block extra_js %}
+    <script src="/business/js/openAuthPopup.js"></script>
 {% endblock %}

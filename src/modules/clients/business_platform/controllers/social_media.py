@@ -52,6 +52,10 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
                 "request": request,
                 "waba_auth_id": waba_auth_id})
     
+    @business_router.get("/business/waba/phone/register", response_class=HTMLResponse)
+    async def get_waba_phone_register(request: Request):
+        return templates.TemplateResponse("waba-register.html", {"request": request})
+    
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
     async def post_whatsapp(
             waba_id: int | None = Cookie(default=None),
@@ -63,12 +67,10 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """
-        rows  = await db_conn.execute_query(query_waba, (waba_id,))
+        rows = await db_conn.execute_query(query_waba, (waba_id,))
         if rows:
             first = rows[0]
             waba_phone_number_id = first["waba_phone_number_id"]
-            # или, если элементы — кортежи, и вы знаете позицию:
-            # waba_phone_number_id = first[0]
         else:
             waba_phone_number_id = None
 
