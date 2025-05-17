@@ -10,7 +10,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
     async def social_media(request: Request):
         # Извлечение значений из cookies
-        waba_auth_id = request.cookies.get("auth_whatsapp_id")
+        waba_auth_id = request.cookies.get("auth_waba_id")
         waba_id_int = int(waba_auth_id) if waba_auth_id is not None else None
 
         logging.info(waba_auth_id)
@@ -36,8 +36,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         instagram_connected = True if instagram_token_result else False
         waba_connected = True if waba_token_result else False
 
-        return templates.TemplateResponse("/social-media.html", 
-            {
+        return templates.TemplateResponse("/social-media.html", {
                 "request": request, 
                 "instagram_connected": instagram_connected,
                 "waba_connected": waba_connected
