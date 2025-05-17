@@ -8,7 +8,7 @@ logging.basicConfig(level=logging.INFO)
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
 
-def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"):
+async def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"):
     """Регистрирует бизнес-номер WhatsApp в Cloud API.
 
     :param phone_number_id: Идентификатор номера телефона в формате строки.
