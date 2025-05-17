@@ -68,6 +68,6 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         waba_phone_number_id = await db_conn.execute_query(query_waba, (waba_id,))
 
         # Регистрируем номер телефона
-        register = register_whatsapp_account(waba_phone_number_id, code)
+        register = register_whatsapp_account(int(waba_phone_number_id), code)
         logging.info(f"register: {register}")
         return RedirectResponse("/business/whatsapp", status_code=303)

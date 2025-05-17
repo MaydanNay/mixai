@@ -49,7 +49,7 @@ function fbLoginCallback(response) {
         })
         .then(data => {
             console.log('WhatsApp подключён:', data);
-            window.location.replace = '/business/whatsapp';
+            window.location.replace('/business/whatsapp');
         })
         .catch(err => {
             console.error('Ошибка при обмене кода:', err);
@@ -85,8 +85,6 @@ window.addEventListener('message', event => {
         let data;
         try {data = JSON.parse(event.data);} catch {return;}
         if (data.type === 'WA_EMBEDDED_SIGNUP' && data.event === 'FINISH') {
-            const {phone_number_id, waba_id} = data.data;
-            console.log("Phone number ID:", phone_number_id, "WABA ID:", waba_id);
         } else if (data.event === 'CANCEL') {
             console.warn("Signup cancelled at step:", data.data.current_step);
         } else if (data.event === 'ERROR') {
@@ -106,7 +104,7 @@ window.addEventListener('message', event => {
         })
         .then(result => {
             console.log('Данные отправлены:', result)
-            window.location.replace = '/business/whatsapp';
+            window.location.replace('/business/whatsapp');
         })
         .catch(err => console.error('Ошибка при отправке asset-данных:', err));
     }
