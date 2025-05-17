@@ -106,9 +106,7 @@ def auth_whatsapp(private_router: APIRouter):
             url=f"https://graph.facebook.com/v22.0/{waba_id}",
             params = {
                 "fields": "id,name,currency,owner_business_info",
-                "access_token": WHATSAPP_ACCESS_TOKEN
-            }
-        )
+                "access_token": WHATSAPP_ACCESS_TOKEN})
         logging.info(f"\nПолучены предоставленные данные аккаунта WhatsApp Business: {json.dumps(waba_info, indent=4, ensure_ascii=False)}\n")
 
         # Получить номера телефонов
@@ -116,9 +114,7 @@ def auth_whatsapp(private_router: APIRouter):
             url=f"https://graph.facebook.com/v22.0/{waba_id}/phone_numbers",
             params={
                 "fields": "id,cc,country_dial_code,display_phone_number,verified_name,status,quality_rating,search_visibility,platform_type,code_verification_status",
-                "access_token": WHATSAPP_ACCESS_TOKEN
-            }
-        )
+                "access_token": WHATSAPP_ACCESS_TOKEN})
         logging.info(f"\nПолучен номера телефонов: {json.dumps(user_phone_number, indent=4, ensure_ascii=False)}\n")
 
         # Получение шаблонов сообщений
@@ -127,9 +123,7 @@ def auth_whatsapp(private_router: APIRouter):
             params={
                 "fields": "language,name,rejected_reason,status,category,sub_category,last_updated_time,components,quality_score",
                 "limit": 50,
-                "access_token": WHATSAPP_ACCESS_TOKEN
-            }
-        )
+                "access_token": WHATSAPP_ACCESS_TOKEN})
         logging.info(f"\nПолучен номера телефонов: {json.dumps(user_message_templates, indent=4, ensure_ascii=False)}\n")
 
         # Подписка приложения на аккаунт WhatsApp Business
@@ -157,11 +151,8 @@ def auth_whatsapp(private_router: APIRouter):
             value=waba_phone_number_id,
             max_age=60*60*24*30,
             httponly=True,
-            path='/'
-        )
-        
+            path='/')
         return response
-        # return {'success': True}
 
     @private_router.post('/oauth/whatsapp')
     async def connect_whatsapp(token_request: TokenRequest):
