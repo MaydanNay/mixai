@@ -14,11 +14,13 @@ skill_consults = AgentSkill(
     name="consults",
     description= "Консультирует по магазину For You Flowers",
 )
+
 skill_recommend = AgentSkill(
     id="recommendBouquet",
     name="recommendBouquet",
     description="Рекомендует букет по пожеланиям клиента",
 )
+
 skill_order = AgentSkill(
     id="placesAnOrder",
     name="placesAnOrder",
@@ -35,6 +37,7 @@ agent_card = AgentCard(
     capabilities=capabilities,
     skills=[skill_consults, skill_recommend, skill_order],
 )
+
 consultant = A2AServer(
     agent_card=agent_card,
     task_manager=AgentTaskManager(agent=AI_consultant()),

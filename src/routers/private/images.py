@@ -9,7 +9,8 @@ def images(router: APIRouter):
         'user_images': os.path.join(os.getcwd(), '.download', 'images', 'user_images'),
         'bouquets_recipes_images': os.path.join(os.getcwd(), '.download', 'images', 'bouquets_recipes_images'),
         'bouquets_showcase_images': os.path.join(os.getcwd(), '.download', 'images','bouquets_showcase_images'),
-        'items_catalog_images': os.path.join(os.getcwd(), '.download', 'images','items_catalog_images')
+        'items_catalog_images': os.path.join(os.getcwd(), '.download', 'images','items_catalog_images'),
+        'auto_lider': os.path.join(os.getcwd(), '.download', 'images','auto_lider')
     }
 
     # Публикуем изображения из указанных директорий в IMAGE_FOLDERS

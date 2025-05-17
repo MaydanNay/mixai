@@ -98,8 +98,8 @@ class AI_consultant(OpenAIAgents):
 
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]
-        if len(input_messages) > 100:
-            input_messages = input_messages[-100:]
+        if len(input_messages) > 200:
+            input_messages = input_messages[-200:]
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)

@@ -63,14 +63,6 @@ class OpenAIAgents():
             access_token=self.access_token
         )
 
-        # Субагент по продукции компании
-        self.product_agent = Agent(
-            name="product_agent",
-            model="gpt-4o-mini",
-            instructions=INSTRUCTION_PRODUCT_SUBAGENT,
-            mcp_servers=[self.mcp_server_pasiflora]
-        )
-
         # Субагент по оформлению заказа
         self.order_agent = Agent(
             name="order_agent",
