@@ -13,6 +13,8 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         waba_auth_id = request.cookies.get("auth_whatsapp_id")
         waba_id_int = int(waba_auth_id) if waba_auth_id is not None else None
 
+        logging.info(waba_auth_id)
+
         instagram_auth_id = request.cookies.get("auth_instagram_id")
         instagram_id_int = int(instagram_auth_id) if instagram_auth_id is not None else None
 
@@ -28,7 +30,6 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """
-
         instagram_token_result = await db_conn.execute_query(query_token, (instagram_id_int,))
         waba_token_result = await db_conn.execute_query(query_token, (waba_id_int,))
 

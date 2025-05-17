@@ -153,9 +153,7 @@ def auth_whatsapp(private_router: APIRouter):
             waba_phone_number_id=str(waba_phone_number_id), 
             waba_business_id=str(waba_business_id)
         )
-
         return {'success': True}
-
 
     @private_router.post('/oauth/whatsapp')
     async def connect_whatsapp(token_request: TokenRequest):
