@@ -56,9 +56,17 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
     async def post_whatsapp(
+            waba_id: int | None = Cookie(default=None),
             code: int = Form(...),
-            waba_phone_number_id: int = Form(...)
         ):
+        # Проверяем наличие WABA в БД
+        query_waba = """
+            SELECT waba_phone_number_id 
+            FROM services.whatsapp_business
+            WHERE waba_id = $1
+        """
+        waba_phone_number_id = await db_conn.execute_query(query_waba, (waba_id,))
+
         # Регистрируем номер телефона
         register = register_whatsapp_account(waba_phone_number_id, code)
         logging.info(f"register: {register}")

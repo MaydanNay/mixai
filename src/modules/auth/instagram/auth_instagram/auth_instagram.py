@@ -47,13 +47,10 @@ async def get_long_lived_token(access_token: str):
 def auth_instagram(private_router: APIRouter):
     @private_router.get("/auth/instagram")
     async def instagram_auth():
-        """Эндпоинт для начала OAuth-процесса
-        """
         scope = (
             "instagram_business_basic,instagram_business_manage_messages,"
             "instagram_business_manage_comments,instagram_business_content_publish,"
-            "instagram_business_manage_insights"
-        )
+            "instagram_business_manage_insights")
         state = secrets.token_urlsafe(16)
         state_store["current"] = state
         auth_url = (
@@ -64,14 +61,11 @@ def auth_instagram(private_router: APIRouter):
             f"&response_type=code"
             f"&enable_fb_login=0"
             f"&force_authentication=1"
-            f"&state={state}"
-        )
+            f"&state={state}")
         return RedirectResponse(auth_url)
 
     @private_router.get("/auth/instagram/callback")
     async def instagram_callback(code: str = Query(None), state: str = Query(None), error: str = Query(None), current_user: dict = Depends(get_current_user_optional)):
-        """Эндпоинт для обработки callback после авторизации.
-        """
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
@@ -96,8 +90,7 @@ def auth_instagram(private_router: APIRouter):
             "client_secret": INSTAGRAM_APP_SECRET,
             "grant_type": "authorization_code",
             "redirect_uri": INSTAGRAM_REDIRECT_URI,
-            "code": code,
-        }
+            "code": code,}
         async with httpx.AsyncClient() as client:
             response = await client.post(token_url, data=payload)
         if response.status_code != 200:
@@ -161,12 +154,12 @@ def auth_instagram(private_router: APIRouter):
             key="access_token_instagram",
             value=access_token,
             max_age=expires_in,
-            httponly=True
-        )
+            httponly=True,
+            path='/')
         response.set_cookie(
             key="auth_instagram_id",
-            value=int(auth_instagram_id),
+            value=str(auth_instagram_id),
             max_age=expires_in,
-            httponly=True
-        )
+            httponly=True,
+            path='/')
         return response
