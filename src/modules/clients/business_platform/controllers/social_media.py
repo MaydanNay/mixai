@@ -10,9 +10,9 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
     async def social_media(request: Request):
         # Извлечение значений из cookies
-        waba_auth_id = str(request.cookies.get("auth_waba_id"))
-        instagram_auth_id = str(request.cookies.get("auth_instagram_id"))
-        logging.info(waba_auth_id)
+        waba_id = request.cookies.get("auth_waba_id")
+        instagram_auth_id = request.cookies.get("auth_instagram_id")
+        logging.info(waba_id)
 
         # Проверяем наличие Instagram в БД
         query_inst = """
@@ -28,7 +28,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """
-        waba_token_result = await db_conn.execute_query(query_waba, (waba_auth_id,))
+        waba_token_result = await db_conn.execute_query(query_waba, (waba_id,))
 
         instagram_connected = True if instagram_token_result else False
         waba_connected = True if waba_token_result else False
