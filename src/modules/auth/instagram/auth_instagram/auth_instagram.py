@@ -165,7 +165,7 @@ def auth_instagram(private_router: APIRouter):
         )
         response.set_cookie(
             key="auth_instagram_id",
-            value=auth_instagram_id,
+            value=int(auth_instagram_id),
             max_age=expires_in,
             httponly=True
         )
