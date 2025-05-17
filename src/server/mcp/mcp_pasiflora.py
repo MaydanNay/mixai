@@ -72,12 +72,21 @@ class PasifloraServer(MCPServer):
         # Форматируем информацию о товарах для вывода
         formatted = []
         for idx, e in enumerate(picked, 1):
-            formatted.append(f"""
-                {prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n
-                Состав букета:
-                {e[composition]}\n\n
-                {(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n
-            """)
+            # Собираем текст состава, если надо
+            comp_text = ""
+            if composition and composition in e and e.get(composition):
+                comp_text = (
+                    f"\n\nСостав:\n"
+                    f"{e[composition]}\n"
+                )
+
+            # Формируем один вывод на элемент
+            formatted.append(
+                f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸"
+                f"{comp_text}\n"
+                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}"
+            )
+
         logging.info(formatted)
         return formatted
         
@@ -265,7 +274,7 @@ class PasifloraServer(MCPServer):
                 item = {
                     "id": info.get("ID"),
                     "title": title,
-                    "price": info.get("Минимальная цена"),
+                    "price": info.get("Максимальная цена"),
                     "url": info.get("URL изображений"),
                 }
                 if info.get("Категория") == "Игрушки":

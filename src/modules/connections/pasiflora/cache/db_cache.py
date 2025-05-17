@@ -119,7 +119,7 @@ class CachePasiflora:
                         "bouquet_title": bouquet_title,
                         "bouquet_id": bouquet_id,
                         "Минимальная цена": row["min_price"],
-                        "Стоимость": row["max_price"],
+                        "Максимальная цена": row["max_price"],
                         "Наличие невалидной цены": row["have_invalid_variant_price"],
                         "Категория": row["category_id"],
                         "Изображение": join_images(row["images_urls"]),
@@ -195,7 +195,7 @@ class CachePasiflora:
                     "ID": row["id"],
                     "Количество": row["active_points"],
                     "Минимальная цена": row["min_price"],
-                    "Стоимость": row["max_price"],
+                    "Максимальная цена": row["max_price"],
                     "URL изображений": join_images(row["images_urls"])
                 }
             self.catalog_cache = cache
