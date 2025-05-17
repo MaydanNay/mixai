@@ -2,15 +2,13 @@ import json
 import logging
 from agents import Agent, Runner
 
-from src.modules.bots.foryouflowers.subagents import OpenAIAgents
-from src.modules.bots.foryouflowers.subagents_config import INSTRUCTION_BASE
-from src.modules.bots.foryouflowers.agent_instructions import BUSINESS_INFO, SYSTEM_INSTRUCTIONS_EN
+from src.modules.bots.auto_lider.subagents import OpenAIAgents
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-class AI_consultant(OpenAIAgents):
+class AI_consultant_auto_lider(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
     def __init__(self, 
@@ -20,31 +18,13 @@ class AI_consultant(OpenAIAgents):
             crm: str = None, 
             channel: str = None, 
             customer_name: str = None, 
-            agent_name: str = None
+            agent_name: str = "auto_lider"
         ):
         super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name
         self.agent_name = agent_name
-
-        # Главный агент - AI-консультант
-        self.AIconsultant = Agent(
-            name="AI-консультант",
-            instructions= f"""{BUSINESS_INFO}
-                ## Задача главного агента  
-                Ты должен вести диалог с пользователем строго на русском или казахском языке
-                {SYSTEM_INSTRUCTIONS_EN}
-
-                ## Основная инструкция
-                {INSTRUCTION_BASE}
-                
-                Если role="agent", отвечай кратко и по делу. Если role="user", предоставляй полную информацию с приветствием.            
-            """,
-            model="gpt-4.1-nano",
-            mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
-            handoffs=[self.product_agent, self.order_agent],
-        )
 
 
     async def invoke(self, user_message: str, session_id: str) -> str:
@@ -64,7 +44,6 @@ class AI_consultant(OpenAIAgents):
             raw = tool_result.content[0].text or ""
             if not raw.strip():
                 history = []
-                logger.info("[Consultant.invoke] memory empty, starting fresh")
             else:
                 try:
                     history = json.loads(raw)
@@ -124,8 +103,8 @@ class AI_consultant(OpenAIAgents):
 
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]
-        if len(input_messages) > 30:
-            input_messages = input_messages[-30:]
+        if len(input_messages) > 100:
+            input_messages = input_messages[-100:]
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
