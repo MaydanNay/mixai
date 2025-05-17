@@ -1,8 +1,8 @@
-from datetime import datetime, timedelta, timezone
 import os
 import httpx
 import logging
 from cryptography.fernet import Fernet
+from datetime import datetime, timedelta, timezone
 
 from src.database.db_connection import db_conn
 
@@ -16,7 +16,7 @@ async def save_instagram_token(business_id: str, business_name: str, auth_instag
     # Получаем aware-объект и прибавляем expires_in секунд
     expires_dt_aware = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
 
-    # Делаем наивный datetime (без tzinfo)
+    # Делаем наивный datetime
     expires_dt_naive = expires_dt_aware.replace(tzinfo=None)
     
     # Шифруем токен перед сохранением

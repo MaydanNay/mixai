@@ -1,6 +1,7 @@
 import os
 import json
 import hmac
+from fastapi.responses import HTMLResponse
 import httpx
 import base64
 import hashlib
@@ -11,7 +12,6 @@ from cryptography.fernet import Fernet
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
-from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_account
 from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import (
     refresh_whatsapp_token,
     save_whatsapp_token,
@@ -42,7 +42,7 @@ class DataDeletionRequest(BaseModel):
     timestamp: int
 
 def parse_signed_request(signed_request: str, secret: str) -> dict:
-    """Разбираем signed_request от Facebook (Deauthorize Callback).
+    """Разбираем signed_request от Facebook.
     """
     sig_encoded, payload_encoded = signed_request.split('.', 1)
 
@@ -101,10 +101,6 @@ def auth_whatsapp(private_router: APIRouter):
         # if biz_details.get('verification_status') != 'verified':
         #     raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
-        # # Регистрируем номер телефона
-        # register = register_whatsapp_account(waba_phone_number_id, "362436")
-        # logging.info(f"register: {register}")
-
         # Получение предоставленных данных аккаунта WhatsApp Business
         waba_info = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}",
@@ -157,6 +153,7 @@ def auth_whatsapp(private_router: APIRouter):
             waba_phone_number_id=str(waba_phone_number_id), 
             waba_business_id=str(waba_business_id)
         )
+
         return {'success': True}
 
 
@@ -176,9 +173,10 @@ def auth_whatsapp(private_router: APIRouter):
             }
         )
         user_short_access_token = data.get("access_token")
-        expires_in_short = data.get("expires_in", 3600)
         if not user_short_access_token:
             raise HTTPException(400, "Не вернулся access_token при обмене кода")
+        
+        expires_in_short = data.get("expires_in", 3600)
 
         # Проверка валидности токена
         debug = await make_api_call(

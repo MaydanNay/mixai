@@ -23,26 +23,25 @@ ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY) if ENCRYPTION_KEY else None
 
 async def send_whatsapp_message(
-    access_token: str,
-    phone_number_id: str,
-    recipient: str,
-    text: str = None,
-    image_url: str = None,
-    audio_url: str = None,
-    video_url: str = None,
-    template_name: str = None,
-    template_language: str = "en_US",
-    template_components: list = None
-):
+        access_token: str,
+        phone_number_id: str,
+        recipient: str,
+        text: str = None,
+        image_url: str = None,
+        audio_url: str = None,
+        video_url: str = None,
+        template_name: str = None,
+        template_language: str = "en_US",
+        template_components: list = None
+    ):
     """Отправляет сообщения разных типов через WhatsApp Cloud API.
     """
+    messages = []
     url = f"{BASE_URL}/{phone_number_id}/messages"
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json"
     }
-
-    messages = []
 
     # Текстовое сообщение
     if text:

@@ -1,5 +1,5 @@
-import json
 import os
+import json
 import httpx
 import secrets
 import logging
@@ -140,11 +140,6 @@ def auth_instagram(private_router: APIRouter):
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
         await refresh_tokens_periodically(business_id, business_name, auth_instagram_id)
-
-        logger.info("Перенаправление на дашборд бизнеса.")
-        # response = RedirectResponse(url="/business/dashboard", status_code=303)
-        # response.set_cookie(key="access_token_instagram", value=access_token, max_age=expires_in, httponly=True)
-        # response.set_cookie(key="auth_instagram_id", value=auth_instagram_id, max_age=expires_in, httponly=True)
 
         html = """
             <!DOCTYPE html>

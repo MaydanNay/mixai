@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Request
+import logging
+from fastapi import APIRouter, Cookie, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from src.database.db_connection import db_conn
+from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_account
 
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
@@ -42,5 +44,20 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse("/instagram.html", {"request": request})
     
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
-    async def get_whatsapp(request: Request):
-        return templates.TemplateResponse("/whatsapp.html", {"request": request})
+    async def get_whatsapp(request: Request,
+                           waba_auth_id: str = Cookie(None)):
+        # waba_auth_id придёт из cookie auth_whatsapp_id
+        return templates.TemplateResponse(
+            "whatsapp.html",
+            {
+                "request": request,
+                "waba_auth_id": waba_auth_id
+            }
+        )
+    
+    @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
+    async def post_whatsapp(waba_phone_number_id):
+        # Регистрируем номер телефона
+        register = register_whatsapp_account(waba_phone_number_id, "362436")
+        logging.info(f"register: {register}")
+        return {"status": True}
