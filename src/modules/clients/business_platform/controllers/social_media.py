@@ -9,10 +9,9 @@ from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_accoun
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
     async def social_media(request: Request):
-        # Извлечение значений из cookies
-        waba_id = int(request.cookies.get("auth_waba_id"))
+        waba_access_token = str(request.cookies.get("waba_access_token"))
         instagram_auth_id = request.cookies.get("auth_instagram_id")
-        logging.info(waba_id)
+        logging.info(waba_access_token)
 
         # Проверяем наличие Instagram в БД
         query_inst = """
@@ -24,11 +23,11 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
 
         # Проверяем наличие WABA в БД
         query_waba = """
-            SELECT waba_access_token 
+            SELECT waba_phone_number_id 
             FROM services.whatsapp_business
-            WHERE waba_id = $1
+            WHERE waba_access_token = $1
         """
-        waba_token_result = await db_conn.execute_query(query_waba, (waba_id,))
+        waba_token_result = await db_conn.execute_query(query_waba, (waba_access_token,))
 
         instagram_connected = True if instagram_token_result else False
         waba_connected = True if waba_token_result else False

@@ -202,9 +202,7 @@ def auth_whatsapp(private_router: APIRouter):
             params={
                 "fields": "id,name,currency,owner_business_info",
                 "limit": 20,
-                'access_token': user_access_token
-            }
-        )
+                'access_token': user_access_token})
         items_biz = waba_list.get('data', [])
         if not items_biz:
             raise HTTPException(status_code=400, detail='У вас нет связанного Business Manager. Создайте его в Meta Business Manager.')
@@ -218,8 +216,15 @@ def auth_whatsapp(private_router: APIRouter):
             waba_access_token=str(user_access_token), 
             waba_expires_at=expires_in_short)
         logging.info(f"Данные для сохранения токена: {waba_id}")
-
-        return {'success': True}
+        
+        response = HTMLResponse(content=json.dumps({'success': True}), status_code=200)
+        response.set_cookie(
+            key="waba_access_token",
+            value=user_access_token,
+            max_age=60*60*24*30,
+            httponly=True,
+            path='/')
+        return response
 
 
     @private_router.post('/oauth/whatsapp/deauthorize')
