@@ -1,6 +1,6 @@
 import logging
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, Cookie, Form, Request
+from fastapi import APIRouter, Cookie, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -50,25 +50,54 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse(
             "whatsapp.html", {
                 "request": request,
-                "waba_auth_id": waba_auth_id
-            }
-        )
+                "waba_auth_id": waba_auth_id})
     
+
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
     async def post_whatsapp(
-            waba_id: int | None = Cookie(default=None),
-            code: int = Form(...),
-        ):
-        # Проверяем наличие WABA в БД
+        waba_id: int | None = Cookie(default=None),
+        code: int = Form(...)
+    ):
+        # 1. Проверяем, что waba_id пришёл
+        if waba_id is None:
+            raise HTTPException(status_code=400, detail="waba_id cookie is missing")
+
+        # 2. Получаем из БД список записей
         query_waba = """
             SELECT waba_phone_number_id 
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """
-        waba_result = await db_conn.execute_query(query_waba, (waba_id,))
-        waba_phone_number_id = int(waba_result)
-        
-        # Регистрируем номер телефона
+        rows = await db_conn.execute_query(query_waba, (waba_id,))
+
+        # 3. Проверяем, что запись есть
+        if not rows:
+            raise HTTPException(status_code=404, detail="WhatsApp business account not found")
+
+        # 4. Достаём из первой строки первый столбец
+        #    — если execute_query выдаёт list[tuple], то rows[0][0]
+        #    — если list[Record], то rows[0].waba_phone_number_id
+        first = rows[0]
+        if isinstance(first, tuple) or isinstance(first, list):
+            raw_id = first[0]
+        else:
+            raw_id = getattr(first, "waba_phone_number_id", None)
+
+        if raw_id is None:
+            raise HTTPException(status_code=500, detail="Cannot extract phone number ID")
+
+        # 5. Конвертируем в int
+        try:
+            waba_phone_number_id = int(raw_id)
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=500,
+                detail=f"Invalid phone number ID type: {type(raw_id).__name__}"
+            )
+
+        # 6. Регистрируем номер
         register = register_whatsapp_account(waba_phone_number_id, code)
         logging.info(f"register: {register}")
+
+        # 7. Редиректим на страницу WhatsApp
         return RedirectResponse("/business/whatsapp", status_code=303)
