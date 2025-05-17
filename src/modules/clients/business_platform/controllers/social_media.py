@@ -9,10 +9,13 @@ from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_accoun
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
     async def get_social_media(
-            request: Request, 
+            request: Request,
+            instagram_auth_id: str | None = Cookie(default=None),
             waba_id: int | None = Cookie(default=None),
-            instagram_auth_id: str | None = Cookie(default=None)
         ):
+        instagram_connected = False
+        waba_connected = False
+    
         if instagram_auth_id:
             # Проверяем наличие Instagram в БД
             query_inst = """
