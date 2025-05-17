@@ -1,7 +1,6 @@
 import os
 import json
 import hmac
-from fastapi.responses import HTMLResponse
 import httpx
 import base64
 import hashlib
@@ -9,6 +8,7 @@ import asyncio
 import logging
 from pydantic import BaseModel
 from cryptography.fernet import Fernet
+from fastapi.responses import HTMLResponse
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
@@ -136,31 +136,32 @@ def auth_whatsapp(private_router: APIRouter):
         subscription_waba = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
             method='POST', 
-            headers={'Authorization': f'Bearer {WHATSAPP_ACCESS_TOKEN}'}
-        )
+            headers={'Authorization': f'Bearer {WHATSAPP_ACCESS_TOKEN}'})
         logging.info(f"\nПолучен подписка приложения на события WABA: {subscription_waba}\n")
 
         # Получение приложений, подписанных на аккаунт WhatsApp Business
         subscription_waba_list = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps",
-            params={"access_token": WHATSAPP_ACCESS_TOKEN}
-        )
+            params={"access_token": WHATSAPP_ACCESS_TOKEN})
         logging.info(f"\nПолучены все приложения события WABA на которые подписан пользователь: {subscription_waba_list}\n")
 
         # Сохраняем данные в БД
         await save_whatsapp_id(
             waba_id=waba_id, 
             waba_phone_number_id=str(waba_phone_number_id), 
-            waba_business_id=str(waba_business_id)
-        )
-        response = HTMLResponse(status_code=200)
+            waba_business_id=str(waba_business_id))
+        
+        response = HTMLResponse(content=json.dumps({'success': True}), status_code=200)
         response.set_cookie(
             key="auth_waba_id",
             value=waba_phone_number_id,
             max_age=60*60*24*30,
-            httponly=True
+            httponly=True,
+            path='/'
         )
-        return {'success': True}
+        
+        return response
+        # return {'success': True}
 
     @private_router.post('/oauth/whatsapp')
     async def connect_whatsapp(token_request: TokenRequest):

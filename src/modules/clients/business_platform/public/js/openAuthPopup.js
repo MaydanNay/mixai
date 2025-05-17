@@ -39,6 +39,7 @@ function fbLoginCallback(response) {
         const code = response.authResponse.code;
         fetch('/oauth/whatsapp', {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ code })
         })
@@ -78,33 +79,35 @@ function openWhatsAppAuthPopup() {
 
 // 4) Ловим postMessage для asset-данных
 window.addEventListener('message', event => {
-        const allowed = ['https://www.facebook.com', 'https://web.facebook.com'];
-        if (!allowed.includes(event.origin)) {return;}
-    
-        let data;
-        try {data = JSON.parse(event.data);} catch {return;}
-        if (data.type === 'WA_EMBEDDED_SIGNUP') {
-        if (data.event === 'FINISH') {
-            const {phone_number_id, waba_id} = data.data;
-            console.log("Phone number ID:", phone_number_id, 
-                        "WABA ID:", waba_id);
-        } else if (data.event === 'CANCEL') {
-            console.warn("Signup cancelled at step:", data.data.current_step);
-        } else if (data.event === 'ERROR') {
-            console.error("Signup error:", data.data.error_message);
-        }
-    
-        // Отправляем asset-данные на бэкенд
-        fetch('/oauth/whatsapp/assets', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data.data)
-        })
-        .then(res => {
-            if (!res.ok) throw new Error('Ошибка при отправке данных');
-            return res.json();
-        })
-        .then(result => console.log('Данные отправлены:', result))
-        .catch(err => console.error('Ошибка при отправке asset-данных:', err));
-        }
-});
+    const allowed = ['https://www.facebook.com', 'https://web.facebook.com'];
+    if (!allowed.includes(event.origin)) return;
+
+    let data;
+    try {data = JSON.parse(event.data);} catch {return;}
+    if (data.type === 'WA_EMBEDDED_SIGNUP' && data.event === 'FINISH') {
+        const {phone_number_id, waba_id} = data.data;
+        console.log("Phone number ID:", phone_number_id, "WABA ID:", waba_id);
+    } else if (data.event === 'CANCEL') {
+        console.warn("Signup cancelled at step:", data.data.current_step);
+    } else if (data.event === 'ERROR') {
+        console.error("Signup error:", data.data.error_message);
+    }
+
+    // Отправляем asset-данные на бэкенд
+    fetch('/oauth/whatsapp/assets', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data.data)
+    })
+    .then(res => {
+        if (!res.ok) throw new Error('Ошибка при отправке данных');
+        return res.json();
+    })
+    .then(result => {
+        console.log('Данные отправлены:', result)
+        window.location.href = '/business/whatsapp';
+    })
+    .catch(err => console.error('Ошибка при отправке asset-данных:', err));
+    }
+);
