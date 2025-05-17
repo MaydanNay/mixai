@@ -147,8 +147,8 @@ def auth_whatsapp(private_router: APIRouter):
         
         response = HTMLResponse(content=json.dumps({'success': True}), status_code=200)
         response.set_cookie(
-            key="auth_waba_id",
-            value=waba_id,
+            key="waba_id",
+            value=int(waba_id),
             max_age=60*60*24*30,
             httponly=True,
             path='/')
