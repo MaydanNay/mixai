@@ -11,7 +11,10 @@ __pycache__/
 
 # Игнорируем дополнительные директории
 .temp/
-.download/
+# .download/
+bouquets_recipes_images
+bouquets_showcase_images
+items_catalog_images
 .ui/
 
 # Игнорируем дополнительные файлы
