@@ -27,21 +27,19 @@ if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
 # Временное хранилище для state (в реальном приложении рекомендуется использовать Redis или другой механизм)
 state_store = {}
 
-async def get_business_account_id(access_token: str):
-    url = "https://graph.instagram.com/me/accounts"
-    params = {"access_token": access_token}
+import httpx
+
+async def get_instagram_account_id(access_token: str):
+    url = "https://graph.instagram.com/me"
+    params = {"fields": "id,username", "access_token": access_token}
     async with httpx.AsyncClient() as client:
         response = await client.get(url, params=params)
     if response.status_code == 200:
-        accounts = response.json().get("data", [])
-        if accounts:
-            # Берем ID первого бизнес-аккаунта (если их несколько, уточни логику)
-            return accounts[0].get("id")
-        else:
-            print("Бизнес-аккаунты не найдены")
-            return None
-    print(f"Ошибка: {response.text}")
-    return None
+        data = response.json()
+        return data.get("id")
+    else:
+        print(f"Ошибка: {response.text}")
+        return None
 
 async def get_long_lived_token(access_token: str):
     """Получение долгосрочного токена на основе короткоживущего токена."""
@@ -126,7 +124,7 @@ def auth_instagram(private_router: APIRouter):
         access_token = access_token_data["access_token"]
         expires_in = access_token_data["expires_in"]
 
-        business_account_id = await get_business_account_id(access_token)
+        business_account_id = await get_instagram_account_id(access_token)
         logging.info(f"business_account_id: {business_account_id}")
 
         # Получаем информацию о профиле пользователя Instagram
