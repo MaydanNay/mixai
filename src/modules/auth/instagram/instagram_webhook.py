@@ -18,9 +18,7 @@ _bot_handlers = {}
 # Секретный токен, используемый как verify_token для Instagram webhook
 VERIFY_TOKEN = os.getenv('VERIFY_TOKEN')
 INSTAGRAM_APP_SECRET = os.getenv('INSTAGRAM_APP_SECRET')
-
-# Токен доступа для работы с Instagram Graph API
-ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
+INSTAGRAM_ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
 
 async def get_bot_handler(agent_id: str, access_token: str, channel) -> UserMessageHandler:
     if agent_id not in _bot_handlers:
@@ -76,7 +74,8 @@ def webhook_instagram(private_router: APIRouter):
     ):
         """POST-запрос для получения уведомлений."""
         raw_body = await request.body()
-
+        logging.info(f"Данные из Instagram: {json.dumps(raw_body, indent=4, ensure_ascii=False)}\n\n")
+        
         # Проверяем подпись
         if not verify_signature(raw_body, x_hub_signature_256):
             logging.warning('Неверная подпись X-Hub-Signature-256')
@@ -106,7 +105,7 @@ def webhook_instagram(private_router: APIRouter):
 
                 # Обработка входящих сообщений
                 if message:
-                    get_profile_info = await get_instagram_profile(ACCESS_TOKEN, business_account_id)
+                    get_profile_info = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
                     user_agent_id = get_profile_info.get("id")
                     logging.info(f"Данные из get_instagram_profile: {json.dumps(get_profile_info, indent=4, ensure_ascii=False)}\n\n")
                     
@@ -125,7 +124,7 @@ def webhook_instagram(private_router: APIRouter):
                     attachments = message.get('attachments', [])
 
                     # Получаем информацию о пользователе
-                    profile_info = await fetch_instagram_profile(ACCESS_TOKEN, sender_id)
+                    profile_info = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, sender_id)
                     user_name = profile_info.get('name')
 
                     try:
@@ -146,7 +145,7 @@ def webhook_instagram(private_router: APIRouter):
 
                     # Передаём сообщение в пакет обработчику диалога
                     try:
-                        bot_handler = await get_bot_handler(user_agent_id, ACCESS_TOKEN, service)
+                        bot_handler = await get_bot_handler(user_agent_id, INSTAGRAM_ACCESS_TOKEN, service)
                         await bot_handler.add_message(
                             sender_id, text_body, audio, 
                             img_url, share_url, story_url, reply_id)
