@@ -39,8 +39,7 @@ async def save_instagram_token(business_id: str, business_name: str, auth_instag
         raise
 
 async def refresh_long_lived_token(access_token: str):
-    """Асинхронная функция для обновления долгосрочного токена.
-    """
+    """Асинхронная функция для обновления долгосрочного токена."""
     url = "https://graph.instagram.com/refresh_access_token"
     params = {
         "grant_type": "ig_refresh_token",
