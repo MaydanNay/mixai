@@ -8,7 +8,7 @@ from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-class AI_consultant(OpenAIAgents):
+class AI_foryouflowers(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
     
     def __init__(self, 

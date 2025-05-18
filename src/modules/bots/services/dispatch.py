@@ -2,8 +2,9 @@ import json
 import logging
 import asyncio
 
+from src.modules.bots.agent import AI_consultant
 from src.modules.bots.assistant.agent import AI_assistant
-from src.modules.bots.foryouflowers.agent import AI_consultant
+from src.modules.bots.foryouflowers.agent import AI_foryouflowers
 from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.auth.whatsapp.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
@@ -44,6 +45,15 @@ class Dispatch():
                     customer_id,
                     self.channel,
                     self.customer_name)
+                
+            elif self.agent_name == "foryouflowers":
+                self._agents[customer_id] = AI_foryouflowers(
+                    self.agent_id,
+                    self.access_token,
+                    customer_id,
+                    self.channel,
+                    self.customer_name)
+                
             else:
                 self._agents[customer_id] = AI_consultant(
                     self.agent_id,
