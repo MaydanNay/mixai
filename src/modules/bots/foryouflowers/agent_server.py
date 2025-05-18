@@ -2,7 +2,7 @@ import logging
 
 from src.a2a.server import A2AServer
 from src.a2a.agent.agent_task_manager import AgentTaskManager
-from src.modules.bots.foryouflowers.agent import AI_consultant
+from src.modules.bots.foryouflowers.agent import AI_foryouflowers
 from src.a2a.types import AgentCapabilities, AgentCard, AgentSkill
 
 logging.basicConfig(level=logging.INFO)
@@ -32,13 +32,13 @@ agent_card = AgentCard(
     description="Главный агент консультант цветочного магазина For You Flowers",
     url=f"https://mxr.kz/a2a/foryouflowers/",
     version="1.0.0",
-    defaultInputModes=AI_consultant.SUPPORTED_CONTENT_TYPES,
-    defaultOutputModes=AI_consultant.SUPPORTED_CONTENT_TYPES,
+    defaultInputModes=AI_foryouflowers.SUPPORTED_CONTENT_TYPES,
+    defaultOutputModes=AI_foryouflowers.SUPPORTED_CONTENT_TYPES,
     capabilities=capabilities,
     skills=[skill_consults, skill_recommend, skill_order],
 )
 
 consultant = A2AServer(
     agent_card=agent_card,
-    task_manager=AgentTaskManager(agent=AI_consultant()),
+    task_manager=AgentTaskManager(agent=AI_foryouflowers()),
 )
