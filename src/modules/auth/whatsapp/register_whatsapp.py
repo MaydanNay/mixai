@@ -9,11 +9,7 @@ logging.basicConfig(level=logging.INFO)
 load_dotenv('src/config/.env', override=True)
 
 async def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"):
-    """Регистрирует бизнес-номер WhatsApp в Cloud API.
-
-    :param phone_number_id: Идентификатор номера телефона в формате строки.
-    :param pin: 6-значный PIN-код для двухфакторной аутентификации.
-    """
+    """Регистрирует бизнес-номер WhatsApp в Cloud API."""
     WHATSAPP_ACCESS_TOKEN = os.getenv('WHATSAPP_ACCESS_TOKEN')
     if not WHATSAPP_ACCESS_TOKEN:
         logging.error("Токен доступа не найден. Проверьте файл .env.")
@@ -26,7 +22,6 @@ async def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"
     }
     payload = {
         "messaging_product": "whatsapp",
-        "pin": pin
     }
     try:
         response = httpx.post(url, json=payload, headers=headers, timeout=None)
