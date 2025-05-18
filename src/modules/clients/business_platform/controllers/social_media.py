@@ -45,7 +45,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     async def get_instagram(request: Request, instagram_auth_id: str | None = Cookie(default=None)):
         query = """
             SELECT business_name
-            FROM service.instagram_business
+            FROM services.instagram_business
             WHERE auth_instagram_id = $1
         """
         business_name = await db_conn.execute_query(query, (instagram_auth_id,))
