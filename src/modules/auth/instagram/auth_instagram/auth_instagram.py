@@ -27,8 +27,6 @@ if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
 # Временное хранилище для state (в реальном приложении рекомендуется использовать Redis или другой механизм)
 state_store = {}
 
-import httpx
-
 async def get_instagram_account_id(auth_instagram_id, access_token: str):
     url = f"https://graph.facebook.com/v22.0/{auth_instagram_id}/owned_instagram_accounts"
     params = {"access_token": access_token}
