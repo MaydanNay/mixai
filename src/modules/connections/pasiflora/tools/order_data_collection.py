@@ -76,7 +76,7 @@ tool_order_data_collection = [
                 "properties": {
                     # Данные о букете
                     "bouquet_id": {
-                        "type": "integer",
+                        "type": "string",
                         "description": "ID букета."
                     },
                     "bouquet_title": {
