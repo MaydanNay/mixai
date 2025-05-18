@@ -29,8 +29,8 @@ state_store = {}
 
 import httpx
 
-async def get_instagram_account_id(access_token: str):
-    url = "https://graph.facebook.com/v22.0/me/owned_instagram_accounts"
+async def get_instagram_account_id(auth_instagram_id, access_token: str):
+    url = f"https://graph.facebook.com/v22.0/{auth_instagram_id}/owned_instagram_accounts"
     params = {"access_token": access_token}
     async with httpx.AsyncClient() as client:
         response = await client.get(url, params=params)
@@ -125,7 +125,7 @@ def auth_instagram(private_router: APIRouter):
         access_token = access_token_data["access_token"]
         expires_in = access_token_data["expires_in"]
 
-        business_account_id = await get_instagram_account_id(access_token)
+        business_account_id = await get_instagram_account_id(auth_instagram_id, access_token)
         logging.info(f"business_account_id: {business_account_id}")
 
         # Получаем информацию о профиле пользователя Instagram
