@@ -82,7 +82,6 @@ def webhook_instagram(private_router: APIRouter):
         """POST-запрос для получения уведомлений."""
         raw_body = await request.body()
         # "17841448683126085"
-        # 10026967780648289
         
         # Проверяем подпись
         if not verify_signature(raw_body, x_hub_signature_256):
@@ -113,9 +112,6 @@ def webhook_instagram(private_router: APIRouter):
 
                 # Обработка входящих сообщений
                 if message:
-                    w_profile_info = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                    logging.info(f"Данные из fetch_instagram_profile (w_profile_info): {json.dumps(w_profile_info, indent=4, ensure_ascii=False)}\n\n")
-
                     get_profile_info = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
                     user_agent_id = get_profile_info.get("id")
                     logging.info(f"Данные из get_instagram_profile (get_profile_info): {json.dumps(get_profile_info, indent=4, ensure_ascii=False)}\n\n")

@@ -10,7 +10,7 @@ from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
-from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import get_instagram_profile
+from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile
 from src.modules.auth.instagram.auth_instagram.refresh_token import save_instagram_token, refresh_tokens_periodically
 
 # Настройка логирования
@@ -118,6 +118,9 @@ def auth_instagram(private_router: APIRouter):
         business_name = profile_info.get("username")
 
         # 10026967780648289
+        logging.info(f"auth_instagram_id: {auth_instagram_id} /// user_agent_id: {user_agent_id}")
+        w_profile_info = await fetch_instagram_profile(access_token, auth_instagram_id)
+        logging.info(f"Данные из fetch_instagram_profile (w_profile_info): {json.dumps(w_profile_info, indent=4, ensure_ascii=False)}\n\n")
 
         # Обновим таблицу agent_configs
         await db_conn.execute_query("""
