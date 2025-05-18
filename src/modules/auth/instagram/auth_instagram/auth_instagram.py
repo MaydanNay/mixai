@@ -28,12 +28,19 @@ if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
 state_store = {}
 
 async def get_business_account_id(access_token: str):
-    url = "https://graph.instagram.com/me"
-    params = {"fields": "id", "access_token": access_token}
+    url = "https://graph.instagram.com/me/accounts"
+    params = {"access_token": access_token}
     async with httpx.AsyncClient() as client:
         response = await client.get(url, params=params)
     if response.status_code == 200:
-        return response.json().get("id")
+        accounts = response.json().get("data", [])
+        if accounts:
+            # Берем ID первого бизнес-аккаунта (если их несколько, уточни логику)
+            return accounts[0].get("id")
+        else:
+            print("Бизнес-аккаунты не найдены")
+            return None
+    print(f"Ошибка: {response.text}")
     return None
 
 async def get_long_lived_token(access_token: str):
