@@ -48,8 +48,12 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             FROM services.instagram_business
             WHERE auth_instagram_id = $1
         """
-        business_name = await db_conn.execute_query(query, (instagram_auth_id,))
-        
+        rows = await db_conn.execute_query(query, (instagram_auth_id,))
+        if rows:
+            first = rows[0]
+            business_name = first["business_name"]
+        else:
+            business_name = "Неизвестно"
         return templates.TemplateResponse("instagram.html", {"request": request, "business_name": business_name})
     
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
