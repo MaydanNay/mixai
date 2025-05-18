@@ -71,7 +71,13 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
                 "request": request,
                 "waba_auth_id": waba_auth_id})
     
-
+    @business_router.get("/business/waba/phone/register", response_class=HTMLResponse)
+    async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
+        return templates.TemplateResponse(
+            "six-digit-code.html", {
+                "request": request,
+                "waba_auth_id": waba_auth_id})
+    
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
     async def post_whatsapp(waba_id: int | None = Cookie(default=None), code: int = Form(...)):
         # Проверяем наличие WABA в БД
