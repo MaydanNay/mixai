@@ -37,4 +37,4 @@ async def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"
         logging.error(f"Исключение при регистрации номера: {e}")
         return f"Ошибка при регистрации {e}"
     
-register_whatsapp_account(waba_phone_number_id)
+# register_whatsapp_account(waba_phone_number_id)
