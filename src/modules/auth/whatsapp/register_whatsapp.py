@@ -7,6 +7,7 @@ logging.basicConfig(level=logging.INFO)
 
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
+waba_phone_number_id = "589201940951393"
 
 async def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"):
     """Регистрирует бизнес-номер WhatsApp в Cloud API."""
@@ -22,7 +23,7 @@ async def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"
     }
     payload = {
         "messaging_product": "whatsapp",
-        "pin": ""
+        "pin": pin
     }
     try:
         response = httpx.post(url, json=payload, headers=headers, timeout=None)
@@ -35,3 +36,5 @@ async def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"
     except Exception as e:
         logging.error(f"Исключение при регистрации номера: {e}")
         return f"Ошибка при регистрации {e}"
+    
+register_whatsapp_account(waba_phone_number_id)

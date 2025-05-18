@@ -16,8 +16,8 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         instagram_connected = False
         waba_connected = False
     
+        # Проверяем наличие Instagram в БД
         if instagram_auth_id:
-            # Проверяем наличие Instagram в БД
             query_inst = """
                 SELECT instagram_access_token 
                 FROM services.instagram_business
@@ -26,8 +26,8 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             instagram_token_result = await db_conn.execute_query(query_inst, (instagram_auth_id,))
             instagram_connected = True if instagram_token_result else False
 
+        # Проверяем наличие WABA в БД
         if waba_id:
-            # Проверяем наличие WABA в БД
             query_waba = """
                 SELECT waba_phone_number_id 
                 FROM services.whatsapp_business
@@ -40,6 +40,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
                 "request": request, 
                 "instagram_connected": instagram_connected,
                 "waba_connected": waba_connected})
+    
     
     @business_router.get("/business/instagram", response_class=HTMLResponse)
     async def get_instagram(request: Request, instagram_auth_id: str | None = Cookie(default=None)):
@@ -56,11 +57,13 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             business_name = "Неизвестно"
         return templates.TemplateResponse("instagram.html", {"request": request, "business_name": business_name})
     
+
     @business_router.get("/business/instagram/logout", response_class=HTMLResponse)
     async def get_instagram(request: Request, response: Response):
         response.delete_cookie(key="instagram_auth_id")
         return templates.TemplateResponse("social-media.html", {"request": request})
     
+
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
         return templates.TemplateResponse(
@@ -68,6 +71,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
                 "request": request,
                 "waba_auth_id": waba_auth_id})
     
+
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
     async def post_whatsapp(waba_id: int | None = Cookie(default=None), code: int = Form(...)):
         # Проверяем наличие WABA в БД
@@ -84,6 +88,6 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             waba_phone_number_id = None
 
         # Регистрируем номер телефона
-        register = await register_whatsapp_account(waba_phone_number_id)
+        register = await register_whatsapp_account(waba_phone_number_id, code)
         logging.info(f"register: {register}")
         return RedirectResponse("/business/whatsapp", status_code=303)

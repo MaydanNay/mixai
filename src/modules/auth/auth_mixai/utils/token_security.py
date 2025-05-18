@@ -43,8 +43,7 @@ def create_access_token(data: dict):
 
 
 def create_refresh_token(data: dict):
-    """Создаёт refresh-токен с более длительным сроком действия
-    """
+    """Создаёт refresh-токен с более длительным сроком действия"""
     required_fields = ['phone', 'role', 'mxr', 'user_id', 'jti']
 
     # Проверяем наличие обязательных полей
@@ -81,8 +80,7 @@ async def store_refresh_token(token_data: dict):
 
 
 async def revoke_refresh_token(jti: str):
-    """Отмечаем refresh‑token как отозванный в БД
-    """
+    """Отмечаем refresh‑token как отозванный в БД"""
     update_query = """
         UPDATE auth.refresh_tokens SET revoked = TRUE WHERE jti = $1;
     """
@@ -118,8 +116,7 @@ async def verify_refresh_token_db(jti: str):
 
 
 async def get_current_user_optional(access_token: str = Cookie(None)) -> Optional[Dict]:
-    """Проверяем токен доступа и извлекаем информацию о пользователе
-    """
+    """Проверяем токен доступа и извлекаем информацию о пользователе"""
     if access_token is None:
         return None
     try:

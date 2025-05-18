@@ -16,11 +16,14 @@ ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
 
 async def send_message_user(
-        access_token, user_id, 
-        assistant_text, assistant_image=None, 
-        assistant_audio=None, assistant_video=None, assistant_post=None
-    ):
-
+    access_token, 
+    user_id, 
+    assistant_text, 
+    assistant_image=None, 
+    assistant_audio=None, 
+    assistant_video=None, 
+    assistant_post=None
+):
     # URL для отправки сообщений
     url = f"{BASE_URL}/me/messages"
 

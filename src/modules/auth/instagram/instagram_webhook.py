@@ -40,8 +40,7 @@ async def save_db(business_account_id, business_name, service, customer_id, cust
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
 def verify_signature(raw_body: bytes, sig_header: str) -> bool:
-    """Проверяет HMAC-SHA256 подпись от Instagram Webhook
-    """
+    """Проверяет HMAC-SHA256 подпись."""
     if not sig_header:
         return False
     try:
@@ -51,8 +50,8 @@ def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     computed = hmac.new(INSTAGRAM_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(received, computed)
 
-# Обновляет данные Instagram в БД
 async def update_webhook_instagram_id(business_name: str, webhook_id: str):
+    """Обновляет данные Instagram в БД."""
     query = """
         UPDATE services.instagram_business
         SET webhook_instagram_id = $1, updated_at = CURRENT_TIMESTAMP
@@ -61,7 +60,6 @@ async def update_webhook_instagram_id(business_name: str, webhook_id: str):
     await db_conn.execute_query(query, (webhook_id, business_name))
 
 
-# Вебхук для instagram
 def webhook_instagram(private_router: APIRouter):
     @private_router.get('/instagram/webhook')
     async def verify_webhook(
@@ -73,13 +71,13 @@ def webhook_instagram(private_router: APIRouter):
             return PlainTextResponse(hub_challenge, status_code=200)
         return PlainTextResponse('Verification token mismatch', status_code=403)
 
-    # POST-запрос для получения уведомлений
     @private_router.post('/instagram/webhook')
     async def handle_webhook(
         request: Request,
         background_tasks: BackgroundTasks,
         x_hub_signature_256: str = Header(None)
     ):
+        """POST-запрос для получения уведомлений."""
         raw_body = await request.body()
 
         # Проверяем подпись
@@ -87,7 +85,6 @@ def webhook_instagram(private_router: APIRouter):
             logging.warning('Неверная подпись X-Hub-Signature-256')
             return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
         
-        # Пытаемся распарсить JSON
         try:
             data = json.loads(raw_body)
             logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
@@ -117,31 +114,6 @@ def webhook_instagram(private_router: APIRouter):
             # 0|mxr-api  |     ]
             # 0|mxr-api  | }
 
-            # 0|mxr-api  | INFO - Данные из Instagram: {
-            # 0|mxr-api  |     "object": "instagram",
-            # 0|mxr-api  |     "entry": [
-            # 0|mxr-api  |         {
-            # 0|mxr-api  |             "time": 1746836084447,
-            # 0|mxr-api  |             "id": "17841469658549096",
-            # 0|mxr-api  |             "messaging": [
-            # 0|mxr-api  |                 {
-            # 0|mxr-api  |                     "sender": {
-            # 0|mxr-api  |                         "id": "17841469658549096"
-            # 0|mxr-api  |                     },
-            # 0|mxr-api  |                     "recipient": {
-            # 0|mxr-api  |                         "id": "886572386616956"
-            # 0|mxr-api  |                     },
-            # 0|mxr-api  |                     "timestamp": 1746836084244,
-            # 0|mxr-api  |                     "message": {
-            # 0|mxr-api  |                         "mid": "aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlEOjE3ODQxNDY5NjU4NTQ5MDk2OjM0MDI4MjM2Njg0MTcxMDMwMTI0NDI3NjIyMDU0NTcyMzQwNzgxNzozMjIyMzQzODE4NDc3NDU4MDg0NDgwNDcyMjMwNzEwNDc2OAZDZD",
-            # 0|mxr-api  |                         "text": "Если у тебя есть вопрос или тема для обсуждения, просто напиши! Я здесь, чтобы помочь.",
-            # 0|mxr-api  |                         "is_echo": true
-            # 0|mxr-api  |                     }
-            # 0|mxr-api  |                 }
-            # 0|mxr-api  |             ]
-            # 0|mxr-api  |         }
-            # 0|mxr-api  |     ]
-            # 0|mxr-api  | }
         except Exception as json_err:
             logging.error(f"Ошибка при разборе JSON: {json_err}")
             return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
@@ -164,15 +136,17 @@ def webhook_instagram(private_router: APIRouter):
 
                 # Обработка входящих сообщений
                 if message:
+                    get_profile_info = await get_instagram_profile(ACCESS_TOKEN, business_account_id)
+                    logging.info(f"Данные из get_instagram_profile: {json.dumps(get_profile_info, indent=4, ensure_ascii=False)}\n\n")
+
                     # Эхо-сообщение
                     if message.get('is_echo'):
-                        username = (await get_instagram_profile(ACCESS_TOKEN, business_account_id)).get('username')
+                        username = get_profile_info.get('username')
                         if username:
                             background_tasks.add_task(
                                 update_webhook_instagram_id,
                                 username,
-                                business_account_id
-                            )
+                                business_account_id)
                         continue
 
                     # Извлечение текста и вложений
@@ -194,7 +168,6 @@ def webhook_instagram(private_router: APIRouter):
                     #  | }
                     user_name = profile_info.get('name')
 
-                    # Асинхронная обработка
                     try:
                         audio, img_url, share_url, story_url, reply_id = await handler_instagram(
                             sender_id, attachments, message.get('reply_to', {})
@@ -210,8 +183,7 @@ def webhook_instagram(private_router: APIRouter):
                         profile_info.get('username'),
                         service,
                         sender_id,
-                        user_name
-                    )
+                        user_name)
 
                     # Передаём сообщение в пакет обработчику диалога
                     try:

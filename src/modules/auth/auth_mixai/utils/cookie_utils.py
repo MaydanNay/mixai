@@ -1,6 +1,5 @@
 async def set_cookies(response, cookies: dict):
-    """Устанавливает настройки cookies с едиными параметрами.
-    """
+    """Устанавливает настройки cookies с едиными параметрами."""
     for key, value in cookies.items():
         response.set_cookie(
             key=key,

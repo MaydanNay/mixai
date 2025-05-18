@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from src.routers.private.images import images
 from src.routers.private.poster_webhook import poster_webhook
-from src.modules.auth.whatsapp.whatsapp_webhook import webhook_whatsapp
+from src.modules.auth.whatsapp.waba_webhook import webhook_whatsapp
 from src.modules.auth.instagram.instagram_webhook import webhook_instagram
 from src.modules.auth.auth_mixai.controllers.tokens import refresh_tokens
 from src.modules.auth.instagram.auth_instagram.auth_instagram import auth_instagram

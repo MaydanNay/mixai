@@ -10,7 +10,7 @@ BASE_URL = "https://graph.instagram.com/v22.0"
 async def fetch_instagram_profile(access_token: str, user_id: str) -> dict:
     url = f"{BASE_URL}/{user_id}"
     params = {
-        "fields": "name,username,profile_pic,follower_count,is_user_follow_business,is_business_follow_user",
+        "fields": "id,name,username,account_type,profile_pic,follower_count,is_user_follow_business,is_business_follow_user",
         "access_token": access_token
     }
     try:

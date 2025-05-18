@@ -6,7 +6,7 @@ from src.modules.bots.assistant.agent import AI_assistant
 from src.modules.bots.foryouflowers.agent import AI_consultant
 from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
-from src.modules.auth.whatsapp.send_message_whatsapp import send_whatsapp_message
+from src.modules.auth.whatsapp.waba_send_message import send_whatsapp_message
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
 class Dispatch():
@@ -33,7 +33,8 @@ class Dispatch():
         self._agents: dict[str, object] = {}
 
     def _get_agent(self, customer_id: str):
-        """Возвращает существующий агент из кэша или создаёт новый для данного customer_id.
+        """Возвращает существующего агента из кэша 
+        или создаёт новый для customer_id.
         """
         if customer_id not in self._agents:
             if self.agent_name == "AI_assistant":
@@ -70,19 +71,16 @@ class Dispatch():
         if self.agent_name == "AI_assistant":
             assistant_response = await asyncio.wait_for(
                 ai.invoke(user_message=content, session_id=customer_id),
-                timeout=60,
-            )
+                timeout=60)
         else:
             assistant_response = await asyncio.wait_for(
                 ai.invoke_for_user(user_message=content, session_id=customer_id),
-                timeout=60,
-            )
+                timeout=60)
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
         assistant_messages = await assistant_response_handler.process_and_split_block_response(
-            assistant_response, max_length=999
-        )
+            assistant_response, max_length=999)
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         MAX_RETRIES = 3

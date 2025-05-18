@@ -1,0 +1,88 @@
+import logging
+import aiohttp
+
+async def create_message_templates(
+    waba_business_id: str,
+    access_token: str,
+    name_templates: str,
+    language_templates: str,
+    category: str,
+    header_format: str,
+    header_text: str,
+    header_example: list,
+    body_text: str,
+    body_example: list,
+    footer_text: str
+):
+    url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates"
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {access_token}"
+    }
+    payload = {
+        "name": name_templates,
+        "language": language_templates,
+        "category": category,
+        "components": [
+            {
+                "type": "HEADER",
+                "format": header_format,
+                "text": header_text,
+                "example": {"header_text": header_example}
+            },
+            {
+                "type": "BODY",
+                "text": body_text,
+                "example": {"body_text": [body_example]}
+            },
+            {
+                "type": "FOOTER",
+                "text": footer_text
+            },
+            {
+                "type": "BUTTONS",
+                "buttons": [
+                    {"type": "QUICK_REPLY", "text": "Unsubscribe from Promos"},
+                    {"type": "QUICK_REPLY", "text": "Unsubscribe from All"}
+                ]
+            }
+        ]
+    }
+    async with aiohttp.ClientSession() as session:
+        async with session.post(url, json=payload, headers=headers) as response:
+            if response.status == 200:
+                result = await response.json()
+                logging.info(f"Шаблон '{name_templates}' успешно создан: {result}")
+                return result
+            else:
+                error = await response.text()
+                logging.error(f"Ошибка создания шаблона: {response.status} {error}")
+                return {"error": error}
+
+async def read_message_templates(waba_business_id: str, access_token: str):
+    url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates"
+    headers = {"Authorization": f"Bearer {access_token}"}
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url, headers=headers) as response:
+            if response.status == 200:
+                result = await response.json()
+                logging.info(f"Шаблоны получены: {result}")
+                return result
+            else:
+                error = await response.text()
+                logging.error(f"Ошибка получения шаблонов: {response.status} {error}")
+                return {"error": error}
+
+async def delete_message_templates(waba_business_id: str, access_token: str, name_templates: str):
+    url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates?name={name_templates}"
+    headers = {"Authorization": f"Bearer {access_token}"}
+    async with aiohttp.ClientSession() as session:
+        async with session.delete(url, headers=headers) as response:
+            if response.status == 200:
+                result = await response.json()
+                logging.info(f"Шаблон '{name_templates}' удален: {result}")
+                return result
+            else:
+                error = await response.text()
+                logging.error(f"Ошибка удаления шаблона: {response.status} {error}")
+                return {"error": error}
