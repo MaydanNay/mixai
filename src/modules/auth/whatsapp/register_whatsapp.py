@@ -22,6 +22,7 @@ async def register_whatsapp_account(waba_phone_number_id: str, pin: str="362436"
     }
     payload = {
         "messaging_product": "whatsapp",
+        "pin": ""
     }
     try:
         response = httpx.post(url, json=payload, headers=headers, timeout=None)
