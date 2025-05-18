@@ -1,6 +1,6 @@
 import logging
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, Cookie, Form, Request
+from fastapi import APIRouter, Cookie, Form, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -56,6 +56,11 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             business_name = "Неизвестно"
         return templates.TemplateResponse("instagram.html", {"request": request, "business_name": business_name})
     
+    @business_router.get("/business/instagram/logout", response_class=HTMLResponse)
+    async def get_instagram(request: Request, response: Response):
+        response.delete_cookie(key="instagram_auth_id")
+        return templates.TemplateResponse("social-media.html", {"request": request})
+    
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
         return templates.TemplateResponse(
@@ -64,10 +69,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
                 "waba_auth_id": waba_auth_id})
     
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
-    async def post_whatsapp(
-            waba_id: int | None = Cookie(default=None),
-            code: int = Form(...),
-        ):
+    async def post_whatsapp(waba_id: int | None = Cookie(default=None), code: int = Form(...)):
         # Проверяем наличие WABA в БД
         query_waba = """
             SELECT waba_phone_number_id 
