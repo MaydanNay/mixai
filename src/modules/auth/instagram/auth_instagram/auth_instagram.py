@@ -31,7 +31,7 @@ import httpx
 
 async def get_instagram_account_id(access_token: str):
     url = "https://graph.instagram.com/me/accounts"
-    params = {"fields": "instagram_business_account", "access_token": access_token}
+    params = {"fields": "instagram_business_basic", "access_token": access_token}
     async with httpx.AsyncClient() as client:
         response = await client.get(url, params=params)
     if response.status_code == 200:
