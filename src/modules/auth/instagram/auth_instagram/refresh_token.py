@@ -11,8 +11,7 @@ ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
 
 async def save_instagram_token(business_id: str, business_name: str, auth_instagram_id: str, access_token: str, expires_in: int):
-    """Функция сохранения токена Instagram в БД (сохраняется только долгосрочный токен).
-    """
+    """Функция сохранения токена Instagram в БД."""
     # Получаем aware-объект и прибавляем expires_in секунд
     expires_dt_aware = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
 

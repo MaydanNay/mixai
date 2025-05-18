@@ -42,8 +42,15 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
                 "waba_connected": waba_connected})
     
     @business_router.get("/business/instagram", response_class=HTMLResponse)
-    async def get_instagram(request: Request):
-        return templates.TemplateResponse("instagram.html", {"request": request})
+    async def get_instagram(request: Request, instagram_auth_id: str | None = Cookie(default=None)):
+        query = """
+            SELECT business_name
+            FROM service.instagram_business
+            WHERE auth_instagram_id = $1
+        """
+        business_name = await db_conn.execute_query(query, (instagram_auth_id,))
+        
+        return templates.TemplateResponse("instagram.html", {"request": request, "business_name": business_name})
     
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
