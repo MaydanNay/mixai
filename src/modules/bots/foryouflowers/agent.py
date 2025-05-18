@@ -25,16 +25,14 @@ class AI_foryouflowers(OpenAIAgents):
         self.customer_name = customer_name
 
     async def invoke(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта для общения с другими агентами по A2A
-        """
+        """Вызов агента AI-консультанта для общения с другими агентами по A2A"""
         logger.info(f"[Consultant.invoke] START session={session_id!r}, user_message={user_message!r}")
         if not hasattr(self, 'AIconsultant'):
             raise RuntimeError("Агент не инициализирован. Вызовите await setup().")
 
         # Загрузка памяти
         tool_result = await self.mcp_memory.call_tool(
-            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
-        )
+            "get_memory", {"session_id": session_id, "customer_id": self.customer_id})
 
         # Построение истории
         if not tool_result.content:
@@ -80,8 +78,7 @@ class AI_foryouflowers(OpenAIAgents):
         return result.final_output
     
     async def invoke_for_user(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта для общения с пользователем.
-        """
+        """Вызов агента AI-консультанта для общения с пользователем."""
         # Загружаем историю диалога из MCP-памяти
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id})
@@ -97,8 +94,8 @@ class AI_foryouflowers(OpenAIAgents):
 
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]
-        if len(input_messages) > 200:
-            input_messages = input_messages[-200:]
+        if len(input_messages) > 100:
+            input_messages = input_messages[-100:]
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)

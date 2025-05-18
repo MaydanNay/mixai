@@ -104,7 +104,8 @@ def auth_instagram(private_router: APIRouter):
             "client_secret": INSTAGRAM_APP_SECRET,
             "grant_type": "authorization_code",
             "redirect_uri": INSTAGRAM_REDIRECT_URI,
-            "code": code}
+            "code": code
+        }
         async with httpx.AsyncClient() as client:
             response = await client.post(token_url, data=payload)
         if response.status_code != 200:

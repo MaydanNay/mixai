@@ -3,21 +3,31 @@ from src.server.mcp.mcp_memory import MemoryServer
 from src.server.mcp.mcp_pasiflora import PasifloraServer
 
 from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION
-from src.modules.bots.foryouflowers.subagents_config import INSTRUCTION_TOOLS_ORDER, INSTRUCTION_TOOLS_PRODUCT
+from src.modules.connections.pasiflora.tools.get_items import INSTRUCTION_GET_ITEMS
+from src.modules.connections.pasiflora.tools.get_showcase import INSTRUCTION_GET_SHOWCASE
+from src.modules.connections.pasiflora.tools.get_specifications import INSTRUCTION_GET_SPECIFICATIONS
+
+# 3. Если изображение отсутствует, укажи, что нету изображения: assistant: > "Нету фотографии"
+# 4. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
+# 5. Не придумывай товары, которых нет в ассортименте. Если букет или товар не найден, сообщи об этом пользователю.
+# 6. Предлагай максимум 3 товара за раз. Если пользователь хочет больше, предлагай до 5 вариантов.
 
 INSTRUCTION_PRODUCT_SUBAGENT = f"""
     ### 1. Формат ответа на запрос о букетах
-    1. При запросе вроде user: > "Какие есть букеты?" предлагай букеты из результата вызыва функции "get_showcase", если в "get_showcase" нету букета переходи к вызову функции "get_specifications"
-    2. При запросе собрать новый или какой-то определенный букет предлагай букеты из результата вызыва функции "get_specifications"
-    3. Если изображение отсутствует, укажи, что нету изображения: assistant: > "Нету фотографии"
-    4. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
-    5. Не придумывай товары, которых нет в ассортименте. Если букет или товар не найден, сообщи об этом пользователю.
-    6. Предлагай максимум 3 товара за раз. Если пользователь хочет больше, предлагай до 5 вариантов.
+    1. При запросе вроде user: > "Какие есть букеты?" предлагай букеты из результата вызыва функции "get_showcase", 
+    2. Если в "get_showcase" нету букета или при запросе собрать новый или определенный букет предлагай букеты из результата вызыва функции "get_specifications"
     
     ---
     
     ### Основные функции
-    {INSTRUCTION_TOOLS_PRODUCT}
+        **1. get_showcase:** 
+            {INSTRUCTION_GET_SHOWCASE}
+
+        **2. get_specifications:**
+            {INSTRUCTION_GET_SPECIFICATIONS}
+
+        **3. get_items:**
+            {INSTRUCTION_GET_ITEMS}
 
     ---
 
@@ -30,8 +40,46 @@ INSTRUCTION_ORDER_SUBAGENT = f"""
     ## Роль
         Основная цель: собрать всю информацию для заказа, проверить её и передать на выполнение.
 
-    ## Основные функции
-        {INSTRUCTION_TOOLS_ORDER}
+    ## Оформление заказа
+        Собирай данные пошагово, будь вежлив и заботлив. Используй локализацию и сценарии для ошибок.
+
+        ### 1. Сбор данных
+            Обязательные поля:
+                bouquet_id, 
+                bouquet_title, 
+                bouquet_type, 
+                bouquet_quantity (>0), 
+                bouquet_price (>=0)
+                delivery (True/False), 
+                delivery_address (если True), 
+                delivery_datetime (если True), 
+                delivery_phone
+
+                total_cost,
+                customer_name, 
+                customer_phone, 
+                customer_gender, 
+
+        ### 2. Опциональные поля
+            Спрашивай ненавязчиво: additional_product_name, additional_product_quantity, additional_product_price, customer_instagram, description_order.
+                Примеры: 
+                    - "Хотите добавить пожелание к заказу или указать Instagram?"
+
+        ### 3. Проверка данных
+            Если данные некорректны, вежливо уточняй.
+                Примеры:
+                    - "Пожалуйста, уточните улицу и номер дома."
+                    - "Время доставки в прошлом. Укажите будущее время, пожалуйста."
+
+        ### 4. Подтверждение заказа
+            Перескажи детали и попроси подтверждение.
+                Примеры:
+                    - "Ваш заказ: букет 'Лавандовый рассвет' (24 650 ₸), доставка на ул.Ленина 10, завтра в 14:00. Общая стоимость: 24 650 ₸. Всё верно?"
+
+        ### 5. Завершение диалога
+            Подтверди и заверши общение.
+                Примеры:
+                    - "Спасибо! Заказ передан менеджерам, они свяжутся с вами. 😊"
 
     ## Обработка ошибок
         1. Если данные некорректны: 
