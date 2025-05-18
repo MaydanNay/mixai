@@ -36,7 +36,7 @@ async def get_instagram_account_id(access_token: str):
         response = await client.get(url, params=params)
     if response.status_code == 200:
         data = response.json()
-        return data.get("id")
+        return data
     else:
         logging.info(f"Ошибка: {response.text}")
         return None
