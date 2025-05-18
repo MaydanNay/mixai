@@ -74,7 +74,7 @@ def webhook_instagram(private_router: APIRouter):
     ):
         """POST-запрос для получения уведомлений."""
         raw_body = await request.body()
-        logging.info(f"Данные из Instagram: {json.dumps(raw_body, indent=4, ensure_ascii=False)}\n\n")
+        logging.info(f"Данные из raw_body: {raw_body}\n\n")
         
         # Проверяем подпись
         if not verify_signature(raw_body, x_hub_signature_256):
