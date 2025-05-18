@@ -158,7 +158,7 @@ def auth_instagram(private_router: APIRouter):
             path='/')
         response.set_cookie(
             key="auth_instagram_id",
-            value=str(auth_instagram_id),
+            value=auth_instagram_id,
             max_age=expires_in,
             httponly=True,
             path='/')

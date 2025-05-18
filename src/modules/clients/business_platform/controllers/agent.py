@@ -11,8 +11,7 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent", response_class=HTMLResponse)
     async def get_agent_home(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        """Стартовая страница агента или редирект на дашборд.
-        """
+        """Стартовая страница агента или редирект на дашборд."""
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
@@ -80,8 +79,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.get("/agent/dashboard", response_class=HTMLResponse)
     async def get_agent_dashboard(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        """Дашборд агента.
-        """
+        """Дашборд агента."""
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
