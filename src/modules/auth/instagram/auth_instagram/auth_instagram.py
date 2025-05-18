@@ -114,10 +114,10 @@ def auth_instagram(private_router: APIRouter):
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
         logger.info(f"[Auth Instagram] auth_instagram_id: {auth_instagram_id}\n\nprofile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
-        # 10026967780648289
-        
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
+
+        # 10026967780648289
 
         # Обновим таблицу agent_configs
         await db_conn.execute_query("""
@@ -128,10 +128,6 @@ def auth_instagram(private_router: APIRouter):
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(business_id, business_name, auth_instagram_id, access_token, expires_in)
-
-        # Отправляем сообщение MixAI для подтверждения
-        # user_id = "1760319581499155"
-        # await send_message_user(access_token, user_id, "Я успешно подключил Instagram в MixAI!")
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
         await refresh_tokens_periodically(business_id, business_name, auth_instagram_id)

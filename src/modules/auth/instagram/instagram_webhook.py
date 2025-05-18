@@ -62,8 +62,6 @@ async def insert_inst(webhook_id):
     """
     await db_conn.execute_query(query, (webhook_id,))
 
-
-
 def webhook_instagram(private_router: APIRouter):
     @private_router.get('/instagram/webhook')
     async def verify_webhook(
@@ -115,9 +113,12 @@ def webhook_instagram(private_router: APIRouter):
 
                 # Обработка входящих сообщений
                 if message:
+                    w_profile_info = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
+                    logging.info(f"Данные из fetch_instagram_profile (w_profile_info): {json.dumps(w_profile_info, indent=4, ensure_ascii=False)}\n\n")
+
                     get_profile_info = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
                     user_agent_id = get_profile_info.get("id")
-                    logging.info(f"Данные из get_instagram_profile: {json.dumps(get_profile_info, indent=4, ensure_ascii=False)}\n\n")
+                    logging.info(f"Данные из get_instagram_profile (get_profile_info): {json.dumps(get_profile_info, indent=4, ensure_ascii=False)}\n\n")
                     
                     # Эхо-сообщение
                     if message.get('is_echo'):
