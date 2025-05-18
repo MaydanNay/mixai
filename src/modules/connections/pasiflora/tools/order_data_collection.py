@@ -60,6 +60,7 @@ tool_order_data_collection = [
                 Возвращает структурированный результат для дальнейшей обработки.
                 
                 1. Контекст вызова:
+                    Обязательно в bouquet_id укажи ID букета (bouquet_id)
                     Используется для оформления заказа на основе данных, собранных у пользователя.
                 
                 2. Логика работы:
@@ -77,7 +78,7 @@ tool_order_data_collection = [
                     # Данные о букете
                     "bouquet_id": {
                         "type": "string",
-                        "description": "ID букета."
+                        "description": "ID."
                     },
                     "bouquet_title": {
                         "type": "string",

@@ -79,7 +79,8 @@ class PasifloraServer(MCPServer):
             formatted.append(
                 f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸"
                 f"{comp_text}\n"
-                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}")
+                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}"
+                f"ID: {id_key}")
         logging.info(formatted)
         return formatted
         
