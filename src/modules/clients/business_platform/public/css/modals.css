@@ -30,6 +30,7 @@
 .modal-content label {
     display: block;
     margin-top: 10px;
+    color: #f3f3f3;
 }
 .modal-content input,
 .modal-content textarea {
