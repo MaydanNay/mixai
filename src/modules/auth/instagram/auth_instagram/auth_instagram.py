@@ -27,6 +27,15 @@ if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
 # Временное хранилище для state (в реальном приложении рекомендуется использовать Redis или другой механизм)
 state_store = {}
 
+async def get_business_account_id(access_token: str):
+    url = "https://graph.instagram.com/me"
+    params = {"fields": "id", "access_token": access_token}
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url, params=params)
+    if response.status_code == 200:
+        return response.json().get("id")
+    return None
+
 async def get_long_lived_token(access_token: str):
     """Получение долгосрочного токена на основе короткоживущего токена."""
     url = "https://graph.instagram.com/access_token"
@@ -110,6 +119,9 @@ def auth_instagram(private_router: APIRouter):
         access_token = access_token_data["access_token"]
         expires_in = access_token_data["expires_in"]
 
+        business_account_id = await get_business_account_id(access_token)
+        logging.info(f"business_account_id: {business_account_id}")
+
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
         logger.info(f"[Auth Instagram] auth_instagram_id: {auth_instagram_id}\n\nprofile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
@@ -118,10 +130,6 @@ def auth_instagram(private_router: APIRouter):
         business_name = profile_info.get("username")
 
         # 10026967780648289
-        logging.info(f"auth_instagram_id: {auth_instagram_id} /// user_agent_id: {user_agent_id}")
-        w_profile_info = await fetch_instagram_profile(access_token, auth_instagram_id)
-        logging.info(f"Данные из fetch_instagram_profile (w_profile_info): {json.dumps(w_profile_info, indent=4, ensure_ascii=False)}\n\n")
-
         # Обновим таблицу agent_configs
         await db_conn.execute_query("""
                 UPDATE bots.agent_configs
