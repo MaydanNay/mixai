@@ -310,16 +310,18 @@ class PasifloraServer(MCPServer):
         if not bouquet_info:
             return CallToolResult(
                 content=[TextContent(type="text", text="Букет с таким названием не найден.")],
-                isError=True
-            )
+                isError=True)
         logging.info(f"bouquet_info mcp_pasiflora: {bouquet_info}")
+
+        b = parameters.get("bouquet_id")
+        logging.info(f"b____________________: {b}")
 
         bouquet_id = bouquet_info.get("bouquet_id")
         bouquet_title = bouquet_info.get("bouquet_title")
         bouquet_type = bouquet_info.get("bouquet_type")
         params = {
             "agent_id": self.agent_id,
-            "bouquet_id": bouquet_id,
+            "bouquet_id": parameters.get("bouquet_id"),
             "bouquet_title": bouquet_title,
             "bouquet_type": bouquet_type,
             "bouquet_quantity": parameters.get("bouquet_quantity"),
@@ -351,8 +353,7 @@ class PasifloraServer(MCPServer):
         except ValidationError as e:
             return CallToolResult(
                 content=[TextContent(type="text", text=f"Ошибка данных: {e}", ensure_ascii=False)],
-                isError=True
-            )
+                isError=True)
         output = await order_data_collection(order_model)
         logging.info(f"Ответ от функции order_data_collection: {json.dumps(output, ensure_ascii=False, indent=4)}")
 
