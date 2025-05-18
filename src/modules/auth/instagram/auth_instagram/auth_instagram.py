@@ -38,7 +38,7 @@ async def get_instagram_account_id(access_token: str):
         data = response.json()
         return data.get("id")
     else:
-        print(f"Ошибка: {response.text}")
+        logging.info(f"Ошибка: {response.text}")
         return None
 
 async def get_long_lived_token(access_token: str):
