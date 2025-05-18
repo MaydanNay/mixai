@@ -42,8 +42,7 @@ class UserMessageHandler:
             manager=self.manager, 
             customer_name=self.customer_name, 
             agent_name=self.agent_name, 
-            phone_number_id=self.phone_number_id
-        )
+            phone_number_id=self.phone_number_id)
 
         self.user_batches: UserBatchesDict = {}
         self.last_activity: Dict[str, float] = {}
@@ -229,8 +228,7 @@ class UserMessageHandler:
             async with self.lock:
                 pending = any(
                     user_data["current_batch"] is not None or user_data["batch_queue"]
-                    for user_data in self.user_batches.values()
-                )
+                    for user_data in self.user_batches.values())
             if not pending:
                 logging.info("Все пакеты обработаны.")
                 return

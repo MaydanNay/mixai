@@ -84,8 +84,7 @@ class AI_consultant(OpenAIAgents):
         """
         # Загружаем историю диалога из MCP-памяти
         tool_result = await self.mcp_memory.call_tool(
-            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
-        )
+            "get_memory", {"session_id": session_id, "customer_id": self.customer_id})
         logger.info(tool_result)
         
         # Преобразуем в список

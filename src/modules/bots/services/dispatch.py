@@ -5,21 +5,21 @@ import asyncio
 from src.modules.bots.assistant.agent import AI_assistant
 from src.modules.bots.foryouflowers.agent import AI_consultant
 from src.modules.bots.utils.image_processing import process_user_message
-from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.whatsapp.waba_send_message import send_whatsapp_message
+from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
 class Dispatch():
     def __init__(self, 
-            agent_id: str = None, 
-            access_token: str = None, 
-            crm: str = None, 
-            channel: str = None, 
-            manager: str = None, 
-            customer_name: str = None, 
-            agent_name: str = None,
-            phone_number_id: str = None
-        ) -> None:
+        agent_id: str = None, 
+        access_token: str = None, 
+        crm: str = None, 
+        channel: str = None, 
+        manager: str = None, 
+        customer_name: str = None, 
+        agent_name: str = None,
+        phone_number_id: str = None
+    ) -> None:
         self.agent_id = agent_id
         self.access_token = access_token
         self.crm = crm
@@ -43,8 +43,7 @@ class Dispatch():
                     self.access_token,
                     customer_id,
                     self.channel,
-                    self.customer_name,
-                )
+                    self.customer_name)
             else:
                 self._agents[customer_id] = AI_consultant(
                     self.agent_id,
@@ -52,8 +51,7 @@ class Dispatch():
                     customer_id,
                     self.crm,
                     self.channel,
-                    self.customer_name,
-                )
+                    self.customer_name)
             logging.info(f"Создан новый агент для {customer_id}, id={id(self._agents[customer_id])}")
         else:
             logging.info(f"Используется кешированный агент для {customer_id}, id={id(self._agents[customer_id])}")
@@ -66,6 +64,10 @@ class Dispatch():
         # Получаем или создаём агента из кэша
         ai = self._get_agent(customer_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
+
+        # Инициализируем агента, если он еще не готов
+        if isinstance(ai, AI_consultant) and not ai._initialized:
+            await ai.setup()
 
         # Вызываем нужный метод агента
         if self.agent_name == "AI_assistant":
@@ -97,8 +99,7 @@ class Dispatch():
                         await send_message_user(
                             self.access_token, customer_id, 
                             assistant_message["text_response"], 
-                            assistant_message.get("image_response") or image_request
-                        )
+                            assistant_message.get("image_response") or image_request)
                     
                     if self.channel == "whatsapp_business_account":
                         await send_whatsapp_message(
@@ -106,16 +107,14 @@ class Dispatch():
                             self.phone_number_id,
                             customer_id,
                             assistant_message["text_response"],
-                            assistant_message.get("image_response") or image_request,
-                        )
+                            assistant_message.get("image_response") or image_request,)
                     
                     if self.channel == "ws":
                         await self.manager.send_personal_message(
                             access_token=self.access_token, 
                             customer_id=customer_id, 
                             assistant_text=assistant_message["text_response"], 
-                            assistant_image=assistant_message.get("image_response") or image_request
-                        )
+                            assistant_image=assistant_message.get("image_response") or image_request)
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:

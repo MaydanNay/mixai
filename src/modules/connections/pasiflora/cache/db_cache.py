@@ -118,10 +118,8 @@ class CachePasiflora:
                         "bouquet_type": row["resource_type"],
                         "bouquet_title": bouquet_title,
                         "bouquet_id": bouquet_id,
-                        "Минимальная цена": row["min_price"],
                         "Максимальная цена": row["max_price"],
                         "Наличие невалидной цены": row["have_invalid_variant_price"],
-                        "Категория": row["category_id"],
                         "Изображение": join_images(row["images_urls"]),
                         "Варианты букета": []
                     }

@@ -79,8 +79,7 @@ async def refresh_tokens_periodically(business_id, business_name, auth_instagram
                         business_name=business_name,
                         auth_instagram_id=auth_instagram_id,
                         access_token=refreshed["instagram_access_token"],
-                        expires_in=refreshed["instagram_expires_in"]
-                    )
+                        expires_in=refreshed["instagram_expires_in"])
                     logging.info(f"Токен обновлён для пользователя {auth_instagram_id}.")
     except Exception as e:
         logging.error(f"Ошибка при обновлении токенов: {e}")

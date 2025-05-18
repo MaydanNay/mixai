@@ -4,13 +4,11 @@
     Профиль | MixAI
 {% endblock %}
 
-<!-- Блок для дополнительных стилей в дочерних шаблонах -->
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
 {% endblock %}
 
-<!-- Подключение основной контент для этой страницы -->
 {% block content %}
     <div class="header">
         <div class="header-title">Учетная запись</div>
@@ -25,7 +23,6 @@
     </div>
 
     <div class="profile-container">
-        <!-- Обложка профиля -->
         <div class="profile-cover-image" style="
             background-image: url('{{ cover_image }}');
             background-size: cover;
@@ -35,14 +32,12 @@
     
         <div class="main-content"></div>
 
-        <!-- Аватар профиля -->
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
                 <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
             </label>
         </div>
 
-        <!-- Информация о профиле -->
         <div class="profile-info">
             <h2 class="business_name"> {{ username }}</h2>
             <div class="profile-field">
@@ -66,7 +61,6 @@
                 <span class="field-value">{{ city }}</span>
             </div>
 
-            <!-- Кнопки действий -->
             <div class="profile-actions">
                 <button class="action-button" id="contracts-button">
                     Договоры
@@ -75,12 +69,11 @@
                     </span>
                 </button>
                 
-                <!-- Кнопка «Выхода» -->
                 <button class="logout" id="logout-button" onclick="window.location.href='/logout'">
                     Выход
-                <span class="right-icon">
-                    <img src="/common/images/logout.svg">
-                </span>
+                    <span class="right-icon">
+                        <img src="/common/images/logout.svg">
+                    </span>
                 </button>
 
                 <button class="action-button" id="edit-button" onclick="window.location.href='/edit-business-profile'">
@@ -91,6 +84,5 @@
     </div>
 {% endblock %}
 
-<!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
 {% endblock %}

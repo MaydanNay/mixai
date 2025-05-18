@@ -6,6 +6,7 @@ import logging
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
@@ -27,8 +28,7 @@ if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
 state_store = {}
 
 async def get_long_lived_token(access_token: str):
-    """Получение долгосрочного токена на основе короткоживущего токена.
-    """
+    """Получение долгосрочного токена на основе короткоживущего токена."""
     url = "https://graph.instagram.com/access_token"
     params = {
         "grant_type": "ig_exchange_token",
@@ -114,15 +114,15 @@ def auth_instagram(private_router: APIRouter):
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
         logger.info(f"[Auth Instagram] auth_instagram_id: {auth_instagram_id}\n\nprofile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
-        #  | INFO - [Auth Instagram] auth_instagram_id: 9653126878086230
-        #  | profile_info: {
-        #  |     "id": "9653126878086230",
-        #  |     "username": "themixai",
-        #  |     "account_type": "BUSINESS",
-        #  |     "media_count": 5
-        #  | }
-
+        user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
+
+        # Обновим таблицу agent_configs
+        await db_conn.execute_query("""
+                UPDATE bots.agent_configs
+                SET agent_id = $1
+                WHERE business_id = $2;
+            """, params=(user_agent_id, business_id), fetch=False)
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(business_id, business_name, auth_instagram_id, access_token, expires_in)

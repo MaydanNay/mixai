@@ -5,8 +5,7 @@ import logging
 from typing import Dict, Optional, List, Any
 
 def load_config(file_path: str) -> Dict[str, Any]:
-    """Загружает конфигурацию из JSON файла.
-    """
+    """Загружает конфигурацию из JSON файла."""
     try:
         with open(file_path, 'r', encoding='utf-8') as file:
             config = json.load(file)
@@ -46,7 +45,7 @@ def is_apology_message(message: str) -> bool:
 
 def is_wait_message(message: str) -> bool:
     """Проверяет, содержит ли сообщение фразы ожидания.
-    """
+"""
     if WAIT_PATTERN:
         return bool(WAIT_PATTERN.search(message))
     return False

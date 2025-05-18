@@ -4,12 +4,10 @@
     CRM | MixAI
 {% endblock %}
 
-<!-- Блок для дополнительных стилей в дочерних шаблонах -->
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/connections/connect-crm.css">
 {% endblock %}
 
-<!-- Подключение основной контент для этой страницы -->
 {% block content %}
     <div class="header">
         <div class="header-title">CRM</div>
@@ -36,19 +34,15 @@
                 <img class="button-background" src="/common/images/background.svg" alt="Poster">
                 <span class="button-text">Подключить нашу CRM</span>
             </button>
-
             <button class="small-button">
                 <img class="button-background" src="/common/images/poster.jpg" alt="Poster">
             </button>
-
             <button class="small-button" onclick="openPasifloraAuthPopup()">
                 <img class="button-background" src="/common/images/posiflora.svg" alt="Posiflora">
             </button>
-
             <button class="small-button">
                 <img class="button-background" src="/common/images/r_keeper.jpg" alt="r_keeper">
             </button>
-
             <button class="small-button">
                 <img class="button-background" src="/common/images/background.svg" alt="default">
             </button>
@@ -56,7 +50,6 @@
     </div>
 {% endblock %}
 
-<!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
 {% endblock %}

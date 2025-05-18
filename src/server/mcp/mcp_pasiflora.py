@@ -30,8 +30,7 @@ class PasifloraServer(MCPServer):
             tool_get_showcase +
             tool_get_specifications +
             tool_get_items + 
-            tool_order_data_collection
-        )
+            tool_order_data_collection)
 
         # Словарь для сопоставления имен инструментов и функций
         self._tool_functions = {
@@ -47,8 +46,7 @@ class PasifloraServer(MCPServer):
         self.lines: List[str] = []
 
     async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
-        """Утилиты для выбора и форматирования
-        """
+        """Утилиты для выбора и форматирования."""
         # Ленивый сброс раз в 24 часа
         now = datetime.datetime.now()
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
@@ -57,8 +55,6 @@ class PasifloraServer(MCPServer):
 
         # Фильтруем товары, исключая те, что уже были показаны
         new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-            
-        # Если новых товаров нет, сообщаем об этом
         if not new_items:
             return ["Новых товаров нет, я прислал вам все, что было"]
         
@@ -77,16 +73,13 @@ class PasifloraServer(MCPServer):
             if composition and composition in e and e.get(composition):
                 comp_text = (
                     f"\n\nСостав:\n"
-                    f"{e[composition]}\n"
-                )
+                    f"{e[composition]}\n")
 
             # Формируем один вывод на элемент
             formatted.append(
                 f"{prefix}{idx}. {e[title_key]} — {e[price_key]} ₸"
                 f"{comp_text}\n"
-                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}"
-            )
-
+                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}")
         logging.info(formatted)
         return formatted
         
@@ -103,8 +96,7 @@ class PasifloraServer(MCPServer):
         pass
 
     async def list_tools(self):
-        """Список функций.
-        """
+        """Список функций."""
         if self._cached_tools is None:
             self._cached_tools = []
             for tool_def in self.tools:
@@ -122,8 +114,7 @@ class PasifloraServer(MCPServer):
         return self._cached_tools
 
     async def call_tool(self, tool_name: str, parameters: dict):
-        """Выполняет вызов инструмента.
-        """
+        """Выполняет вызов инструмента."""
         self._current_tool = tool_name
         logging.info(f"Вызов инструмента: {tool_name} с параметрами: {json.dumps(parameters, ensure_ascii=False, indent=4)}")
         
@@ -133,8 +124,7 @@ class PasifloraServer(MCPServer):
         else:
             return CallToolResult(
                 content=[TextContent(type="text", text=json.dumps(f"Неизвестный инструмент: {tool_name}"), ensure_ascii=False)],
-                isError=True
-            )
+                isError=True)
 
     async def _get_showcase(self, parameters: dict):
         cost = parameters.get("price")
@@ -148,7 +138,6 @@ class PasifloraServer(MCPServer):
             if isinstance(output, dict):
                 entries = []
                 for title, v in output.items():
-                    # Копируем словарь и добавляем название букета
                     record = v.copy()
                     record["bouquet_title"] = title
                     entries.append(record)
@@ -189,16 +178,14 @@ class PasifloraServer(MCPServer):
                 title_key="bouquet_title",
                 price_key="Стоимость",
                 url_key="Изображение",
-                composition="Состав букета",
-            )
+                composition="Состав букета")
             content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
             return CallToolResult(content=content)
         except Exception as e:
                 logging.error(f"Ошибка при получении get_showcase: {e}")
                 return CallToolResult(
                     content=[TextContent(type="text", text="Ошибка при получении данных get_showcase.")],
-                    isError=True
-                )
+                    isError=True)
         
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
@@ -210,14 +197,13 @@ class PasifloraServer(MCPServer):
             logging.info(f"Получено {len(output)} из get_specifications")
 
             # Формируем список спецификаций
-            specs = [
-                {
-                    "bouquet_id": v.get("bouquet_id"),
-                    "bouquet_title": v.get("bouquet_title"),
-                    "bouquet_sale_amount": v.get("Максимальная цена"),
-                    "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
-                } for v in output.values()
-            ]
+            specs = [{   
+                "bouquet_id": v.get("bouquet_id"),
+                "bouquet_title": v.get("bouquet_title"),
+                "bouquet_sale_amount": v.get("Максимальная цена"),
+                "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
+                "composition": v.get("Варианты букета", [])
+            } for v in output.values()]
 
             # Обработка cost: удаляем пробелы и преобразуем в float
             if cost is not None:
@@ -245,16 +231,15 @@ class PasifloraServer(MCPServer):
                 id_key="bouquet_id",
                 title_key="bouquet_title",
                 price_key="bouquet_sale_amount",
-                url_key="images_urls"
-            )
+                url_key="images_urls",
+                composition="composition")
             content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
             return CallToolResult(content=content)
         except Exception as e:
             logging.error(f"Ошибка при получении get_specifications: {e}")
             return CallToolResult(
                 content=[TextContent(type="text", text="Ошибка при получении данных get_specifications.")],
-                isError=True
-            )
+                isError=True)
         
     async def _get_items(self, parameters: dict):
         category = parameters.get("category")
@@ -318,8 +303,7 @@ class PasifloraServer(MCPServer):
             logging.error(f"Ошибка при получении get_items: {e}")
             return CallToolResult(
                 content=[TextContent(type="text", text="Ошибка при получении данных get_items.")],
-                isError=True
-            )
+                isError=True)
         
     async def _order_data_collection(self, parameters: dict):
         bouquet_info = await get_bouquet_by_title(bouquet_title=parameters.get("bouquet_title"))

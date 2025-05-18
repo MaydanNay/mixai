@@ -4,18 +4,15 @@
     Уведомления | MixAI
 {% endblock %}
 
-<!-- Блок для дополнительных стилей в дочерних шаблонах -->
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
     <link rel="stylesheet" href="/business/css/notification.css">
 {% endblock %}
 
-<!-- Подключение основной контент для этой страницы -->
 {% block content %}
     <div class="header">
         <div class="header-title">Уведомления</div>
-
         <div class="header-right">
             <button class="close-button" id="close-button" onclick="window.location.href='/business/dashboard'">
                 <img src="/common/images/close_button.svg" alt="Закрыть" />
@@ -23,7 +20,6 @@
         </div>
     </div>
 
-    <!-- Основной контент -->
     <div class="notification">
         <p class="notification-text">У вас нет новых уведомлений :(</p>
         <button class="notification-object">
@@ -32,6 +28,5 @@
     </div>
 {% endblock %}
 
-<!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
 {% endblock %}

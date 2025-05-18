@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
-
 def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent", response_class=HTMLResponse)
     async def get_agent_home(request: Request, current_user: dict = Depends(get_current_user_optional)):
@@ -32,6 +31,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
         return templates.TemplateResponse("agent/agent-create.html", {"request": request})
+
 
     @business_router.post("/agent/create")
     async def post_create_agent(

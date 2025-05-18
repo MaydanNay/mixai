@@ -78,7 +78,6 @@ class AIResponseHandler:
         Если в блоке присутствует URL изображения, извлекается первый найденный, а затем удаляется из текста.
         Также удаляются все конструкции markdown-изображений.
         """
-        
         raw_lines = block.splitlines()
         filtered_lines = [line for line in raw_lines if line.strip() not in {"'", '""'}]
         url = ""

@@ -4,12 +4,10 @@
     Редактировать профиль | MixAI
 {% endblock %}
 
-<!-- Блок для дополнительных стилей в дочерних шаблонах -->
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/edit-business-profile/profile-edit-container.css">
 {% endblock %}
 
-<!-- Подключение основной контент для этой страницы -->
 {% block content %}
     <div class="header">
         <button class="close-button" id="close-button" onclick="window.location.href='/business-profile'">
@@ -61,7 +59,6 @@
     </div>
 {% endblock %}
 
-<!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
     <script src="/business/js/saveData.js"></script>
     <script src="/business/js/editProfileBusiness.js"></script>
