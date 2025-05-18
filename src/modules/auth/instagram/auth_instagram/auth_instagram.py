@@ -128,8 +128,8 @@ def auth_instagram(private_router: APIRouter):
         await save_instagram_token(business_id, business_name, auth_instagram_id, access_token, expires_in)
 
         # Отправляем сообщение MixAI для подтверждения
-        user_id = "1760319581499155"
-        await send_message_user(access_token, user_id, "Я успешно подключил Instagram в MixAI!")
+        # user_id = "1760319581499155"
+        # await send_message_user(access_token, user_id, "Я успешно подключил Instagram в MixAI!")
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
         await refresh_tokens_periodically(business_id, business_name, auth_instagram_id)

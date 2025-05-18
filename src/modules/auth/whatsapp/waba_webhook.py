@@ -130,27 +130,23 @@ def webhook_whatsapp(private_router: APIRouter):
                         attachments = msg.get("image") or msg.get("document") or []
 
                         audio, img_url, share_url, story_url, reply_id = await handler_whatsapp(
-                            from_number, attachments, msg.get("reply_to", {})
-                        )
+                            from_number, attachments, msg.get("reply_to", {}))
 
                         background_tasks.add_task(
                             save_db,
                             wa_account_id, display_phone, data["object"],
-                            from_number, customer_name
-                        )
+                            from_number, customer_name)
 
                         bot_h = await get_bot_handler(wa_account_id, data["object"], phone_id)
                         await bot_h.add_message(
                             from_number, text_body, audio, img_url,
-                            share_url, story_url, reply_id
-                        )
+                            share_url, story_url, reply_id)
 
                     elif field == "statuses":
                         for status in value.get("statuses", []):
                             logging.info(
-                                f"Message {status.get('id')} status: {status.get('status')} "
-                                f"at {status.get('timestamp')}"
-                            )
+                                f"Message {status.get('id')} status: {status.get('status')}"
+                                f"at {status.get('timestamp')}")
         except Exception as e:
             logging.error(f"Error processing webhook: {e}")
             return JSONResponse(content={"status": "error", "message": "Internal server error"}, status_code=500)
