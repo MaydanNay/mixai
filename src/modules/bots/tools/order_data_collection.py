@@ -6,8 +6,7 @@ from src.modules.bots.utils.phone_verification import phone_verification
 from src.modules.bots.tools.process_order_data import process_order_data
 
 async def order_data_collection(data: OrderData):
-    """Сбор и проверка данных для оформления заказа пользователя
-    """
+    """Сбор и проверка данных для оформления заказа пользователя."""
     try:
         # Проверяем данные букета
         if not data.bouquet_id.strip():
@@ -47,6 +46,7 @@ async def order_data_collection(data: OrderData):
             if not data.delivery_address.strip():
                 logging.error("Ошибка: Адрес доставки пустой")
                 return {"error": "Адрес доставки не должен быть пустым"}
+            
         # Проверяем телефон получателя
         verified_delivery_phone = await phone_verification(data.delivery_phone)
         if isinstance(verified_delivery_phone, dict) and "error" in verified_delivery_phone:

@@ -5,8 +5,8 @@ from typing import Dict, Any
 from src.modules.connections.pasiflora.cache.get_cache import get_cache
 
 async def get_bouquet_by_title(bouquet_title: str) -> Dict[str, Any]:
-    """
-    Проверяет букет в витрине или спецификациях по названию и извлекает основные данные.
+    """Проверяет букет в витрине или спецификациях по названию 
+    и извлекает основные данные.
     """
     bouquet_cache = await get_cache.get_showcase()
     if not bouquet_cache:

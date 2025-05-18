@@ -7,16 +7,12 @@ from src.modules.connections.pasiflora.tools.get_items import INSTRUCTION_GET_IT
 from src.modules.connections.pasiflora.tools.get_showcase import INSTRUCTION_GET_SHOWCASE
 from src.modules.connections.pasiflora.tools.get_specifications import INSTRUCTION_GET_SPECIFICATIONS
 
-# 3. Если изображение отсутствует, укажи, что нету изображения: assistant: > "Нету фотографии"
-# 4. НЕ предлагай искать фото похожих цветов или любые другие действия, связанные с фото.
-# 5. Не придумывай товары, которых нет в ассортименте. Если букет или товар не найден, сообщи об этом пользователю.
-# 6. Предлагай максимум 3 товара за раз. Если пользователь хочет больше, предлагай до 5 вариантов.
-
 INSTRUCTION_PRODUCT_SUBAGENT = f"""
     ### 1. Формат ответа на запрос о букетах
     1. При запросе вроде user: > "Какие есть букеты?" предлагай букеты из результата вызыва функции "get_showcase", 
     2. Если в "get_showcase" нету букета или при запросе собрать новый или определенный букет предлагай букеты из результата вызыва функции "get_specifications"
-    
+    3. Если букета нету на витрине в "get_showcase" то предлагай собрать этот букет с учетом сборки 20 минут - букет из "get_specifications"
+   
     ---
     
     ### Основные функции
