@@ -6,6 +6,7 @@ import logging
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import get_instagram_profile
@@ -26,14 +27,13 @@ if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
 state_store = {}
 
 async def get_long_lived_token(access_token: str):
-    """Асинхронная функция для получения долгосрочного токена на основе короткоживущего токена.
+    """Получение долгосрочного токена на основе короткоживущего токена.
     """
     url = "https://graph.instagram.com/access_token"
     params = {
         "grant_type": "ig_exchange_token",
         "client_secret": INSTAGRAM_APP_SECRET,
-        "access_token": access_token,
-    }
+        "access_token": access_token}
     async with httpx.AsyncClient() as client:
         response = await client.get(url, params=params)
     if response.status_code == 200:
@@ -150,16 +150,5 @@ def auth_instagram(private_router: APIRouter):
         """
         # Создаём HTMLResponse, затем через set_cookie добавляем куки
         response = HTMLResponse(content=html, status_code=200)
-        response.set_cookie(
-            key="instagram_access_token",
-            value=access_token,
-            max_age=expires_in,
-            httponly=True,
-            path='/')
-        response.set_cookie(
-            key="instagram_auth_id",
-            value=auth_instagram_id,
-            max_age=expires_in,
-            httponly=True,
-            path='/')
+        await set_cookies(response, {f"instagram_access_token": access_token, "instagram_auth_id": auth_instagram_id})
         return response
