@@ -1,6 +1,6 @@
 {% extends "business-base.html" %}
 
-{% block title %}Шестизначный код | MixAI{% endblock %}
+{% block title %}PIN-код | MixAI{% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/code.css">
@@ -19,25 +19,19 @@
         </div>
     </div>
 
-    <div class="page-title">
-        <h2>Придумайте код доступа</h2>
-    </div>
-
+    <div class="page-title"><h2>Придумайте код доступа</h2></div>
     <form action="/business/waba/phone/register" method="post" class="register-phone-block">
         <input type="hidden" name="waba_auth_id" value="{{ waba_auth_id }}">
-
         <h3>Введите шестизначный код:</h3>
         <div class="social-media-info">
             <div class="profile-field">
                 <input name="code" type="text" class="code-input" maxlength="6" pattern="\d*" placeholder="Код" required />
             </div>
         </div>
-
         <div class="profile-actions">
             <button class="submit-button" onclick="window.location.href='/business/dashboard'">Подтвердить</button>
         </div>
     </form>
-    
 {% endblock %}
 
 {% block extra_js %}

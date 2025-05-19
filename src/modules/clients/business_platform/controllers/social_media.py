@@ -63,18 +63,21 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         response.delete_cookie(key="instagram_auth_id")
         return templates.TemplateResponse("social-media.html", {"request": request})
     
-
-
-    @business_router.get("/business/waba/logout", response_class=HTMLResponse)
-    async def get_instagram(request: Request, response: Response):
-        response.delete_cookie(key="waba_id")
-        return templates.TemplateResponse("social-media.html", {"request": request})
     
+    @business_router.get("/business/waba/logout", response_class=HTMLResponse)
+    async def logout(request: Request):
+        template_response = templates.TemplateResponse(
+            "social-media.html", {"request": request})
+        # Удаляем куку на том же объекте
+        template_response.delete_cookie(key="waba_id", path="/")
+        return template_response
+
 
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
         return templates.TemplateResponse(
             "whatsapp.html", {"request": request, "waba_auth_id": waba_auth_id})
+    
     
     @business_router.get("/business/waba/phone/register", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
