@@ -88,20 +88,14 @@ function openWhatsAppAuthPopup() {
     });
 }
 
+
 // 4) Ловим postMessage для asset-данных и делаем редирект после FINISH
 window.addEventListener('message', event => {
-    const allowedOrigins = [
-        'https://www.facebook.com',
-        'https://web.facebook.com'
-    ];
+    const allowedOrigins = ['https://www.facebook.com', 'https://web.facebook.com'];
     if (!allowedOrigins.includes(event.origin)) return;
 
     let msg;
-    try {
-        msg = JSON.parse(event.data);
-    } catch {
-        return;
-    }
+    try {msg = JSON.parse(event.data);} catch {return;}
 
     // Обрабатываем только embedded-signup события
     if (msg.type === 'WA_EMBEDDED_SIGNUP') {
@@ -119,7 +113,7 @@ window.addEventListener('message', event => {
             })
             .then(result => {
                 console.log('Asset-данные сохранены:', result);
-                // Перенаправляем пользователя на страницу регистрации телефона
+                window.location.replace('/business/waba/phone/register');
             })
             .catch(err => {
                 console.error('Ошибка при сохранении asset-данных:', err);
