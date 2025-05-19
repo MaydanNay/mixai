@@ -59,11 +59,21 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
 
     @business_router.get("/business/instagram/logout", response_class=HTMLResponse)
-    async def get_instagram(request: Request, response: Response):
-        response.delete_cookie(key="instagram_auth_id")
-        return templates.TemplateResponse("social-media.html", {"request": request})
+    async def get_instagram(request: Request):
+        template_response = templates.TemplateResponse(
+            "social-media.html", {"request": request})
+        template_response.delete_cookie(key="instagram_auth_id", path="/")
+        return template_response
     
     
+    @business_router.get("/business/waba/logout", response_class=HTMLResponse)
+    async def logout(request: Request):
+        template_response = templates.TemplateResponse(
+            "social-media.html", {"request": request})
+        template_response.delete_cookie(key="waba_id", path="/")
+        return template_response
+    
+
     @business_router.get("/business/waba/logout", response_class=HTMLResponse)
     async def logout(request: Request):
         template_response = templates.TemplateResponse(
