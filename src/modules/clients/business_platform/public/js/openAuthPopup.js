@@ -41,7 +41,8 @@ window.fbAsyncInit = function() {
         appId : '994026419363205',
         autoLogAppEvents : true,
         xfbml : true,
-        version : 'v22.0'
+        version : 'v22.0',
+        cookie : true  
     });
 };
   
@@ -87,7 +88,6 @@ function openWhatsAppAuthPopup() {
         }
     });
 }
-
 
 // 4) Ловим postMessage для asset-данных и делаем редирект после FINISH
 window.addEventListener('message', event => {
