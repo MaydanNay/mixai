@@ -1,5 +1,8 @@
+import json
 import logging
 import aiohttp
+
+from src.modules.auth.utils.retry import make_api_call
 
 async def create_message_templates(
     waba_business_id: str,
@@ -59,6 +62,16 @@ async def create_message_templates(
                 logging.error(f"Ошибка создания шаблона: {response.status} {error}")
                 return {"error": error}
 
+async def get_message_templates(waba_id, access_token):
+    """Получение шаблонов сообщений"""
+    user_message_templates = await make_api_call(
+        url=f"https://graph.facebook.com/v22.0/{waba_id}/message_templates",
+        params={
+            "fields": "language,name,rejected_reason,status,category,sub_category,last_updated_time,components,quality_score",
+            "limit": 50,
+            "access_token": access_token})
+    logging.info(f"\nПолучены шаблоны сообщений: {json.dumps(user_message_templates, indent=4, ensure_ascii=False)}\n")
+    
 async def read_message_templates(waba_business_id: str, access_token: str):
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates"
     headers = {"Authorization": f"Bearer {access_token}"}
@@ -72,6 +85,25 @@ async def read_message_templates(waba_business_id: str, access_token: str):
                 error = await response.text()
                 logging.error(f"Ошибка получения шаблонов: {response.status} {error}")
                 return {"error": error}
+
+# 0|mxr-api  | INFO - Получен Business Manager ID: [
+# 0|mxr-api  |     {
+# 0|mxr-api  |         "id": "1408406193398688",
+# 0|mxr-api  |         "name": "MixNet",
+# 0|mxr-api  |         "owner_business_info": {
+# 0|mxr-api  |             "name": "♰",
+# 0|mxr-api  |             "id": "993667597882571"
+# 0|mxr-api  |         }
+# 0|mxr-api  |     },
+# 0|mxr-api  |     {
+# 0|mxr-api  |         "id": "1088046346496287",
+# 0|mxr-api  |         "name": "Maydan",
+# 0|mxr-api  |         "owner_business_info": {
+# 0|mxr-api  |             "name": "♰",
+# 0|mxr-api  |             "id": "993667597882571"
+# 0|mxr-api  |         }
+# 0|mxr-api  |     }
+# 0|mxr-api  | ]
 
 async def delete_message_templates(waba_business_id: str, access_token: str, name_templates: str):
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates?name={name_templates}"
