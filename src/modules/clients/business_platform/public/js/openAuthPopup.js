@@ -96,6 +96,11 @@ window.addEventListener('message', event => {
         let data;
         try {data = JSON.parse(event.data);} catch {return;}
         if (data.type === 'WA_EMBEDDED_SIGNUP' && data.event === 'FINISH') {
+        } else if (data.event === 'CANCEL') {
+            console.warn("Signup cancelled at step:", data.data.current_step);
+        } else if (data.event === 'ERROR') {
+            console.error("Signup error:", data.data.error_message);
+        }
 
         // Отправляем asset-данные на бэкенд
         fetch('/oauth/whatsapp/assets', {
@@ -112,12 +117,5 @@ window.addEventListener('message', event => {
             console.log('Данные отправлены:', result)
         })
         .catch(err => console.error('Ошибка при отправке asset-данных:', err));
-        
-        } else if (data.event === 'CANCEL') {
-            console.warn("Signup cancelled at step:", data.data.current_step);
-        } else if (data.event === 'ERROR') {
-            console.error("Signup error:", data.data.error_message);
-        }
-
     }
 );
