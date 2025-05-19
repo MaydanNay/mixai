@@ -78,7 +78,6 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     async def logout(request: Request):
         template_response = templates.TemplateResponse(
             "social-media.html", {"request": request})
-        # Удаляем куку на том же объекте
         template_response.delete_cookie(key="waba_id", path="/")
         return template_response
 
@@ -90,12 +89,12 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     
     @business_router.get("/business/waba/phone/register", response_class=HTMLResponse)
-    async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
+    async def get_whatsapp_register(request: Request, waba_auth_id: str = Cookie(None)):
         return templates.TemplateResponse(
             "six-digit-code.html", {"request": request, "waba_auth_id": waba_auth_id})
     
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
-    async def post_whatsapp(waba_id: int | None = Cookie(default=None), code: int = Form(...)):
+    async def post_whatsapp_register(waba_id: int | None = Cookie(default=None), code: int = Form(...)):
         # Проверяем наличие WABA в БД
         query_waba = """
             SELECT waba_phone_number_id 
@@ -110,6 +109,19 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             waba_phone_number_id = None
 
         # Регистрируем номер телефона
-        register = await register_whatsapp_account(waba_phone_number_id, code)
-        logging.info(f"register: {register}")
+        result = await register_whatsapp_account(waba_phone_number_id, code)
+        logging.info(f"register: {result}")
+
+        # Если ошибка — возвращаем HTML с сообщением и 400 статусом
+        if result.startswith("Ошибка"):
+            content = f"""
+                <html>
+                <body>
+                    <h1>Ошибка при регистрации номера</h1>
+                    <p>{result}</p>
+                </body>
+                </html>
+            """
+            return HTMLResponse(content=content, status_code=400)
+    
         return RedirectResponse("/business/whatsapp", status_code=303)
