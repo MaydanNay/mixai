@@ -12,17 +12,15 @@ from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import (
     refresh_whatsapp_token,
     save_whatsapp_token,
     save_whatsapp_id,
-    get_whatsapp_business,
-)
+    get_whatsapp_business)
 
 # Переменные окружения
 META_APP_ID = os.getenv("META_APP_ID")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
-WHATSAPP_REDIRECT_URI = os.getenv("WHATSAPP_REDIRECT_URI")
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 WHATSAPP_SYSTEM_USER_ID = "1132215088289071"
-if not all([META_APP_ID, META_APP_SECRET, WHATSAPP_REDIRECT_URI, ENCRYPTION_KEY]):
+if not all([META_APP_ID, META_APP_SECRET, ENCRYPTION_KEY]):
     raise ValueError("Не заданы необходимые переменные окружения: META_APP_ID, META_APP_SECRET, WHATSAPP_REDIRECT_URI, ENCRYPTION_KEY")
 
 # Настройка шифрования
@@ -90,7 +88,9 @@ def auth_whatsapp(private_router: APIRouter):
             max_age=60*60*24*30,
             httponly=True,
             path='/')
+        
         return response
+
 
     @private_router.post('/oauth/whatsapp')
     async def connect_whatsapp(token_request: TokenRequest):
@@ -162,4 +162,5 @@ def auth_whatsapp(private_router: APIRouter):
             max_age=60*60*24*30,
             httponly=True,
             path='/')
+        
         return response

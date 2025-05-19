@@ -10,10 +10,10 @@ from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_accoun
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
     async def get_social_media(
-            request: Request,
-            instagram_auth_id: str | None = Cookie(default=None),
-            waba_id: int | None = Cookie(default=None),
-        ):
+        request: Request,
+        instagram_auth_id: str | None = Cookie(default=None),
+        waba_id: int | None = Cookie(default=None),
+    ):
         instagram_connected = False
         waba_connected = False
     
@@ -57,7 +57,6 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         else:
             business_name = "Неизвестно"
         return templates.TemplateResponse("instagram.html", {"request": request, "business_name": business_name})
-    
 
     @business_router.get("/business/instagram/logout", response_class=HTMLResponse)
     async def get_instagram(request: Request):
@@ -67,32 +66,36 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         return template_response
     
     
-    @business_router.get("/business/waba/logout", response_class=HTMLResponse)
-    async def logout(request: Request):
-        template_response = templates.TemplateResponse(
-            "social-media.html", {"request": request})
-        template_response.delete_cookie(key="waba_id", path="/")
-        return template_response
-    
-
-    @business_router.get("/business/waba/logout", response_class=HTMLResponse)
-    async def logout(request: Request):
-        template_response = templates.TemplateResponse(
-            "social-media.html", {"request": request})
-        template_response.delete_cookie(key="waba_id", path="/")
-        return template_response
-
-
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
-    async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
+    async def get_whatsapp(request: Request, waba_id: str = Cookie(None)):
+        await waba_phone(waba_id)
+
+        query = """
+            SELECT waba_phone_number
+            FROM services.whatsapp_business
+            WHERE waba_id = $1
+        """
+        rows = await db_conn.execute_query(query, (waba_id,))
+        if rows:
+            first = rows[0]
+            waba_phone_number = first["waba_phone_number"]
+        else:
+            waba_phone_number = "Неизвестно"
         return templates.TemplateResponse(
-            "whatsapp.html", {"request": request, "waba_auth_id": waba_auth_id})
+            "whatsapp.html", {"request": request, "waba_phone_number": waba_phone_number})
+    
+    @business_router.get("/business/waba/logout", response_class=HTMLResponse)
+    async def logout(request: Request):
+        template_response = templates.TemplateResponse(
+            "social-media.html", {"request": request})
+        template_response.delete_cookie(key="waba_id", path="/")
+        return template_response
     
     
     @business_router.get("/business/waba/phone/register", response_class=HTMLResponse)
-    async def get_whatsapp_register(request: Request, waba_auth_id: str = Cookie(None)):
+    async def get_whatsapp_register(request: Request, waba_id: str = Cookie(None)):
         return templates.TemplateResponse(
-            "six-digit-code.html", {"request": request, "waba_auth_id": waba_auth_id})
+            "six-digit-code.html", {"request": request, "waba_id": waba_id})
     
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
     async def post_whatsapp_register(waba_id: int | None = Cookie(default=None), code: int = Form(...)):
@@ -108,8 +111,6 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             waba_phone_number_id = first["waba_phone_number_id"]
         else:
             waba_phone_number_id = None
-
-        await waba_phone(waba_id)
 
         # Регистрируем номер телефона
         result = await register_whatsapp_account(waba_phone_number_id, code)
