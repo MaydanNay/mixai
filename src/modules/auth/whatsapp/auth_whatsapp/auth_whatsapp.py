@@ -255,4 +255,4 @@ def auth_whatsapp(private_router: APIRouter):
         payload = f"{{ url: '{status_url}', confirmation_code: '{code}' }}"
         return Response(content=payload, media_type="application/json")
 
-    return private_router
+    # return private_router

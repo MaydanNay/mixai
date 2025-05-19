@@ -61,7 +61,7 @@ function fbLoginCallback(response) {
         })
         .then(data => {
             console.log('WhatsApp подключён:', data);
-            window.location.replace('/business/whatsapp');
+            window.location.replace('/business/waba/phone/register');
         })
         .catch(err => {
             console.error('Ошибка при обмене кода:', err);
@@ -116,7 +116,7 @@ window.addEventListener('message', event => {
         })
         .then(result => {
             console.log('Данные отправлены:', result)
-            window.location.replace('/business/whatsapp');
+            window.location.replace('/business/waba/phone/register');
         })
         .catch(err => console.error('Ошибка при отправке asset-данных:', err));
     }
