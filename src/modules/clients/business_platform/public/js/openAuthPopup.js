@@ -38,13 +38,12 @@ function openPasifloraAuthPopup() {
 // 1) Инициализация SDK
 window.fbAsyncInit = function() {
     FB.init({
-        appId : '994026419363205',
+        appId            : '994026419363205',
         autoLogAppEvents : true,
-        xfbml : true,
-        version : 'v22.0',
-        cookie : true  
+        xfbml            : true,
+        version          : 'v22.0'
     });
-};
+  };
   
 // 2) Колбэк для получения exchangeable code
 function fbLoginCallback(response) {
@@ -61,7 +60,7 @@ function fbLoginCallback(response) {
             return res.json();
         })
         .then(data => {
-            console.log('Код обменян, ждём asset-данные...');
+            console.log('WhatsApp подключён:', data);
         })
         .catch(err => {
             console.error('Ошибка при обмене кода:', err);
@@ -86,46 +85,38 @@ function openWhatsAppAuthPopup() {
             featureType: '',
             sessionInfoVersion: '3'
         }
-    });
-}
-
-// 4) Ловим postMessage для asset-данных и делаем редирект после FINISH
-window.addEventListener('message', event => {
-    const allowedOrigins = ['https://www.facebook.com', 'https://web.facebook.com'];
-    if (!allowedOrigins.includes(event.origin)) return;
-
-    let msg;
-    try {msg = JSON.parse(event.data);} catch {return;}
-
-    // Обрабатываем только embedded-signup события
-    if (msg.type === 'WA_EMBEDDED_SIGNUP') {
-        if (msg.event === 'FINISH') {
-            // Пользователь успешно прошёл все шаги — отправляем asset-данные
-            fetch('/oauth/whatsapp/assets', {
-                method: 'POST',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(msg.data)
-            })
-            .then(res => {
-                if (!res.ok) throw new Error('Ошибка при отправке asset-данных');
-                return res.json();
-            })
-            .then(result => {
-                console.log('Asset-данные сохранены:', result);
-                window.location.replace('/business/waba/phone/register');
-            })
-            .catch(err => {
-                console.error('Ошибка при сохранении asset-данных:', err);
-                alert('Не удалось завершить регистрацию WhatsApp: ' + err.message);
-            });
-
-        } else if (msg.event === 'CANCEL') {
-            console.warn('Signup отменён на шаге:', msg.data.current_step);
-            // Можно показать пользователю уведомление или оставить popup открытым
-        } else if (msg.event === 'ERROR') {
-            console.error('Ошибка во время signup:', msg.data.error_message);
-            alert('Ошибка при регистрации WhatsApp: ' + msg.data.error_message);
-        }
+        });
     }
-});
+
+// 4) Ловим postMessage для asset-данных
+window.addEventListener('message', event => {
+        const allowed = ['https://www.facebook.com', 'https://web.facebook.com'];
+        if (!allowed.includes(event.origin)) return;
+
+        let data;
+        try {data = JSON.parse(event.data);} catch {return;}
+        if (data.type === 'WA_EMBEDDED_SIGNUP' && data.event === 'FINISH') {
+        } else if (data.event === 'CANCEL') {
+            console.warn("Signup cancelled at step:", data.data.current_step);
+        } else if (data.event === 'ERROR') {
+            console.error("Signup error:", data.data.error_message);
+        }
+
+        // Отправляем asset-данные на бэкенд
+        fetch('/oauth/whatsapp/assets', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data.data)
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Ошибка при отправке данных');
+            return res.json();
+        })
+        .then(result => {
+            console.log('Данные отправлены:', result)
+            window.location.replace('/business/whatsapp');
+        })
+        .catch(err => console.error('Ошибка при отправке asset-данных:', err));
+    }
+);
