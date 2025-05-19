@@ -64,7 +64,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse("social-media.html", {"request": request})
     
 
-    
+
     @business_router.get("/business/waba/logout", response_class=HTMLResponse)
     async def get_instagram(request: Request, response: Response):
         response.delete_cookie(key="waba_id")
@@ -74,16 +74,12 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
         return templates.TemplateResponse(
-            "whatsapp.html", {
-                "request": request,
-                "waba_auth_id": waba_auth_id})
+            "whatsapp.html", {"request": request, "waba_auth_id": waba_auth_id})
     
     @business_router.get("/business/waba/phone/register", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_auth_id: str = Cookie(None)):
         return templates.TemplateResponse(
-            "six-digit-code.html", {
-                "request": request,
-                "waba_auth_id": waba_auth_id})
+            "six-digit-code.html", {"request": request, "waba_auth_id": waba_auth_id})
     
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
     async def post_whatsapp(waba_id: int | None = Cookie(default=None), code: int = Form(...)):

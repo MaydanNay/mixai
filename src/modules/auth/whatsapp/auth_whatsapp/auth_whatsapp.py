@@ -254,5 +254,3 @@ def auth_whatsapp(private_router: APIRouter):
         status_url = f"https://mxr.kz/deletion-status?user_id={uid}"
         payload = f"{{ url: '{status_url}', confirmation_code: '{code}' }}"
         return Response(content=payload, media_type="application/json")
-
-    # return private_router
