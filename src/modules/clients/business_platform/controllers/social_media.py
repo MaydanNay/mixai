@@ -141,10 +141,10 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         name: str = Form(...),
         language: str = Form(...),
         category: str = Form(...),
-        header_text: str = Form(...),
-        body_text: str = Form(...),
-        footer_text: str = Form(...),
-        waba_id: int | None = Cookie(default=None)
+        header_text: str | None = Form(default=None),
+        body_text: str = Form(),
+        footer_text: str | None = Form(default=None),
+        waba_id: int = Cookie()
     ):
         # Получаем waba_business_id и access_token из БД
         query = """
