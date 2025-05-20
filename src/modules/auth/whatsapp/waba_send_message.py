@@ -29,7 +29,7 @@ async def send_whatsapp_message(
     audio_url: str = None,
     video_url: str = None,
     template_name: str = None,
-    template_language: str = "en_US",
+    template_language: str = "ru",
     template_components: list = None
 ):
     """Отправляет сообщения разных типов через WhatsApp Cloud API."""
