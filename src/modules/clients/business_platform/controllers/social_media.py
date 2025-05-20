@@ -158,10 +158,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         waba_business_id = rows[0]["waba_business_id"]
         access_token = rows[0]["waba_access_token"]
 
-        # Пример значений, можно сделать динамическими
         header_format = "TEXT"
-        header_example = ["Пример заголовка"]
-        body_example = ["Пример тела"]
 
         result = await create_message_templates(
             waba_business_id=waba_id,
@@ -171,9 +168,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             category=category,
             header_format=header_format,
             header_text=header_text,
-            header_example=header_example,
             body_text=body_text,
-            body_example=body_example,
             footer_text=footer_text)
         if "error" in result:
             return HTMLResponse(content=f"Ошибка при создании шаблона: {result['error']}", status_code=400)

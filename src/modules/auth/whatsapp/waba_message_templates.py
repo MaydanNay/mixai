@@ -15,9 +15,7 @@ async def create_message_templates(
     category: str,
     header_format: str,
     header_text: str | None,
-    header_example: list | None,
     body_text: str,
-    body_example: list,
     footer_text: str | None
 ):
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates"
@@ -36,14 +34,12 @@ async def create_message_templates(
             "type": "HEADER",
             "format": header_format,
             "text": header_text,
-            "example": {"header_text": header_example or []}
         })
 
     # 3. Добавляем BODY (обязательный компонент)
     components.append({
         "type": "BODY",
         "text": body_text,
-        "example": {"body_text": [body_example]}
     })
 
     # 4. Добавляем FOOTER, если передан непустой footer_text
