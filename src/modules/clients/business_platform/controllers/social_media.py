@@ -3,7 +3,6 @@ from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Cookie, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from src.modules.auth.whatsapp.waba_phone import waba_phone
 from src.database.db_connection import db_conn
 from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_account
 

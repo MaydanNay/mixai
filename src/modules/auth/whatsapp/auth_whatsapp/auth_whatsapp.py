@@ -6,8 +6,7 @@ from cryptography.fernet import Fernet
 from fastapi.responses import HTMLResponse
 from fastapi import APIRouter, HTTPException
 
-from modules.auth.whatsapp.waba_phone import waba_phone
-from src.database.db_connection import db_conn
+from src.modules.auth.whatsapp.waba_phone import waba_phone
 from src.modules.auth.utils.retry import make_api_call
 from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import (
     refresh_whatsapp_token,
