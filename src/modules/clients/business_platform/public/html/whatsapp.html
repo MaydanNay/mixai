@@ -50,21 +50,33 @@
         <h3>Создать шаблон сообщения</h3>
         <form method="post" action="/create_template">
             <input name="name" type="text" placeholder="Название шаблона" required>
-            <input name="language" type="text" placeholder="Язык (например, ru)" required>
-            <input name="category" type="text" placeholder="Категория" required>
-            <select name="header_format">
+            <select name="language" required>
+                <option value="ru">Русский (ru)</option>
+                <option value="en">Английский (en)</option>
+                <option value="es">Испанский (es)</option>
+                <option value="fr">Французский (fr)</option>
+                <!-- Дополнительные языки можно добавить из документации WABA API -->
+            </select>
+            <select name="category" required>
+                <option value="MARKETING">Маркетинг</option>
+                <option value="UTILITY">Утилита</option>
+                <option value="AUTHENTICATION">Аутентификация</option>
+            </select>
+            <select name="header_format" id="header_format" onchange="toggleHeaderText()">
                 <option value="NONE">Без заголовка</option>
                 <option value="TEXT">Текст</option>
                 <option value="IMAGE">Изображение</option>
             </select>
-            <input name="header_text" type="text" placeholder="Текст заголовка">
+            <input name="header_text" id="header_text" type="text" placeholder="Текст заголовка" style="display:none;">
             <textarea name="body_text" placeholder="Текст сообщения" required></textarea>
             <input name="footer_text" type="text" placeholder="Текст футера">
-            <input name="button1_text" type="text" placeholder="Текст кнопки 1">
-            <input name="button2_text" type="text" placeholder="Текст кнопки 2">
-            <input name="button3_text" type="text" placeholder="Текст кнопки 3">
+            <div id="buttons_container">
+                <!-- Поля для кнопок будут добавляться здесь -->
+            </div>
+            <button type="button" onclick="addButtonField()">Добавить кнопку</button>
             <button type="submit">Создать шаблон</button>
         </form>
+    </div>
 
     <!-- Секция для отправки сообщения -->
     <div class="message-sending">
