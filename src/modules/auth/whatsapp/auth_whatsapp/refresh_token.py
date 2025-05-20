@@ -19,19 +19,24 @@ if not all([META_APP_ID, META_APP_SECRET, ENCRYPTION_KEY]):
 # Настройка шифрования
 cipher = Fernet(ENCRYPTION_KEY)
 
-# Сохранение waba_id, waba_phone_number_id и waba_business_id в БД
-async def save_whatsapp_id(waba_id: int, waba_phone_number_id: str=None, waba_business_id: str=None):
+async def save_whatsapp_id(
+    waba_id: int, 
+    waba_phone_number_id: str = None, 
+    waba_phone_number: str = None, 
+    waba_business_id: str = None
+):
     query = """
         INSERT INTO services.whatsapp_business (
-            waba_id, waba_phone_number_id, waba_business_id
-        ) VALUES ($1, $2, $3)
+            waba_id, waba_phone_number_id, waba_phone_number, waba_business_id
+        ) VALUES ($1, $2, $3, $4)
         ON CONFLICT (waba_id) 
         DO UPDATE SET
             waba_phone_number_id = EXCLUDED.waba_phone_number_id,
+            waba_phone_number = EXCLUDED.waba_phone_number,
             waba_business_id = EXCLUDED.waba_business_id
     """
     try:
-        result = await db_conn.execute_query(query, (int(waba_id), str(waba_phone_number_id), waba_business_id))
+        result = await db_conn.execute_query(query, (int(waba_id), str(waba_phone_number_id), waba_phone_number, waba_business_id))
         logging.info(f"Токен сохранён для waba_id {waba_id}, waba_phone_number_id {waba_phone_number_id}")
         return result
     except Exception as e:

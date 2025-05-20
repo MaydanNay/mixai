@@ -67,9 +67,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
-    async def get_whatsapp(request: Request, waba_id: str = Cookie(None)):
-        await waba_phone(waba_id)
-
+    async def get_whatsapp(request: Request, waba_id: str = Cookie(None)):        
         query = """
             SELECT waba_phone_number
             FROM services.whatsapp_business

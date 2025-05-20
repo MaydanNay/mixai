@@ -27,4 +27,5 @@ async def waba_phone(waba_id):
         user_phone_code_verification_status = first_entry.get("code_verification_status")
     else:
         user_phone = None
+    return user_phone
 

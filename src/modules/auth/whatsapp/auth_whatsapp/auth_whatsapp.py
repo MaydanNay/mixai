@@ -6,6 +6,7 @@ from cryptography.fernet import Fernet
 from fastapi.responses import HTMLResponse
 from fastapi import APIRouter, HTTPException
 
+from modules.auth.whatsapp.waba_phone import waba_phone
 from src.database.db_connection import db_conn
 from src.modules.auth.utils.retry import make_api_call
 from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import (
@@ -75,10 +76,13 @@ def auth_whatsapp(private_router: APIRouter):
             params={"access_token": WHATSAPP_ACCESS_TOKEN})
         logging.info(f"\nПолучены все приложения события WABA на которые подписан пользователь: {subscription_waba_list}\n")
 
+        waba_phone_number = await waba_phone(waba_id)
+
         # Сохраняем данные в БД
         await save_whatsapp_id(
             waba_id=waba_id, 
-            waba_phone_number_id=str(waba_phone_number_id), 
+            waba_phone_number_id=str(waba_phone_number_id),
+            waba_phone_number=str(waba_phone_number),
             waba_business_id=str(waba_business_id))
         
         response = HTMLResponse(content=json.dumps({'success': True}), status_code=200)
