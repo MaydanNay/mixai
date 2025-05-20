@@ -1,8 +1,11 @@
 import json
 import logging
+import os
 import aiohttp
 
 from src.modules.auth.utils.retry import make_api_call
+
+WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
 async def create_message_templates(
     waba_business_id: str,
@@ -20,7 +23,7 @@ async def create_message_templates(
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates"
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {access_token}"
+        "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"
     }
     payload = {
         "name": name_templates,
@@ -71,7 +74,6 @@ async def get_message_templates(waba_id, access_token):
             "limit": 50,
             "access_token": access_token})
     logging.info(f"\nПолучены шаблоны сообщений: {json.dumps(user_message_templates, indent=4, ensure_ascii=False)}\n")
-
 
 
 async def read_message_templates(waba_business_id: str, access_token: str):
