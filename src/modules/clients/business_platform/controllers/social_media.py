@@ -4,6 +4,8 @@ from fastapi import APIRouter, Cookie, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
+from src.modules.auth.whatsapp.waba_send_message import send_whatsapp_message
+from src.modules.auth.whatsapp.waba_message_templates import create_message_templates
 from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_account
 
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
@@ -68,7 +70,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_id: str = Cookie(None)):        
         query = """
-            SELECT waba_phone_number
+            SELECT waba_phone_number, waba_access_token
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """
@@ -76,10 +78,11 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         if rows:
             first = rows[0]
             waba_phone_number = first["waba_phone_number"]
+            waba_access_token = first["waba_access_token"]
         else:
             waba_phone_number = "Неизвестно"
         return templates.TemplateResponse(
-            "whatsapp.html", {"request": request, "waba_phone_number": waba_phone_number})
+            "whatsapp.html", {"request": request, "waba_phone_number": waba_phone_number, "waba_access_token": waba_access_token})
     
     @business_router.get("/business/waba/logout", response_class=HTMLResponse)
     async def logout(request: Request):
@@ -124,5 +127,88 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
                 </html>
             """
             return HTMLResponse(content=content, status_code=400)
-    
+        return RedirectResponse("/business/whatsapp", status_code=303)
+
+    @business_router.post("/create_template", response_class=HTMLResponse)
+    async def create_template(
+        request: Request,
+        name: str = Form(...),
+        language: str = Form(...),
+        category: str = Form(...),
+        header_text: str = Form(...),
+        body_text: str = Form(...),
+        footer_text: str = Form(...),
+        waba_id: int | None = Cookie(default=None)
+    ):
+        # Получаем waba_business_id и access_token из БД
+        query = """
+            SELECT waba_business_id, waba_access_token
+            FROM services.whatsapp_business
+            WHERE waba_id = $1
+        """
+        rows = await db_conn.execute_query(query, (waba_id,))
+        if not rows:
+            return HTMLResponse(content="WABA не найден", status_code=404)
+        waba_business_id = rows[0]["waba_business_id"]
+        access_token = rows[0]["waba_access_token"]
+
+        # Пример значений, можно сделать динамическими
+        header_format = "TEXT"
+        header_example = ["Пример заголовка"]
+        body_example = ["Пример тела"]
+
+        result = await create_message_templates(
+            waba_business_id=waba_business_id,
+            access_token=access_token,
+            name_templates=name,
+            language_templates=language,
+            category=category,
+            header_format=header_format,
+            header_text=header_text,
+            header_example=header_example,
+            body_text=body_text,
+            body_example=body_example,
+            footer_text=footer_text)
+        if "error" in result:
+            return HTMLResponse(content=f"Ошибка при создании шаблона: {result['error']}", status_code=400)
+        
+        return RedirectResponse("/business/whatsapp", status_code=303)
+
+    @business_router.post("/send_message", response_class=HTMLResponse)
+    async def send_message(
+        request: Request,
+        recipient: str = Form(...),
+        text: str = Form(None),
+        image_url: str = Form(None),
+        audio_url: str = Form(None),
+        video_url: str = Form(None),
+        template_name: str = Form(None),
+        waba_id: int | None = Cookie(default=None)
+    ):
+        # Получаем phone_number_id и access_token из БД
+        query = """
+            SELECT waba_phone_number_id, waba_access_token
+            FROM services.whatsapp_business
+            WHERE waba_id = $1
+        """
+        rows = await db_conn.execute_query(query, (waba_id,))
+        if not rows:
+            return HTMLResponse(content="WABA не найден", status_code=404)
+        phone_number_id = rows[0]["waba_phone_number_id"]
+        access_token = rows[0]["waba_access_token"]
+
+        # Подготовка компонентов шаблона (если нужно)
+        template_components = []
+
+        await send_whatsapp_message(
+            access_token=access_token,
+            phone_number_id=phone_number_id,
+            recipient=recipient,
+            text=text,
+            image_url=image_url,
+            audio_url=audio_url,
+            video_url=video_url,
+            template_name=template_name,
+            template_components=template_components)
+
         return RedirectResponse("/business/whatsapp", status_code=303)

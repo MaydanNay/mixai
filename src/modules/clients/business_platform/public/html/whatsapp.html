@@ -44,6 +44,34 @@
             </span>
         </button>
     </div>
+
+    <!-- Секция для создания шаблона -->
+    <div class="template-creation">
+        <h3>Создать шаблон сообщения</h3>
+        <form action="/create_template" method="post">
+            <input type="text" name="name" placeholder="Название шаблона" required>
+            <input type="text" name="language" placeholder="Язык (например, ru)" required>
+            <input type="text" name="category" placeholder="Категория (например, MARKETING)" required>
+            <input type="text" name="header_text" placeholder="Текст заголовка">
+            <input type="text" name="body_text" placeholder="Текст тела" required>
+            <input type="text" name="footer_text" placeholder="Текст подвала">
+            <button type="submit">Создать шаблон</button>
+        </form>
+    </div>
+
+    <!-- Секция для отправки сообщения -->
+    <div class="message-sending">
+        <h3>Отправить сообщение</h3>
+        <form action="/send_message" method="post">
+            <input type="text" name="recipient" placeholder="Номер получателя" required>
+            <input type="text" name="text" placeholder="Текст сообщения">
+            <input type="text" name="image_url" placeholder="URL изображения">
+            <input type="text" name="audio_url" placeholder="URL аудио">
+            <input type="text" name="video_url" placeholder="URL видео">
+            <input type="text" name="template_name" placeholder="Название шаблона">
+            <button type="submit">Отправить</button>
+        </form>
+    </div>
 {% endblock %}
 
 {% block extra_js %}
