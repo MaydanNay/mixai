@@ -36,7 +36,7 @@ async def send_whatsapp_message(
     messages = []
     url = f"{BASE_URL}/{phone_number_id}/messages"
     headers = {
-        "Authorization": f"Bearer {access_token}",
+        "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}",
         "Content-Type": "application/json"
     }
 
