@@ -72,7 +72,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """
-        rows = await db_conn.execute_query(query, (waba_id,))
+        rows = await db_conn.execute_query(query, (int(waba_id),))
         if rows:
             first = rows[0]
             waba_phone_number = first["waba_phone_number"]
