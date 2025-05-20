@@ -201,14 +201,14 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         template_components = []
 
         await send_whatsapp_message(
-            access_token=access_token,
-            phone_number_id=phone_number_id,
-            recipient=recipient,
+            access_token=str(access_token),
+            phone_number_id=str(phone_number_id),
+            recipient=str(recipient),
             text=text,
             image_url=image_url,
             audio_url=audio_url,
             video_url=video_url,
-            template_name=template_name,
+            template_name=str(template_name),
             template_components=template_components)
 
         return RedirectResponse("/business/whatsapp", status_code=303)
