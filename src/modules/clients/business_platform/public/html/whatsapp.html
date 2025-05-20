@@ -48,16 +48,23 @@
     <!-- Секция для создания шаблона -->
     <div class="template-creation">
         <h3>Создать шаблон сообщения</h3>
-        <form action="/create_template" method="post">
-            <input type="text" name="name" placeholder="Название шаблона" required>
-            <input type="text" name="language" placeholder="Язык (например, ru)" required>
-            <input type="text" name="category" placeholder="Категория (например, MARKETING)" required>
-            <input type="text" name="header_text" placeholder="Текст заголовка">
-            <input type="text" name="body_text" placeholder="Текст тела" required>
-            <input type="text" name="footer_text" placeholder="Текст подвала">
+        <form method="post" action="/create_template">
+            <input name="name" type="text" placeholder="Название шаблона" required>
+            <input name="language" type="text" placeholder="Язык (например, ru)" required>
+            <input name="category" type="text" placeholder="Категория" required>
+            <select name="header_format">
+                <option value="NONE">Без заголовка</option>
+                <option value="TEXT">Текст</option>
+                <option value="IMAGE">Изображение</option>
+            </select>
+            <input name="header_text" type="text" placeholder="Текст заголовка">
+            <textarea name="body_text" placeholder="Текст сообщения" required></textarea>
+            <input name="footer_text" type="text" placeholder="Текст футера">
+            <input name="button1_text" type="text" placeholder="Текст кнопки 1">
+            <input name="button2_text" type="text" placeholder="Текст кнопки 2">
+            <input name="button3_text" type="text" placeholder="Текст кнопки 3">
             <button type="submit">Создать шаблон</button>
         </form>
-    </div>
 
     <!-- Секция для отправки сообщения -->
     <div class="message-sending">
