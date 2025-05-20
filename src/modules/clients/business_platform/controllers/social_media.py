@@ -164,7 +164,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         body_example = ["Пример тела"]
 
         result = await create_message_templates(
-            waba_business_id=waba_business_id,
+            waba_business_id=waba_id,
             access_token=access_token,
             name_templates=name,
             language_templates=language,
