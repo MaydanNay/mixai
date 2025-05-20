@@ -7,6 +7,8 @@ from src.database.db_connection import db_conn
 from src.modules.auth.whatsapp.waba_send_message import send_whatsapp_message
 from src.modules.auth.whatsapp.waba_message_templates import create_message_templates
 from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_account
+from src.modules.auth.whatsapp.waba_credit_line import get_credit_line, line_of_credit
+
 
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
@@ -127,6 +129,10 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
                 </html>
             """
             return HTMLResponse(content=content, status_code=400)
+        
+        extended_credit_id = get_credit_line()
+        line_of_credit(waba_id, extended_credit_id)
+
         return RedirectResponse("/business/whatsapp", status_code=303)
 
     @business_router.post("/create_template", response_class=HTMLResponse)
