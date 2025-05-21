@@ -66,8 +66,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.get("/business/instagram/logout", response_class=HTMLResponse)
     async def get_instagram(request: Request):
-        template_response = templates.TemplateResponse(
-            "social-media.html", {"request": request})
+        template_response = templates.TemplateResponse("social-media.html", {"request": request})
         template_response.delete_cookie(key="instagram_auth_id", path="/")
         return template_response
     
@@ -91,16 +90,14 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.get("/business/waba/logout", response_class=HTMLResponse)
     async def logout(request: Request):
-        template_response = templates.TemplateResponse(
-            "social-media.html", {"request": request})
+        template_response = templates.TemplateResponse("social-media.html", {"request": request})
         template_response.delete_cookie(key="waba_id", path="/")
         return template_response
     
     
     @business_router.get("/business/waba/phone/register", response_class=HTMLResponse)
     async def get_whatsapp_register(request: Request, waba_id: str = Cookie(None)):
-        return templates.TemplateResponse(
-            "six-digit-code.html", {"request": request, "waba_id": waba_id})
+        return templates.TemplateResponse("six-digit-code.html", {"request": request, "waba_id": waba_id})
     
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
     async def post_whatsapp_register(waba_id: int | None = Cookie(default=None), code: int = Form(...)):
@@ -133,8 +130,8 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             """
             return HTMLResponse(content=content, status_code=400)
         
-        extended_credit_id = get_credit_line()
-        line_of_credit(waba_id, extended_credit_id)
+        # extended_credit_id = get_credit_line()
+        # line_of_credit(waba_id, extended_credit_id)
 
         return RedirectResponse("/business/whatsapp", status_code=303)
 
