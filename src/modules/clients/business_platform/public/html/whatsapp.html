@@ -36,14 +36,16 @@
             <span class="status-display">Активен</span>
         </div>
     </div>
-    <button class="action-button" id="contracts-button">
-        WABA-рассылка
-        <span class="right-icon">
-            <img src="/common/images/right.svg">
-        </span>
-    </button>
+
 
     <div class="profile-actions">
+        <button class="action-button" id="contracts-button" onclick="window.location.href='/waba/mailing'">
+            WABA-рассылка
+            <span class="right-icon">
+                <img src="/common/images/right.svg">
+            </span>
+        </button>
+
         <button class="logout" id="logout-button" onclick="window.location.href='/business/waba/logout'">
             Отвязать WhatsApp
             <span class="right-icon">
