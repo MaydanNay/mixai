@@ -88,7 +88,7 @@
     </div>
 
     <!-- Секция для отправки сообщения -->
-    <div class="message-sending">
+    <!-- <div class="message-sending">
         <h3>Отправить сообщение</h3>
         <form action="/send_message" method="post">
             <input type="text" name="recipient" placeholder="Номер получателя" required>
@@ -99,22 +99,22 @@
             <input type="text" name="template_name" placeholder="Название шаблона">
             <button type="submit">Отправить</button>
         </form>
-    </div>
+    </div> -->
 
     
-    <!-- <div class="message-sending">
+    <div class="message-sending">
         <h3>Отправить массовое сообщение</h3>
         <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
             <textarea name="recipients" placeholder="Номера получателей (через запятую, например: 79991234567, 79997654321)" required></textarea>
             <input type="file" name="file" accept=".csv" placeholder="Или загрузите CSV-файл с номерами">
-            <input type="text" name="text" placeholder="Текст сообщения" required>
+            <input type="text" name="text" placeholder="Текст сообщения">
             <input type="text" name="image_url" placeholder="URL изображения (опционально)">
             <input type="text" name="audio_url" placeholder="URL аудио (опционально)">
             <input type="text" name="video_url" placeholder="URL видео (опционально)">
             <input type="text" name="template_name" placeholder="Название шаблона (опционально)">
             <button type="submit">Отправить массовую рассылку</button>
         </form>
-    </div> -->
+    </div>
 {% endblock %}
 
 {% block extra_js %}
