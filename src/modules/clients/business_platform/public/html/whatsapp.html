@@ -94,4 +94,20 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        function addButtonField() {
+            const container = document.getElementById("buttons_container");
+            const newField = document.createElement("input");
+            newField.type = "text";
+            newField.name = "button_text[]";
+            newField.placeholder = "Текст кнопки";
+            container.appendChild(newField);
+        }
+
+        function toggleHeaderText() {
+            const headerFormat = document.getElementById("header_format").value;
+            const headerTextInput = document.getElementById("header_text");
+            headerTextInput.style.display = (headerFormat === "TEXT") ? "block" : "none";
+        }
+    </script>
 {% endblock %}
