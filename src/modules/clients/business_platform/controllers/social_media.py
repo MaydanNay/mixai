@@ -1,7 +1,8 @@
 import logging
+import asyncio
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, Cookie, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
 
 from src.database.db_connection import db_conn
 from src.modules.auth.whatsapp.waba_send_message import send_whatsapp_message
@@ -260,5 +261,64 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             video_url=video_url,
             template_name=str(template_name),
             template_components=template_components)
+
+        return RedirectResponse("/business/whatsapp", status_code=303)
+    
+    @business_router.post("/send_bulk_message", response_class=HTMLResponse)
+    async def send_bulk_message(
+        request: Request,
+        recipients: str = Form(None),
+        file: UploadFile = File(None),
+        text: str = Form(None),
+        image_url: str = Form(None),
+        audio_url: str = Form(None),
+        video_url: str = Form(None),
+        template_name: str = Form(None),
+        waba_id: int | None = Cookie(default=None)
+    ):
+        # Получаем phone_number_id и access_token из БД
+        query = """
+            SELECT waba_phone_number_id, waba_access_token
+            FROM services.whatsapp_business
+            WHERE waba_id = $1
+        """
+        rows = await db_conn.execute_query(query, (waba_id,))
+        if not rows:
+            return HTMLResponse(content="WABA не найден", status_code=404)
+        phone_number_id = rows[0]["waba_phone_number_id"]
+        access_token = rows[0]["waba_access_token"]
+
+        # Получаем список получателей
+        if file:
+            # Парсим CSV-файл
+            content = await file.read()
+            recipients_list = content.decode().splitlines()
+        elif recipients:
+            recipients_list = [r.strip() for r in recipients.split(",")]
+        else:
+            return HTMLResponse(content="Не указаны получатели", status_code=400)
+
+        # Подготовка компонентов шаблона (если нужно)
+        template_components = []
+
+        # Отправляем сообщения пакетами
+        batch_size = 50  # Размер пакета
+        for i in range(0, len(recipients_list), batch_size):
+            batch = recipients_list[i:i + batch_size]
+            tasks = [
+                send_whatsapp_message(
+                    access_token=str(access_token),
+                    phone_number_id=str(phone_number_id),
+                    recipient=recipient,
+                    text=text,
+                    image_url=image_url,
+                    audio_url=audio_url,
+                    video_url=video_url,
+                    template_name=template_name,
+                    template_components=template_components
+                ) for recipient in batch
+            ]
+            await asyncio.gather(*tasks)  # Параллельная отправка внутри пакета
+            await asyncio.sleep(2)  # Задержка между пакетами
 
         return RedirectResponse("/business/whatsapp", status_code=303)
