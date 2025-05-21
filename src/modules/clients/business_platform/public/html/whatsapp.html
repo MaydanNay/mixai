@@ -6,6 +6,7 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/connections/info_sm.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
 {% endblock %}
 
 {% block content %}
@@ -35,8 +36,11 @@
             <span class="status-display">Активен</span>
         </div>
     </div>
-    <button class="action-button" id="edit-button" onclick="window.location.href='/waba/mailing'">
-        Редактировать
+    <button class="action-button" id="contracts-button">
+        WABA-рассылка
+        <span class="right-icon">
+            <img src="/common/images/right.svg">
+        </span>
     </button>
 
     <div class="profile-actions">
