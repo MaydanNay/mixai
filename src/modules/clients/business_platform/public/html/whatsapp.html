@@ -6,15 +6,6 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/connections/info_sm.css">
-    <style>
-        .message-sending { margin: 20px; }
-        textarea, input[type="text"], input[type="file"] {
-            display: block;
-            width: 300px;
-            margin: 10px 0;
-        }
-        button { padding: 10px 20px; }
-    </style>
 {% endblock %}
 
 {% block content %}
@@ -44,6 +35,9 @@
             <span class="status-display">Активен</span>
         </div>
     </div>
+    <button class="action-button" id="edit-button" onclick="window.location.href='/waba/mailing'">
+        Редактировать
+    </button>
 
     <div class="profile-actions">
         <button class="logout" id="logout-button" onclick="window.location.href='/business/waba/logout'">
@@ -53,80 +47,7 @@
             </span>
         </button>
     </div>
-
-    <!-- Секция для создания шаблона -->
-    <div class="template-creation">
-        <h3>Создать шаблон сообщения</h3>
-        <form method="post" action="/create_template">
-            <input name="name" type="text" placeholder="Название шаблона" required>
-            <select name="language" required>
-                <option value="ru">Русский (ru)</option>
-                <option value="en">Английский (en)</option>
-                <option value="es">Испанский (es)</option>
-                <option value="fr">Французский (fr)</option>
-                <!-- Дополнительные языки можно добавить из документации WABA API -->
-            </select>
-            <select name="category" required>
-                <option value="MARKETING">Маркетинг</option>
-                <option value="UTILITY">Утилита</option>
-                <option value="AUTHENTICATION">Аутентификация</option>
-            </select>
-            <select name="header_format" id="header_format" onchange="toggleHeaderText()">
-                <option value="NONE">Без заголовка</option>
-                <option value="TEXT">Текст</option>
-                <option value="IMAGE">Изображение</option>
-            </select>
-            <input name="header_text" id="header_text" type="text" placeholder="Текст заголовка" style="display:none;">
-            <textarea name="body_text" placeholder="Текст сообщения" required></textarea>
-            <input name="footer_text" type="text" placeholder="Текст футера">
-            <div id="buttons_container">
-                <!-- Поля для кнопок будут добавляться здесь -->
-            </div>
-            <button type="button" onclick="addButtonField()">Добавить кнопку</button>
-            <button type="submit">Создать шаблон</button>
-        </form>
-    </div>
-
-    <!-- Секция для отправки сообщения -->
-    <!-- <div class="message-sending">
-        <h3>Отправить сообщение</h3>
-        <form action="/send_message" method="post">
-            <input type="text" name="recipient" placeholder="Номер получателя" required>
-            <input type="text" name="text" placeholder="Текст сообщения">
-            <input type="text" name="image_url" placeholder="URL изображения">
-            <input type="text" name="audio_url" placeholder="URL аудио">
-            <input type="text" name="video_url" placeholder="URL видео">
-            <input type="text" name="template_name" placeholder="Название шаблона">
-            <button type="submit">Отправить</button>
-        </form>
-    </div> -->
-    
-    <div class="message-sending">
-        <h3>Отправить массовое сообщение</h3>
-        <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
-            <textarea name="recipients" placeholder="Номера получателей (через запятую, например: 79991234567, 79997654321)"></textarea>
-            <input type="file" name="file" accept=".csv" placeholder="Или загрузите CSV-файл с номерами">
-            <input type="text" name="template_name" placeholder="Название шаблона" required>
-            <button type="submit">Отправить массовую рассылку</button>
-        </form>
-    </div>
 {% endblock %}
 
 {% block extra_js %}
-    <script>
-        function addButtonField() {
-            const container = document.getElementById("buttons_container");
-            const newField = document.createElement("input");
-            newField.type = "text";
-            newField.name = "button_text[]";
-            newField.placeholder = "Текст кнопки";
-            container.appendChild(newField);
-        }
-
-        function toggleHeaderText() {
-            const headerFormat = document.getElementById("header_format").value;
-            const headerTextInput = document.getElementById("header_text");
-            headerTextInput.style.display = (headerFormat === "TEXT") ? "block" : "none";
-        }
-    </script>
 {% endblock %}
