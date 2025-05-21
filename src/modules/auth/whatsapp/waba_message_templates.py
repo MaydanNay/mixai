@@ -186,25 +186,6 @@ async def read_message_templates(waba_business_id: str, access_token: str):
                 logging.error(f"Ошибка получения шаблонов: {response.status} {error}")
                 return {"error": error}
 
-# 0|mxr-api  | INFO - Получен Business Manager ID: [
-# 0|mxr-api  |     {
-# 0|mxr-api  |         "id": "1408406193398688",
-# 0|mxr-api  |         "name": "MixNet",
-# 0|mxr-api  |         "owner_business_info": {
-# 0|mxr-api  |             "name": "♰",
-# 0|mxr-api  |             "id": "993667597882571"
-# 0|mxr-api  |         }
-# 0|mxr-api  |     },
-# 0|mxr-api  |     {
-# 0|mxr-api  |         "id": "1088046346496287",
-# 0|mxr-api  |         "name": "Maydan",
-# 0|mxr-api  |         "owner_business_info": {
-# 0|mxr-api  |             "name": "♰",
-# 0|mxr-api  |             "id": "993667597882571"
-# 0|mxr-api  |         }
-# 0|mxr-api  |     }
-# 0|mxr-api  | ]
-
 async def delete_message_templates(waba_business_id: str, access_token: str, name_templates: str):
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates?name={name_templates}"
     headers = {"Authorization": f"Bearer {access_token}"}

@@ -1,5 +1,7 @@
+import csv
 import logging
 import asyncio
+from io import StringIO
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
@@ -266,13 +268,8 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.post("/send_bulk_message", response_class=HTMLResponse)
     async def send_bulk_message(
-        request: Request,
         recipients: str = Form(None),
         file: UploadFile = File(None),
-        text: str = Form(None),
-        image_url: str = Form(None),
-        audio_url: str = Form(None),
-        video_url: str = Form(None),
         template_name: str = Form(None),
         waba_id: int | None = Cookie(default=None)
     ):
@@ -290,35 +287,47 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
 
         # Получаем список получателей
         if file:
-            # Парсим CSV-файл
             content = await file.read()
-            recipients_list = content.decode().splitlines()
+            content_str = content.decode()
+            reader = csv.reader(StringIO(content_str))
+            recipients_list = [row[0].strip() for row in reader if row]  # Номера в первой колонке
         elif recipients:
             recipients_list = [r.strip() for r in recipients.split(",")]
         else:
             return HTMLResponse(content="Не указаны получатели", status_code=400)
 
-        # Подготовка компонентов шаблона (если нужно)
+        # Проверяем, что указан хотя бы один тип сообщения
+        if not template_name:
+            return HTMLResponse(content="Не указан тип сообщения", status_code=400)
+
+        # Валидация номеров
+        valid_recipients = []
+        for recipient in recipients_list:
+            if recipient.startswith('+') and recipient[1:].isdigit():
+                valid_recipients.append(recipient)
+            else:
+                logging.warning(f"Неправильный формат номера: {recipient}")
+
+        if not valid_recipients:
+            return HTMLResponse(content="Нет валидных номеров для отправки", status_code=400)
+
+        # Подготовка компонентов шаблона
         template_components = []
 
         # Отправляем сообщения пакетами
-        batch_size = 50  # Размер пакета
-        for i in range(0, len(recipients_list), batch_size):
-            batch = recipients_list[i:i + batch_size]
+        batch_size = 10
+        for i in range(0, len(valid_recipients), batch_size):
+            batch = valid_recipients[i:i + batch_size]
             tasks = [
                 send_whatsapp_message(
                     access_token=str(access_token),
                     phone_number_id=str(phone_number_id),
                     recipient=recipient,
-                    text=text,
-                    image_url=image_url,
-                    audio_url=audio_url,
-                    video_url=video_url,
                     template_name=template_name,
                     template_components=template_components
                 ) for recipient in batch
             ]
-            await asyncio.gather(*tasks)  # Параллельная отправка внутри пакета
-            await asyncio.sleep(2)  # Задержка между пакетами
+            await asyncio.gather(*tasks)
+            await asyncio.sleep(3)  # Задержка между пакетами
 
         return RedirectResponse("/business/whatsapp", status_code=303)
