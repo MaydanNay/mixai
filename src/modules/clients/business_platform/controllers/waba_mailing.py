@@ -1,7 +1,7 @@
+import re
 import io
 import logging
 import asyncio
-import re
 import pandas as pd
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -15,8 +15,11 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/waba/mailing", response_class=HTMLResponse)
     async def get_waba_mailing(request: Request, waba_id: int | None = Cookie(default=None)):
         get_templates = await get_message_templates(str(waba_id))
-        logging.info(get_templates)
-        return templates.TemplateResponse("waba-mailing.html", {"request": request})
+        
+        data = get_templates.get("data", [])
+        name_templates = [tpl.get("name") for tpl in data]
+
+        return templates.TemplateResponse("waba-mailing.html", {"request": request, "name_templates": name_templates})
     
     @business_router.get("/waba/templates", response_class=HTMLResponse)
     async def get_waba_mailing(request: Request):

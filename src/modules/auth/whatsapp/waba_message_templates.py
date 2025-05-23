@@ -168,6 +168,7 @@ async def get_message_templates(waba_id):
             "limit": 50,
             "access_token": WHATSAPP_ACCESS_TOKEN})
     logging.info(f"\nПолучены шаблоны сообщений: {json.dumps(user_message_templates, indent=4, ensure_ascii=False)}\n")
+    return user_message_templates
 
 
 async def read_message_templates(waba_business_id: str, access_token: str):

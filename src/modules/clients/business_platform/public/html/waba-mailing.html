@@ -33,12 +33,16 @@
 
     <!-- Секция для отправки массовой рассылки -->
     <div class="message-sending">
-        <h3>Отправить массовое сообщение</h3>
         <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
             <textarea name="recipients" lelative-timezone="UTC" placeholder="Номера получателей (через запятую, пробел или перевод строки)"></textarea>
             <input type="file" name="file" accept=".xlsx, .xls">
             <p>Загрузите файл в формате .xlsx или .xls с колонкой 'phone', содержащей номера телефонов.</p>
-            <input type="text" name="template_name" placeholder="Название шаблона" required>
+            <select name="template_name" id="template_name" required>
+                <option value="" disabled selected>— выберите шаблон —</option>
+                {% for tpl_name in name_templates %}
+                <option value="{{ tpl_name }}">{{ tpl_name }}</option>
+                {% endfor %}
+            </select>
             <button type="submit">Отправить массовую рассылку</button>
         </form>
     </div>
