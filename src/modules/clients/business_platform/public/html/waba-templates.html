@@ -33,13 +33,16 @@
                 <option value="en">Английский</option>
             </select>
 
-            <select name="header_format" id="header_format" onchange="toggleHeaderText()">
+            <select name="header_format" id="header_format" onchange="toggleHeaderFields()">
                 <option value="NONE">Без заголовка</option>
                 <option value="TEXT">Текст</option>
                 <option value="IMAGE">Изображение</option>
+                <option value="VIDEO">Видео</option>
+                <option value="DOCUMENT">Документ</option>
             </select>
 
             <input name="header_text" id="header_text" type="text" placeholder="Текст заголовка" style="display:none;">
+            <input name="header_media" id="header_media" type="file" style="display:none;">
 
             <textarea name="body_text" placeholder="Текст сообщения" required></textarea>
 
@@ -55,6 +58,60 @@
 
 {% block extra_js %}
     <script>
+        let buttonCount = 0;
+
+        function toggleHeaderFields() {
+            const headerFormat = document.getElementById("header_format").value;
+            const headerTextInput = document.getElementById("header_text");
+            const headerMediaInput = document.getElementById("header_media");
+            if (headerFormat === "TEXT") {
+                headerTextInput.style.display = "block";
+                headerMediaInput.style.display = "none";
+            } else if (["IMAGE", "VIDEO", "DOCUMENT"].includes(headerFormat)) {
+                headerTextInput.style.display = "none";
+                headerMediaInput.style.display = "block";
+            } else {
+                headerTextInput.style.display = "none";
+                headerMediaInput.style.display = "none";
+            }
+        }
+
+        function addButtonField() {
+            if (buttonCount < 3) {
+                const container = document.getElementById("buttons_container");
+                const buttonTypeSelect = document.createElement("select");
+                buttonTypeSelect.name = "button_type_" + buttonCount;
+                buttonTypeSelect.innerHTML = `
+                    <option value="QUICK_REPLY">Быстрый ответ</option>
+                    <option value="URL">Ссылка</option>
+                    <option value="PHONE_NUMBER">Номер телефона</option>
+                `;
+                const buttonTextInput = document.createElement("input");
+                buttonTextInput.type = "text";
+                buttonTextInput.name = "button_text_" + buttonCount;
+                buttonTextInput.placeholder = "Текст кнопки";
+                const buttonExtraInput = document.createElement("input");
+                buttonExtraInput.type = "text";
+                buttonExtraInput.name = "button_extra_" + buttonCount;
+                buttonExtraInput.placeholder = "URL или номер телефона";
+                buttonExtraInput.style.display = "none";
+
+                buttonTypeSelect.onchange = function() {
+                    buttonExtraInput.style.display = (this.value === "QUICK_REPLY") ? "none" : "block";
+                };
+
+                container.appendChild(buttonTypeSelect);
+                container.appendChild(buttonTextInput);
+                container.appendChild(buttonExtraInput);
+                buttonCount++;
+            } else {
+                alert("Максимум 3 кнопки");
+            }
+        }
+    </script>
+
+
+    <!-- <script>
         let buttonCount = 0;
         function addButtonField() {
             if (buttonCount < 3) {
@@ -75,5 +132,5 @@
             const headerTextInput = document.getElementById("header_text");
             headerTextInput.style.display = (headerFormat === "TEXT") ? "block" : "none";
         }
-    </script>
+    </script> -->
 {% endblock %}
