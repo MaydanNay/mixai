@@ -42,7 +42,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         header_media_bytes = await header_media.read() if header_media else None
 
         result = await create_message_templates(
-            waba_business_id=str(waba_id),
+            waba_id=str(waba_id),
             name_templates=name,
             language_templates=language,
             body_text=body_text,
