@@ -159,14 +159,14 @@ async def create_message_templates(
             
 
 
-async def get_message_templates(waba_id, access_token):
+async def get_message_templates(waba_id):
     """Получение шаблонов сообщений."""
     user_message_templates = await make_api_call(
         url=f"https://graph.facebook.com/v22.0/{waba_id}/message_templates",
         params={
             "fields": "language,name,rejected_reason,status,category,sub_category,last_updated_time,components,quality_score",
             "limit": 50,
-            "access_token": access_token})
+            "access_token": WHATSAPP_ACCESS_TOKEN})
     logging.info(f"\nПолучены шаблоны сообщений: {json.dumps(user_message_templates, indent=4, ensure_ascii=False)}\n")
 
 

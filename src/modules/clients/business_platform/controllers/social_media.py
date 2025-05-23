@@ -125,12 +125,3 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             return HTMLResponse(content=content, status_code=400)
         
         return RedirectResponse("/business/whatsapp", status_code=303)
-    
-
-    @business_router.get("/waba/mailing", response_class=HTMLResponse)
-    async def get_waba_mailing(request: Request):
-        return templates.TemplateResponse("waba-mailing.html", {"request": request})
-    
-    @business_router.get("/waba/templates", response_class=HTMLResponse)
-    async def get_waba_mailing(request: Request):
-        return templates.TemplateResponse("waba-templates.html", {"request": request})

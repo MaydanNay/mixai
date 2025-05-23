@@ -9,9 +9,19 @@ from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
 
 from src.database.db_connection import db_conn
 from src.modules.auth.whatsapp.waba_send_message import send_whatsapp_message
-from src.modules.auth.whatsapp.waba_message_templates import create_message_templates
+from src.modules.auth.whatsapp.waba_message_templates import create_message_templates, get_message_templates
 
 def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
+    @business_router.get("/waba/mailing", response_class=HTMLResponse)
+    async def get_waba_mailing(request: Request, waba_id: int | None = Cookie(default=None)):
+        get_templates = await get_message_templates(str(waba_id))
+        logging.info(get_templates)
+        return templates.TemplateResponse("waba-mailing.html", {"request": request})
+    
+    @business_router.get("/waba/templates", response_class=HTMLResponse)
+    async def get_waba_mailing(request: Request):
+        return templates.TemplateResponse("waba-templates.html", {"request": request})
+
     @business_router.post("/send_bulk_message", response_class=HTMLResponse)
     async def send_bulk_message(
         recipients: str = Form(None),
