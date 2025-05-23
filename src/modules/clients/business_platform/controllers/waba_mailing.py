@@ -176,12 +176,6 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
 
         # Валидация номеров
         valid_recipients = []
-        for recipient in recipients_list:
-            if recipient.startswith('+') and recipient[1:].isdigit():
-                valid_recipients.append(recipient)
-            else:
-                logging.warning(f"Неправильный формат номера: {recipient}")
-
         if not valid_recipients:
             return HTMLResponse(content="Нет валидных номеров для отправки", status_code=400)
 
