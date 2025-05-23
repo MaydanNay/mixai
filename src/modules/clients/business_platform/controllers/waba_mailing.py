@@ -1,3 +1,4 @@
+import io
 import logging
 import asyncio
 import pandas as pd
@@ -31,6 +32,10 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         # Обработка получателей
         if file:
             try:
+                # Читаем содержимое файла в байты
+                file_content = await file.read()
+                # Создаем байтовый поток
+                file_stream = io.BytesIO(file_content)
                 # Определяем расширение файла
                 file_extension = file.filename.split('.')[-1].lower()
                 if file_extension == 'xlsx':
@@ -40,7 +45,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                 else:
                     return HTMLResponse(content="Неподдерживаемый формат файла. Поддерживаются только .xlsx и .xls", status_code=400)
                 # Читаем файл с указанным движком
-                df = pd.read_excel(file.file, engine=engine)
+                df = pd.read_excel(file_stream, engine=engine)
                 recipients_list = df['phone'].astype(str).tolist()
             except Exception as e:
                 return HTMLResponse(content=f"Ошибка при чтении файла: {e}", status_code=400)
