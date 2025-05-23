@@ -1,3 +1,56 @@
+<!-- {% extends "business-base.html" %}
+
+{% block title %}
+    WABA-рассылка | MixAI 
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/connections/info_sm.css">
+    <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">WABA-рассылка</div>
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" />
+            </button>
+            <button class="close-button" id="close-button" onclick="window.location.href='/social-media'">
+                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+
+    <div class="profile-actions">
+        <button class="action-button" id="contracts-button" onclick="window.location.href='/waba/templates'">
+            Создать шаблон
+            <span class="right-icon">
+                <img src="/common/images/right.svg">
+            </span>
+        </button>
+    </div>
+
+    <div class="message-sending">
+        <h3>Отправить массовое сообщение</h3>
+        <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
+            <textarea name="recipients" placeholder="Номера получателей (через запятую)"></textarea>
+            <input type="file" name="file" accept=".xlsx, .xls">
+            <p>Загрузите файл в формате .xlsx или .xls с колонкой 'phone', содержащей номера телефонов.</p>
+            <input type="text" name="template_name" placeholder="Название шаблона" required>
+            <button type="submit">Отправить массовую рассылку</button>
+        </form>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %} -->
+
+
+
+
+
+
 {% extends "business-base.html" %}
 
 {% block title %}
@@ -35,7 +88,7 @@
     <div class="message-sending">
         <h3>Отправить массовое сообщение</h3>
         <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
-            <textarea name="recipients" placeholder="Номера получателей (через запятую)"></textarea>
+            <textarea name="recipients" lelative-timezone="UTC" placeholder="Номера получателей (через запятую, пробел или перевод строки)"></textarea>
             <input type="file" name="file" accept=".xlsx, .xls">
             <p>Загрузите файл в формате .xlsx или .xls с колонкой 'phone', содержащей номера телефонов.</p>
             <input type="text" name="template_name" placeholder="Название шаблона" required>
@@ -45,20 +98,4 @@
 {% endblock %}
 
 {% block extra_js %}
-    <!-- <script>
-        function addButtonField() {
-            const container = document.getElementById("buttons_container");
-            const newField = document.createElement("input");
-            newField.type = "text";
-            newField.name = "button_text[]";
-            newField.placeholder = "Текст кнопки";
-            container.appendChild(newField);
-        }
-
-        function toggleHeaderText() {
-            const headerFormat = document.getElementById("header_format").value;
-            const headerTextInput = document.getElementById("header_text");
-            headerTextInput.style.display = (headerFormat === "TEXT") ? "block" : "none";
-        }
-    </script> -->
 {% endblock %}

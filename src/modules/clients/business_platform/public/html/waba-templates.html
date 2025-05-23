@@ -31,11 +31,6 @@
                 <option value="kz">Казахский (kz)</option>
                 <option value="en">Английский (en)</option>
             </select>
-            <select name="category" required>
-                <option value="MARKETING">Маркетинг</option>
-                <option value="UTILITY">Утилита</option>
-                <option value="AUTHENTICATION">Аутентификация</option>
-            </select>
             <select name="header_format" id="header_format" onchange="toggleHeaderText()">
                 <option value="NONE">Без заголовка</option>
                 <option value="TEXT">Текст</option>
@@ -44,8 +39,7 @@
             <input name="header_text" id="header_text" type="text" placeholder="Текст заголовка" style="display:none;">
             <textarea name="body_text" placeholder="Текст сообщения" required></textarea>
             <input name="footer_text" type="text" placeholder="Текст футера">
-            <div id="buttons_container">
-            </div>
+            <div id="buttons_container"></div>
             <button type="button" onclick="addButtonField()">Добавить кнопку</button>
             <button type="submit">Создать шаблон</button>
         </form>
@@ -59,7 +53,7 @@
             const newField = document.createElement("input");
             newField.type = "text";
             newField.name = "button_text[]";
-            newField.placeholder = "Текст кнопки";
+            newField.placeholder = "Название кнопки";
             container.appendChild(newField);
         }
 
