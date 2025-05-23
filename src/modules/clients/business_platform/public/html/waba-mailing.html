@@ -27,6 +27,7 @@
         <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
             <textarea name="recipients" placeholder="Номера получателей (через запятую)"></textarea>
             <input type="file" name="file" accept=".xlsx, .xls">
+            <p>Загрузите файл в формате .xlsx или .xls с колонкой 'phone', содержащей номера телефонов.</p>
             <input type="text" name="template_name" placeholder="Название шаблона" required>
             <button type="submit">Отправить массовую рассылку</button>
         </form>
