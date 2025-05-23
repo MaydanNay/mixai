@@ -90,7 +90,7 @@ WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
 async def upload_media(waba_business_id: str, media_file: bytes, media_type: str) -> str:
     """Загрузка медиа-файла и получение handle."""
-    url = f"https://graph.facebook.com/v22.0/{waba_business_id}/media"
+    url = f"https://graph.facebook.com/v22.0/993667597882571/media"
     headers = {"Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"}
     form_data = aiohttp.FormData()
     form_data.add_field("file", media_file, content_type=media_type)
