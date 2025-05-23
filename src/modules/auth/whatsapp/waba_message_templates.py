@@ -7,91 +7,17 @@ from src.modules.auth.utils.retry import make_api_call
 
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
-# async def create_message_templates(
-#     waba_business_id: str,
-#     access_token: str,
-#     name_templates: str,
-#     language_templates: str,
-#     category: str,
-#     header_format: str,
-#     header_text: str | None,
-#     body_text: str,
-#     footer_text: str | None
-# ):
-#     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates"
-#     headers = {
-#         "Content-Type": "application/json",
-#         "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"
-#     }
-
-#     # 1. Формируем список компонентов динамически
-#     components = []
-
-#     # 2. Добавляем HEADER, если передан непустой header_text
-#     if header_text:
-#         # Если нужен текстовый заголовок
-#         components.append({
-#             "type": "HEADER",
-#             "format": header_format,
-#             "text": header_text,
-#         })
-
-#     # 3. Добавляем BODY (обязательный компонент)
-#     components.append({
-#         "type": "BODY",
-#         "text": body_text,
-#     })
-
-#     # 4. Добавляем FOOTER, если передан непустой footer_text
-#     if footer_text:
-#         components.append({
-#             "type": "FOOTER",
-#             "text": footer_text
-#         })
-
-#     # 5. Собираем финальный payload
-#     payload = {
-#         "name": name_templates,
-#         "language": language_templates,
-#         "category": category,
-#         "components": components
-#     }
-
-#     # 6. Отправляем запрос к API WhatsApp
-#     async with aiohttp.ClientSession() as session:
-#         async with session.post(url, json=payload, headers=headers) as response:
-#             if response.status == 200:
-#                 result = await response.json()
-#                 logging.info(f"Шаблон '{name_templates}' успешно создан: {result}")
-#                 return result
-#             else:
-#                 error = await response.text()
-#                 logging.error(f"Ошибка создания шаблона: {response.status} {error}")
-#                 return {"error": error}
-
-
-import os
-import json 
-import logging
-import aiohttp
-
-from src.modules.auth.utils.retry import make_api_call
-
-WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
-
 async def create_message_templates(
     waba_business_id: str,
-    access_token: str,
     name_templates: str,
     language_templates: str,
-    category: str,
     body_text: str,
+
+    category: str = "marketing",
     header_format: str = "NONE",
     header_text: str | None = None,
     footer_text: str | None = None,
-    button1_text: str | None = None,
-    button2_text: str | None = None,
-    button3_text: str | None = None
+    button_texts: list[str] = []
 ):
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates"
     headers = {
@@ -124,13 +50,7 @@ async def create_message_templates(
         })
 
     # Собираем кнопки, если указаны
-    buttons = []
-    for btn_text in [button1_text, button2_text, button3_text]:
-        if btn_text:
-            buttons.append({
-                "type": "QUICK_REPLY",
-                "text": btn_text
-            })
+    buttons = [{"type": "QUICK_REPLY", "text": btn_text} for btn_text in button_texts if btn_text]
     if buttons:
         components.append({
             "type": "BUTTONS",
@@ -171,24 +91,10 @@ async def get_message_templates(waba_id):
     return user_message_templates
 
 
-async def read_message_templates(waba_business_id: str, access_token: str):
-    url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates"
-    headers = {"Authorization": f"Bearer {access_token}"}
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url, headers=headers) as response:
-            if response.status == 200:
-                result = await response.json()
-                logging.info(f"Шаблоны получены: {result}")
-                return result
-            else:
-                error = await response.text()
-                logging.error(f"Ошибка получения шаблонов: {response.status} {error}")
-                return {"error": error}
-
-
-async def delete_message_templates(waba_business_id: str, access_token: str, name_templates: str):
+async def delete_message_templates(waba_business_id: str, name_templates: str):
+    """Удаление шаблонов сообщений."""
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates?name={name_templates}"
-    headers = {"Authorization": f"Bearer {access_token}"}
+    headers = {"Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"}
     async with aiohttp.ClientSession() as session:
         async with session.delete(url, headers=headers) as response:
             if response.status == 200:

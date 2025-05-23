@@ -12,18 +12,48 @@ from src.modules.auth.whatsapp.waba_send_message import send_whatsapp_message
 from src.modules.auth.whatsapp.waba_message_templates import create_message_templates, get_message_templates
 
 def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
+    @business_router.get("/waba/templates", response_class=HTMLResponse)
+    async def get_waba_mailing(request: Request):
+        return templates.TemplateResponse("waba-templates.html", {"request": request})
+    
+    @business_router.post("/create_template", response_class=HTMLResponse)
+    async def create_template(
+        waba_id: int = Cookie(),
+        name: str = Form(...),
+        language: str = Form(...),
+        body_text: str = Form(...),
+
+        header_format: str = Form("NONE"),
+        header_text: str | None = Form(default=None),
+        footer_text: str | None = Form(default=None),
+        button_texts: list[str] = Form(default=[]),
+    ):
+        result = await create_message_templates(
+            waba_business_id=waba_id,
+            name_templates=name,
+            language_templates=language,
+            body_text=body_text,
+
+            header_format=header_format,
+            header_text=header_text,
+            footer_text=footer_text,
+            button1_text=button_texts,
+        )
+        if "error" in result:
+            return HTMLResponse(content=f"Ошибка при создании шаблона: {result['error']}", status_code=400)
+        
+        return RedirectResponse("/business/whatsapp", status_code=303)
+
+
+
+
     @business_router.get("/waba/mailing", response_class=HTMLResponse)
     async def get_waba_mailing(request: Request, waba_id: int | None = Cookie(default=None)):
         get_templates = await get_message_templates(str(waba_id))
-        
         data = get_templates.get("data", [])
         name_templates = [tpl.get("name") for tpl in data]
 
         return templates.TemplateResponse("waba-mailing.html", {"request": request, "name_templates": name_templates})
-    
-    @business_router.get("/waba/templates", response_class=HTMLResponse)
-    async def get_waba_mailing(request: Request):
-        return templates.TemplateResponse("waba-templates.html", {"request": request})
 
     @business_router.post("/send_bulk_message", response_class=HTMLResponse)
     async def send_bulk_message(
@@ -120,55 +150,3 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
             await asyncio.sleep(1)
 
         return RedirectResponse("/business/whatsapp", status_code=303)
-
-
-
-
-    @business_router.post("/create_template", response_class=HTMLResponse)
-    async def create_template(
-        request: Request,
-        name: str = Form(...),
-        language: str = Form(...),
-        category: str = Form(...),
-        header_format: str = Form("NONE"),
-        header_text: str | None = Form(default=None),
-        body_text: str = Form(...),
-        footer_text: str | None = Form(default=None),
-        button1_text: str | None = Form(default=None),
-        button2_text: str | None = Form(default=None),
-        button3_text: str | None = Form(default=None),
-        waba_id: int = Cookie()
-    ):
-        # Получаем waba_business_id и access_token из БД
-        query = """
-            SELECT waba_business_id, waba_access_token
-            FROM services.whatsapp_business
-            WHERE waba_id = $1
-        """
-        rows = await db_conn.execute_query(query, (waba_id,))
-        if not rows:
-            return HTMLResponse(content="WABA не найден", status_code=404)
-        waba_business_id = rows[0]["waba_business_id"]
-        access_token = rows[0]["waba_access_token"]
-
-        result = await create_message_templates(
-            waba_business_id=waba_id,
-            access_token=access_token,
-            name_templates=name,
-            language_templates=language,
-            category=category,
-            header_format=header_format,
-            header_text=header_text,
-            body_text=body_text,
-            footer_text=footer_text,
-            button1_text=button1_text,
-            button2_text=button2_text,
-            button3_text=button3_text
-        )
-        if "error" in result:
-            return HTMLResponse(content=f"Ошибка при создании шаблона: {result['error']}", status_code=400)
-        
-        return RedirectResponse("/business/whatsapp", status_code=303)
-
-
-
