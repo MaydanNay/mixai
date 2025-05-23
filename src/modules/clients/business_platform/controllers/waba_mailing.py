@@ -37,7 +37,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
             header_format=header_format,
             header_text=header_text,
             footer_text=footer_text,
-            button1_text=button_texts,
+            button_texts=button_texts,
         )
         if "error" in result:
             return HTMLResponse(content=f"Ошибка при создании шаблона: {result['error']}", status_code=400)
