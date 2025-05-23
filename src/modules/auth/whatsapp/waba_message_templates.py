@@ -56,7 +56,7 @@ async def create_message_templates(
         if not header_media:
             raise ValueError(f"Медиа-файл обязателен для заголовка формата {header_format}")
         media_type_dict = {
-            "IMAGE": ["image/jpeg", "image/png"],
+            "IMAGE": ["image/png"],
             "VIDEO": ["video/mp4"],
             "DOCUMENT": ["application/pdf"]
         }.get(header_format)
