@@ -21,6 +21,39 @@
         </div>
     </div>
 
+    <!-- Секция для отправки массовой рассылки -->
+    <div class="message-sending">
+        <h3>Отправить массовое сообщение</h3>
+        <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
+            <textarea name="recipients" placeholder="Номера получателей (через запятую)"></textarea>
+            <input type="file" name="file" accept=".xlsx, .xls">
+            <input type="text" name="template_name" placeholder="Название шаблона" required>
+            <button type="submit">Отправить массовую рассылку</button>
+        </form>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        function addButtonField() {
+            const container = document.getElementById("buttons_container");
+            const newField = document.createElement("input");
+            newField.type = "text";
+            newField.name = "button_text[]";
+            newField.placeholder = "Текст кнопки";
+            container.appendChild(newField);
+        }
+
+        function toggleHeaderText() {
+            const headerFormat = document.getElementById("header_format").value;
+            const headerTextInput = document.getElementById("header_text");
+            headerTextInput.style.display = (headerFormat === "TEXT") ? "block" : "none";
+        }
+    </script>
+{% endblock %}
+
+
+
     <!-- Секция для создания шаблона -->
     <!-- <div class="template-creation">
         <h3>Создать шаблон сообщения</h3>
@@ -50,42 +83,3 @@
             <button type="submit">Создать шаблон</button>
         </form>
     </div> -->
-
-    <!-- Секция для отправки сообщения -->
-    <div class="message-sending">
-        <h3>Отправить сообщение</h3>
-        <form action="/send_message" method="post">
-            <input type="text" name="recipient" placeholder="Номер получателя" required>
-            <input type="text" name="template_name" placeholder="Название шаблона">
-            <button type="submit">Отправить</button>
-        </form>
-    </div>
-    
-    <div class="message-sending">
-        <h3>Отправить массовое сообщение</h3>
-        <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
-            <textarea name="recipients" placeholder="Номера получателей (через запятую, например: 79991234567, 79997654321)"></textarea>
-            <input type="text" name="template_name" placeholder="Название шаблона" required>
-            <button type="submit">Отправить массовую рассылку</button>
-        </form>
-    </div>
-{% endblock %}
-
-{% block extra_js %}
-    <script>
-        function addButtonField() {
-            const container = document.getElementById("buttons_container");
-            const newField = document.createElement("input");
-            newField.type = "text";
-            newField.name = "button_text[]";
-            newField.placeholder = "Текст кнопки";
-            container.appendChild(newField);
-        }
-
-        function toggleHeaderText() {
-            const headerFormat = document.getElementById("header_format").value;
-            const headerTextInput = document.getElementById("header_text");
-            headerTextInput.style.display = (headerFormat === "TEXT") ? "block" : "none";
-        }
-    </script>
-{% endblock %}
