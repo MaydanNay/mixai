@@ -91,19 +91,19 @@ WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 async def upload_media(waba_business_id: str, media_file: bytes, media_type: str) -> str:
     """Загрузка медиа-файла и получение handle."""
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/media"
-    headers = {
-        "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"
-    }
+    headers = {"Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"}
     form_data = aiohttp.FormData()
     form_data.add_field("file", media_file, content_type=media_type)
+    logging.info(f"Загрузка медиа на {url}, тип: {media_type}, размер файла: {len(media_file)} байт")
     async with aiohttp.ClientSession() as session:
         async with session.post(url, headers=headers, data=form_data) as response:
+            response_text = await response.text()
+            logging.info(f"Ответ сервера: {response.status} {response_text}")
             if response.status == 200:
                 result = await response.json()
-                return result["id"]  # Возвращаем handle
+                return result["id"]
             else:
-                error = await response.text()
-                raise Exception(f"Ошибка загрузки медиа: {response.status} {error}")
+                raise Exception(f"Ошибка загрузки медиа: {response.status} {response_text}")
 
 async def create_message_templates(
     waba_business_id: str,

@@ -16,35 +16,6 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     async def get_waba_mailing(request: Request):
         return templates.TemplateResponse("waba-templates.html", {"request": request})
     
-    # @business_router.post("/create_template", response_class=HTMLResponse)
-    # async def create_template(
-    #     waba_id: int = Cookie(),
-    #     name: str = Form(...),
-    #     language: str = Form(...),
-    #     body_text: str = Form(...),
-
-    #     header_format: str = Form("NONE"),
-    #     header_text: str | None = Form(default=None),
-    #     footer_text: str | None = Form(default=None),
-    #     button_texts: list[str] = Form(default=[]),
-    # ):
-    #     result = await create_message_templates(
-    #         waba_business_id=waba_id,
-    #         name_templates=name,
-    #         language_templates=language,
-    #         body_text=body_text,
-
-    #         header_format=header_format,
-    #         header_text=header_text,
-    #         footer_text=footer_text,
-    #         button_texts=button_texts,
-    #     )
-    #     if "error" in result:
-    #         return HTMLResponse(content=f"Ошибка при создании шаблона: {result['error']}", status_code=400)
-        
-    #     return RedirectResponse("/business/whatsapp", status_code=303)
-
-
     @business_router.post("/create_template", response_class=HTMLResponse)
     async def create_template(
         waba_id: int = Cookie(),
