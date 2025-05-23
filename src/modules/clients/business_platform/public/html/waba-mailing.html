@@ -21,7 +21,6 @@
             </button>
         </div>
     </div>
-
     <div class="profile-actions">
         <button class="action-button" id="contracts-button" onclick="window.location.href='/waba/templates'">
             Создать шаблон
@@ -34,13 +33,13 @@
     <!-- Секция для отправки массовой рассылки -->
     <div class="message-sending">
         <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
-            <textarea name="recipients" lelative-timezone="UTC" placeholder="Номера получателей (через запятую, пробел или перевод строки)"></textarea>
+            <textarea name="recipients" lelative-timezone="UTC" placeholder="Номера получателей (через запятую)"></textarea>
             <input type="file" name="file" accept=".xlsx, .xls">
             <p>Загрузите файл в формате .xlsx или .xls с колонкой 'phone', содержащей номера телефонов.</p>
             <select name="template_name" id="template_name" required>
                 <option value="" disabled selected>— выберите шаблон —</option>
                 {% for tpl_name in name_templates %}
-                <option value="{{ tpl_name }}">{{ tpl_name }}</option>
+                    <option value="{{ tpl_name }}">{{ tpl_name }}</option>
                 {% endfor %}
             </select>
             <button type="submit">Отправить массовую рассылку</button>
