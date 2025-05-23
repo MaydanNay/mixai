@@ -31,7 +31,16 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         # Обработка получателей
         if file:
             try:
-                df = pd.read_excel(file.file)
+                # Определяем расширение файла
+                file_extension = file.filename.split('.')[-1].lower()
+                if file_extension == 'xlsx':
+                    engine = 'openpyxl'
+                elif file_extension == 'xls':
+                    engine = 'xlrd'
+                else:
+                    return HTMLResponse(content="Неподдерживаемый формат файла. Поддерживаются только .xlsx и .xls", status_code=400)
+                # Читаем файл с указанным движком
+                df = pd.read_excel(file.file, engine=engine)
                 recipients_list = df['phone'].astype(str).tolist()
             except Exception as e:
                 return HTMLResponse(content=f"Ошибка при чтении файла: {e}", status_code=400)
