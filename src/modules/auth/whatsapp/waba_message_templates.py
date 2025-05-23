@@ -88,9 +88,9 @@ from src.modules.auth.utils.retry import make_api_call
 
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
-async def upload_media(waba_business_id: str, media_file: bytes, media_type: str) -> str:
+async def upload_media(waba_id: str, media_file: bytes, media_type: str) -> str:
     """Загрузка медиа-файла и получение handle."""
-    url = f"https://graph.facebook.com/v22.0/993667597882571/media"
+    url = f"https://graph.facebook.com/v22.0/{waba_id}/media"
     headers = {"Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"}
     form_data = aiohttp.FormData()
     form_data.add_field("file", media_file, content_type=media_type)
@@ -106,7 +106,7 @@ async def upload_media(waba_business_id: str, media_file: bytes, media_type: str
                 raise Exception(f"Ошибка загрузки медиа: {response.status} {response_text}")
 
 async def create_message_templates(
-    waba_business_id: str,
+    waba_id: str,
     name_templates: str,
     language_templates: str,
     body_text: str,
@@ -117,7 +117,7 @@ async def create_message_templates(
     footer_text: str | None = None,
     button_data: list[dict] = []
 ):
-    url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates"
+    url = f"https://graph.facebook.com/v22.0/{waba_id}/message_templates"
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"
@@ -138,7 +138,7 @@ async def create_message_templates(
             "VIDEO": "video/mp4",
             "DOCUMENT": "application/pdf"
         }.get(header_format)
-        media_handle = await upload_media(waba_business_id, header_media, media_type)
+        media_handle = await upload_media(waba_id, header_media, media_type)
         components.append({
             "type": "HEADER",
             "format": header_format,
