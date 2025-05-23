@@ -32,7 +32,6 @@ async def send_whatsapp_message(
     template_language: str = "ru",
     template_components: list = None
 ):
-    """Отправляет сообщение через WhatsApp Cloud API."""
     url = f"{BASE_URL}/{phone_number_id}/messages"
     headers = {
         "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}",
@@ -43,7 +42,6 @@ async def send_whatsapp_message(
         "recipient_type": "individual",
         "to": recipient,
     }
-
     if template_name:
         message["type"] = "template"
         message["template"] = {

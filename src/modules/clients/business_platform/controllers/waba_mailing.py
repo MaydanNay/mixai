@@ -53,92 +53,92 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     #     return RedirectResponse("/business/whatsapp", status_code=303)
 
 
-    @business_router.post("/create_template", response_class=HTMLResponse)
-    async def create_template(
-        request: Request,
-        name: str = Form(...),
-        language: str = Form(...),
-        category: str = Form(...),
-        header_format: str = Form("NONE"),
-        header_text: str | None = Form(default=None),
-        body_text: str = Form(...),
-        footer_text: str | None = Form(default=None),
-        button1_text: str | None = Form(default=None),
-        button2_text: str | None = Form(default=None),
-        button3_text: str | None = Form(default=None),
-        waba_id: int = Cookie()
-    ):
-        # Получаем waba_business_id и access_token из БД
-        query = """
-            SELECT waba_business_id, waba_access_token
-            FROM services.whatsapp_business
-            WHERE waba_id = $1
-        """
-        rows = await db_conn.execute_query(query, (waba_id,))
-        if not rows:
-            return HTMLResponse(content="WABA не найден", status_code=404)
-        waba_business_id = rows[0]["waba_business_id"]
-        access_token = rows[0]["waba_access_token"]
-
-        result = await create_message_templates(
-            waba_business_id=waba_id,
-            access_token=access_token,
-            name_templates=name,
-            language_templates=language,
-            category=category,
-            header_format=header_format,
-            header_text=header_text,
-            body_text=body_text,
-            footer_text=footer_text,
-            button1_text=button1_text,
-            button2_text=button2_text,
-            button3_text=button3_text
-        )
-        if "error" in result:
-            return HTMLResponse(content=f"Ошибка при создании шаблона: {result['error']}", status_code=400)
-        
-        return RedirectResponse("/business/whatsapp", status_code=303)
-
-
-
-    # @business_router.post("/send_message", response_class=HTMLResponse)
-    # async def send_message(
+    # @business_router.post("/create_template", response_class=HTMLResponse)
+    # async def create_template(
     #     request: Request,
-    #     recipient: str = Form(...),
-    #     text: str = Form(None),
-    #     image_url: str = Form(None),
-    #     audio_url: str = Form(None),
-    #     video_url: str = Form(None),
-    #     template_name: str = Form(None),
-    #     waba_id: int | None = Cookie(default=None)
+    #     name: str = Form(...),
+    #     language: str = Form(...),
+    #     category: str = Form(...),
+    #     header_format: str = Form("NONE"),
+    #     header_text: str | None = Form(default=None),
+    #     body_text: str = Form(...),
+    #     footer_text: str | None = Form(default=None),
+    #     button1_text: str | None = Form(default=None),
+    #     button2_text: str | None = Form(default=None),
+    #     button3_text: str | None = Form(default=None),
+    #     waba_id: int = Cookie()
     # ):
-    #     # Получаем phone_number_id и access_token из БД
+    #     # Получаем waba_business_id и access_token из БД
     #     query = """
-    #         SELECT waba_phone_number_id, waba_access_token
+    #         SELECT waba_business_id, waba_access_token
     #         FROM services.whatsapp_business
     #         WHERE waba_id = $1
     #     """
     #     rows = await db_conn.execute_query(query, (waba_id,))
     #     if not rows:
     #         return HTMLResponse(content="WABA не найден", status_code=404)
-    #     phone_number_id = rows[0]["waba_phone_number_id"]
+    #     waba_business_id = rows[0]["waba_business_id"]
     #     access_token = rows[0]["waba_access_token"]
 
-    #     # Подготовка компонентов шаблона (если нужно)
-    #     template_components = []
-
-    #     await send_whatsapp_message(
-    #         access_token=str(access_token),
-    #         phone_number_id=str(phone_number_id),
-    #         recipient=str(recipient),
-    #         text=text,
-    #         image_url=image_url,
-    #         audio_url=audio_url,
-    #         video_url=video_url,
-    #         template_name=str(template_name),
-    #         template_components=template_components)
-
+    #     result = await create_message_templates(
+    #         waba_business_id=waba_id,
+    #         access_token=access_token,
+    #         name_templates=name,
+    #         language_templates=language,
+    #         category=category,
+    #         header_format=header_format,
+    #         header_text=header_text,
+    #         body_text=body_text,
+    #         footer_text=footer_text,
+    #         button1_text=button1_text,
+    #         button2_text=button2_text,
+    #         button3_text=button3_text
+    #     )
+    #     if "error" in result:
+    #         return HTMLResponse(content=f"Ошибка при создании шаблона: {result['error']}", status_code=400)
+        
     #     return RedirectResponse("/business/whatsapp", status_code=303)
+
+
+
+    @business_router.post("/send_message", response_class=HTMLResponse)
+    async def send_message(
+        request: Request,
+        recipient: str = Form(...),
+        text: str = Form(None),
+        image_url: str = Form(None),
+        audio_url: str = Form(None),
+        video_url: str = Form(None),
+        template_name: str = Form(None),
+        waba_id: int | None = Cookie(default=None)
+    ):
+        # Получаем phone_number_id и access_token из БД
+        query = """
+            SELECT waba_phone_number_id, waba_access_token
+            FROM services.whatsapp_business
+            WHERE waba_id = $1
+        """
+        rows = await db_conn.execute_query(query, (waba_id,))
+        if not rows:
+            return HTMLResponse(content="WABA не найден", status_code=404)
+        phone_number_id = rows[0]["waba_phone_number_id"]
+        access_token = rows[0]["waba_access_token"]
+
+        # Подготовка компонентов шаблона (если нужно)
+        template_components = []
+
+        await send_whatsapp_message(
+            access_token=str(access_token),
+            phone_number_id=str(phone_number_id),
+            recipient=str(recipient),
+            text=text,
+            image_url=image_url,
+            audio_url=audio_url,
+            video_url=video_url,
+            template_name=str(template_name),
+            template_components=template_components)
+
+        return RedirectResponse("/business/whatsapp", status_code=303)
     
     @business_router.post("/send_bulk_message", response_class=HTMLResponse)
     async def send_bulk_message(

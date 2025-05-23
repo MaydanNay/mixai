@@ -159,8 +159,6 @@ async def create_message_templates(
             
 
 
-
-
 async def get_message_templates(waba_id, access_token):
     """Получение шаблонов сообщений."""
     user_message_templates = await make_api_call(
