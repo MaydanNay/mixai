@@ -6,8 +6,8 @@ import logging
 from fastapi.responses import PlainTextResponse, JSONResponse
 from fastapi import APIRouter, Query, Request, BackgroundTasks, Header, HTTPException
 
-from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
+from src.database.db_queries_bot import bot_db
 from src.modules.bots.handler.handler_whatsapp import handler_whatsapp
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 

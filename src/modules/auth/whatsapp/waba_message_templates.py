@@ -162,7 +162,7 @@ async def create_message_templates(
 
 
 async def get_message_templates(waba_id, access_token):
-    """Получение шаблонов сообщений"""
+    """Получение шаблонов сообщений."""
     user_message_templates = await make_api_call(
         url=f"https://graph.facebook.com/v22.0/{waba_id}/message_templates",
         params={
@@ -185,6 +185,7 @@ async def read_message_templates(waba_business_id: str, access_token: str):
                 error = await response.text()
                 logging.error(f"Ошибка получения шаблонов: {response.status} {error}")
                 return {"error": error}
+
 
 async def delete_message_templates(waba_business_id: str, access_token: str, name_templates: str):
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates?name={name_templates}"
