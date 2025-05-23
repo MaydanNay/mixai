@@ -47,7 +47,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         recipients_list = []
 
         # Обработка файла, если он загружен
-        if file is not None:
+        if file is not None and file.filename:
             try:
                 file_content = await file.read()
                 if not file_content:
