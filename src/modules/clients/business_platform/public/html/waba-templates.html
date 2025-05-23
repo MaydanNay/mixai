@@ -24,7 +24,7 @@
     <!-- Секция для создания шаблона -->
     <div class="template-creation">
         <h3>Создать шаблон сообщения</h3>
-        <form method="post" action="/create_template">
+        <form method="post" action="/create_template" enctype="multipart/form-data">
             <input name="name" type="text" placeholder="Название шаблона" required>
 
             <select name="language" required>
