@@ -1,7 +1,7 @@
 {% extends "business-base.html" %}
 
 {% block title %}
-    WhatsApp | MixAI 
+    WABA-рассылка | MixAI 
 {% endblock %}
 
 {% block extra_css %}
@@ -21,34 +21,13 @@
         </div>
     </div>
 
-    <!-- Секция для создания шаблона -->
-    <div class="template-creation">
-        <h3>Создать шаблон сообщения</h3>
-        <form method="post" action="/create_template">
-            <input name="name" type="text" placeholder="Название шаблона" required>
-            <select name="language" required>
-                <option value="ru">Русский (ru)</option>
-                <option value="kz">Казахский (kz)</option>
-                <option value="en">Английский (en)</option>
-            </select>
-            <select name="category" required>
-                <option value="MARKETING">Маркетинг</option>
-                <option value="UTILITY">Утилита</option>
-                <option value="AUTHENTICATION">Аутентификация</option>
-            </select>
-            <select name="header_format" id="header_format" onchange="toggleHeaderText()">
-                <option value="NONE">Без заголовка</option>
-                <option value="TEXT">Текст</option>
-                <option value="IMAGE">Изображение</option>
-            </select>
-            <input name="header_text" id="header_text" type="text" placeholder="Текст заголовка" style="display:none;">
-            <textarea name="body_text" placeholder="Текст сообщения" required></textarea>
-            <input name="footer_text" type="text" placeholder="Текст футера">
-            <div id="buttons_container">
-            </div>
-            <button type="button" onclick="addButtonField()">Добавить кнопку</button>
-            <button type="submit">Создать шаблон</button>
-        </form>
+    <div class="profile-actions">
+        <button class="action-button" id="contracts-button" onclick="window.location.href='/waba/templates'">
+            Создать шаблон
+            <span class="right-icon">
+                <img src="/common/images/right.svg">
+            </span>
+        </button>
     </div>
 
     <!-- Секция для отправки массовой рассылки -->
