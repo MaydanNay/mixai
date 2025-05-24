@@ -62,7 +62,8 @@ def auth_instagram(private_router: APIRouter):
         scope = (
             "instagram_business_basic,instagram_business_manage_messages,"
             "instagram_business_manage_comments,instagram_business_content_publish,"
-            "instagram_business_manage_insights")
+            "instagram_business_manage_insights"
+        )
         state = secrets.token_urlsafe(16)
         state_store["current"] = state
         auth_url = (
@@ -73,7 +74,8 @@ def auth_instagram(private_router: APIRouter):
             f"&response_type=code"
             f"&enable_fb_login=0"
             f"&force_authentication=1"
-            f"&state={state}")
+            f"&state={state}"
+        )
         return RedirectResponse(auth_url)
 
     @private_router.get("/auth/instagram/callback")
@@ -106,12 +108,10 @@ def auth_instagram(private_router: APIRouter):
         }
         async with httpx.AsyncClient() as client:
             response = await client.post(token_url, data=payload)
+            token_data = response.json()
         if response.status_code != 200:
             logger.error(f"Не удалось получить Access Token: {response.text}")
             raise HTTPException(status_code=response.status_code, detail="Не удалось получить Access Token")
-
-        token_data = response.json()
-        logger.info(f"{token_data}")
         
         # Получаем долгосрочный токен на основе короткоживущего токена
         access_token_data = await get_long_lived_token(token_data["access_token"])
@@ -123,17 +123,21 @@ def auth_instagram(private_router: APIRouter):
         access_token = access_token_data["access_token"]
         expires_in = access_token_data["expires_in"]
 
-        business_account_id = await get_instagram_account_id(auth_instagram_id, access_token)
-        logging.info(f"[business_account_id]: {business_account_id}")
-
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
-        logger.info(f"[Auth Instagram] auth_instagram_id: {auth_instagram_id}\n\nprofile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
+        logger.info(f"[Auth Instagram] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
+
+        #  INFO - [Auth Instagram] auth_instagram_id: 9653126878086230
+        #  profile_info: {
+        #      "id": "9653126878086230",
+        #      "username": "themixai",
+        #      "account_type": "BUSINESS",
+        #      "media_count": 5
+        #  }
 
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
 
-        # 10026967780648289
         # Обновим таблицу agent_configs
         await db_conn.execute_query("""
                 UPDATE bots.agent_configs

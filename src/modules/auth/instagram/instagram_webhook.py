@@ -81,7 +81,6 @@ def webhook_instagram(private_router: APIRouter):
     ):
         """POST-запрос для получения уведомлений."""
         raw_body = await request.body()
-        # "17841448683126085"
         
         # Проверяем подпись
         if not verify_signature(raw_body, x_hub_signature_256):
@@ -114,7 +113,7 @@ def webhook_instagram(private_router: APIRouter):
                 if message:
                     get_profile_info = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
                     user_agent_id = get_profile_info.get("id")
-                    logging.info(f"Данные из get_instagram_profile (get_profile_info): {json.dumps(get_profile_info, indent=4, ensure_ascii=False)}\n\n")
+                    business_name = get_profile_info.get("username")
                     
                     # Эхо-сообщение
                     if message.get('is_echo'):
@@ -133,6 +132,7 @@ def webhook_instagram(private_router: APIRouter):
                     # Получаем информацию о пользователе
                     profile_info = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, sender_id)
                     user_name = profile_info.get('name')
+                    logging.info(f"[fetch_instagram_profile] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
                         audio, img_url, share_url, story_url, reply_id = await handler_instagram(
@@ -148,15 +148,17 @@ def webhook_instagram(private_router: APIRouter):
                         profile_info.get('username'),
                         service,
                         sender_id,
-                        user_name)
+                        user_name
+                    )
 
                     # Передаём сообщение в пакет обработчику диалога отдельно для ForYouFlowera
                     if business_account_id == "17841469658549096":
                         try:
-                            bot_handler = await get_bot_handler(agent_id=business_account_id, access_token=INSTAGRAM_ACCESS_TOKEN, channel=service, agent_name="foryouflowers")
+                            bot_handler = await get_bot_handler(
+                                agent_id=business_account_id, access_token=INSTAGRAM_ACCESS_TOKEN, channel=service, agent_name="foryouflowers")
                             await bot_handler.add_message(
-                                sender_id, text_body, audio, 
-                                img_url, share_url, story_url, reply_id)
+                                sender_id, text_body, audio, img_url, share_url, story_url, reply_id)
+                            break
                         except Exception as add_msg_err:
                             logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
                             return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
