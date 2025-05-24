@@ -111,13 +111,12 @@ def webhook_instagram(private_router: APIRouter):
 
                 # Обработка входящих сообщений
                 if message:
-                    get_profile_info = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                    user_agent_id = get_profile_info.get("id")
-                    business_name = get_profile_info.get("username")
+                    profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
+                    user_agent_id = profile_user.get("id")
+                    username = profile_user.get("username")
                     
                     # Эхо-сообщение
                     if message.get('is_echo'):
-                        username = get_profile_info.get('username')
                         if username:
                             background_tasks.add_task(
                                 update_webhook_instagram_id,
@@ -130,9 +129,12 @@ def webhook_instagram(private_router: APIRouter):
                     attachments = message.get('attachments', [])
 
                     # Получаем информацию о пользователе
-                    profile_info = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, sender_id)
-                    user_name = profile_info.get('name')
-                    logging.info(f"[fetch_instagram_profile] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
+                    profile_customer = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, sender_id)
+                    customer_name = profile_customer.get('name')
+                    customer_username = profile_customer.get('username')
+                    customer_avatar = profile_customer.get('profile_pic')
+                    customer_follower_count = profile_customer.get('follower_count')
+                    logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
                         audio, img_url, share_url, story_url, reply_id = await handler_instagram(
@@ -145,10 +147,10 @@ def webhook_instagram(private_router: APIRouter):
                     background_tasks.add_task(
                         save_db,
                         business_account_id,
-                        profile_info.get('username'),
+                        customer_username,
                         service,
                         sender_id,
-                        user_name
+                        customer_name
                     )
 
                     # Передаём сообщение в пакет обработчику диалога отдельно для ForYouFlowera
