@@ -54,7 +54,7 @@ async def send_whatsapp_message(
         message["text"] = {"preview_url": False, "body": text}
     elif image_url:
         message["type"] = "image"
-        message["image"] = {"link": "https://scontent.whatsapp.net/v/t61.29466-34/491877742_1262847459181013_1070242191887790621_n.jpg?ccb=1-7&_nc_sid=8b1bef&_nc_ohc=IPszO57xAJMQ7kNvwHCRBWi&_nc_oc=AdmnhU9bDwRYV94oRNs1QLoXRUBCOt1jl-AA7bEW1BfhbO2v48lWzIKbv-QKhKju3kBp2e-vGJFc86miqOT4_6WI&_nc_zt=3&_nc_ht=scontent.whatsapp.net&edm=AH51TzQEAAAA&_nc_gid=kVbDWqMIhFSTnGNJ5wUMcQ&oh=01_Q5Aa1gFU3G5hXJoRSmuW8Wmax5afhF-UjeyNOntCdTlO_uPGZg&oe=685921C0"}
+        message["image"] = {"link": image_url}
     elif audio_url:
         message["type"] = "audio"
         message["audio"] = {"link": audio_url}
