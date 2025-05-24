@@ -13,8 +13,8 @@ from src.routers.manager_router import manager_router
 from src.routers.business_router import business_router, templates
 
 async def init_routes(app: FastAPI):
-    """Инициализация роутеров
-    """
+    """Инициализация роутеров"""
+    
     # Инициализация crm 
     app.include_router(crm_router)
 
