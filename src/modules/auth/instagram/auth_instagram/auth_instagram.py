@@ -116,6 +116,9 @@ def auth_instagram(private_router: APIRouter):
         logger.info(f"\n\n[Auth Instagram] auth_instagram_id: {json.dumps(auth_instagram_id, indent=4, ensure_ascii=False)}")
         logger.info(f"[Auth Instagram] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
+        profile_customer = await fetch_instagram_profile(access_token, auth_instagram_id)
+        logger.info(f"\n\n[Auth Instagram] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}")
+
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
 
