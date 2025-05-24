@@ -105,13 +105,15 @@ def webhook_instagram(private_router: APIRouter):
         # Обрабатываем каждую запись
         for entry in data['entry']:
             business_account_id = entry.get('id')
+
+            business_access_token = ""
             for msg_event in entry.get('messaging', []):
                 sender_id = msg_event.get('sender', {}).get('id')
                 message = msg_event.get('message')
 
                 # Обработка входящих сообщений
                 if message:
-                    profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
+                    profile_user = await get_instagram_profile(business_access_token, business_account_id)
                     user_agent_id = profile_user.get("id")
                     username = profile_user.get("username")
                     

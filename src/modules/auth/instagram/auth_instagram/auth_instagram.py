@@ -27,18 +27,6 @@ if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
 # Временное хранилище для state (в реальном приложении рекомендуется использовать Redis или другой механизм)
 state_store = {}
 
-async def get_instagram_account_id(auth_instagram_id, access_token: str):
-    url = f"https://graph.facebook.com/v22.0/{auth_instagram_id}/owned_instagram_accounts"
-    params = {"access_token": access_token}
-    async with httpx.AsyncClient() as client:
-        response = await client.get(url, params=params)
-    if response.status_code == 200:
-        data = response.json()
-        return data
-    else:
-        logging.info(f"Ошибка: {response.text}")
-        return None
-
 async def get_long_lived_token(access_token: str):
     """Получение долгосрочного токена на основе короткоживущего токена."""
     url = "https://graph.instagram.com/access_token"
@@ -125,15 +113,8 @@ def auth_instagram(private_router: APIRouter):
 
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
+        logger.info(f"\n\n[Auth Instagram] auth_instagram_id: {json.dumps(auth_instagram_id, indent=4, ensure_ascii=False)}")
         logger.info(f"[Auth Instagram] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
-
-        #  INFO - [Auth Instagram] auth_instagram_id: 9653126878086230
-        #  profile_info: {
-        #      "id": "9653126878086230",
-        #      "username": "themixai",
-        #      "account_type": "BUSINESS",
-        #      "media_count": 5
-        #  }
 
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
