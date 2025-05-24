@@ -2,23 +2,13 @@ import os
 import httpx
 import asyncio
 import logging
-from dotenv import load_dotenv
-from cryptography.fernet import Fernet
-
-# Загрузка переменных окружения
-load_dotenv('src/config/.env', override=True)
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://graph.facebook.com/v22.0"
-PHONE_ID = os.getenv("WHATSAPP_PHONE_ID")
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
-
-# Настройка шифрования (при желании можно шифровать внутренние данные)
-ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
-cipher = Fernet(ENCRYPTION_KEY) if ENCRYPTION_KEY else None
 
 async def send_whatsapp_message(
     phone_number_id: str,

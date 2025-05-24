@@ -1,7 +1,6 @@
 import logging
 import requests
 
-# Замените на ваши значения
 WHATSAPP_ACCESS_TOKEN = "EAAOID8ZBfnYUBO4NUArZBu7phVm26e26oenZC3cSCaQTmFovVLdGyo8jQxkv5BZAwjm0aAKZCnH0nSZBq14Rcs7qklMNLPRBHKTGEe8Wfor9riziZAewwSE8gqeYWUZC6r0nr6A0ZC6R4N0cbZAnIZBWbKlKPYlk9fnQYZCKQZC2HTNbmGZAx7fICeJBkq871SNhW1vUjXONRDrDQWFUv4VZCZAPf4FHgtPsdIwm1D0jBuSEx70R"
 WHATSAPP_SYSTEM_USER_ID = "1132215088289071"
 
@@ -34,8 +33,15 @@ def line_of_credit(waba_id, extended_credit_id):
         logging.error(f"Ошибка при предоставлении кредитной линии: {response.text}")
         raise Exception(f"Не удалось предоставить кредитную линию: {response.text}")
 
+
+
+
+
+
+
+
+
 # Отзыв доступа к кредитной линии
-# Замените на ваши значения
 # WABA_ID = "id_аккаунта_whatsapp_business_клиента"
 
 # url = f"https://graph.facebook.com/{API_VERSION}/{WABA_ID}?fields=owner_business_info"

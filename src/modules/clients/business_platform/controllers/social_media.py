@@ -4,8 +4,7 @@ from fastapi import APIRouter, Cookie, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
-from src.modules.auth.whatsapp.register_whatsapp import register_whatsapp_account
-
+from src.modules.auth.waba.waba_phone import waba_phone_register
 
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/social-media", response_class=HTMLResponse)
@@ -65,7 +64,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         return template_response
     
     
-    @business_router.get("/business/whatsapp", response_class=HTMLResponse)
+    @business_router.get("/business/waba", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_id: str = Cookie(None)):        
         query = """
             SELECT waba_phone_number, waba_access_token
@@ -80,7 +79,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         else:
             waba_phone_number = "Неизвестно"
         return templates.TemplateResponse(
-            "whatsapp.html", {"request": request, "waba_phone_number": waba_phone_number, "waba_access_token": waba_access_token})
+            "waba.html", {"request": request, "waba_phone_number": waba_phone_number, "waba_access_token": waba_access_token})
     
     @business_router.get("/business/waba/logout", response_class=HTMLResponse)
     async def logout(request: Request):
@@ -109,7 +108,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             waba_phone_number_id = None
 
         # Регистрируем номер телефона
-        result = await register_whatsapp_account(waba_phone_number_id, code)
+        result = await waba_phone_register(waba_phone_number_id, code)
         logging.info(f"register: {result}")
 
         # Если ошибка — возвращаем HTML с сообщением и 400 статусом
@@ -124,4 +123,4 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             """
             return HTMLResponse(content=content, status_code=400)
         
-        return RedirectResponse("/business/whatsapp", status_code=303)
+        return RedirectResponse("/business/waba", status_code=303)

@@ -86,7 +86,6 @@ def webhook_instagram(private_router: APIRouter):
         if not verify_signature(raw_body, x_hub_signature_256):
             logging.warning('Неверная подпись X-Hub-Signature-256')
             return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
-        
         try:
             data = json.loads(raw_body)
             logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")

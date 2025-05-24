@@ -6,13 +6,14 @@ from cryptography.fernet import Fernet
 from fastapi.responses import HTMLResponse
 from fastapi import APIRouter, HTTPException
 
-from src.modules.auth.whatsapp.waba_phone import waba_phone
 from src.modules.auth.utils.retry import make_api_call
-from src.modules.auth.whatsapp.auth_whatsapp.refresh_token import (
+from src.modules.auth.waba.waba_phone import waba_phone
+from src.modules.auth.waba.auth_waba.waba_refresh_token import (
     refresh_whatsapp_token,
     save_whatsapp_token,
     save_whatsapp_id,
-    get_whatsapp_business)
+    get_whatsapp_business
+)
 
 # Переменные окружения
 META_APP_ID = os.getenv("META_APP_ID")

@@ -11,14 +11,9 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from src.database.db_connection import db_conn
 
 # Переменные окружения
-META_APP_ID = os.getenv("META_APP_ID")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
-WHATSAPP_REDIRECT_URI = os.getenv("WHATSAPP_REDIRECT_URI")
-ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
-WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
-WHATSAPP_SYSTEM_USER_ID = "1132215088289071"
-if not all([META_APP_ID, META_APP_SECRET, WHATSAPP_REDIRECT_URI, ENCRYPTION_KEY]):
-    raise ValueError("Не заданы необходимые переменные окружения: META_APP_ID, META_APP_SECRET, WHATSAPP_REDIRECT_URI, ENCRYPTION_KEY")
+if not META_APP_SECRET:
+    raise ValueError("META_APP_SECRET не задан в переменных окружения")
 
 class DataDeletionRequest(BaseModel):
     user_id: str
@@ -26,20 +21,23 @@ class DataDeletionRequest(BaseModel):
     timestamp: int
 
 def parse_signed_request(signed_request: str, secret: str) -> dict:
-    """Разбираем signed_request от Facebook.
-    """
-    sig_encoded, payload_encoded = signed_request.split('.', 1)
+    """Разбираем signed_request от Instagram."""
+    try:
+        sig_encoded, payload_encoded = signed_request.split('.', 1)
 
-    # Восстанавливаем Base64 paddings
-    sig = base64.urlsafe_b64decode(sig_encoded + '=' * (-len(sig_encoded) % 4))
-    payload = base64.urlsafe_b64decode(payload_encoded + '=' * (-len(payload_encoded) % 4))
-    data = json.loads(payload)
-
-    # Проверяем HMAC-SHA256
-    expected = hmac.new(secret.encode(), payload_encoded.encode(), hashlib.sha256).digest()
-    if not hmac.compare_digest(sig, expected):
+        # Восстанавливаем Base64 paddings
+        sig = base64.urlsafe_b64decode(sig_encoded + '=' * (-len(sig_encoded) % 4))
+        payload = base64.urlsafe_b64decode(payload_encoded + '=' * (-len(payload_encoded) % 4))
+        data = json.loads(payload)
+    
+        # Проверяем HMAC-SHA256
+        expected = hmac.new(secret.encode(), payload_encoded.encode(), hashlib.sha256).digest()
+        if not hmac.compare_digest(sig, expected):
+            raise HTTPException(status_code=400, detail="Invalid signed_request")
+        return data
+    except Exception as e:
+        logging.error(f"Error parsing signed_request: {e}")
         raise HTTPException(status_code=400, detail="Invalid signed_request")
-    return data
 
 def deauth_waba(private_router: APIRouter):
     @private_router.post('/oauth/whatsapp/deauthorize')

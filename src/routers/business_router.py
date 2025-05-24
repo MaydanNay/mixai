@@ -10,7 +10,8 @@ from src.modules.clients.business_platform.controllers.business_profile import b
 from src.modules.clients.business_platform.controllers.business_dashboard import business_dashboard
 from src.modules.clients.business_platform.controllers.bussiness_notifications import bussiness_notifications
 from src.modules.clients.business_platform.controllers.business_update_profile import business_update_profile
-from src.modules.clients.business_platform.controllers.waba_mailing import waba_mailing
+from src.modules.auth.waba.client.controller.waba_mailing import waba_mailing
+from src.modules.auth.waba.client.controller.waba_templates import waba_templates
 
 # Создаем экземпляры APIRouter
 business_router = APIRouter()
@@ -33,3 +34,6 @@ bussiness_notifications(business_router, templates)
 business_update_profile(business_router, templates)
 
 waba_mailing(business_router, templates)
+waba_templates(business_router, templates)
+
+

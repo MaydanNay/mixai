@@ -6,7 +6,7 @@ from src.modules.bots.agent import AI_consultant
 from src.modules.bots.assistant.agent import AI_assistant
 from src.modules.bots.foryouflowers.agent import AI_foryouflowers
 from src.modules.bots.utils.image_processing import process_user_message
-from src.modules.auth.whatsapp.waba_send_message import send_whatsapp_message
+from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 
