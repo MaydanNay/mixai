@@ -107,7 +107,7 @@ def auth_instagram(private_router: APIRouter):
             logger.error("Не удалось получить долгосрочный токен.")
             raise HTTPException(status_code=500, detail="Не удалось получить долгосрочный токен")
 
-        auth_instagram_id = token_data.get("user_id", "")
+        auth_instagram_id = token_data.get("user_id")
         access_token = access_token_data["access_token"]
         expires_in = access_token_data["expires_in"]
 

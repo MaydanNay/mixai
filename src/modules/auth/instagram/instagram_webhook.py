@@ -113,7 +113,7 @@ def webhook_instagram(private_router: APIRouter):
 
                 # Обработка входящих сообщений
                 if message:
-                    profile_user = await get_instagram_profile(business_access_token, business_account_id)
+                    profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
                     user_agent_id = profile_user.get("id")
                     username = profile_user.get("username")
                     
