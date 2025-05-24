@@ -62,6 +62,7 @@ class Dispatch():
                     self.crm,
                     self.channel,
                     self.customer_name)
+                
             logging.info(f"Создан новый агент для {customer_id}, id={id(self._agents[customer_id])}")
         else:
             logging.info(f"Используется кешированный агент для {customer_id}, id={id(self._agents[customer_id])}")
@@ -125,6 +126,7 @@ class Dispatch():
                             customer_id=customer_id, 
                             assistant_text=assistant_message["text_response"], 
                             assistant_image=assistant_message.get("image_response") or image_request)
+                        
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:

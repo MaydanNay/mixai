@@ -1,4 +1,3 @@
-import re
 import json
 import logging
 from agents import Agent, Runner
@@ -9,7 +8,6 @@ from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
@@ -137,8 +135,7 @@ class AI_consultant(OpenAIAgents):
         return result.final_output
     
     async def invoke_for_user(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта для общения с пользователем.
-        """
+        """Вызов агента AI-консультанта для общения с пользователем."""
         if not self._initialized:
             await self.setup()
 

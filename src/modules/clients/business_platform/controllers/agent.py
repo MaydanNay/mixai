@@ -89,7 +89,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             """, params=(business_id,))
             if not result_agent_id:
                 return RedirectResponse(url="/agent", status_code=303)
-            logging.debug(f"business_id: {business_id}, result_agent_id: {result_agent_id}")
             return templates.TemplateResponse("agent/agent-dashboard.html", {"request": request})
         except Exception as e:
             logging.error(f"Ошибка при получении дашборда агента: {e}")

@@ -19,7 +19,9 @@ def chat(mixs_router: APIRouter, templates):
     _bot_handlers = {}
     manager = ConnectionManager()
 
-    async def get_bot_handler(agent_id: str, access_token: str) -> UserMessageHandler:
+    async def get_bot_handler(
+            agent_id: str, access_token: str, manager: str, customer_name: str, agent_name: str
+    ) -> UserMessageHandler:
         if agent_id not in _bot_handlers:
             handler = UserMessageHandler(
                 agent_id, 
@@ -44,11 +46,15 @@ def chat(mixs_router: APIRouter, templates):
         try:
             while True:
                 data = await websocket.receive_json()
-                user_msg = data.get("message", "")
-                logging.info(user_msg)
-
                 try:
-                    bot_handler = await get_bot_handler(agent_id, access_token)
+                    user_msg = data.get("message", "")
+                    bot_handler = await get_bot_handler(
+                        agent_id, 
+                        access_token,
+                        manager,
+                        customer_name,
+                        agent_name
+                    )
                     await bot_handler.add_message(customer_id, user_msg, None, None, None, None, None)
                 except asyncio.TimeoutError:
                     await websocket.send_json({"error": "Превышено время ожидания ответа"})
