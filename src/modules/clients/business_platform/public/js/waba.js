@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // Существующий код для выпадающих списков
     const dropdowns = document.querySelectorAll('.input-dropdown');
 
     dropdowns.forEach(dropdown => {
@@ -7,11 +8,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const hiddenInput = dropdown.querySelector('input[type="hidden"]');
         const buttonText = button.querySelector('.btn-text');
 
-        // Toggle dropdown on button click
         button.addEventListener('click', (e) => {
-            e.preventDefault(); // Prevent form submission if button is inside a form
+            e.preventDefault();
             dropdown.classList.toggle('open');
-            // Close other open dropdowns
             dropdowns.forEach(otherDropdown => {
                 if (otherDropdown !== dropdown) {
                     otherDropdown.classList.remove('open');
@@ -19,7 +18,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Handle option selection
         list.querySelectorAll('li').forEach(item => {
             item.addEventListener('click', () => {
                 const value = item.getAttribute('data-value');
@@ -30,11 +28,43 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Close dropdown when clicking outside
         document.addEventListener('click', (e) => {
             if (!dropdown.contains(e.target) && !button.contains(e.target)) {
                 dropdown.classList.remove('open');
             }
         });
+    });
+
+    // Новый код для обработки загрузки файла
+    const fileInput = document.getElementById('document-upload');
+    const documentList = document.getElementById('document-list');
+
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (file) {
+            const fileName = file.name;
+            const fileType = fileName.split('.').pop().toLowerCase();
+
+            // Проверяем, что файл в нужном формате
+            if (fileType === 'xlsx' || fileType === 'xls') {
+                const documentItem = documentList.querySelector('.document-item');
+                documentItem.querySelector('.file-name').textContent = fileName;
+                documentItem.querySelector('.file-type').textContent = 'Excel-файл';
+                documentItem.querySelector('.delete-file-btn').setAttribute('data-filename', fileName);
+                documentList.style.display = 'block'; // Показываем блок
+            } else {
+                alert('Пожалуйста, загрузите файл в формате .xlsx или .xls');
+                fileInput.value = ''; // Очищаем input
+            }
+        }
+    });
+
+    // Обработка удаления файла
+    documentList.querySelector('.delete-file-btn').addEventListener('click', () => {
+        fileInput.value = ''; // Очищаем input
+        documentList.querySelector('.file-name').textContent = '';
+        documentList.querySelector('.file-type').textContent = '';
+        documentList.querySelector('.delete-file-btn').setAttribute('data-filename', '');
+        documentList.style.display = 'none'; // Скрываем блок
     });
 });

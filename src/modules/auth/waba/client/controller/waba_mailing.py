@@ -23,7 +23,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.post("/send_bulk_message", response_class=HTMLResponse)
     async def send_bulk_message(
         recipients: str = Form(None),
-        file: UploadFile = File(None),
+        phone_file: UploadFile = File(None),
         template_name: str = Form(None),
         waba_id: int | None = Cookie(default=None)
     ):
@@ -42,13 +42,13 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         recipients_list = []
 
         # Обработка файла, если он загружен
-        if file is not None and file.filename:
+        if phone_file is not None and phone_file.filename:
             try:
-                file_content = await file.read()
+                file_content = await phone_file.read()
                 if not file_content:
                     return HTMLResponse(content="Загруженный файл пуст", status_code=400)
                 file_stream = io.BytesIO(file_content)
-                file_extension = file.filename.split('.')[-1].lower()
+                file_extension = phone_file.filename.split('.')[-1].lower()
                 if file_extension == 'xlsx':
                     engine = 'openpyxl'
                 elif file_extension == 'xls':
