@@ -78,7 +78,7 @@ class AI_foryouflowers(OpenAIAgents):
         return result.final_output
     
     async def invoke_for_user(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта для общения с пользователем."""
+        """Вызов агента AI-консультанта для общения с пользователем"""
         # Загружаем историю диалога из MCP-памяти
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id})

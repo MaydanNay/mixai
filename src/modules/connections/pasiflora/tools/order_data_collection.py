@@ -199,6 +199,23 @@ tool_order_data_collection = [
 ]
 
 
+tool_select_bouquet = [{
+    "type": "function",
+    "function": {
+        "name": "select_bouquet",
+        "description": "Выбирает букет по названию и сохраняет его bouquet_id.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "bouquet_title": {
+                    "type": "string",
+                    "description": "Название букета для выбора."
+                }
+            },
+            "required": ["bouquet_title"]
+        }
+    }
+}]
 
 
 

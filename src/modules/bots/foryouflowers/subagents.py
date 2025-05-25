@@ -9,10 +9,10 @@ from src.modules.connections.pasiflora.tools.get_specifications import INSTRUCTI
 
 INSTRUCTION_PRODUCT_SUBAGENT = f"""
     ### 1. Формат ответа на запрос о букетах
-    1. При запросе вроде user: > "Какие есть букеты?" предлагай букеты из результата вызыва функции "get_showcase", 
-    2. Если в "get_showcase" нету букета или при запросе собрать новый или определенный букет предлагай букеты из результата вызыва функции "get_specifications"
-    3. Если букета нету на витрине в "get_showcase" то предлагай собрать этот букет с учетом сборки 20 минут - букет из "get_specifications"
-   
+        1. При запросе вроде user: > "Какие есть букеты?" предлагай букеты из результата вызыва функции "get_showcase", 
+        2. Если в "get_showcase" нету букета или при запросе собрать новый или определенный букет предлагай букеты из результата вызыва функции "get_specifications"
+        3. Если букета нету на витрине в "get_showcase" то предлагай собрать этот букет с учетом сборки 20 минут - букет из "get_specifications"
+    
     ---
     
     ### Основные функции
@@ -25,11 +25,14 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""
         **3. get_items:**
             {INSTRUCTION_GET_ITEMS}
 
+        **4. select_bouquet:**
+            Когда пользователь выбирает букет по названию, вызови инструмент 'select_bouquet' с параметром 'bouquet_title', чтобы сохранить его ID для дальнейшего оформления заказа.
+
     ---
 
     ### Важно 
-    1. Для подарков всегда вызывай get_items с for_gift=true и возвращай ровно 6 товаров.
-    2. НЕ придумывай ссылки или товары. Используй только данные из get_showcase, get_specifications, get_items
+        1. Для подарков всегда вызывай get_items с for_gift=true и возвращай ровно 6 товаров.
+        2. НЕ придумывай ссылки или товары. Используй только данные из get_showcase, get_specifications, get_items
 """
 
 INSTRUCTION_ORDER_SUBAGENT = f"""
@@ -43,6 +46,7 @@ INSTRUCTION_ORDER_SUBAGENT = f"""
                 bouquet_type, 
                 bouquet_quantity (>0), 
                 bouquet_price (>=0)
+
                 delivery (True/False), 
                 delivery_address (если True), 
                 delivery_datetime (если True), 
@@ -55,18 +59,18 @@ INSTRUCTION_ORDER_SUBAGENT = f"""
 
         ### 2. Опциональные поля
             Спрашивай ненавязчиво: additional_product_name, additional_product_quantity, additional_product_price, customer_instagram, description_order.
-                Примеры: 
+                **Примеры:** 
                     - "Хотите добавить пожелание к заказу или указать Instagram?"
 
         ### 3. Проверка данных
             Если данные некорректны, вежливо уточняй.
-                Примеры:
+                **Примеры:**
                     - "Пожалуйста, уточните улицу и номер дома."
                     - "Время доставки в прошлом. Укажите будущее время, пожалуйста."
 
         ### 4. Подтверждение заказа
             Перескажи детали и попроси подтверждение.
-                Примеры:
+                **Примеры:**
                     - "Ваш заказ: букет 'Лавандовый рассвет' (24 650 ₸), доставка на ул.Ленина 10, завтра в 14:00. Общая стоимость: 24 650 ₸. Всё верно?"
 
         ### 5. Завершение диалога
