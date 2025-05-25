@@ -7,6 +7,7 @@
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/connections/info_sm.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+    <link rel="stylesheet" href="/business/css/waba.css">
 {% endblock %}
 
 {% block content %}
@@ -33,19 +34,73 @@
     <!-- Секция для отправки массовой рассылки -->
     <div class="message-sending">
         <form action="/send_bulk_message" method="post" enctype="multipart/form-data">
-            <textarea name="recipients" lelative-timezone="UTC" placeholder="Номера получателей (через запятую)"></textarea>
-            <input type="file" name="file" accept=".xlsx, .xls">
+            <div class="form-group">
+                <label for="recipients">Получатели</label>
+                <textarea name="recipients" lelative-timezone="UTC" placeholder="Номера получателей (через запятую)"></textarea>
+                <p class="input-hint">Или загрузите файл ниже с номерами.</p>
+            </div>
+
+            <!-- Зона загрузки файла -->
+            <div class="upload-area" id="upload-area" onclick="document.getElementById('document-upload').click();">
+                <input type="file" id="document-upload" name="phone_file" accept=".xlsx, .xls" hidden>
+                <div class="upload-placeholder">
+                    <img src="/business/business-profile/images/upload.svg" alt="upload-icon" />
+                    <p>Нажмите или перетащите<br>файл с номерами сюда</p>
+                </div>
+            </div>
+
             <p>Загрузите файл в формате .xlsx или .xls с колонкой 'phone', содержащей номера телефонов.</p>
-            <select name="template_name" id="template_name" required>
-                <option value="" disabled selected>— выберите шаблон —</option>
-                {% for tpl_name in name_templates %}
-                    <option value="{{ tpl_name }}">{{ tpl_name }}</option>
-                {% endfor %}
-            </select>
-            <button type="submit">Отправить массовую рассылку</button>
+
+            <!-- Отображение загруженного файла -->
+            <div id="document-list">
+                <!-- {% for file in agent_data.phone_files %} -->
+                <div class="document-item">
+                    <div class="file-icon">
+                        <img src="/common/images/excel.svg" alt="xls" />
+                    </div>
+                    <div class="file-info">
+                        <span class="file-name">{{ file.name }}</span>
+                        <span class="file-type">Excel-файл</span>
+                    </div>
+                    <button type="button" class="delete-file-btn" data-filename="{{ file.name }}">
+                        <img src="/common/images/delete.svg" alt="Удалить" />
+                    </button>
+                </div>
+                <!-- {% endfor %} -->
+            </div>
+
+            <div class="form-group">
+                <label for="template_name">Шаблон сообщений</label>
+                <div class="input-dropdown">
+                    <!-- Кнопка-дропдаун -->
+                    <button type="button" id="template_name_btn" class="dropdown-btn">
+                        <span class="btn-text">Выберите шаблон</span>
+                        <span class="arrow">
+                            <imgsrc="/modals/images/vector.svg" alt="arrow" />
+                        </span>
+                    </button>
+                    <!-- Скрытый список -->
+                    <ul class="dropdown-list" id="template_name_list">
+                        {% for tpl_name in name_templates %}
+                            <li data-value="{{ tpl_name }}">{{ tpl_name }}</li>
+                        {% endfor %}
+                    </ul>
+                    <!-- Скрытое поле для отправки формы -->
+                    <input type="hidden" name="template_name" id="template_name" required>
+                </div>
+
+                <button type="button" class="action-button" onclick="window.location.href='/templates'">
+                    <span>Создать шаблон</span>
+                    <span class="right-icon">
+                        <img src="/modals/images/vector.svg" alt="arrow" />
+                    </span>
+                </button>
+            </div>
+            <button type="submit" class="primary-btn">Отправить рассылку</button>
         </form>
     </div>
 {% endblock %}
 
 {% block extra_js %}
+    <script src="/business/js/waba.js"></script>
 {% endblock %}
