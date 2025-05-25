@@ -47,6 +47,10 @@ class PasifloraServer(MCPServer):
         self._last_reset: datetime.datetime = datetime.datetime.now()
         self.lines: List[str] = []
 
+        # Атрибуты для сохранения данных букетов и спецификаций
+        self.bouquets = None
+        self.specifications = None
+
     async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
         """Утилиты для выбора и форматирования"""
         # Ленивый сброс раз в 24 часа
@@ -99,7 +103,7 @@ class PasifloraServer(MCPServer):
         pass
 
     async def list_tools(self):
-        """Список функций."""
+        """Список функций"""
         if self._cached_tools is None:
             self._cached_tools = []
             for tool_def in self.tools:
@@ -117,7 +121,7 @@ class PasifloraServer(MCPServer):
         return self._cached_tools
 
     async def call_tool(self, tool_name: str, parameters: dict):
-        """Выполняет вызов инструмента."""
+        """Выполняет вызов инструмента"""
         self._current_tool = tool_name
         logging.info(f"Вызов инструмента: {tool_name} с параметрами: {json.dumps(parameters, ensure_ascii=False, indent=4)}")
         
@@ -128,33 +132,34 @@ class PasifloraServer(MCPServer):
             return CallToolResult(
                 content=[TextContent(type="text", text=json.dumps(f"Неизвестный инструмент: {tool_name}"), ensure_ascii=False)],
                 isError=True)
-
+    
     async def select_bouquet(self, parameters: dict):
         bouquet_title = parameters.get("bouquet_title")
         if not bouquet_title:
             return CallToolResult(
                 content=[TextContent(type="text", text="Не указано название букета.")],
-                isError=True
-            )
+                isError=True)
         
-        if not hasattr(self, 'bouquets') or not self.bouquets:
-            return CallToolResult(
-                content=[TextContent(type="text", text="Данные букетов не загружены. Сначала выполните get_showcase.")],
-                isError=True
-            )
+        # Проверка в bouquets
+        if hasattr(self, 'bouquets') and self.bouquets:
+            bouquet = self.bouquets.get(bouquet_title)
+            if bouquet:
+                self.selected_bouquet_id = bouquet.get('bouquet_id')
+                return CallToolResult(
+                    content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+        
+        # Проверка в specifications по полю "bouquet_title"
+        if hasattr(self, 'specifications') and self.specifications:
+            for bouquet in self.specifications.values():
+                if bouquet.get("bouquet_title") == bouquet_title:
+                    self.selected_bouquet_id = bouquet.get('bouquet_id')
+                    return CallToolResult(
+                        content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+        
+        return CallToolResult(
+            content=[TextContent(type="text", text=f"Букет с названием '{bouquet_title}' не найден.")],
+            isError=True)
 
-        bouquet = self.bouquets.get(bouquet_title)
-        if bouquet:
-            self.selected_bouquet_id = bouquet.get('bouquet_id')
-            return CallToolResult(
-                content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")]
-            )
-        else:
-            return CallToolResult(
-                content=[TextContent(type="text", text=f"Букет с названием '{bouquet_title}' не найден.")],
-                isError=True
-            )
-    
     async def _get_showcase(self, parameters: dict):
         cost = parameters.get("price")
         logging.info(f"cost: {cost}")
@@ -217,7 +222,7 @@ class PasifloraServer(MCPServer):
                 return CallToolResult(
                     content=[TextContent(type="text", text="Ошибка при получении данных get_showcase.")],
                     isError=True)
-        
+
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
         try:
@@ -228,18 +233,21 @@ class PasifloraServer(MCPServer):
             # Сохраняем данные букетов в атрибут класса
             self.specifications = output
 
-            if isinstance(output, list):
-                logging.info(f"Тип первого элемента: {type(output[0]) if output else 'пустой список'}")
-            logging.info(f"Получено {len(output)} из get_specifications")
-
             # Формируем список спецификаций
-            specs = [{   
-                "bouquet_id": v.get("bouquet_id"),
-                "bouquet_title": v.get("bouquet_title"),
-                "bouquet_sale_amount": v.get("Максимальная цена"),
-                "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
-                "composition": v.get("Варианты букета", [])
-            } for v in output.values()]
+            if isinstance(output, dict):
+                logging.info(f"Получено {len(output)} спецификаций из get_specifications")
+                specs = []
+                for title, v in output.items():
+                    spec = {
+                        "bouquet_id": v.get("bouquet_id"),
+                        "bouquet_title": v.get("bouquet_title"),
+                        "bouquet_sale_amount": v.get("Максимальная цена"),
+                        "images_urls": v.get("Изображение").split(", ")[0] if v.get("Изображение") else "",
+                        "composition": v.get("Варианты букета", [])
+                    }
+                    specs.append(spec)
+            else:
+                raise TypeError(f"Неподдерживаемый тип данных: {type(output)}")
 
             # Обработка cost: удаляем пробелы и преобразуем в float
             if cost is not None:
@@ -256,8 +264,7 @@ class PasifloraServer(MCPServer):
                 # Фильтрация с учетом возможных строковых цен в данных
                 filtered_specs = [
                     s for s in specs
-                    if min_cost <= float(str(s["bouquet_sale_amount"]).replace(" ", "")) <= max_cost
-                ]
+                    if min_cost <= float(str(s["bouquet_sale_amount"]).replace(" ", "")) <= max_cost]
                 logging.info(f"Фильтрация по цене: диапазон {min_cost} - {max_cost}, найдено {len(filtered_specs)} товаров")
             else:
                 filtered_specs = specs
@@ -355,14 +362,12 @@ class PasifloraServer(MCPServer):
             else:
                 return CallToolResult(
                     content=[TextContent(type="text", text="Букет с таким названием не найден.")],
-                    isError=True
-                )
+                    isError=True)
 
         if not bouquet_id:
             return CallToolResult(
                 content=[TextContent(type="text", text="Не указан bouquet_id и не выбран букет.")],
-                isError=True
-            )
+                isError=True)
 
         # Получаем информацию о букете, если она еще не найдена
         if not bouquet_title:
@@ -407,8 +412,7 @@ class PasifloraServer(MCPServer):
         except ValidationError as e:
             return CallToolResult(
                 content=[TextContent(type="text", text=f"Ошибка данных: {e}", ensure_ascii=False)],
-                isError=True
-            )
+                isError=True)
         output = await order_data_collection(order_model)
         logging.info(f"Ответ от функции order_data_collection: {json.dumps(output, ensure_ascii=False, indent=4)}")
 
