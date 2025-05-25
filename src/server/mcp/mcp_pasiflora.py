@@ -349,7 +349,7 @@ class PasifloraServer(MCPServer):
                 isError=True)
         
     async def _order_data_collection(self, parameters: dict):
-        bouquet_id = parameters.get("bouquet_id")
+        # bouquet_id = parameters.get("bouquet_id")
         bouquet_title = parameters.get("bouquet_title")
 
         # Если bouquet_id не передан, используем выбранный букет
@@ -372,10 +372,10 @@ class PasifloraServer(MCPServer):
                 isError=True)
 
         # Получаем информацию о букете, если она еще не найдена
-        if not bouquet_title:
-            bouquet_info = await get_bouquet_by_title(bouquet_title=bouquet_title) or {}
-        else:
-            bouquet_info = await get_bouquet_by_title(bouquet_title=bouquet_title)
+        # if not bouquet_title:
+            # bouquet_info = await get_bouquet_by_title(bouquet_title=bouquet_title) or {}
+        # else:
+            # bouquet_info = await get_bouquet_by_title(bouquet_title=bouquet_title)
 
         bouquet_title = bouquet_info.get("bouquet_title", bouquet_title)
         bouquet_type = bouquet_info.get("bouquet_type")

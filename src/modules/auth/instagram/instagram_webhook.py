@@ -79,19 +79,16 @@ def webhook_instagram(private_router: APIRouter):
         background_tasks: BackgroundTasks,
         x_hub_signature_256: str = Header(None)
     ):
-        """POST-запрос для получения уведомлений."""
+        """POST-запрос для получения уведомлений"""
         raw_body = await request.body()
         
         # Проверяем подпись
         if not verify_signature(raw_body, x_hub_signature_256):
             logging.warning('Неверная подпись X-Hub-Signature-256')
             return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
-        try:
-            data = json.loads(raw_body)
-            logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
-        except Exception as json_err:
-            logging.error(f"Ошибка при разборе JSON: {json_err}")
-            return JSONResponse(status_code=400, content={"status": "error", "message": "Неверный формат JSON"})
+
+        data = json.loads(raw_body)
+        # logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
         # Базовая проверка структуры для Instagram API
         if "object" not in data or "entry" not in data:
@@ -135,7 +132,7 @@ def webhook_instagram(private_router: APIRouter):
                     customer_username = profile_customer.get('username')
                     customer_avatar = profile_customer.get('profile_pic')
                     customer_follower_count = profile_customer.get('follower_count')
-                    logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
+                    # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
                         audio, img_url, share_url, story_url, reply_id = await handler_instagram(
