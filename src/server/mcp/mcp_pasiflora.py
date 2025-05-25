@@ -153,8 +153,10 @@ class PasifloraServer(MCPServer):
             for bouquet in self.specifications.values():
                 if bouquet.get("bouquet_title") == bouquet_title:
                     self.selected_bouquet_id = bouquet.get('bouquet_id')
+                    content_text = f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}"
+                    logging.info(f"[select_bouquet] content_text: {content_text}")
                     return CallToolResult(
-                        content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+                        content=[TextContent(type="text", text=content_text)])
         
         return CallToolResult(
             content=[TextContent(type="text", text=f"Букет с названием '{bouquet_title}' не найден.")],
@@ -228,7 +230,7 @@ class PasifloraServer(MCPServer):
         try:
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
-            logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
+            # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
 
             # Сохраняем данные букетов в атрибут класса
             self.specifications = output
