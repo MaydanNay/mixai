@@ -140,14 +140,25 @@ class PasifloraServer(MCPServer):
                 content=[TextContent(type="text", text="Не указано название букета.")],
                 isError=True)
         
-        # Проверка в bouquets
+        # # Проверка в bouquets
+        # if hasattr(self, 'bouquets') and self.bouquets:
+        #     bouquet = self.bouquets.get(bouquet_title)
+        #     if bouquet:
+        #         self.selected_bouquet_id = bouquet.get('bouquet_id')
+        #         return CallToolResult(
+        #             content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+        
         if hasattr(self, 'bouquets') and self.bouquets:
             bouquet = self.bouquets.get(bouquet_title)
             if bouquet:
-                self.selected_bouquet_id = bouquet.get('bouquet_id')
-                return CallToolResult(
-                    content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
-        
+                logging.info(f"Тип bouquet: {type(bouquet)}")
+                if isinstance(bouquet, dict):
+                    self.selected_bouquet_id = bouquet.get('bouquet_id')
+                    return CallToolResult(
+                        content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+                else:
+                    logging.error(f"Данные о букете не являются словарем: {bouquet}")
+
         # Проверка в specifications по полю "bouquet_title"
         if hasattr(self, 'specifications') and self.specifications:
             for bouquet in self.specifications.values():
@@ -156,9 +167,10 @@ class PasifloraServer(MCPServer):
                     return CallToolResult(
                         content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
         
-        if bouquet:
-            self.selected_bouquet_id = bouquet.get('bouquet_id')
-            logging.info(f"Букет '{bouquet_title}' найден в bouquets. ID: {self.selected_bouquet_id}")
+        
+        # if bouquet:
+        #     self.selected_bouquet_id = bouquet.get('bouquet_id')
+        logging.info(f"Букет '{bouquet_title}' найден в bouquets. ID: {self.selected_bouquet_id}")
 
         return CallToolResult(
             content=[TextContent(type="text", text=f"Букет с названием '{bouquet_title}' не найден.")],
@@ -173,7 +185,15 @@ class PasifloraServer(MCPServer):
             logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_showcase")
 
             # Сохраняем данные букетов в атрибут класса
-            self.bouquets = output
+            # self.bouquets = output
+            if isinstance(output, dict):
+                for key, value in output.items():
+                    if isinstance(value, str):
+                        try:
+                            output[key] = json.loads(value)
+                        except json.JSONDecodeError:
+                            logging.error(f"Не удалось распарсить данные для {key}: {value}")
+                self.bouquets = output
 
             # Подготовка списка записей
             if isinstance(output, dict):
@@ -235,7 +255,16 @@ class PasifloraServer(MCPServer):
             # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
 
             # Сохраняем данные букетов в атрибут класса
-            self.specifications = output
+            # self.specifications = output
+
+            if isinstance(output, dict):
+                for key, value in output.items():
+                    if isinstance(value, str):
+                        try:
+                            output[key] = json.loads(value)
+                        except json.JSONDecodeError:
+                            logging.error(f"Не удалось распарсить данные для {key}: {value}")
+                self.specifications = output
 
             # Формируем список спецификаций
             if isinstance(output, dict):
