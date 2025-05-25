@@ -349,6 +349,8 @@ class PasifloraServer(MCPServer):
                 isError=True)
         
     async def _order_data_collection(self, parameters: dict):
+        bouquet_id = None
+
         # bouquet_id = parameters.get("bouquet_id")
         bouquet_title = parameters.get("bouquet_title")
 
