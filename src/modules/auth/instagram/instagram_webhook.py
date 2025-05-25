@@ -113,7 +113,6 @@ def webhook_instagram(private_router: APIRouter):
                 # Обработка входящих сообщений
                 if message:
                     profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                    user_agent_id = profile_user.get("id")
                     username = profile_user.get("username")
                     
                     # Эхо-сообщение
@@ -168,7 +167,7 @@ def webhook_instagram(private_router: APIRouter):
                     
                     # Передаём сообщение в пакет обработчику диалога
                     try:
-                        bot_handler = await get_bot_handler(user_agent_id, INSTAGRAM_ACCESS_TOKEN, service)
+                        bot_handler = await get_bot_handler(business_account_id, INSTAGRAM_ACCESS_TOKEN, service)
                         await bot_handler.add_message(
                             sender_id, text_body, audio, 
                             img_url, share_url, story_url, reply_id)
