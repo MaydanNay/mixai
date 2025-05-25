@@ -101,14 +101,6 @@ class OpenAIAgents():
             access_token=self.access_token
         )
 
-        # Субагент по оформлению заказа
-        self.order_agent = Agent(
-            name="order_agent",
-            model="gpt-4o-mini",
-            instructions=INSTRUCTION_ORDER_SUBAGENT,
-            mcp_servers=[self.mcp_server_pasiflora]
-        )
-
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name=f"AI-консультант",
@@ -116,12 +108,3 @@ class OpenAIAgents():
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_memory, self.mcp_server_pasiflora],
         )
-
-            # tools=[
-            #     self.order_agent.as_tool(
-            #         tool_name="order_agent",
-            #         tool_description="""
-            #             Собирает все необходимые данные и оформляет заказ.
-            #         """
-            #     ),
-            # ],

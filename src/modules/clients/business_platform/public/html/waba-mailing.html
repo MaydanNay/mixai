@@ -5,9 +5,9 @@
 {% endblock %}
 
 {% block extra_css %}
+    <link rel="stylesheet" href="/business/css/waba.css">
     <link rel="stylesheet" href="/business/css/connections/info_sm.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
-    <link rel="stylesheet" href="/business/css/waba.css">
 {% endblock %}
 
 {% block content %}
@@ -37,11 +37,9 @@
                 <input type="file" id="document-upload" name="phone_file" accept=".xlsx, .xls" hidden>
                 <div class="upload-placeholder">
                     <img src="/common/images/upload.svg" alt="upload-icon" />
-                    <p>Нажмите или перетащите<br>файл с номерами сюда</p>
+                    <p>Нажмите или перетащите<br>файл в формате .xlsx или .xls с колонкой 'phone', содержащей номера телефонов.</p>
                 </div>
             </div>
-
-            <p>Загрузите файл в формате .xlsx или .xls с колонкой 'phone', содержащей номера телефонов.</p>
 
             <!-- Отображение загруженного файла -->
             <div id="document-list">

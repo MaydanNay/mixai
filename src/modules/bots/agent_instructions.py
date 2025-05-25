@@ -61,15 +61,6 @@ INSTRUCTION_SALES_FUNNEL = f"""
                     - "Отлично, сейчас передам ваш заказ на оформление!"
 """
 
-            # Контакты:
-            #     9. Сайт: {business_links.business_website}
-            #     10. Instagram: {business_links.business_instagram}
-            #     11. Телефон для связи: {business_links.business_phone}
-            #     12. WhatsApp: {business_links.business_whatsapp}
-            #     13. Telegram: {business_links.business_telegram}
-            #     14. Варианты доставки: {business_delivery}
-            #     15. Оплата: {business_payment}
-
 async def agent_config(
         business_name, 
         business_niche, 
