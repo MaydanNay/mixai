@@ -15,7 +15,7 @@ async def fetch_instagram_profile(access_token: str, user_id: str) -> dict:
     }
     try:
         profile_data = await fetch_with_retry(url, params)
-        logging.info(f"Получена информация о профиле пользователя {user_id}: {json.dumps(profile_data, indent=4, ensure_ascii=False)}")
+        # logging.info(f"Получена информация о профиле пользователя {user_id}: {json.dumps(profile_data, indent=4, ensure_ascii=False)}")
         return profile_data
     except Exception as e:
         logging.error(f"Не удалось получить профиль {user_id}: {e}")
