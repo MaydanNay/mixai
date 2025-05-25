@@ -1,0 +1,134 @@
+.message-sending, .template-creation {
+    padding: 20px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.template-creation h3 {
+    font-size: 15px;
+    font-weight: 500;
+    color: #CFCFCF;
+    padding-left: 10px;
+}
+
+label {
+    font-size: 15px;
+    font-weight: 500;
+    color: #CFCFCF;
+    padding-left: 10px;
+}
+
+input[type="text"],
+input[type="file"],
+textarea,
+select {
+    background-color: #1C1C1C;
+    border: 1px solid #252525;
+    border-radius: 20px;
+    padding: 12px 14px;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-family: 'Montserrat', sans-serif;
+    resize: none;
+    outline: none;
+    transition: border-color 0.3s;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+input[type="text"]::placeholder,
+textarea::placeholder {
+    color: #777;
+}
+
+input[type="text"]:focus,
+textarea:focus,
+input[type="file"]:focus {
+    outline: none;
+    box-shadow: 0 0 5px #000000;
+}
+
+select {
+    padding-right: 40px; /* место под стрелку */
+    appearance: none; /* скрыть дефолтную стрелку */
+    background-image: url('/business/ai-staff/images/vector_white.svg');
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 14px;
+}
+
+button[type="submit"]{
+    padding: 18px 15px;
+    background-color: #CFCFCF;
+    color: #101010;
+    border: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 40px;
+    cursor: pointer;
+    display: block;
+    margin: 15px auto 0;
+    width: 200px;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    margin-top: 30px;
+    margin-bottom: 30px;
+}
+
+button[type="submit"]:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+}
+
+button[type="button"] {
+    width: 100%;
+    padding: 18px 20px;
+    background-color: #CFCFCF;
+    border: none;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #101010;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+button[type="button"]:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+}
+
+.action-button .right-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+}
+
+.action-button .right-icon img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+
+#buttons_container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px; /* Расстояние между блоками кнопок */
+}
+
+.button-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px; /* Расстояние между полями в одной кнопке */
+}

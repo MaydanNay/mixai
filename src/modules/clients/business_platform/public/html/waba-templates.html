@@ -6,6 +6,8 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/connections/info_sm.css">
+    <link rel="stylesheet" href="/business/css/connections/waba-templates.css">
+    <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
 {% endblock %}
 
 {% block content %}
@@ -108,5 +110,14 @@
                 alert("Максимум 3 кнопки");
             }
         }
+
+            document.addEventListener('input', function (event) {
+            if (event.target.tagName.toLowerCase() !== 'textarea') return;
+
+            const textarea = event.target;
+            textarea.style.height = 'auto'; // сначала сбросить высоту
+            textarea.style.height = textarea.scrollHeight + 'px'; // задать новую
+        });
+
     </script>
 {% endblock %}
