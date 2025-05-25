@@ -79,8 +79,7 @@ class AI_consultant(OpenAIAgents):
         return self.AIconsultant
 
     async def invoke(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта для общения с другими агентами по A2A
-        """
+        """Вызов агента AI-консультанта для общения с другими агентами по A2A"""
         if not self._initialized:
             await self.setup()
 

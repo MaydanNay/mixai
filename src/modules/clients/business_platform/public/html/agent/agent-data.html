@@ -93,41 +93,27 @@
                             <span class="time-label">Рабочие часы</span>
                         </div>
                         {% for schedule in agent_data.business_schedule %}
-                        <div class="schedule-row">
-                            <div class="day-range">
-                                <select name="day_start_{{ loop.index }}" class="day-start">
-                                    <!-- <option value="ПН" selected>ПН</option>
-                                    <option value="ВТ">ВТ</option>
-                                    <option value="СР">СР</option>
-                                    <option value="ЧТ">ЧТ</option>
-                                    <option value="ПТ">ПТ</option>
-                                    <option value="СБ">СБ</option>
-                                    <option value="ВС">ВС</option> -->
-                                    {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
-                                    <option value="{{ day }}" {% if day == schedule.day_start %}selected{% endif %}>{{ day }}</option>
-                                    {% endfor %}
-                                </select>
-                                <span>-</span>
-                                <select name="day_end_{{ loop.index }}" class="day-end">
-                                    <!-- <option value="ПН">ПН</option>
-                                    <option value="ВТ">ВТ</option>
-                                    <option value="СР">СР</option>
-                                    <option value="ЧТ">ЧТ</option>
-                                    <option value="ПТ" selected>ПТ</option>
-                                    <option value="СБ">СБ</option>
-                                    <option value="ВС">ВС</option> -->
-                                    {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
-                                    <option value="{{ day }}" {% if day == schedule.day_end %}selected{% endif %}>{{ day }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <span>:</span>
-                            <div class="time-range">
-                                <input type="time" name="time_start_{{ loop.index }}" class="time-start" value="{{ schedule.time_start }}">
+                            <div class="schedule-row">
+                                <div class="day-range">
+                                    <select name="day_start_{{ loop.index }}" class="day-start">
+                                        {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
+                                        <option value="{{ day }}" {% if day == schedule.day_start %}selected{% endif %}>{{ day }}</option>
+                                        {% endfor %}
+                                    </select>
                                     <span>-</span>
-                                <input type="time" name="time_end_{{ loop.index }}" class="time-end" value="{{ schedule.time_end }}">
+                                    <select name="day_end_{{ loop.index }}" class="day-end">
+                                        {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
+                                        <option value="{{ day }}" {% if day == schedule.day_end %}selected{% endif %}>{{ day }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <span>:</span>
+                                <div class="time-range">
+                                    <input type="time" name="time_start_{{ loop.index }}" class="time-start" value="{{ schedule.time_start }}">
+                                        <span>-</span>
+                                    <input type="time" name="time_end_{{ loop.index }}" class="time-end" value="{{ schedule.time_end }}">
+                                </div>
                             </div>
-                        </div>
                         {% endfor %}
                         <button type="button" id="add-schedule" class="add-schedule-btn">Добавить график
                             <span class="plus">
@@ -138,161 +124,39 @@
                 </div>     
             </div>
             
-            <!-- <button type="button" class="accordion-btn">Оплата</button>
-            <div class="accordion-content">
-                <div class="modal-content">
-                    <div class="options-group payment-options">           
-                        <label class="option">
-                            <input type="checkbox" name="payment" value="Наличными">
-                            <span class="circle">
-                                <img src="/common/images/tick.svg" alt="check" />
-                            </span>
-                            <span class="option-text">Наличными</span>
-                        </label>
-                        <label class="option">
-                            <input type="checkbox" name="payment" value="Перевод">
-                                <span class="circle">
-                                    <img src="/common/images/tick.svg" alt="check" />
-                                </span>
-                            <span class="option-text">Перевод</span>
-                        </label>
-                        <label class="option">
-                            <input type="checkbox" name="payment" value="Kaspi RED">
-                                <span class="circle">
-                                    <img src="/common/images/tick.svg" alt="check" />
-                                </span>
-                            <span class="option-text">Kaspi RED</span>
-                        </label>
-                        <label class="option">
-                            <input type="checkbox" name="payment" value="Рассрочка">
-                                <span class="circle">
-                                    <img src="/common/images/tick.svg" alt="check" />
-                                </span>
-                            <span class="option-text">Рассрочка</span>
-                        </label>
-                        <label class="option">
-                            <input type="checkbox" name="payment" value="Halyk Bank">
-                                <span class="circle">
-                                    <img src="/common/images/tick.svg" alt="check" />
-                                </span>
-                            <span class="option-text">Halyk Bank</span>
-                        </label>
-                        <label class="option">
-                            <input type="checkbox" name="payment" value="Bereke Bank">
-                            <span class="circle">
-                                <img src="/common/images/tick.svg" alt="check" />
-                            </span>
-                            <span class="option-text">Bereke Bank</span>
-                        </label>
-                    </div>
-                </div>    
-            </div> -->
-            
             <button type="button" class="accordion-btn">Оплата</button>
             <div class="accordion-content">
                 <div class="modal-content">
                     <div class="options-group payment-options">
                         {% for option in ['Наличными', 'Перевод', 'Kaspi RED', 'Рассрочка', 'Halyk Bank', 'Bereke Bank'] %}
-                        <label class="option">
-                            <input type="checkbox" name="payment" value="{{ option }}" {% if option in agent_data.business_payment %}checked{% endif %}>
-                            <span class="circle">
-                                <img src="/common/images/tick.svg" alt="check" />
-                            </span>
-                            <span class="option-text">{{ option }}</span>
-                        </label>
+                            <label class="option">
+                                <input type="checkbox" name="payment" value="{{ option }}" {% if option in agent_data.business_payment %}checked{% endif %}>
+                                <span class="circle">
+                                    <img src="/common/images/tick.svg" alt="check" />
+                                </span>
+                                <span class="option-text">{{ option }}</span>
+                            </label>
                         {% endfor %}
                     </div>
                 </div>
             </div>
-
-            <!-- <button type="button" class="accordion-btn">Доставка</button>
-            <div class="accordion-content">
-                <div class="modal-content">
-                    <div class="options-group delivery-options">
-                        <label class="option">
-                            <input type="checkbox" name="delivery" value="Самовывоз">
-                            <span class="circle">
-                                <img src="/common/images/tick.svg" alt="check" />
-                            </span>
-                            <span class="option-text">Самовывоз</span>
-                        </label>
-                        <label class="option">
-                            <input type="checkbox" name="delivery" value="Курьерская">
-                            <span class="circle">
-                                <img src="/common/images/tick.svg" alt="check" />
-                            </span>
-                            <span class="option-text">Курьерская</span>
-                        </label>
-                        <label class="option">
-                            <input type="checkbox" name="delivery" value="Бесплатная доставка">
-                            <span class="circle">
-                                <img src="/common/images/tick.svg" alt="check" />
-                            </span>
-                            <span class="option-text">Бесплатная<br>доставка</span>
-                        </label>
-                        <label class="option">
-                            <input type="checkbox" name="delivery" value="Платная доставка">
-                            <span class="circle">
-                                <img src="/common/images/tick.svg" alt="check" />
-                            </span>
-                            <span class="option-text">Платная<br>доставка</span>
-                        </label>
-                    </div>
-                </div>
-            </div> -->
             
             <button type="button" class="accordion-btn">Доставка</button>
             <div class="accordion-content">
                 <div class="modal-content">
                     <div class="options-group delivery-options">
                         {% for option in ['Самовывоз', 'Курьерская', 'Бесплатная', 'Платная'] %}
-                        <label class="option">
-                            <input type="checkbox" name="delivery" value="{{ option }}" {% if option in agent_data.business_delivery %}checked{% endif %}>
-                            <span class="circle">
-                                <img src="/common/images/tick.svg" alt="check" />
-                            </span>
-                            <span class="option-text">{{ option }}</span>
-                        </label>
+                            <label class="option">
+                                <input type="checkbox" name="delivery" value="{{ option }}" {% if option in agent_data.business_delivery %}checked{% endif %}>
+                                <span class="circle">
+                                    <img src="/common/images/tick.svg" alt="check" />
+                                </span>
+                                <span class="option-text">{{ option }}</span>
+                            </label>
                         {% endfor %}
                     </div>
                 </div>
             </div>
-
-            <!-- <button type="button" class="accordion-btn">Контактные данные</button>
-            <div class="accordion-content">
-                <div class="modal-content">
-                    <label for="business_phone" class="visible-label">Номер телефона бизнеса:</label>
-                    <div id="phone-container">
-                        <input type="text" name="business_phone" placeholder="Введите номер телефона" required>
-                    </div>
-                    <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
-                        Добавить номер
-                        <span class="plus">
-                            <img src="/common/images/plus.svg" alt="plus" />
-                        </span>
-                    </button>
-                    
-                    <label class="visible-label">Ссылки:</label>
-                    <div id="links-container">
-                        <div class="link-row">
-                            <select name="link_type" class="link-type">
-                                <option value="website">Сайт</option>
-                                <option value="instagram">Instagram</option>
-                                <option value="whatsapp">WhatsApp</option>
-                                <option value="telegram">Telegram</option>
-                                <option value="other">Другое</option>
-                            </select>
-                            <input type="url" name="link_url" placeholder="Введите ссылку" required>
-                        </div>
-                    </div>
-                    <button type="button" id="add-link" class="add-input-btn add-phone-btn">
-                        Добавить ссылку
-                        <span class="plus">
-                            <img src="/common/images/plus.svg" alt="plus" />
-                        </span>
-                    </button>
-                </div>    
-            </div> -->
 
             <button type="button" class="accordion-btn">Контактные данные</button>
             <div class="accordion-content">
@@ -300,10 +164,10 @@
                     <label for="business_phone" class="visible-label">Номер телефона бизнеса:</label>
                     <div id="phone-container">
                         {% for phone in agent_data.business_phones %}
-                        <input type="text" name="business_phone" value="{{ phone }}" placeholder="Введите номер телефона" required>
+                            <input type="text" name="business_phone" value="{{ phone }}" placeholder="Введите номер телефона" required>
                         {% endfor %}
                         {% if not agent_data.business_phones %}
-                        <input type="text" name="business_phone" placeholder="Введите номер телефона" required>
+                            <input type="text" name="business_phone" placeholder="Введите номер телефона" required>
                         {% endif %}
                     </div>
                     <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
@@ -316,26 +180,26 @@
                     <label class="visible-label">Ссылки:</label>
                     <div id="links-container">
                         {% for link in agent_data.business_links %}
-                        <div class="link-row">
-                            <select name="link_type" class="link-type">
-                                {% for type in ['website', 'instagram', 'whatsapp', 'telegram', 'other'] %}
-                                <option value="{{ type }}" {% if type == link.type %}selected{% endif %}>{{ type }}</option>
-                                {% endfor %}
-                            </select>
-                            <input type="url" name="link_url" value="{{ link.url }}" placeholder="Введите ссылку" required>
-                        </div>
+                            <div class="link-row">
+                                <select name="link_type" class="link-type">
+                                    {% for type in ['website', 'instagram', 'whatsapp', 'telegram', 'other'] %}
+                                    <option value="{{ type }}" {% if type == link.type %}selected{% endif %}>{{ type }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="url" name="link_url" value="{{ link.url }}" placeholder="Введите ссылку" required>
+                            </div>
                         {% endfor %}
                         {% if not agent_data.business_links %}
-                        <div class="link-row">
-                            <select name="link_type" class="link-type">
-                                <option value="website">Сайт</option>
-                                <option value="instagram">Instagram</option>
-                                <option value="whatsapp">WhatsApp</option>
-                                <option value="telegram">Telegram</option>
-                                <option value="other">Другое</option>
-                            </select>
-                            <input type="url" name="link_url" placeholder="Введите ссылку" required>
-                        </div>
+                            <div class="link-row">
+                                <select name="link_type" class="link-type">
+                                    <option value="website">Сайт</option>
+                                    <option value="instagram">Instagram</option>
+                                    <option value="whatsapp">WhatsApp</option>
+                                    <option value="telegram">Telegram</option>
+                                    <option value="other">Другое</option>
+                                </select>
+                                <input type="url" name="link_url" placeholder="Введите ссылку">
+                            </div>
                         {% endif %}
                     </div>
                     <button type="button" id="add-link" class="add-input-btn add-phone-btn">
@@ -346,7 +210,6 @@
                     </button>
                 </div>
             </div>
-
             <button type="submit" class="submit-btn">Сохранить</button>
         </div>
     </form>

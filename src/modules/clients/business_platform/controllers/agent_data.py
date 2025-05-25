@@ -37,12 +37,12 @@ class AgentData(BaseModel):
 def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        """Редактирование настроек агента."""
+        """Редактирование настроек агента"""
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
         
-        # Проверяем, есть ли agent_id, если нет — создаем новый
+        # Проверяем, есть ли agent_id, если нету, то создаем новый
         result = await db_conn.execute_query("""
             SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
@@ -79,7 +79,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     async def post_agent_edit(data: AgentData, current_user: dict = Depends(get_current_user_optional)):
         if not current_user:
             return RedirectResponse(url=f"/business/login", status_code=303)
-        
+
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
@@ -88,8 +88,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         result = await db_conn.execute_query("""
             SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
-        agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
 
+        agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
         business_name: str = data.business_name
         business_niche: str = data.business_niche
         business_description: str = data.business_description
@@ -109,21 +109,12 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_delivery, 
             business_schedule, 
             business_phones,
-            business_links
-        )
-        logger.info(f"business_name {business_name}")
-        logger.info(f"business_niche {business_niche}")
-        logger.info(f"business_description {business_description}")
-        logger.info(f"business_address {business_address}")
-        logger.info(f"business_payment {business_payment}")
-        logger.info(f"business_delivery {business_delivery}")
-        logger.info(f"business_schedule {business_schedule}")
-        logger.info(f"business_phones {business_phones}")
-        logger.info(f"business_links {business_links}")
+            business_links)
 
         await db_conn.execute_query("""
                 INSERT INTO bots.agent_instructions(
-                    business_id, agent_id, 
+                    agent_id,
+                    business_id, 
                     business_name, 
                     business_niche, 
                     business_description, 
@@ -132,10 +123,9 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                     business_delivery, 
                     business_schedule, 
                     business_phones,
-                    business_links
-                )
+                    business_links)
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-                ON CONFLICT (business_id, agent_id)
+                ON CONFLICT (agent_id, business_id)
                 DO UPDATE SET
                     business_name = EXCLUDED.business_name, 
                     business_niche = EXCLUDED.business_niche, 
@@ -148,8 +138,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                     business_links = EXCLUDED.business_links;
             """,
             params=(
-                business_id,
                 agent_id,
+                business_id,
                 business_name, 
                 business_niche, 
                 business_description, 
@@ -175,9 +165,11 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 json.dumps(agent_instructions),
             ), fetch=False)
 
+
+
     @business_router.get("/agent/skills", response_class=HTMLResponse)
     async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        """Управление навыками агента."""
+        """Управление навыками агента"""
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)

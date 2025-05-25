@@ -3,8 +3,8 @@
 # Создание таблицы agent_instructions
 CREATE_agent_instructions_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_instructions(
-        business_id text NOT NULL, 
         agent_id text NOT NULL,
+        business_id text NOT NULL, 
         business_name text, 
         business_niche text, 
         business_description text, 
@@ -14,10 +14,9 @@ CREATE_agent_instructions_TABLE = '''
         business_schedule JSONB, 
         business_phones JSONB,
         business_links JSONB,
-
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (business_id, agent_id)
+        PRIMARY KEY (agent_id, business_id)
     );
 '''
 

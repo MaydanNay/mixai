@@ -25,7 +25,7 @@ async def fetch_instagram_profile(access_token: str, user_id: str) -> dict:
 async def get_instagram_profile(access_token: str, user_id: str):
     url = f"{BASE_URL}/{user_id}"
     params = {
-        "fields": "id,username,account_type,media_count",
+        "fields": "username,account_type,media_count",
         "access_token": access_token
     }
     try:
