@@ -12,10 +12,7 @@ from src.modules.bots.agent_instructions import agent_config
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 # Настройка логирования
-logging.basicConfig(
-    level=logging.INFO,
-    encoding="utf-8"
-)
+logging.basicConfig(level=logging.INFO, encoding="utf-8")
 logger = logging.getLogger(__name__)
 
 # Модель для данных агента
@@ -40,8 +37,7 @@ class AgentData(BaseModel):
 def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        """Редактирование настроек агента.
-        """
+        """Редактирование настроек агента."""
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
