@@ -475,11 +475,13 @@ class PasifloraServer(MCPServer):
             "customer_gender": parameters.get("customer_gender", ""),
             "customer_instagram": parameters.get("customer_instagram", ""),
         }
-        logging.info(f"[_order_data_collection] сформированный params {params}")
+        logging.info(f"[_order_data_collection] сформированный params {json.dumps(params, indent=4, ensure_ascii=False)}")
         
         try:
             order_model = OrderData(**params)
+            logging.info(f"[_order_data_collection] order_model {order_model}")
         except ValidationError as e:
+            logging.error(f"[_order_data_collection] order_model {e}")
             return CallToolResult(
                 content=[TextContent(type="text", text=f"Ошибка данных: {e}", ensure_ascii=False)],
                 isError=True)

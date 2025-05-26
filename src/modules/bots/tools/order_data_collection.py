@@ -1,3 +1,4 @@
+import json
 import logging
 
 from src.modules.bots.models.order_data import OrderData
@@ -6,7 +7,9 @@ from src.modules.bots.utils.phone_verification import phone_verification
 from src.modules.bots.tools.process_order_data import process_order_data
 
 async def order_data_collection(data: OrderData):
-    """Сбор и проверка данных для оформления заказа пользователя."""
+    """Сбор и проверка данных для оформления заказа пользователя"""
+    logging.info(f"[order_data_collection] data: {json.dumps(data, ensure_ascii=False, indent=4)}")
+
     try:
         # Проверяем данные букета
         if not data.bouquet_id.strip():
