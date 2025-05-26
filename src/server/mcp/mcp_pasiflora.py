@@ -423,12 +423,15 @@ class PasifloraServer(MCPServer):
 
     async def _order_data_collection(self, parameters: dict):
         bouquet_title = parameters.get("bouquet_title")
+        logging.info(f"[_order_data_collection] bouquet_title {bouquet_title}")
 
         # Если букет не выбран, пытаемся его выбрать по названию
         if not self.selected_bouquet_id or not self.selected_bouquet_type:
             if bouquet_title:
+                logging.info(f"[_order_data_collection] запускаем select_bouquet")
                 select_result = await self.select_bouquet({"bouquet_title": bouquet_title})
                 if select_result.isError:
+                    logging.error(f"[_order_data_collection] ошибка select_result {select_result}")
                     return select_result
             else:
                 return CallToolResult(
@@ -438,7 +441,6 @@ class PasifloraServer(MCPServer):
         # Используем выбранный букет
         bouquet_id = self.selected_bouquet_id
         bouquet_type = self.selected_bouquet_type
-
         if not bouquet_id or not bouquet_type:
             return CallToolResult(
                 content=[TextContent(type="text", text="Не указан bouquet_id или bouquet_type.")],
@@ -473,6 +475,8 @@ class PasifloraServer(MCPServer):
             "customer_gender": parameters.get("customer_gender", ""),
             "customer_instagram": parameters.get("customer_instagram", ""),
         }
+        logging.info(f"[_order_data_collection] сформированный params {params}")
+        
         try:
             order_model = OrderData(**params)
         except ValidationError as e:
