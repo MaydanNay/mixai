@@ -70,6 +70,15 @@ tool_order_data_collection = [
             "parameters": {
                 "type": "object",
                 "properties": {
+                    "bouquet_id": {
+                        "type": "string",
+                        "description": "ID букета."
+                    },
+                    "bouquet_type": {
+                        "type": "string",
+                        "enum": ["bouquets", "specifications"],
+                        "description": "Тип букета bouquets или specifications."
+                    },
                     "bouquet_title": {
                         "type": "string",
                         "description": "Название букета."
@@ -165,6 +174,8 @@ tool_order_data_collection = [
                     }
                 },
                 "required": [
+                    "bouquet_id",
+                    "bouquet_type",
                     "bouquet_title",
                     "bouquet_quantity",
                     "bouquet_price",

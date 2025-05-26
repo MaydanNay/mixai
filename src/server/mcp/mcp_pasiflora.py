@@ -145,6 +145,7 @@ class PasifloraServer(MCPServer):
         """Ленивая загрузка витрины с приведением ключей к нижнему регистру."""
         if not self.bouquets:
             data = await get_cache.get_showcase()
+            logging.info(f"[_ensure_showcase_loaded] data: {data}")
             if isinstance(data, dict):
                 self.bouquets = {k.lower(): v for k, v in data.items()}
             else:
@@ -424,8 +425,10 @@ class PasifloraServer(MCPServer):
 
 
     async def _order_data_collection(self, parameters: dict):
+        bouquet_id = parameters.get("bouquet_id")
+        bouquet_type = parameters.get("bouquet_type")
         bouquet_title = parameters.get("bouquet_title")
-        logging.info(f"[_order_data_collection] bouquet_title {bouquet_title}")
+        logging.info(f"[_order_data_collection]\nbouquet_title {bouquet_title}\nbouquet_id{bouquet_id}\nbouquet_type {bouquet_type}")
 
         # Если букет не выбран, пытаемся его выбрать по названию
         if not self.selected_bouquet_id or not self.selected_bouquet_type:
