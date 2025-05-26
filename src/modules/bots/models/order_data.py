@@ -75,23 +75,27 @@ class OrderData(BaseModel):
             raise ValueError("Стоимость букета не может быть отрицательной")
         return v
 
-    # Проверка дополнительного продукта
+    # Валидатор для additional_product_quantity
     @field_validator("additional_product_quantity")
-    def check_additional_quantity(cls, v, values):
-        if values.get("additional_product_name", "").strip() and v <= 0:
+    def check_additional_quantity(cls, v, info):
+        additional_product_name = info.data.get("additional_product_name", "")
+        if additional_product_name.strip() and v <= 0:
             raise ValueError("Количество дополнительного продукта должно быть больше нуля")
         return v
 
+    # Валидатор для additional_product_price
     @field_validator("additional_product_price")
-    def check_additional_price(cls, v, values):
-        if values.get("additional_product_name", "").strip() and v < 0:
+    def check_additional_price(cls, v, info):
+        additional_product_name = info.data.get("additional_product_name", "")
+        if additional_product_name.strip() and v < 0:
             raise ValueError("Стоимость дополнительного продукта не может быть отрицательной")
         return v
 
-    # Проверка адреса доставки, если доставка включена
+    # Валидатор для delivery_address
     @field_validator("delivery_address")
-    def check_delivery_address(cls, v, values):
-        if values.get("delivery") and not v.strip():
+    def check_delivery_address(cls, v, info):
+        delivery = info.data.get("delivery")
+        if delivery and not v.strip():
             raise ValueError("Адрес доставки не должен быть пустым при включенной доставке")
         return v
 
