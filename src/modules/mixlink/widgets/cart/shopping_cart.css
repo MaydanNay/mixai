@@ -1,0 +1,302 @@
+.cart-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.251); 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    opacity: 0;
+    visibility: hidden;
+    transition: visibility 0.3s, opacity 0.3s ease-in-out;
+}
+
+.cart-modal.visible {
+    visibility: visible;
+    opacity: 1;
+}
+
+.cart-modal-content {
+    width: 420px;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    background-color: #101010;
+    border-radius: 20px;
+    box-shadow: 
+        -3px -3px 0 #000000,
+         2px 2px 0 #3B3B3B;
+    position: relative;
+    top: 0;
+    right: 0;
+    left: 50%;
+    transform: translateX(-50%); 
+    transition: transform 0.3s ease-in-out;
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 10px;
+    scrollbar-width: none;
+}
+
+#cart-items-container {
+    overflow-y: auto;
+    scrollbar-width: none;        /* Firefox */
+    -ms-overflow-style: none;     /* Internet Explorer 10+ */
+}
+
+#cart-items-container::-webkit-scrollbar {
+    display: none;                /* Chrome, Safari, Opera */
+}
+
+
+.cart-close-modal {
+    position: absolute;
+    top: 18px;
+    right: 12px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.cart-close-modal img {
+    width: 38px;
+    height: 38px;
+    transition: filter 0.2s ease;
+}
+
+.cart-close-modal:hover {
+    transform: scale(1.2);
+    opacity: 0.9;
+}
+
+.cart-close-modal:hover img {
+    filter: brightness(1.2);
+}
+
+.cart-modal-content h2 {
+    color: #CFCFCF; 
+    font-size: 19px;
+    text-align: center;
+    margin-top: 20px;
+    font-weight: 600;
+    border-bottom: 1px solid #454545;
+    padding-bottom: 20px;
+}
+
+#cart-items-container {
+    color: #BCBCBC;
+    max-height: calc(100vh - 200px);
+    overflow-y: auto;
+    padding: 10px;
+    
+}
+
+.cart-item {
+    display: flex;
+    align-items: center;
+    background-color: #1C1C1C;
+    border-radius: 16px;
+    padding: 4px;
+    margin-bottom: 10px;
+    position: relative;
+}
+
+/* Изображение товара в карточке */
+.cart-item img {
+    width: 117px;
+    height: 115px;
+    border-radius: 16px;
+    margin-right: 14px;
+    object-fit: cover;
+}
+
+.cart-item-details {
+    flex-grow: 1;
+}
+
+.cart-item-details h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #CFCFCF;
+}
+
+.cart-item-details p {
+    margin: 5px 0 0;
+    font-size: 14px;
+    color: #818181;
+}
+
+.remove-item-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: none;
+    border: none;
+    color: #953636;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.cart-item-quantity {
+    display: flex;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.quantity-btn {
+    background: none;
+    border: none;
+    color: #CFCFCF;
+    font-size: 18px;
+    cursor: pointer;
+    margin: 0 5px;
+}
+
+.cart-total {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid #454545;
+    align-items: center;
+    font-size: 18px;
+    font-weight: bold;
+    color: #BCBCBC;
+    padding: 10px 20px;
+    padding-top: 20px;
+    margin-top: 5px;
+}
+
+.checkout-button {
+    width: 70%;
+    max-width: 300px;
+    padding: 16px 20px;
+    margin: 20px auto 40px auto;
+    display: block;
+    text-align: center;
+    background-color: #CFCFCF;
+    color: #000;
+    border: none;
+    border-radius: 40px;
+    font-size: 15px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+  }
+  
+  .checkout-button:hover {
+    background-color: #d9d9d9;
+    transform: scale(1.05);
+  }
+  
+  .checkout-button:active {
+    background-color: #888888;
+    transform: scale(0.95);
+  }
+
+
+/* Контейнер для информации о товаре */
+.cart-item-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-radius: 8px; /* Закругленные углы */
+    position: relative; 
+    width: 254px;
+    height: 115px;
+}
+
+/* Заголовок товара */
+.cart-item-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-right: 24px;
+    margin-top: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2; /* Ограничиваем количество строк */
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.1;
+  }
+
+/* Цена товара */
+.cart-item-price {
+    font-size: 14px;
+    color: #7C7C7C;
+    margin: -20px 0 0 0; /* Минимальный отступ сверху */
+    font-weight: 500;
+}
+
+/* Итоговая цена товара */
+.cart-item-total-price {
+    font-size: 16px;
+    color: #BCBCBC;
+    font-weight: 500;
+    margin-bottom: 12px;
+}
+
+/* Контейнер для элементов управления количеством товара */
+.cart-item-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: absolute;
+    bottom: 0px;
+    right: 20px;
+}
+
+/* Кнопка уменьшения количества товара */
+.cart-item-controls .decrease-quantity,
+.cart-item-controls .increase-quantity {
+    background-color: #121212;
+    color: #CFCFCF;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 50px;
+    padding: 0; /* Убираем внутренние отступы */
+    cursor: pointer;
+    font-size: 20px;
+    font-weight: bold;
+    transition: background-color 0.3s ease;
+    display: flex; /* Используем flexbox для выравнивания */
+    justify-content: center; /* Центрируем по горизонтали */
+    align-items: center; /* Центрируем по вертикали */
+}
+
+/* Кнопка уменьшения количества товара при наведении */
+.cart-item-controls .decrease-quantity:hover,
+.cart-item-controls .increase-quantity:hover {
+    background-color: rgb(50, 50, 50);
+}
+
+/* Счетчик количества товара */
+.cart-item-controls span {
+    font-size: 20px;
+    font-weight: bold;
+    color: #CFCFCF;
+    margin: 10px;
+}
+
+/* Кнопка удаления товара */
+.remove-from-cart {
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    font-size: 30px;
+    color: #BCBCBC;
+    position: absolute;
+    top: 0px;
+    right: 10px;
+    transition: color 0.3s ease;
+}
+
+/* Кнопка удаления товара при наведении */
+.remove-from-cart:hover {
+    color: #953636;
+}

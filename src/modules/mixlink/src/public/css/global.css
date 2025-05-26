@@ -1,0 +1,59 @@
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #101010; /* Фон */
+    display: flex;
+    justify-content: center;
+    align-items: flex-start; /* Чтобы мобильный виджет начинался сверху */
+    min-height: 100vh; /* Минимальная высота для активации скролла */
+    overflow-x: hidden; /* Убираем горизонтальный скролл */
+    font-family: 'Montserrat', sans-serif;
+    scrollbar-width: thin; /* Для Firefox — тонкий скролл */
+    scrollbar-color: #3B3B3B #101010; /* Цвет ползунка и фона */
+}
+
+::-webkit-scrollbar {
+    width: 10px; /* Ширина вертикального скролла */
+    height: 12px; /* Высота горизонтального скролла */
+  }
+    
+  /* Цвет и стиль ползунка (скролла) */
+  ::-webkit-scrollbar-thumb {
+    background: #1C1C1C; /* Цвет */
+    border-radius: 10px; /* Закругление */
+  }
+  
+  /* Ховер-эффект для ползунка */
+  ::-webkit-scrollbar-thumb:hover {
+    background: #717171; /* Цвет при наведении */
+  }
+
+.change-cover-btn {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+}
+
+
+.background {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #101010;
+}
+
+
+.mobile-container {
+    width: 420px; /* Ширина мобильного виджета */
+    background-color: #101010; /* Фон виджета */
+    border-radius: 20px;
+    box-shadow: 
+        -3px -3px 0 #000000, 
+         2px 2px 0 #3B3B3B; 
+    margin-top: 50px ; /* Расстояние сверху */
+    margin-bottom: 50px;
+    overflow: hidden; /* Убираем скролл внутри мобильного виджета */
+    position: relative;
+    box-sizing: border-box; /* Для корректных расчётов размеров */
+}

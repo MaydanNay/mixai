@@ -1,0 +1,74 @@
+#modal-block {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.8); /* Затемненный фон */
+    display: flex; /* Скрывать будем через opacity */
+    justify-content: center;
+    align-items: center;
+    z-index: 1002;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease-in-out, visibility 0.3s;
+}
+
+#modal-block.active {
+    visibility: visible;
+    opacity: 1;
+}
+
+
+/* Контент модального окна */
+#block-modal .modal-content {
+    width: 420px;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    background-color: #101010;
+    border-radius: 20px;
+    box-shadow:
+        -3px -3px 0 #000000,
+         2px 2px 0 #3B3B3B;
+    position: relative; /* Чтобы не конфликтовало с wrapper */
+    left: 50%;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 0;
+    scrollbar-width: none;
+    z-index: 1003;
+}
+
+/* Отключаем скролл страницы при открытии модалки */
+body.modal-open {
+    overflow: hidden;
+}
+
+/* Кнопка закрытия */
+#close-block-modal {
+    position: absolute;
+    top: 18px;
+    right: 12px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    z-index: 10;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+#close-block-modal img {
+    width: 38px;
+    height: 38px;
+    transition: filter 0.2s ease;
+}
+
+#close-block-modal:hover {
+    transform: scale(1.2);
+    opacity: 0.9;
+}
+
+#close-block-modal:hover img {
+    filter: brightness(1.2);
+}

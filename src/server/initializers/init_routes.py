@@ -10,7 +10,8 @@ from src.routers.auth_router import auth_router
 from src.routers.chat_router import mixs_router
 from src.routers.private_router import private_router
 from src.routers.manager_router import manager_router
-from src.routers.business_router import business_router, templates
+from src.routers.business_router import business_router
+from src.routers.mixlink_router import mixlink_router
 
 async def init_routes(app: FastAPI):
     """Инициализация роутеров"""
@@ -20,6 +21,9 @@ async def init_routes(app: FastAPI):
 
     # Инициализация private
     app.include_router(private_router)
+
+    app.include_router(mixlink_router)
+    app.mount("/mixlink", StaticFiles(directory="src/modules/mixlink"), name="mixlink")
 
     app.include_router(mixs_router)
     app.mount("/chat", StaticFiles(directory="src/modules/clients/chat/public"), name="chat")

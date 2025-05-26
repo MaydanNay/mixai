@@ -1,0 +1,303 @@
+/* Скрываем виджет, если есть класс .hidden */
+.checkout-widget.hidden {
+  display: none;
+}
+
+.checkout-widget {
+  position: fixed;
+  top: 0px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 420px;
+  max-width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  background-color: #101010;
+  border-radius: 20px;
+  box-shadow: 
+      -3px -3px 0 #000000,
+       2px 2px 0 #3B3B3B;
+  z-index: 3000; /* Чтобы было поверх корзины */
+  padding: 20px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+/* Кнопка «Назад» */
+.checkout-back-btn {
+  position: absolute;
+  top: 20px;
+  left: 25px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  z-index: 2;
+}
+.checkout-back-btn img {
+  width: 20px;
+  height: 20px;
+}
+
+.checkout-title {
+  position: relative;
+  text-align: center;
+  padding-top: 5px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #BCBCBC;
+  padding-bottom: 20px;
+  z-index: 1;
+}
+
+.checkout-title::after {
+  content: "";
+  position: absolute;
+  left: 16px;  
+  right: 16px;
+  bottom: 0;
+  border-bottom: 1.5px dashed #444;
+}
+
+.checkout-title-background {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 380px;
+  height: 61px; /* Высота фона */
+  background: #1C1C1C;
+  z-index: -1; /* Помещаем фон под заголовок */
+  transform: translateX(-50%);
+}
+
+/* Блок «чека» */
+.receipt-container {
+  background: #1C1C1C;
+  padding: 15px;
+  margin-bottom: 15px;
+  position: relative;
+  margin-top: -20px;
+}
+
+.receipt-container::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -10px; /* чуть выступаем за границу, чтобы "зубцы" были видны */
+  width: 100%;
+  height: 20px;  /* высота области, где будут треугольники */
+  background: #1C1C1C; /* совпадает с цветом receipt-container, чтобы зубцы сливались */
+  clip-path: polygon(
+    0% 50%, 2.5% 90%, 5% 50%, 7.5% 90%, 10% 50%, 12.5% 90%, 15% 50%, 17.5% 90%, 
+    20% 50%, 22.5% 90%, 25% 50%, 27.5% 90%, 30% 50%, 32.5% 90%, 35% 50%, 37.5% 90%, 
+    40% 50%, 42.5% 90%, 45% 50%, 47.5% 90%, 50% 50%, 52.5% 90%, 55% 50%, 57.5% 90%, 
+    60% 50%, 62.5% 90%, 65% 50%, 67.5% 90%, 70% 50%, 72.5% 90%, 75% 50%, 77.5% 90%, 
+    80% 50%, 82.5% 90%, 85% 50%, 87.5% 90%, 90% 50%, 92.5% 90%, 95% 50%, 97.5% 90%, 
+    100% 50%
+    
+  );
+}
+
+/* Скрываем полосы прокрутки */
+.checkout-widget::-webkit-scrollbar {
+  display: none;
+}
+
+.checkout-widget {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+
+.receipt-item {
+  display: grid;
+  grid-template-areas:
+    "name     quantity"
+    ".        subtotal";
+  grid-template-columns: 1fr auto;
+  row-gap: 4px;                   
+  padding: 8px 0;
+  margin-left: -38px;
+  border-bottom: 1.5px dashed #444;
+  align-items: flex-start;
+}
+
+/* Название товара: первая строка, левая часть */
+.receipt-item-name {
+  grid-area: name;      /* привязываемся к имени области name */
+  font-size: 16px;
+  color: #BCBCBC;
+  margin-right: 8px;
+  font-weight: 600;
+  align-self: flex-start;
+  /* align-self: center; */
+}
+
+/* "1 x цена": первая строка, правая часть */
+.receipt-item-quantity {
+  grid-area: quantity;  /* область quantity */
+  text-align: right;
+  font-weight: 500;
+  font-size: 14px;
+  color: #7C7C7C;
+  align-self:flex-end;
+  /* align-self: center; */
+}
+
+/* "= итоговая цена": вторая строка, правая часть */
+.receipt-item-subtotal {
+  grid-area: subtotal;  /* область subtotal */
+  text-align: right;
+  font-weight: 500;
+  font-size: 16px;
+  color: #7C7C7C;
+}
+
+.receipt-total-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #BCBCBC;
+}
+
+
+
+/* Форма с данными покупателя */
+.checkout-form-container {
+  padding-top: 20px;
+}
+
+/* Заголовок формы */
+.checkout-form-title {
+  margin: 0 0 15px;
+  font-size: 15px;
+  text-align: center;
+  font-weight: 600;
+  color: #BCBCBC;
+}
+
+/* Контейнер формы */
+#checkout-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Стили для поля "Имя" */
+#customer-name {
+  color: #5D5D5D;
+  background-color: #1C1C1C;
+  border: 1px solid #252525;
+  border-radius: 40px;
+  width: 100%;
+  padding: 20px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 15px;
+  outline: none;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+#customer-name:focus {
+  box-shadow: 0 0 5px #000;
+}
+
+/* Стили для поля "Номер телефона" */
+#customer-phone {
+  color: #5D5D5D;
+  background-color: #1C1C1C;
+  border: 1px solid #252525;
+  border-radius: 40px;
+  width: 100%;
+  padding: 20px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 15px;
+  outline: none;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+#customer-phone:focus {
+  box-shadow: 0 0 5px #000;
+}
+
+/* Стили для поля "Комментарий" */
+#customer-comment {
+  color: #5D5D5D;
+  background-color: #1C1C1C;
+  border: 1px solid #252525;
+  border-radius: 25px; /* Уменьшенный радиус скругления */
+  width: 100%;
+  padding: 20px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 15px;
+  outline: none;
+  min-height: 80px;
+  max-height: 300px;
+  overflow-y: auto;
+  resize: none;
+  font-weight: 600;
+  scrollbar-width: none;
+  display: block;
+  box-sizing: border-box;
+}
+
+#customer-comment:focus {
+  box-shadow: 0 0 5px #000;
+}
+
+/* Скрытие скроллбара в Webkit-браузерах */
+#customer-comment::-webkit-scrollbar {
+  display: none;
+}
+
+
+/* .checkout-submit-btn {
+  background-color: #953636;
+  color: #CFCFCF;
+  border: none;
+  border-radius: 25px;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease-in-out;
+  width: 80%; 
+}
+.checkout-submit-btn:hover {
+  background-color: #b84545;
+} */
+
+.checkout-submit-btn {
+  width: 70%;
+  max-width: 300px;
+  padding: 16px 20px;
+  margin: 30px auto 40px auto;
+  display: block;
+  text-align: center;
+  background-color: #CFCFCF;
+  color: #000;
+  border: none;
+  border-radius: 40px;
+  font-size: 15px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.checkout-submit-btn:hover {
+  background-color: #d9d9d9;
+  transform: scale(1.05);
+}
+
+.checkout-submit-btn:active {
+  background-color: #888888;
+  transform: scale(0.95);
+}

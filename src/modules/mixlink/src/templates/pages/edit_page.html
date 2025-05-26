@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Редактирование странички
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/public/css/pages/edit_page.css">
+    <link rel="stylesheet" href="/public/css/tabs-container.css">
+{% endblock %}
+
+{% block content %}
+    <div class="profile-edit-container">
+        <div class="profile-cover-image">
+            <input type="file" id="cover-upload" accept="image/*" style="display: none;">
+        </div>
+
+        <div class="main-content">
+            <button class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
+        </div>
+
+        <div class="avatar-container">
+            <label for="avatar-upload" class="avatar-wrapper">
+                <img src="/public/images/1.png" alt="Default Avatar" class="avatar">
+                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
+            </label>
+        </div>
+
+        <div class="input-container">
+            <input type="text" id="page-title" placeholder="Название страницы">
+            <textarea id="page-description" placeholder="Описание профиля"></textarea>
+            <div id="char-counter">0/300</div>
+        </div>
+
+        <div class="saved-links-container"></div>
+
+        <div class="content-divider">
+            Добавить контент
+        </div>
+    </div>
+    {% include "/particals/tabs-container.html" %}
+{% endblock %}
+
+
+<!-- {# 4. Подключаем JS только того, что нужно для этой страницы и её виджетов #} -->
+{% block extra_js %}
+  <!-- Сторонние библиотеки -->
+  <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script> -->
+
+  <!-- Глобальные утилиты (localStorage, сжатие изображений) -->
+  <!-- <script src="/public/js/localstorage.js"></script> -->
+  <!-- <script src="/public/js/compress_image.js"></script> -->
+
+  <!-- Скрипты виджетов -->
+  <!-- <script src="/public/js/widgets/links.js"></script>
+  <script src="/public/js/widgets/block.js"></script>
+  <script src="/public/js/widgets/shop.js"></script>
+  <script src="/public/js/widgets/cart.js"></script>
+  <script src="/public/js/widgets/checkout.js"></script> -->
+
+  <!-- Если у тебя ещё есть какой‑то «core» скрипт страницы -->
+  <!-- <script src="/public/js/script.js"></script> -->
+{% endblock %}

@@ -1,0 +1,158 @@
+  .widget-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px; /* Расстояние между виджетами */
+  padding: 20px;
+  background-color: #101010; /* Фон для контейнера */
+}
+
+.widget {
+  background-size: cover;
+  background-position: center;
+  border-radius: 25px;
+  position: relative;
+  cursor: pointer;
+}
+
+/* Большой виджет (на первом ряду) */
+.widget.large {
+  width: 100%; /* Один виджет на всю ширину */
+  height: 140px;
+}
+
+/* Маленькие виджеты (по два в ряду) */
+.widget.small {
+  width: calc(50% - 8px); /* Два виджета в ряд */
+  height: 140px;
+}
+
+
+
+
+
+.tabs-container {
+  justify-content: center; /* Центрирование по горизонтали */
+  align-items: center; /* Центрирование по вертикали */
+  margin: 15px 0; /* Отступы сверху и снизу */
+}
+
+.tabs {
+  display: flex;
+  gap: 158px; /* Расстояние между иконками */
+  justify-content: center;
+}
+
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #999; /* Серый цвет для неактивных иконок */
+  font-size: 14px; /* Размер текста, если он будет */
+  height: 27px; /* Высота иконки */
+  cursor: pointer;
+  border: none;
+  background: none;
+  position: relative;
+  transition: color 0.3s, transform 0.2s;
+}
+
+.tab img {
+  height: 24px; /* Задаёт высоту иконок */
+  transition: filter 0.3s;
+  filter: grayscale(100%); /* Делает иконку серой по умолчанию */
+}
+
+.tab.active img {
+  filter: none; /* Убирает фильтр для активной иконки */
+}
+
+.tab:hover img {
+  filter: none; /* Убирает фильтр при наведении */
+}
+
+.tab.active {
+  color: #fff; /* Белый цвет для активной вкладки */
+}
+
+.tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: -5px; /* Отступ линии снизу */
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%; /* Длина линии */
+  height: 2px; /* Толщина линии */
+  background-color: #CFCFCF /* Цвет линии */
+}
+
+.tab:hover {
+  color: #fff; /* Цвет при наведении */
+  transform: scale(1.1); /* Увеличение при наведении */
+}
+
+
+
+
+
+
+.save-button {
+  width: 48%;
+  max-width: 300px;
+  padding: 16px 20px;
+  margin: 30px auto 40px auto;
+  display: block;
+  text-align: center;
+  background-color: #CFCFCF;
+  color: #000;
+  border: none;
+  border-radius: 40px;
+  font-size: 15px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.save-button:hover {
+  background-color: #d9d9d9;
+  transform: scale(1.05);
+}
+
+.save-button:active {
+  background-color: #888888;
+  transform: scale(0.95);
+}
+
+
+
+
+
+
+
+.saved-links-container {
+  display: flex;
+  flex-direction: column; /* Ряды располагаются вертикально */
+  align-items: center; /* Центрируем ряды горизонтально */
+  gap: 10px; /* Расстояние между рядами */
+  margin-top: 10px;
+}
+
+.icon-row {
+  display: flex; /* Горизонтальное расположение иконок в ряду */
+  justify-content: center; /* Центрируем иконки в ряду */
+  gap: 10px; /* Расстояние между иконками */
+}
+
+.saved-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.link-icon {
+  width: 33px!important;
+  height: 33px!important;
+  border-radius: 50%; /* Круглые иконки */
+}

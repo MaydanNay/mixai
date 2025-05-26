@@ -1,0 +1,184 @@
+.modal-wrapper .modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.251); 
+    display: flex;
+    justify-content: center; /* Центрируем по горизонтали */
+    align-items: center; /* Центрируем по вертикали */
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: visibility 0.3s, opacity 0.3s ease-in-out;
+}
+
+.modal-wrapper .modal.visible {
+    visibility: visible;
+    opacity: 1;
+}
+
+.modal-wrapper .modal-content {
+    width: 420px; /* Фиксированная ширина */
+    max-width: 100vw; /* Не больше ширины экрана */
+    height: 100vh; /* Полная высота экрана */
+    max-height: 100vh; /* Чтобы не выходило за границы */
+    background-color: #101010;
+    box-shadow: none; /* Убираем тени, если мешают */
+    position: fixed;
+    border-radius: 20px;
+    box-shadow:
+    -3px -3px 0 #000000,
+     2px 2px 0 #3B3B3B;
+    top: 0px;
+    left: 50%;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 0;
+    overflow-y: scroll; /* Включаем вертикальный скролл */
+    scrollbar-width: none; /* Убираем стандартный скролл в Firefox */
+}
+
+.cover-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%; 
+    height: 250px; /* Высота обложки */
+    background: url('') no-repeat center center; /* Устанавливаем фон с центровкой */
+    background-size: cover; /* Изображение заполняет блок, сохраняя пропорции */
+    z-index: 1; 
+}
+
+.modal-content::-webkit-scrollbar {
+    width: 10px; 
+    height: 12px; 
+    background: transparent;
+}
+
+/* Цвет и стиль ползунка (скролла) */
+.modal-content::-webkit-scrollbar-thumb {
+    background: transparent; /* Прозрачный ползунок */
+    border-radius: 10px; /* Закругление */
+    transition: background 0.3s ease-in-out; /* Плавный переход цвета */
+}
+
+/* Ховер-эффект для ползунка */
+.modal-content:hover::-webkit-scrollbar-thumb {
+    background: #9b9b9b; /* Цвет при наведении */
+}
+
+.modal-content:hover::-webkit-scrollbar-thumb:hover {
+    background: #717171; /* Цвет при активном наведении */
+}
+
+/* Трек прокрутки остаётся прозрачным */
+.modal-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* Полоса прокрутки при наведении на содержимое */
+.modal-content:hover::-webkit-scrollbar {
+    background: transparent;
+}
+
+
+
+
+.close-modal-button {
+    position: absolute;
+    top: 18px; /* Отступ сверху */
+    right: 12px; /* Отступ справа */
+    background: none;
+    border: none;
+    cursor: pointer;
+    z-index: 10; /* Убедиться, что кнопка выше других элементов */
+    transition: transform 0.2s ease, opacity 0.2s ease; /* Анимация для эффекта */
+}
+
+.close-modal-button img {
+    width: 38px; /* Размер иконки */
+    height: 38px;
+    transition: filter 0.2s ease; /* Анимация для изменения цвета */
+}
+
+.close-modal-button:hover {
+    transform: scale(1.2); /* Увеличиваем кнопку при наведении */
+    opacity: 0.9; /* Лёгкое уменьшение прозрачности */
+}
+
+.close-modal-button:hover img {
+    filter: brightness(1.2); /* Лёгкое увеличение яркости иконки */
+}
+
+
+
+
+
+
+
+.link-input-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.link-input {
+    display: flex;
+    width: 360px;
+    align-items: center;
+    gap: 10px;
+    background-color: #1a1a1a;
+    border-radius: 30px;
+    padding: 10px;
+    position: relative;
+}
+
+.modal-content .link-input input {
+    padding: 10px; /* ваше значение для окна ввода ссылки */
+  }
+
+.link-input input {
+    background: none;
+    border: none;
+    outline: none;
+    flex: 1;
+    color: #5D5D5D;
+    font-size: 16px;
+}
+
+.link-icon, .custom-link-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.custom-link-icon.hidden {
+    display: none;
+}
+
+.drag-handle {
+    cursor: grab;
+    font-size: 24px;
+    color: #aaa;
+    user-select: none;
+    padding-left: 10px;
+}
+
+.add-link-button {
+    
+    margin-top: 10px;
+    align-items: center;
+    padding: 10px 20px;
+    border-radius: 30px;
+    background-color: #1a1a1a;
+    color: #5D5D5D;
+    border: none;
+    cursor: pointer;
+}
+
+.add-link-button:hover {
+    background-color: #505050;
+}

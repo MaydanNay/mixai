@@ -1,0 +1,54 @@
+/* Контейнер для уведомлений */
+.notification-container {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Стиль для каждого уведомления */
+.notification {
+    background: #5D5D5D;/* Зеленый цвет */
+    color: #1C1C1C;
+    padding: 15px 20px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow:
+        -2px -3px 0 #000000,
+         2px 2px 0 #3B3B3B;
+    animation: fadeIn 0.3s ease;
+    position: relative;
+    opacity: 0.95;
+}
+
+/* Анимация появления */
+@keyframes fadeIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Кнопка закрытия */
+.notification .close-btn {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    background: none;
+    border: none;
+    color: #1C1C1C;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+/* Анимация исчезновения */
+@keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
