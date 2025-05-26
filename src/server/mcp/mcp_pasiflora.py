@@ -147,7 +147,12 @@ class PasifloraServer(MCPServer):
             data = await get_cache.get_showcase()
             logging.info(f"[_ensure_showcase_loaded] data: {data}")
             if isinstance(data, dict):
-                self.bouquets = {k.lower(): v for k, v in data.items()}
+                # self.bouquets = {k.lower(): v for k, v in data.items()}
+                self.bouquets = {
+                    v["bouquet_title"].strip().lower(): v
+                    for v in data.values()
+                    if isinstance(v, dict) and "bouquet_title" in v
+                }
             else:
                 logging.error("[_ensure_showcase_loaded] Неверный формат витрины")
                 self.bouquets = {}
@@ -173,11 +178,8 @@ class PasifloraServer(MCPServer):
 
         # Попытка найти в витрине
         await self._ensure_showcase_loaded()
-        bouquet = next(
-            (b for b in self.bouquets.values()
-            if b.get("bouquet_title", "").strip().lower() == title_norm),
-            None)
-
+        bouquet = self.bouquets.get(title_norm)
+        
         if bouquet:
             self.selected_bouquet_id = bouquet.get("bouquet_id", "")
             self.selected_bouquet_type = bouquet.get("bouquet_type", "")
