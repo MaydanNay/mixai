@@ -9,6 +9,8 @@ from src.modules.bots.tools.process_order_data import process_order_data
 async def order_data_collection(data: OrderData):
     try:
         # Проверяем телефоны асинхронно
+        verified_delivery_phone = None
+
         verified_customer_phone = await phone_verification(data.customer_phone)
         if isinstance(verified_customer_phone, dict) and "error" in verified_customer_phone:
             return verified_customer_phone

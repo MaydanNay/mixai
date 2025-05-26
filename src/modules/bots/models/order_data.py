@@ -22,7 +22,7 @@ class OrderData(BaseModel):
     delivery_building: Optional[str] = Field(default="")
     delivery_apartment: Optional[str] = Field(default="")
     delivery_comments: Optional[str] = Field(default="")
-    delivery_contact: Optional[str] = Field(default=None)
+    delivery_contact: Optional[str] = Field(default="")
     delivery_phone: Optional[str] = Field(default="")
     delivery_datetime: Optional[str] = Field(default="")
     total_cost: float
@@ -109,12 +109,12 @@ class OrderData(BaseModel):
 
         # Попытка распарсить строку в datetime
         try:
-            # ожидаем формат ISO 8601: 'YYYY-MM-DDThh:mm' или 'YYYY-MM-DD hh:mm'
             dt = datetime.fromisoformat(v)
         except ValueError:
-            raise ValueError(
-                "Неверный формат даты и времени доставки. "
-                "Используйте ISO-формат, например: 2025-06-01T14:30")
+            raise ValueError("""
+                Неверный формат даты и времени доставки.
+                Используйте ISO-формат, например: 2025-06-01T14:30
+            """)
 
         # Проверка, что дата/время в будущем
         if dt <= datetime.now():

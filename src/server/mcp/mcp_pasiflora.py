@@ -227,13 +227,13 @@ class PasifloraServer(MCPServer):
             logging.info(f"Тип output: {type(output)}")
             # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_showcase")
 
-            # Проверка, если output - строка (сообщение об ошибке)
-            if isinstance(output, str):
-                logging.error(f"Ошибка при получении get_showcase: {output}")
-                self.bouquets = {}
-                return CallToolResult(
-                    content=[TextContent(type="text", text="Ошибка при получении данных витрины.")],
-                    isError=True)
+            # # Проверка, если output - строка (сообщение об ошибке)
+            # if isinstance(output, str):
+            #     logging.error(f"Ошибка при получении get_showcase: {output}")
+            #     self.bouquets = {}
+            #     return CallToolResult(
+            #         content=[TextContent(type="text", text="Ошибка при получении данных витрины.")],
+            #         isError=True)
             
             # Проверка, что output - словарь
             if isinstance(output, dict):
@@ -305,13 +305,13 @@ class PasifloraServer(MCPServer):
             logging.info(f"Тип output: {type(output)}")
             # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
 
-            # Проверка, если output - строка (сообщение об ошибке)
-            if isinstance(output, str):
-                logging.error(f"Ошибка при получении get_specifications: {output}")
-                self.specifications = {}
-                return CallToolResult(
-                    content=[TextContent(type="text", text="Ошибка при получении данных спецификаций.")],
-                    isError=True)
+            # # Проверка, если output - строка
+            # if isinstance(output, str):
+            #     logging.error(f"Ошибка при получении get_specifications: {output}")
+            #     self.specifications = {}
+            #     return CallToolResult(
+            #         content=[TextContent(type="text", text="Ошибка при получении данных спецификаций.")],
+            #         isError=True)
         
             # Сохраняем данные букетов в атрибут класса
             if isinstance(output, dict):
@@ -445,7 +445,7 @@ class PasifloraServer(MCPServer):
         bouquet_id = parameters.get("bouquet_id")
         bouquet_type = parameters.get("bouquet_type")
         bouquet_title = parameters.get("bouquet_title")
-        logging.info(f"[_order_data_collection]\nbouquet_title {bouquet_title}\nbouquet_id{bouquet_id}\nbouquet_type {bouquet_type}")
+        logging.info(f"\n\n\n=== [Результат агента]\nbouquet_title {bouquet_title}\nbouquet_id{bouquet_id}\nbouquet_type {bouquet_type} ===\n\n\n")
 
         # Если букет не выбран, пытаемся его выбрать по названию
         if not self.selected_bouquet_id or not self.selected_bouquet_type:
@@ -488,7 +488,7 @@ class PasifloraServer(MCPServer):
             "delivery_building": parameters.get("delivery_building") or "",
             "delivery_apartment": parameters.get("delivery_apartment") or "",
             "delivery_comments": parameters.get("delivery_comments") or "",
-            "delivery_contact": parameters.get("delivery_contact") or None,
+            "delivery_contact": parameters.get("delivery_contact") or "",
             "delivery_phone": parameters.get("delivery_phone") or "",
             "delivery_datetime": parameters.get("delivery_datetime"),
             "total_cost": parameters.get("total_cost"),
