@@ -124,3 +124,9 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             return HTMLResponse(content=content, status_code=400)
         
         return RedirectResponse("/business/waba", status_code=303)
+    
+    @business_router.get("/shop", response_class=HTMLResponse)
+    async def get_instagram(request: Request):
+        template_response = templates.TemplateResponse("shop.html", {"request": request})
+        return template_response
+    
