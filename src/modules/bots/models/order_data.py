@@ -22,7 +22,7 @@ class OrderData(BaseModel):
     delivery_building: Optional[str] = Field(default="")
     delivery_apartment: Optional[str] = Field(default="")
     delivery_comments: Optional[str] = Field(default="")
-    delivery_contact: Optional[str] = Field(default="")
+    delivery_contact: Optional[str] = Field(default=None)
     delivery_phone: Optional[str] = Field(default="")
     delivery_datetime: Optional[str] = Field(default="")
     total_cost: float
@@ -121,16 +121,3 @@ class OrderData(BaseModel):
             raise ValueError("Время доставки должно быть в будущем")
 
         return v
-    
-    # # Улучшенная проверка формата телефона
-    # @field_validator("customer_phone", "delivery_phone")
-    # def check_phone_format(cls, v):
-    #     if v.strip():
-    #         if not v.startswith("+"):
-    #             raise ValueError("Телефонный номер должен начинаться с '+'")
-    #         number_part = v[1:]
-    #         if not number_part.isdigit():
-    #             raise ValueError("Телефонный номер должен содержать только цифры после '+'")
-    #         if not (10 <= len(number_part) <= 15):
-    #             raise ValueError("Телефонный номер должен содержать от 10 до 15 цифр")
-    #     return v

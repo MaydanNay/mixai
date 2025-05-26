@@ -164,7 +164,11 @@ class PasifloraServer(MCPServer):
         if not self.specifications:
             data = await get_cache.get_specifications()
             if isinstance(data, dict):
-                self.specifications = data
+                # self.specifications = data
+                self.specifications = {
+                    k: {**v, "_title_norm": unicodedata.normalize("NFC", v.get("bouquet_title", "")).strip().casefold()} 
+                    for k, v in data.items() if isinstance(v, dict)
+                }
             else:
                 logging.error("[_ensure_specs_loaded] Неверный формат спецификаций")
                 self.specifications = {}
@@ -198,7 +202,9 @@ class PasifloraServer(MCPServer):
         # Иначе — в спецификациях
         await self._ensure_specs_loaded()
         for spec in self.specifications.values():
-            if isinstance(spec, dict) and spec.get("bouquet_title", "").lower() == title_norm:
+            # if isinstance(spec, dict) and spec.get("bouquet_title", "").lower() == title_norm:
+            if spec["_title_norm"] == title_norm:
+            
                 self.selected_bouquet_id = spec.get("bouquet_id", "")
                 self.selected_bouquet_type = spec.get("bouquet_type", "")
                 return CallToolResult(
@@ -469,25 +475,25 @@ class PasifloraServer(MCPServer):
             "bouquet_price": parameters.get("bouquet_price"),
             "variant_bouquet_title": parameters.get("variant_bouquet_title") or "",
             "variant_bouquet_data": parameters.get("variant_bouquet_data") or "",
-            "additional_product_name": parameters.get("additional_product_name", ""),
-            "additional_product_quantity": parameters.get("additional_product_quantity", 0),
-            "additional_product_price": parameters.get("additional_product_price", 0.0),
-            "description_order": parameters.get("description_order", ""),
-            "delivery": parameters.get("delivery", False),
-            "delivery_address": parameters.get("delivery_address", ""),
-            "delivery_street": parameters.get("delivery_street", ""),
-            "delivery_house": parameters.get("delivery_house", ""),
-            "delivery_building": parameters.get("delivery_building", ""),
-            "delivery_apartment": parameters.get("delivery_apartment", ""),
-            "delivery_comments": parameters.get("delivery_comments", ""),
-            "delivery_contact": parameters.get("delivery_contact", ""),
-            "delivery_phone": parameters.get("delivery_phone", ""),
-            "delivery_datetime": parameters.get("delivery_datetime", ""),
+            "additional_product_name": parameters.get("additional_product_name") or "",
+            "additional_product_quantity": parameters.get("additional_product_quantity") or 0,
+            "additional_product_price": parameters.get("additional_product_price") or 0.0,
+            "description_order": parameters.get("description_order") or "",
+            "delivery": parameters.get("delivery") or False,
+            "delivery_address": parameters.get("delivery_address") or "",
+            "delivery_street": parameters.get("delivery_street") or "",
+            "delivery_house": parameters.get("delivery_house") or "",
+            "delivery_building": parameters.get("delivery_building") or "",
+            "delivery_apartment": parameters.get("delivery_apartment") or "",
+            "delivery_comments": parameters.get("delivery_comments") or "",
+            "delivery_contact": parameters.get("delivery_contact") or None,
+            "delivery_phone": parameters.get("delivery_phone") or "",
+            "delivery_datetime": parameters.get("delivery_datetime"),
             "total_cost": parameters.get("total_cost"),
-            "customer_name": parameters.get("customer_name", ""),
-            "customer_phone": parameters.get("customer_phone", ""),
-            "customer_gender": parameters.get("customer_gender", ""),
-            "customer_instagram": parameters.get("customer_instagram", ""),
+            "customer_name": parameters.get("customer_name"),
+            "customer_phone": parameters.get("customer_phone"),
+            "customer_gender": parameters.get("customer_gender") or "",
+            "customer_instagram": parameters.get("customer_instagram") or "",
         }
         logging.info(f"[_order_data_collection] сформированный params {json.dumps(params, indent=4, ensure_ascii=False)}")
         
