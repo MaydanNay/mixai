@@ -1,6 +1,7 @@
 import json
 import logging
 import datetime
+import unicodedata
 from mcp import Tool
 from typing import List, Set
 from mcp.types import TextContent
@@ -148,7 +149,11 @@ class PasifloraServer(MCPServer):
             logging.info(f"\n\n[_ensure_showcase_loaded] data {data}\n\n")
 
             if isinstance(data, dict):
-                self.bouquets = {k.lower(): v for k, v in data.items()}
+                # self.bouquets = {k.lower(): v for k, v in data.items()}
+                self.bouquets = {
+                    unicodedata.normalize("NFC", k).strip().casefold(): v
+                    for k, v in data.items()
+                }
                 logging.info(f"\n\n[_ensure_showcase_loaded] self.bouquets {self.bouquets}\n\n")
             else:
                 logging.error("[_ensure_showcase_loaded] Неверный формат витрины")
@@ -166,12 +171,15 @@ class PasifloraServer(MCPServer):
 
 
     async def select_bouquet(self, parameters: dict):
-        title_in = parameters.get("bouquet_title", "").strip()
-        if not title_in:
-            return CallToolResult(
-                content=[TextContent(type="text", text="Не указано название букета.")],
-                isError=True)
-        title_norm = title_in.lower()
+        title_in = parameters.get("bouquet_title", "")
+        title_norm = unicodedata.normalize("NFC", title_in).strip().casefold()
+
+        # title_in = parameters.get("bouquet_title", "").strip()
+        # if not title_in:
+        #     return CallToolResult(
+        #         content=[TextContent(type="text", text="Не указано название букета.")],
+        #         isError=True)
+        # title_norm = title_in.lower()
         logging.info(f"\n\n[select_bouquet] title_norm {title_norm}\n\n")
 
         # Попытка найти в витрине
