@@ -139,27 +139,25 @@ class PasifloraServer(MCPServer):
     
     async def _ensure_data_loaded(self):
         """Проверяет и загружает данные букетов и спецификаций, если они отсутствуют"""
-        if not hasattr(self, 'bouquets') or not self.bouquets:
-            try:
-                get_showcase = await get_cache.get_showcase()
-                if isinstance(get_showcase, dict):
-                    self.bouquets = get_showcase
-                    logging.info(f"[_ensure_data_loaded] get_showcase: {get_showcase}")
-                else:
-                    logging.error("Некорректные данные для bouquets")
-            except Exception as e:
-                logging.error(f"Не удалось загрузить bouquets: {e}")
+        try:
+            get_showcase = await get_cache.get_showcase()
+            if isinstance(get_showcase, dict):
+                self.bouquets = get_showcase
+                logging.info(f"[_ensure_data_loaded] get_showcase: {get_showcase}")
+            else:
+                logging.error("Некорректные данные для bouquets")
+        except Exception as e:
+            logging.error(f"Не удалось загрузить bouquets: {e}")
 
-        if not hasattr(self, 'specifications') or not self.specifications:
-            try:
-                get_specifications = await get_cache.get_specifications()
-                if isinstance(get_specifications, dict):
-                    self.specifications = get_specifications
-                    logging.info(f"[_ensure_data_loaded] get_specifications: {get_specifications}")
-                else:
-                    logging.error("Некорректные данные для specifications")
-            except Exception as e:
-                logging.error(f"Не удалось загрузить specifications: {e}")
+        try:
+            get_specifications = await get_cache.get_specifications()
+            if isinstance(get_specifications, dict):
+                self.specifications = get_specifications
+                logging.info(f"[_ensure_data_loaded] get_specifications: {get_specifications}")
+            else:
+                logging.error("Некорректные данные для specifications")
+        except Exception as e:
+            logging.error(f"Не удалось загрузить specifications: {e}")
 
 
 
