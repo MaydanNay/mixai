@@ -80,14 +80,14 @@ class PasifloraServer(MCPServer):
             comp_text = ""
             if composition and composition in e and e.get(composition):
                 comp_text = (
-                    f"\n\nСостав:\n"
+                    f"Состав:\n"
                     f"{e[composition]}\n")
 
             # Формируем один вывод на элемент
             formatted.append(
-                f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸"
+                f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
                 f"{comp_text}\n"
-                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}"
+                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
                 f"ID: {e[id_key]}")
         logging.info(formatted)
         return formatted
@@ -190,8 +190,7 @@ class PasifloraServer(MCPServer):
                     self.selected_bouquet_type = bouquet.get("bouquet_type")
                     return CallToolResult(
                         content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}")])
-                else:
-                    logging.error(f"Некорректные данные в specifications: {bouquet}")
+
         logging.info(f"Букет '{bouquet_title}' не найден.")
         
         return CallToolResult(
