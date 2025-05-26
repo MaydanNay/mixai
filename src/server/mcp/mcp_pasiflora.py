@@ -92,42 +92,34 @@ class PasifloraServer(MCPServer):
     #     logging.info(formatted)
     #     return formatted
     
-    async def pick_and_format(
-        self,
-        entries,
-        id_key,
-        bouquet_type,
-        title_key,
-        price_key,
-        url_key,
-        composition=None,
-        prefix="",
-    ):
-        """Утилиты для выбора и форматирования с циклическим повтором."""
-        # 1) Ленивый сброс раз в 24 часа
+
+    async def pick_and_format(self, entries, id_key, bouquet_type, title_key, price_key, url_key, composition=None, prefix=""):  
+        """Утилиты для выбора и форматирования с циклическим повтором"""
+        # Ленивый сброс раз в 24 часа
         now = datetime.datetime.now()
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
             self.shown_ids.clear()
             self._last_reset = now
 
-        # 2) Фильтруем товары, исключая уже показанные
+        # Фильтруем товары, исключая уже показанные
         new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
 
         formatted = []
 
-        # 3) Если новых нет — сбрасываем shown_ids и даём заголовок
+        # Если новых нет — сбрасываем shown_ids и даём заголовок
         if not new_items:
             self.shown_ids.clear()
             formatted.append("Новых товаров нет, я прислал вам все, что было")
-            # после сброса всё снова «новое»
+            
+            # После сброса всё снова «новое»
             new_items = entries
 
-        # 4) Выбираем первые 3 из new_items
+        # Выбираем первые 3 из new_items
         picked = new_items[:3]
         for e in picked:
             self.shown_ids.add(str(e[id_key]))
 
-        # 5) Форматируем каждый выбранный товар
+        # Форматируем каждый выбранный товар
         for idx, e in enumerate(picked, 1):
             comp_text = ""
             if composition and e.get(composition):
@@ -475,10 +467,8 @@ class PasifloraServer(MCPServer):
 
 
     async def _order_data_collection(self, parameters: dict):
-        bouquet_id = parameters.get("bouquet_id")
-        bouquet_type = parameters.get("bouquet_type")
         bouquet_title = parameters.get("bouquet_title")
-        logging.info(f"[_order_data_collection] bouquet_id {bouquet_id} / bouquet_type {bouquet_type} / bouquet_title {bouquet_title}")
+        logging.info(f"[_order_data_collection] bouquet_title {bouquet_title}")
 
         # Если букет не выбран, пытаемся его выбрать по названию
         if not self.selected_bouquet_id or not self.selected_bouquet_type:
