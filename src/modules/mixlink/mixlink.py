@@ -15,16 +15,11 @@ class MixLinkData(BaseModel):
     widgets: dict
     avatar: str = None
     cover: str = None
-
     
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request):
         return templates.TemplateResponse("basic/html/0.2.html", {"request": request})
-    
-    @mix_link.get("/mixlink/shop/order", response_class=HTMLResponse)
-    async def get_shop_order(request: Request):
-        return templates.TemplateResponse("basic/html/checkout-widget.html", {"request": request})
     
     @mix_link.post("/mixlink/save")
     async def save_mixlink(data: MixLinkData = Body(...)):
