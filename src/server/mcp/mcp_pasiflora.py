@@ -39,7 +39,7 @@ class PasifloraServer(MCPServer):
             "get_specifications": self._get_specifications,
             "get_items": self._get_items,
             "order_data_collection": self._order_data_collection,
-            "select_bouquet": self.select_bouquet,
+            # "select_bouquet": self.select_bouquet,
         }
 
         # Множество уже показанных пользователю элементов
