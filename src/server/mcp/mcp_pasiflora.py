@@ -51,6 +51,7 @@ class PasifloraServer(MCPServer):
         self.bouquets = None
         self.specifications = None
         self.selected_bouquet_id = None
+        self.selected_bouquet_type = None
 
     async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
         """Утилиты для выбора и форматирования"""
@@ -148,21 +149,15 @@ class PasifloraServer(MCPServer):
                 logging.error(f"Не удалось загрузить specifications: {e}")
 
     # async def select_bouquet(self, parameters: dict):
+    #     await self._ensure_data_loaded()
     #     bouquet_title = parameters.get("bouquet_title")
     #     if not bouquet_title:
     #         return CallToolResult(
     #             content=[TextContent(type="text", text="Не указано название букета.")],
     #             isError=True)
         
-    #     # # Проверка в bouquets
-    #     # if hasattr(self, 'bouquets') and self.bouquets:
-    #     #     bouquet = self.bouquets.get(bouquet_title)
-    #     #     if bouquet:
-    #     #         self.selected_bouquet_id = bouquet.get('bouquet_id')
-    #     #         return CallToolResult(
-    #     #             content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
-        
-    #     if hasattr(self, 'bouquets') and self.bouquets:
+    #     # Проверка в bouquets
+    #     if self.bouquets:
     #         bouquet = self.bouquets.get(bouquet_title)
     #         if bouquet:
     #             logging.info(f"Тип bouquet: {type(bouquet)}")
@@ -173,25 +168,21 @@ class PasifloraServer(MCPServer):
     #             else:
     #                 logging.error(f"Данные о букете не являются словарем: {bouquet}")
 
-    #     # Проверка в specifications по полю "bouquet_title"
-    #     if hasattr(self, 'specifications') and self.specifications:
+    #     # Проверка в specifications
+    #     if self.specifications:
     #         for bouquet in self.specifications.values():
     #             if bouquet.get("bouquet_title") == bouquet_title:
     #                 self.selected_bouquet_id = bouquet.get('bouquet_id')
     #                 return CallToolResult(
     #                     content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
         
-        
-    #     # if bouquet:
-    #     #     self.selected_bouquet_id = bouquet.get('bouquet_id')
-    #     logging.info(
-    #         f"Букет '{bouquet_title}' не найден. ID: {self.selected_bouquet_id if hasattr(self, 'selected_bouquet_id') else 'не установлен'}")
+    #     logging.info(f"Букет '{bouquet_title}' не найден.")
     #     return CallToolResult(
     #         content=[TextContent(type="text", text=f"Букет с названием '{bouquet_title}' не найден.")],
     #         isError=True)
 
     async def select_bouquet(self, parameters: dict):
-        await self._ensure_data_loaded()  # Убедимся, что данные загружены
+        await self._ensure_data_loaded()
         bouquet_title = parameters.get("bouquet_title")
         if not bouquet_title:
             return CallToolResult(
@@ -205,8 +196,9 @@ class PasifloraServer(MCPServer):
                 logging.info(f"Тип bouquet: {type(bouquet)}")
                 if isinstance(bouquet, dict):
                     self.selected_bouquet_id = bouquet.get('bouquet_id')
+                    self.selected_bouquet_type = bouquet.get('bouquet_type')  # Извлекаем тип букета
                     return CallToolResult(
-                        content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+                        content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}")])
                 else:
                     logging.error(f"Данные о букете не являются словарем: {bouquet}")
 
@@ -215,8 +207,9 @@ class PasifloraServer(MCPServer):
             for bouquet in self.specifications.values():
                 if bouquet.get("bouquet_title") == bouquet_title:
                     self.selected_bouquet_id = bouquet.get('bouquet_id')
+                    self.selected_bouquet_type = bouquet.get('bouquet_type')  # Извлекаем тип букета
                     return CallToolResult(
-                        content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+                        content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}")])
         
         logging.info(f"Букет '{bouquet_title}' не найден.")
         return CallToolResult(
@@ -229,10 +222,9 @@ class PasifloraServer(MCPServer):
         try:
             output = await get_cache.get_showcase()
             logging.info(f"Тип output: {type(output)}")
-            logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_showcase")
+            # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_showcase")
 
             # Сохраняем данные букетов в атрибут класса
-            # self.bouquets = output
             if isinstance(output, dict):
                 for key, value in output.items():
                     if isinstance(value, str):
@@ -302,8 +294,6 @@ class PasifloraServer(MCPServer):
             # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
 
             # Сохраняем данные букетов в атрибут класса
-            # self.specifications = output
-
             if isinstance(output, dict):
                 for key, value in output.items():
                     if isinstance(value, str):
@@ -427,40 +417,22 @@ class PasifloraServer(MCPServer):
                 isError=True)
         
     async def _order_data_collection(self, parameters: dict):
-        if not hasattr(self, 'bouquets') or not self.bouquets:
-            await self._get_showcase({})
-        
-        bouquet_id = None
         bouquet_title = parameters.get("bouquet_title")
 
+        # Используем выбранный букет
+        bouquet_id = self.selected_bouquet_id
+        bouquet_type = self.selected_bouquet_type  # Используем сохраненный тип букета
 
-        # Если bouquet_id не передан, используем выбранный букет
-        if not bouquet_id and hasattr(self, 'selected_bouquet_id'):
-            bouquet_id = self.selected_bouquet_id
-
-        # Если bouquet_id все еще не определен, пытаемся найти букет по названию
-        if not bouquet_id and bouquet_title:
-            bouquet_info = await get_bouquet_by_title(bouquet_title=bouquet_title)
-            if bouquet_info:
-                bouquet_id = bouquet_info.get("bouquet_id")
-            else:
-                return CallToolResult(
-                    content=[TextContent(type="text", text="Букет с таким названием не найден.")],
-                    isError=True)
-
-        if not bouquet_id:
+        if not bouquet_id or not bouquet_type:
             return CallToolResult(
-                content=[TextContent(type="text", text="Не указан bouquet_id и не выбран букет.")],
+                content=[TextContent(type="text", text="Не указан bouquet_id или bouquet_type.")],
                 isError=True)
-
-        bouquet_title = bouquet_info.get("bouquet_title", bouquet_title)
-        bouquet_type = bouquet_info.get("bouquet_type")
 
         params = {
             "agent_id": self.agent_id,
             "bouquet_id": bouquet_id,
             "bouquet_title": bouquet_title,
-            "bouquet_type": bouquet_type,
+            "bouquet_type": bouquet_type,  # Используем извлеченный тип букета
             "bouquet_quantity": parameters.get("bouquet_quantity"),
             "bouquet_price": parameters.get("bouquet_price"),
             "variant_bouquet_title": parameters.get("variant_bouquet_title"),
@@ -496,3 +468,62 @@ class PasifloraServer(MCPServer):
 
         content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
         return CallToolResult(content=content)
+
+
+    # async def _order_data_collection(self, parameters: dict):
+    #     bouquet_id = None
+    #     bouquet_title = parameters.get("bouquet_title")
+
+    #     # # Если bouquet_id не передан, используем выбранный букет
+    #     # if not bouquet_id and hasattr(self, 'selected_bouquet_id'):
+    #     #     bouquet_id = self.selected_bouquet_id
+
+    #     bouquet_id = self.selected_bouquet_id
+
+    #     if not bouquet_id:
+    #         return CallToolResult(
+    #             content=[TextContent(type="text", text="Не указан bouquet_id и не выбран букет.")],
+    #             isError=True)
+
+    #     bouquet_type = self.selected_bouquet_id
+
+    #     params = {
+    #         "agent_id": self.agent_id,
+    #         "bouquet_id": bouquet_id,
+    #         "bouquet_title": bouquet_title,
+    #         "bouquet_type": bouquet_type,
+    #         "bouquet_quantity": parameters.get("bouquet_quantity"),
+    #         "bouquet_price": parameters.get("bouquet_price"),
+    #         "variant_bouquet_title": parameters.get("variant_bouquet_title"),
+    #         "variant_bouquet_data": parameters.get("variant_bouquet_data"),
+    #         "additional_product_name": parameters.get("additional_product_name", ""),
+    #         "additional_product_quantity": parameters.get("additional_product_quantity", 0),
+    #         "additional_product_price": parameters.get("additional_product_price", 0.0),
+    #         "description_order": parameters.get("description_order", ""),
+    #         "delivery": parameters.get("delivery", False),
+    #         "delivery_address": parameters.get("delivery_address", ""),
+    #         "delivery_street": parameters.get("delivery_street", ""),
+    #         "delivery_house": parameters.get("delivery_house", ""),
+    #         "delivery_building": parameters.get("delivery_building", ""),
+    #         "delivery_apartment": parameters.get("delivery_apartment", ""),
+    #         "delivery_comments": parameters.get("delivery_comments", ""),
+    #         "delivery_contact": parameters.get("delivery_contact", ""),
+    #         "delivery_phone": parameters.get("delivery_phone", ""),
+    #         "delivery_datetime": parameters.get("delivery_datetime", ""),
+    #         "total_cost": parameters.get("total_cost"),
+    #         "customer_name": parameters.get("customer_name", ""),
+    #         "customer_phone": parameters.get("customer_phone", ""),
+    #         "customer_gender": parameters.get("customer_gender", ""),
+    #         "customer_instagram": parameters.get("customer_instagram", ""),
+    #     }
+    #     try:
+    #         order_model = OrderData(**params)
+    #     except ValidationError as e:
+    #         return CallToolResult(
+    #             content=[TextContent(type="text", text=f"Ошибка данных: {e}", ensure_ascii=False)],
+    #             isError=True)
+    #     output = await order_data_collection(order_model)
+    #     logging.info(f"Ответ от функции order_data_collection: {json.dumps(output, ensure_ascii=False, indent=4)}")
+
+    #     content = [TextContent(type="text", text=json.dumps(output, ensure_ascii=False))]
+    #     return CallToolResult(content=content)
