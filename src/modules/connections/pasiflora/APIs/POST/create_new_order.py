@@ -215,6 +215,7 @@ async def create_order(agent_id, order_data, customer_id, bouquet_id, bouquet_da
     }
 
     logging.info(f"Заказ: {payload}")
+    return True
     # try:
     #     async with aiohttp.ClientSession() as session:
     #         async with session.post(url, headers=headers, json=payload) as response:
