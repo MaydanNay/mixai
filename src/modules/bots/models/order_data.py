@@ -1,4 +1,5 @@
-from openai import BaseModel
+from pydantic import BaseModel, field_validator, Field
+from typing import Optional
 
 class OrderData(BaseModel):
     agent_id: str
@@ -9,22 +10,100 @@ class OrderData(BaseModel):
     bouquet_price: float
     variant_bouquet_title: str
     variant_bouquet_data: str
-    additional_product_name: str
-    additional_product_quantity: int
-    additional_product_price: float
-    description_order: str
+    additional_product_name: Optional[str] = Field(default="")
+    additional_product_quantity: Optional[int] = Field(default=0)
+    additional_product_price: Optional[float] = Field(default=0.0)
+    description_order: Optional[str] = Field(default="")
     delivery: bool
-    delivery_address: str
-    delivery_street: str
-    delivery_house: str
-    delivery_building: str
-    delivery_apartment: str
-    delivery_comments: str
-    delivery_contact: str
-    delivery_phone: str
-    delivery_datetime: str
+    delivery_address: Optional[str] = Field(default="")
+    delivery_street: Optional[str] = Field(default="")
+    delivery_house: Optional[str] = Field(default="")
+    delivery_building: Optional[str] = Field(default="")
+    delivery_apartment: Optional[str] = Field(default="")
+    delivery_comments: Optional[str] = Field(default="")
+    delivery_contact: Optional[str] = Field(default="")
+    delivery_phone: Optional[str] = Field(default="")
+    delivery_datetime: Optional[str] = Field(default="")
     total_cost: float
     customer_name: str
     customer_phone: str
     customer_gender: str
-    customer_instagram: str
+    customer_instagram: Optional[str] = Field(default="")
+
+    # Проверка обязательных текстовых полей на пустоту с конкретными сообщениями
+    @field_validator("bouquet_id")
+    def check_bouquet_id_not_empty(cls, v):
+        if not v.strip():
+            raise ValueError("Поле 'bouquet_id' не может быть пустым")
+        return v
+
+    @field_validator("bouquet_title")
+    def check_bouquet_title_not_empty(cls, v):
+        if not v.strip():
+            raise ValueError("Поле 'bouquet_title' не может быть пустым")
+        return v
+
+    @field_validator("customer_name")
+    def check_customer_name_not_empty(cls, v):
+        if not v.strip():
+            raise ValueError("Поле 'customer_name' не может быть пустым")
+        return v
+
+    @field_validator("customer_phone")
+    def check_customer_phone_not_empty(cls, v):
+        if not v.strip():
+            raise ValueError("Поле 'customer_phone' не может быть пустым")
+        return v
+
+    @field_validator("customer_gender")
+    def check_customer_gender_not_empty(cls, v):
+        if not v.strip():
+            raise ValueError("Поле 'customer_gender' не может быть пустым")
+        return v
+
+    # Проверка количества букетов
+    @field_validator("bouquet_quantity")
+    def check_positive_quantity(cls, v):
+        if v <= 0:
+            raise ValueError("Количество букета должно быть больше нуля")
+        return v
+
+    # Проверка стоимости букета
+    @field_validator("bouquet_price")
+    def check_non_negative_price(cls, v):
+        if v < 0:
+            raise ValueError("Стоимость букета не может быть отрицательной")
+        return v
+
+    # Проверка дополнительного продукта
+    @field_validator("additional_product_quantity")
+    def check_additional_quantity(cls, v, values):
+        if values.get("additional_product_name", "").strip() and v <= 0:
+            raise ValueError("Количество дополнительного продукта должно быть больше нуля")
+        return v
+
+    @field_validator("additional_product_price")
+    def check_additional_price(cls, v, values):
+        if values.get("additional_product_name", "").strip() and v < 0:
+            raise ValueError("Стоимость дополнительного продукта не может быть отрицательной")
+        return v
+
+    # Проверка адреса доставки, если доставка включена
+    @field_validator("delivery_address")
+    def check_delivery_address(cls, v, values):
+        if values.get("delivery") and not v.strip():
+            raise ValueError("Адрес доставки не должен быть пустым при включенной доставке")
+        return v
+
+    # # Улучшенная проверка формата телефона
+    # @field_validator("customer_phone", "delivery_phone")
+    # def check_phone_format(cls, v):
+    #     if v.strip():
+    #         if not v.startswith("+"):
+    #             raise ValueError("Телефонный номер должен начинаться с '+'")
+    #         number_part = v[1:]
+    #         if not number_part.isdigit():
+    #             raise ValueError("Телефонный номер должен содержать только цифры после '+'")
+    #         if not (10 <= len(number_part) <= 15):
+    #             raise ValueError("Телефонный номер должен содержать от 10 до 15 цифр")
+    #     return v
