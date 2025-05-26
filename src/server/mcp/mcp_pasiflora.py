@@ -145,14 +145,11 @@ class PasifloraServer(MCPServer):
         """Ленивая загрузка витрины с приведением ключей к нижнему регистру."""
         if not self.bouquets:
             data = await get_cache.get_showcase()
-            logging.info(f"[_ensure_showcase_loaded] data: {data}")
+            logging.info(f"\n\n[_ensure_showcase_loaded] data {data}\n\n")
+
             if isinstance(data, dict):
-                # self.bouquets = {k.lower(): v for k, v in data.items()}
-                self.bouquets = {
-                    v["bouquet_title"].strip().lower(): v
-                    for v in data.values()
-                    if isinstance(v, dict) and "bouquet_title" in v
-                }
+                self.bouquets = {k.lower(): v for k, v in data.items()}
+                logging.info(f"\n\n[_ensure_showcase_loaded] self.bouquets {self.bouquets}\n\n")
             else:
                 logging.error("[_ensure_showcase_loaded] Неверный формат витрины")
                 self.bouquets = {}
@@ -175,10 +172,12 @@ class PasifloraServer(MCPServer):
                 content=[TextContent(type="text", text="Не указано название букета.")],
                 isError=True)
         title_norm = title_in.lower()
+        logging.info(f"\n\n[select_bouquet] title_norm {title_norm}\n\n")
 
         # Попытка найти в витрине
         await self._ensure_showcase_loaded()
         bouquet = self.bouquets.get(title_norm)
+        logging.info(f"\n\n[select_bouquet] bouquet {bouquet}\n\n")
         
         if bouquet:
             self.selected_bouquet_id = bouquet.get("bouquet_id", "")
@@ -435,10 +434,10 @@ class PasifloraServer(MCPServer):
         # Если букет не выбран, пытаемся его выбрать по названию
         if not self.selected_bouquet_id or not self.selected_bouquet_type:
             if bouquet_title:
-                logging.info(f"[_order_data_collection] запускаем select_bouquet")
+                logging.info(f"\n\n[_order_data_collection] запускаем select_bouquet\n\n")
                 select_result = await self.select_bouquet({"bouquet_title": bouquet_title})
                 if select_result.isError:
-                    logging.error(f"[_order_data_collection] ошибка select_result {select_result}")
+                    logging.error(f"\n\n[_order_data_collection] ошибка select_result {select_result}\n\n")
                     return select_result
             else:
                 return CallToolResult(
