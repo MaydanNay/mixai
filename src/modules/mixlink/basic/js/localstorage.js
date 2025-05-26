@@ -1,5 +1,5 @@
 // ✅ Сохранение данных о странице (title, description)
-document.getElementById('save-page-button').addEventListener('click', () => {
+document.getElementById('save-product').addEventListener('click', () => {
     const title = document.getElementById('page-title').value;
     const description = document.getElementById('page-description').value;
 
@@ -13,7 +13,7 @@ document.getElementById('save-page-button').addEventListener('click', () => {
 });
 
 // ✅ Сохранение данных о товаре (name, description, price, image, quantity)
-document.getElementById('save-product-button').addEventListener('click', () => {
+document.getElementById('save-product').addEventListener('click', () => {
     const name = document.getElementById('product-name').value;
     const description = document.getElementById('product-description').value;
     const price = parseFloat(document.getElementById('product-price').value);

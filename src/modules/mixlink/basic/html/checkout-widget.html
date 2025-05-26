@@ -1,0 +1,43 @@
+{% extends "basic/html/mixlink-base.html" %}
+
+{% block title %}MixLink{% endblock %}
+
+{% block extra_css %}
+{% endblock %}
+
+{% block content %}
+    <!-- Контейнер для виджета оформления заказа -->
+    <div id="checkout-widget" class="checkout-widget hidden">
+        <!-- Кнопка «Назад» (если нужна) -->
+        <button class="checkout-back-btn" id="checkout-back-btn">
+            <img src="/mixlink/basic/images/backline.svg" alt="Назад">
+        </button>
+        
+        <!-- Заголовок виджета -->
+        <div class="checkout-title-background"></div>
+        <h2 class="checkout-title">Ваш заказ</h2>
+        
+        <!-- Блок «чека» -->
+        <div class="receipt-container">
+            <ul class="receipt-items" id="receipt-items"></ul>
+            <div class="receipt-total-line">
+                Итого:
+                <span id="receipt-total"></span>
+            </div>
+        </div>
+        
+        <!-- Форма с данными покупателя -->
+        <div class="checkout-form-container">
+            <p class="checkout-form-title">Заполните информацию о себе</p>
+            <form id="checkout-form">
+                <input type="text" id="customer-name" placeholder="Имя" required>
+                <input type="tel" id="customer-phone" placeholder="Номер телефона" required>
+                <textarea id="customer-comment" placeholder="Комментарий"></textarea>
+                <button type="submit" class="checkout-submit-btn">Заказать</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

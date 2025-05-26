@@ -34,21 +34,18 @@
                 <span>Итого:</span>
                 <span id="cart-total-price">0 тг.</span>
             </div>
-            <button class="checkout-button" id="proceed-to-checkout" >Оформить заказ</button>
+            <button class="checkout-button" id="proceed-to-checkout" onclick="window.location.href='/mixlink/shop/order'">Оформить заказ</button>
         </div>
     </div>
 
-    <div id="checkout-widget" class="checkout-widget hidden">
-        <!-- Кнопка «Назад» (если нужна) -->
+    <!-- <div id="checkout-widget" class="checkout-widget hidden">
         <button class="checkout-back-btn" id="checkout-back-btn">
             <img src="/mixlink/basic/images/backline.svg" alt="Назад">
         </button>
         
-        <!-- Заголовок виджета -->
         <div class="checkout-title-background"></div>
         <h2 class="checkout-title">Ваш заказ</h2>
         
-        <!-- Блок «чека» -->
         <div class="receipt-container">
             <ul class="receipt-items" id="receipt-items"></ul>
             <div class="receipt-total-line">
@@ -57,7 +54,6 @@
             </div>
         </div>
         
-        <!-- Форма с данными покупателя -->
         <div class="checkout-form-container">
             <p class="checkout-form-title">Заполните информацию о себе</p>
             <form id="checkout-form">
@@ -67,7 +63,7 @@
                 <button type="submit" class="checkout-submit-btn">Заказать</button>
             </form>
         </div>
-    </div>
+    </div> -->
 
     <div class="profile-edit-container">
         <div class="profile-cover-image">
@@ -210,6 +206,7 @@
                         <input type="file" id="product-image" accept="image/*" style="display: none;">
                         <input type="text" id="product-name" placeholder="Название товара">
                         <input type="number" id="product-price" placeholder="Цена товара">
+                        <input type="number" id="product-quantity" placeholder="Количество товара">
                         <textarea id="product-description" placeholder="Описание товара"></textarea>
 
                         <div class="modal-buttons">
