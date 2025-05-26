@@ -59,7 +59,7 @@ class PasifloraServer(MCPServer):
         self.selected_bouquet_id: str = ""
         self.selected_bouquet_type: str = ""
 
-    async def pick_and_format(self, entries, id_key, bouquet_type, title_key, price_key, url_key, composition=None, prefix=""):  
+    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
         """Утилиты для выбора и форматирования с циклическим повтором"""
         formatted = []
 
@@ -96,7 +96,6 @@ class PasifloraServer(MCPServer):
                 f"{comp_text}"
                 f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
                 f"bouquet_id: {e[id_key]}\n"
-                f"bouquet_type: {e[bouquet_type]}"
             )
 
         logging.info(f"[pick_and_format] formatted {formatted}")
@@ -151,7 +150,6 @@ class PasifloraServer(MCPServer):
         """Ленивая загрузка витрины с приведением ключей к нижнему регистру."""
         if not self.bouquets:
             data = await get_cache.get_showcase()
-            logging.info(f"\n\n[_ensure_showcase_loaded] data {data}\n\n")
 
             if isinstance(data, dict):
                 self.bouquets = {
@@ -167,6 +165,8 @@ class PasifloraServer(MCPServer):
         """Ленивая загрузка спецификаций с приведением названий к нижнему регистру."""
         if not self.specifications:
             data = await get_cache.get_specifications()
+            logging.info(f"\n\n[_ensure_specs_loaded] data {data}\n\n")
+
             if isinstance(data, dict):
                 self.specifications = {
                     k: {
@@ -179,11 +179,9 @@ class PasifloraServer(MCPServer):
                 logging.error("[_ensure_specs_loaded] Неверный формат спецификаций")
                 self.specifications = {}
 
-
     async def select_bouquet(self, parameters: dict):
         title_in = parameters.get("bouquet_title", "")
         title_norm = normalize_title(title_in)
-        logging.info(f"[select_bouquet] title_norm {title_norm}")
 
         # Сначала витрина
         await self._ensure_showcase_loaded()
@@ -196,16 +194,13 @@ class PasifloraServer(MCPServer):
                     text=f"Букет '{title_in}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}"
                 )]
             )
-        logging.info(f"\n\n[select_bouquet] title_norm {title_norm}\n\n")
 
         # Затем спецификации
         await self._ensure_specs_loaded()
         for spec in self.specifications.values():
-            spec_norm = spec.get(
-                "_title_norm", normalize_title(spec.get("bouquet_title", ""))
-            )
+            spec_norm = spec.get("_title_norm", normalize_title(spec.get("bouquet_title", "")))
             if spec_norm == title_norm:
-                self.selected_bouquet_id   = spec.get("bouquet_id", "")
+                self.selected_bouquet_id = spec.get("bouquet_id", "")
                 self.selected_bouquet_type = spec.get("bouquet_type", "")
                 return CallToolResult(
                     content=[TextContent(type="text",
@@ -284,7 +279,6 @@ class PasifloraServer(MCPServer):
             self.lines = await self.pick_and_format(
                 entries=filtered_entries,
                 id_key="bouquet_id",
-                bouquet_type="bouquet_type",
                 title_key="bouquet_title",
                 price_key="Стоимость",
                 url_key="Изображение",
@@ -331,7 +325,6 @@ class PasifloraServer(MCPServer):
                 if isinstance(v, dict):
                     spec = {
                         "bouquet_id": v.get("bouquet_id"),
-                        "bouquet_type": v.get("bouquet_type"),
                         "bouquet_title": v.get("bouquet_title"),
                         "bouquet_sale_amount": v.get("Максимальная цена"),
                         "images_urls": v.get("Изображение", "").split(", ")[0],
@@ -364,7 +357,6 @@ class PasifloraServer(MCPServer):
             self.lines = await self.pick_and_format(
                 entries=filtered_specs,
                 id_key="bouquet_id",
-                bouquet_type="bouquet_type",
                 title_key="bouquet_title",
                 price_key="bouquet_sale_amount",
                 url_key="images_urls",

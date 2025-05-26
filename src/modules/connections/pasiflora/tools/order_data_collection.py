@@ -152,7 +152,7 @@ tool_order_data_collection = [
                     },
                     "delivery_datetime": {
                         "type": "string",
-                        "description": "Дата и время доставки в формате datetime, обязателен при delivery=True."
+                        "description": "Дата и время доставки или самовывоза в формате datetime."
                     },
                     "total_cost": {
                         "type": "number",
