@@ -17,6 +17,12 @@ from src.modules.connections.pasiflora.tools.get_showcase import tool_get_showca
 from src.modules.connections.pasiflora.tools.get_specifications import tool_get_specifications
 from src.modules.connections.pasiflora.tools.order_data_collection import tool_order_data_collection, tool_select_bouquet
 
+def normalize_title(text: str) -> str:
+    """Убирает лишние пробелы, нормализует Unicode и приводит к casefold().
+    Гарантирует единое представление любых названий.
+    """
+    return unicodedata.normalize("NFC", text or "").strip().casefold()
+
 class PasifloraServer(MCPServer):
     def __init__(self, agent_id: str, customer_id: str, access_token: str):
         self._name = "PasifloraServer"
@@ -52,7 +58,6 @@ class PasifloraServer(MCPServer):
         self.specifications: dict = {}
         self.selected_bouquet_id: str = ""
         self.selected_bouquet_type: str = ""
-
 
     async def pick_and_format(self, entries, id_key, bouquet_type, title_key, price_key, url_key, composition=None, prefix=""):  
         """Утилиты для выбора и форматирования с циклическим повтором"""
@@ -149,9 +154,8 @@ class PasifloraServer(MCPServer):
             logging.info(f"\n\n[_ensure_showcase_loaded] data {data}\n\n")
 
             if isinstance(data, dict):
-                # self.bouquets = {k.lower(): v for k, v in data.items()}
                 self.bouquets = {
-                    unicodedata.normalize("NFC", k).strip().casefold(): v
+                    normalize_title(k): v
                     for k, v in data.items()
                 }
                 logging.info(f"\n\n[_ensure_showcase_loaded] self.bouquets {self.bouquets}\n\n")
@@ -164,9 +168,11 @@ class PasifloraServer(MCPServer):
         if not self.specifications:
             data = await get_cache.get_specifications()
             if isinstance(data, dict):
-                # self.specifications = data
                 self.specifications = {
-                    k: {**v, "_title_norm": unicodedata.normalize("NFC", v.get("bouquet_title", "")).strip().casefold()} 
+                    k: {
+                        **v,
+                        "_title_norm": normalize_title(v.get("bouquet_title", ""))
+                    }
                     for k, v in data.items() if isinstance(v, dict)
                 }
             else:
@@ -176,42 +182,38 @@ class PasifloraServer(MCPServer):
 
     async def select_bouquet(self, parameters: dict):
         title_in = parameters.get("bouquet_title", "")
-        title_norm = unicodedata.normalize("NFC", title_in).strip().casefold()
+        title_norm = normalize_title(title_in)
+        logging.info(f"[select_bouquet] title_norm {title_norm}")
 
-        # title_in = parameters.get("bouquet_title", "").strip()
-        # if not title_in:
-        #     return CallToolResult(
-        #         content=[TextContent(type="text", text="Не указано название букета.")],
-        #         isError=True)
-        # title_norm = title_in.lower()
-        logging.info(f"\n\n[select_bouquet] title_norm {title_norm}\n\n")
-
-        # Попытка найти в витрине
+        # Сначала витрина
         await self._ensure_showcase_loaded()
         bouquet = self.bouquets.get(title_norm)
-        logging.info(f"\n\n[select_bouquet] bouquet {bouquet}\n\n")
-        
         if bouquet:
             self.selected_bouquet_id = bouquet.get("bouquet_id", "")
             self.selected_bouquet_type = bouquet.get("bouquet_type", "")
             return CallToolResult(
-                content=[TextContent(
-                    type="text",
-                    text=f"Букет '{title_in}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}")])
+                content=[TextContent(type="text",
+                    text=f"Букет '{title_in}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}"
+                )]
+            )
+        logging.info(f"\n\n[select_bouquet] title_norm {title_norm}\n\n")
 
-        # Иначе — в спецификациях
+        # Затем спецификации
         await self._ensure_specs_loaded()
         for spec in self.specifications.values():
-            # if isinstance(spec, dict) and spec.get("bouquet_title", "").lower() == title_norm:
-            if spec["_title_norm"] == title_norm:
-            
-                self.selected_bouquet_id = spec.get("bouquet_id", "")
+            spec_norm = spec.get(
+                "_title_norm", normalize_title(spec.get("bouquet_title", ""))
+            )
+            if spec_norm == title_norm:
+                self.selected_bouquet_id   = spec.get("bouquet_id", "")
                 self.selected_bouquet_type = spec.get("bouquet_type", "")
                 return CallToolResult(
-                    content=[TextContent(
-                        type="text",
-                        text=f"Букет '{title_in}' (из спецификаций) выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}")])
-
+                    content=[TextContent(type="text",
+                        text=f"Букет '{title_in}' (из спецификаций) выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}"
+                    )]
+                )
+            
+        # Если не нашли
         logging.info(f"Букет '{title_in}' не найден ни в витрине, ни в спецификациях.")
         return CallToolResult(
             content=[TextContent(type="text", text=f"Букет с названием '{title_in}' не найден.")],
