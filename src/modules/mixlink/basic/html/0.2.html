@@ -17,10 +17,8 @@
     <link rel="stylesheet" href="/mixlink/basic/css/notification.css">
     <link rel="stylesheet" href="/mixlink/widgets/checkout_widget/checkout_widget.css">
 </head>
-
 <body>
     <div class="background">
-        
         <div class="mobile-container">
             <div class="cart-icon-container">
                 <button class="cart-button" id="cart-button">
@@ -54,26 +52,23 @@
                 </div>
             </div>
 
-
             <div id="checkout-widget" class="checkout-widget hidden">
                 <!-- Кнопка «Назад» (если нужна) -->
                 <button class="checkout-back-btn" id="checkout-back-btn">
-                  <img src="/mixlink/basic/images/backline.svg" alt="Назад">
+                    <img src="/mixlink/basic/images/backline.svg" alt="Назад">
                 </button>
               
                 <!-- Заголовок виджета -->
-                 <div class="checkout-title-background"></div>
+                <div class="checkout-title-background"></div>
                 <h2 class="checkout-title">Ваш заказ</h2>
               
                 <!-- Блок «чека» -->
                 <div class="receipt-container">
-                  <ul class="receipt-items" id="receipt-items">
-                    
-                  </ul>
-                  <div class="receipt-total-line">
-                    Итого:
-                    <span id="receipt-total"></span>
-                  </div>
+                    <ul class="receipt-items" id="receipt-items"></ul>
+                    <div class="receipt-total-line">
+                        Итого:
+                        <span id="receipt-total"></span>
+                    </div>
                 </div>
               
                 <!-- Форма с данными покупателя -->
@@ -105,17 +100,22 @@
                 </div>
 
                 <div class="input-container">
-                    <input type="text" id="page-title" placeholder="Название страницы">
-                    <textarea id="page-description" placeholder="Описание профиля"></textarea>
+                    <input type="text" id="page-title" value="{{ title }}" placeholder="Название страницы">
+                    <textarea id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
                     <div id="char-counter">0/300</div>
                 </div>
 
-                <div class="saved-links-container"></div>
-
+                <div class="saved-links-container">
+                {% for link in links %}
+                    <div class="link-item" data-title="{{ link.title }}" data-url="{{ link.url }}">
+                        <a href="{{ link.url }}">{{ link.title }}</a>
+                    </div>
+                {% endfor %}
+                </div>
+                
                 <div class="content-divider">
                     Добавить контент
                 </div>
-
             </div>
 
             <div class="tabs-container">
@@ -163,7 +163,6 @@
                                                         <img src="" alt="custom-link-Icon" class="custom-link-icon hidden">
                                                     </div>
                                                 </div>
-
                                                 <button id="add-link" class="add-link-button">Добавить ещё ссылку</button>
                                                 <button id="save-links" class="save-button">Сохранить</button>
                                             </div>
@@ -192,7 +191,7 @@
                         </div>
                     </div>
 
-                    <div class="modal-shop-wrapper" id="modal-shop-modal">
+                    <!-- <div class="modal-shop-wrapper" id="modal-shop-modal">
                         <div class="shop-container-1">
                             <div class="background">
                                 <div class="cover-container">
@@ -209,11 +208,10 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </div> -->
 
-                        <div id="edit-product-modal" class="modal" data-productId="" style="display: none;">
+                        <!-- <div id="edit-product-modal" class="modal" data-productId="" style="display: none;">
                             <div class="modal-content">
-                                <!-- <span class="close-modal">&times;</span> -->
                                 <button class="close-modal">
                                     <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
                                 </button>
@@ -231,7 +229,7 @@
                                     <button id="save-product">Сохранить</button>
                                 </div>
                             </div>
-                        </div>
+                        </div> -->
                     </div>
                 </div>
 
@@ -280,9 +278,3 @@
     <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
 </body>
 </html>
-
-
-<!--/\_/\  
-   ( o.o )
-    > ^ <
-   -Лютик- -->

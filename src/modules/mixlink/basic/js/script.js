@@ -1,34 +1,30 @@
 // Скрипт для загрузки аватара
 const avatarInput = document.getElementById('avatar-upload');
 const avatarImage = document.querySelector('.avatar');
-
 const widgets = document.querySelectorAll('.widget-body');
 
+// Переменные для хранения названия и описания страницы
 widgets.forEach(widget => {
     widget.addEventListener('mouseenter', () => {
-        widget.style.cursor = 'grab'; // Меняем курсор при наведении
+        widget.style.cursor = 'grab';
     });
     widget.addEventListener('mouseleave', () => {
-        widget.style.cursor = 'default'; // Возвращаем курсор
+        widget.style.cursor = 'default';
     });
 });
 
-
+// Открытие диалога загрузки файла
 avatarInput.addEventListener('change', function () {
     const file = this.files[0];
-
     if (file) {
         const reader = new FileReader();
 
         reader.onload = function (e) {
             avatarImage.src = e.target.result; // Меняем дефолтное изображение на загруженное
         };
-
-        reader.readAsDataURL(file); // Читаем файл
+        reader.readAsDataURL(file);
     }
 });
-
-
 
 // Скрипт для редактирования обложки
 const coverInput = document.getElementById('cover-upload');
@@ -60,12 +56,9 @@ coverInput.addEventListener('change', function () {
             coverImage.style.backgroundSize = `${backgroundSize}%`; // Задаём начальный размер
             coverImage.style.backgroundPosition = `${backgroundPosX}% ${backgroundPosY}%`; // Центрирование
         };
-
         reader.readAsDataURL(file);
     }
 });
-
-
 
 // Элементы для управления названием и описанием страницы
 const pageTitle = document.getElementById('page-title');
@@ -80,12 +73,10 @@ pageDescription.addEventListener('input', function () {
     charCounter.textContent = `${pageDescription.value.length}/300`;
 });
 
-
 pageTitle.addEventListener('input', function () {
     titleValue = pageTitle.value.trim(); // Сохраняем название
     console.log('Название страницы:', titleValue); // Для теста
 });
-
 pageDescription.addEventListener('input', function () {
     descriptionValue = pageDescription.value.trim(); // Сохраняем описание
     console.log('Описание страницы:', descriptionValue); // Для теста
@@ -107,6 +98,7 @@ window.addEventListener('load', function () {
     autoResizeTextarea(pageDescription);
 });
 
+// Скрипт для открытия модальных окон при клике на виджеты
 document.addEventListener("DOMContentLoaded", function () {
     const widgets = document.querySelectorAll(".widget");
 
@@ -144,11 +136,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 
-
-
-
-
-
+// Скрипт для переключения между вкладками "Виджеты" и "Магазин"
 document.addEventListener("DOMContentLoaded", function () {
     function changeTab(tabName) {
         const widgetsTab = document.getElementById("tab-widgets");

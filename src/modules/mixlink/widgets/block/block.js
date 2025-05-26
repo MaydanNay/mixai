@@ -58,7 +58,6 @@ function closeModal(modal) {
     }
 }
 
-
 function closeModal(modal) {
     modal.classList.remove("active");
 
