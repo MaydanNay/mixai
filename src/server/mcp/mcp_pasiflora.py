@@ -163,7 +163,6 @@ class PasifloraServer(MCPServer):
                 self.specifications = {}
 
 
-
     async def select_bouquet(self, parameters: dict):
         title_in = parameters.get("bouquet_title", "").strip()
         if not title_in:
@@ -175,6 +174,8 @@ class PasifloraServer(MCPServer):
         # Попытка найти в витрине
         await self._ensure_showcase_loaded()
         bouquet = self.bouquets.get(title_norm)
+        logging.info(f"[select_bouquet] bouquet: {bouquet}")
+
         if bouquet:
             self.selected_bouquet_id = bouquet.get("bouquet_id", "")
             self.selected_bouquet_type = bouquet.get("bouquet_type", "")
@@ -278,7 +279,6 @@ class PasifloraServer(MCPServer):
                     isError=True)
 
 
-
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
         try:
@@ -359,7 +359,6 @@ class PasifloraServer(MCPServer):
                 isError=True)
         
 
-
     async def _get_items(self, parameters: dict):
         category = parameters.get("category")
         cost = parameters.get("price")
@@ -422,7 +421,6 @@ class PasifloraServer(MCPServer):
                 content=[TextContent(type="text", text="Ошибка при получении данных get_items.")],
                 isError=True)
         
-
 
     async def _order_data_collection(self, parameters: dict):
         bouquet_id = parameters.get("bouquet_id")
