@@ -7,11 +7,6 @@ from src.modules.connections.pasiflora.tools.get_items import INSTRUCTION_GET_IT
 from src.modules.connections.pasiflora.tools.get_showcase import INSTRUCTION_GET_SHOWCASE
 from src.modules.connections.pasiflora.tools.get_specifications import INSTRUCTION_GET_SPECIFICATIONS
 
-
-        # **4. select_bouquet:**
-        #     Когда пользователь выбирает букет по названию, вызови инструмент 'select_bouquet' с параметром 'bouquet_title', чтобы сохранить его ID для дальнейшего оформления заказа.
-
-
 INSTRUCTION_PRODUCT_SUBAGENT = f"""
     ### 1. Формат ответа на запрос о букетах
         1. При запросе вроде user: > "Какие есть букеты?" предлагай букеты из результата вызыва функции "get_showcase", 
@@ -29,6 +24,9 @@ INSTRUCTION_PRODUCT_SUBAGENT = f"""
 
         **3. get_items:**
             {INSTRUCTION_GET_ITEMS}
+
+        **4. select_bouquet:**
+            Когда пользователь выбирает букет по названию, вызови инструмент 'select_bouquet' с параметром 'bouquet_title', чтобы сохранить его ID для дальнейшего оформления заказа.
 
     ---
 

@@ -29,7 +29,8 @@ class PasifloraServer(MCPServer):
             tool_get_showcase +
             tool_get_specifications +
             tool_get_items + 
-            tool_order_data_collection)
+            tool_order_data_collection +
+            tool_select_bouquet)
 
         # Словарь для сопоставления имен инструментов и функций
         self._tool_functions = {
@@ -37,7 +38,7 @@ class PasifloraServer(MCPServer):
             "get_specifications": self._get_specifications,
             "get_items": self._get_items,
             "order_data_collection": self._order_data_collection,
-            # "select_bouquet": self.select_bouquet,
+            "select_bouquet": self.select_bouquet,
         }
 
         # Множество уже показанных пользователю элементов
@@ -46,10 +47,10 @@ class PasifloraServer(MCPServer):
         self.lines: List[str] = []
 
         # Атрибуты для сохранения данных букетов и спецификаций
-        self.bouquets = None
-        self.specifications = None
-        self.selected_bouquet_id = None
-        self.selected_bouquet_type = None
+        self.bouquets: dict = {}
+        self.specifications: dict = {}
+        self.selected_bouquet_id: str = ""
+        self.selected_bouquet_type: str = ""
 
     async def pick_and_format(self, entries, id_key, bouquet_type, title_key, price_key, url_key, composition=None, prefix=""):
         """Утилиты для выбора и форматирования"""
@@ -136,65 +137,69 @@ class PasifloraServer(MCPServer):
     
 
     
-    # async def _ensure_data_loaded(self):
-    #     """Проверяет и загружает данные букетов и спецификаций, если они отсутствуют"""
-    #     try:
-    #         get_showcase = await get_cache.get_showcase()
-    #         if isinstance(get_showcase, dict):
-    #             self.bouquets = get_showcase
-    #             logging.info(f"[_ensure_data_loaded] get_showcase: {get_showcase}")
-    #         else:
-    #             logging.error("Некорректные данные для bouquets")
-    #     except Exception as e:
-    #         logging.error(f"Не удалось загрузить bouquets: {e}")
+    async def _ensure_showcase_loaded(self):
+        """Ленивая загрузка витрины с приведением ключей к нижнему регистру."""
+        if not self.bouquets:
+            data = await get_cache.get_showcase()
+            if isinstance(data, dict):
+                self.bouquets = {k.lower(): v for k, v in data.items()}
+                logging.info(f"[_ensure_showcase_loaded] Загружено {len(self.bouquets)} элементов витрины")
+            else:
+                logging.error("[_ensure_showcase_loaded] Неверный формат витрины")
+                self.bouquets = {}
 
-    #     try:
-    #         get_specifications = await get_cache.get_specifications()
-    #         if isinstance(get_specifications, dict):
-    #             self.specifications = get_specifications
-    #             # logging.info(f"[_ensure_data_loaded] get_specifications: {get_specifications}")
-    #         else:
-    #             logging.error("Некорректные данные для specifications")
-    #     except Exception as e:
-    #         logging.error(f"Не удалось загрузить specifications: {e}")
+    async def _ensure_specs_loaded(self):
+        """Ленивая загрузка спецификаций с приведением названий к нижнему регистру."""
+        if not self.specifications:
+            data = await get_cache.get_specifications()
+            if isinstance(data, dict):
+                # нормализуем: ключи словаря по порядку, но для поиска будем сверять поля bouquet_title.lower()
+                self.specifications = data
+                logging.info(f"[_ensure_specs_loaded] Загружено {len(self.specifications)} спецификаций")
+            else:
+                logging.error("[_ensure_specs_loaded] Неверный формат спецификаций")
+                self.specifications = {}
 
 
 
-    # async def select_bouquet(self, parameters: dict):
-    #     await self._ensure_data_loaded()
-    #     bouquet_title = parameters.get("bouquet_title")
-    #     if not bouquet_title:
-    #         return CallToolResult(
-    #             content=[TextContent(type="text", text="Не указано название букета.")],
-    #             isError=True)
-        
-    #     # Проверка в bouquets
-    #     if self.bouquets:
-    #         logging.info(f"self.bouquets после загрузки: {self.bouquets}")
-    #         bouquet = self.bouquets.get(bouquet_title)
-    #         if bouquet:
-    #             if isinstance(bouquet, dict):
-    #                 self.selected_bouquet_id = bouquet.get("bouquet_id")
-    #                 self.selected_bouquet_type = bouquet.get("bouquet_type")
-    #                 return CallToolResult(
-    #                     content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}")])
-    #             else:
-    #                 logging.error(f"Данные о букете не являются словарем: {bouquet}")
+    async def select_bouquet(self, parameters: dict):
+        title_in = parameters.get("bouquet_title", "").strip()
+        if not title_in:
+            return CallToolResult(
+                content=[TextContent(type="text", text="Не указано название букета.")],
+                isError=True)
+        title_norm = title_in.lower()
 
-    #     # Проверка в specifications
-    #     if self.specifications:
-    #         for bouquet in self.specifications.values():
-    #             if isinstance(bouquet, dict) and bouquet.get("bouquet_title") == bouquet_title:
-    #                 self.selected_bouquet_id = bouquet.get("bouquet_id")
-    #                 self.selected_bouquet_type = bouquet.get("bouquet_type")
-    #                 return CallToolResult(
-    #                     content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}")])
+        # Попытка найти в витрине
+        await self._ensure_showcase_loaded()
+        bouquet = self.bouquets.get(title_norm)
+        if bouquet:
+            self.selected_bouquet_id = bouquet.get("bouquet_id", "")
+            self.selected_bouquet_type = bouquet.get("bouquet_type", "")
+            return CallToolResult(
+                content=[TextContent(
+                    type="text",
+                    text=f"Букет '{title_in}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}"
+                )]
+            )
 
-    #     logging.info(f"Букет '{bouquet_title}' не найден.")
-        
-    #     return CallToolResult(
-    #         content=[TextContent(type="text", text=f"Букет с названием '{bouquet_title}' не найден.")],
-    #         isError=True)
+        # Иначе — в спецификациях
+        await self._ensure_specs_loaded()
+        for spec in self.specifications.values():
+            if isinstance(spec, dict) and spec.get("bouquet_title", "").lower() == title_norm:
+                self.selected_bouquet_id = spec.get("bouquet_id", "")
+                self.selected_bouquet_type = spec.get("bouquet_type", "")
+                return CallToolResult(
+                    content=[TextContent(
+                        type="text",
+                        text=f"Букет '{title_in}' (из спецификаций) выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}"
+                    )]
+                )
+
+        logging.info(f"Букет '{title_in}' не найден ни в витрине, ни в спецификациях.")
+        return CallToolResult(
+            content=[TextContent(type="text", text=f"Букет с названием '{title_in}' не найден.")],
+            isError=True)
 
 
     async def _get_showcase(self, parameters: dict):
