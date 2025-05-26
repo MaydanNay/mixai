@@ -8,7 +8,6 @@ from pydantic import ValidationError
 from agents.mcp.server import MCPServer, CallToolResult
 
 from src.modules.bots.models.order_data import OrderData
-from src.modules.bots.tools.search_bouquet import get_bouquet_by_title
 from src.modules.connections.pasiflora.cache.get_cache import get_cache
 from src.modules.bots.tools.order_data_collection import order_data_collection
 
@@ -30,8 +29,7 @@ class PasifloraServer(MCPServer):
             tool_get_showcase +
             tool_get_specifications +
             tool_get_items + 
-            tool_order_data_collection +
-            tool_select_bouquet)
+            tool_order_data_collection)
 
         # Словарь для сопоставления имен инструментов и функций
         self._tool_functions = {
