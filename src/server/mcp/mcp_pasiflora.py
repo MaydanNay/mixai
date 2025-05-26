@@ -52,49 +52,11 @@ class PasifloraServer(MCPServer):
         self.selected_bouquet_id: str = ""
         self.selected_bouquet_type: str = ""
 
-    # async def pick_and_format(self, entries, id_key, bouquet_type, title_key, price_key, url_key, composition=None, prefix=""):
-    #     """Утилиты для выбора и форматирования"""
-    #     # Ленивый сброс раз в 24 часа
-    #     now = datetime.datetime.now()
-    #     if (now - self._last_reset) >= datetime.timedelta(hours=24):
-    #         self.shown_ids.clear()
-    #         self._last_reset = now
-
-    #     # Фильтруем товары, исключая те, что уже были показаны
-    #     new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-    #     if not new_items:
-    #         return ["Новых товаров нет, я прислал вам все, что было"]
-        
-    #     # Выбираем первые 3 новых товара
-    #     picked = new_items[:3]
-        
-    #     # Сохраняем ID только тех товаров, которые показываем
-    #     for e in picked:
-    #         self.shown_ids.add(str(e[id_key]))
-        
-    #     # Форматируем информацию о товарах для вывода
-    #     formatted = []
-    #     for idx, e in enumerate(picked, 1):
-    #         # Собираем текст состава, если надо
-    #         comp_text = ""
-    #         if composition and composition in e and e.get(composition):
-    #             comp_text = (
-    #                 f"Состав:\n"
-    #                 f"{e[composition]}\n")
-
-    #         # Формируем один вывод на элемент
-    #         formatted.append(
-    #             f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
-    #             f"{comp_text}\n"
-    #             f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
-    #             f"bouquet_id: {e[id_key]}"
-    #             f"bouquet_type: {e[bouquet_type]}")
-    #     logging.info(formatted)
-    #     return formatted
-    
 
     async def pick_and_format(self, entries, id_key, bouquet_type, title_key, price_key, url_key, composition=None, prefix=""):  
         """Утилиты для выбора и форматирования с циклическим повтором"""
+        formatted = []
+
         # Ленивый сброс раз в 24 часа
         now = datetime.datetime.now()
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
@@ -103,8 +65,6 @@ class PasifloraServer(MCPServer):
 
         # Фильтруем товары, исключая уже показанные
         new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-
-        formatted = []
 
         # Если новых нет — сбрасываем shown_ids и даём заголовок
         if not new_items:
@@ -133,7 +93,7 @@ class PasifloraServer(MCPServer):
                 f"bouquet_type: {e[bouquet_type]}"
             )
 
-        logging.info(formatted)
+        logging.info(f"[pick_and_format] formatted {formatted}")
         return formatted
 
 
@@ -181,14 +141,12 @@ class PasifloraServer(MCPServer):
                 isError=True)
     
 
-    
     async def _ensure_showcase_loaded(self):
         """Ленивая загрузка витрины с приведением ключей к нижнему регистру."""
         if not self.bouquets:
             data = await get_cache.get_showcase()
             if isinstance(data, dict):
                 self.bouquets = {k.lower(): v for k, v in data.items()}
-                logging.info(f"[_ensure_showcase_loaded] Загружено {len(self.bouquets)} элементов витрины")
             else:
                 logging.error("[_ensure_showcase_loaded] Неверный формат витрины")
                 self.bouquets = {}
@@ -199,7 +157,6 @@ class PasifloraServer(MCPServer):
             data = await get_cache.get_specifications()
             if isinstance(data, dict):
                 self.specifications = data
-                logging.info(f"[_ensure_specs_loaded] Загружено {len(self.specifications)} спецификаций")
             else:
                 logging.error("[_ensure_specs_loaded] Неверный формат спецификаций")
                 self.specifications = {}
@@ -524,7 +481,6 @@ class PasifloraServer(MCPServer):
         
         try:
             order_model = OrderData(**params)
-            logging.info(f"[_order_data_collection] order_model {order_model}")
         except ValidationError as e:
             logging.error(f"[_order_data_collection] order_model {e}")
             return CallToolResult(
