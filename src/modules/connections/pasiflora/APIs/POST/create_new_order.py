@@ -8,8 +8,8 @@ from datetime import datetime, timezone, timedelta
 from src.modules.connections.pasiflora.APIs.pasiflora_connection import pasiflora_connection
 
 def create_order_lines(order_items):
-    """
-    Генерирует структуру order для каждого элемента из order_items
+    """Генерирует структуру order 
+    для каждого элемента из order_items
     """
     order_lines = []
     for item in order_items:
@@ -61,9 +61,7 @@ def create_order_lines(order_items):
     return {"data": order_lines}
 
 async def create_order(agent_id, order_data, customer_id, bouquet_id, bouquet_data):
-    """
-    Отправляет POST запрос на создание заказа в Pasiflora
-    """
+    """Отправляет POST запрос на создание заказа в Pasiflora"""
     auth_data = await pasiflora_connection(agent_id)
     BASE_URL = auth_data[2]
     headers = auth_data[3]
@@ -76,10 +74,10 @@ async def create_order(agent_id, order_data, customer_id, bouquet_id, bouquet_da
     variant_bouquet_title = bouquet.get('variant_bouquet_title')
     lines_data = None
 
-    # Если bouquet_id равен None, оставляем lines_data равным None
+    # Если bouquet_id = None, то lines_data = None
     if bouquet_id is None:
-        logging.info("bouquet_id is None, lines_data будет None")
         lines_data = None
+        logging.info("bouquet_id is None, lines_data будет None")
 
     # Формируем order_items из bouquet_data
     elif bouquet_data:

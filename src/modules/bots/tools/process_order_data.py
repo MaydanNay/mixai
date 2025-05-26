@@ -95,7 +95,7 @@ async def get_specifications_data(bouquet_id, bouquet_title, variant_bouquet_tit
         await asyncio.sleep(1)
 
 async def process_order_data(agent_id, order_data):
-    """Процесс оформления заказа."""
+    """Процесс оформления заказа"""
     bouquet = order_data.get('bouquet', {})
     bouquet_id = bouquet.get('id')
     bouquet_title = bouquet.get('name')

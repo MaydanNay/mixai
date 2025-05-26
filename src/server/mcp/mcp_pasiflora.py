@@ -169,7 +169,6 @@ class PasifloraServer(MCPServer):
                 content=[TextContent(type="text", text="Не указано название букета.")],
                 isError=True)
         
-
         # Проверка в bouquets
         if self.bouquets:
             logging.info(f"self.bouquets после загрузки: {self.bouquets}")
@@ -453,8 +452,8 @@ class PasifloraServer(MCPServer):
             "bouquet_type": bouquet_type,
             "bouquet_quantity": parameters.get("bouquet_quantity"),
             "bouquet_price": parameters.get("bouquet_price"),
-            "variant_bouquet_title": parameters.get("variant_bouquet_title"),
-            "variant_bouquet_data": parameters.get("variant_bouquet_data"),
+            "variant_bouquet_title": parameters.get("variant_bouquet_title") or "",
+            "variant_bouquet_data": parameters.get("variant_bouquet_data") or "",
             "additional_product_name": parameters.get("additional_product_name", ""),
             "additional_product_quantity": parameters.get("additional_product_quantity", 0),
             "additional_product_price": parameters.get("additional_product_price", 0.0),
