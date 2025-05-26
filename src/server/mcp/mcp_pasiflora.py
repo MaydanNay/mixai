@@ -204,7 +204,7 @@ class PasifloraServer(MCPServer):
         try:
             output = await get_cache.get_showcase()
             logging.info(f"Тип output: {type(output)}")
-            logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_showcase")
+            # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_showcase")
 
             # Проверка, если output - строка (сообщение об ошибке)
             if isinstance(output, str):
@@ -282,7 +282,7 @@ class PasifloraServer(MCPServer):
         try:
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
-            logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
+            # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
 
             # Проверка, если output - строка (сообщение об ошибке)
             if isinstance(output, str):
