@@ -32,7 +32,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if user_id not in data_cache:
             raise HTTPException(404, "Страница не найдена")
         context = data_cache[user_id]
-        return templates.TemplateResponse("0.2.html", {
+        return templates.TemplateResponse("basic/html/0.2.html", {
             "request": request,
             "title": context["title"],
             "description": context["description"],

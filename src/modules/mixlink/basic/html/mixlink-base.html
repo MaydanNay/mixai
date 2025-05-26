@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600,700,800,900" rel="stylesheet">
+
+    <!-- Блок для названия страницы в дочерних шаблонах -->
+    <title>
+        {% block title %}
+        {% endblock %}
+    </title>
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600,700,800,900">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap">
+    <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
+
+    <link rel="stylesheet" href="/mixlink/basic/css/base.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/content.css">
+    <link rel="stylesheet" href="/mixlink/widgets/links/links.css">
+    <link rel="stylesheet" href="/mixlink/widgets/block/block.css">
+    <link rel="stylesheet" href="/mixlink/widgets/shop/shop.css">
+    <link rel="stylesheet" href="/mixlink/widgets/shop/edit_product.css">
+    <link rel="stylesheet" href="/mixlink/widgets/cart/icon_cart.css">
+    <link rel="stylesheet" href="/mixlink/widgets/cart/shopping_cart.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/notification.css">
+    <link rel="stylesheet" href="/mixlink/widgets/checkout_widget/checkout_widget.css">
+
+    <!-- Блок для дополнительных стилей в дочерних шаблонах -->
+    {% block extra_css %}
+    {% endblock %}
+</head>
+
+<body>
+    <div class="background">
+        <div class="mobile-container">
+            <!-- Блок для основного контента в дочерних шаблонах -->
+            {% block content %}
+            {% endblock %}
+
+
+            <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
+            {% block extra_js %}
+                <script src="/mixlink/basic/js/script.js"></script>
+                <script src="/mixlink/basic/js/localstorage.js"></script>
+                <script src="/mixlink/widgets/links/links.js"></script>
+                <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+                <script src="/mixlink/widgets/block/block.js"></script>
+                <script src="/mixlink/widgets/shop/shop.js"></script>
+                <script src="/mixlink/widgets/shop/edit_product.js"></script>
+                <script src="/mixlink/widgets/shop/shop2.js"></script>
+                <script src="/mixlink/widgets/cart/icon_cart.js"></script>
+                <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
+                <script src="/mixlink/basic/js/compress_image.js"></script>
+                <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
+            {% endblock %}
+        </div>
+    </div>
+</body>
+</html>
