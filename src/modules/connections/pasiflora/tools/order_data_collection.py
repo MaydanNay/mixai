@@ -183,6 +183,7 @@ tool_order_data_collection = [
                 },
                 "required": [
                     "bouquet_id",
+                    "bouquet_type",
                     "bouquet_title",
                     "bouquet_quantity",
                     "bouquet_price",
