@@ -141,12 +141,13 @@ class PasifloraServer(MCPServer):
         """Проверяет и загружает данные букетов и спецификаций, если они отсутствуют."""
         if not hasattr(self, 'bouquets') or not self.bouquets:
             try:
-                await self._get_showcase({})
+                await get_cache.get_showcase()
             except Exception as e:
                 logging.error(f"Не удалось загрузить bouquets: {e}")
+
         if not hasattr(self, 'specifications') or not self.specifications:
             try:
-                await self._get_specifications({})
+                await get_cache.get_specifications()
             except Exception as e:
                 logging.error(f"Не удалось загрузить specifications: {e}")
 
@@ -416,6 +417,7 @@ class PasifloraServer(MCPServer):
         if not self.selected_bouquet_id or not self.selected_bouquet_type:
             if bouquet_title:
                 select_result = await self.select_bouquet({"bouquet_title": bouquet_title})
+                logging.info(f"[select_result] {select_result}")
                 if select_result.isError:
                     return select_result
             else:
