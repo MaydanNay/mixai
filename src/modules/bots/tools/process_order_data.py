@@ -17,7 +17,7 @@ async def get_showcase_data(bouquet_id, bouquet_title, timeout: int = 20):
                         included_composition_item_id,
                         included_composition_item_type
                 FROM pasiflora.bouquets_showcase
-                WHERE bouquet_id = $1 AND bouquet_title = $2
+                WHERE bouquet_id = $1 AND LOWER(bouquet_title) = LOWER($2)
             """
             record = await conn.fetchrow(query, bouquet_id, bouquet_title)
             if record:
@@ -59,7 +59,7 @@ async def get_specifications_data(bouquet_id, bouquet_title, variant_bouquet_tit
                         included_composition_item_id,
                         included_composition_item_type
                 FROM pasiflora.specifications
-                WHERE id = $1 AND title = $2
+                WHERE id = $1 AND LOWER(title) = LOWER($2)
                 AND ((included_variant_title = $3) 
                 OR (included_variant_title IS NULL AND $3 IS NULL))
             """

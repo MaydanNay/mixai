@@ -179,9 +179,7 @@ class PasifloraServer(MCPServer):
             return CallToolResult(
                 content=[TextContent(
                     type="text",
-                    text=f"Букет '{title_in}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}"
-                )]
-            )
+                    text=f"Букет '{title_in}' выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}")])
 
         # Иначе — в спецификациях
         await self._ensure_specs_loaded()
@@ -192,9 +190,7 @@ class PasifloraServer(MCPServer):
                 return CallToolResult(
                     content=[TextContent(
                         type="text",
-                        text=f"Букет '{title_in}' (из спецификаций) выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}"
-                    )]
-                )
+                        text=f"Букет '{title_in}' (из спецификаций) выбран. ID: {self.selected_bouquet_id}, Тип: {self.selected_bouquet_type}")])
 
         logging.info(f"Букет '{title_in}' не найден ни в витрине, ни в спецификациях.")
         return CallToolResult(
