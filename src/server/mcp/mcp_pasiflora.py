@@ -419,9 +419,20 @@ class PasifloraServer(MCPServer):
     async def _order_data_collection(self, parameters: dict):
         bouquet_title = parameters.get("bouquet_title")
 
+        # Если букет не выбран, пытаемся его выбрать по названию
+        if not self.selected_bouquet_id or not self.selected_bouquet_type:
+            if bouquet_title:
+                select_result = await self.select_bouquet({"bouquet_title": bouquet_title})
+                if select_result.isError:
+                    return select_result
+            else:
+                return CallToolResult(
+                    content=[TextContent(type="text", text="Не указано название букета для выбора.")],
+                    isError=True)
+
         # Используем выбранный букет
         bouquet_id = self.selected_bouquet_id
-        bouquet_type = self.selected_bouquet_type  # Используем сохраненный тип букета
+        bouquet_type = self.selected_bouquet_type
 
         if not bouquet_id or not bouquet_type:
             return CallToolResult(
