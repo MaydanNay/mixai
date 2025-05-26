@@ -50,6 +50,7 @@ class PasifloraServer(MCPServer):
         # Атрибуты для сохранения данных букетов и спецификаций
         self.bouquets = None
         self.specifications = None
+        self.selected_bouquet_id = None
 
     async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
         """Утилиты для выбора и форматирования"""
@@ -170,8 +171,8 @@ class PasifloraServer(MCPServer):
         
         # if bouquet:
         #     self.selected_bouquet_id = bouquet.get('bouquet_id')
-        logging.info(f"Букет '{bouquet_title}' найден в bouquets. ID: {self.selected_bouquet_id}")
-
+        logging.info(
+            f"Букет '{bouquet_title}' не найден. ID: {self.selected_bouquet_id if hasattr(self, 'selected_bouquet_id') else 'не установлен'}")
         return CallToolResult(
             content=[TextContent(type="text", text=f"Букет с названием '{bouquet_title}' не найден.")],
             isError=True)
