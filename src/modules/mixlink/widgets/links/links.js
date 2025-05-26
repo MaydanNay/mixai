@@ -92,18 +92,18 @@ document.addEventListener('DOMContentLoaded', () => {
     
     function getPlatformIcon(url) {
         const platforms = {
-            youtube: '/widgets/images/youtube.png',
-            pinterest: '/widgets/images/pinterest.png',
-            x: '/widgets/images/x.png',
-            instagram: '/widgets/images/instagram.png',
-            default: '/widgets/images/link.png',
-            whatsapp: '/widgets/images/whatsapp.png',
-            telegram: '/widgets/images/telegram.png',
-            artstation: '/widgets/images/artstation.png',
-            behance: '/widgets/images/behance.png',
-            facebook: '/widgets/images/facebook.png',
-            spotify: '/widgets/images/spotify.png',
-            tiktok: '/widgets/images/tiktok.png'
+            youtube: '/mixlink/widgets/images/youtube.png',
+            pinterest: '/mixlink/widgets/images/pinterest.png',
+            x: '/mixlink/widgets/images/x.png',
+            instagram: '/mixlink/widgets/images/instagram.png',
+            default: '/mixlink/widgets/images/link.png',
+            whatsapp: '/mixlink/widgets/images/whatsapp.png',
+            telegram: '/mixlink/widgets/images/telegram.png',
+            artstation: '/mixlink/widgets/images/artstation.png',
+            behance: '/mixlink/widgets/images/behance.png',
+            facebook: '/mixlink/widgets/images/facebook.png',
+            spotify: '/mixlink/widgets/images/spotify.png',
+            tiktok: '/mixlink/widgets/images/tiktok.png'
         };
 
         for (const key in platforms) {

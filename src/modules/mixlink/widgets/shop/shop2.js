@@ -85,7 +85,7 @@ document.addEventListener("DOMContentLoaded", function () {
     productNameInput.value = "";
     productPriceInput.value = "";
     productDescInput.value = "";
-    previewImg.src = "/widgets/images/defult_product.svg";
+    previewImg.src = "/mixlink/widgets/images/defult_product.svg";
     productImageInput.value = "";
   }
 
@@ -219,7 +219,7 @@ function openEditModal(product, index) {
     const addBtn = document.createElement("button");
     addBtn.classList.add("add_product");
     addBtn.id = "add-new-product";
-    addBtn.innerHTML = `<img src="/widgets/images/add_product.svg" alt="Добавить товар">`;
+    addBtn.innerHTML = `<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">`;
     addBtn.addEventListener("click", function () {
         resetEditForm();
         currentEditIndex = null;

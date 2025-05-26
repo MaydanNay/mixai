@@ -171,13 +171,13 @@ document.addEventListener("DOMContentLoaded", function () {
         // Активируем выбранную вкладку и контент
         if (tabName === "widgets") {
             widgetsTab.classList.add("active");
-            widgetsIcon.src = "/basic/images/widgets_active.svg";
-            shopIcon.src = "/basic/images/bag.svg";
+            widgetsIcon.src = "/mixlink/basic/images/widgets_active.svg";
+            shopIcon.src = "/mixlink/basic/images/bag.svg";
             widgetsPanel.style.display = "block"; // Показываем контент виджетов
         } else if (tabName === "shop") {
             shopTab.classList.add("active");
-            shopIcon.src = "/basic/images/bag_active.svg";
-            widgetsIcon.src = "/basic/images/widgets.svg";
+            shopIcon.src = "/mixlink/basic/images/bag_active.svg";
+            widgetsIcon.src = "/mixlink/basic/images/widgets.svg";
             shopPanel.style.display = "block"; // Показываем контент магазина
         }
     }
