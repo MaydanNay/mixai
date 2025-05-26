@@ -134,22 +134,72 @@ class PasifloraServer(MCPServer):
                 content=[TextContent(type="text", text=json.dumps(f"Неизвестный инструмент: {tool_name}"), ensure_ascii=False)],
                 isError=True)
     
+    async def _ensure_data_loaded(self):
+        """Проверяет и загружает данные букетов и спецификаций, если они отсутствуют."""
+        if not hasattr(self, 'bouquets') or not self.bouquets:
+            try:
+                await self._get_showcase({})
+            except Exception as e:
+                logging.error(f"Не удалось загрузить bouquets: {e}")
+        if not hasattr(self, 'specifications') or not self.specifications:
+            try:
+                await self._get_specifications({})
+            except Exception as e:
+                logging.error(f"Не удалось загрузить specifications: {e}")
+
+    # async def select_bouquet(self, parameters: dict):
+    #     bouquet_title = parameters.get("bouquet_title")
+    #     if not bouquet_title:
+    #         return CallToolResult(
+    #             content=[TextContent(type="text", text="Не указано название букета.")],
+    #             isError=True)
+        
+    #     # # Проверка в bouquets
+    #     # if hasattr(self, 'bouquets') and self.bouquets:
+    #     #     bouquet = self.bouquets.get(bouquet_title)
+    #     #     if bouquet:
+    #     #         self.selected_bouquet_id = bouquet.get('bouquet_id')
+    #     #         return CallToolResult(
+    #     #             content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+        
+    #     if hasattr(self, 'bouquets') and self.bouquets:
+    #         bouquet = self.bouquets.get(bouquet_title)
+    #         if bouquet:
+    #             logging.info(f"Тип bouquet: {type(bouquet)}")
+    #             if isinstance(bouquet, dict):
+    #                 self.selected_bouquet_id = bouquet.get('bouquet_id')
+    #                 return CallToolResult(
+    #                     content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+    #             else:
+    #                 logging.error(f"Данные о букете не являются словарем: {bouquet}")
+
+    #     # Проверка в specifications по полю "bouquet_title"
+    #     if hasattr(self, 'specifications') and self.specifications:
+    #         for bouquet in self.specifications.values():
+    #             if bouquet.get("bouquet_title") == bouquet_title:
+    #                 self.selected_bouquet_id = bouquet.get('bouquet_id')
+    #                 return CallToolResult(
+    #                     content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
+        
+        
+    #     # if bouquet:
+    #     #     self.selected_bouquet_id = bouquet.get('bouquet_id')
+    #     logging.info(
+    #         f"Букет '{bouquet_title}' не найден. ID: {self.selected_bouquet_id if hasattr(self, 'selected_bouquet_id') else 'не установлен'}")
+    #     return CallToolResult(
+    #         content=[TextContent(type="text", text=f"Букет с названием '{bouquet_title}' не найден.")],
+    #         isError=True)
+
     async def select_bouquet(self, parameters: dict):
+        await self._ensure_data_loaded()  # Убедимся, что данные загружены
         bouquet_title = parameters.get("bouquet_title")
         if not bouquet_title:
             return CallToolResult(
                 content=[TextContent(type="text", text="Не указано название букета.")],
                 isError=True)
         
-        # # Проверка в bouquets
-        # if hasattr(self, 'bouquets') and self.bouquets:
-        #     bouquet = self.bouquets.get(bouquet_title)
-        #     if bouquet:
-        #         self.selected_bouquet_id = bouquet.get('bouquet_id')
-        #         return CallToolResult(
-        #             content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
-        
-        if hasattr(self, 'bouquets') and self.bouquets:
+        # Проверка в bouquets
+        if self.bouquets:
             bouquet = self.bouquets.get(bouquet_title)
             if bouquet:
                 logging.info(f"Тип bouquet: {type(bouquet)}")
@@ -160,19 +210,15 @@ class PasifloraServer(MCPServer):
                 else:
                     logging.error(f"Данные о букете не являются словарем: {bouquet}")
 
-        # Проверка в specifications по полю "bouquet_title"
-        if hasattr(self, 'specifications') and self.specifications:
+        # Проверка в specifications
+        if self.specifications:
             for bouquet in self.specifications.values():
                 if bouquet.get("bouquet_title") == bouquet_title:
                     self.selected_bouquet_id = bouquet.get('bouquet_id')
                     return CallToolResult(
                         content=[TextContent(type="text", text=f"Букет '{bouquet_title}' выбран. ID: {self.selected_bouquet_id}")])
         
-        
-        # if bouquet:
-        #     self.selected_bouquet_id = bouquet.get('bouquet_id')
-        logging.info(
-            f"Букет '{bouquet_title}' не найден. ID: {self.selected_bouquet_id if hasattr(self, 'selected_bouquet_id') else 'не установлен'}")
+        logging.info(f"Букет '{bouquet_title}' не найден.")
         return CallToolResult(
             content=[TextContent(type="text", text=f"Букет с названием '{bouquet_title}' не найден.")],
             isError=True)
