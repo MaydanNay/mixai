@@ -52,6 +52,46 @@ class PasifloraServer(MCPServer):
         self.selected_bouquet_id: str = ""
         self.selected_bouquet_type: str = ""
 
+    # async def pick_and_format(self, entries, id_key, bouquet_type, title_key, price_key, url_key, composition=None, prefix=""):
+    #     """Утилиты для выбора и форматирования"""
+    #     # Ленивый сброс раз в 24 часа
+    #     now = datetime.datetime.now()
+    #     if (now - self._last_reset) >= datetime.timedelta(hours=24):
+    #         self.shown_ids.clear()
+    #         self._last_reset = now
+
+    #     # Фильтруем товары, исключая те, что уже были показаны
+    #     new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+    #     if not new_items:
+    #         return ["Новых товаров нет, я прислал вам все, что было"]
+        
+    #     # Выбираем первые 3 новых товара
+    #     picked = new_items[:3]
+        
+    #     # Сохраняем ID только тех товаров, которые показываем
+    #     for e in picked:
+    #         self.shown_ids.add(str(e[id_key]))
+        
+    #     # Форматируем информацию о товарах для вывода
+    #     formatted = []
+    #     for idx, e in enumerate(picked, 1):
+    #         # Собираем текст состава, если надо
+    #         comp_text = ""
+    #         if composition and composition in e and e.get(composition):
+    #             comp_text = (
+    #                 f"Состав:\n"
+    #                 f"{e[composition]}\n")
+
+    #         # Формируем один вывод на элемент
+    #         formatted.append(
+    #             f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
+    #             f"{comp_text}\n"
+    #             f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
+    #             f"bouquet_id: {e[id_key]}"
+    #             f"bouquet_type: {e[bouquet_type]}")
+    #     logging.info(formatted)
+    #     return formatted
+    
     async def pick_and_format(self, entries, id_key, bouquet_type, title_key, price_key, url_key, composition=None, prefix=""):
         """Утилиты для выбора и форматирования"""
         # Ленивый сброс раз в 24 часа
@@ -62,36 +102,36 @@ class PasifloraServer(MCPServer):
 
         # Фильтруем товары, исключая те, что уже были показаны
         new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-        if not new_items:
-            return ["Новых товаров нет, я прислал вам все, что было"]
-        
-        # Выбираем первые 3 новых товара
-        picked = new_items[:3]
-        
-        # Сохраняем ID только тех товаров, которые показываем
-        for e in picked:
-            self.shown_ids.add(str(e[id_key]))
-        
-        # Форматируем информацию о товарах для вывода
-        formatted = []
-        for idx, e in enumerate(picked, 1):
-            # Собираем текст состава, если надо
-            comp_text = ""
-            if composition and composition in e and e.get(composition):
-                comp_text = (
-                    f"Состав:\n"
-                    f"{e[composition]}\n")
 
-            # Формируем один вывод на элемент
-            formatted.append(
-                f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
-                f"{comp_text}\n"
-                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
-                f"bouquet_id: {e[id_key]}"
-                f"bouquet_type: {e[bouquet_type]}")
-        logging.info(formatted)
-        return formatted
-        
+        # Сообщаем пользователю, что новых нет, сбрасываем историю
+        if not new_items:
+            self.shown_ids.clear()
+            new_items = entries
+
+            # Формируем сообщение о перезапуске списка
+            header = "Новых товаров нет, я прислал вам все, что было"
+            formatted = [header]
+
+            # Теперь как обычно берём первые 3 элемента из полного списка
+            picked = new_items[:3]
+            for e in picked:
+                self.shown_ids.add(str(e[id_key]))
+
+            # Добавляем их в форматированный вывод
+            for idx, e in enumerate(picked, 1):
+                comp_text = ""
+                if composition and e.get(composition):
+                    comp_text = f"Состав:\n{e[composition]}\n\n"
+                formatted.append(
+                    f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
+                    f"{comp_text}"
+                    f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
+                    f"bouquet_id: {e[id_key]}\n"
+                    f"bouquet_type: {e[bouquet_type]}"
+                )
+            logging.info(formatted)
+            return formatted
+
     @property
     def name(self) -> str:
         return self._name
@@ -153,7 +193,6 @@ class PasifloraServer(MCPServer):
         if not self.specifications:
             data = await get_cache.get_specifications()
             if isinstance(data, dict):
-                # нормализуем: ключи словаря по порядку, но для поиска будем сверять поля bouquet_title.lower()
                 self.specifications = data
                 logging.info(f"[_ensure_specs_loaded] Загружено {len(self.specifications)} спецификаций")
             else:
