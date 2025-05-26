@@ -127,6 +127,6 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.get("/shop", response_class=HTMLResponse)
     async def get_instagram(request: Request):
-        template_response = templates.TemplateResponse("shop.html", {"request": request})
+        template_response = templates.TemplateResponse("0.2.html", {"request": request})
         return template_response
     
