@@ -92,45 +92,58 @@ class PasifloraServer(MCPServer):
     #     logging.info(formatted)
     #     return formatted
     
-    async def pick_and_format(self, entries, id_key, bouquet_type, title_key, price_key, url_key, composition=None, prefix=""):
-        """Утилиты для выбора и форматирования"""
-        # Ленивый сброс раз в 24 часа
+    async def pick_and_format(
+        self,
+        entries,
+        id_key,
+        bouquet_type,
+        title_key,
+        price_key,
+        url_key,
+        composition=None,
+        prefix="",
+    ):
+        """Утилиты для выбора и форматирования с циклическим повтором."""
+        # 1) Ленивый сброс раз в 24 часа
         now = datetime.datetime.now()
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
             self.shown_ids.clear()
             self._last_reset = now
 
-        # Фильтруем товары, исключая те, что уже были показаны
+        # 2) Фильтруем товары, исключая уже показанные
         new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
 
-        # Сообщаем пользователю, что новых нет, сбрасываем историю
+        formatted = []
+
+        # 3) Если новых нет — сбрасываем shown_ids и даём заголовок
         if not new_items:
             self.shown_ids.clear()
+            formatted.append("Новых товаров нет, я прислал вам все, что было")
+            # после сброса всё снова «новое»
             new_items = entries
 
-            # Формируем сообщение о перезапуске списка
-            header = "Новых товаров нет, я прислал вам все, что было"
-            formatted = [header]
+        # 4) Выбираем первые 3 из new_items
+        picked = new_items[:3]
+        for e in picked:
+            self.shown_ids.add(str(e[id_key]))
 
-            # Теперь как обычно берём первые 3 элемента из полного списка
-            picked = new_items[:3]
-            for e in picked:
-                self.shown_ids.add(str(e[id_key]))
+        # 5) Форматируем каждый выбранный товар
+        for idx, e in enumerate(picked, 1):
+            comp_text = ""
+            if composition and e.get(composition):
+                comp_text = f"Состав:\n{e[composition]}\n\n"
 
-            # Добавляем их в форматированный вывод
-            for idx, e in enumerate(picked, 1):
-                comp_text = ""
-                if composition and e.get(composition):
-                    comp_text = f"Состав:\n{e[composition]}\n\n"
-                formatted.append(
-                    f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
-                    f"{comp_text}"
-                    f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
-                    f"bouquet_id: {e[id_key]}\n"
-                    f"bouquet_type: {e[bouquet_type]}"
-                )
-            logging.info(formatted)
-            return formatted
+            formatted.append(
+                f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
+                f"{comp_text}"
+                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
+                f"bouquet_id: {e[id_key]}\n"
+                f"bouquet_type: {e[bouquet_type]}"
+            )
+
+        logging.info(formatted)
+        return formatted
+
 
     @property
     def name(self) -> str:
