@@ -1,12 +1,12 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600,700,800,900" rel="stylesheet">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MixLink</title>
-    <link rel="stylesheet" href="/mixlink/basic/css/base.css">
+    <title>MixLink</title> -->
+    <!-- <link rel="stylesheet" href="/mixlink/basic/css/base.css">
     <link rel="stylesheet" href="/mixlink/basic/css/content.css">
     <link rel="stylesheet" href="/mixlink/widgets/links/links.css">
     <link rel="stylesheet" href="/mixlink/widgets/block/block.css">
@@ -15,9 +15,18 @@
     <link rel="stylesheet" href="/mixlink/widgets/cart/icon_cart.css">
     <link rel="stylesheet" href="/mixlink/widgets/cart/shopping_cart.css">
     <link rel="stylesheet" href="/mixlink/basic/css/notification.css">
-    <link rel="stylesheet" href="/mixlink/widgets/checkout_widget/checkout_widget.css">
-</head>
-<body>
+    <link rel="stylesheet" href="/mixlink/widgets/checkout_widget/checkout_widget.css"> -->
+<!-- </head> -->
+<!-- <body> -->
+
+{% extends "basic/html/mixlink-base.html" %}
+
+{% block title %}MixLink{% endblock %}
+
+{% block extra_css %}
+{% endblock %}
+
+{% block content %}
     <div class="background">
         <div class="mobile-container">
             <div class="cart-icon-container">
@@ -267,7 +276,12 @@
             </div>
         </div>
     </div>
-    <script src="/mixlink/basic/js/script.js"></script>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}
+
+    <!-- <script src="/mixlink/basic/js/script.js"></script>
     <script src="/mixlink/basic/js/localstorage.js"></script>
     <script src="/mixlink/widgets/links/links.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
@@ -278,6 +292,6 @@
     <script src="/mixlink/widgets/cart/icon_cart.js"></script>
     <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
     <script src="/mixlink/basic/js/compress_image.js"></script>
-    <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
-</body>
-</html>
+    <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script> -->
+<!-- </body>
+</html> -->
