@@ -5,12 +5,13 @@
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/business/css/connections/connect-crm.css">
+    <link rel="stylesheet" href="/business/css/connections/shop.css">
+    <link rel="stylesheet" href="/business/css/connections/edit-product.css">
 {% endblock %}
 
 {% block content %}
     <div class="header">
-        <div class="header-title">CRM</div>
+        <div class="header-title">Shop</div>
 
         <div class="header-right">
             <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
@@ -66,4 +67,5 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="/business/js/shop.js"></script>
 {% endblock %}
