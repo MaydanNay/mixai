@@ -173,8 +173,10 @@ class PasifloraServer(MCPServer):
 
         # Попытка найти в витрине
         await self._ensure_showcase_loaded()
-        bouquet = self.bouquets.get(title_norm)
-        logging.info(f"[select_bouquet] bouquet: {bouquet}")
+        bouquet = next(
+            (b for b in self.bouquets.values()
+            if b.get("bouquet_title", "").strip().lower() == title_norm),
+            None)
 
         if bouquet:
             self.selected_bouquet_id = bouquet.get("bouquet_id", "")
