@@ -14,9 +14,10 @@ async def order_data_collection(data: OrderData):
         if isinstance(verified_customer_phone, dict) and "error" in verified_customer_phone:
             return verified_customer_phone
 
-        verified_delivery_phone = await phone_verification(data.delivery_phone)
-        if isinstance(verified_delivery_phone, dict) and "error" in verified_delivery_phone:
-            return verified_delivery_phone
+        if data.delivery_phone:
+            verified_delivery_phone = await phone_verification(data.delivery_phone)
+            if isinstance(verified_delivery_phone, dict) and "error" in verified_delivery_phone:
+                return verified_delivery_phone
 
         # Формируем заказ
         order_payload = {

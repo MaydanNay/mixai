@@ -143,15 +143,15 @@ tool_order_data_collection = [
                     },
                     "delivery_comments": {
                         "type": ["string", "null"],
-                        "description": "Комментарий к доставке, обязателен при delivery=True, null при False."
+                        "description": "Комментарий к доставке, обязателен при delivery=True, "" при False."
                     },
                     "delivery_contact": {
                         "type": ["string", "null"],
-                        "description": "Имя получателя, обязателен при delivery=True, null при False."
+                        "description": "Имя получателя, обязателен при delivery=True, "" при False."
                     },
                     "delivery_phone": {
-                        "type": ["string", "null"],
-                        "description": "Телефон получателя, обязателен при delivery=True, null при False."
+                        "type": ["string", ""],
+                        "description": "Телефон получателя, обязателен при delivery=True, "" при False."
                     },
                     "delivery_datetime": {
                         "type": "string",

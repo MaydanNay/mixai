@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel, field_validator, Field
 from typing import Optional
 
@@ -99,6 +100,28 @@ class OrderData(BaseModel):
             raise ValueError("Адрес доставки не должен быть пустым при включенной доставке")
         return v
 
+    # Валидатор для delivery_datetime
+    @field_validator("delivery_datetime")
+    def validate_delivery_datetime(cls, v: str) -> str:
+        # Если поле пустое — ничего не проверяем
+        if not v or not v.strip():
+            return v
+
+        # Попытка распарсить строку в datetime
+        try:
+            # ожидаем формат ISO 8601: 'YYYY-MM-DDThh:mm' или 'YYYY-MM-DD hh:mm'
+            dt = datetime.fromisoformat(v)
+        except ValueError:
+            raise ValueError(
+                "Неверный формат даты и времени доставки. "
+                "Используйте ISO-формат, например: 2025-06-01T14:30")
+
+        # Проверка, что дата/время в будущем
+        if dt <= datetime.now():
+            raise ValueError("Время доставки должно быть в будущем")
+
+        return v
+    
     # # Улучшенная проверка формата телефона
     # @field_validator("customer_phone", "delivery_phone")
     # def check_phone_format(cls, v):
