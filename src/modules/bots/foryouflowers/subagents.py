@@ -6,6 +6,7 @@ from src.modules.bots.foryouflowers.agent_instructions import INSTRUCTION
 from src.modules.connections.pasiflora.tools.get_items import INSTRUCTION_GET_ITEMS
 from src.modules.connections.pasiflora.tools.get_showcase import INSTRUCTION_GET_SHOWCASE
 from src.modules.connections.pasiflora.tools.get_specifications import INSTRUCTION_GET_SPECIFICATIONS
+from src.modules.connections.pasiflora.tools.order_data_collection import INSTRUCTION_ORDER_DATA_COLLECTION
 
 INSTRUCTION_PRODUCT_SUBAGENT = f"""
     ### 1. Формат ответа на запрос о букетах
@@ -39,23 +40,8 @@ INSTRUCTION_ORDER_SUBAGENT = f"""
     ## Оформление заказа
         Собирай данные пошагово, будь вежлив и заботлив. Используй локализацию и сценарии для ошибок.
 
-        ### 1. Сбор данных
-            Обязательные поля:
-                bouquet_id, 
-                bouquet_title, 
-                bouquet_type, 
-                bouquet_quantity (>0), 
-                bouquet_price (>=0)
-
-                delivery (True/False), 
-                delivery_address (если True), 
-                delivery_datetime (если True), 
-                delivery_phone
-
-                total_cost,
-                customer_name, 
-                customer_phone, 
-                customer_gender, 
+        ### 1. Сбор данных 
+            {INSTRUCTION_ORDER_DATA_COLLECTION}
 
         ### 2. Опциональные поля
             Спрашивай ненавязчиво: additional_product_name, additional_product_quantity, additional_product_price, customer_instagram, description_order.
