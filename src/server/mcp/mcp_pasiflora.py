@@ -155,7 +155,8 @@ class PasifloraServer(MCPServer):
         for idx, e in enumerate(picked, 1):
             comp_text = ""
             if composition and e.get(composition):
-                comp_text = f"Состав:\n{e[composition]}\n\n"
+                # comp_text = f"Состав:\n{e[composition]}\n\n"
+                comp_text = f"Состав:\n{json.dumps(e[composition], ensure_ascii=False, indent=2)}\n\n"
 
             formatted.append(
                 f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
