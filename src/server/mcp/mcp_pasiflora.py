@@ -125,8 +125,48 @@ class PasifloraServer(MCPServer):
         return filtered
 
 
-    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
-        """Утилиты для выбора и форматирования с циклическим повтором"""
+    # async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
+    #     """Утилиты для выбора и форматирования с циклическим повтором"""
+    #     formatted = []
+
+    #     # Ленивый сброс раз в 24 часа
+    #     now = datetime.datetime.now()
+    #     if (now - self._last_reset) >= datetime.timedelta(hours=24):
+    #         self.shown_ids.clear()
+    #         self._last_reset = now
+
+    #     # Фильтруем товары, исключая уже показанные
+    #     new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+
+    #     # Если новых нет — сбрасываем shown_ids и даём заголовок
+    #     if not new_items:
+    #         self.shown_ids.clear()
+    #         formatted.append("Новых товаров нет, я прислал вам все, что было")
+            
+    #         # После сброса всё снова «новое»
+    #         new_items = entries
+
+    #     # Выбираем первые 3 из new_items
+    #     picked = new_items[:3]
+    #     for e in picked:
+    #         self.shown_ids.add(str(e[id_key]))
+
+    #     # Форматируем каждый выбранный товар
+    #     for idx, e in enumerate(picked, 1):
+    #         comp_text = ""
+    #         if composition and e.get(composition):
+    #             # comp_text = f"Состав:\n{e[composition]}\n\n"
+    #             comp_text = f"Состав:\n{json.dumps(e[composition], ensure_ascii=False, indent=2)}\n\n"
+
+    #         formatted.append(
+    #             f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
+    #             f"{comp_text}"
+    #             f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
+    #             f"bouquet_id: {e[id_key]}\n")
+    #     logging.info(f"[pick_and_format] formatted {formatted}")
+    #     return formatted
+
+    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
         formatted = []
 
         # Ленивый сброс раз в 24 часа
@@ -142,8 +182,6 @@ class PasifloraServer(MCPServer):
         if not new_items:
             self.shown_ids.clear()
             formatted.append("Новых товаров нет, я прислал вам все, что было")
-            
-            # После сброса всё снова «новое»
             new_items = entries
 
         # Выбираем первые 3 из new_items
@@ -151,12 +189,20 @@ class PasifloraServer(MCPServer):
         for e in picked:
             self.shown_ids.add(str(e[id_key]))
 
+        # Функция для форматирования состава
+        def format_composition(comp):
+            if not comp:
+                return ""
+            formatted = "Состав:\n"
+            for variant in comp:
+                formatted += f"- {variant.get('Название варианта букета', 'Без названия')}:\n"
+                formatted += f"  {variant.get('Состав букета', 'Нет состава')}\n"
+                formatted += f"  Стоимость: {variant.get('Стоимость варианта букета', 'Не указана')}\n"
+            return formatted
+
         # Форматируем каждый выбранный товар
         for idx, e in enumerate(picked, 1):
-            comp_text = ""
-            if composition and e.get(composition):
-                # comp_text = f"Состав:\n{e[composition]}\n\n"
-                comp_text = f"Состав:\n{json.dumps(e[composition], ensure_ascii=False, indent=2)}\n\n"
+            comp_text = format_composition(e.get(composition))
 
             formatted.append(
                 f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
