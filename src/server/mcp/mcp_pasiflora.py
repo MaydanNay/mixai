@@ -266,7 +266,7 @@ class PasifloraServer(MCPServer):
     async def _get_showcase(self, parameters: dict):
         cost = parameters.get("price")
         flower = parameters.get("flower")
-        
+
         try:
             output = await get_cache.get_showcase()
             logging.info(f"Тип output: {type(output)}")
@@ -322,6 +322,8 @@ class PasifloraServer(MCPServer):
         
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
+        flower = parameters.get("flower")
+        
         try:
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
@@ -356,6 +358,9 @@ class PasifloraServer(MCPServer):
 
             # Фильтрация по цене
             filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
+
+            # Фильтрация по составу
+            filtered_entries = self._filter_by_composition(filtered_entries, flower, "Состав букета")
 
             self.lines = await self.pick_and_format(
                 entries=filtered_specs,

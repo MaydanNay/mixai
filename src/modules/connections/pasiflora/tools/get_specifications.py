@@ -37,6 +37,10 @@ tool_get_specifications = [
                     "price": {
                         "type": "number",
                         "description": "Стоимость букетов для фильтрации"
+                    },
+                    "flower": {
+                        "type": "string",
+                        "description": "Название цветка для фильтрации"
                     }
                 },
                 "required": []
