@@ -3,7 +3,7 @@ import logging
 import datetime
 import unicodedata
 from mcp import Tool
-from typing import List, Set
+from typing import List, Optional, Set, Union
 from mcp.types import TextContent
 from pydantic import ValidationError
 from agents.mcp.server import MCPServer, CallToolResult
@@ -22,6 +22,10 @@ def normalize_title(text: str) -> str:
     Гарантирует единое представление любых названий.
     """
     return unicodedata.normalize("NFC", text or "").strip().casefold()
+
+def normalize_composition(text: str) -> str:
+    """Нормализует текст состава: удаляет пробелы, приводит к нижнему регистру."""
+    return unicodedata.normalize("NFC", text or "").replace(" ", "").casefold()
 
 class PasifloraServer(MCPServer):
     def __init__(self, agent_id: str, customer_id: str, access_token: str):
@@ -59,60 +63,92 @@ class PasifloraServer(MCPServer):
         self.selected_bouquet_id: str = ""
         self.selected_bouquet_type: str = ""
 
-    # async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
-    #     """Утилиты для выбора и форматирования с циклическим повтором"""
-    #     formatted = []
 
-    #     # Ленивый сброс раз в 24 часа
-    #     now = datetime.datetime.now()
-    #     if (now - self._last_reset) >= datetime.timedelta(hours=24):
-    #         self.shown_ids.clear()
-    #         self._last_reset = now
+    def _filter_by_price(self, entries: List[dict], cost: Optional[Union[str, int, float]], price_key: str) -> List[dict]:
+        """Фильтрует список элементов по цене в диапазоне"""
+        # Обработка cost: удаляем пробелы и преобразуем в float
+        if cost is None:
+            return entries
+        try:
+            cost = float(str(cost).replace(" ", ""))
+        except ValueError:
+            logging.error("Некорректная цена для фильтрации")
+            return entries
 
-    #     # Фильтруем товары, исключая уже показанные
-    #     new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+        # Определяем ценовой диапозон
+        min_cost = cost * 0.8
+        max_cost = cost * 1.2
 
-    #     # Если новых нет — сбрасываем shown_ids и даём заголовок
-    #     if not new_items:
-    #         self.shown_ids.clear()
-    #         formatted.append("Новых товаров нет, я прислал вам все, что было")
-            
-    #         # После сброса всё снова «новое»
-    #         new_items = entries
+        # Фильтрация с учетом возможных строковых цен в данных
+        filtered = []
+        for e in entries:
+            try:
+                item_price = float(str(e[price_key]).replace(" ", ""))
+                if min_cost <= item_price <= max_cost:
+                    filtered.append(e)
+            except (KeyError, ValueError):
+                continue
+        return filtered
+    
+    def _filter_by_composition(self, entries: List[dict], flower: Optional[str], composition_key: str) -> List[dict]:
+        """Фильтрует список элементов по ключевому слову в составе букета."""
+        if not flower:
+            return entries
+        normalized_flower = normalize_composition(flower)
+        if not normalized_flower:
+            return entries
 
-    #     # Выбираем первые 3 из new_items
-    #     picked = new_items[:3]
-    #     for e in picked:
-    #         self.shown_ids.add(str(e[id_key]))
+        filtered = []
+        for e in entries:
+            composition = e.get(composition_key, "")
+            if isinstance(composition, list):
+                composition = " ".join(composition)
+            normalized_composition = normalize_composition(composition)
+            if normalized_flower in normalized_composition:
+                filtered.append(e)
+        return filtered
 
-    #     # Форматируем каждый выбранный товар
-    #     for idx, e in enumerate(picked, 1):
-    #         comp_text = ""
-    #         if composition and e.get(composition):
-    #             comp_text = f"Состав:\n{e[composition]}\n\n"
 
-    #         formatted.append(
-    #             f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
-    #             f"{comp_text}"
-    #             f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
-    #             f"bouquet_id: {e[id_key]}\n")
-    #     logging.info(f"[pick_and_format] formatted {formatted}")
-    #     return formatted
-
-    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
+    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
+        """Утилиты для выбора и форматирования с циклическим повтором"""
         formatted = []
-        for idx, e in enumerate(entries, 1):
+
+        # Ленивый сброс раз в 24 часа
+        now = datetime.datetime.now()
+        if (now - self._last_reset) >= datetime.timedelta(hours=24):
+            self.shown_ids.clear()
+            self._last_reset = now
+
+        # Фильтруем товары, исключая уже показанные
+        new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+
+        # Если новых нет — сбрасываем shown_ids и даём заголовок
+        if not new_items:
+            self.shown_ids.clear()
+            formatted.append("Новых товаров нет, я прислал вам все, что было")
+            
+            # После сброса всё снова «новое»
+            new_items = entries
+
+        # Выбираем первые 3 из new_items
+        picked = new_items[:3]
+        for e in picked:
+            self.shown_ids.add(str(e[id_key]))
+
+        # Форматируем каждый выбранный товар
+        for idx, e in enumerate(picked, 1):
             comp_text = ""
             if composition and e.get(composition):
                 comp_text = f"Состав:\n{e[composition]}\n\n"
+
             formatted.append(
                 f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
                 f"{comp_text}"
                 f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
-                f"bouquet_id: {e[id_key]}\n"
-            )
+                f"bouquet_id: {e[id_key]}\n")
         logging.info(f"[pick_and_format] formatted {formatted}")
         return formatted
+
 
     @property
     def name(self) -> str:
@@ -229,6 +265,8 @@ class PasifloraServer(MCPServer):
 
     async def _get_showcase(self, parameters: dict):
         cost = parameters.get("price")
+        flower = parameters.get("flower")
+        
         try:
             output = await get_cache.get_showcase()
             logging.info(f"Тип output: {type(output)}")
@@ -259,25 +297,11 @@ class PasifloraServer(MCPServer):
             logging.info(f"Тип первого элемента: {type(entries[0]) if entries else 'пустой список'}")
             logging.info(f"Получено {len(entries)} записей из get_showcase")
 
-            # Обработка cost: удаляем пробелы и преобразуем в float
-            if cost is not None:
-                if isinstance(cost, str):
-                    cost = float(cost.replace(" ", ""))
-                elif isinstance(cost, (int, float)):
-                    cost = float(cost)
-                else:
-                    raise ValueError("Некорректный тип для 'price'")
+            # Фильтрация по цене
+            filtered_entries = self._filter_by_price(entries, cost, "Стоимость")
 
-                min_cost = cost * 0.8
-                max_cost = cost * 1.2
-
-                # Фильтрация с учетом возможных строковых цен в данных
-                filtered_entries = [
-                    e for e in entries
-                    if min_cost <= float(str(e["Стоимость"]).replace(" ", "")) <= max_cost]
-                logging.info(f"Фильтрация по цене: диапазон {min_cost} - {max_cost}, найдено {len(filtered_entries)} товаров")
-            else:
-                filtered_entries = entries
+            # Фильтрация по составу
+            filtered_entries = self._filter_by_composition(filtered_entries, flower, "Состав букета")
 
             # Указываем ключи в соответствии с полями кэша
             self.lines = await self.pick_and_format(
@@ -295,7 +319,7 @@ class PasifloraServer(MCPServer):
                     content=[TextContent(type="text", text="Ошибка при получении данных get_showcase.")],
                     isError=True)
 
-
+        
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
         try:
@@ -330,25 +354,8 @@ class PasifloraServer(MCPServer):
                 else:
                     logging.error(f"Некорректные данные для {title}: {v}")
 
-            # Обработка cost: удаляем пробелы и преобразуем в float
-            if cost is not None:
-                if isinstance(cost, str):
-                    cost = float(cost.replace(" ", ""))
-                elif isinstance(cost, (int, float)):
-                    cost = float(cost)
-                else:
-                    raise ValueError("Некорректный тип для 'price'")
-
-                min_cost = cost * 0.8
-                max_cost = cost * 1.2
-
-                # Фильтрация с учетом возможных строковых цен в данных
-                filtered_specs = [
-                    s for s in specs
-                    if min_cost <= float(str(s["bouquet_sale_amount"]).replace(" ", "")) <= max_cost]
-                logging.info(f"Фильтрация по цене: диапазон {min_cost} - {max_cost}, найдено {len(filtered_specs)} товаров")
-            else:
-                filtered_specs = specs
+            # Фильтрация по цене
+            filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
 
             self.lines = await self.pick_and_format(
                 entries=filtered_specs,
@@ -392,29 +399,9 @@ class PasifloraServer(MCPServer):
                 elif info.get("Категория") == "Сладости":
                     sweets.append(item)
 
-            # Обработка cost: удаляем пробелы и преобразуем в float
-            if cost is not None:
-                if isinstance(cost, str):
-                    cost = float(cost.replace(" ", ""))
-                elif isinstance(cost, (int, float)):
-                    cost = float(cost)
-                else:
-                    raise ValueError("Некорректный тип для 'price'")
-
-                min_cost = cost * 0.8
-                max_cost = cost * 1.2
-
-                # Фильтрация с учетом возможных строковых цен в данных
-                filtered_toys = [
-                    t for t in toys
-                    if min_cost <= float(str(t["price"]).replace(" ", "")) <= max_cost]
-                filtered_sweets = [
-                    s for s in sweets
-                    if min_cost <= float(str(s["price"]).replace(" ", "")) <= max_cost]
-                logging.info(f"Фильтрация по цене: диапазон {min_cost} - {max_cost}, найдено {len(filtered_toys)} игрушек и {len(filtered_sweets)} сладостей")
-            else:
-                filtered_toys = toys
-                filtered_sweets = sweets
+            # Фильтрация по цене
+            filtered_toys = self._filter_by_price(toys, cost, "price")
+            filtered_sweets = self._filter_by_price(sweets, cost, "price")
 
             # Передаем отфильтрованные данные в pick_and_format
             self.lines = await self.pick_and_format(filtered_toys, "id", "title", "price", "url", prefix="Игрушка ")
