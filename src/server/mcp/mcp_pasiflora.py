@@ -401,6 +401,7 @@ class PasifloraServer(MCPServer):
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
             # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
+
             # Сохраняем данные букетов в атрибут класса
             if isinstance(output, dict):
                 for key, value in output.items():
@@ -431,14 +432,14 @@ class PasifloraServer(MCPServer):
             # Фильтрация по цене
             filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
 
+            logging.info(f"Тип composition для {spec['bouquet_title']}: {type(spec['composition'])}")
+
             # Фильтрация по названию
             # filtered_specs = self._filter_by_title(filtered_specs, title, "bouquet_title")
 
             # Фильтрация по составу
             filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
             
-            logging.info(f"Тип composition для {spec['bouquet_title']}: {type(spec['composition'])}")
-
             self.lines = await self.pick_and_format(
                 entries=filtered_specs,
                 id_key="bouquet_id",
