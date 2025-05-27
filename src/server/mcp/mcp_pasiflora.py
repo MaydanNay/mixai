@@ -63,7 +63,6 @@ class PasifloraServer(MCPServer):
         self.selected_bouquet_id: str = ""
         self.selected_bouquet_type: str = ""
 
-
     def _filter_by_price(self, entries: List[dict], cost: Optional[Union[str, int, float]], price_key: str) -> List[dict]:
         """Фильтрует список элементов по цене в диапазоне"""
         # Обработка cost: удаляем пробелы и преобразуем в float
@@ -89,25 +88,26 @@ class PasifloraServer(MCPServer):
             except (KeyError, ValueError):
                 continue
         return filtered
-    
-    def _filter_by_title(self, entries: List[dict], title: Optional[str], title_key: str) -> List[dict]:
-        """Фильтрует список элементов по ключевому слову в названии товара"""
-        if not title:
-            return entries
-        normalized_title = normalize_composition(title)
-        if not normalized_title:
-            return entries
 
-        filtered = []
-        for e in entries:
-            entry_title = e.get(title_key, "")
-            normalized_entry_title = normalize_composition(entry_title)
-            if normalized_title in normalized_entry_title:
-                filtered.append(e)
-        return filtered
+    # def _filter_by_composition(self, entries: List[dict], flower: Optional[str], composition_key: str) -> List[dict]:
+    #     """Фильтрует список элементов по ключевому слову в составе букета"""
+    #     if not flower:
+    #         return entries
+    #     normalized_flower = normalize_composition(flower)
+    #     if not normalized_flower:
+    #         return entries
+
+    #     filtered = []
+    #     for e in entries:
+    #         composition = e.get(composition_key, "")
+    #         if isinstance(composition, list):
+    #             composition = " ".join(composition)
+    #         normalized_composition = normalize_composition(composition)
+    #         if normalized_flower in normalized_composition:
+    #             filtered.append(e)
+    #     return filtered
 
     def _filter_by_composition(self, entries: List[dict], flower: Optional[str], composition_key: str) -> List[dict]:
-        """Фильтрует список элементов по ключевому слову в составе букета"""
         if not flower:
             return entries
         normalized_flower = normalize_composition(flower)
@@ -116,107 +116,68 @@ class PasifloraServer(MCPServer):
 
         filtered = []
         for e in entries:
-            composition = e.get(composition_key, "")
+            composition = e.get(composition_key, [])
             if isinstance(composition, list):
-                composition = " ".join(composition)
-            normalized_composition = normalize_composition(composition)
-            if normalized_flower in normalized_composition:
-                filtered.append(e)
+                for item in composition:
+                    if isinstance(item, dict):
+                        # Извлекаем текст состава из словBRA
+                        comp_text = item.get("Состав букета", "")
+                    elif isinstance(item, str):
+                        # Если элемент уже строка, используем его
+                        comp_text = item
+                    else:
+                        continue
+                    normalized_comp = normalize_composition(comp_text)
+                    if normalized_flower in normalized_comp:
+                        filtered.append(e)
+                        break  # Совпадение найдено, добавляем запись и переходим к следующей
+            elif isinstance(composition, str):
+                normalized_comp = normalize_composition(composition)
+                if normalized_flower in normalized_comp:
+                    filtered.append(e)
         return filtered
 
 
-    # async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
-    #     """Утилиты для выбора и форматирования с циклическим повтором"""
-    #     formatted = []
-
-    #     # Ленивый сброс раз в 24 часа
-    #     now = datetime.datetime.now()
-    #     if (now - self._last_reset) >= datetime.timedelta(hours=24):
-    #         self.shown_ids.clear()
-    #         self._last_reset = now
-
-    #     # Фильтруем товары, исключая уже показанные
-    #     new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-
-    #     # Если новых нет — сбрасываем shown_ids и даём заголовок
-    #     if not new_items:
-    #         self.shown_ids.clear()
-    #         formatted.append("Новых товаров нет, я прислал вам все, что было")
-            
-    #         # После сброса всё снова «новое»
-    #         new_items = entries
-
-    #     # Выбираем первые 3 из new_items
-    #     picked = new_items[:3]
-    #     for e in picked:
-    #         self.shown_ids.add(str(e[id_key]))
-
-    #     # Форматируем каждый выбранный товар
-    #     for idx, e in enumerate(picked, 1):
-    #         comp_text = ""
-    #         if composition and e.get(composition):
-    #             # comp_text = f"Состав:\n{e[composition]}\n\n"
-    #             comp_text = f"Состав:\n{json.dumps(e[composition], ensure_ascii=False, indent=2)}\n\n"
-
-    #         formatted.append(
-    #             f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
-    #             f"{comp_text}"
-    #             f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
-    #             f"bouquet_id: {e[id_key]}\n")
-    #     logging.info(f"[pick_and_format] formatted {formatted}")
-    #     return formatted
-
-    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
+    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
+        """Утилиты для выбора и форматирования с циклическим повтором"""
         formatted = []
 
+        # Ленивый сброс раз в 24 часа
         now = datetime.datetime.now()
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
             self.shown_ids.clear()
             self._last_reset = now
 
+        # Фильтруем товары, исключая уже показанные
         new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+
+        # Если новых нет — сбрасываем shown_ids и даём заголовок
         if not new_items:
             self.shown_ids.clear()
             formatted.append("Новых товаров нет, я прислал вам все, что было")
+            
+            # После сброса всё снова «новое»
             new_items = entries
 
+        # Выбираем первые 3 из new_items
         picked = new_items[:3]
         for e in picked:
             self.shown_ids.add(str(e[id_key]))
 
-        def format_composition(comp):
-            if not comp:
-                return ""
-            if not isinstance(comp, list):
-                logging.error(f"Ожидался список для composition, получен {type(comp)}: {comp}")
-                return "Состав: не удалось отформатировать"
-            formatted = "Состав:\n"
-            for variant in comp:
-                if not isinstance(variant, dict):
-                    logging.error(f"Ожидался словарь в списке composition, получен {type(variant)}: {variant}")
-                    continue
-                formatted += f"- {variant.get('Название варианта букета', 'Без названия')}:\n"
-                formatted += f"  {variant.get('Состав букета', 'Нет состава')}\n"
-                formatted += f"  Стоимость: {variant.get('Стоимость варианта букета', 'Не указана')}\n"
-            return formatted
-
+        # Форматируем каждый выбранный товар
         for idx, e in enumerate(picked, 1):
-            comp_text = format_composition(e.get(composition, []))
-            url = e.get(url_key, "")
-            if isinstance(url, list):
-                url = url[0] if url else ""
-            else:
-                url = str(url)  # Приводим к строке на случай других типов
+            comp_text = ""
+            if composition and e.get(composition):
+                # comp_text = f"Состав:\n{e[composition]}\n\n"
+                comp_text = f"Состав:\n{json.dumps(e[composition], ensure_ascii=False, indent=2)}\n\n"
 
             formatted.append(
-                f"{prefix}{idx}. {e.get(title_key, 'Нет названия')} - {e.get(price_key, 'Цена не указана')} ₸\n\n"
+                f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
                 f"{comp_text}"
-                f"{url}\n"
-                f"bouquet_id: {e.get(id_key, 'ID не указан')}\n"
-            )
-        logging.info(f"[pick_and_format] formatted: {formatted}")
+                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
+                f"bouquet_id: {e[id_key]}\n")
+        logging.info(f"[pick_and_format] formatted {formatted}")
         return formatted
-
 
     @property
     def name(self) -> str:
@@ -333,7 +294,6 @@ class PasifloraServer(MCPServer):
 
     async def _get_showcase(self, parameters: dict):
         cost = parameters.get("price")
-        # title = parameters.get("title")
         flower = parameters.get("flower")
 
         try:
@@ -369,9 +329,6 @@ class PasifloraServer(MCPServer):
             # Фильтрация по цене
             filtered_entries = self._filter_by_price(entries, cost, "Стоимость")
 
-            # Фильтрация по названию
-            # filtered_entries = self._filter_by_title(filtered_entries, title, "bouquet_title")
-
             # Фильтрация по составу
             filtered_entries = self._filter_by_composition(filtered_entries, flower, "Состав букета")
 
@@ -394,7 +351,6 @@ class PasifloraServer(MCPServer):
     
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
-        # title = parameters.get("title")
         flower = parameters.get("flower")
 
         try:
