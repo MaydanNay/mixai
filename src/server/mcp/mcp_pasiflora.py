@@ -59,48 +59,60 @@ class PasifloraServer(MCPServer):
         self.selected_bouquet_id: str = ""
         self.selected_bouquet_type: str = ""
 
-    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
-        """Утилиты для выбора и форматирования с циклическим повтором"""
-        formatted = []
+    # async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
+    #     """Утилиты для выбора и форматирования с циклическим повтором"""
+    #     formatted = []
 
-        # Ленивый сброс раз в 24 часа
-        now = datetime.datetime.now()
-        if (now - self._last_reset) >= datetime.timedelta(hours=24):
-            self.shown_ids.clear()
-            self._last_reset = now
+    #     # Ленивый сброс раз в 24 часа
+    #     now = datetime.datetime.now()
+    #     if (now - self._last_reset) >= datetime.timedelta(hours=24):
+    #         self.shown_ids.clear()
+    #         self._last_reset = now
 
-        # Фильтруем товары, исключая уже показанные
-        new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
+    #     # Фильтруем товары, исключая уже показанные
+    #     new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
 
-        # Если новых нет — сбрасываем shown_ids и даём заголовок
-        if not new_items:
-            self.shown_ids.clear()
-            formatted.append("Новых товаров нет, я прислал вам все, что было")
+    #     # Если новых нет — сбрасываем shown_ids и даём заголовок
+    #     if not new_items:
+    #         self.shown_ids.clear()
+    #         formatted.append("Новых товаров нет, я прислал вам все, что было")
             
-            # После сброса всё снова «новое»
-            new_items = entries
+    #         # После сброса всё снова «новое»
+    #         new_items = entries
 
-        # Выбираем первые 3 из new_items
-        picked = new_items[:3]
-        for e in picked:
-            self.shown_ids.add(str(e[id_key]))
+    #     # Выбираем первые 3 из new_items
+    #     picked = new_items[:3]
+    #     for e in picked:
+    #         self.shown_ids.add(str(e[id_key]))
 
-        # Форматируем каждый выбранный товар
-        for idx, e in enumerate(picked, 1):
+    #     # Форматируем каждый выбранный товар
+    #     for idx, e in enumerate(picked, 1):
+    #         comp_text = ""
+    #         if composition and e.get(composition):
+    #             comp_text = f"Состав:\n{e[composition]}\n\n"
+
+    #         formatted.append(
+    #             f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
+    #             f"{comp_text}"
+    #             f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
+    #             f"bouquet_id: {e[id_key]}\n")
+    #     logging.info(f"[pick_and_format] formatted {formatted}")
+    #     return formatted
+
+    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
+        formatted = []
+        for idx, e in enumerate(entries, 1):
             comp_text = ""
             if composition and e.get(composition):
                 comp_text = f"Состав:\n{e[composition]}\n\n"
-
             formatted.append(
                 f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
                 f"{comp_text}"
                 f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
                 f"bouquet_id: {e[id_key]}\n"
             )
-
         logging.info(f"[pick_and_format] formatted {formatted}")
         return formatted
-
 
     @property
     def name(self) -> str:
@@ -222,14 +234,6 @@ class PasifloraServer(MCPServer):
             logging.info(f"Тип output: {type(output)}")
             # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_showcase")
 
-            # # Проверка, если output - строка (сообщение об ошибке)
-            # if isinstance(output, str):
-            #     logging.error(f"Ошибка при получении get_showcase: {output}")
-            #     self.bouquets = {}
-            #     return CallToolResult(
-            #         content=[TextContent(type="text", text="Ошибка при получении данных витрины.")],
-            #         isError=True)
-            
             # Проверка, что output - словарь
             if isinstance(output, dict):
                 for key, value in output.items():
@@ -298,14 +302,6 @@ class PasifloraServer(MCPServer):
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
             # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
-
-            # # Проверка, если output - строка
-            # if isinstance(output, str):
-            #     logging.error(f"Ошибка при получении get_specifications: {output}")
-            #     self.specifications = {}
-            #     return CallToolResult(
-            #         content=[TextContent(type="text", text="Ошибка при получении данных спецификаций.")],
-            #         isError=True)
         
             # Сохраняем данные букетов в атрибут класса
             if isinstance(output, dict):
