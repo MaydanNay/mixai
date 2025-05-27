@@ -42,10 +42,6 @@ tool_get_specifications = [
                         "type": "string",
                         "description": "Название цветка для фильтрации"
                     },
-                    "title": {
-                        "type": "string",
-                        "description": "Название товара для фильтрации"
-                    }
                 },
                 "required": []
             }

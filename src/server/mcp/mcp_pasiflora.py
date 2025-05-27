@@ -318,7 +318,7 @@ class PasifloraServer(MCPServer):
             filtered_entries = self._filter_by_price(entries, cost, "Стоимость")
 
             # Фильтрация по названию
-            filtered_entries = self._filter_by_title(filtered_entries, title, "bouquet_title")
+            # filtered_entries = self._filter_by_title(filtered_entries, title, "bouquet_title")
 
             # Фильтрация по составу
             filtered_entries = self._filter_by_composition(filtered_entries, flower, "Состав букета")
@@ -381,7 +381,7 @@ class PasifloraServer(MCPServer):
             filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
 
             # Фильтрация по названию
-            filtered_specs = self._filter_by_title(filtered_specs, title, "bouquet_title")
+            # filtered_specs = self._filter_by_title(filtered_specs, title, "bouquet_title")
 
             # Фильтрация по составу
             filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
@@ -434,8 +434,8 @@ class PasifloraServer(MCPServer):
             filtered_sweets = self._filter_by_price(sweets, cost, "price")
 
             # Фильтрация по названию
-            filtered_toys = self._filter_by_title(filtered_toys, title, "title")
-            filtered_sweets = self._filter_by_title(filtered_sweets, title, "title")
+            # filtered_toys = self._filter_by_title(filtered_toys, title, "title")
+            # filtered_sweets = self._filter_by_title(filtered_sweets, title, "title")
 
             # Передаем отфильтрованные данные в pick_and_format
             self.lines = await self.pick_and_format(filtered_toys, "id", "title", "price", "url", prefix="Игрушка ")

@@ -156,7 +156,7 @@ class PasifloraToken():
         if datetime.now(timezone.utc) >= self.access_expire_at - timedelta(minutes=5):
             self.logger.info("access_token скоро истечёт или уже истёк.")
             return True
-        self.logger.info("✅ access_token действителен")
+        # self.logger.info("✅ access_token действителен")
         return False
     
     def is_refresh_token_expired(self):
@@ -188,5 +188,5 @@ class PasifloraToken():
                         await self.login()
             except Exception as e:
                 self.logger.error(f"Необработанная ошибка в цикле авторизации: {e}")
-            self.logger.info("Итерация завершена, ожидаем 60 секунд перед следующей проверкой")
+            # self.logger.info("Итерация завершена, ожидаем 60 секунд перед следующей проверкой")
             await asyncio.sleep(self.interval)
