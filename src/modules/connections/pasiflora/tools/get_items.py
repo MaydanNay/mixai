@@ -81,6 +81,10 @@ tool_get_items = [
 					"price": {
                         "type": "number",
                         "description": "Стоимость товара для фильтрации"
+                    },
+					"title": {
+                        "type": "string",
+                        "description": "Название товара для фильтрации"
                     }
                 },
                 "required": ["category"]

@@ -90,8 +90,24 @@ class PasifloraServer(MCPServer):
                 continue
         return filtered
     
+    def _filter_by_title(self, entries: List[dict], title: Optional[str], title_key: str) -> List[dict]:
+        """Фильтрует список элементов по ключевому слову в названии товара"""
+        if not title:
+            return entries
+        normalized_title = normalize_composition(title)
+        if not normalized_title:
+            return entries
+
+        filtered = []
+        for e in entries:
+            entry_title = e.get(title_key, "")
+            normalized_entry_title = normalize_composition(entry_title)
+            if normalized_title in normalized_entry_title:
+                filtered.append(e)
+        return filtered
+
     def _filter_by_composition(self, entries: List[dict], flower: Optional[str], composition_key: str) -> List[dict]:
-        """Фильтрует список элементов по ключевому слову в составе букета."""
+        """Фильтрует список элементов по ключевому слову в составе букета"""
         if not flower:
             return entries
         normalized_flower = normalize_composition(flower)
@@ -265,6 +281,7 @@ class PasifloraServer(MCPServer):
 
     async def _get_showcase(self, parameters: dict):
         cost = parameters.get("price")
+        title = parameters.get("title")
         flower = parameters.get("flower")
 
         try:
@@ -300,6 +317,9 @@ class PasifloraServer(MCPServer):
             # Фильтрация по цене
             filtered_entries = self._filter_by_price(entries, cost, "Стоимость")
 
+            # Фильтрация по названию
+            filtered_entries = self._filter_by_title(filtered_entries, title, "bouquet_title")
+
             # Фильтрация по составу
             filtered_entries = self._filter_by_composition(filtered_entries, flower, "Состав букета")
 
@@ -322,8 +342,9 @@ class PasifloraServer(MCPServer):
         
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
+        title = parameters.get("title")
         flower = parameters.get("flower")
-        
+
         try:
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
@@ -359,8 +380,11 @@ class PasifloraServer(MCPServer):
             # Фильтрация по цене
             filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
 
+            # Фильтрация по названию
+            filtered_specs = self._filter_by_title(filtered_specs, title, "bouquet_title")
+
             # Фильтрация по составу
-            filtered_entries = self._filter_by_composition(filtered_entries, flower, "Состав букета")
+            filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
 
             self.lines = await self.pick_and_format(
                 entries=filtered_specs,
@@ -381,6 +405,7 @@ class PasifloraServer(MCPServer):
     async def _get_items(self, parameters: dict):
         category = parameters.get("category")
         cost = parameters.get("price")
+        title = parameters.get("title")
         if not category:
             return CallToolResult(error="Отсутствует обязательный параметр 'category'")
         try:
@@ -407,6 +432,10 @@ class PasifloraServer(MCPServer):
             # Фильтрация по цене
             filtered_toys = self._filter_by_price(toys, cost, "price")
             filtered_sweets = self._filter_by_price(sweets, cost, "price")
+
+            # Фильтрация по названию
+            filtered_toys = self._filter_by_title(filtered_toys, title, "title")
+            filtered_sweets = self._filter_by_title(filtered_sweets, title, "title")
 
             # Передаем отфильтрованные данные в pick_and_format
             self.lines = await self.pick_and_format(filtered_toys, "id", "title", "price", "url", prefix="Игрушка ")

@@ -48,6 +48,10 @@ tool_get_showcase = [
                     "flower": {
                         "type": "string",
                         "description": "Название цветка для фильтрации"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Название товара для фильтрации"
                     }
                 },
                 "required": []
