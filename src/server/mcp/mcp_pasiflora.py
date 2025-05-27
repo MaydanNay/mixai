@@ -169,47 +169,52 @@ class PasifloraServer(MCPServer):
     async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):
         formatted = []
 
-        # Ленивый сброс раз в 24 часа
         now = datetime.datetime.now()
         if (now - self._last_reset) >= datetime.timedelta(hours=24):
             self.shown_ids.clear()
             self._last_reset = now
 
-        # Фильтруем товары, исключая уже показанные
         new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
-
-        # Если новых нет — сбрасываем shown_ids и даём заголовок
         if not new_items:
             self.shown_ids.clear()
             formatted.append("Новых товаров нет, я прислал вам все, что было")
             new_items = entries
 
-        # Выбираем первые 3 из new_items
         picked = new_items[:3]
         for e in picked:
             self.shown_ids.add(str(e[id_key]))
 
-        # Функция для форматирования состава
         def format_composition(comp):
             if not comp:
                 return ""
+            if not isinstance(comp, list):
+                logging.error(f"Ожидался список для composition, получен {type(comp)}: {comp}")
+                return "Состав: не удалось отформатировать"
             formatted = "Состав:\n"
             for variant in comp:
+                if not isinstance(variant, dict):
+                    logging.error(f"Ожидался словарь в списке composition, получен {type(variant)}: {variant}")
+                    continue
                 formatted += f"- {variant.get('Название варианта букета', 'Без названия')}:\n"
                 formatted += f"  {variant.get('Состав букета', 'Нет состава')}\n"
                 formatted += f"  Стоимость: {variant.get('Стоимость варианта букета', 'Не указана')}\n"
             return formatted
 
-        # Форматируем каждый выбранный товар
         for idx, e in enumerate(picked, 1):
-            comp_text = format_composition(e.get(composition))
+            comp_text = format_composition(e.get(composition, []))
+            url = e.get(url_key, "")
+            if isinstance(url, list):
+                url = url[0] if url else ""
+            else:
+                url = str(url)  # Приводим к строке на случай других типов
 
             formatted.append(
-                f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
+                f"{prefix}{idx}. {e.get(title_key, 'Нет названия')} - {e.get(price_key, 'Цена не указана')} ₸\n\n"
                 f"{comp_text}"
-                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
-                f"bouquet_id: {e[id_key]}\n")
-        logging.info(f"[pick_and_format] formatted {formatted}")
+                f"{url}\n"
+                f"bouquet_id: {e.get(id_key, 'ID не указан')}\n"
+            )
+        logging.info(f"[pick_and_format] formatted: {formatted}")
         return formatted
 
 
