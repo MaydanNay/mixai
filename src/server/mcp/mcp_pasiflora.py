@@ -281,7 +281,7 @@ class PasifloraServer(MCPServer):
 
     async def _get_showcase(self, parameters: dict):
         cost = parameters.get("price")
-        title = parameters.get("title")
+        # title = parameters.get("title")
         flower = parameters.get("flower")
 
         try:
@@ -339,16 +339,17 @@ class PasifloraServer(MCPServer):
                     content=[TextContent(type="text", text="Ошибка при получении данных get_showcase.")],
                     isError=True)
 
-
+    
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
-        title = parameters.get("title")
+        # title = parameters.get("title")
         flower = parameters.get("flower")
 
         try:
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
-
+            logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
+        
             # Сохраняем данные букетов в атрибут класса
             if isinstance(output, dict):
                 for key, value in output.items():
@@ -360,38 +361,27 @@ class PasifloraServer(MCPServer):
                 self.specifications = output
             else:
                 raise TypeError(f"Неподдерживаемый тип данных: {type(output)}")
-
+            
             # Формирование списка спецификаций
             specs = []
-            for bouquet_title, v in output.items():
+            for title, v in output.items():
                 if isinstance(v, dict):
-                    # Обрабатываем поле "Изображение"
-                    image_data = v.get("Изображение", "")
-                    if isinstance(image_data, list) and image_data:
-                        # Если это список словарей, берем URL из первого элемента
-                        image_url = image_data[0].get("url", "") if isinstance(image_data[0], dict) else str(image_data[0])
-                    elif isinstance(image_data, str):
-                        # Если это строка, берем первый URL
-                        image_url = image_data.split(", ")[0] if ", " in image_data else image_data
-                    else:
-                        image_url = ""
-
                     spec = {
                         "bouquet_id": v.get("bouquet_id"),
-                        "bouquet_title": v.get("bouquet_title", bouquet_title),
+                        "bouquet_title": v.get("bouquet_title"),
                         "bouquet_sale_amount": v.get("Максимальная цена"),
-                        "images_urls": image_url,
+                        "images_urls": v.get("Изображение", "").split(", ")[0],
                         "composition": v.get("Варианты букета", [])
                     }
                     specs.append(spec)
                 else:
-                    logging.error(f"Некорректные данные для {bouquet_title}: {v}")
+                    logging.error(f"Некорректные данные для {title}: {v}")
 
             # Фильтрация по цене
             filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
 
             # Фильтрация по названию
-            filtered_specs = self._filter_by_title(filtered_specs, title, "bouquet_title")
+            # filtered_specs = self._filter_by_title(filtered_specs, title, "bouquet_title")
 
             # Фильтрация по составу
             filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
@@ -410,67 +400,6 @@ class PasifloraServer(MCPServer):
             return CallToolResult(
                 content=[TextContent(type="text", text="Ошибка при получении данных get_specifications.")],
                 isError=True)
-    
-    # async def _get_specifications(self, parameters: dict):
-    #     cost = parameters.get("price")
-    #     title = parameters.get("title")
-    #     flower = parameters.get("flower")
-
-    #     try:
-    #         output = await get_cache.get_specifications()
-    #         logging.info(f"Тип output: {type(output)}")
-    #         # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
-        
-    #         # Сохраняем данные букетов в атрибут класса
-    #         if isinstance(output, dict):
-    #             for key, value in output.items():
-    #                 if isinstance(value, str):
-    #                     try:
-    #                         output[key] = json.loads(value)
-    #                     except json.JSONDecodeError:
-    #                         logging.error(f"Не удалось распарсить данные для {key}: {value}")
-    #             self.specifications = output
-    #         else:
-    #             raise TypeError(f"Неподдерживаемый тип данных: {type(output)}")
-            
-    #         # Формирование списка спецификаций
-    #         specs = []
-    #         for title, v in output.items():
-    #             if isinstance(v, dict):
-    #                 spec = {
-    #                     "bouquet_id": v.get("bouquet_id"),
-    #                     "bouquet_title": v.get("bouquet_title"),
-    #                     "bouquet_sale_amount": v.get("Максимальная цена"),
-    #                     "images_urls": v.get("Изображение", "").split(", ")[0],
-    #                     "composition": v.get("Варианты букета", [])
-    #                 }
-    #                 specs.append(spec)
-    #             else:
-    #                 logging.error(f"Некорректные данные для {title}: {v}")
-
-    #         # Фильтрация по цене
-    #         filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
-
-    #         # Фильтрация по названию
-    #         # filtered_specs = self._filter_by_title(filtered_specs, title, "bouquet_title")
-
-    #         # Фильтрация по составу
-    #         filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
-
-    #         self.lines = await self.pick_and_format(
-    #             entries=filtered_specs,
-    #             id_key="bouquet_id",
-    #             title_key="bouquet_title",
-    #             price_key="bouquet_sale_amount",
-    #             url_key="images_urls",
-    #             composition="composition")
-    #         content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
-    #         return CallToolResult(content=content)
-    #     except Exception as e:
-    #         logging.error(f"Ошибка при получении get_specifications: {e}")
-    #         return CallToolResult(
-    #             content=[TextContent(type="text", text="Ошибка при получении данных get_specifications.")],
-    #             isError=True)
         
 
     async def _get_items(self, parameters: dict):
