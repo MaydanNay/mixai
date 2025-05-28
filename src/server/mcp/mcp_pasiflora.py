@@ -114,11 +114,13 @@ class PasifloraServer(MCPServer):
         filtered = []
         for e in entries:
             comps = e.get(composition_key, [])
-            # убедимся, что работаем со списком
+            
+            # Убедимся, что работаем со списком
             if not isinstance(comps, list):
                 comps = [comps]
+                
             for item in comps:
-                # для словарей — склеиваем все строковые поля
+                # Для словарей — склеиваем все строковые поля
                 if isinstance(item, dict):
                     text = " ".join(str(v) for v in item.values())
                 else:
@@ -127,7 +129,6 @@ class PasifloraServer(MCPServer):
                     filtered.append(e)
                     break
         return filtered
-
 
     async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
         """Утилиты для выбора и форматирования с циклическим повтором"""
@@ -346,7 +347,7 @@ class PasifloraServer(MCPServer):
         try:
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
-            logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
+            # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
 
             # Сохраняем данные букетов в атрибут класса
             if isinstance(output, dict):
@@ -498,7 +499,7 @@ class PasifloraServer(MCPServer):
             "customer_phone": parameters.get("customer_phone"),
             "customer_gender": parameters.get("customer_gender") or "",
             "customer_instagram": parameters.get("customer_instagram") or "",
-        }
+        } 
         logging.info(f"[_order_data_collection] сформированный params {json.dumps(params, indent=4, ensure_ascii=False)}")
         
         try:
