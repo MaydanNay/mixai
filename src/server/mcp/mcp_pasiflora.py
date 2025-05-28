@@ -107,34 +107,25 @@ class PasifloraServer(MCPServer):
     #             filtered.append(e)
     #     return filtered
 
-    def _filter_by_composition(self, entries: List[dict], flower: Optional[str], composition_key: str) -> List[dict]:
+    def _filter_by_composition(self, entries, flower, composition_key):
         if not flower:
             return entries
-        normalized_flower = normalize_composition(flower)
-        if not normalized_flower:
-            return entries
-
+        nf = normalize_composition(flower)
         filtered = []
         for e in entries:
-            composition = e.get(composition_key, [])
-            if isinstance(composition, list):
-                for item in composition:
-                    if isinstance(item, dict):
-                        # Извлекаем текст состава из словBRA
-                        comp_text = item.get("Состав букета", "")
-                    elif isinstance(item, str):
-                        # Если элемент уже строка, используем его
-                        comp_text = item
-                    else:
-                        continue
-                    normalized_comp = normalize_composition(comp_text)
-                    if normalized_flower in normalized_comp:
-                        filtered.append(e)
-                        break  # Совпадение найдено, добавляем запись и переходим к следующей
-            elif isinstance(composition, str):
-                normalized_comp = normalize_composition(composition)
-                if normalized_flower in normalized_comp:
+            comps = e.get(composition_key, [])
+            # убедимся, что работаем со списком
+            if not isinstance(comps, list):
+                comps = [comps]
+            for item in comps:
+                # для словарей — склеиваем все строковые поля
+                if isinstance(item, dict):
+                    text = " ".join(str(v) for v in item.values())
+                else:
+                    text = str(item)
+                if nf in normalize_composition(text):
                     filtered.append(e)
+                    break
         return filtered
 
 
@@ -168,8 +159,8 @@ class PasifloraServer(MCPServer):
         for idx, e in enumerate(picked, 1):
             comp_text = ""
             if composition and e.get(composition):
-                # comp_text = f"Состав:\n{e[composition]}\n\n"
-                comp_text = f"Состав:\n{json.dumps(e[composition], ensure_ascii=False, indent=2)}\n\n"
+                comp_text = f"Состав:\n{e[composition]}\n\n"
+                # comp_text = f"Состав:\n{json.dumps(e[composition], ensure_ascii=False, indent=2)}\n\n"
 
             formatted.append(
                 f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
@@ -356,7 +347,7 @@ class PasifloraServer(MCPServer):
         try:
             output = await get_cache.get_specifications()
             logging.info(f"Тип output: {type(output)}")
-            # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
+            logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
 
             # Сохраняем данные букетов в атрибут класса
             if isinstance(output, dict):
@@ -389,6 +380,7 @@ class PasifloraServer(MCPServer):
             filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
 
             logging.info(f"Тип composition для {spec['bouquet_title']}: {type(spec['composition'])}")
+            logging.info(f"Composition для букета {spec['bouquet_title']}: {spec['composition']!r}")
 
             # Фильтрация по составу
             filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
