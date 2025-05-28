@@ -2,6 +2,7 @@ import json
 import logging
 import asyncio
 
+from src.modules.bots.auto_lider.agent import AI_consultant_auto_lider
 from src.modules.bots.agent import AI_consultant
 from src.modules.bots.assistant.agent import AI_assistant
 from src.modules.bots.foryouflowers.agent import AI_foryouflowers
@@ -54,6 +55,14 @@ class Dispatch():
                     self.channel,
                     self.customer_name)
                 
+            elif self.agent_name == "AI_consultant_auto_lider":
+                self._agents[customer_id] = AI_consultant_auto_lider(
+                    self.agent_id,
+                    self.access_token,
+                    customer_id,
+                    self.channel,
+                    self.customer_name)
+                
             else:
                 self._agents[customer_id] = AI_consultant(
                     self.agent_id,
@@ -68,6 +77,7 @@ class Dispatch():
             logging.info(f"Используется кешированный агент для {customer_id}, id={id(self._agents[customer_id])}")
         return self._agents[customer_id]
     
+
     async def dispatch_user_message(self, customer_id, content: str) -> str:
         """Отправляет ответ агента пользователю
         session_id определяет, какой экземпляр агента использовать.

@@ -10,8 +10,7 @@ class AIResponseHandler:
 
     @classmethod
     def clean_text(cls, text: Optional[str]) -> str:
-        """Обработка и очистка текста от лишних символов.
-        """
+        """Очистка текста от лишних символов"""
         if not text:
             return ""
 
@@ -50,8 +49,7 @@ class AIResponseHandler:
 
     @classmethod
     def extract_image_url_from_line(cls, line: str) -> Optional[str]:
-        """Извлекает URL изображения из строки, если он присутствует.
-        """
+        """Извлекает URL изображения, если он присутствует"""
         match = cls.IMAGE_URL_PATTERN.search(line)
         if match:
             return match.group(0).strip()
@@ -60,8 +58,7 @@ class AIResponseHandler:
 
     @staticmethod
     def split_into_blocks(text: str) -> List[str]:
-        """Разбивает текст на блоки с помощью '|' символа
-        """
+        """Разбивает текст на блоки с помощью '|' символа"""
         blocks = []
         if "|" in text:
             parts = [part.strip() for part in text.split("|") if part.strip()]
