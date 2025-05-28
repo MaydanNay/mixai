@@ -390,9 +390,6 @@ class PasifloraServer(MCPServer):
 
             logging.info(f"Тип composition для {spec['bouquet_title']}: {type(spec['composition'])}")
 
-            # Фильтрация по названию
-            # filtered_specs = self._filter_by_title(filtered_specs, title, "bouquet_title")
-
             # Фильтрация по составу
             filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
             
@@ -415,7 +412,6 @@ class PasifloraServer(MCPServer):
     async def _get_items(self, parameters: dict):
         category = parameters.get("category")
         cost = parameters.get("price")
-        title = parameters.get("title")
         if not category:
             return CallToolResult(error="Отсутствует обязательный параметр 'category'")
         try:
@@ -442,10 +438,6 @@ class PasifloraServer(MCPServer):
             # Фильтрация по цене
             filtered_toys = self._filter_by_price(toys, cost, "price")
             filtered_sweets = self._filter_by_price(sweets, cost, "price")
-
-            # Фильтрация по названию
-            # filtered_toys = self._filter_by_title(filtered_toys, title, "title")
-            # filtered_sweets = self._filter_by_title(filtered_sweets, title, "title")
 
             # Передаем отфильтрованные данные в pick_and_format
             self.lines = await self.pick_and_format(filtered_toys, "id", "title", "price", "url", prefix="Игрушка ")
