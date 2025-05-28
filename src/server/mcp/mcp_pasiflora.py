@@ -340,65 +340,148 @@ class PasifloraServer(MCPServer):
                     isError=True)
 
     
+    # async def _get_specifications(self, parameters: dict):
+    #     cost = parameters.get("price")
+    #     flower = parameters.get("flower")
+
+    #     try:
+    #         output = await get_cache.get_specifications()
+    #         logging.info(f"Тип output: {type(output)}")
+    #         logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
+
+    #         # Сохраняем данные букетов в атрибут класса
+    #         if isinstance(output, dict):
+    #             for key, value in output.items():
+    #                 if isinstance(value, str):
+    #                     try:
+    #                         output[key] = json.loads(value)
+    #                     except json.JSONDecodeError:
+    #                         logging.error(f"Не удалось распарсить данные для {key}: {value}")
+    #             self.specifications = output
+    #         else:
+    #             raise TypeError(f"Неподдерживаемый тип данных: {type(output)}")
+            
+    #         # Формирование списка спецификаций
+    #         specs = []
+    #         for title, v in output.items():
+    #             if isinstance(v, dict):
+    #                 spec = {
+    #                     "bouquet_id": v.get("bouquet_id"),
+    #                     "bouquet_title": v.get("bouquet_title"),
+    #                     "bouquet_sale_amount": v.get("Максимальная цена"),
+    #                     "images_urls": v.get("Изображение", "").split(", ")[0],
+    #                     "composition": v.get("Варианты букета", [])
+    #                 }
+    #                 specs.append(spec)
+    #             else:
+    #                 logging.error(f"Некорректные данные для {title}: {v}")
+
+    #         # Фильтрация по цене
+    #         filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
+
+    #         logging.info(f"Тип composition для {spec['bouquet_title']}: {type(spec['composition'])}")
+    #         logging.info(f"Composition для букета {spec['bouquet_title']}: {spec['composition']!r}")
+
+    #         # Фильтрация по составу
+    #         filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
+            
+    #         self.lines = await self.pick_and_format(
+    #             entries=filtered_specs,
+    #             id_key="bouquet_id",
+    #             title_key="bouquet_title",
+    #             price_key="bouquet_sale_amount",
+    #             url_key="images_urls",
+    #             composition="composition")
+    #         content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
+    #         return CallToolResult(content=content)
+    #     except Exception as e:
+    #         logging.error(f"Ошибка при получении get_specifications: {e}")
+    #         return CallToolResult(
+    #             content=[TextContent(type="text", text="Ошибка при получении данных get_specifications.")],
+    #             isError=True)
+
+
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
         flower = parameters.get("flower")
 
         try:
+            # Получаем сырой кеш
             output = await get_cache.get_specifications()
-            logging.info(f"Тип output: {type(output)}")
             logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
 
-            # Сохраняем данные букетов в атрибут класса
+            # Если в кеше строки лежат как JSON-закодированные, распарсим
             if isinstance(output, dict):
-                for key, value in output.items():
-                    if isinstance(value, str):
+                for k, v in output.items():
+                    if isinstance(v, str):
                         try:
-                            output[key] = json.loads(value)
+                            output[k] = json.loads(v)
                         except json.JSONDecodeError:
-                            logging.error(f"Не удалось распарсить данные для {key}: {value}")
+                            logging.error(f"Не удалось распарсить данные для {k}: {v}")
                 self.specifications = output
             else:
                 raise TypeError(f"Неподдерживаемый тип данных: {type(output)}")
-            
-            # Формирование списка спецификаций
-            specs = []
+
+            # Шаг 1: Соберём “сырые” записи, где у каждого букета — список вариантов
+            raw = []
             for title, v in output.items():
-                if isinstance(v, dict):
-                    spec = {
-                        "bouquet_id": v.get("bouquet_id"),
-                        "bouquet_title": v.get("bouquet_title"),
-                        "bouquet_sale_amount": v.get("Максимальная цена"),
-                        "images_urls": v.get("Изображение", "").split(", ")[0],
-                        "composition": v.get("Варианты букета", [])
-                    }
-                    specs.append(spec)
-                else:
+                if not isinstance(v, dict):
                     logging.error(f"Некорректные данные для {title}: {v}")
+                    continue
 
-            # Фильтрация по цене
-            filtered_specs = self._filter_by_price(specs, cost, "bouquet_sale_amount")
+                raw.append({
+                    "bouquet_id":        v.get("bouquet_id"),
+                    "bouquet_title":     v.get("bouquet_title"),
+                    "max_price":         v.get("Максимальная цена"),
+                    "image_url":         v.get("Изображение", "").split(", ")[0],
+                    "variants":          v.get("Варианты букета", []),
+                })
 
-            logging.info(f"Тип composition для {spec['bouquet_title']}: {type(spec['composition'])}")
-            logging.info(f"Composition для букета {spec['bouquet_title']}: {spec['composition']!r}")
+            # Шаг 2: “Разворачиваем” каждый вариант в отдельный словарь
+            specs = []
+            for item in raw:
+                for var in item["variants"]:
+                    # Собираем итоговый заголовок: основное название + название варианта
+                    base = item["bouquet_title"] or ""
+                    vt   = var.get("Название варианта букета") or ""
+                    full_title = f"{base} {vt}".strip()
 
-            # Фильтрация по составу
-            filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
-            
+                    specs.append({
+                        "bouquet_id":           item["bouquet_id"],
+                        "bouquet_title":        full_title,
+                        # Стоимость в формате строки, но фильтрация умеет сравнивать
+                        "bouquet_sale_amount":  var.get("Стоимость варианта букета"),
+                        "images_urls":          item["image_url"],
+                        # теперь это просто строка, фильтр по составу и форматтер к этому готовы
+                        "composition":          var.get("Состав букета"),
+                    })
+
+            # Шаг 3: фильтрация по цене
+            filtered = self._filter_by_price(specs, cost, "bouquet_sale_amount")
+
+            # Шаг 4: фильтрация по составу (ищем flower в строке composition)
+            filtered = self._filter_by_composition(filtered, flower, "composition")
+
+            # Шаг 5: собираем в итоговый вывод
             self.lines = await self.pick_and_format(
-                entries=filtered_specs,
+                entries=filtered,
                 id_key="bouquet_id",
                 title_key="bouquet_title",
                 price_key="bouquet_sale_amount",
                 url_key="images_urls",
-                composition="composition")
+                composition="composition"
+            )
+
             content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
             return CallToolResult(content=content)
+
         except Exception as e:
             logging.error(f"Ошибка при получении get_specifications: {e}")
             return CallToolResult(
                 content=[TextContent(type="text", text="Ошибка при получении данных get_specifications.")],
-                isError=True)
+                isError=True
+            )
+
         
 
     async def _get_items(self, parameters: dict):

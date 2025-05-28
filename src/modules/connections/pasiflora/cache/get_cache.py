@@ -4,8 +4,7 @@ from src.database.db_connection import db_conn
 from src.modules.connections.pasiflora.cache.db_cache import CachePasiflora
 
 def convert_all_to_string(data: Any) -> Any:
-    """Рекурсивно преобразует все ключи и значения в строку.
-    """
+    """Рекурсивно преобразует все ключи и значения в строку"""
     if isinstance(data, dict):
         return {str(key): convert_all_to_string(value) for key, value in data.items()}
     elif isinstance(data, list):
