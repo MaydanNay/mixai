@@ -148,6 +148,7 @@ class CachePasiflora:
         #                 "Стоимость варианта букета": f"{price_value} ₸" if price_value else "N/A"
         #             })
         #     return {f"{idx}.{b['bouquet_title']}": b for idx, b in enumerate(bouquets.values(), start=1)}
+
         def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             bouquets: Dict[str, Any] = {}
             for row in rows:
@@ -194,7 +195,7 @@ class CachePasiflora:
             }
     
         self.spec_cache = await fetch_with_retry(pool, query, process, "specifications")
-        logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
+        # logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
 
         return self.spec_cache
 

@@ -212,7 +212,6 @@ class PasifloraServer(MCPServer):
             return CallToolResult(
                 content=[TextContent(type="text", text=json.dumps(f"Неизвестный инструмент: {tool_name}"), ensure_ascii=False)],
                 isError=True)
-    
 
     async def _ensure_showcase_loaded(self):
         """Ленивая загрузка витрины с приведением ключей к нижнему регистру."""
