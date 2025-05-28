@@ -112,7 +112,7 @@ class PasifloraServer(MCPServer):
                     break
         return filtered
 
-    async def pick_and_format(self, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
+    async def pick_and_format(self, type_b, entries, id_key, title_key, price_key, url_key, composition=None, prefix=""):  
         """Утилиты для выбора и форматирования с циклическим повтором"""
         formatted = []
 
@@ -146,10 +146,10 @@ class PasifloraServer(MCPServer):
                 # comp_text = f"Состав:\n{json.dumps(e[composition], ensure_ascii=False, indent=2)}\n\n"
 
             formatted.append(
+                f"{type_b}:"
                 f"{prefix}{idx}. {e[title_key]} - {e[price_key]} ₸\n\n"
                 f"{comp_text}"
-                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
-                f"bouquet_id: {e[id_key]}\n")
+                f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n")
         logging.info(f"[pick_and_format] formatted {json.dumps(formatted, indent=4, ensure_ascii=False)}")
         return formatted
 
@@ -261,10 +261,8 @@ class PasifloraServer(MCPServer):
     async def _get_showcase(self, parameters: dict):
         cost = parameters.get("price")
         flower = parameters.get("flower")
-
         try:
             output = await get_cache.get_showcase()
-            logging.info(f"Тип output: {type(output)}")
             # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_showcase")
 
             # Проверка, что output - словарь
@@ -300,6 +298,7 @@ class PasifloraServer(MCPServer):
 
             # Указываем ключи в соответствии с полями кэша
             self.lines = await self.pick_and_format(
+                type_b="Готовые букеты на витрине",
                 entries=filtered_entries,
                 id_key="bouquet_id",
                 title_key="bouquet_title",
@@ -318,10 +317,8 @@ class PasifloraServer(MCPServer):
     async def _get_specifications(self, parameters: dict):
         cost = parameters.get("price")
         flower = parameters.get("flower")
-
         try:
             output = await get_cache.get_specifications()
-            logging.info(f"Тип output: {type(output)}")
             # logging.info(f"Получено {json.dumps(output, indent=4, ensure_ascii=False)} из get_specifications")
 
             # Сохраняем данные букетов в атрибут класса
@@ -361,6 +358,7 @@ class PasifloraServer(MCPServer):
             filtered_specs = self._filter_by_composition(filtered_specs, flower, "composition")
             
             self.lines = await self.pick_and_format(
+                type_b="Букеты которые можем собрать",
                 entries=filtered_specs,
                 id_key="bouquet_id",
                 title_key="bouquet_title",
@@ -375,7 +373,6 @@ class PasifloraServer(MCPServer):
                 content=[TextContent(type="text", text="Ошибка при получении данных get_specifications.")],
                 isError=True)
         
-
     async def _get_items(self, parameters: dict):
         category = parameters.get("category")
         cost = parameters.get("price")
@@ -407,8 +404,22 @@ class PasifloraServer(MCPServer):
             filtered_sweets = self._filter_by_price(sweets, cost, "price")
 
             # Передаем отфильтрованные данные в pick_and_format
-            self.lines = await self.pick_and_format(filtered_toys, "id", "title", "price", "url", prefix="Игрушка ")
-            self.lines += await self.pick_and_format(filtered_sweets, "id", "title", "price", "url", prefix="Сладость ")
+            self.lines = await self.pick_and_format(
+                type_b="",
+                entries=filtered_toys, 
+                id_key="id", 
+                title_key="title", 
+                price_key="price", 
+                url_key="url", 
+                prefix="Игрушка")
+            self.lines += await self.pick_and_format(
+                type_b="",
+                entries=filtered_sweets, 
+                id_key="id", 
+                title_key="title", 
+                price_key="price", 
+                url_key="url", 
+                prefix="Сладость")
             
             content = [TextContent(type="text", text=json.dumps(self.lines, ensure_ascii=False))]
             return CallToolResult(content=content)

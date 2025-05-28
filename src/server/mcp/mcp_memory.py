@@ -7,8 +7,7 @@ from agents.mcp.server import MCPServer, CallToolResult
 from src.database.db_queries_bot import bot_db
 
 class MemoryServer(MCPServer):
-    """MCP-сервер для хранения и выдачи истории диалога.
-    """
+    """MCP-сервер для хранения и выдачи истории диалога"""
     def __init__(self, agent_id: str, customer_id: str):
         self._name = "MemoryServer"
         self.agent_id = agent_id
