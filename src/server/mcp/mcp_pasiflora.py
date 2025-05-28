@@ -3,9 +3,9 @@ import logging
 import datetime
 import unicodedata
 from mcp import Tool
-from typing import List, Optional, Set, Union
 from mcp.types import TextContent
 from pydantic import ValidationError
+from typing import List, Optional, Set, Union
 from agents.mcp.server import MCPServer, CallToolResult
 
 from src.modules.bots.models.order_data import OrderData
@@ -89,24 +89,6 @@ class PasifloraServer(MCPServer):
                 continue
         return filtered
 
-    # def _filter_by_composition(self, entries: List[dict], flower: Optional[str], composition_key: str) -> List[dict]:
-    #     """Фильтрует список элементов по ключевому слову в составе букета"""
-    #     if not flower:
-    #         return entries
-    #     normalized_flower = normalize_composition(flower)
-    #     if not normalized_flower:
-    #         return entries
-
-    #     filtered = []
-    #     for e in entries:
-    #         composition = e.get(composition_key, "")
-    #         if isinstance(composition, list):
-    #             composition = " ".join(composition)
-    #         normalized_composition = normalize_composition(composition)
-    #         if normalized_flower in normalized_composition:
-    #             filtered.append(e)
-    #     return filtered
-
     def _filter_by_composition(self, entries, flower, composition_key):
         if not flower:
             return entries
@@ -118,7 +100,7 @@ class PasifloraServer(MCPServer):
             # Убедимся, что работаем со списком
             if not isinstance(comps, list):
                 comps = [comps]
-                
+
             for item in comps:
                 # Для словарей — склеиваем все строковые поля
                 if isinstance(item, dict):
@@ -146,7 +128,7 @@ class PasifloraServer(MCPServer):
         # Если новых нет — сбрасываем shown_ids и даём заголовок
         if not new_items:
             self.shown_ids.clear()
-            formatted.append("Новых товаров нет, я прислал вам все, что было")
+            formatted.append("Больше товаров нет, я прислал вам все, что было")
             
             # После сброса всё снова «новое»
             new_items = entries
@@ -168,7 +150,7 @@ class PasifloraServer(MCPServer):
                 f"{comp_text}"
                 f"{(e[url_key][0] if isinstance(e[url_key], list) else e[url_key])}\n"
                 f"bouquet_id: {e[id_key]}\n")
-        logging.info(f"[pick_and_format] formatted {formatted}")
+        logging.info(f"[pick_and_format] formatted {json.dumps(formatted, indent=4, ensure_ascii=False)}")
         return formatted
 
     @property
@@ -218,13 +200,11 @@ class PasifloraServer(MCPServer):
         """Ленивая загрузка витрины с приведением ключей к нижнему регистру."""
         if not self.bouquets:
             data = await get_cache.get_showcase()
-
             if isinstance(data, dict):
                 self.bouquets = {
                     normalize_title(k): v
                     for k, v in data.items()
                 }
-                logging.info(f"\n\n[_ensure_showcase_loaded] self.bouquets {self.bouquets}\n\n")
             else:
                 logging.error("[_ensure_showcase_loaded] Неверный формат витрины")
                 self.bouquets = {}
@@ -233,14 +213,9 @@ class PasifloraServer(MCPServer):
         """Ленивая загрузка спецификаций с приведением названий к нижнему регистру."""
         if not self.specifications:
             data = await get_cache.get_specifications()
-            logging.info(f"\n\n[_ensure_specs_loaded] data {data}\n\n")
-
             if isinstance(data, dict):
                 self.specifications = {
-                    k: {
-                        **v,
-                        "_title_norm": normalize_title(v.get("bouquet_title", ""))
-                    }
+                    k: {**v, "_title_norm": normalize_title(v.get("bouquet_title", ""))}
                     for k, v in data.items() if isinstance(v, dict)
                 }
             else:

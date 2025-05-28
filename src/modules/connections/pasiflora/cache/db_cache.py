@@ -108,47 +108,6 @@ class CachePasiflora:
                    included_variant_type, included_variant_id, included_variant_title, included_compositions, included_price
             FROM pasiflora.specifications
         """
-        # def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
-        #     bouquets = {}
-        #     for row in rows:
-        #         bouquet_id = row["id"]
-        #         bouquet_title = row["title"]
-        #         if bouquet_id not in bouquets:
-        #             bouquets[bouquet_title] = {
-        #                 "bouquet_type": row["resource_type"],
-        #                 "bouquet_title": bouquet_title,
-        #                 "bouquet_id": bouquet_id,
-        #                 "Максимальная цена": row["max_price"],
-        #                 "Наличие невалидной цены": row["have_invalid_variant_price"],
-        #                 "Изображение": join_images(row["images_urls"]),
-        #                 "Варианты букета": []
-        #             }
-        #         variant_title = row["included_variant_title"]
-
-        #         # Обработка состава букета
-        #         compositions = safe_json_loads(row.get("included_compositions", "[]")) or []
-        #         title_qty_items = [
-        #             f"{comp.get('title')} - {comp.get('qty')} шт." for comp in compositions if isinstance(comp, dict)
-        #         ]
-        #         all_title_qty = "\n".join(f"- {item}" for item in title_qty_items)
-
-        #         # Обработка цены варианта букета
-        #         included_price = safe_json_loads(row.get("included_price", "[]"))
-        #         price_value = None
-        #         if included_price and isinstance(included_price, list):
-        #             first_price_obj = included_price[0]
-        #             variant_prices = first_price_obj.get("prices", [])
-        #             if variant_prices and isinstance(variant_prices, list):
-        #                 price_value = variant_prices[0].get("priceValue")
-                
-        #         if variant_title or title_qty_items:
-        #             bouquets[bouquet_title]["Варианты букета"].append({
-        #                 "Название варианта букета": variant_title,
-        #                 "Состав букета": all_title_qty,
-        #                 "Стоимость варианта букета": f"{price_value} ₸" if price_value else "N/A"
-        #             })
-        #     return {f"{idx}.{b['bouquet_title']}": b for idx, b in enumerate(bouquets.values(), start=1)}
-
         def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             bouquets: Dict[str, Any] = {}
             for row in rows:
@@ -198,8 +157,6 @@ class CachePasiflora:
         # logging.info(f"{json.dumps (self.spec_cache, indent=2, ensure_ascii=False, default=str)}")
 
         return self.spec_cache
-
-
 
 
     async def categories_update_cache(self, pool) -> Dict[str, Any]:
