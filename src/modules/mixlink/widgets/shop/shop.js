@@ -1,4 +1,14 @@
 document.addEventListener("DOMContentLoaded", function () {
+
+    // Проверка параметра URL для автоматического открытия модального окна
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('add') === 'true' && editProductModal) {
+        resetEditForm();
+        currentEditIndex = null;
+        editProductModal.style.display = "block";
+        delete editProductModal.dataset.productId;
+    }
+
   /* ========== ЭЛЕМЕНТЫ ========== */
   // Элементы для магазина
   const shopModal = document.getElementById("modal-shop-modal");
@@ -35,22 +45,22 @@ document.addEventListener("DOMContentLoaded", function () {
   // Функция для открытия модального окна магазина
   function openShopModal() {
     if (shopModal) {
-      shopModal.classList.add("visible");
-      document.body.classList.add("modal-open");
-      document.body.style.overflow = "hidden";
+        shopModal.classList.add("visible");
+        document.body.classList.add("modal-open");
+        document.body.style.overflow = "hidden";
     }
   }
 
   // Функция для закрытия модального окна магазина
   function closeShopModal() {
     if (shopModal) {
-      shopModal.classList.remove("visible");
-      setTimeout(() => {
-        if (!document.querySelector(".modal-shop-wrapper.visible")) {
-          document.body.classList.remove("modal-open");
-          document.body.style.overflow = "auto";
-        }
-      }, 100);
+        shopModal.classList.remove("visible");
+        setTimeout(() => {
+            if (!document.querySelector(".modal-shop-wrapper.visible")) {
+                document.body.classList.remove("modal-open");
+                document.body.style.overflow = "auto";
+            }
+        }, 100);
     }
   }
 
@@ -131,13 +141,13 @@ document.addEventListener("DOMContentLoaded", function () {
     card.dataset.description = description;
     
     card.innerHTML = `
-      <div class="product-image">
-        <img src="${image}" alt="${name}">
-      </div>
-      <div class="product-info">
-        <p>${name}</p>
-        <span>${parseFloat(price).toLocaleString()} ₸</span>
-      </div>
+        <div class="product-image">
+            <img src="${image}" alt="${name}">
+        </div>
+        <div class="product-info">
+            <p>${name}</p>
+            <span>${parseFloat(price).toLocaleString()} ₸</span>
+        </div>
     `;
 
     card.addEventListener("click", function () {
@@ -397,8 +407,6 @@ function showNotification(message) {
     notification.remove();
   }, 3000);
 }
-
-
 
   // Функция для создания контейнера уведомлений
   function createNotificationContainer() {
