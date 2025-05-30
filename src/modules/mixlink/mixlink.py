@@ -23,6 +23,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     
     @mix_link.post("/mixlink/save")
     async def save_mixlink(data: MixLinkData = Body(...)):
+        if data.userId in data_cache:
+            raise HTTPException(status_code=400, detail="User ID уже существует")
         data_cache[data.userId] = data.dict()
         return {"status": "ok", "url": f"/mixlink/{data.userId}"}
 

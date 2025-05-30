@@ -81,7 +81,14 @@
             </label>
         </div>
 
+        <!-- <div class="input-container">
+            <input type="text" id="page-title" value="{{ title }}" placeholder="Название страницы">
+            <textarea id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
+            <div id="char-counter">0/300</div>
+        </div> -->
+        
         <div class="input-container">
+            <input type="text" id="user-id" placeholder="Ваш уникальный ID" required>
             <input type="text" id="page-title" value="{{ title }}" placeholder="Название страницы">
             <textarea id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
             <div id="char-counter">0/300</div>
@@ -250,4 +257,49 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        document.getElementById('save-button').addEventListener('click', async () => {
+            // Собираем данные из полей ввода
+            const userId = document.getElementById('user-id')?.value || 'default-user'; // Предполагается поле для userId
+            const title = document.getElementById('page-title').value;
+            const description = document.getElementById('page-description').value;
+            const links = []; // Собирайте ссылки из saved-links-container, если они динамические
+            const widgets = {}; // Собирайте данные виджетов, если они добавляются
+            const avatar = document.getElementById('avatar-upload').files[0] ? 'avatar-uploaded' : null; // Пример обработки файла
+            const cover = document.getElementById('cover-upload').files[0] ? 'cover-uploaded' : null; // Пример обработки файла
+
+            // Формируем объект данных
+            const data = {
+                userId,
+                title,
+                description,
+                links,
+                widgets,
+                avatar,
+                cover
+            };
+
+            try {
+                // Отправляем POST-запрос на сервер
+                const response = await fetch('/mixlink/save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    window.location.href = result.url; // Перенаправляем на страницу пользователя
+                } else {
+                    const error = await response.json();
+                    alert('Ошибка: ' + (error.detail || 'Не удалось сохранить страницу'));
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Произошла ошибка при сохранении');
+            }
+        });
+    </script>
 {% endblock %}
