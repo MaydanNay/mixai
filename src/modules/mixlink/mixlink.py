@@ -7,7 +7,6 @@ from fastapi import APIRouter, Request, Body, HTTPException
 data_cache: Dict[str, dict] = {}
 
 class MixLinkData(BaseModel):
-    userId: str
     title: str
     description: str
     links: list
@@ -22,10 +21,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.post("/mixlink/save")
     async def save_mixlink(data: MixLinkData = Body(...)):
-        if data.userId in data_cache:
+        if data.title in data_cache:
             raise HTTPException(status_code=400, detail="User ID уже существует")
-        data_cache[data.userId] = data.dict()
-        return {"status": "ok", "url": f"/{data.userId}"}
+        data_cache[data.title] = data.model_dump()
+        return {"status": "ok", "url": f"/{data.title}"}
 
     @mix_link.get("/{user_id}", response_class=HTMLResponse)
     async def get_mixlink(request: Request, user_id: str):
