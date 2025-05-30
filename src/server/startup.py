@@ -11,7 +11,7 @@ from src.routers.private.init_crm import run_bot_crm_process
 from src.server.initializers.init_first_agent_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
 
-# Новые импорты: sub-apps агентов
+# sub-apps агентов
 from src.modules.bots.assistant.agent_server import assistant
 from src.modules.bots.foryouflowers.agent_server import consultant
 from src.modules.bots.сhernika.agent_server import consultant_2
