@@ -252,16 +252,15 @@
 {% block extra_js %}
     <script>
         document.getElementById('save-button').addEventListener('click', async () => {
-            // Собираем данные из полей ввода
-            const userId = document.getElementById('user-id')?.value || 'default-user'; // Предполагается поле для userId
-            const title = document.getElementById('page-title').value;
+            const userId = document.getElementById('user-id')?.value || 'default-user'; // Убедитесь, что поле userId существует
+            const pageTitle = document.getElementById('page-title').value;
+            const title = `Endpoint: /mixlink/${userId} - ${pageTitle}`; // Добавляем эндпоинт в заголовок
             const description = document.getElementById('page-description').value;
-            const links = []; // Собирайте ссылки из saved-links-container, если они динамические
-            const widgets = {}; // Собирайте данные виджетов, если они добавляются
-            const avatar = document.getElementById('avatar-upload').files[0] ? 'avatar-uploaded' : null; // Пример обработки файла
-            const cover = document.getElementById('cover-upload').files[0] ? 'cover-uploaded' : null; // Пример обработки файла
+            const links = []; // Логика для сбора ссылок, если они динамические
+            const widgets = {}; // Логика для сбора виджетов, если они добавляются
+            const avatar = document.getElementById('avatar-upload').files[0] ? 'avatar-uploaded' : null;
+            const cover = document.getElementById('cover-upload').files[0] ? 'cover-uploaded' : null;
 
-            // Формируем объект данных
             const data = {
                 userId,
                 title,
@@ -273,7 +272,6 @@
             };
 
             try {
-                // Отправляем POST-запрос на сервер
                 const response = await fetch('/mixlink/save', {
                     method: 'POST',
                     headers: {
@@ -284,7 +282,7 @@
 
                 if (response.ok) {
                     const result = await response.json();
-                    window.location.href = result.url; // Перенаправляем на страницу пользователя
+                    window.location.href = result.url; // Перенаправление на страницу пользователя
                 } else {
                     const error = await response.json();
                     alert('Ошибка: ' + (error.detail || 'Не удалось сохранить страницу'));

@@ -4,7 +4,6 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Request, Body, HTTPException
 
-# временный in-memory «кеш»
 data_cache: Dict[str, dict] = {}
 
 class MixLinkData(BaseModel):
@@ -15,20 +14,20 @@ class MixLinkData(BaseModel):
     widgets: dict
     avatar: str = None
     cover: str = None
-    
+
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request):
         return templates.TemplateResponse("basic/html/0.2.html", {"request": request})
-    
+
     @mix_link.post("/mixlink/save")
     async def save_mixlink(data: MixLinkData = Body(...)):
         if data.userId in data_cache:
             raise HTTPException(status_code=400, detail="User ID уже существует")
         data_cache[data.userId] = data.dict()
-        return {"status": "ok", "url": f"/mixlink/{data.userId}"}
+        return {"status": "ok", "url": f"/{data.userId}"}
 
-    @mix_link.get("/mixlink/{user_id}", response_class=HTMLResponse)
+    @mix_link.get("/{user_id}", response_class=HTMLResponse)
     async def get_mixlink(request: Request, user_id: str):
         if user_id not in data_cache:
             raise HTTPException(404, "Страница не найдена")
