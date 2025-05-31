@@ -10,49 +10,65 @@
 {% endblock %}
 
 {% block content %}
-            <div class="modal-shop-wrapper" id="modal-shop-modal">
-                <div class="shop-container-1">
-                    <div class="background">
-                        <div class="cover-container">
-                            <div class="cover-image-shop" style="background-image: url(/mixlink/widgets/images/shop_cover.svg);">
-                                <button class="close-modal-button">
-                                    <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
-                                </button>
-                            </div>
-
-                            <div class="shop-content">
-                                <button class="add_product" id="add-new-product">
-                                    <img src="/mixlink/widgets/images/add_product.svg">
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+    <div class="shop-content-2">
+        <!-- Модальное окно для просмотра товара -->
+        <div class="product-modal" id="product-modal" style="display: none;">
+            <div class="product-modal-content">
+                <button class="close-modal" id="close-modal">
+                    <img src="/common/images/close_black.svg" alt="Закрыть">
+                </button>
+                <img id="modal-product-image" src="" alt="Фото товара">
+                <h2 id="modal-product-title"></h2>
+                <p id="modal-product-description"></p>
+                <div class="price-section">
+                    <button class="quantity-btn" id="decrease">−</button>
+                    <span id="quantity">1</span>
+                    <button class="quantity-btn" id="increase">+</button>
+                    <span id="modal-product-price" data-price="1">1 тг.</span>
                 </div>
+                <button class="add-to-cart">Добавить в корзину</button>
+            </div>
+        </div>
 
-                <div id="edit-product-modal" class="modal" data-productId="" style="display: none;">
-                    <div class="modal-content">
-                        <button class="close-modal">
-                            <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
-                        </button>
-                        <h2>Редактировать товар</h2>
-                        <label for="product-image" class="image-preview" id="image-preview">
-                            <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="preview-img">
-                        </label>
-                        <input type="file" id="product-image" accept="image/*" style="display: none;">
-                        <input type="text" id="product-name" placeholder="Название товара">
-                        <input type="number" id="product-price" placeholder="Цена товара">
-                        <input type="number" id="product-quantity" placeholder="Количество товара">
-                        <textarea id="product-description" placeholder="Описание товара"></textarea>
-
-                        <div class="modal-buttons">
-                            <button class="delete-button">Удалить</button>
-                            <button id="save-product">Сохранить</button>
-                        </div>
-                    </div>
+        <!-- Модальное окно для редактирования/добавления товара -->
+        <div id="edit-product-modal" class="modal" data-productId="" style="display: none;">
+            <div class="modal-content">
+                <button class="close-modal">
+                    <img src="/common/images/closewhite.png" alt="Закрыть">
+                </button>
+                <h2>Редактировать товар</h2>
+                <label for="product-image" class="image-preview" id="image-preview">
+                    <img src="/common/images/defult_product.svg" alt="Заглушка" id="preview-img">
+                </label>
+                <input type="file" id="product-image" accept="image/*" style="display: none;">
+                <input type="text" id="product-name" placeholder="Название товара">
+                <input type="number" id="product-price" placeholder="Цена товара">
+                <input type="number" id="product-quantity" placeholder="Количество товара">
+                <textarea id="product-description" placeholder="Описание товара"></textarea>
+                <div class="modal-buttons">
+                    <button class="delete-button">Удалить</button>
+                    <button id="save-product">Сохранить</button>
                 </div>
             </div>
+        </div>
+
+        <!-- Кнопка добавления нового товара -->
+        <button class="add_product" id="add-new-product">
+            <img src="/common/images/add_product.svg" alt="Добавить товар">
+        </button>
+    </div>
 {% endblock %}
 
 {% block extra_js %}
     <script src="/mixlink/shop.js"></script>
+    <script src="/mixlink/basic/js/script.js"></script>
+    <script src="/mixlink/basic/js/localstorage.js"></script>
+    <script src="/mixlink/widgets/links/links.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="/mixlink/widgets/block/block.js"></script>
+    <!-- <script src="/mixlink/widgets/shop/shop.js"></script> -->
+    <script src="/mixlink/widgets/cart/icon_cart.js"></script>
+    <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
+    <script src="/mixlink/basic/js/compress_image.js"></script>
+    <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
 {% endblock %}
