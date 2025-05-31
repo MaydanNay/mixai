@@ -29,8 +29,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 });
 
-
-
 function truncateTitles() {
     document.querySelectorAll(".cart-item-title").forEach(title => {
         let words = title.textContent.split(" ");

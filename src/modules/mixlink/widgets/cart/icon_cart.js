@@ -168,7 +168,6 @@ document.querySelectorAll(".product-card").forEach(card => {
     });
 });
 
-
 // Закрытие модального окна
 document.getElementById("close-modal").addEventListener("click", function () {
     document.getElementById("product-modal").style.display = "none";
