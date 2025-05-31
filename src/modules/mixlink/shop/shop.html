@@ -1,16 +1,16 @@
-{% extends "business-base.html" %}
+{% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
     Магазин | MixNet
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/business/css/shop/shop.css">
-    <link rel="stylesheet" href="/business/css/shop/edit_product.css">
+    <link rel="stylesheet" href="/mixlink/shop/css/shop.css">
+    <link rel="stylesheet" href="/mixlink/shop/css/edit_product.css">
 {% endblock %}
 
 {% block content %}
-    <h2>Магазин</h2>
+    <h3>Магазин</h3>
     <div class="shop-content-2">
         <p id="empty-shop-message" class="empty-message" style="display: none;">
             Здесь появится ваш товар. <br>Его можно добавить в разделе Shop.
@@ -66,5 +66,5 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/business/js/shop/shop.js"></script>
+    <script src="/mixlink/shop.js"></script>
 {% endblock %}

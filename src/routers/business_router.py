@@ -13,8 +13,6 @@ from src.modules.clients.business_platform.controllers.business_update_profile i
 from src.modules.auth.waba.client.controller.waba_mailing import waba_mailing
 from src.modules.auth.waba.client.controller.waba_templates import waba_templates
 
-from src.modules.clients.business_platform.controllers.shop import shop
-
 # Создаем экземпляры APIRouter
 business_router = APIRouter()
 templates = Jinja2Templates(directory="src/modules/clients/business_platform/public/html")
@@ -37,8 +35,5 @@ business_update_profile(business_router, templates)
 
 waba_mailing(business_router, templates)
 waba_templates(business_router, templates)
-
-shop(business_router, templates)
-
 
 

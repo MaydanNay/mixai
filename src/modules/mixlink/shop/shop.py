@@ -11,10 +11,10 @@ from fastapi.staticfiles import StaticFiles
 # upload_dir = "uploads"
 # os.makedirs(upload_dir, exist_ok=True)
 
-def shop(business_router: APIRouter, templates: Jinja2Templates):
-    @business_router.get("/business/shop", response_class=HTMLResponse)
+def shop(shop: APIRouter, templates: Jinja2Templates):
+    @shop.get("/business/shop", response_class=HTMLResponse)
     async def get_shop(request: Request):
-        return templates.TemplateResponse("shop.html", {"request": request})
+        return templates.TemplateResponse("mixlink/shop/shop.html", {"request": request})
     
     # @business_router.get("/shop/{title}/products")
     # async def get_products(title: str):
