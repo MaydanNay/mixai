@@ -87,8 +87,6 @@ document.addEventListener("DOMContentLoaded", () => {
         updateCartUI();
     }
     
-    
-    
     // Удаление товара
 function removeFromCart(event) {
     if (event.target.classList.contains("remove-from-cart")) {
