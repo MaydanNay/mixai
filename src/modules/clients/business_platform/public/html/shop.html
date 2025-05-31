@@ -1,18 +1,10 @@
-{% extends "basic/html/mixlink-base.html" %}
+{% extends "business-base.html" %}
 
 {% block title %}Магазин{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/mixlink/basic/css/base.css">
-    <link rel="stylesheet" href="/mixlink/basic/css/content.css">
-    <link rel="stylesheet" href="/mixlink/widgets/links/links.css">
-    <link rel="stylesheet" href="/mixlink/widgets/block/block.css">
-    <link rel="stylesheet" href="/mixlink/widgets/shop/shop.css">
-    <link rel="stylesheet" href="/mixlink/widgets/shop/edit_product.css">
-    <link rel="stylesheet" href="/mixlink/widgets/cart/icon_cart.css">
-    <link rel="stylesheet" href="/mixlink/widgets/cart/shopping_cart.css">
-    <link rel="stylesheet" href="/mixlink/basic/css/notification.css">
-    <link rel="stylesheet" href="/mixlink/widgets/checkout_widget/checkout_widget.css">
+    <link rel="stylesheet" href="/business/css/shop/shop.css">
+    <link rel="stylesheet" href="/business/css/shop/edit_product.css">
 {% endblock %}
 
 {% block content %}
@@ -27,7 +19,7 @@
         <div class="product-modal" id="product-modal" style="display: none;">
             <div class="product-modal-content">
                 <button class="close-modal" id="close-modal">
-                    <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
+                    <img src="/common/images/close_black.svg" alt="Закрыть">
                 </button>
                 <img id="modal-product-image" src="" alt="Фото товара">
                 <h2 id="modal-product-title"></h2>
@@ -46,11 +38,11 @@
         <div id="edit-product-modal" class="modal" data-productId="" style="display: none;">
             <div class="modal-content">
                 <button class="close-modal">
-                    <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
+                    <img src="/common/images/closewhite.png" alt="Закрыть">
                 </button>
                 <h2>Редактировать товар</h2>
                 <label for="product-image" class="image-preview" id="image-preview">
-                    <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="preview-img">
+                    <img src="/common/images/defult_product.svg" alt="Заглушка" id="preview-img">
                 </label>
                 <input type="file" id="product-image" accept="image/*" style="display: none;">
                 <input type="text" id="product-name" placeholder="Название товара">
@@ -66,21 +58,11 @@
 
         <!-- Кнопка добавления нового товара -->
         <button class="add_product" id="add-new-product">
-            <img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">
+            <img src="/common/images/add_product.svg" alt="Добавить товар">
         </button>
     </div>
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/mixlink/widgets/shop/shop.js"></script>
-    <script src="/mixlink/basic/js/script.js"></script>
-    <script src="/mixlink/basic/js/localstorage.js"></script>
-    <script src="/mixlink/widgets/links/links.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
-    <script src="/mixlink/widgets/block/block.js"></script>
-    <script src="/mixlink/widgets/shop/shop.js"></script>
-    <script src="/mixlink/widgets/cart/icon_cart.js"></script>
-    <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
-    <script src="/mixlink/basic/js/compress_image.js"></script>
-    <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
+    <script src="/business/js/shop/shop.js"></script>
 {% endblock %}

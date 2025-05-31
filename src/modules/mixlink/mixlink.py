@@ -31,7 +31,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(404, "Страница не найдена")
         return data_cache[title].get("products", [])
 
-    @mix_link.post("/shop/{title}/products")
+    @mix_link.post("/mixlink/{title}/products")
     async def add_product(title: str, product: dict):
         if title not in data_cache:
             raise HTTPException(404, "Страница не найдена")
