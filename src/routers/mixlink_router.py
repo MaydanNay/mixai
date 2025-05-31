@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
 
 from src.modules.mixlink.mixlink import mix_link
-from modules.mixlink.shop import shop
+from src.modules.mixlink.shop import shop
 
 # Создаем экземпляр APIRouter
 mixlink_router = APIRouter()
