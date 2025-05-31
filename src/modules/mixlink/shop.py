@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 def shop(shop: APIRouter, templates: Jinja2Templates):
     @shop.get("/business/shop", response_class=HTMLResponse)
     async def get_shop(request: Request):
-        return templates.TemplateResponse("shop.html", {"request": request})
+        return templates.TemplateResponse("shop/shop.html", {"request": request})
     
     # @business_router.get("/shop/{title}/products")
     # async def get_products(title: str):
