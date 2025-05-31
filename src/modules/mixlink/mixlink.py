@@ -21,23 +21,6 @@ class MixLinkData(BaseModel):
     products: list = []
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
-    @mix_link.get("/shop", response_class=HTMLResponse)
-    async def get_shop(request: Request):
-        return templates.TemplateResponse("basic/html/shop.html", {"request": request})
-
-    @mix_link.get("/shop/{title}/products")
-    async def get_products(title: str):
-        if title not in data_cache:
-            raise HTTPException(404, "Страница не найдена")
-        return data_cache[title].get("products", [])
-
-    @mix_link.post("/mixlink/{title}/products")
-    async def add_product(title: str, product: dict):
-        if title not in data_cache:
-            raise HTTPException(404, "Страница не найдена")
-        data_cache[title]["products"].append(product)
-        return {"status": "ok"}
-
     @mix_link.get("/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request):
         return templates.TemplateResponse("basic/html/0.2.html", {"request": request})
