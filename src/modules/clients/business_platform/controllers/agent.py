@@ -8,7 +8,7 @@ from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 def agent(business_router: APIRouter, templates: Jinja2Templates):
-    @business_router.get("/agent", response_class=HTMLResponse)
+    @business_router.get("/business/agent", response_class=HTMLResponse)
     async def get_agent_home(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Стартовая страница агента или редирект на дашборд"""
         business_id = str(current_user.get("business_id"))
