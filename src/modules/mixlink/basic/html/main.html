@@ -1,0 +1,222 @@
+{% extends "basic/html/mixlink-base.html" %}
+
+{% block title %}
+    MixLink
+{% endblock %}
+
+{% block extra_css %}
+{% endblock %}
+
+{% block content %}
+    <div class="cart-icon-container">
+        <button class="cart-button" id="cart-button">
+            <img src="/mixlink/widgets/images/cart.svg" alt="Корзина" />
+            <span class="cart-count" id="cart-count">0</span>
+        </button>
+    </div>
+
+    <div id="cart-modal" class="cart-modal">
+        <div class="cart-modal-content">
+            <button class="cart-close-modal" id="close-cart-modal">
+                <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
+            </button>
+            <h2>Корзина</h2>
+            <div id="cart-items-container">
+                <div class="cart-item">
+                    <span class="cart-item-name">Название товара</span>
+                </div>
+            </div>
+            <div class="cart-total">
+                <span>Итого:</span>
+                <span id="cart-total-price">0 тг.</span>
+            </div>
+            <button class="checkout-button" id="proceed-to-checkout">Оформить заказ</button>
+        </div>
+    </div>
+
+    <div id="checkout-widget" class="checkout-widget hidden">
+        <button class="checkout-back-btn" id="checkout-back-btn">
+            <img src="/mixlink/basic/images/backline.svg" alt="Назад">
+        </button>
+        
+        <div class="checkout-title-background"></div>
+        <h2 class="checkout-title">Ваш заказ</h2>
+        
+        <div class="receipt-container">
+            <ul class="receipt-items" id="receipt-items"></ul>
+            <div class="receipt-total-line">
+                Итого:
+                <span id="receipt-total"></span>
+            </div>
+        </div>
+        
+        <div class="checkout-form-container">
+            <p class="checkout-form-title">Заполните информацию о себе</p>
+            <form id="checkout-form">
+                <input type="text" id="customer-name" placeholder="Имя" required>
+                <input type="tel" id="customer-phone" placeholder="Номер телефона" required>
+                <textarea id="customer-comment" placeholder="Комментарий"></textarea>
+                <button type="submit" class="checkout-submit-btn">Заказать</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="profile-edit-container">
+        <div class="profile-cover-image">
+            <input type="file" id="cover-upload" accept="image/*" style="display: none;">
+        </div>
+
+        <div class="main-content">
+            <button class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
+        </div>
+
+        <div class="avatar-container">
+            <label for="avatar-upload" class="avatar-wrapper">
+                <img src="/mixlink/basic/images/1.png" alt="Default Avatar" class="avatar">
+                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
+            </label>
+        </div>
+
+        <div class="input-container">
+            <input type="text" id="page-title" value="{{ title }}" placeholder="Название страницы">
+            <textarea id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
+            <div id="char-counter">0/300</div>
+        </div>
+
+        <div class="saved-links-container">
+            {% for link in links %}
+                <div class="link-item" data-title="{{ link.title }}" data-url="{{ link.url }}">
+                    <a href="{{ link.url }}">{{ link.title }}</a>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="content-divider">
+            Добавить контент
+        </div>
+    </div>
+
+    <div class="tabs-container">
+        <div class="tabs">
+            <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
+                <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
+            </button>
+            <button id="tab-shop" class="tab" onclick="changeTab('shop')">
+                <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
+            </button>
+        </div>
+
+        <div class="tabs-content">
+            <div class="tab-panel widgets-panel">
+                <div class="widget-container">
+                    <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.png');" 
+                        data-type="ai" data-title="AI-сотрудник" 
+                        onclick="window.location.href='/business/agent'">
+                    </button>
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылка.png');" data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'."></div>
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.png');" data-type="block" data-title="Блок" data-content="Описание для виджета 'Блок'."></div>
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.png');" data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'."></div>
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.png');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div>
+                    <button class="save-button" id="save-button">Сохранить</button>
+                </div>
+            </div>
+
+            <div class="modal-wrapper" id="modal-link">
+                <div id="widget-modal" class="modal">
+                    <div class="modal-content">
+                        <div id="modal-body">
+                            <div class="background">
+                                <div class="profile-edit-container">
+                                    <div class="cover-image" style="background-image: url('/mixlink/widgets/images/Ссылкаобложка.png');">
+                                        <button class="close-modal-button">
+                                            <img src="/mixlink/widgets/images/closewhite.png" alt="Close">
+                                        </button>
+                                    </div>
+
+                                    <div class="main-content">
+                                        <div class="link-input-container">
+                                            <div class="link-input">
+                                                <span class="drag-handle">⋮⋮</span>
+                                                <input type="text" placeholder="Вставьте ссылку" class="custom-link-field" value="">
+                                                <img src="" alt="custom-link-Icon" class="custom-link-icon hidden">
+                                            </div>
+                                        </div>
+                                        <button id="add-link" class="add-link-button">Добавить ещё ссылку</button>
+                                        <button id="save-links" class="save-button">Сохранить</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-wrapper" id="modal-block">
+                <div class="modal-content">
+                    <div class="profile-edit-container">
+                        <div class="cover-image" style="background-image: url('')">
+                            <button class="close-modal-button">
+                                <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
+                            </button>
+                        </div>
+                        <div class="main-content">
+                            <h2>Редактирование блока</h2>
+                            <textarea id="block-textarea" placeholder="Введите текст блока"></textarea>
+                            <button id="save-block" class="save-button">Сохранить</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include "basic/html/shop.html" %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="/static/js/shop.js"></script>
+    <script>
+        document.getElementById('save-button').addEventListener('click', async () => {
+            const userId = document.getElementById('user-id')?.value || 'default-user';
+            const pageTitle = document.getElementById('page-title').value;
+            const title = `Endpoint: /mixlink/${userId} - ${pageTitle}`;
+            const description = document.getElementById('page-description').value;
+            const links = Array.from(document.querySelectorAll('.link-item')).map(item => ({
+                title: item.dataset.title,
+                url: item.dataset.url
+            }));
+            const widgets = {}; // Добавьте логику для сбора виджетов, если они есть
+            const avatar = document.getElementById('avatar-upload').files[0] ? 'avatar-uploaded' : null;
+            const cover = document.getElementById('cover-upload').files[0] ? 'cover-uploaded' : null;
+
+            const data = {
+                title,
+                description,
+                links,
+                widgets,
+                avatar,
+                cover
+            };
+
+            try {
+                const response = await fetch('/mixlink/save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    window.location.href = result.url;
+                } else {
+                    const error = await response.json();
+                    alert('Ошибка: ' + (error.detail || 'Не удалось сохранить страницу'));
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Произошла ошибка при сохранении');
+            }
+        });
+    </script>
+{% endblock %}

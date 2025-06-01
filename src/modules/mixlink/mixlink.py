@@ -23,7 +23,7 @@ class MixLinkData(BaseModel):
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request):
-        return templates.TemplateResponse("basic/html/0.2.html", {"request": request})
+        return templates.TemplateResponse("basic/html/main.html", {"request": request})
 
     @mix_link.post("/mixlink/upload_image")
     async def upload_image(file: UploadFile = File(...)):
