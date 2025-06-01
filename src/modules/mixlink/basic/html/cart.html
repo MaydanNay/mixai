@@ -1,0 +1,52 @@
+<div class="cart-icon-container">
+    <button class="cart-button" id="cart-button">
+        <img src="/mixlink/widgets/images/cart.svg" alt="Корзина" />
+        <span class="cart-count" id="cart-count">0</span>
+    </button>
+</div>
+
+<div id="cart-modal" class="cart-modal">
+    <div class="cart-modal-content">
+        <button class="cart-close-modal" id="close-cart-modal">
+            <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
+        </button>
+        <h2>Корзина</h2>
+        <div id="cart-items-container">
+            <div class="cart-item">
+                <span class="cart-item-name">Название товара</span>
+            </div>
+        </div>
+        <div class="cart-total">
+            <span>Итого:</span>
+            <span id="cart-total-price">0 тг.</span>
+        </div>
+        <button class="checkout-button" id="proceed-to-checkout">Оформить заказ</button>
+    </div>
+</div>
+
+<div id="checkout-widget" class="checkout-widget hidden">
+    <button class="checkout-back-btn" id="checkout-back-btn">
+        <img src="/mixlink/basic/images/backline.svg" alt="Назад">
+    </button>
+    
+    <div class="checkout-title-background"></div>
+    <h2 class="checkout-title">Ваш заказ</h2>
+    
+    <div class="receipt-container">
+        <ul class="receipt-items" id="receipt-items"></ul>
+        <div class="receipt-total-line">
+            Итого:
+            <span id="receipt-total"></span>
+        </div>
+    </div>
+    
+    <div class="checkout-form-container">
+        <p class="checkout-form-title">Заполните информацию о себе</p>
+        <form id="checkout-form">
+            <input type="text" id="customer-name" placeholder="Имя" required>
+            <input type="tel" id="customer-phone" placeholder="Номер телефона" required>
+            <textarea id="customer-comment" placeholder="Комментарий"></textarea>
+            <button type="submit" class="checkout-submit-btn">Заказать</button>
+        </form>
+    </div>
+</div>
