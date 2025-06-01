@@ -22,8 +22,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=401, detail="Неавторизованный")
 
         try:
-            logging.info("=== current_user получен ===")
-            logging.info(f"{json.dumps(current_user, indent=4, ensure_ascii=False)}")
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
                 "current_user": current_user,
