@@ -19,10 +19,11 @@
                 background-position: center;
                 background-repeat: no-repeat;">
             <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
+            
             {% if cover_image %}
-                <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
+                <button class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
             {% else %}
-                <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
+                <button class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
             {% endif %}
         </div>
 
@@ -37,19 +38,20 @@
                 <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
                 <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
             </label>
+
             {% if avatar_image %}
-                <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
+                <button class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
             {% else %}
-                <button type="button" class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
+                <button class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
             {% endif %}
         </div>
 
-        <!-- Название страницы -->
-        <input type="text" id="page-title" name="mxr" placeholder="Название страницы" value="{{ mxr }}">
-
-        <!-- Описание (счётчик 300 символов) -->
-        <textarea id="page-description" name="description" placeholder="Описание профиля">{{ description }}</textarea>
-        <div id="char-counter">0/300</div>
+        <div class="input-container">
+            <input type="hidden" id="user-id" value="{{ current_user.business_id }}">
+            <input type="text" id="page-title" placeholder="Название страницы" value="{{ mxr }}">
+            <textarea id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
+            <div id="char-counter">0/300</div>
+        </div>
 
         <!-- Сохранить -->
         <button type="submit" id="save-button">Сохранить</button>
@@ -97,12 +99,15 @@
                         onclick="window.location.href='/business/agent'">
                     </button>
                     <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылка.png');"
-                         data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
+                        data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
                     </div>
                     <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.png');"
-                         data-type="block" data-title="Блок" data-content="Описание для виджета 'Блок'">
+                        data-type="block" data-title="Блок" data-content="Описание для виджета 'Блок'">
                     </div>
-                    <!-- … другие виджеты, если нужны … -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.png');" data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.png');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.png');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.png');" data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'."></div> -->
                 </div>
             </div>
 
