@@ -31,31 +31,41 @@
             <button type="button" class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
         </div>
 
-        <!-- Форма редактирования профиля -->
-        <form id="edit-profile-form" enctype="multipart/form-data">
-            <!-- Предпросмотр и загрузка аватара -->
-            <div class="avatar-container">
-                <label for="avatar-upload" class="avatar-wrapper">
-                    <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
-                    <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
-                </label>
-                {% if avatar_image %}
-                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
-                {% else %}
-                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
-                {% endif %}
-            </div>
+        <!-- Предпросмотр и загрузка аватара -->
+        <div class="avatar-container">
+            <label for="avatar-upload" class="avatar-wrapper">
+                <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
+                <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
+            </label>
+            {% if avatar_image %}
+                <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
+            {% else %}
+                <button type="button" class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
+            {% endif %}
+        </div>
 
-            <!-- Название страницы -->
-            <input type="text" id="page-title" name="mxr" placeholder="Название страницы" value="{{ mxr }}">
+        <!-- Название страницы -->
+        <input type="text" id="page-title" name="mxr" placeholder="Название страницы" value="{{ mxr }}">
 
-            <!-- Описание (счётчик 300 символов) -->
-            <textarea id="page-description" name="description" placeholder="Описание профиля">{{ description }}</textarea>
-            <div id="char-counter">0/300</div>
+        <!-- Описание (счётчик 300 символов) -->
+        <textarea id="page-description" name="description" placeholder="Описание профиля">{{ description }}</textarea>
+        <div id="char-counter">0/300</div>
 
-            <!-- Сохранить -->
-            <button type="submit" id="save-button">Сохранить</button>
-        </form>
+        <!-- Сохранить -->
+        <button type="submit" id="save-button">Сохранить</button>
+
+        <div class="avatar-container">
+            <label for="avatar-upload" class="avatar-wrapper">
+                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Default Avatar" class="avatar">
+                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
+            </label>
+            
+            {% if avatar_image %}
+                <button class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
+            {% else %}
+                <button class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
+            {% endif %}
+        </div>
 
         <!-- Сохранённые ссылки (если есть) -->
         <div class="saved-links-container">

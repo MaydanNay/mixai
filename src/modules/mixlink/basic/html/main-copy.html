@@ -40,7 +40,7 @@
             </label>
         </div> -->
 
-        <!-- <div class="avatar-container">
+        <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
                 <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Default Avatar" class="avatar">
                 <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
@@ -51,25 +51,7 @@
             {% else %}
                 <button class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
             {% endif %}
-        </div> -->
-
-        <form id="edit-profile-form" enctype="multipart/form-data">
-            <input type="hidden" id="business-id" name="business_id" value="{{ current_user.business_id }}">
-            <div class="avatar-container">
-                <label for="avatar-upload" class="avatar-wrapper">
-                    <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
-                    <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
-                </label>
-                <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
-            </div>
-            <div class="profile-cover-image" style="background-image: url('{{ cover_image }}');">
-                <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
-                <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
-            </div>
-            <input type="text" id="page-title" name="mxr" placeholder="Название страницы" value="{{ mxr }}">
-            <textarea id="page-description" name="description" placeholder="Описание профиля">{{ description }}</textarea>
-            <button type="submit" id="save-button">Сохранить</button>
-        </form>
+        </div>
 
         <div class="input-container">
             <input type="hidden" id="user-id" value="{{ current_user.business_id }}">
