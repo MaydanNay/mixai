@@ -26,8 +26,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "request": request,
                 "current_user": current_user,
                 "mxr": current_user.get("mxr") or "mxr.kz/",
-                "cover_image": current_user.get("business_profile_cover_image") or "",
-                "avatar_image": current_user.get("business_profile_avatar_image") or ""
+                "cover_image": current_user.get("business_profile_cover_image") or None,
+                "avatar_image": current_user.get("business_profile_avatar_image") or None
             })
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
