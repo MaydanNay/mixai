@@ -1,3 +1,4 @@
+import logging
 import os
 import json
 from typing import Dict
@@ -52,6 +53,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "avatar": None,
             "cover": None
         }
+        logging.info(f"data: {data}")
+
         if avatar:
             avatar_path = os.path.join(upload_dir, avatar.filename)
             with open(avatar_path, "wb") as f:
