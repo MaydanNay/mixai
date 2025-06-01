@@ -74,7 +74,7 @@ export async function sendMessage() {
     // Отправляем сообщение на сервер, если есть текст
     if (text) {
         try {
-            const response = await fetch('/chat', {
+            const response = await fetch('/business/chat', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

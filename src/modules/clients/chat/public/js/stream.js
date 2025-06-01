@@ -4,7 +4,7 @@ function connectWebSocket() {
     socket = new WebSocket(
         (location.protocol === 'https:' ? 'wss://' : 'ws://')
         + location.host
-        + '/ws/chat'
+        + '/business/ws/chat'
     );
     socket.onopen = () => console.log("WebSocket открыт");
     socket.onmessage = (event) => {
