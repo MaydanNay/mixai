@@ -1,12 +1,3 @@
-/* Родительскими контейнерами делаем position: relative */
-.profile-cover-image {
-    position: relative;
-}
-
-.avatar-container {
-    position: relative;
-}
-
 .remove-cover-btn {
     position: absolute; 
     bottom: 50px; 
