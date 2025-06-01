@@ -82,6 +82,12 @@
 
 {% block extra_js %}
     <script>
+        function changeTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            console.log(`Переключение на вкладку: ${tabName}`);
+        }
+
         document.getElementById('save-button').addEventListener('click', async () => {
             const userId = document.getElementById('user-id')?.value || 'default-user';
             const pageTitle = document.getElementById('page-title').value;
@@ -91,26 +97,23 @@
                 title: item.dataset.title,
                 url: item.dataset.url
             }));
-            const widgets = {}; // Добавьте логику для сбора виджетов, если они есть
-            const avatar = document.getElementById('avatar-upload').files[0] ? 'avatar-uploaded' : null;
-            const cover = document.getElementById('cover-upload').files[0] ? 'cover-uploaded' : null;
+            const widgets = {};
+            const avatar = document.getElementById('avatar-upload').files[0];
+            const cover = document.getElementById('cover-upload').files[0];
 
-            const data = {
-                title,
-                description,
-                links,
-                widgets,
-                avatar,
-                cover
-            };
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('description', description);
+            formData.append('links', JSON.stringify(links));
+            formData.append('widgets', JSON.stringify(widgets));
+            formData.append('products', JSON.stringify([]));
+            if (avatar) formData.append('avatar', avatar);
+            if (cover) formData.append('cover', cover);
 
             try {
                 const response = await fetch('/mixlink/save', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(data)
+                    body: formData
                 });
 
                 if (response.ok) {
