@@ -19,7 +19,6 @@ class MixLinkData(BaseModel):
     widgets: dict
     avatar: str = None
     cover: str = None
-    products: list = []
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink", response_class=HTMLResponse)
@@ -49,7 +48,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "description": description,
             "links": json.loads(links),
             "widgets": json.loads(widgets),
-            "products": json.loads(products),
             "avatar": None,
             "cover": None
         }
@@ -83,5 +81,4 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "widgets": context["widgets"],
             "avatar": context["avatar"],
             "cover": context["cover"],
-            "products": context["products"]
         })
