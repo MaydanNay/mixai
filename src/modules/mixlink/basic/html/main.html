@@ -27,7 +27,7 @@
         </div>
 
         <div class="input-container">
-            <input type="text" id="page-title" value="{{ title }}" placeholder="Название страницы">
+            <input type="text" id="page-title" placeholder="Название страницы" value="{{ mxr }}">
             <textarea id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
             <div id="char-counter">0/300</div>
         </div>
@@ -70,7 +70,6 @@
                     <button class="save-button" id="save-button">Сохранить</button>
                 </div>
             </div>
-
             {% include "basic/html/link-modal.html" %}
 
             {% include "basic/html/block-modal.html" %}
@@ -104,8 +103,6 @@
             const formData = new FormData();
             formData.append('title', title);
             formData.append('description', description);
-            formData.append('links', JSON.stringify(links));
-            formData.append('widgets', JSON.stringify(widgets));
             if (avatar) formData.append('avatar', avatar);
             if (cover) formData.append('cover', cover);
 

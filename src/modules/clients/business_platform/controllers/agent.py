@@ -30,6 +30,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
+        
         return templates.TemplateResponse("agent/agent-create.html", {"request": request})
 
 
