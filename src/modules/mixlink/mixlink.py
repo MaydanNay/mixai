@@ -1,5 +1,4 @@
 import io
-import json
 import os
 import logging
 from PIL import Image
@@ -20,7 +19,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     async def get_mix_link(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if not current_user:
             raise HTTPException(status_code=401, detail="Неавторизованный")
-
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
