@@ -35,7 +35,7 @@ class AgentData(BaseModel):
 
 
 def agent_data(business_router: APIRouter, templates: Jinja2Templates):
-    @business_router.get("/agent/edit", response_class=HTMLResponse)
+    @business_router.get("/business/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Редактирование настроек агента"""
         business_id = str(current_user.get("business_id"))
@@ -75,7 +75,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse(
             "agent/agent-data.html", {"request": request, "agent_data": agent_data})
 
-    @business_router.post("/agent/edit")
+    @business_router.post("/business/agent/edit")
     async def post_agent_edit(data: AgentData, current_user: dict = Depends(get_current_user_optional)):
         if not current_user:
             return RedirectResponse(url=f"/business/login", status_code=303)
@@ -167,7 +167,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
 
 
-    @business_router.get("/agent/skills", response_class=HTMLResponse)
+    @business_router.get("/business/agent/skills", response_class=HTMLResponse)
     async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Управление навыками агента"""
         business_id = str(current_user.get("business_id"))

@@ -14,7 +14,7 @@
     <div class="header">
         <div class="header-title">Создание AI-сотрудника</div>
         <div class="header-right">
-            <button class="close-button" id="close-button" onclick="window.location.href='/agent'">
+            <button class="close-button" id="close-button" onclick="window.location.href='/business/agent'">
                 <img src="/common/images/close_button.svg" alt="Закрыть" />
             </button>
         </div>
@@ -22,7 +22,7 @@
     <div id="ai-modal-step4" class="modal">
         <div id="agent-create" class="modal-content">
             <h1>Настройте<br>вашего AI‑сотрудника</h1>
-            <form id="ai-style-form" action="/agent/create" method="post">
+            <form id="ai-style-form" action="/business/agent/create" method="post">
                 <label for="agent_name" class="visible-label">Имя AI‑сотрудника</label>
                 <input type="text" id="agent_name" name="agent_name" required
                     placeholder="Введите имя" required>

@@ -7,7 +7,7 @@ from src.database.db_connection import db_conn
 from src.modules.auth.waba.waba_phone import waba_phone_register
 
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
-    @business_router.get("/social-media", response_class=HTMLResponse)
+    @business_router.get("/business/social-media", response_class=HTMLResponse)
     async def get_social_media(
         request: Request,
         instagram_auth_id: str | None = Cookie(default=None),
@@ -124,9 +124,4 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             return HTMLResponse(content=content, status_code=400)
         
         return RedirectResponse("/business/waba", status_code=303)
-    
-    @business_router.get("/shop", response_class=HTMLResponse)
-    async def get_instagram(request: Request):
-        template_response = templates.TemplateResponse("0.2.html", {"request": request})
-        return template_response
     
