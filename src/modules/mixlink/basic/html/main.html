@@ -53,22 +53,6 @@
             <div id="char-counter">0/300</div>
         </div>
 
-        <!-- Сохранить -->
-        <button type="submit" id="save-button">Сохранить</button>
-
-        <div class="avatar-container">
-            <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Default Avatar" class="avatar">
-                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
-            </label>
-            
-            {% if avatar_image %}
-                <button class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
-            {% else %}
-                <button class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
-            {% endif %}
-        </div>
-
         <!-- Сохранённые ссылки (если есть) -->
         <div class="saved-links-container">
             {% for link in links %}
@@ -108,6 +92,7 @@
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.png');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.png');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.png');" data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'."></div> -->
+                    <button class="save-button" id="save-button">Сохранить</button>
                 </div>
             </div>
 
