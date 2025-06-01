@@ -12,56 +12,56 @@
     {% include "basic/html/cart.html" %}
 
     <div class="profile-edit-container">
-        <!-- Предпросмотр текущей обложки -->
-        <div class="profile-cover-image" style="
-                background-image: url('{{ cover_image }}');
-                background-size: cover;
-                background-position: center;
-                background-repeat: no-repeat;">
-            <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
-            
-            {% if cover_image %}
-                <button class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
-            {% else %}
-                <button class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
-            {% endif %}
-        </div>
+        <form id="edit-profile-form" enctype="multipart/form-data">
+            <!-- Предпросмотр текущей обложки -->
+            <div class="profile-cover-image" style="
+                    background-image: url('{{ cover_image }}');
+                    background-size: cover;
+                    background-position: center;
+                    background-repeat: no-repeat;">
+                <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
+                
+                {% if cover_image %}
+                    <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
+                {% else %}
+                    <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
+                {% endif %}
+            </div>
 
-        <!-- Кнопка, чтобы открыть выбор файла для обложки -->
-        <div class="main-content">
-            <button type="button" class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
-        </div>
+            <!-- Кнопка, чтобы открыть выбор файла для обложки -->
+            <div class="main-content">
+                <button type="button" class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
+            </div>
 
-        <!-- Предпросмотр и загрузка аватара -->
-        <div class="avatar-container">
-            <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
-                <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
-            </label>
+            <div class="avatar-container">
+                <label for="avatar-upload" class="avatar-wrapper">
+                    <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
+                    <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
+                </label>
 
-            {% if avatar_image %}
-                <button class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
-            {% else %}
-                <button class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
-            {% endif %}
-        </div>
+                {% if avatar_image %}
+                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
+                {% else %}
+                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
+                {% endif %}
+            </div>
 
-        <div class="input-container">
-            <input type="hidden" id="user-id" value="{{ current_user.business_id }}">
-            <input type="text" id="page-title" placeholder="Название страницы" value="{{ mxr }}">
-            <textarea id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
-            <div id="char-counter">0/300</div>
-        </div>
+            <div class="input-container">
+                <input type="text" name="mxr" id="page-title" placeholder="Название страницы" value="{{ mxr }}">
+                <textarea name="description" id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
+                <div id="char-counter">0/300</div>
+            </div>
 
-        <!-- Сохранённые ссылки (если есть) -->
-        <div class="saved-links-container">
-            {% for link in links %}
-                <div class="link-item" data-title="{{ link.title }}" data-url="{{ link.url }}">
-                    <a href="{{ link.url }}">{{ link.title }}</a>
-                </div>
-            {% endfor %}
-        </div>
-        <div class="content-divider">Добавить контент</div>
+            <!-- Сохранённые ссылки (если есть) -->
+            <div class="saved-links-container">
+                {% for link in links %}
+                    <div class="link-item" data-title="{{ link.title }}" data-url="{{ link.url }}">
+                        <a href="{{ link.url }}">{{ link.title }}</a>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="content-divider">Добавить контент</div>
+        </form>
     </div>
 
     <!-- Вкладки Виджеты / Магазин -->
@@ -92,10 +92,9 @@
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.png');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.png');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.png');" data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'."></div> -->
-                    <button class="save-button" id="save-button">Сохранить</button>
+                    <button class="save-button" form="edit-profile-form" id="save-button">Сохранить</button>
                 </div>
             </div>
-
             {% include "basic/html/link-modal.html" %}
             {% include "basic/html/block-modal.html" %}
             {% include "basic/html/shop.html" %}
@@ -129,7 +128,7 @@
         function updateDeleteButtons() {
             removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
             removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none"
-                                          ? "flex" : "none";
+            ? "flex" : "none";
         }
         updateDeleteButtons();
 
@@ -195,6 +194,8 @@
                 alert('Не удалось удалить обложку');
             }
         });
+
+        counter.textContent = `${desc.value.length}/300`;
 
         // Счётчик символов для описания
         desc.addEventListener('input', () => {
