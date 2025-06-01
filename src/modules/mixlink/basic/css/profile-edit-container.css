@@ -1,4 +1,13 @@
-.remove-cover-btn {
+/* Родительскими контейнерами делаем position: relative */
+.profile-cover-image {
+    position: relative;
+}
+
+.avatar-container {
+    position: relative;
+}
+
+/* .remove-cover-btn {
     position: absolute; 
     bottom: 50px; 
     left: 220px; 
@@ -13,54 +22,10 @@
     cursor: pointer; 
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3); 
     transition: background-color 0.3s; 
-}
+} */
 
-.remove-cover-btn:hover {
+/* .remove-cover-btn:hover {
     background-color: rgb(59, 13, 13); 
-}
-
-.edit-form input {
-    background-color: #1C1C1C;
-    border: 1px solid #252525;
-    border-radius: 40px;
-    padding: 18px 20px;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 15px;
-    font-weight: 600;
-    color: #CFCFCF;
-    outline: none;
-    display: block;
-    width: calc(100% - 40px); 
-    margin: 0 auto 10px;
-    box-sizing: border-box;
-}
-
-.edit-form input:focus {
-    box-shadow: 0 0 5px #000000;
-}
-
-.edit-form button {
-    background-color: #CFCFCF;
-    border: none;
-    border-radius: 40px;
-    padding: 18px 20px;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 15px;
-    font-weight: 700;
-    max-width: 200px;
-    color: #101010;
-    cursor: pointer;
-    outline: none;
-    display: block;
-    width: calc(100% - 40px);
-    margin: 40px auto 90px;
-    box-sizing: border-box;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-}
-
-.edit-form button:hover {
-    background-color: #1C1C1C;
-    color: #949494;;
 }
 
 .remove-avatar-btn {
@@ -84,4 +49,59 @@
 
 .remove-avatar-btn:hover {
     background-color: #3B0D0D;
+} */
+
+
+
+
+
+
+
+
+
+/* Кнопка «Удалить обложку» (позиционируем внутри .profile-cover-image) */
+.remove-cover-btn {
+    position: absolute;
+    bottom: 16px; /* подвиньте по необходимости */
+    right: 16px;  /* или left: значение */
+    padding: 8px 12px;
+    background-color: rgba(65, 19, 19, 0.537);
+    color: #CFCFCF;
+    font-weight: 600;
+    border: none;
+    border-radius: 40px;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    transition: background-color 0.3s;
+}
+.remove-cover-btn:hover {
+    background-color: rgb(59, 13, 13);
+}
+
+/* Кнопка «Удалить аватар» (позиционируем внутри .avatar-container) */
+.remove-avatar-btn {
+    position: absolute;
+    top: 4px;   /* подкорректируйте, чтобы «приложить» к краю аватара */
+    right: 4px; /* подкорректируйте по горизонтали */
+    width: 24px;
+    height: 24px;
+    background-color: #953636;
+    border: none;
+    color: #CFCFCF;
+    font-size: 14px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    transition: background-color 0.3s;
+}
+.remove-avatar-btn:hover {
+    background-color: #3B0D0D;
+}
+
+/* Дополнительно: прячем кнопку обложки, если фон не задан (на всякий случай) */
+.profile-cover-image[style*="background-image: none"] .remove-cover-btn {
+    display: none !important;
 }

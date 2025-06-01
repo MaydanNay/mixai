@@ -3,7 +3,7 @@
   flex-wrap: wrap;
   gap: 16px; /* Расстояние между виджетами */
   padding: 20px;
-  background-color: #101010; /* Фон для контейнера */
+  background-color: #101010;
 }
 
 .widget {
@@ -16,13 +16,13 @@
 
 /* Большой виджет (на первом ряду) */
 .widget.large {
-  width: 100%; /* Один виджет на всю ширину */
+  width: 100%;
   height: 140px;
 }
 
 /* Маленькие виджеты (по два в ряду) */
 .widget.small {
-  width: calc(50% - 8px); /* Два виджета в ряд */
+  width: calc(50% - 8px);
   height: 140px;
 }
 
