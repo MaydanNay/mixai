@@ -28,7 +28,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             if current_user:
                 return templates.TemplateResponse("basic/html/main.html", {
                     "request": request,
-                    "mxr": current_user.get("mxr") if current_user.get("mxr") is not None else "mxr.kz/",
+                    "page-title": current_user.get("mxr") if current_user.get("mxr") is not None else "mxr.kz/",
                     # "cover_image": current_user.get("business_profile_cover_image") if current_user.get("business_profile_cover_image") is not None else "",
                     # "avatar_image": current_user.get("business_profile_avatar_image")
                 })
@@ -48,8 +48,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     async def save_mixlink(
         title: str = Form(...),
         description: str = Form(...),
-        links: str = Form(...),
-        widgets: str = Form(...),
         avatar: UploadFile = File(None),
         cover: UploadFile = File(None)
     ):
