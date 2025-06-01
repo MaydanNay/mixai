@@ -1,4 +1,4 @@
-  .widget-container {
+.widget-container {
   display: flex;
   flex-wrap: wrap;
   gap: 16px; /* Расстояние между виджетами */
