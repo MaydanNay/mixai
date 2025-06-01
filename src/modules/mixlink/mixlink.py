@@ -66,18 +66,3 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=400, detail="Title already exists")
         data_cache[title] = data
         return {"status": "ok", "url": f"/mixlink/{title}"}
-
-    @mix_link.get("/{title}", response_class=HTMLResponse)
-    async def get_mixlink(request: Request, title: str):
-        if title not in data_cache:
-            raise HTTPException(404, "Страница не найдена")
-        context = data_cache[title]
-        return templates.TemplateResponse("basic/html/0.2.html", {
-            "request": request,
-            "title": context["title"],
-            "description": context["description"],
-            "links": context["links"],
-            "widgets": context["widgets"],
-            "avatar": context["avatar"],
-            "cover": context["cover"],
-        })
