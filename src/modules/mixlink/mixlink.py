@@ -39,7 +39,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         description: str = Form(...),
         links: str = Form(...),
         widgets: str = Form(...),
-        products: str = Form(...),
         avatar: UploadFile = File(None),
         cover: UploadFile = File(None)
     ):
