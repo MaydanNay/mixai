@@ -17,11 +17,11 @@ from src.modules.auth.waba.client.controller.waba_templates import waba_template
 business_router = APIRouter()
 templates = Jinja2Templates(directory="src/modules/clients/business_platform/public/html")
 
-# Добавляем еще несколько директорий
-templates.env.loader = ChoiceLoader([
-    FileSystemLoader("src/modules/clients/business_platform/public/html"),
-    FileSystemLoader("src/modules/clients/manager_platform/public/html")
-])
+# # Добавляем еще несколько директорий
+# templates.env.loader = ChoiceLoader([
+#     FileSystemLoader("src/modules/clients/business_platform/public/html"),
+#     FileSystemLoader("src/modules/clients/manager_platform/public/html")
+# ])
 
 # Регистрируем маршруты роли business
 agent(business_router, templates)
