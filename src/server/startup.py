@@ -39,7 +39,6 @@ async def lifespan(app: FastAPI):
     # Создаем клиент с таймаутом 30 секунд
     pool_http = app.state.http_client = client
     logging.info("HTTP-клиент инициализирован.")
-    
 
     # Запуск фоновых процессов с сохранением ссылок на задачи
     task_crm = asyncio.create_task(run_bot_crm_process(agent_id, crm, crm_username, crm_password))
