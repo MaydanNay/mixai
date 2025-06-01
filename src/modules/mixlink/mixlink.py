@@ -1,25 +1,24 @@
-import logging
+import io
 import os
-import json
-from typing import Dict
+import logging
+from PIL import Image
 from pydantic import BaseModel
-from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from fastapi.staticfiles import StaticFiles
-from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
+from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
+from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
-data_cache: Dict[str, dict] = {}
-upload_dir = "uploads"
-os.makedirs(upload_dir, exist_ok=True)
+# Папка для сохранения изображений
+UPLOAD_DIR = ".uploads/business_profile"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 class MixLinkData(BaseModel):
     title: str
     description: str
-    avatar: str = None
-    cover: str = None
+    avatar: File = None
+    cover: File = None
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink", response_class=HTMLResponse)
@@ -32,47 +31,173 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 return templates.TemplateResponse("basic/html/main.html", {
                     "request": request,
                     "mxr": current_user.get("mxr") if current_user.get("mxr") is not None else "mxr.kz/",
-                    # "cover_image": current_user.get("business_profile_cover_image") if current_user.get("business_profile_cover_image") is not None else "",
-                    # "avatar_image": current_user.get("business_profile_avatar_image")
+                    "cover_image": current_user.get("business_profile_cover_image") or "",
+                    "avatar_image": current_user.get("business_profile_avatar_image") or ""
                 })
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
 
-    @mix_link.post("/mixlink/upload_image")
-    async def upload_image(file: UploadFile = File(...)):
-        filename = file.filename
-        path = os.path.join(upload_dir, filename)
-        with open(path, "wb") as f:
-            f.write(await file.read())
-        return {"filename": filename}
-
     @mix_link.post("/mixlink/save")
     async def save_mixlink(
-        title: str = Form(...),
+        mxr: str = Form(...),
         description: str = Form(...),
-        avatar: UploadFile = File(None),
-        cover: UploadFile = File(None)
+        cover_image: UploadFile = File(None),
+        avatar_image: UploadFile = File(None),
+        current_user: dict = Depends(get_current_user_optional)
     ):
-        data = {
-            "title": title,
-            "description": description,
-            "avatar": None,
-            "cover": None
-        }
-        logging.info(f"data: {data}")
+        role = current_user.get("role")
+        business_id = current_user.get("business_id")
+        logging.info(f"Обновление профиля для business_id: {business_id}")
+    
+        # Получение текущих путей изображений
+        current_cover = current_user.get("business_profile_cover_image") if current_user.get("business_profile_cover_image") else None
+        current_avatar = current_user.get("business_profile_avatar_image") if current_user.get("business_profile_avatar_image") else None
 
-        if avatar:
-            avatar_path = os.path.join(upload_dir, avatar.filename)
-            with open(avatar_path, "wb") as f:
-                f.write(await avatar.read())
-            data["avatar"] = avatar_path
-        if cover:
-            cover_path = os.path.join(upload_dir, cover.filename)
-            with open(cover_path, "wb") as f:
-                f.write(await cover.read())
-            data["cover"] = cover_path
-        if title in data_cache:
-            raise HTTPException(status_code=400, detail="Title already exists")
-        data_cache[title] = data
-        return {"status": "ok", "url": f"/{title}"}
+        # Обработка и сохранение обложки с сжатием и конвертацией в WebP
+        if cover_image:
+            try:
+                # Чтение содержимого файла
+                cover_bytes = await cover_image.read()
+                image = Image.open(io.BytesIO(cover_bytes))
+
+                # Если изображение в режиме отличном от RGB, конвертировать
+                if image.mode != "RGB":
+                    image = image.convert("RGB")
+
+                # Если разрешение превышает 3840×2160, уменьшаем в 6 раза
+                if image.width > 3840 or image.height > 2160:
+                    new_width = image.width // 4
+                    new_height = image.height // 4
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+                # Если разрешение превышает 2560×1440, уменьшаем в 4 раза
+                elif image.width > 2560 or image.height > 1440:
+                    new_width = image.width // 3
+                    new_height = image.height // 3
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+                # Если разрешение превышает 1280x720, уменьшаем в 2 раза
+                elif image.width > 1280 or image.height > 720:
+                    new_width = image.width // 2
+                    new_height = image.height // 2
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+                # Создаём буфер для сохранения изображения в формате WebP
+                output_buffer = io.BytesIO()
+                image.save(output_buffer, format="WEBP", quality=85, method=6)
+                output_buffer.seek(0)
+
+                # Формируем имя файла с расширением .webp
+                cover_image_filename = f"cover_{business_id}_{os.path.splitext(cover_image.filename)[0]}.webp"
+                cover_image_full = os.path.join(UPLOAD_DIR, cover_image_filename)
+
+                # Записываем результат на диск
+                with open(cover_image_full, "wb") as f:
+                    f.write(output_buffer.read())
+                current_cover = f"/uploads_business/{cover_image_filename}"
+            except Exception as e:
+                logging.error(f"Ошибка при сохранении обложки: {str(e)}")
+                raise HTTPException(status_code=500, detail=f"Ошибка при сохранении обложки: {str(e)}")
+
+        # Обработка и сохранение аватара с изменением размера до 200x200 и конвертацией в WebP
+        if avatar_image:
+            try:
+                avatar_bytes = await avatar_image.read()
+                image = Image.open(io.BytesIO(avatar_bytes))
+
+                # Если изображение в режиме отличном от RGB, конвертировать
+                if image.mode != "RGB":
+                    image = image.convert("RGB")
+
+                # Если разрешение превышает 1080x1080, уменьшаем в 4 раза
+                if image.width > 1080 or image.height > 1080:
+                    new_width = image.width // 4
+                    new_height = image.height // 4
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+                # Если разрешение превышает 512x512, уменьшаем в 2 раза
+                elif image.width > 512 or image.height > 512:
+                    new_width = image.width // 2
+                    new_height = image.height // 2
+                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+                
+                # Создаём буфер для сохранения изображения в формате WebP
+                output_buffer = io.BytesIO()
+                image.save(output_buffer, format="WEBP", quality=85, method=6)
+                output_buffer.seek(0)
+                
+                # Формируем имя файла с расширением .webp
+                avatar_image_filename = f"avatar_{business_id}_{os.path.splitext(avatar_image.filename)[0]}.webp"
+                avatar_image_full = os.path.join(UPLOAD_DIR, avatar_image_filename)
+                
+                # Записываем результат на диск
+                with open(avatar_image_full, "wb") as f:
+                    f.write(output_buffer.read())
+                current_avatar = f"/uploads_business/{avatar_image_filename}"
+            except Exception as e:
+                logging.error(f"Ошибка при сохранении аватара: {str(e)}")
+                raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {str(e)}")
+
+        # Обновление профиля в базе данных
+        query = """
+            UPDATE managers_and_businesses.businesses
+            SET mxr = $2,
+                business_profile_cover_image = $3,
+                business_profile_avatar_image = $4,
+                updated_at = NOW()
+            WHERE business_id = $1
+        """
+        params = (business_id, mxr, current_cover, current_avatar)
+        
+        try:
+            # Отправляем запрос на обновление данных в БД
+            await db_conn.execute_query(query, params, fetch=False)
+            return {"detail": "OK", "url": f"/{mxr}"}
+        except Exception as e:
+            logging.error(f"Ошибка базы данных: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
+        
+    @mix_link.post("/mixlink/delete/avatar")
+    async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
+        business_id = current_user.get("business_id")
+
+        # Проверяем, существует ли бизнес с таким ID
+        result = await db_conn.execute_query("SELECT 1 FROM managers_and_businesses.businesses WHERE business_id = $1", (business_id,))
+        if not result:
+            raise HTTPException(status_code=404, detail="Профиль не найден")
+        
+        # Удаляем аватар из базы данных
+        query = """
+            UPDATE managers_and_businesses.businesses
+            SET business_profile_avatar_image = NULL
+            WHERE business_id = $1
+        """
+        try:
+            await db_conn.execute_query(query, (business_id,), fetch=False)
+            return {"message": "Аватар удалён"}
+        except Exception as e:
+            logging.error(f"Ошибка базы данных: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
+
+    @mix_link.post("/mixlink/delete/cover")
+    async def delete_cover(current_user: dict = Depends(get_current_user_optional)):
+        business_id = current_user.get("business_id")        
+        
+        # Проверяем, существует ли бизнес с таким ID
+        result = await db_conn.execute_query("SELECT 1 FROM managers_and_businesses.businesses WHERE business_id = $1", (business_id,))
+        if not result:
+            raise HTTPException(status_code=404, detail="Профиль не найден")
+        
+        # Удаляем обложку из базы данных
+        query = """
+            UPDATE managers_and_businesses.businesses
+            SET business_profile_cover_image = NULL
+            WHERE business_id = $1
+        """
+        try:
+            await db_conn.execute_query(query, (business_id,), fetch=False)
+            return {"message": "Обложка удалена"}
+        except Exception as e:
+            logging.error(f"Ошибка базы данных: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
