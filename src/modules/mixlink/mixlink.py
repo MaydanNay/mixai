@@ -253,6 +253,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             logging.info(current_user)
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
+                "current_user": current_user,
                 "mxr": current_user.get("mxr") or "mxr.kz/",
                 "cover_image": current_user.get("business_profile_cover_image") or "",
                 "avatar_image": current_user.get("business_profile_avatar_image") or ""
