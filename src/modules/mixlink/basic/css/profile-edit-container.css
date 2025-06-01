@@ -19,7 +19,7 @@
     background-color: rgb(59, 13, 13); 
 }
 
-/* .edit-form input {
+.edit-form input {
     background-color: #1C1C1C;
     border: 1px solid #252525;
     border-radius: 40px;
@@ -33,9 +33,9 @@
     width: calc(100% - 40px); 
     margin: 0 auto 10px;
     box-sizing: border-box;
-} */
+}
 
-/* .edit-form input:focus {
+.edit-form input:focus {
     box-shadow: 0 0 5px #000000;
 }
 
@@ -61,7 +61,7 @@
 .edit-form button:hover {
     background-color: #1C1C1C;
     color: #949494;;
-} */
+}
 
 .remove-avatar-btn {
     position: absolute;
