@@ -23,6 +23,8 @@ templates.env.loader = ChoiceLoader([
     FileSystemLoader("src/modules/clients/manager_platform/public/html")
 ])
 
+# prefix="/business"
+
 # Регистрируем маршруты роли business
 agent(business_router, templates)
 agent_data(business_router, templates)

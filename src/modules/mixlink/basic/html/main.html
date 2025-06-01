@@ -1,66 +1,58 @@
 {% extends "basic/html/mixlink-base.html" %}
 
-{% block title %}
-    MixLink
-{% endblock %}
-
-{% block extra_css %}
-{% endblock %}
+{% block title %}MixLink{% endblock %}
+{% block extra_css %}{% endblock %}
 
 {% block content %}
     {% include "basic/html/cart.html" %}
 
     <div class="profile-edit-container">
-        <!-- <div class="profile-cover-image">
-            <input type="file" id="cover-upload" accept="image/*" style="display: none;">
-        </div> -->
-
+        <!-- Предпросмотр текущей обложки -->
         <div class="profile-cover-image" style="
                 background-image: url('{{ cover_image }}');
                 background-size: cover;
                 background-position: center;
                 background-repeat: no-repeat;">
-            <input type="file" id="cover-upload" accept="image/*" style="display: none;">
-
+            <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
             {% if cover_image %}
-                <button class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
+                <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
             {% else %}
-                <button class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
+                <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
             {% endif %}
         </div>
 
+        <!-- Кнопка, чтобы открыть выбор файла для обложки -->
         <div class="main-content">
-            <button class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
+            <button type="button" class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
         </div>
 
-        <!-- <div class="avatar-container">
-            <label for="avatar-upload" class="avatar-wrapper">
-                <img src="/mixlink/basic/images/1.png" alt="Default Avatar" class="avatar">
-                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
-            </label>
-        </div> -->
+        <!-- Форма редактирования профиля -->
+        <form id="edit-profile-form" enctype="multipart/form-data">
+            <!-- Предпросмотр и загрузка аватара -->
+            <div class="avatar-container">
+                <label for="avatar-upload" class="avatar-wrapper">
+                    <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
+                    <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
+                </label>
+                {% if avatar_image %}
+                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
+                {% else %}
+                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
+                {% endif %}
+            </div>
 
-        <div class="avatar-container">
-            <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Default Avatar" class="avatar">
-                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
-            </label>
-            
-            {% if avatar_image %}
-                <button class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
-            {% else %}
-                <button class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
-            {% endif %}
-        </div>
+            <!-- Название страницы -->
+            <input type="text" id="page-title" name="mxr" placeholder="Название страницы" value="{{ mxr }}">
 
-
-        <div class="input-container">
-            <input type="hidden" id="user-id" value="{{ current_user.business_id }}">
-            <input type="text" id="page-title" placeholder="Название страницы" value="{{ mxr }}">
-            <textarea id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
+            <!-- Описание (счётчик 300 символов) -->
+            <textarea id="page-description" name="description" placeholder="Описание профиля">{{ description }}</textarea>
             <div id="char-counter">0/300</div>
-        </div>
 
+            <!-- Сохранить -->
+            <button type="submit" id="save-button">Сохранить</button>
+        </form>
+
+        <!-- Сохранённые ссылки (если есть) -->
         <div class="saved-links-container">
             {% for link in links %}
                 <div class="link-item" data-title="{{ link.title }}" data-url="{{ link.url }}">
@@ -68,11 +60,10 @@
                 </div>
             {% endfor %}
         </div>
-        <div class="content-divider">
-            Добавить контент
-        </div>
+        <div class="content-divider">Добавить контент</div>
     </div>
 
+    <!-- Вкладки Виджеты / Магазин -->
     <div class="tabs-container">
         <div class="tabs">
             <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
@@ -86,58 +77,63 @@
         <div class="tabs-content">
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
-                    <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.png');" 
-                        data-type="ai" data-title="AI-сотрудник" 
+                    <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.png');"
+                        data-type="ai" data-title="AI-сотрудник"
                         onclick="window.location.href='/business/agent'">
                     </button>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылка.png');" data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'."></div>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.png');" data-type="block" data-title="Блок" data-content="Описание для виджета 'Блок'."></div>
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.png');" data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'."></div> -->
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.png');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.png');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.png');" data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'."></div> -->
-                    <button class="save-button" id="save-button">Сохранить</button>
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылка.png');"
+                         data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
+                    </div>
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.png');"
+                         data-type="block" data-title="Блок" data-content="Описание для виджета 'Блок'">
+                    </div>
+                    <!-- … другие виджеты, если нужны … -->
                 </div>
             </div>
+
             {% include "basic/html/link-modal.html" %}
-
             {% include "basic/html/block-modal.html" %}
-
             {% include "basic/html/shop.html" %}
         </div>
     </div>
 {% endblock %}
 
 {% block extra_js %}
-    <script>
-        function changeTab(tabName) {
-            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-            document.getElementById(`tab-${tabName}`).classList.add('active');
-            console.log(`Переключение на вкладку: ${tabName}`);
-        }
-    document.addEventListener("DOMContentLoaded", function () {
+<script>
+    function changeTab(tabName) {
+        document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        // скрыть/показать панели (если нужно)
+        document.querySelectorAll('.tab-panel').forEach(panel => panel.style.display = 'none');
+        document.querySelector(`.${tabName}-panel`).style.display = 'block';
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
         const form = document.getElementById('edit-profile-form');
         const avatarInput = document.getElementById('avatar-upload');
         const coverInput = document.getElementById('cover-upload');
         const avatarImage = document.querySelector('.avatar');
         const coverElement = document.querySelector('.profile-cover-image');
-        const changeCoverButton = document.getElementById('change-cover-btn');
+        const changeCoverBtn = document.getElementById('change-cover-btn');
         const removeAvatarBtn = document.getElementById('remove-avatar-btn');
         const removeCoverBtn = document.getElementById('remove-cover-btn');
+        const desc = document.getElementById('page-description');
+        const counter = document.getElementById('char-counter');
 
-        // Функция для обновления видимости кнопок удаления
+        // Инициалная видимость кнопок «удалить»
         function updateDeleteButtons() {
             removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
-            removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none" ? "flex" : "none";
+            removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none"
+                                          ? "flex" : "none";
         }
         updateDeleteButtons();
 
         // Предпросмотр аватара
-        avatarInput.addEventListener('change', function () {
-            const file = this.files[0];
+        avatarInput.addEventListener('change', () => {
+            const file = avatarInput.files[0];
             if (file) {
                 const reader = new FileReader();
-                reader.onload = function (e) {
+                reader.onload = e => {
                     avatarImage.src = e.target.result;
                     updateDeleteButtons();
                 };
@@ -146,23 +142,23 @@
         });
 
         // Предпросмотр обложки
-        changeCoverButton.addEventListener('click', () => coverInput.click());
-        coverInput.addEventListener('change', function () {
-            const file = this.files[0];
+        changeCoverBtn.addEventListener('click', () => coverInput.click());
+        coverInput.addEventListener('change', () => {
+            const file = coverInput.files[0];
             if (file) {
                 const reader = new FileReader();
-                reader.onload = function (e) {
+                reader.onload = e => {
                     coverElement.style.backgroundImage = `url(${e.target.result})`;
-                    coverElement.style.backgroundSize = '100%';
-                    coverElement.style.backgroundPosition = '50% 50%';
+                    coverElement.style.backgroundSize = 'cover';
+                    coverElement.style.backgroundPosition = 'center';
                     updateDeleteButtons();
                 };
                 reader.readAsDataURL(file);
             }
         });
 
-        // Удаление аватара
-        removeAvatarBtn.addEventListener('click', async function () {
+        // Удаление аватара (POST /mixlink/delete/avatar)
+        removeAvatarBtn.addEventListener('click', async () => {
             try {
                 const response = await fetch('/mixlink/delete/avatar', { method: 'POST' });
                 if (response.ok) {
@@ -178,8 +174,8 @@
             }
         });
 
-        // Удаление обложки
-        removeCoverBtn.addEventListener('click', async function () {
+        // Удаление обложки (POST /mixlink/delete/cover)
+        removeCoverBtn.addEventListener('click', async () => {
             try {
                 const response = await fetch('/mixlink/delete/cover', { method: 'POST' });
                 if (response.ok) {
@@ -195,44 +191,38 @@
             }
         });
 
-        document.getElementById('save-button').addEventListener('click', async () => {
-            const userId = document.getElementById('user-id')?.value || 'default-user';
-            const pageTitle = document.getElementById('page-title').value;
-            const title = `Endpoint: /${userId} - ${pageTitle}`;
-            const description = document.getElementById('page-description').value;
-            const links = Array.from(document.querySelectorAll('.link-item')).map(item => ({
-                title: item.dataset.title,
-                url: item.dataset.url
-            }));
-            const widgets = {};
-            const avatar = document.getElementById('avatar-upload').files[0];
-            const cover = document.getElementById('cover-upload').files[0];
+        // Счётчик символов для описания
+        desc.addEventListener('input', () => {
+            const len = desc.value.length;
+            counter.textContent = `${len}/300`;
+            counter.style.color = len > 300 ? 'red' : '';
+        });
 
-            const formData = new FormData();
-            formData.append('mxr', title);
-            formData.append('description', description);
-            if (avatar) formData.append('avatar_image', avatar);
-            if (cover) formData.append('cover_image', cover);
+        // Сабмит формы через Fetch
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
 
             try {
                 const response = await fetch('/mixlink/save', {
                     method: 'POST',
                     body: formData
                 });
-
-                if (response.ok) {
-                    const result = await response.json();
-                    window.location.href = result.url;
-                } else {
+                if (!response.ok) {
                     const error = await response.json();
-                    alert('Ошибка: ' + (error.detail || 'Не удалось сохранить страницу'));
+                    alert('Ошибка: ' + (error.detail || 'Не удалось сохранить'));
+                    return;
                 }
-            } catch (error) {
-                console.error('Ошибка:', error);
-                alert('Произошла ошибка при сохранении');
+                const result = await response.json();
+                window.location.href = result.url;
+            } catch (err) {
+                console.error(err);
+                alert('Произошла ошибка при запросе');
             }
         });
-});
 
-    </script>
+        // Начальное скрытие/показ панелей вкладок
+        changeTab('widgets');
+    });
+</script>
 {% endblock %}
