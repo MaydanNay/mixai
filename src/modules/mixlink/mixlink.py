@@ -3,8 +3,8 @@ import os
 import logging
 from PIL import Image
 from typing import Optional
-from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
@@ -17,12 +17,14 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mxr", response_class=HTMLResponse)
-    async def _get_mxr(request: Request, mxr: str, current_user: dict = Depends(get_current_user_optional)):
+    async def _get_mxr(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
+            logging.info(f"current_user отсутствует")
             return RedirectResponse(url=f"/business/login", status_code=303)
         
         mxr = current_user.get("mxr")
         if mxr is None:
+            logging.info(f"mxr отсутствует")
             return RedirectResponse(url=f"/business/login", status_code=303)
             
         return RedirectResponse(url=f"/{mxr}", status_code=303)
