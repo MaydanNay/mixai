@@ -9,11 +9,9 @@
 {% endblock %}
 
 {% block content %}
-    <div class="background">
-        <div class="mobile-container">
             <div class="cart-icon-container">
                 <button class="cart-button" id="cart-button">
-                    <img src="/widgets/images/cart.svg" alt="Корзина" />
+                    <img src="/mixlink/widgets/images/cart.svg" alt="Корзина" />
                     <span class="cart-count" id="cart-count">0</span>
                 </button>
             </div>
@@ -21,7 +19,7 @@
             <div id="cart-modal" class="cart-modal">
                 <div class="cart-modal-content">
                     <button class="cart-close-modal" id="close-cart-modal">
-                        <img src="/widgets/images/closewhite.png" alt="Закрыть">
+                        <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
                     </button>
                     <h2>Корзина</h2>
                     <div id="cart-items-container">
@@ -39,7 +37,7 @@
 
             <div id="checkout-widget" class="checkout-widget hidden">
                 <button class="checkout-back-btn" id="checkout-back-btn">
-                    <img src="/basic/images/backline.svg" alt="Назад">
+                    <img src="/mixlink/basic/images/backline.svg" alt="Назад">
                 </button>
                 <div class="checkout-title-background"></div>
                 <h2 class="checkout-title">Ваш заказ</h2>
@@ -65,7 +63,7 @@
                 <div class="main-content"></div>
                 <div class="avatar-container">
                     <div class="avatar-wrapper">
-                        <img id="avatar-image" src="/basic/images/1.png" alt="Avatar" class="avatar">
+                        <img id="avatar-image" src="/mixlink/basic/images/1.png" alt="Avatar" class="avatar">
                     </div>
                 </div>
                 <div class="input-container">
@@ -79,17 +77,17 @@
             <div class="tabs-container">
                 <div class="tabs">
                     <button id="tab-widgets" class="tab active">
-                        <img id="widgets-icon" src="/basic/images/widgets.svg" alt="Виджеты">
+                        <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
                     </button>
                     <button id="tab-shop" class="tab">
-                        <img id="shop-icon" src="/basic/images/bag.svg" alt="Магазин">
+                        <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
                     </button>
                 </div>
 
                 <div class="tabs-content">
                     <div class="tab-panel widgets-panel" style="display: block;">
                         <div class="widget-container" id="widget-container">
-                            <div class="widget large" style="background-image: url('/basic/images/ai.svg');" data-type="ai" data-title="AI-сотрудник" data-content="Это описание для AI-сотрудника."></div>
+                            <div class="widget large" style="background-image: url('/mixlink/basic/images/ai.svg');" data-type="ai" data-title="AI-сотрудник" data-content="Это описание для AI-сотрудника."></div>
                         </div>
                     </div>
 
@@ -103,7 +101,7 @@
                         <div class="product-modal" id="product-modal" style="display: none;">
                             <div class="product-modal-content">
                                 <button class="close-modal" id="close-modal">
-                                    <img src="/basic/images/close_black.svg" alt="Закрыть">
+                                    <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
                                 </button>
                                 <img id="modal-product-image" src="" alt="Фото товара">
                                 <h2 id="modal-product-title"></h2>
@@ -120,8 +118,6 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
 {% endblock %}
 
 {% block extra_js %}
