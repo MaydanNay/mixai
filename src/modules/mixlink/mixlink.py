@@ -212,7 +212,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         try:
             await db_conn.execute_query(query, params, fetch=False)
-            # return RedirectResponse(url=f"/{new_mxr}", status_code=303)
             return {"url": f"/{new_mxr}"}
 
         except Exception as e:
