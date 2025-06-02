@@ -48,8 +48,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         avatar_image: UploadFile = File(None),
         current_user: dict = Depends(get_current_user_optional)
     ):
-        if not current_user:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+        if current_user is None:
+            return RedirectResponse(url=f"/business/login", status_code=303)
 
         business_id = current_user.get("business_id")
 
