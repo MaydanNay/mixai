@@ -14,19 +14,6 @@
     <div class="profile-edit-container">
         <form id="edit-profile-form" enctype="multipart/form-data">
             <!-- Предпросмотр текущей обложки -->
-            <!-- <div class="profile-cover-image" style="
-                    background-image: url('{{ cover_image }}');
-                    background-size: cover;
-                    background-position: center;
-                    background-repeat: no-repeat;">
-                <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
-                
-                {% if cover_image %}
-                    <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
-                {% else %}
-                    <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
-                {% endif %}
-            </div> -->
             <div class="profile-cover-image"
                 {% if cover_image %}
                     style="background-image: url('{{ cover_image }}');
@@ -164,20 +151,20 @@
         });
 
         // Предпросмотр обложки
-        changeCoverBtn.addEventListener('click', () => coverInput.click());
-        coverInput.addEventListener('change', () => {
-            const file = coverInput.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    coverElement.style.backgroundImage = `url(${e.target.result})`;
-                    coverElement.style.backgroundSize = 'cover';
-                    coverElement.style.backgroundPosition = 'center';
-                    updateDeleteButtons();
-                };
-                reader.readAsDataURL(file);
-            }
-        });
+        // changeCoverBtn.addEventListener('click', () => coverInput.click());
+        // coverInput.addEventListener('change', () => {
+        //     const file = coverInput.files[0];
+        //     if (file) {
+        //         const reader = new FileReader();
+        //         reader.onload = e => {
+        //             coverElement.style.backgroundImage = `url(${e.target.result})`;
+        //             coverElement.style.backgroundSize = 'cover';
+        //             coverElement.style.backgroundPosition = 'center';
+        //             updateDeleteButtons();
+        //         };
+        //         reader.readAsDataURL(file);
+        //     }
+        // });
 
         // Удаление аватара (POST /mixlink/delete/avatar)
         removeAvatarBtn.addEventListener('click', async () => {
