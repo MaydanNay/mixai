@@ -107,12 +107,14 @@
     </div>
 {% endblock %}
 
+
+
+
 {% block extra_js %}
 <script>
     function changeTab(tabName) {
         document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
         document.getElementById(`tab-${tabName}`).classList.add('active');
-        // скрыть/показать панели (если нужно)
         document.querySelectorAll('.tab-panel').forEach(panel => panel.style.display = 'none');
         document.querySelector(`.${tabName}-panel`).style.display = 'block';
     }
@@ -132,8 +134,9 @@
         // Инициалная видимость кнопок «удалить»
         function updateDeleteButtons() {
             removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
-            removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none"
-            ? "flex" : "none";
+            const bg = coverElement.style.backgroundImage;
+            const hasImage = bg && bg !== "none" && !bg.includes("None");
+            removeCoverBtn.style.display = hasImage ? "flex" : "none";
         }
         updateDeleteButtons();
 
@@ -151,20 +154,22 @@
         });
 
         // Предпросмотр обложки
-        // changeCoverBtn.addEventListener('click', () => coverInput.click());
-        // coverInput.addEventListener('change', () => {
-        //     const file = coverInput.files[0];
-        //     if (file) {
-        //         const reader = new FileReader();
-        //         reader.onload = e => {
-        //             coverElement.style.backgroundImage = `url(${e.target.result})`;
-        //             coverElement.style.backgroundSize = 'cover';
-        //             coverElement.style.backgroundPosition = 'center';
-        //             updateDeleteButtons();
-        //         };
-        //         reader.readAsDataURL(file);
-        //     }
-        // });
+        changeCoverBtn.addEventListener('click', () => {
+            coverInput.click();
+        });
+        coverInput.addEventListener('change', () => {
+            const file = coverInput.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    coverElement.style.backgroundImage = `url(${e.target.result})`;
+                    coverElement.style.backgroundSize = 'cover';
+                    coverElement.style.backgroundPosition = 'center';
+                    updateDeleteButtons();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
 
         // Удаление аватара (POST /mixlink/delete/avatar)
         removeAvatarBtn.addEventListener('click', async () => {
@@ -200,9 +205,8 @@
             }
         });
 
-        counter.textContent = `${desc.value.length}/300`;
-
         // Счётчик символов для описания
+        counter.textContent = `${desc.value.length}/300`;
         desc.addEventListener('input', () => {
             const len = desc.value.length;
             counter.textContent = `${len}/300`;
