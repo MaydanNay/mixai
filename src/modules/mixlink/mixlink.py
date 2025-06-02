@@ -1,8 +1,9 @@
 import io
 import os
+import json
 import logging
 from PIL import Image
-from typing import Optional
+from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
@@ -23,7 +24,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url=f"/business/login", status_code=303)
         
         mxr = current_user.get("mxr")
-        if mxr is None:
+        if not mxr:
             logging.info(f"mxr отсутствует")
             return RedirectResponse(url=f"/business/login", status_code=303)
             
@@ -43,6 +44,12 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if mxr != current_user.get("mxr"):
             logging.info("mxr не совпадает")
             return RedirectResponse(url=f"/{current_user.get('mxr')}", status_code=303)
+        
+        # Получаем ссылки прямо из поля business_links (JSONB) в строке current_user
+        # Предположим, что current_user["business_links"] уже содержит Python‐объект (список dict).
+        # Если current_user не содержит ссылки, отдаём пустой список.
+        existing_links = current_user.get("business_links") or []
+        
         try:
             return templates.TemplateResponse("basic/html/public-owner.html", {
                 "request": request,
@@ -50,7 +57,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "mxr": mxr,
                 "description": current_user.get("business_description") or "",
                 "cover_image": current_user.get("business_profile_cover_image") or None,
-                "avatar_image": current_user.get("business_profile_avatar_image") or None
+                "avatar_image": current_user.get("business_profile_avatar_image") or None,
+                "links": existing_links
             })
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
@@ -67,6 +75,15 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if role != "business":
             logging.info("Доступ в личный кабинет бизнеса доступен только business")
             return RedirectResponse(url=f"/business/login", status_code=303)
+        
+        # Извлекаем из базы текущее значение business_links (JSONB)
+        row = await db_conn.execute_query("""
+                SELECT business_links FROM managers_and_businesses.businesses WHERE business_id = $1
+            """, (current_user["business_id"],))
+        existing_links = []
+        if row and row[0].get("business_links") is not None:
+            existing_links = row[0]["business_links"]
+
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
@@ -74,7 +91,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "mxr": current_user.get("mxr") or "mxr.kz/",
                 "description": current_user.get("business_description") or "",
                 "cover_image": current_user.get("business_profile_cover_image") or None,
-                "avatar_image": current_user.get("business_profile_avatar_image") or None
+                "avatar_image": current_user.get("business_profile_avatar_image") or None,
+                "links": existing_links
             })
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
@@ -85,6 +103,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     async def save_mixlink(
         mxr: Optional[str] = Form(None),
         description: Optional[str] = Form(None),
+        links: Optional[str] = Form(None),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
         current_user: dict = Depends(get_current_user_optional)
@@ -94,24 +113,25 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         business_id = current_user.get("business_id")
 
-        # 1. Достанем старые значения из current_user
+        # Достанем старые значения из current_user
         old_mxr = current_user.get("mxr") or None
         old_description = current_user.get("business_description") or None
         old_cover = current_user.get("business_profile_cover_image") or None
         old_avatar = current_user.get("business_profile_avatar_image") or None
 
-        # 2. Обновляем mxr и description только если пришло непустое
+        # Обновляем mxr
         if mxr is not None and mxr.strip():
             new_mxr = mxr.strip()
         else:
             new_mxr = old_mxr
 
+        # Обновляем description
         if description is not None:
             new_description = description.strip()
         else:
             new_description = old_description
 
-        # 3. Обрабатываем новую обложку (cover_image), если он есть
+        # Обрабатываем новую обложку (cover_image), если он есть
         current_cover = old_cover
         if cover_image and cover_image.filename:
             try:
@@ -123,12 +143,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                         pass
 
                 cover_bytes = await cover_image.read()
-                try:
-                    image = Image.open(io.BytesIO(cover_bytes))
-                except Exception:
-                    logging.error("Не удалось распознать файл как изображение")
-                    raise HTTPException(status_code=400, detail="Неверный формат файла обложки")
-
+                image = Image.open(io.BytesIO(cover_bytes))
                 if image.mode != "RGB":
                     image = image.convert("RGB")
 
@@ -151,25 +166,18 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
                 current_cover = f"/uploads_business/{cover_filename}"
                 await cover_image.close()
-            except HTTPException:
-                raise
             except Exception as e:
                 logging.error(f"Ошибка при сохранении обложки: {e}")
-                raise HTTPException(status_code=500, detail=f"Ошибка при сохранении обложки: {e}")
+                raise HTTPException(status_code=500, detail=f"Неверный формат файла обложки: {e}")
         else:
             current_cover = old_cover
 
-        # 4. Обрабатываем новый аватар (avatar_image), если он есть
+        # Обрабатываем новый аватар (avatar_image), если он есть
         current_avatar = old_avatar
         if avatar_image and avatar_image.filename:
             try:
                 avatar_bytes = await avatar_image.read()
-                try:
-                    image = Image.open(io.BytesIO(avatar_bytes))
-                except Exception:
-                    logging.error("Не удалось распознать файл как изображение - аватар")
-                    raise HTTPException(status_code=400, detail="Неверный формат файла аватара")
-        
+                image = Image.open(io.BytesIO(avatar_bytes))
                 if image.mode != "RGB":
                     image = image.convert("RGB")
 
@@ -190,30 +198,43 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
                 current_avatar = f"/uploads_business/{avatar_filename}"
                 await avatar_image.close()
-            except HTTPException:
-                raise
             except Exception as e:
                 logging.error(f"Ошибка при сохранении аватара: {e}")
-                raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {e}")
+                raise HTTPException(status_code=500, detail=f"Неверный формат файла аватара: {e}")
         else:
             current_avatar = old_avatar
 
-        # 5. Обновляем запись в БД
+        # Разбираем JSON‐строку links в список Python-объектов
+        link_list: List[Dict[str, str]] = []
+        if links:
+            try:
+                parsed = json.loads(links)
+                if not isinstance(parsed, list):
+                    raise ValueError("Ожидался список ссылок")
+                # Проверим, что каждый элемент содержит title и url
+                for item in parsed:
+                    if not isinstance(item, dict) or "url" not in item or "title" not in item:
+                        raise ValueError("Неправильный формат элемента ссылки")
+                link_list = parsed
+            except (ValueError, json.JSONDecodeError):
+                raise HTTPException(status_code=400, detail="Поле links должно быть JSON‐массивом объектов {title,url}")
+
+        # Обновляем запись в БД
         query = """
             UPDATE managers_and_businesses.businesses
             SET mxr = $2,
                 business_description = $3,
                 business_profile_cover_image = $4,
                 business_profile_avatar_image = $5,
+                business_links = $6,
                 updated_at = NOW()
             WHERE business_id = $1
         """
-        params = (business_id, new_mxr, new_description, current_cover, current_avatar)
+        params = (business_id, new_mxr, new_description, current_cover, current_avatar, json.dumps(link_list))
 
         try:
             await db_conn.execute_query(query, params, fetch=False)
             return {"url": f"/{new_mxr}"}
-
         except Exception as e:
             logging.error(f"Ошибка базы данных: {e}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {e}")

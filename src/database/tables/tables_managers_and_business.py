@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.businesses (
     business_payment TEXT,
     business_payment_type TEXT,
     
+    business_links JSONB NOT NULL DEFAULT '[]'::jsonb,
+    
     business_phone_2 VARCHAR(20),
     business_website TEXT,
     business_instagram TEXT,

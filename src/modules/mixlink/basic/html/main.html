@@ -1,7 +1,7 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    {{ mxr }} | MixLink
+    {{ mxr }} | MixNet
 {% endblock %}
 
 {% block extra_css %}
@@ -53,6 +53,8 @@
                 <textarea name="description" id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
                 <div id="char-counter">0/300</div>
             </div>
+
+            <input type="hidden" name="links" id="links-input" value="">
 
             <!-- Сохранённые ссылки (если есть) -->
             <div class="saved-links-container">
@@ -192,17 +194,23 @@
         counter.textContent = `${desc.value.length}/300`;
 
         // Счётчик символов для описания
-        desc.addEventListener('input', () => {
-            const len = desc.value.length;
-            counter.textContent = `${len}/300`;
-            counter.style.color = len > 300 ? 'red' : '';
-        });
+        // desc.addEventListener('input', () => {
+        //     const len = desc.value.length;
+        //     counter.textContent = `${len}/300`;
+        //     counter.style.color = len > 300 ? 'red' : '';
+        // });
 
         // Сабмит формы через Fetch
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const formData = new FormData(form);
 
+            // Предположим, что links.js поддерживает глобальный window.linkWidgetState
+            // и он содержит массив объектов вида { title, url }.
+            const hiddenLinksInput = document.getElementById('links-input');
+            const linksToSave = window.linkWidgetState || [];
+            hiddenLinksInput.value = JSON.stringify(linksToSave);
+
+            const formData = new FormData(form);
             try {
                 const response = await fetch('/mixlink/save', {
                     method: 'POST',
@@ -220,6 +228,15 @@
                 alert('Произошла ошибка при запросе');
             }
         });
+
+        // Инициализируем счётчик символов (если нужно)
+        counter.textContent = `${desc.value.length}/300`;
+        desc.addEventListener('input', () => {
+            const len = desc.value.length;
+            counter.textContent = `${len}/300`;
+            counter.style.color = len > 300 ? 'red' : '';
+        });
+
     });
 </script>
 {% endblock %}
