@@ -17,7 +17,7 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/{mxr}", response_class=HTMLResponse)
-    async def get_mxr(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_mxr(request: Request, mxr: str, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
             return RedirectResponse(url=f"/business/login", status_code=303)
         
@@ -26,11 +26,15 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if role != "business":
             logging.info("Доступ в личный кабинет бизнеса доступен только business")
             return RedirectResponse(url=f"/business/login", status_code=303)
+        
+        if mxr != current_user.get("mxr"):
+            logging.info("mxr не совпадает")
+            return RedirectResponse(url=f"/{current_user.get('mxr')}", status_code=303)
         try:
             return templates.TemplateResponse("basic/html/public-owner.html", {
                 "request": request,
                 "current_user": current_user,
-                "mxr": current_user.get("mxr") or "mxr.kz/",
+                "mxr": mxr,
                 "description": current_user.get("business_description") or "",
                 "cover_image": current_user.get("business_profile_cover_image") or None,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None

@@ -215,6 +215,8 @@
                     alert('Ошибка: ' + (error.detail || 'Не удалось сохранить'));
                     return;
                 }
+                const result = await response.json();
+                window.location.href = result.url;
             } catch (err) {
                 console.error(err);
                 alert('Произошла ошибка при запросе');
