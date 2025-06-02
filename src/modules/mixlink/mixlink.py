@@ -16,6 +16,29 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
+    @mix_link.get("/{mxr}", response_class=HTMLResponse)
+    async def get_mxr(request: Request, current_user: dict = Depends(get_current_user_optional)):
+        if current_user is None:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        
+        # Проверяем, является ли пользователь бизнесом
+        role = current_user.get("role")
+        if role != "business":
+            logging.info("Доступ в личный кабинет бизнеса доступен только business")
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        try:
+            return templates.TemplateResponse("basic/html/public-owner.html", {
+                "request": request,
+                "current_user": current_user,
+                "mxr": current_user.get("mxr") or "mxr.kz/",
+                "description": current_user.get("business_description") or "",
+                "cover_image": current_user.get("business_profile_cover_image") or None,
+                "avatar_image": current_user.get("business_profile_avatar_image") or None
+            })
+        except Exception as e:
+            logging.error(f"Ошибка получения данных из куки: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
+    
     @mix_link.get("/business/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
@@ -152,11 +175,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         try:
             await db_conn.execute_query(query, params, fetch=False)
-            return {"detail": "OK", "url": f"/{new_mxr}"}
+            return RedirectResponse(url=f"/{new_mxr}", status_code=303)
         except Exception as e:
             logging.error(f"Ошибка базы данных: {e}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {e}")
-
 
     @mix_link.post("/mixlink/delete/avatar")
     async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
