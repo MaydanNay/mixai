@@ -197,7 +197,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {e}")
         else:
             current_avatar = old_avatar
-            
+
         # 5. Обновляем запись в БД
         query = """
             UPDATE managers_and_businesses.businesses
@@ -212,7 +212,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         try:
             await db_conn.execute_query(query, params, fetch=False)
-            return RedirectResponse(url=f"/{new_mxr}", status_code=303)
+            # return RedirectResponse(url=f"/{new_mxr}", status_code=303)
+            return {"url": f"/{new_mxr}"}
+
         except Exception as e:
             logging.error(f"Ошибка базы данных: {e}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {e}")
