@@ -3,7 +3,7 @@ import os
 import logging
 from PIL import Image
 from typing import Optional
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
@@ -18,8 +18,14 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/business/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        if not current_user:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+        if current_user is None:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        
+        # Проверяем, является ли пользователь бизнесом
+        role = current_user.get("role")
+        if role != "business":
+            logging.info("Доступ в личный кабинет бизнеса доступен только business")
+            return RedirectResponse(url=f"/business/login", status_code=303)
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
