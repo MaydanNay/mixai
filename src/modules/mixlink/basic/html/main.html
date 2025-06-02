@@ -107,9 +107,6 @@
     </div>
 {% endblock %}
 
-
-
-
 {% block extra_js %}
 <script>
     function changeTab(tabName) {
@@ -134,9 +131,8 @@
         // Инициалная видимость кнопок «удалить»
         function updateDeleteButtons() {
             removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
-            const bg = coverElement.style.backgroundImage;
-            const hasImage = bg && bg !== "none" && !bg.includes("None");
-            removeCoverBtn.style.display = hasImage ? "flex" : "none";
+            removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none"
+            ? "flex" : "none";
         }
         updateDeleteButtons();
 
@@ -154,9 +150,7 @@
         });
 
         // Предпросмотр обложки
-        changeCoverBtn.addEventListener('click', () => {
-            coverInput.click();
-        });
+        changeCoverBtn.addEventListener('click', () => coverInput.click());
         coverInput.addEventListener('change', () => {
             const file = coverInput.files[0];
             if (file) {
@@ -205,8 +199,9 @@
             }
         });
 
-        // Счётчик символов для описания
         counter.textContent = `${desc.value.length}/300`;
+
+        // Счётчик символов для описания
         desc.addEventListener('input', () => {
             const len = desc.value.length;
             counter.textContent = `${len}/300`;
