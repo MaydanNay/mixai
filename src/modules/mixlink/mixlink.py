@@ -2,6 +2,7 @@ import io
 import os
 import logging
 from PIL import Image
+from typing import Optional
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
@@ -32,10 +33,11 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
 
+
     @mix_link.post("/mixlink/save")
     async def save_mixlink(
-        mxr: str = Form(...),
-        description: str = Form(...),
+        mxr: Optional[str] = Form(None),
+        description: Optional[str] = Form(None),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
         current_user: dict = Depends(get_current_user_optional)
@@ -44,100 +46,93 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=401, detail="Неавторизованный")
 
         business_id = current_user.get("business_id")
-        logging.info(f"Обновление профиля для business_id: {business_id}")
 
-        # Текущие значения полей из профиля
-        current_cover = current_user.get("business_profile_cover_image")
-        current_avatar = current_user.get("business_profile_avatar_image")
+        # 1. Достанем старые значения из current_user
+        old_mxr = current_user.get("mxr") or None
+        old_description = current_user.get("business_description") or None
+        old_cover = current_user.get("business_profile_cover_image") or None
+        old_avatar = current_user.get("business_profile_avatar_image") or None
 
-        # Обработка и сохранение обложки (cover_image)
+        # 2. Обновляем mxr и description только если пришло непустое
+        if mxr is not None and mxr.strip():
+            new_mxr = mxr.strip()
+        else:
+            new_mxr = old_mxr
+
+        if description is not None and description.strip():
+            new_description = description.strip()
+        else:
+            new_description = old_description
+
+        # 3. Обрабатываем новую обложку (cover_image), если он есть
+        current_cover = old_cover
         if cover_image:
             try:
-                # Удаляем старую обложку с диска, если она есть
-                if current_cover:
+                # Удаляем старую обложку, если была
+                if old_cover:
                     try:
-                        os.remove(os.path.join(UPLOAD_DIR, os.path.basename(current_cover)))
+                        os.remove(os.path.join(UPLOAD_DIR, os.path.basename(old_cover)))
                     except Exception:
                         pass
 
-                # Чтение содержимого файла
                 cover_bytes = await cover_image.read()
                 image = Image.open(io.BytesIO(cover_bytes))
-
-                # Конвертируем в RGB, если нужно
                 if image.mode != "RGB":
                     image = image.convert("RGB")
 
-                # Если разрешение больше 3840×2160, уменьшаем в 4 раза
+                # Пример ресайза (как было)
                 if image.width > 3840 or image.height > 2160:
-                    new_width = image.width // 4
-                    new_height = image.height // 4
-                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
-                # Если разрешение больше 2560×1440, уменьшаем в 3 раза
+                    image = image.resize((image.width // 4, image.height // 4), Image.Resampling.LANCZOS)
                 elif image.width > 2560 or image.height > 1440:
-                    new_width = image.width // 3
-                    new_height = image.height // 3
-                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
-                # Если разрешение больше 1280×720, уменьшаем в 2 раза
+                    image = image.resize((image.width // 3, image.height // 3), Image.Resampling.LANCZOS)
                 elif image.width > 1280 or image.height > 720:
-                    new_width = image.width // 2
-                    new_height = image.height // 2
-                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+                    image = image.resize((image.width // 2, image.height // 2), Image.Resampling.LANCZOS)
 
-                # Сохраняем в WebP
                 output_buffer = io.BytesIO()
                 image.save(output_buffer, format="WEBP", quality=85, method=6)
                 output_buffer.seek(0)
 
-                cover_image_filename = f"cover_{business_id}_{os.path.splitext(cover_image.filename)[0]}.webp"
-                cover_image_full = os.path.join(UPLOAD_DIR, cover_image_filename)
-                with open(cover_image_full, "wb") as f:
+                cover_filename = f"cover_{business_id}_{os.path.splitext(cover_image.filename)[0]}.webp"
+                cover_full = os.path.join(UPLOAD_DIR, cover_filename)
+                with open(cover_full, "wb") as f:
                     f.write(output_buffer.read())
 
-                current_cover = f"/uploads_business/{cover_image_filename}"
+                current_cover = f"/uploads_business/{cover_filename}"
                 await cover_image.close()
             except Exception as e:
-                logging.error(f"Ошибка при сохранении обложки: {str(e)}")
-                raise HTTPException(status_code=500, detail=f"Ошибка при сохранении обложки: {str(e)}")
+                logging.error(f"Ошибка при сохранении обложки: {e}")
+                raise HTTPException(status_code=500, detail=f"Ошибка при сохранении обложки: {e}")
 
-        # Обработка и сохранение аватара (avatar_image)
+        # 4. Обрабатываем новый аватар (avatar_image), если он есть
+        current_avatar = old_avatar
         if avatar_image:
             try:
                 avatar_bytes = await avatar_image.read()
                 image = Image.open(io.BytesIO(avatar_bytes))
-
-                # Конвертируем в RGB, если нужно
                 if image.mode != "RGB":
                     image = image.convert("RGB")
 
-                # Если разрешение больше 1080×1080, уменьшаем в 4 раза
                 if image.width > 1080 or image.height > 1080:
-                    new_width = image.width // 4
-                    new_height = image.height // 4
-                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
-                # Если разрешение больше 512×512, уменьшаем в 2 раза
+                    image = image.resize((image.width // 4, image.height // 4), Image.Resampling.LANCZOS)
                 elif image.width > 512 or image.height > 512:
-                    new_width = image.width // 2
-                    new_height = image.height // 2
-                    image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+                    image = image.resize((image.width // 2, image.height // 2), Image.Resampling.LANCZOS)
 
-                # Сохраняем в WebP
                 output_buffer = io.BytesIO()
                 image.save(output_buffer, format="WEBP", quality=85, method=6)
                 output_buffer.seek(0)
 
-                avatar_image_filename = f"avatar_{business_id}_{os.path.splitext(avatar_image.filename)[0]}.webp"
-                avatar_image_full = os.path.join(UPLOAD_DIR, avatar_image_filename)
-                with open(avatar_image_full, "wb") as f:
+                avatar_filename = f"avatar_{business_id}_{os.path.splitext(avatar_image.filename)[0]}.webp"
+                avatar_full = os.path.join(UPLOAD_DIR, avatar_filename)
+                with open(avatar_full, "wb") as f:
                     f.write(output_buffer.read())
 
-                current_avatar = f"/uploads_business/{avatar_image_filename}"
+                current_avatar = f"/uploads_business/{avatar_filename}"
                 await avatar_image.close()
             except Exception as e:
-                logging.error(f"Ошибка при сохранении аватара: {str(e)}")
-                raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {str(e)}")
+                logging.error(f"Ошибка при сохранении аватара: {e}")
+                raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {e}")
 
-        # Обновляем запись в базе данных
+        # 5. Обновляем запись в базе. Используем уже “отфильтрованные” new_mxr, new_description, current_cover, current_avatar
         query = """
             UPDATE managers_and_businesses.businesses
             SET mxr = $2,
@@ -147,14 +142,15 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 updated_at = NOW()
             WHERE business_id = $1
         """
-        params = (business_id, mxr, description, current_cover, current_avatar)
+        params = (business_id, new_mxr, new_description, current_cover, current_avatar)
 
         try:
             await db_conn.execute_query(query, params, fetch=False)
-            return {"detail": "OK", "url": f"/{mxr}"}
+            return {"detail": "OK", "url": f"/{new_mxr}"}
         except Exception as e:
-            logging.error(f"Ошибка базы данных: {str(e)}")
-            raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
+            logging.error(f"Ошибка базы данных: {e}")
+            raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {e}")
+
 
     @mix_link.post("/mixlink/delete/avatar")
     async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
