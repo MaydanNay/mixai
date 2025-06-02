@@ -8,10 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const linkContainer = document.querySelector('.link-input-container');
     const initialField = document.querySelector('.custom-link-field');
     
-    // Храним именно здесь, в глобальной области, чтобы main.html кросс‐скриптом могия взять
-    // window.linkWidgetState = [];
-
-    // let linkWidgetState = [];
+    let linkWidgetState = [];
     let sortableInstance = null;
     
     function closeModalForWidget() {
@@ -48,9 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     closeModalButton.addEventListener('click', closeModalForWidget);
-    modal.addEventListener('click', (e) => { 
-        if (e.target === modal) closeModalForWidget(); 
-    });
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModalForWidget(); });
     
     function setupLinkWidgetFunctionality() {
         document.getElementById('add-link').addEventListener('click', () => {
@@ -117,84 +112,38 @@ document.addEventListener('DOMContentLoaded', () => {
         return platforms.default;
     }
     
-    // function restoreLinkWidgetState() {
-    //     linkContainer.innerHTML = '';
-    //     linkWidgetState.forEach(link => {
-    //         const linkInput = createLinkInput(link.url);
-    //         linkContainer.appendChild(linkInput);
-    //     });
-    //     setupDragAndDrop();
-    // }
-
     function restoreLinkWidgetState() {
         linkContainer.innerHTML = '';
-        window.linkWidgetState.forEach(link => {
+        linkWidgetState.forEach(link => {
             const linkInput = createLinkInput(link.url);
             linkContainer.appendChild(linkInput);
         });
         setupDragAndDrop();
     }
     
-    // function saveLinkWidgetState() {
-    //     linkWidgetState = [];
-    //     linkContainer.querySelectorAll('.link-input').forEach(linkInput => {
-    //         const inputField = linkInput.querySelector('input');
-    //         const icon = getPlatformIcon(inputField.value);
-    //         if (inputField.value.trim() !== '') linkWidgetState.push({ url: inputField.value.trim(), icon });
-    //     });
-    // }
-    
     function saveLinkWidgetState() {
-        window.linkWidgetState = [];
-        linkContainer.querySelectorAll('.link-input').forEach((linkInput, idx) => {
+        linkWidgetState = [];
+        linkContainer.querySelectorAll('.link-input').forEach(linkInput => {
             const inputField = linkInput.querySelector('input');
-            const rawUrl = inputField.value.trim();
-            if (rawUrl !== '') {
-                // Определяем заголовок страницы (просто вытаскиваем, например, домен)
-                let title = rawUrl;
-                try {
-                    const u = new URL(rawUrl);
-                    title = u.hostname;
-                } catch (_){}
-                window.linkWidgetState.push({ title, url: rawUrl });
-            }
+            const icon = getPlatformIcon(inputField.value);
+            if (inputField.value.trim() !== '') linkWidgetState.push({ url: inputField.value.trim(), icon });
         });
     }
-
-    // function renderSavedLinks() {
-    //     savedLinksContainer.innerHTML = '';
-    //     linkWidgetState.forEach(link => {
-    //         const linkElement = document.createElement('a');
-    //         linkElement.href = link.url;
-    //         linkElement.target = '_blank';
-    //         linkElement.classList.add('saved-link');
-            
-    //         const linkIcon = document.createElement('img');
-    //         linkIcon.src = link.icon;
-    //         linkIcon.alt = 'Link Icon';
-    //         linkIcon.classList.add('link-icon');
-            
-    //         linkElement.appendChild(linkIcon);
-    //         savedLinksContainer.appendChild(linkElement);
-    //     });
-    //     updateIconLayout();
-    // }
-
+    
     function renderSavedLinks() {
         savedLinksContainer.innerHTML = '';
-        window.linkWidgetState.forEach(link => {
+        linkWidgetState.forEach(link => {
             const linkElement = document.createElement('a');
             linkElement.href = link.url;
             linkElement.target = '_blank';
             linkElement.classList.add('saved-link');
-
+            
             const linkIcon = document.createElement('img');
-            linkIcon.src = link.icon || getPlatformIcon(link.url);
+            linkIcon.src = link.icon;
             linkIcon.alt = 'Link Icon';
             linkIcon.classList.add('link-icon');
-
+            
             linkElement.appendChild(linkIcon);
-            linkElement.append(link.title);
             savedLinksContainer.appendChild(linkElement);
         });
         updateIconLayout();
