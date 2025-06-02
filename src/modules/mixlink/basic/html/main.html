@@ -108,12 +108,12 @@
 
 {% block extra_js %}
 <script>
-    function changeTab(tabName) {
-        document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-        document.getElementById(`tab-${tabName}`).classList.add('active');
-        document.querySelectorAll('.tab-panel').forEach(panel => panel.style.display = 'none');
-        document.querySelector(`.${tabName}-panel`).style.display = 'block';
-    }
+    // function changeTab(tabName) {
+    //     document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+    //     document.getElementById(`tab-${tabName}`).classList.add('active');
+    //     document.querySelectorAll('.tab-panel').forEach(panel => panel.style.display = 'none');
+    //     document.querySelector(`.${tabName}-panel`).style.display = 'block';
+    // }
 
     document.addEventListener("DOMContentLoaded", () => {
         const form = document.getElementById('edit-profile-form');

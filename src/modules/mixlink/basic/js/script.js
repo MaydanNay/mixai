@@ -4,27 +4,27 @@ const avatarImage = document.querySelector('.avatar');
 const widgets = document.querySelectorAll('.widget-body');
 
 // Переменные для хранения названия и описания страницы
-widgets.forEach(widget => {
-    widget.addEventListener('mouseenter', () => {
-        widget.style.cursor = 'grab';
-    });
-    widget.addEventListener('mouseleave', () => {
-        widget.style.cursor = 'default';
-    });
-});
+// widgets.forEach(widget => {
+//     widget.addEventListener('mouseenter', () => {
+//         widget.style.cursor = 'grab';
+//     });
+//     widget.addEventListener('mouseleave', () => {
+//         widget.style.cursor = 'default';
+//     });
+// });
 
 // Открытие диалога загрузки файла
-avatarInput.addEventListener('change', function () {
-    const file = this.files[0];
-    if (file) {
-        const reader = new FileReader();
+// avatarInput.addEventListener('change', function () {
+//     const file = this.files[0];
+//     if (file) {
+//         const reader = new FileReader();
 
-        reader.onload = function (e) {
-            avatarImage.src = e.target.result; // Меняем дефолтное изображение на загруженное
-        };
-        reader.readAsDataURL(file);
-    }
-});
+//         reader.onload = function (e) {
+//             avatarImage.src = e.target.result;
+//         };
+//         reader.readAsDataURL(file);
+//     }
+// });
 
 // Скрипт для редактирования обложки
 // const coverInput = document.getElementById('cover-upload');
@@ -68,7 +68,7 @@ const charCounter = document.getElementById('char-counter');
 // Обновление счетчика символов в реальном времени и блокировка ввода при превышении лимита
 pageDescription.addEventListener('input', function () {
     if (pageDescription.value.length > 300) {
-        pageDescription.value = pageDescription.value.slice(0, 300); // Обрезаем лишние символы
+        pageDescription.value = pageDescription.value.slice(0, 300);
     }
     charCounter.textContent = `${pageDescription.value.length}/300`;
 });
@@ -117,7 +117,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Закрытие модалок
+    // Закрытие модалок по кнопке
     document.querySelectorAll(".close-modal-button").forEach(button => {
         button.addEventListener("click", function () {
             this.closest(".modal-wrapper").style.display = "none";
