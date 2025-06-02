@@ -1,7 +1,7 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    MixNet | {{ mxr }}
+    {{ mxr }} | MixLink
 {% endblock %}
 
 {% block extra_css %}
@@ -53,8 +53,6 @@
                 <textarea name="description" id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
                 <div id="char-counter">0/300</div>
             </div>
-
-            <input type="hidden" name="links" id="links-input" value="">
 
             <!-- Сохранённые ссылки (если есть) -->
             <div class="saved-links-container">
@@ -119,9 +117,6 @@
         const changeCoverBtn = document.getElementById('change-cover-btn');
         const removeAvatarBtn = document.getElementById('remove-avatar-btn');
         const removeCoverBtn = document.getElementById('remove-cover-btn');
-
-        // Инициализируем рендер уже существующих ссылок в saved-links-container
-        renderSavedLinks();
 
         // Инициалная видимость кнопок «удалить»
         function updateDeleteButtons() {
@@ -205,11 +200,6 @@
         // Сабмит формы через Fetch
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-
-            // Перекладываем содержимое window.linkWidgetState → hidden input
-            const hiddenLinksInput = document.getElementById('links-input');
-            hiddenLinksInput.value = JSON.stringify(window.linkWidgetState || []);
-
             const formData = new FormData(form);
             try {
                 const response = await fetch('/mixlink/save', {
