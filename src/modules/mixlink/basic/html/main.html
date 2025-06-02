@@ -14,7 +14,7 @@
     <div class="profile-edit-container">
         <form id="edit-profile-form" enctype="multipart/form-data">
             <!-- Предпросмотр текущей обложки -->
-            <div class="profile-cover-image" style="
+            <!-- <div class="profile-cover-image" style="
                     background-image: url('{{ cover_image }}');
                     background-size: cover;
                     background-position: center;
@@ -26,7 +26,25 @@
                 {% else %}
                     <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
                 {% endif %}
+            </div> -->
+            <div class="profile-cover-image"
+                {% if cover_image %}
+                    style="background-image: url('{{ cover_image }}');
+                            background-size: cover;
+                            background-position: center;
+                            background-repeat: no-repeat;"
+                {% else %}
+                    style="background-image: none;"
+                {% endif %}>
+                <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
+                
+                {% if cover_image %}
+                    <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
+                {% else %}
+                    <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
+                {% endif %}
             </div>
+
 
             <!-- Кнопка, чтобы открыть выбор файла для обложки -->
             <div class="main-content">

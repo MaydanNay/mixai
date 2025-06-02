@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.businesses (
 
     business_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
     business_name VARCHAR(255) NOT NULL,
+    business_description VARCHAR(255),
     business_owner_name VARCHAR(255),
     business_phone VARCHAR(20) NOT NULL UNIQUE,
     business_email VARCHAR(255),
@@ -123,8 +124,7 @@ ALTER_businesses_TABLE = """
 """
 
 async def setup_tables_managers_and_businesses(db_conn):
-    """Создает таблицы в БД внутри схемы managers, если они еще не существуют.
-    """
+    """Создает таблицы в БД, если они еще не существуют"""
     await db_conn.execute_query(CREATE_update_at_FUNCTION)
 
     await db_conn.execute_query(CREATE_managers_TABLE)

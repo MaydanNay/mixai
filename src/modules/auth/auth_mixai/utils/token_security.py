@@ -26,8 +26,7 @@ def serialize_data(data: dict) -> dict:
 
 
 def create_access_token(data: dict):
-    """Создаем access-токен с коротким сроком действия
-    """
+    """Создаем access-токен с коротким сроком действия"""
     required_fields = ['phone', 'role', 'mxr', 'user_id', 'jti']
 
     # Проверяем наличие обязательных полей
@@ -59,8 +58,7 @@ def create_refresh_token(data: dict):
 
 
 async def store_refresh_token(token_data: dict):
-    """Сохраняет refresh‑token в БД.
-    """
+    """Сохраняет refresh‑token в БД"""
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     jti = token_data.get("jti")

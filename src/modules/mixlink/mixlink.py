@@ -24,6 +24,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "request": request,
                 "current_user": current_user,
                 "mxr": current_user.get("mxr") or "mxr.kz/",
+                "description": current_user.get("business_description") or "",
                 "cover_image": current_user.get("business_profile_cover_image") or None,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None
             })
@@ -140,12 +141,13 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         query = """
             UPDATE managers_and_businesses.businesses
             SET mxr = $2,
-                business_profile_cover_image = $3,
-                business_profile_avatar_image = $4,
+                business_description = $3,
+                business_profile_cover_image = $4,
+                business_profile_avatar_image = $5,
                 updated_at = NOW()
             WHERE business_id = $1
         """
-        params = (business_id, mxr, current_cover, current_avatar)
+        params = (business_id, mxr, description, current_cover, current_avatar)
 
         try:
             await db_conn.execute_query(query, params, fetch=False)
