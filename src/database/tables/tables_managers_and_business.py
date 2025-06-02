@@ -36,7 +36,6 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.businesses (
 
     business_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
     business_name VARCHAR(255) NOT NULL,
-    business_description VARCHAR(255),
     business_owner_name VARCHAR(255),
     business_phone VARCHAR(20) NOT NULL UNIQUE,
     business_email VARCHAR(255),
