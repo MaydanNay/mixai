@@ -106,7 +106,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             new_mxr = old_mxr
 
-        if description is not None and description.strip():
+        if description is not None:
             new_description = description.strip()
         else:
             new_description = old_description
