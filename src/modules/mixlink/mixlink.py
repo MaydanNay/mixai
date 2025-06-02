@@ -113,7 +113,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         # 3. Обрабатываем новую обложку (cover_image), если он есть
         current_cover = old_cover
-        if cover_image:
+        if cover_image and cover_image.filename:
             try:
                 # Удаляем старую обложку, если была
                 if old_cover:
@@ -123,11 +123,16 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                         pass
 
                 cover_bytes = await cover_image.read()
-                image = Image.open(io.BytesIO(cover_bytes))
+                try:
+                    image = Image.open(io.BytesIO(cover_bytes))
+                except Exception:
+                    logging.error("Не удалось распознать файл как изображение")
+                    raise HTTPException(status_code=400, detail="Неверный формат файла обложки")
+
                 if image.mode != "RGB":
                     image = image.convert("RGB")
 
-                # Пример ресайза (как было)
+                # Ресайз
                 if image.width > 3840 or image.height > 2160:
                     image = image.resize((image.width // 4, image.height // 4), Image.Resampling.LANCZOS)
                 elif image.width > 2560 or image.height > 1440:
@@ -146,19 +151,29 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
                 current_cover = f"/uploads_business/{cover_filename}"
                 await cover_image.close()
+            except HTTPException:
+                raise
             except Exception as e:
                 logging.error(f"Ошибка при сохранении обложки: {e}")
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении обложки: {e}")
+        else:
+            current_cover = old_cover
 
         # 4. Обрабатываем новый аватар (avatar_image), если он есть
         current_avatar = old_avatar
-        if avatar_image:
+        if avatar_image and avatar_image.filename:
             try:
                 avatar_bytes = await avatar_image.read()
-                image = Image.open(io.BytesIO(avatar_bytes))
+                try:
+                    image = Image.open(io.BytesIO(avatar_bytes))
+                except Exception:
+                    logging.error("Не удалось распознать файл как изображение - аватар")
+                    raise HTTPException(status_code=400, detail="Неверный формат файла аватара")
+        
                 if image.mode != "RGB":
                     image = image.convert("RGB")
 
+                # Ресайз
                 if image.width > 1080 or image.height > 1080:
                     image = image.resize((image.width // 4, image.height // 4), Image.Resampling.LANCZOS)
                 elif image.width > 512 or image.height > 512:
@@ -175,11 +190,15 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
                 current_avatar = f"/uploads_business/{avatar_filename}"
                 await avatar_image.close()
+            except HTTPException:
+                raise
             except Exception as e:
                 logging.error(f"Ошибка при сохранении аватара: {e}")
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {e}")
-
-        # 5. Обновляем запись в базе. Используем уже “отфильтрованные” new_mxr, new_description, current_cover, current_avatar
+        else:
+            current_avatar = old_avatar
+            
+        # 5. Обновляем запись в БД
         query = """
             UPDATE managers_and_businesses.businesses
             SET mxr = $2,

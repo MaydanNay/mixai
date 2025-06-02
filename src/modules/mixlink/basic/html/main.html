@@ -1,7 +1,7 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    MixLink
+    {{ mxr }} | MixLink
 {% endblock %}
 
 {% block extra_css %}
@@ -24,7 +24,6 @@
                     style="background-image: none;"
                 {% endif %}>
                 <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
-                
                 {% if cover_image %}
                     <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
                 {% else %}
@@ -42,7 +41,6 @@
                     <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
                     <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
                 </label>
-
                 {% if avatar_image %}
                     <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
                 {% else %}

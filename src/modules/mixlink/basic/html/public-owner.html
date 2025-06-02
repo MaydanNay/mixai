@@ -71,12 +71,10 @@
                         style="background-image: none;"
                     {% endif %}
                 ></div>
-                <!-- <div class="profile-cover-image" id="cover-image"></div> -->
 
                 <div class="main-content"></div>
 
                 <div class="avatar-container">
-                    <!-- Если есть avatar_image, выводим <img src="{{ avatar_image }}">, иначе — картинку-заглушку -->
                     <div class="avatar-wrapper">
                         <img
                             id="avatar-image"
@@ -86,11 +84,6 @@
                         >
                     </div>
                 </div>
-                <!-- <div class="avatar-container">
-                    <div class="avatar-wrapper">
-                        <img id="avatar-image" src="/mixlink/basic/images/1.png" alt="Avatar" class="avatar">
-                    </div>
-                </div> -->
 
                 <div class="input-container">
                     <div id="page-title">{{ mxr }}</div>
@@ -106,7 +99,6 @@
                         {% endfor %}
                     {% endif %}
                 </div>
-                <!-- <div class="saved-links-container" id="saved-links-container"></div> -->
 
                 <!-- Кнопка “Редактировать” может вести обратно в main.html -->
                 <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
