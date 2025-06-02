@@ -72,3 +72,121 @@ body.modal-open {
 #close-block-modal:hover img {
     filter: brightness(1.2);
 }
+
+
+.main-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  background-color: #111;
+  border-radius: 20px;
+}
+
+/* Загрузка изображения */
+.block-image-upload {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.image-placeholder {
+  background-color: #1C1C1C;
+  border-radius: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+/* Размеры по умолчанию (большой) */
+.image-placeholder.large {
+  width: 380px;
+  height: 180px;
+  margin-top: 10px;
+}
+
+
+.image-placeholder.small {
+  width: 180px;
+  height: 180px;
+  margin-right: 200px;
+  margin-top: 10px;
+}
+
+.image-placeholder img {
+  width: 50px;
+  height: 50px;
+  opacity: 0.7;
+}
+
+/* Переключатели размеров */
+.block-size-toggle {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.size-button {
+  background-color: #1a1a1a;
+  color: #CFCFCF;
+  border: 1px solid #444;
+  border-radius: 999px;
+  /* padding: 8px 18px; */
+  height: 50px;
+  width: 186px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.size-button.active {
+  border-color: #CFCFCF;
+
+}
+
+/* Поле ссылки */
+.block-link {
+  width: 100%;
+  padding: 10px 16px;
+  background-color: #1f1f1f;
+  border: none;
+  border-radius: 999px;
+  color: white;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.block-link::placeholder {
+  color: #888;
+}
+
+.save-button {
+  width: 48%;
+  max-width: 300px;
+  padding: 16px 20px;
+  margin: 30px auto 40px auto;
+  display: block;
+  text-align: center;
+  background-color: #CFCFCF;
+  color: #000;
+  border: none;
+  border-radius: 40px;
+  font-size: 15px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.save-button:hover {
+  background-color: #d9d9d9;
+  transform: scale(1.05);
+}
+
+.save-button:active {
+  background-color: #888888;
+  transform: scale(0.95);
+}

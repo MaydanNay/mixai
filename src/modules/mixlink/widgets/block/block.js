@@ -58,6 +58,7 @@ function closeModal(modal) {
     }
 }
 
+
 function closeModal(modal) {
     modal.classList.remove("active");
 
@@ -69,7 +70,22 @@ function closeModal(modal) {
         }
     }, 100);
 }
+const sizeButtons = document.querySelectorAll('.size-button');
+const imagePlaceholder = document.querySelector('.image-placeholder');
 
+sizeButtons.forEach(button => {
+button.addEventListener('click', () => {
+    sizeButtons.forEach(btn => btn.classList.remove('active'));
+    button.classList.add('active');
+
+    const size = button.dataset.size;
+    imagePlaceholder.classList.remove('small', 'large');
+    imagePlaceholder.classList.add(size);
+});
+});
+
+// по умолчанию ставим .large
+imagePlaceholder.classList.add('large');
 
 
 
