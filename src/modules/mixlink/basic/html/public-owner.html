@@ -1,7 +1,7 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    MixLink | Публичная страница (владелец)
+    MixLink | {{ mxr }}
 {% endblock %}
 
 {% block extra_css %}
@@ -59,19 +59,57 @@
             </div>
 
             <div class="profile-edit-container">
-                <div class="profile-cover-image" id="cover-image"></div>
+                <!-- Если cover_image не None, ставим фон в div -->
+                <div class="profile-cover-image"
+                    {% if cover_image %}
+                        style="background-image: url('{{ cover_image }}');
+                            background-size: cover;
+                            background-position: center; background-repeat: no-repeat;"
+                    {% else %}
+                        style="background-image: none;"
+                    {% endif %}
+                ></div>
+                <!-- <div class="profile-cover-image" id="cover-image"></div> -->
+
                 <div class="main-content"></div>
+
                 <div class="avatar-container">
+                    <!-- Если есть avatar_image, выводим <img src="{{ avatar_image }}">, иначе — картинку-заглушку -->
+                    <div class="avatar-wrapper">
+                        <img
+                            id="avatar-image"
+                            src="{{ avatar_image or '/common/images/default-avatar.svg' }}"
+                            alt="Avatar"
+                            class="avatar"
+                        >
+                    </div>
+                </div>
+                <!-- <div class="avatar-container">
                     <div class="avatar-wrapper">
                         <img id="avatar-image" src="/mixlink/basic/images/1.png" alt="Avatar" class="avatar">
                     </div>
-                </div>
+                </div> -->
+
                 <div class="input-container">
-                    <div id="page-title"></div>
-                    <div id="page-description"></div>
+                    <div id="page-title">{{ mxr }}</div>
+                    <div id="page-description">{{ description }}</div>
                 </div>
-                <div class="saved-links-container" id="saved-links-container"></div>
-                <button class="edit-button" id="edit-button">Редактировать</button>
+
+                <div class="saved-links-container" id="saved-links-container">
+                    {% if links %}
+                        {% for link in links %}
+                            <div class="link-item">
+                                <a href="{{ link.url }}">{{ link.title }}</a>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+                <!-- <div class="saved-links-container" id="saved-links-container"></div> -->
+
+                <!-- Кнопка “Редактировать” может вести обратно в main.html -->
+                <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
+                    Редактировать
+                </button>
             </div>
 
             <div class="tabs-container">
