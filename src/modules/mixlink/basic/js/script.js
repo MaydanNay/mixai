@@ -75,11 +75,9 @@ pageDescription.addEventListener('input', function () {
 
 pageTitle.addEventListener('input', function () {
     titleValue = pageTitle.value.trim(); // Сохраняем название
-    // console.log('Название страницы:', titleValue); // Для теста
 });
 pageDescription.addEventListener('input', function () {
     descriptionValue = pageDescription.value.trim(); // Сохраняем описание
-    // console.log('Описание страницы:', descriptionValue); // Для теста
 });
 
 // Функция для автоматического изменения высоты textarea
