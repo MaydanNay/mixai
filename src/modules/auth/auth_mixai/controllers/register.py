@@ -63,7 +63,7 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
             return RedirectResponse(url=f"/{role}/register", status_code=303)
 
         # Добавляем mxr.kz/ к username пользователя
-        mxr = f"mxr.kz/{username}"
+        mxr = f"{username}"
 
         # Генерируем токен и хэшируем пароль
         jti = str(uuid.uuid4())

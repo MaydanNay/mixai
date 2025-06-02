@@ -16,6 +16,13 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
+    @mix_link.get("/mxr", response_class=HTMLResponse)
+    async def _get_mxr(request: Request, mxr: str, current_user: dict = Depends(get_current_user_optional)):
+        if current_user is None:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        mxr = current_user.get("mxr")
+        return RedirectResponse(url=f"/{mxr}", status_code=303)
+
     @mix_link.get("/{mxr}", response_class=HTMLResponse)
     async def get_mxr(request: Request, mxr: str, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
