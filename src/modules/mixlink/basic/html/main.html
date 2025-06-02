@@ -1,7 +1,7 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    {{ mxr }} | MixNet
+    MixNet | {{ mxr }}
 {% endblock %}
 
 {% block extra_css %}
@@ -60,7 +60,7 @@
             <div class="saved-links-container">
                 {% for link in links %}
                     <div class="link-item" data-title="{{ link.title }}" data-url="{{ link.url }}">
-                        <a href="{{ link.url }}">{{ link.title }}</a>
+                        <a href="{{ link.url }}" target="_blank">{{ link.title }}</a>
                     </div>
                 {% endfor %}
             </div>
@@ -107,9 +107,14 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>window.linkWidgetState = {{ links|tojson }};</script>
+<script src="/mixlink/widgets/links/links.js"></script>
+
 <script>
     document.addEventListener("DOMContentLoaded", () => {
         const form = document.getElementById('edit-profile-form');
+        const desc = document.getElementById('page-description');
+        const counter = document.getElementById('char-counter');
         const avatarInput = document.getElementById('avatar-upload');
         const coverInput = document.getElementById('cover-upload');
         const avatarImage = document.querySelector('.avatar');
@@ -117,8 +122,9 @@
         const changeCoverBtn = document.getElementById('change-cover-btn');
         const removeAvatarBtn = document.getElementById('remove-avatar-btn');
         const removeCoverBtn = document.getElementById('remove-cover-btn');
-        const desc = document.getElementById('page-description');
-        const counter = document.getElementById('char-counter');
+
+        // Инициализируем рендер уже существующих ссылок в saved-links-container
+        renderSavedLinks();
 
         // Инициалная видимость кнопок «удалить»
         function updateDeleteButtons() {
@@ -191,24 +197,21 @@
             }
         });
 
-        counter.textContent = `${desc.value.length}/300`;
-
         // Счётчик символов для описания
-        // desc.addEventListener('input', () => {
-        //     const len = desc.value.length;
-        //     counter.textContent = `${len}/300`;
-        //     counter.style.color = len > 300 ? 'red' : '';
-        // });
+        counter.textContent = `${desc.value.length}/300`;
+        desc.addEventListener('input', () => {
+            const len = desc.value.length;
+            counter.textContent = `${len}/300`;
+            counter.style.color = len > 300 ? 'red' : '';
+        });
 
         // Сабмит формы через Fetch
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            // Предположим, что links.js поддерживает глобальный window.linkWidgetState
-            // и он содержит массив объектов вида { title, url }.
+            // Перекладываем содержимое window.linkWidgetState → hidden input
             const hiddenLinksInput = document.getElementById('links-input');
-            const linksToSave = window.linkWidgetState || [];
-            hiddenLinksInput.value = JSON.stringify(linksToSave);
+            hiddenLinksInput.value = JSON.stringify(window.linkWidgetState || []);
 
             const formData = new FormData(form);
             try {
@@ -228,15 +231,6 @@
                 alert('Произошла ошибка при запросе');
             }
         });
-
-        // Инициализируем счётчик символов (если нужно)
-        counter.textContent = `${desc.value.length}/300`;
-        desc.addEventListener('input', () => {
-            const len = desc.value.length;
-            counter.textContent = `${len}/300`;
-            counter.style.color = len > 300 ? 'red' : '';
-        });
-
     });
 </script>
 {% endblock %}

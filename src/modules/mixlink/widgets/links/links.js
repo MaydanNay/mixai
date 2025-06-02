@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const initialField = document.querySelector('.custom-link-field');
     
     // Храним именно здесь, в глобальной области, чтобы main.html кросс‐скриптом могия взять
-    window.linkWidgetState = [];
+    // window.linkWidgetState = [];
 
     // let linkWidgetState = [];
     let sortableInstance = null;

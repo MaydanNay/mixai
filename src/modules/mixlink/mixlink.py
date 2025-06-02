@@ -211,14 +211,13 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 parsed = json.loads(links)
                 if not isinstance(parsed, list):
                     raise ValueError("Ожидался список ссылок")
-                # Проверим, что каждый элемент содержит title и url
                 for item in parsed:
                     if not isinstance(item, dict) or "url" not in item or "title" not in item:
                         raise ValueError("Неправильный формат элемента ссылки")
                 link_list = parsed
             except (ValueError, json.JSONDecodeError):
                 raise HTTPException(status_code=400, detail="Поле links должно быть JSON‐массивом объектов {title,url}")
-
+        
         # Обновляем запись в БД
         query = """
             UPDATE managers_and_businesses.businesses
