@@ -68,7 +68,7 @@ def create_login_router(auth_router: APIRouter, templates, role: str) -> APIRout
             f"UPDATE managers_and_businesses.{table} SET {role}_id = $1 WHERE {role}_phone = $2;", 
             params=(user_id, phone))
 
-        response = RedirectResponse(url=f"/{role}/dashboard", status_code=303)
+        response = RedirectResponse(url=f"/mixlink", status_code=303)
         await set_cookies(response, {f"access_token": access_token, "refresh_token": refresh_token})
 
         return response
