@@ -103,14 +103,35 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         row = await db_conn.execute_query("""
                 SELECT business_links FROM managers_and_businesses.businesses WHERE business_id = $1
             """, (current_user["business_id"],))
+        
         existing_links = []
         if row and row[0].get("business_links") is not None:
-            existing_links = row[0]["business_links"]
-
-        # Добавляем путь к иконке для каждой ссылки
+            business_links_data = row[0]["business_links"]
+            
+            # Логируем тип данных для диагностики
+            logging.info(f"Тип business_links: {type(business_links_data)}, значение: {business_links_data}")
+            
+            # Если данные — строка, пытаемся распарсить как JSON
+            if isinstance(business_links_data, str):
+                try:
+                    existing_links = json.loads(business_links_data)
+                except json.JSONDecodeError:
+                    logging.error("Ошибка при парсинге business_links: данные не являются корректным JSON")
+                    existing_links = []
+            # Если данные уже список, используем их
+            elif isinstance(business_links_data, list):
+                existing_links = business_links_data
+            else:
+                logging.error(f"Неподдерживаемый тип данных для business_links: {type(business_links_data)}")
+                existing_links = []
+            
+        # Обрабатываем ссылки, добавляя иконки только для корректных словарей
         for link in existing_links:
-            link['icon'] = get_platform_icon(link['url'])
-        
+            if isinstance(link, dict) and 'url' in link:
+                link['icon'] = get_platform_icon(link['url'])
+            else:
+                logging.warning(f"Некорректный формат ссылки: {link} — ожидался словарь с ключом 'url'")
+                
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
