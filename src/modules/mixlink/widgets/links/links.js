@@ -47,10 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 // Для других виджетов прячем ссылочный блок и просто выводим описание
                 linkWidgetContent.classList.add('hidden');
-                // modalBody.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
-                modalBody.querySelector('h2').textContent = widgetTitle;
-                modalBody.querySelector('.default-content').classList.remove('hidden');
-                modalBody.querySelector('.default-content').innerHTML = `<p>${widget.dataset.content}</p>`;
+                modalBody.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
             }
         });
     });
