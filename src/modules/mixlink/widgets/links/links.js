@@ -93,7 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const customLinkField = linkInput.querySelector('.custom-link-field');
         customLinkField.addEventListener('input', () => updateIcon(customLinkField));
-        // — при вводе в новое поле сразу обновляем иконку
 
         return linkInput;
     }
