@@ -59,7 +59,8 @@
             <!-- Сохранённые ссылки (если есть) -->
             <div class="saved-links-container">
                 {% for link in links %}
-                    <div class="link-item" data-title="{{ link.title }}" data-url="{{ link.url }}">
+                    <!-- <div class="link-item" data-title="{{ link.title }}" data-url="{{ link.url }}"> -->
+                    <div class="link-item">
                         <a href="{{ link.url }}" target="_blank">
                             <img src="{{ link.icon }}" alt="Link Icon" class="link-icon">
                         </a>
