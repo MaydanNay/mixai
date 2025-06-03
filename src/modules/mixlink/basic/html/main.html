@@ -110,6 +110,10 @@
 
 {% block extra_js %}
 <script>
+    window.linkWidgetState = JSON.parse('{{ links | tojson }}');
+</script>
+
+<script>
     document.addEventListener("DOMContentLoaded", () => {
         const form = document.getElementById('edit-profile-form');
         const desc = document.getElementById('page-description');

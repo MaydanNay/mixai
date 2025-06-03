@@ -5,44 +5,33 @@
     padding-top: 5px;
     padding: 25px;
     background-color: #101010;
-}
-
-.widget {
-    background-size: cover;
-    background-position: center;
-    border-radius: 25px;
-    position: relative;
-    cursor: pointer;
-    transition: background-color 0.3s, transform 0.3s;
-
     }
 
-    /* Большой виджет (на первом ряду) */
+    .widget {
+        background-size: cover;
+        background-position: center;
+        border-radius: 25px;
+        position: relative;
+        cursor: pointer;
+        transition: background-color 0.3s, transform 0.3s;
+    }
+
+    /* Большой виджет */
     .widget.large {
         width: 100%;
         height: 140px;
-        /* transition: background-color 0.3s, transform 0.3s; */
-        }
-        /* .widget.large:hover {
-            background-color: #2F2F2F;
-            transform: scale(1.02);
-    } */
+    }
 
-    /* Маленькие виджеты (по два в ряду) */
+    /* Маленькие виджеты */
     .widget.small {
         width: calc(50% - 8px);
         height: 140px;
-        /* transition: background-color 0.3s, transform 0.3s; */
-        }
-        /* .widget.small:hover {
-            background-color: #2F2F2F;
-            transform: scale(1.02);
-    } */
+    }
     
     .widget:hover {
         background-color: #2F2F2F;
         transform: scale(1.02);
-    }
+}
 
 
 
