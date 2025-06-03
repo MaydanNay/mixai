@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Обновление иконки рядом с полем ввода, основываясь на URL
     function updateIcon(inputField) {
-        const customLinkIcon = inputField.nextElementSibling; // <img> после <input>
+        const customLinkIcon = inputField.nextElementSibling;
         customLinkIcon.src = getPlatformIcon(inputField.value);
         customLinkIcon.classList.remove('hidden');
     }

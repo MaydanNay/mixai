@@ -11,7 +11,11 @@
                         </div>
 
                         <div class="main-content">
-                            <div id="link-widget-content" class="">
+                            <!-- Добавили тег <h2>, чтобы JS мог проставить туда заголовок виджета -->
+                            <h2 class="modal-title"></h2>
+
+                            <!-- Блок «ссылок», по умолчанию скрыт -->
+                            <div id="link-widget-content" class="hidden">
                                 <div class="link-input-container">
                                     <div class="link-input">
                                         <span class="drag-handle">⋮⋮</span>
@@ -22,7 +26,12 @@
                                 <button id="add-link" class="add-link-button">Добавить ещё ссылку</button>
                                 <button id="save-links" class="save-button">Сохранить</button>
                             </div>
+
+                            <!-- Блок «дефолтного» контента (виден, пока не открыт «Ссылка»-виджет) -->
                             <div class="default-content">
+                                <!-- Здесь, при желании, можно вывести текст или картинку,
+                                     которые будут отображаться, если открыт не-«Ссылка»-виджет. -->
+                                <p>Выберите виджет, чтобы увидеть его содержимое.</p>
                             </div>
                         </div>
                     </div>
