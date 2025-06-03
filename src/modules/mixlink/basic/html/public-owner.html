@@ -94,7 +94,9 @@
                     {% if links %}
                         {% for link in links %}
                             <div class="link-item">
-                                <a href="{{ link.url }}">{{ link.title }}</a>
+                                <a href="{{ link.url }}" target="_blank">
+                                    <img src="{{ link.icon }}" alt="Link Icon" class="link-icon">
+                                </a>
                             </div>
                         {% endfor %}
                     {% endif %}

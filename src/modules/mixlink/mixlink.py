@@ -70,7 +70,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         # Добавляем путь к иконке для каждой ссылки
         for link in existing_links:
             link['icon'] = get_platform_icon(link['url'])
-            
+
         logging.info(f"Тип business_links: {type(business_links_str)}, значение: {business_links_str}")
         
         try:
@@ -107,6 +107,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if row and row[0].get("business_links") is not None:
             existing_links = row[0]["business_links"]
 
+        # Добавляем путь к иконке для каждой ссылки
+        for link in existing_links:
+            link['icon'] = get_platform_icon(link['url'])
+        
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
