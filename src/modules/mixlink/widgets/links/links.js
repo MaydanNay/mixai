@@ -130,12 +130,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Актуальная версия restoreLinkWidgetState: очищаем контейнер и создаём поля на основании window.linkWidgetState
     function restoreLinkWidgetState() {
         linkContainer.innerHTML = '';
-        window.linkWidgetState.forEach(link => {
-            const linkInput = createLinkInput(link.url);
-            linkContainer.appendChild(linkInput);
-            const inputField = linkInput.querySelector('.custom-link-field');
-            updateIcon(inputField);
-        });
+        if (!window.linkWidgetState || window.linkWidgetState.length === 0) {
+            const emptyInput = createLinkInput('');
+            linkContainer.appendChild(emptyInput);
+        } else {
+            window.linkWidgetState.forEach(link => {
+                const linkInput = createLinkInput(link.url);
+                linkContainer.appendChild(linkInput);
+
+                const inputField = linkInput.querySelector('.custom-link-field');
+                updateIcon(inputField);
+            });
+        }
         setupDragAndDrop();
         console.log('Restoring links:', window.linkWidgetState);
     }
