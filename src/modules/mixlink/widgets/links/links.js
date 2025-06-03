@@ -35,22 +35,28 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.classList.add('modal-open');
             document.body.style.overflow = 'hidden';
             
-            if (widgetTitle === 'Ссылка') {
+            if (widgetTitle === 'Все эти ссылки будут отображаться в шапке вашей страницы :)') {
+                // Подставляем заголовок в <h2>
                 modalBody.querySelector('h2').textContent = widgetTitle;
+                // Показываем «ссылочный» блок
                 linkWidgetContent.classList.remove('hidden');
+                // Скрываем дефолтный контент
                 modalBody.querySelector('.default-content').classList.add('hidden');
+                // Восстанавливаем старые ссылки из window.linkWidgetState
                 restoreLinkWidgetState();
             } else {
+                // Для других виджетов прячем ссылочный блок и просто выводим описание
                 linkWidgetContent.classList.add('hidden');
-                modalBody.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
+                // modalBody.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
+                modalBody.querySelector('h2').textContent = widgetTitle;
+                modalBody.querySelector('.default-content').classList.remove('hidden');
+                modalBody.querySelector('.default-content').innerHTML = `<p>${widget.dataset.content}</p>`;
             }
         });
     });
     
     // Закрытие модалки по нажатию на крестик
     closeModalButton.addEventListener('click', closeModalForWidget);
-    
-    // Если кликнули за пределами окна (по фону modal), тоже закрываем
     modal.addEventListener('click', (e) => { 
         if (e.target === modal) closeModalForWidget(); 
     });
@@ -58,13 +64,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Настройка функционала при клике на «Добавить ссылку» и «Сохранить ссылки»
     function setupLinkWidgetFunctionality() {
         document.getElementById('add-link').addEventListener('click', () => {
-            // при нажатии «Добавить ссылку» создаём новое поле ввода и добавляем в контейнер
             linkContainer.appendChild(createLinkInput());
             setupDragAndDrop();
         });
         
         document.getElementById('save-links').addEventListener('click', () => {
-            // при нажатии «Сохранить» формируем window.linkWidgetState и сразу отрисовываем внизу
             saveLinkWidgetState();
             renderSavedLinks();
         });
@@ -154,11 +158,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Текущая версия saveLinkWidgetState: пробегаем по каждому .link-input, берём введённый URL и пишем в global state
     function saveLinkWidgetState() {
         window.linkWidgetState = [];
-        linkContainer.querySelectorAll('.link-input').forEach((linkInput, idx) => {
+        linkContainer.querySelectorAll('.link-input').forEach((linkInput) => {
             const inputField = linkInput.querySelector('input');
             const rawUrl = inputField.value.trim();
             if (rawUrl !== '') {
-                // Определяем заголовок страницы (просто вытаскиваем, например, домен)
                 let title = rawUrl;
                 try {
                     const u = new URL(rawUrl);
@@ -167,7 +170,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.linkWidgetState.push({ title, url: rawUrl });
             }
         });
-        // Обновляем скрытое поле в форме
         document.getElementById('links-field').value = JSON.stringify(window.linkWidgetState);
     }
 
@@ -204,13 +206,12 @@ document.addEventListener('DOMContentLoaded', () => {
             linkElement.classList.add('saved-link');
 
             const linkIcon = document.createElement('img');
-            // если где-то в объекте есть поле icon, используем его, иначе берём по URL
             linkIcon.src = link.icon || getPlatformIcon(link.url);
             linkIcon.alt = 'Link Icon';
             linkIcon.classList.add('link-icon');
 
             linkElement.appendChild(linkIcon);
-            linkElement.append(link.title); // добавляем текст (title) после иконки
+            // linkElement.append(link.title); // добавляем текст (title) после иконки
             savedLinksContainer.appendChild(linkElement);
         });
         updateIconLayout();
