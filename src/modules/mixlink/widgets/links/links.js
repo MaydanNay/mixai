@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const widgetTitle = widget.dataset.title;
             modal.classList.add('visible');
             document.body.classList.add('modal-open');
-            // document.body.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
             
             if (widgetTitle === 'Ссылка') {
                 // Подставляем заголовок в <h2>
