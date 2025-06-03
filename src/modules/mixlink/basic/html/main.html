@@ -1,7 +1,7 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    {{ mxr }} | MixLink
+    MixNet | {{ mxr }}
 {% endblock %}
 
 {% block extra_css %}
@@ -55,7 +55,7 @@
             </div>
 
             <input type="hidden" name="links" id="links-field">
-            
+
             <!-- Сохранённые ссылки (если есть) -->
             <div class="saved-links-container">
                 {% for link in links %}

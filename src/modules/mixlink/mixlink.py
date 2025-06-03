@@ -45,10 +45,11 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             logging.info("mxr не совпадает")
             return RedirectResponse(url=f"/{current_user.get('mxr')}", status_code=303)
         
-        # Получаем ссылки прямо из поля business_links (JSONB) в строке current_user
-        # Предположим, что current_user["business_links"] уже содержит Python‐объект (список dict).
-        # Если current_user не содержит ссылки, отдаём пустой список.
-        existing_links = current_user.get("business_links") or []
+        # Парсим business_links из строки JSON в список
+        business_links_str = current_user.get("business_links")
+        existing_links = json.loads(business_links_str) if business_links_str else []
+
+        logging.info(f"Тип business_links: {type(business_links_str)}, значение: {business_links_str}")
         
         try:
             return templates.TemplateResponse("basic/html/public-owner.html", {
@@ -63,8 +64,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
-    
-    
+        
+
     @mix_link.get("/business/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
