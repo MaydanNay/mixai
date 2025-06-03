@@ -90,7 +90,7 @@
 
     </div>
 
-    <div class="saved-links-container" id="saved-links-container">
+    <!-- <div class="saved-links-container">
         {% if links %}
             {% for link in links %}
                 <div class="link-item">
@@ -100,7 +100,18 @@
                 </div>
             {% endfor %}
         {% endif %}
+    </div> -->
+
+    <div class="saved-links-container">
+        <div class="icon-row">
+            {% for link in links %}
+                <a href="{{ link.url }}" target="_blank" class="saved-link">
+                    <img src="{{ link.icon }}" class="link-icon">
+                </a>
+            {% endfor %}
+        </div>
     </div>
+
 
     <!-- Кнопка “Редактировать” -->
     <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
