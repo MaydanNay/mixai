@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.classList.add('modal-open');
             document.body.style.overflow = 'hidden';
             
-            if (widgetTitle === 'Все эти ссылки будут отображаться в шапке вашей страницы :)') {
+            if (widgetTitle === 'Ссылка') {
                 // Подставляем заголовок в <h2>
                 modalBody.querySelector('h2').textContent = widgetTitle;
                 // Показываем «ссылочный» блок
@@ -141,20 +141,6 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log('Restoring links:', window.linkWidgetState);
     }
     
-    // Закомментированная версия saveLinkWidgetState (устаревшая)
-
-    // function saveLinkWidgetState() {
-    //     linkWidgetState = [];
-    //     linkContainer.querySelectorAll('.link-input').forEach(linkInput => {
-    //         const inputField = linkInput.querySelector('input');
-    //         const icon = getPlatformIcon(inputField.value);
-    //         if (inputField.value.trim() !== '') linkWidgetState.push({ url: inputField.value.trim(), icon });
-    //     });
-    // }
-
-    // — в этой версии «сохранялся» только url и icon в локальную переменную linkWidgetState.
-    //   Но мы отказались от локальной переменной и перешли на window.linkWidgetState.
-
     // Текущая версия saveLinkWidgetState: пробегаем по каждому .link-input, берём введённый URL и пишем в global state
     function saveLinkWidgetState() {
         window.linkWidgetState = [];
@@ -172,29 +158,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         document.getElementById('links-field').value = JSON.stringify(window.linkWidgetState);
     }
-
-    // Закомментированная версия renderSavedLinks (как было раньше)
-    // function renderSavedLinks() {
-    //     savedLinksContainer.innerHTML = '';
-    //     linkWidgetState.forEach(link => {
-    //         const linkElement = document.createElement('a');
-    //         linkElement.href = link.url;
-    //         linkElement.target = '_blank';
-    //         linkElement.classList.add('saved-link');
-            
-    //         const linkIcon = document.createElement('img');
-    //         linkIcon.src = link.icon;
-    //         linkIcon.alt = 'Link Icon';
-    //         linkIcon.classList.add('link-icon');
-            
-    //         linkElement.appendChild(linkIcon);
-    //         savedLinksContainer.appendChild(linkElement);
-    //     });
-    //     updateIconLayout();
-    // }
-
-    // — в старой версии иконка бралась из поля link.icon (которое у нас теперь не заполняется), 
-    //   и не было подписи (текста) рядом с иконкой. Поэтому от неё отказались.
 
     // Текущая версия renderSavedLinks: для каждого объекта {title, url} создаём <a> с иконкой и текстом
     function renderSavedLinks() {
