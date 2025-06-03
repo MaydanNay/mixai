@@ -109,7 +109,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             business_links_data = row[0]["business_links"]
             
             # Логируем тип данных для диагностики
-            logging.info(f"Тип business_links: {type(business_links_data)}, значение: {business_links_data}")
+            logging.info(f"[get_mix_link] Тип business_links: {type(business_links_data)}, значение: {business_links_data}")
             
             # Если данные — строка, пытаемся распарсить как JSON
             if isinstance(business_links_data, str):
