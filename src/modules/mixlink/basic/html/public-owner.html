@@ -7,7 +7,6 @@
 {% block extra_css %}
     <link rel="stylesheet" href="/mixlink/basic/css/profile-edit-container.css">
     <link rel="stylesheet" href="/mixlink/basic/css/profile_info.css">
-
 {% endblock %}
 
 {% block content %}
@@ -61,7 +60,6 @@
             </div>
 
             <div class="profile-edit-container">
-                <!-- Если cover_image не None, ставим фон в div -->
                 <div class="profile-cover-image"
                     {% if cover_image %}
                         style="background-image: url('{{ cover_image }}');
@@ -71,7 +69,6 @@
                         style="background-image: none;"
                     {% endif %}
                 ></div>
-
                 <div class="main-content"></div>
 
                 <div class="avatar-container">
@@ -87,10 +84,13 @@
 
                 <div class="input-container">
                     <div id="page-title">{{ mxr }}</div>
-                    <div id="page-description">{{ description }}</div>
+                    {% if description %}
+                        <div id="page-description">{{ description }}</div>
+                    {% endif %}
+
                 </div>
 
-                <div class="saved-links-container" id="saved-links-container">
+                <div class="saved-links-container">
                     {% if links %}
                         {% for link in links %}
                             <div class="link-item">
@@ -102,7 +102,7 @@
                     {% endif %}
                 </div>
 
-                <!-- Кнопка “Редактировать” может вести обратно в main.html -->
+                <!-- Кнопка “Редактировать” -->
                 <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
                     Редактировать
                 </button>
@@ -128,7 +128,7 @@
                     <div class="tab-panel shop-panel" style="display: none;">
                         <div class="shop-content-2">
                             <p id="empty-shop-message" class="empty-message">
-                                Здесь появится ваш товар. <br>Его можно добавить в разделе Shop.
+                                Здесь появится ваш товар.<br>Его можно добавить в разделе Shop.
                             </p>
                             <div class="shop-items" id="shop-items"></div>
                         </div>
