@@ -172,7 +172,6 @@ body {
     display: none; /* Для Chrome, Safari, Edge */
 }
 
-
 input, textarea {
     padding: 100px;
     outline: none;
@@ -207,22 +206,22 @@ textarea {
   
 
 @media (max-width: 768px) {
-  body,
-  .background,
-  .widget-container,
-  .shop-container-1,
-  .modal-content,
-  .checkout-widget,
-  .tabs-content,
-  .main-content,
-  .mobile-container {
-    background: none !important;
-  }
+    body,
+    .background,
+    .widget-container,
+    .shop-container-1,
+    .modal-content,
+    .checkout-widget,
+    .tabs-content,
+    .main-content,
+    .mobile-container {
+        background: none !important;
+    }
 
-  html,
-  body {
-    width: 100%;
-    height: 100%;
-    overflow-x: hidden;
-  }
+    html,
+    body {
+        width: 100%;
+        height: 100%;
+        overflow-x: hidden;
+    }
 }

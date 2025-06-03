@@ -128,7 +128,6 @@ document.addEventListener('DOMContentLoaded', () => {
             spotify: '/mixlink/widgets/images/spotify.png',
             tiktok: '/mixlink/widgets/images/tiktok.png'
         };
-
         for (const key in platforms) {
             if (url.includes(key)) return platforms[key];
         }
@@ -143,6 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
             linkContainer.appendChild(linkInput);
         });
         setupDragAndDrop();
+        console.log('Restoring links:', window.linkWidgetState);
     }
     
     // Закомментированная версия saveLinkWidgetState (устаревшая)
