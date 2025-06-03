@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Получаем нужные DOM-элементы и сохраняем их в константы
     const modal = document.querySelector('#widget-modal');
     const closeModalButton = document.querySelector('.close-modal-button');
     const widgets = document.querySelectorAll('.widget');
@@ -9,11 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const linkContainer = document.querySelector('.link-input-container');
     const initialField = document.querySelector('.custom-link-field');
     
-    // Храним состояние списка ссылок глобально, чтобы к нему мог обращаться и main.html, и остальные функции
-    // window.linkWidgetState = [];
-
     let sortableInstance = null;
-    // — здесь будет инстанс SortableJS (для перетаскивания полей ввода), пока не инициализирован.
 
     // Функция, закрывающая модальное окно
     function closeModalForWidget() {
@@ -35,19 +30,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // Для каждой «кнопки-виджета» .widget навешиваем открытие модалки
     widgets.forEach(widget => {
         widget.addEventListener('click', () => {
-            const widgetTitle = widget.dataset.title; // название виджета (например, «Ссылка»)
+            const widgetTitle = widget.dataset.title;
             modal.classList.add('visible');
             document.body.classList.add('modal-open');
             document.body.style.overflow = 'hidden';
             
             if (widgetTitle === 'Ссылка') {
-                // если пользователь кликнул именно по виджету «Ссылка»:
                 modalBody.querySelector('h2').textContent = widgetTitle;
                 linkWidgetContent.classList.remove('hidden');
                 modalBody.querySelector('.default-content').classList.add('hidden');
                 restoreLinkWidgetState();
             } else {
-                // для остальных виджетов (например, «Блок», «AI-сотрудник»):
                 linkWidgetContent.classList.add('hidden');
                 modalBody.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
             }
