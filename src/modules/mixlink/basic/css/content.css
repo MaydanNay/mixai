@@ -1,8 +1,9 @@
 .widget-container {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px; /* Расстояние между виджетами */
-  padding: 20px;
+  gap: 16px;
+  padding-top: 5px;
+  padding: 25px;
   background-color: #101010;
 }
 
