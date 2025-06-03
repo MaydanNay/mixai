@@ -15,6 +15,24 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 UPLOAD_DIR = ".uploads/business_profile"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
+def get_platform_icon(url):
+    platforms = {
+        'youtube': '/mixlink/widgets/images/youtube.png',
+        'pinterest': '/mixlink/widgets/images/pinterest.png',
+        'x': '/mixlink/widgets/images/x.png',
+        'instagram': '/mixlink/widgets/images/instagram.png',
+        'whatsapp': '/mixlink/widgets/images/whatsapp.png',
+        'telegram': '/mixlink/widgets/images/telegram.png',
+        'artstation': '/mixlink/widgets/images/artstation.png',
+        'behance': '/mixlink/widgets/images/behance.png',
+        'facebook': '/mixlink/widgets/images/facebook.png',
+        'spotify': '/mixlink/widgets/images/spotify.png',
+        'tiktok': '/mixlink/widgets/images/tiktok.png',
+    }
+    for key in platforms:
+        if key in url.lower():
+            return platforms[key]
+    return '/mixlink/widgets/images/link.png'
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mxr", response_class=HTMLResponse)
@@ -49,6 +67,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         business_links_str = current_user.get("business_links")
         existing_links = json.loads(business_links_str) if business_links_str else []
 
+        # Добавляем путь к иконке для каждой ссылки
+        for link in existing_links:
+            link['icon'] = get_platform_icon(link['url'])
+            
         logging.info(f"Тип business_links: {type(business_links_str)}, значение: {business_links_str}")
         
         try:
