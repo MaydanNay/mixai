@@ -210,20 +210,21 @@ textarea {
     margin: 0;
     padding: 0;
     height: 100vh;
-    overflow: hidden;
-    background-color: #fff;
+    overflow: hidden; /* Блокирует прокрутку всего body */
+    background-color: #1c1c1c;
   }
 
   .background {
     background: none !important;
-    background-color: #1c1c1c !important;
+    background-color: #fff !important;
     height: 100vh;
     overflow: hidden;
   }
 
   .mobile-container {
     height: 100vh;
-    overflow: hidden;
+    overflow-y: auto; /* Разрешает вертикальную прокрутку */
+    -webkit-overflow-scrolling: touch; /* Плавная прокрутка на iOS */
     display: flex;
     flex-direction: column;
   }
