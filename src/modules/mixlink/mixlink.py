@@ -230,7 +230,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             WHERE business_id = $1
         """
         params = (business_id, new_mxr, new_description, current_cover, current_avatar, json.dumps(link_list))
-
         try:
             await db_conn.execute_query(query, params, fetch=False)
             return {"url": f"/{new_mxr}"}
