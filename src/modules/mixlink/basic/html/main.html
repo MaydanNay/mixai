@@ -110,7 +110,8 @@
 
 {% block extra_js %}
 <script>
-    window.linkWidgetState = JSON.parse('{{ links | tojson }}');
+    console.log('Raw links:', '{{ links | tojson | safe }}');
+    window.linkWidgetState = JSON.parse('{{ links | tojson | safe }}');
 </script>
 
 <script src="/mixlink/widgets/links/links.js"></script>

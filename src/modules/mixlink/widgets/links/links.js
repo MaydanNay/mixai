@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const initialField = document.querySelector('.custom-link-field');
     
     // Храним состояние списка ссылок глобально, чтобы к нему мог обращаться и main.html, и остальные функции
-    window.linkWidgetState = [];
+    // window.linkWidgetState = [];
 
     let sortableInstance = null;
     // — здесь будет инстанс SortableJS (для перетаскивания полей ввода), пока не инициализирован.
