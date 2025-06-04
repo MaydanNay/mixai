@@ -189,3 +189,20 @@ body.modal-open {
   background-color: #888888;
   transform: scale(0.95);
 }
+
+
+
+
+
+
+
+
+
+
+
+#image-placeholder {
+    transition: background-position 0.3s ease;
+}
+#image-placeholder.dragging {
+    transition: none;
+}
