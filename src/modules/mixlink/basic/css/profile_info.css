@@ -134,7 +134,7 @@ textarea {
     cursor: pointer;
     background: none;
     border: none;
-    padding: 0;
+    padding: 15px;
     text-transform: none;
 }
 
