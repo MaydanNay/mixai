@@ -228,15 +228,11 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         # 4) Сохраняем обратно в БД
         try:
-            await db_conn.execute_query(
-                """
-                UPDATE managers_and_businesses.businesses
-                SET business_blocks = $2
-                WHERE business_id = $1
-                """,
-                (business_id, json.dumps(existing_blocks)),
-                fetch=False
-            )
+            await db_conn.execute_query("""
+                    UPDATE managers_and_businesses.businesses
+                    SET business_blocks = $2
+                    WHERE business_id = $1
+                """, (business_id, json.dumps(existing_blocks)), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при обновлении business_blocks: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")
