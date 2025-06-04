@@ -90,24 +90,14 @@
 
     </div>
 
-    <!-- <div class="saved-links-container">
-        {% if links %}
-            {% for link in links %}
-                <div class="link-item">
-                    <a href="{{ link.url }}" target="_blank">
-                        <img src="{{ link.icon }}" alt="Link Icon" class="link-icon">
-                    </a>
-                </div>
-            {% endfor %}
-        {% endif %}
-    </div> -->
-
     <div class="saved-links-container">
         <div class="icon-row">
             {% for link in links %}
-                <a href="{{ link.url }}" target="_blank" class="saved-link">
-                    <img src="{{ link.icon }}" class="link-icon">
-                </a>
+                <div class="link-item">
+                    <a href="{{ link.url }}" target="_blank" class="saved-link">
+                        <img src="{{ link.icon }}" class="link-icon">
+                    </a>
+                </div>
             {% endfor %}
         </div>
     </div>
