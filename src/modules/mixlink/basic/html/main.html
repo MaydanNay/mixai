@@ -54,9 +54,8 @@
                 <div id="char-counter">0/300</div>
             </div>
 
-            <input type="hidden" name="links" id="links-field">
-
             <!-- Сохранённые ссылки (если есть) -->
+            <input type="hidden" name="links" id="links-field">
             <div class="saved-links-container">
                 {% for link in links %}
                     <div class="link-item">
@@ -84,12 +83,23 @@
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
                     <!-- Блоки -->
-                    {% if blocks %}
+                    <!-- {% if blocks %}
                         {% for block in blocks %}
                             <a href="{{ block.url }}" target="_blank" 
                                 class="widget {{ block.size }}"
                                 style="background-image: url('{{ block.image }}');">
                             </a>
+                        {% endfor %}
+                    {% endif %} -->
+
+                    {% if blocks %}
+                        {% for index, block in blocks|enumerate %}
+                            <div class="block-item {{ block.size }}">
+                                <a href="{{ block.url }}" target="_blank" 
+                                    style="background-image: url('{{ block.image }}');">
+                                </a>
+                                <button type="button" class="remove-block-btn" data-index="{{ index }}">✖</button>
+                            </div>
                         {% endfor %}
                     {% endif %}
 
