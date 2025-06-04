@@ -69,7 +69,8 @@ body {
 }
 
 
-.change-cover-btn {
+.change-cover-btn,
+.change-image-btn {
     position: absolute; 
     bottom: 50px; 
     left: 20px; 
@@ -84,7 +85,8 @@ body {
     transition: background-color 0.3s; 
 }
 
-.change-cover-btn:hover {
+.change-cover-btn:hover,
+.change-image-btn:hover {
     background-color: rgba(0, 0, 0, 1); 
 }
 
@@ -203,29 +205,28 @@ textarea {
     padding: 15px; 
     font-weight: 600;
 }
-  
 
 @media (max-width: 768px) {
-  html, body {
-    margin: 0;
-    padding: 0;
-    height: 100vh;
-    overflow: hidden; /* Блокирует прокрутку всего body */
-    background-color: #1c1c1c;
-  }
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100vh;
+        overflow: hidden; /* Блокирует прокрутку всего body */
+        background-color: #1c1c1c;
+    }
 
-  .background {
-    background: none !important;
-    background-color: #fff !important;
-    height: 100vh;
-    overflow: hidden;
-  }
+    .background {
+        background: none !important;
+        background-color: #fff !important;
+        height: 100vh;
+        overflow: hidden;
+    }
 
-  .mobile-container {
-    height: 100vh;
-    overflow-y: auto; /* Разрешает вертикальную прокрутку */
-    -webkit-overflow-scrolling: touch; /* Плавная прокрутка на iOS */
-    display: flex;
-    flex-direction: column;
-  }
+    .mobile-container {
+        height: 100vh;
+        overflow-y: auto; /* Разрешает вертикальную прокрутку */
+        -webkit-overflow-scrolling: touch; /* Плавная прокрутка на iOS */
+        display: flex;
+        flex-direction: column;
+    }
 }
