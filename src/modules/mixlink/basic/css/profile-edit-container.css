@@ -23,6 +23,10 @@
   position: relative;
 }
 
+.remove-avatar-btn {
+    position: absolute;
+}
+
 .remove-avatar-btn,
 .remove-link-btn {
     /* position: absolute; */
