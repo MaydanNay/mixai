@@ -29,7 +29,6 @@
 
 .remove-avatar-btn,
 .remove-link-btn {
-    /* position: absolute; */
     top: 260px;
     right: 150px;
     width: 28px;
@@ -52,14 +51,13 @@
     background-color: #3B0D0D;
 }
 
-
 .block-wrapper {
     position: relative;
     display: inline-block;    /* или flex-блок, в зависимости от желаемой верстки */
     margin: 8px;              /* отступы между блоками */
 }
 
-/* .remove-block-btn {
+.remove-block-btn {
     position: absolute;
     top: 5px;
     right: 5px;
@@ -80,68 +78,4 @@
 
 .remove-block-btn:hover {
     background-color: #3B0D0D;
-} */
-
-
-/* Путь: /mixlink/basic/css/profile-edit-container.css (или любой ваш CSS, который подключается в main.html) */
-
-/* 1) Задаём .widget блочный/inline-block и фиксируем размеры */
-.widget {
-  display: inline-block;            /* чтобы ширина/высота заработали */
-  background-size: cover;            /* картинка заполняет весь контейнер */
-  background-position: center;       /* центрируем фон */
-  border-radius: 12px;               /* скругления, если нужно */
-  cursor: pointer;
-  position: relative;                /* чтобы добавить поверх кнопку «✖» */
-  transition: transform 0.2s ease;
-  margin: 8px;                       /* отступы между виджетами */
-}
-
-/* Размеры для «большого» виджета */
-.widget.large {
-  width: 100%;      /* или нужное вам значение, например 100% родителя */
-  max-width: 400px; /* можно ограничить макс. ширину, если нужно */
-  height: 140px;    /* фиксированная высота */
-}
-
-/* Размеры для «маленького» виджета */
-.widget.small {
-  width: calc(50% - 8px); /* две колонки, с учётом небольшого отступа */
-  height: 140px;
-}
-
-/* Лёгкий hover-эффект */
-.widget:hover {
-  transform: scale(1.02);
-}
-
-
-/* 2) Обёртка .block-wrapper, чтобы позиционировать кнопку «✖» в уголке */
-.block-wrapper {
-  position: relative;
-  display: inline-block;  /* «упаковывает» .widget по размерам */
-}
-
-/* 3) Сама кнопка удаления блока */
-.remove-block-btn {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 24px;
-  height: 24px;
-  background-color: #953636;
-  border: none;
-  color: #CFCFCF;
-  font-size: 14px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-}
-
-.remove-block-btn:hover {
-  background-color: #3B0D0D;
 }
