@@ -57,17 +57,18 @@
         <div class="saved-links-container">
             {% if links %}
                 <!-- Разбиваем массив links на блоки по 8, 7, 8, 7… -->
+                {% set ns = namespace(idx=0) %}
                 {% set perRow = [8, 7] %}
-                {% set idx = 0 %}
-                {% for i in range(0, links|length, perRow[idx % 2]) %}
-                    <div class="icon-row">
-                        {% for link in links[i : i + perRow[idx % 2]] %}
-                        <a href="{{ link.url }}" target="_blank" class="saved-link">
-                            <img src="{{ link.icon }}" class="link-icon" alt="">
-                        </a>
-                        {% endfor %}
-                    </div>
-                {% set idx = idx + 1 %}
+
+                {% for i in range(0, links|length, perRow[ns.idx % 2]) %}
+                <div class="icon-row">
+                    {% for link in links[i : i + perRow[ns.idx % 2]] %}
+                    <a href="{{ link.url }}" target="_blank" class="saved-link">
+                        <img src="{{ link.icon }}" class="link-icon" alt="">
+                    </a>
+                    {% endfor %}
+                </div>
+                {% set ns.idx = ns.idx + 1 %}
                 {% endfor %}
             {% endif %}
         </div>
