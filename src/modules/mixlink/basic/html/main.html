@@ -93,12 +93,12 @@
                     {% endif %} -->
 
                     {% if blocks %}
-                        {% for index, block in blocks|enumerate %}
+                        {% for block in blocks %}
                             <div class="block-item {{ block.size }}">
                                 <a href="{{ block.url }}" target="_blank" 
                                     style="background-image: url('{{ block.image }}');">
                                 </a>
-                                <button type="button" class="remove-block-btn" data-index="{{ index }}">✖</button>
+                                <button type="button" class="remove-block-btn" data-index="{{ loop.index0 }}">✖</button>
                             </div>
                         {% endfor %}
                     {% endif %}
