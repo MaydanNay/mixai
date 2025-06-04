@@ -62,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('add-link').addEventListener('click', () => {
             linkContainer.appendChild(createLinkInput());
             setupDragAndDrop();
+            enforceMinimumInput();
         });
         
         document.getElementById('save-links').addEventListener('click', () => {
@@ -73,11 +74,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Инициализация SortableJS для возможности перетаскивать поля ввода
     function setupDragAndDrop() {
         if (sortableInstance) sortableInstance.destroy();
-        
         sortableInstance = new Sortable(linkContainer, {
             handle: '.drag-handle', // за что захватывать элемент
             animation: 150, // плавность анимации перетаскивания
-            onEnd: saveLinkWidgetState // после каждого перетаскивания обновляем state
+            onEnd: () => { 
+                saveLinkWidgetState();
+                enforceMinimumInput();
+            }
         });
     }
     
@@ -99,9 +102,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2) Навешиваем обработчик на кнопку «✖» для удаления этого блока
         const removeBtn = linkInput.querySelector('.remove-link-btn');
         removeBtn.addEventListener('click', () => {
-            linkInput.remove();            // удаляем именно этот div.link-input
-            saveLinkWidgetState();         // сразу пересохраняем состояние
-            // После удаления нужно перестроить ряды (если выравниваете по 8,7,…)
+            linkInput.remove();
+            saveLinkWidgetState();
+            enforceMinimumInput();
             renderSavedLinks();
         });
 
@@ -143,15 +146,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!window.linkWidgetState || window.linkWidgetState.length === 0) {
             const emptyInput = createLinkInput('');
             linkContainer.appendChild(emptyInput);
+            hideRemoveButton(emptyInput);
         } else {
             window.linkWidgetState.forEach(link => {
                 const linkInput = createLinkInput(link.url);
                 linkContainer.appendChild(linkInput);
-                const inputField = linkInput.querySelector('.custom-link-field');
+                // const inputField = linkInput.querySelector('.custom-link-field');
                 updateIcon(inputField);
             });
         }
         setupDragAndDrop();
+        enforceMinimumInput();
     }
     
     // Текущая версия saveLinkWidgetState: пробегаем по каждому .link-input, берём введённый URL и пишем в global state
@@ -224,7 +229,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const observer = new MutationObserver(() => {
         updateIconLayout();
     });
-    
     observer.observe(savedLinksContainer, { childList: true });
    
     // Один раз вызовем updateIconLayout, чтобы выровнять уже существующие элементы (если они были)
@@ -232,4 +236,26 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Наконец, инициализируем слушатели для кнопок «Добавить ссылку» и «Сохранить ссылки»
     setupLinkWidgetFunctionality();
+
+    // Эти две маленькие утилиты обеспечат:
+    // • Если внутри linkContainer ровно 1 <div.link-input> → эту кнопку «✖» скрыть.
+    // • Если больше одного, у всех полей «✖» видимы.
+    function enforceMinimumInput() {
+        const allInputs = linkContainer.querySelectorAll('.link-input');
+        if (allInputs.length === 1) {
+            hideRemoveButton(allInputs[0]);
+        } else {
+            allInputs.forEach(div => showRemoveButton(div));
+        }
+    }
+
+    function hideRemoveButton(linkInputDiv) {
+        const btn = linkInputDiv.querySelector('.remove-link-btn');
+        if (btn) btn.style.display = 'none';
+    }
+    function showRemoveButton(linkInputDiv) {
+        const btn = linkInputDiv.querySelector('.remove-link-btn');
+        if (btn) btn.style.display = 'inline-flex';
+    }
 });
+
