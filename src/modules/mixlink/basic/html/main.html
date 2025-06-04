@@ -6,6 +6,47 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="/mixlink/basic/css/profile-edit-container.css">
+<style>
+    .block-item {
+        position: relative;
+        display: inline-block;
+        margin: 10px;
+    }
+    .block-item.large {
+        width: 300px;  /* Пример ширины для больших блоков */
+        height: 200px; /* Пример высоты для больших блоков */
+    }
+    .block-item.small {
+        width: 150px;  /* Пример ширины для маленьких блоков */
+        height: 100px; /* Пример высоты для маленьких блоков */
+    }
+    .block-item a {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background-size: cover;
+        background-position: center;
+        border: 1px solid red; /* Временно для отладки */
+
+    }
+    .remove-block-btn {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 24px;
+        height: 24px;
+        background-color: #953636;
+        border: none;
+        color: #CFCFCF;
+        font-size: 14px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -83,15 +124,6 @@
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
                     <!-- Блоки -->
-                    <!-- {% if blocks %}
-                        {% for block in blocks %}
-                            <a href="{{ block.url }}" target="_blank" 
-                                class="widget {{ block.size }}"
-                                style="background-image: url('{{ block.image }}');">
-                            </a>
-                        {% endfor %}
-                    {% endif %} -->
-
                     {% if blocks %}
                         {% for block in blocks %}
                             <div class="block-item {{ block.size }}">
