@@ -136,7 +136,7 @@
     color: #949494;;
 }
 
-.remove-avatar-btn {
+.remove-avatar-btn, .remove-link-btn {
     position: absolute;
     top: 5px;
     right: 155px;
@@ -155,6 +155,6 @@
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
 
-.remove-avatar-btn:hover {
+.remove-avatar-btn, .remove-link-btn:hover {
     background-color: #3B0D0D;
 }

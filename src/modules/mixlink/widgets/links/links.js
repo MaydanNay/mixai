@@ -151,7 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
             window.linkWidgetState.forEach(link => {
                 const linkInput = createLinkInput(link.url);
                 linkContainer.appendChild(linkInput);
-                // const inputField = linkInput.querySelector('.custom-link-field');
+                const inputField = linkInput.querySelector('.custom-link-field');
                 updateIcon(inputField);
             });
         }
