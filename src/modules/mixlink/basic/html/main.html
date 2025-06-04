@@ -85,7 +85,7 @@
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
                     <!-- Блоки -->
-                    {% if blocks %}
+                    <!-- {% if blocks %}
                         {% for block in blocks %}
                             <div class="block-wrapper" data-index="{{ loop.index0 }}">
                                 <a href="{{ block.url }}" target="_blank" 
@@ -96,6 +96,15 @@
                                     data-index="{{ loop.index0 }}" title="Удалить блок">✖
                                 </button>
                             </div>
+                        {% endfor %}
+                    {% endif %} -->
+
+                    {% if blocks %}
+                        {% for block in blocks %}
+                            <a href="{{ block.url }}" target="_blank" 
+                                class="widget {{ block.size }}"
+                                style="background-image: url('{{ block.image }}');">
+                            </a>
                         {% endfor %}
                     {% endif %}
 
