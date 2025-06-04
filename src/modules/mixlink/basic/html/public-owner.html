@@ -91,13 +91,14 @@
     </div>
 
     <div class="saved-links-container">
-        <div class="icon-row">
             {% for link in links %}
+            <div class="icon-row">
                 <div class="link-item">
                     <a href="{{ link.url }}" target="_blank" class="saved-link">
                         <img src="{{ link.icon }}" class="link-icon">
                     </a>
                 </div>
+            </div>
             {% endfor %}
         </div>
     </div>
