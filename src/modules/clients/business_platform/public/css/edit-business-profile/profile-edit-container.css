@@ -158,3 +158,14 @@
 .remove-avatar-btn, .remove-link-btn:hover {
     background-color: #3B0D0D;
 }
+
+.link-input {
+  position: relative;
+  /* прочие стили… */
+}
+.remove-link-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px; /* Можно настроить под своё выравнивание */
+  /* …остальные стили… */
+}
