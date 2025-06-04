@@ -199,7 +199,7 @@ textarea {
 .content-divider {
     color: #CFCFCF; 
     font-size: 15px;
-    text-align: center;
+    text-align: center !important;
     padding: 15px; 
     font-weight: 600;
 }
