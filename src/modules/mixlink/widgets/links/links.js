@@ -14,7 +14,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function closeModalForWidget() {
         modal.classList.remove('visible');
         setTimeout(() => {
-            // как только остальные модалки не видны, снимаем блокировку скролла
             if (!document.querySelector('.modal-wrapper.visible')) {
                 document.body.classList.remove('modal-open');
                 document.body.style.overflow = 'auto';
@@ -90,10 +89,21 @@ document.addEventListener('DOMContentLoaded', () => {
             <span class="drag-handle">⋮⋮</span>
             <input type="text" placeholder="Вставьте ссылку" class="custom-link-field" value="${link}">
             <img src="" alt="Custom Link Icon" class="custom-link-icon hidden">
+            <button type="button" class="remove-link-btn">✖</button>
         `;
 
+        // Навешиваем обновление иконки при вводе
         const customLinkField = linkInput.querySelector('.custom-link-field');
         customLinkField.addEventListener('input', () => updateIcon(customLinkField));
+
+        // 2) Навешиваем обработчик на кнопку «✖» для удаления этого блока
+        const removeBtn = linkInput.querySelector('.remove-link-btn');
+        removeBtn.addEventListener('click', () => {
+            linkInput.remove();            // удаляем именно этот div.link-input
+            saveLinkWidgetState();         // сразу пересохраняем состояние
+            // После удаления нужно перестроить ряды (если выравниваете по 8,7,…)
+            renderSavedLinks();
+        });
 
         return linkInput;
     }
@@ -137,13 +147,11 @@ document.addEventListener('DOMContentLoaded', () => {
             window.linkWidgetState.forEach(link => {
                 const linkInput = createLinkInput(link.url);
                 linkContainer.appendChild(linkInput);
-
                 const inputField = linkInput.querySelector('.custom-link-field');
                 updateIcon(inputField);
             });
         }
         setupDragAndDrop();
-        console.log('Restoring links:', window.linkWidgetState);
     }
     
     // Текущая версия saveLinkWidgetState: пробегаем по каждому .link-input, берём введённый URL и пишем в global state
@@ -179,7 +187,6 @@ document.addEventListener('DOMContentLoaded', () => {
             linkIcon.classList.add('link-icon');
 
             linkElement.appendChild(linkIcon);
-            // linkElement.append(link.title); // добавляем текст (title) после иконки
             savedLinksContainer.appendChild(linkElement);
         });
         updateIconLayout();
@@ -213,8 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
         observer.observe(savedLinksContainer, { childList: true });
     }
     
-    // MutationObserver следит за изменением потомков savedLinksContainer 
-    //    и каждый раз вызывает updateIconLayout, чтобы перестроить ряды
+    // MutationObserver следит за изменением потомков savedLinksContainer и перестраивает ряды
     const observer = new MutationObserver(() => {
         updateIconLayout();
     });
