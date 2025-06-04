@@ -3,22 +3,24 @@
         <div class="profile-edit-container">
             <div class="cover-image" style="background-image: url('/mixlink/basic/images/block.svg')">
                 <button class="close-modal-button">
-                <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
+                    <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
                 </button>
             </div>
 
             <div class="main-content">
                 <form id="block-form" enctype="multipart/form-data">
                     <!-- Скрытое поле для сохранения выбранного размера -->
-                    <input type="hidden" name="block_size" id="block-size-value" value="large" />
+                    <input type="hidden" name="block_size" id="block-size-value" value="large"/>
+                    <!-- Скрытое поле для позиции фона -->
+                    <input type="hidden" name="bg_position" id="bg-position-value"/>
 
                     <div class="block-image-upload">
-                        <label for="block-image">
+                        <label for="block-image" id="image-label">
                             <div class="image-placeholder large" id="image-placeholder">
                                 <img src="/mixlink/basic/images/add-image.svg" alt="Загрузить" id="placeholder-img"/>
                             </div>
                         </label>
-                        <input type="file" id="block-image" name="block_image" accept="image/*" hidden />
+                        <input type="file" id="block-image" name="block_image" accept="image/*" hidden/>
                     </div>
 
                     <div class="block-size-toggle">
@@ -26,7 +28,7 @@
                         <button type="button" class="size-button" data-size="small">Маленький</button>
                     </div>
 
-                    <input type="text" class="block-link" name="block_url" placeholder="Ссылка" />
+                    <input type="text" class="block-link" name="block_url" placeholder="Ссылка"/>
 
                     <!-- убираем id и делаем type="submit" -->
                     <button type="submit" id="save-block" class="save-button">Сохранить</button>

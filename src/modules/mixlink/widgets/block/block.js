@@ -51,7 +51,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // Preview загруженного файла
     const fileInput = document.getElementById("block-image");
     const placeholderImg = document.getElementById("placeholder-img");
-    let imgWidth, imgHeight; // Для хранения размеров изображения
+    const imageLabel = document.getElementById("image-label");
+    const changeCoverBtn = document.getElementById("change-cover-btn");
+    let imgWidth, imgHeight;
 
     fileInput.addEventListener("change", () => {
         const file = fileInput.files[0];
@@ -63,7 +65,11 @@ document.addEventListener("DOMContentLoaded", function () {
             imagePlaceholder.style.backgroundPosition = "center";
             placeholderImg.style.display = "none";
 
-            // Получаем реальные размеры изображения
+            // Скрываем label и показываем кнопку "Изменить обложку"
+            imageLabel.style.display = "none";
+            changeCoverBtn.style.display = "block";
+
+            // Получаем размеры изображения
             const img = new Image();
             img.src = e.target.result;
             img.onload = () => {
@@ -72,6 +78,11 @@ document.addEventListener("DOMContentLoaded", function () {
             };
         };
         reader.readAsDataURL(file);
+    });
+
+    // Обработчик кнопки "Изменить обложку"
+    changeCoverBtn.addEventListener("click", () => {
+        fileInput.click();
     });
 
     // Сабмит формы блока
@@ -104,10 +115,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Перетаскивание изображения
     let isDragging = false;
     let startX, startY, initialX, initialY;
-    const hiddenBgPositionInput = document.createElement("input");
-    hiddenBgPositionInput.type = "hidden";
-    hiddenBgPositionInput.name = "bg_position";
-    blockForm.appendChild(hiddenBgPositionInput);
+    const hiddenBgPositionInput = document.getElementById("bg-position-value");
 
     function startDrag(e) {
         if (!imagePlaceholder.style.backgroundImage) return;
@@ -130,8 +138,8 @@ document.addEventListener("DOMContentLoaded", function () {
         // Динамические ограничения
         const containerWidth = imagePlaceholder.offsetWidth;
         const containerHeight = imagePlaceholder.offsetHeight;
-        const maxX = imgWidth - containerWidth;
-        const maxY = imgHeight - containerHeight;
+        const maxX = Math.max(0, imgWidth - containerWidth); // Ограничиваем, если изображение больше
+        const maxY = Math.max(0, imgHeight - containerHeight);
 
         // Ограничиваем позицию
         const newX = Math.min(Math.max(initialX + dx, -maxX), 0);
