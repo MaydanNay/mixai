@@ -81,7 +81,6 @@
             </button>
         </div>
 
-
         <div class="tabs-content">
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
@@ -102,7 +101,7 @@
 
                     <div class="content-divider">Добавить контент</div>
 
-                    <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.png');"
+                    <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.webp');"
                         data-type="ai" data-title="AI-сотрудник"
                         onclick="window.location.href='/business/agent'">
                     </button>
@@ -251,7 +250,6 @@
     });
 
     document.addEventListener("DOMContentLoaded", () => {
-        // Вешаем обработчик клика на все кнопки «✖» для блоков
         document.querySelectorAll(".remove-block-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
                 const idx = parseInt(btn.getAttribute("data-index"));
@@ -268,8 +266,6 @@
                         alert("Ошибка при удалении блока: " + (error.detail || resp.statusText));
                         return;
                     }
-                    // После успешного удаления — просто перезагрузим страницу,
-                    // чтобы подхватить обновлённый список блоков из базы.
                     window.location.reload();
                 } catch (e) {
                     console.error(e);

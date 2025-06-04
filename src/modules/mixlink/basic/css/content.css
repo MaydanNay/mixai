@@ -8,6 +8,7 @@
     }
 
     .widget {
+        display: inline-block; /* возможно удалить */
         background-size: cover;
         background-position: center;
         border-radius: 25px;
@@ -22,7 +23,7 @@
         height: 140px;
     }
 
-    /* Маленькие виджеты */
+    /* Маленький виджет */
     .widget.small {
         width: calc(50% - 8px);
         height: 140px;
@@ -34,117 +35,117 @@
 }
 
 .tabs-container {
-  justify-content: center;
-  align-items: center;
-  margin: 15px 0;
+    justify-content: center;
+    align-items: center;
+    margin: 15px 0;
 }
 
 .tabs {
-  display: flex;
-  gap: 158px;
-  justify-content: center;
+    display: flex;
+    gap: 158px;
+    justify-content: center;
 }
 
 .tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #999;
-  font-size: 14px;
-  height: 27px;
-  cursor: pointer;
-  border: none;
-  background: none;
-  position: relative;
-  transition: color 0.3s, transform 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-size: 14px;
+    height: 27px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    position: relative;
+    transition: color 0.3s, transform 0.2s;
 }
 
 .tab img {
-  height: 24px;
-  transition: filter 0.3s;
-  filter: grayscale(100%);
+    height: 24px;
+    transition: filter 0.3s;
+    filter: grayscale(100%);
 }
 
 .tab.active img {
-  filter: none;
+    filter: none;
 }
 
 .tab:hover img {
-  filter: none;
+    filter: none;
 }
 
 .tab.active {
-  color: #fff;
+    color: #fff;
 }
 
 .tab.active::after {
-  content: "";
-  position: absolute;
-  bottom: -5px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  height: 2px;
-  background-color: #CFCFCF
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 2px;
+    background-color: #CFCFCF
 }
 
 .tab:hover {
-  color: #fff;
-  transform: scale(1.1);
+    color: #fff;
+    transform: scale(1.1);
 }
 
 .save-button {
-  width: 48%;
-  max-width: 300px;
-  padding: 16px 20px;
-  margin: 30px auto 40px auto;
-  display: block;
-  text-align: center;
-  background-color: #CFCFCF;
-  color: #000;
-  border: none;
-  border-radius: 40px;
-  font-size: 15px;
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.2s ease;
+    width: 48%;
+    max-width: 300px;
+    padding: 16px 20px;
+    margin: 30px auto 40px auto;
+    display: block;
+    text-align: center;
+    background-color: #CFCFCF;
+    color: #000;
+    border: none;
+    border-radius: 40px;
+    font-size: 15px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
 }
 
 .save-button:hover {
-  background-color: #d9d9d9;
-  transform: scale(1.05);
+    background-color: #d9d9d9;
+    transform: scale(1.05);
 }
 
 .save-button:active {
-  background-color: #888888;
-  transform: scale(0.95);
+    background-color: #888888;
+    transform: scale(0.95);
 }
 
 .saved-links-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    margin-bottom: 10px;
 }
 
 .icon-row {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
 }
 
 .saved-link {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 .link-icon {
-  width: 33px!important;
-  height: 33px!important;
-  border-radius: 50%;
+    width: 33px!important;
+    height: 33px!important;
+    border-radius: 50%;
 }
