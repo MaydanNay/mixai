@@ -6,37 +6,6 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="/mixlink/basic/css/profile-edit-container.css">
-<style>
-    .block-item {
-        position: relative;
-        display: inline-block;
-        margin: 10px;
-    }
-    .block-item a {
-        display: block;
-        width: 100%;
-        height: 100%;
-        background-size: cover;
-        background-position: center;
-    }
-    .remove-block-btn {
-        position: absolute;
-        top: 5px;
-        right: 5px;
-        width: 24px;
-        height: 24px;
-        background-color: #953636;
-        border: none;
-        color: #CFCFCF;
-        font-size: 14px;
-        border-radius: 50%;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 10;
-    }
-</style>
 {% endblock %}
 
 {% block content %}
@@ -116,12 +85,10 @@
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
-                            <div class="widget block-item {{ block.size }}">
-                                <a href="{{ block.url }}" target="_blank" 
-                                    style="background-image: url('{{ block.image }}');">
-                                </a>
-                                <button type="button" class="remove-block-btn" data-index="{{ loop.index0 }}">✖</button>
-                            </div>
+                            <a href="{{ block.url }}" target="_blank" 
+                                class="widget {{ block.size }}"
+                                style="background-image: url('{{ block.image }}');">
+                            </a>
                         {% endfor %}
                     {% endif %}
 
@@ -137,6 +104,10 @@
                     <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.webp');"
                         data-type="block" data-title="Блок" data-content="Описание для виджета 'Блок'">
                     </div>
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.webp');" data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.webp');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.webp');" data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'."></div> -->
                     
                     <button class="save-button" form="edit-profile-form" id="save-button">Сохранить</button>
                 
@@ -268,32 +239,6 @@
                 console.error(err);
                 alert('Произошла ошибка при запросе');
             }
-        });
-    });
-
-    document.addEventListener("DOMContentLoaded", () => {
-        document.querySelectorAll(".remove-block-btn").forEach(btn => {
-            btn.addEventListener("click", async () => {
-                const idx = parseInt(btn.getAttribute("data-index"));
-                if (!confirm("Точно удалить этот блок?")) return;
-
-                try {
-                    const resp = await fetch("/mixlink/delete_block", {
-                        method: "POST",
-                        headers: {"Content-Type": "application/json"},
-                        body: JSON.stringify({ index: idx })
-                    });
-                    if (!resp.ok) {
-                        const error = await resp.json();
-                        alert("Ошибка при удалении блока: " + (error.detail || resp.statusText));
-                        return;
-                    }
-                    window.location.reload();
-                } catch (e) {
-                    console.error(e);
-                    alert("Не удалось удалить блок. Попробуйте позже.");
-                }
-            });
         });
     });
 </script>
