@@ -81,11 +81,21 @@
             </button>
         </div>
 
-        <div class="content-divider">Добавить контент</div>
 
         <div class="tabs-content">
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
+                    <!-- Блоки -->
+                    {% if blocks %}
+                        {% for block in blocks %}
+                            <a href="{{ block.url }}" target="_blank" 
+                                class="widget {{ block.size }}"
+                                style="background-image: url('{{ block.image }}');">
+                            </a>
+                        {% endfor %}
+                    {% endif %}
+
+                    <div class="content-divider">Добавить контент</div>
 
                     <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.png');"
                         data-type="ai" data-title="AI-сотрудник"
