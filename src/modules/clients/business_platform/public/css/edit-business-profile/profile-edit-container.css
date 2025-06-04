@@ -136,12 +136,7 @@
     color: #949494;;
 }
 
-.link-input {
-  position: relative;
-}
-
-.remove-avatar-btn,
-.remove-link-btn {
+.remove-avatar-btn {
     position: absolute;
     top: 5px;
     right: 155px;
@@ -160,8 +155,7 @@
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
 
-.remove-avatar-btn:hover,
-.remove-link-btn:hover {
+.remove-avatar-btn:hover {
     background-color: #3B0D0D;
 }
 
