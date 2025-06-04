@@ -12,22 +12,12 @@
         display: inline-block;
         margin: 10px;
     }
-    .block-item.large {
-        width: 300px;  /* Пример ширины для больших блоков */
-        height: 200px; /* Пример высоты для больших блоков */
-    }
-    .block-item.small {
-        width: 150px;  /* Пример ширины для маленьких блоков */
-        height: 100px; /* Пример высоты для маленьких блоков */
-    }
     .block-item a {
         display: block;
         width: 100%;
         height: 100%;
         background-size: cover;
         background-position: center;
-        border: 1px solid red; /* Временно для отладки */
-
     }
     .remove-block-btn {
         position: absolute;
@@ -126,7 +116,7 @@
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
-                            <div class="block-item {{ block.size }}">
+                            <div class="widget block-item {{ block.size }}">
                                 <a href="{{ block.url }}" target="_blank" 
                                     style="background-image: url('{{ block.image }}');">
                                 </a>
@@ -147,10 +137,6 @@
                     <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.webp');"
                         data-type="block" data-title="Блок" data-content="Описание для виджета 'Блок'">
                     </div>
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.webp');" data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'."></div> -->
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.webp');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.webp');" data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'."></div> -->
                     
                     <button class="save-button" form="edit-profile-form" id="save-button">Сохранить</button>
                 
