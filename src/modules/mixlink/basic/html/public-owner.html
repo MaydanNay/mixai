@@ -10,149 +10,119 @@
 {% endblock %}
 
 {% block content %}
-<!-- <div class="cart-icon-container">
-    <button class="cart-button" id="cart-button">
-        <img src="/mixlink/widgets/images/cart.svg" alt="Корзина" />
-        <span class="cart-count" id="cart-count">0</span>
-    </button>
-</div>
+    <div class="profile-edit-container">
+        <div class="profile-cover-image"
+            {% if cover_image %}
+                style="background-image: url('{{ cover_image }}');
+                    background-size: cover;
+                    background-position: center; background-repeat: no-repeat;"
+            {% else %}
+                style="background-image: none;"
+            {% endif %}
+        ></div>
+        <div class="main-content"></div>
 
-<div id="cart-modal" class="cart-modal">
-    <div class="cart-modal-content">
-        <button class="cart-close-modal" id="close-cart-modal">
-            <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
-        </button>
-        <h2>Корзина</h2>
-        <div id="cart-items-container">
-            <div class="cart-item">
-                <span class="cart-item-name">Название товара</span>
-            </div>
-        </div>
-        <div class="cart-total">
-            <span>Итого:</span>
-            <span id="cart-total-price">0 тг.</span>
-        </div>
-        <button class="checkout-button" id="proceed-to-checkout">Оформить заказ</button>
-    </div>
-</div>
-
-<div id="checkout-widget" class="checkout-widget hidden">
-    <button class="checkout-back-btn" id="checkout-back-btn">
-        <img src="/mixlink/basic/images/backline.svg" alt="Назад">
-    </button>
-    <div class="checkout-title-background"></div>
-    <h2 class="checkout-title">Ваш заказ</h2>
-    <div class="receipt-container">
-        <ul class="receipt-items" id="receipt-items"></ul>
-        <div class="receipt-total-line">
-            Итого: <span id="receipt-total"></span>
-        </div>
-    </div>
-    <div class="checkout-form-container">
-        <p class="checkout-form-title">Заполните информацию о себе</p>
-        <form id="checkout-form">
-            <input type="text" id="customer-name" placeholder="Имя" required>
-            <input type="tel" id="customer-phone" placeholder="Номер телефона" required>
-            <textarea id="customer-comment" placeholder="Комментарий"></textarea>
-            <button type="submit" class="checkout-submit-btn">Заказать</button>
-        </form>
-    </div>
-</div> -->
-
-<div class="profile-edit-container">
-    <div class="profile-cover-image"
-        {% if cover_image %}
-            style="background-image: url('{{ cover_image }}');
-                background-size: cover;
-                background-position: center; background-repeat: no-repeat;"
-        {% else %}
-            style="background-image: none;"
-        {% endif %}
-    ></div>
-    <div class="main-content"></div>
-
-    <div class="avatar-container">
-        <div class="avatar-wrapper">
-            <img
-                id="avatar-image"
-                src="{{ avatar_image or '/common/images/default-avatar.svg' }}"
-                alt="Avatar"
-                class="avatar"
-            >
-        </div>
-    </div>
-
-    <div class="input-container">
-        <div id="page-title">{{ mxr }}</div>
-        {% if description %}
-            <div id="page-description">{{ description }}</div>
-        {% endif %}
-
-    </div>
-
-    <div class="saved-links-container">
-        <div class="icon-row">
-            {% for link in links %}
-                <div class="link-item">
-                    <a href="{{ link.url }}" target="_blank" class="saved-link">
-                        <img src="{{ link.icon }}" alt="Link Icon" class="link-icon">
-                    </a>
-                </div>
-            {% endfor %}
-        </div>
-    </div>
-
-    <!-- Кнопка “Редактировать” -->
-    <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
-        Редактировать
-    </button>
-</div>
-
-<!-- Вкладки Виджеты / Магазин -->
-<div class="tabs-container">
-    <div class="tabs">
-        <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
-            <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
-        </button>
-        <button id="tab-shop" class="tab" onclick="changeTab('shop')">
-            <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
-        </button>
-    </div>
-
-    <div class="tabs-content">
-        <div class="tab-panel widgets-panel" style="display: block;">
-            <div class="widget-container" id="widget-container">
-
+        <div class="avatar-container">
+            <div class="avatar-wrapper">
+                <img
+                    id="avatar-image"
+                    src="{{ avatar_image or '/common/images/default-avatar.svg' }}"
+                    alt="Avatar"
+                    class="avatar"
+                >
             </div>
         </div>
 
-        <div class="tab-panel shop-panel" style="display: none;">
-            <div class="shop-content-2">
-                <p id="empty-shop-message" class="empty-message">
-                    Здесь появится ваш товар.<br>Его можно добавить в разделе Shop.
-                </p>
-                <div class="shop-items" id="shop-items"></div>
-            </div>
-            <div class="product-modal" id="product-modal" style="display: none;">
-                <div class="product-modal-content">
-                    <button class="close-modal" id="close-modal">
-                        <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
-                    </button>
-                    <img id="modal-product-image" src="" alt="Фото товара">
-                    <h2 id="modal-product-title"></h2>
-                    <p id="modal-product-description"></p>
-                    <div class="price-section">
-                        <button class="quantity-btn" id="decrease">−</button>
-                        <span id="quantity">1</span>
-                        <button class="quantity-btn" id="increase">+</button>
-                        <span id="modal-product-price" data-price="1">1 тг.</span>
+        <div class="input-container">
+            <div id="page-title">{{ mxr }}</div>
+            {% if description %}
+                <div id="page-description">{{ description }}</div>
+            {% endif %}
+
+        </div>
+
+        <!-- <div class="saved-links-container">
+            <div class="icon-row">
+                {% for link in links %}
+                    <div class="link-item">
+                        <a href="{{ link.url }}" target="_blank" class="saved-link">
+                            <img src="{{ link.icon }}" alt="Link Icon" class="link-icon">
+                        </a>
                     </div>
-                    <button class="add-to-cart">Добавить в корзину</button>
+                {% endfor %}
+            </div>
+        </div> -->
+
+        <!-- Сохранённые ссылки (если есть) -->
+        <div class="saved-links-container">
+            {% if links %}
+                <!-- Разбиваем массив links на блоки по 8, 7, 8, 7… -->
+                {% set perRow = [8, 7] %}
+                {% set idx = 0 %}
+                {% for i in range(0, links|length, perRow[idx % 2]) %}
+                    <div class="icon-row">
+                        {% for link in links[i : i + perRow[idx % 2]] %}
+                        <a href="{{ link.url }}" target="_blank" class="saved-link">
+                            <img src="{{ link.icon }}" class="link-icon" alt="">
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% set idx = idx + 1 %}
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <!-- Кнопка “Редактировать” -->
+        <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
+            Редактировать
+        </button>
+    </div>
+
+    <!-- Вкладки Виджеты / Магазин -->
+    <div class="tabs-container">
+        <div class="tabs">
+            <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
+                <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
+            </button>
+            <button id="tab-shop" class="tab" onclick="changeTab('shop')">
+                <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
+            </button>
+        </div>
+
+        <div class="tabs-content">
+            <div class="tab-panel widgets-panel" style="display: block;">
+                <div class="widget-container" id="widget-container">
+
+                </div>
+            </div>
+
+            <div class="tab-panel shop-panel" style="display: none;">
+                <div class="shop-content-2">
+                    <p id="empty-shop-message" class="empty-message">
+                        Здесь появится ваш товар.<br>Его можно добавить в разделе Shop.
+                    </p>
+                    <div class="shop-items" id="shop-items"></div>
+                </div>
+                <div class="product-modal" id="product-modal" style="display: none;">
+                    <div class="product-modal-content">
+                        <button class="close-modal" id="close-modal">
+                            <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
+                        </button>
+                        <img id="modal-product-image" src="" alt="Фото товара">
+                        <h2 id="modal-product-title"></h2>
+                        <p id="modal-product-description"></p>
+                        <div class="price-section">
+                            <button class="quantity-btn" id="decrease">−</button>
+                            <span id="quantity">1</span>
+                            <button class="quantity-btn" id="increase">+</button>
+                            <span id="modal-product-price" data-price="1">1 тг.</span>
+                        </div>
+                        <button class="add-to-cart">Добавить в корзину</button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 {% endblock %}
 
 {% block extra_js %}

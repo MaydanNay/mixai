@@ -33,29 +33,26 @@
         transform: scale(1.02);
 }
 
-
-
 .tabs-container {
-  justify-content: center; /* Центрирование по горизонтали */
-  align-items: center; /* Центрирование по вертикали */
-  margin: 15px 0; /* Отступы сверху и снизу */
+  justify-content: center;
+  align-items: center;
+  margin: 15px 0;
 }
 
 .tabs {
   display: flex;
-  gap: 158px; /* Расстояние между иконками */
+  gap: 158px;
   justify-content: center;
 }
-
 
 .tab {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #999; /* Серый цвет для неактивных иконок */
-  font-size: 14px; /* Размер текста, если он будет */
-  height: 27px; /* Высота иконки */
+  color: #999;
+  font-size: 14px;
+  height: 27px;
   cursor: pointer;
   border: none;
   background: none;
@@ -64,43 +61,38 @@
 }
 
 .tab img {
-  height: 24px; /* Задаёт высоту иконок */
+  height: 24px;
   transition: filter 0.3s;
-  filter: grayscale(100%); /* Делает иконку серой по умолчанию */
+  filter: grayscale(100%);
 }
 
 .tab.active img {
-  filter: none; /* Убирает фильтр для активной иконки */
+  filter: none;
 }
 
 .tab:hover img {
-  filter: none; /* Убирает фильтр при наведении */
+  filter: none;
 }
 
 .tab.active {
-  color: #fff; /* Белый цвет для активной вкладки */
+  color: #fff;
 }
 
 .tab.active::after {
   content: "";
   position: absolute;
-  bottom: -5px; /* Отступ линии снизу */
+  bottom: -5px;
   left: 50%;
   transform: translateX(-50%);
-  width: 100%; /* Длина линии */
-  height: 2px; /* Толщина линии */
-  background-color: #CFCFCF /* Цвет линии */
+  width: 100%;
+  height: 2px;
+  background-color: #CFCFCF
 }
 
 .tab:hover {
-  color: #fff; /* Цвет при наведении */
-  transform: scale(1.1); /* Увеличение при наведении */
+  color: #fff;
+  transform: scale(1.1);
 }
-
-
-
-
-
 
 .save-button {
   width: 48%;
@@ -130,24 +122,18 @@
   transform: scale(0.95);
 }
 
-
-
-
-
-
-
 .saved-links-container {
   display: flex;
-  flex-direction: column; /* Ряды располагаются вертикально */
-  align-items: center; /* Центрируем ряды горизонтально */
-  gap: 10px; /* Расстояние между рядами */
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   margin-top: 10px;
 }
 
 .icon-row {
-  display: flex; /* Горизонтальное расположение иконок в ряду */
-  justify-content: center; /* Центрируем иконки в ряду */
-  gap: 10px; /* Расстояние между иконками */
+  display: flex;
+  justify-content: center;
+  gap: 10px;
 }
 
 .saved-link {
@@ -159,5 +145,5 @@
 .link-icon {
   width: 33px!important;
   height: 33px!important;
-  border-radius: 50%; /* Круглые иконки */
+  border-radius: 50%;
 }
