@@ -71,11 +71,11 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         for link in existing_links:
             link['icon'] = get_platform_icon(link['url'])
 
-        # 1) Вычитываем поле business_blocks из БД:
+        # Вычитываем поле business_blocks из БД:
         row = await db_conn.execute_query(
             "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (current_user["business_id"],)
-        )
+            (current_user["business_id"],))
+        
         blocks = []
         if row and row[0].get("business_blocks") is not None:
             raw = row[0]["business_blocks"]
@@ -118,7 +118,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         business_id = current_user.get("business_id")
 
-        # 1) Сохраняем изображение block_image на диск
+        # Сохраняем изображение block_image на диск
         block_path = None
         if block_image and block_image.filename:
             try:
@@ -235,6 +235,24 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             else:
                 logging.warning(f"Некорректный формат ссылки: {link} — ожидался словарь с ключом 'url'")
                 
+        # Вычитываем поле business_blocks из БД:
+        row = await db_conn.execute_query(
+            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
+            (current_user["business_id"],))
+        
+        blocks = []
+        if row and row[0].get("business_blocks") is not None:
+            raw = row[0]["business_blocks"]
+            if isinstance(raw, str):
+                try:
+                    blocks = json.loads(raw)
+                except json.JSONDecodeError:
+                    blocks = []
+            elif isinstance(raw, list):
+                blocks = raw
+            else:
+                blocks = []
+
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
@@ -243,7 +261,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "description": current_user.get("business_description") or "",
                 "cover_image": current_user.get("business_profile_cover_image") or None,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None,
-                "links": existing_links
+                "links": existing_links,
+                "blocks": blocks
             })
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
