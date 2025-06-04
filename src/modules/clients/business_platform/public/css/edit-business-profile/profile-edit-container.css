@@ -136,7 +136,12 @@
     color: #949494;;
 }
 
-.remove-avatar-btn, .remove-link-btn {
+.link-input {
+  position: relative;
+}
+
+.remove-avatar-btn,
+.remove-link-btn {
     position: absolute;
     top: 5px;
     right: 155px;
@@ -155,17 +160,8 @@
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
 
-.remove-avatar-btn, .remove-link-btn:hover {
+.remove-avatar-btn:hover,
+.remove-link-btn:hover {
     background-color: #3B0D0D;
 }
 
-.link-input {
-  position: relative;
-  /* прочие стили… */
-}
-.remove-link-btn {
-  position: absolute;
-  top: 5px;
-  right: 5px; /* Можно настроить под своё выравнивание */
-  /* …остальные стили… */
-}
