@@ -62,7 +62,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // 3. Preview загруженного файла
     const fileInput = document.getElementById("block-image");
-    const placeholderImg = document.getElementById("placeholder-img");
+    const placeholderImg = document.getElementById("image-placeholder");
 
     fileInput.addEventListener("change", () => {
         const file = fileInput.files[0];
