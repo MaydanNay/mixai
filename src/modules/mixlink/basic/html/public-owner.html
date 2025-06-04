@@ -41,25 +41,25 @@
 
         </div>
 
-        <!-- Сохранённые ссылки (если есть) -->
-        <div class="saved-links-container">
-            {% if links %}
-                <!-- Разбиваем массив links на блоки по 8, 7, 8, 7… -->
-                {% set ns = namespace(idx=0) %}
-                {% set perRow = [8, 7] %}
+        {% if links %}
+            <!-- Сохранённые ссылки (если есть) -->
+            <div class="saved-links-container">
+                    <!-- Разбиваем массив links на блоки по 8, 7, 8, 7… -->
+                    {% set ns = namespace(idx=0) %}
+                    {% set perRow = [8, 7] %}
 
-                {% for i in range(0, links|length, perRow[ns.idx % 2]) %}
-                <div class="icon-row">
-                    {% for link in links[i : i + perRow[ns.idx % 2]] %}
-                    <a href="{{ link.url }}" target="_blank" class="saved-link">
-                        <img src="{{ link.icon }}" class="link-icon" alt="">
-                    </a>
+                    {% for i in range(0, links|length, perRow[ns.idx % 2]) %}
+                    <div class="icon-row">
+                        {% for link in links[i : i + perRow[ns.idx % 2]] %}
+                        <a href="{{ link.url }}" target="_blank" class="saved-link">
+                            <img src="{{ link.icon }}" class="link-icon" alt="">
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% set ns.idx = ns.idx + 1 %}
                     {% endfor %}
-                </div>
-                {% set ns.idx = ns.idx + 1 %}
-                {% endfor %}
-            {% endif %}
-        </div>
+            </div>
+        {% endif %}
 
         <!-- Кнопка “Редактировать” -->
         <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
