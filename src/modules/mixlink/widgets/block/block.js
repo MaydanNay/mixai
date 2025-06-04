@@ -41,6 +41,48 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".modal-wrapper").forEach(modal => {
         modal.classList.remove("active");
     });
+
+    // Перехват сабмита #block-form
+    const blockForm = document.getElementById("block-form");
+    if (blockForm) {
+        blockForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        // Собираем FormData: в ней уже есть block_image и block_url
+        const formData = new FormData(blockForm);
+
+        // Дополнительно: если вам нужно передать текущий mxr (чтобы сервер понял, 
+        // к какому профилю «привязывается» этот блок), сделаем так:
+        // допустим, в main.html у вас хранится скрытый input с названием mxr:
+        const mxrValue = document.querySelector("input[name='mxr']")?.value;
+        if (mxrValue) {
+            formData.append("mxr", mxrValue);
+        }
+        // Также можно добавить прочие поля (links, description и т.д.), 
+        // если внести изменения вместе с блоком одним запросом.
+
+        try {
+            const response = await fetch("/mixlink/save_block", {
+            method: "POST",
+            body: formData
+            });
+
+            if (!response.ok) {
+            const err = await response.json();
+            alert("Ошибка при сохранении блока: " + (err.detail || response.statusText));
+            return;
+            }
+            // Блок успешно сохранён — закрываем модалку и перезагружаем страницу, 
+            // чтобы пользователь сразу увидел новый блок на public-owner.html
+            const result = await response.json();
+            // Например, если endpoint вернул { url: "/<mxr>" }, просто рестартуем:
+            window.location.href = result.url;
+        } catch (error) {
+            console.error(error);
+            alert("Не удалось сохранить блок, попробуйте позже.");
+        }
+        });
+    }
 });
 
 function openModal(modal) {
@@ -57,7 +99,6 @@ function closeModal(modal) {
         document.body.classList.remove("modal-open"); // Только если НЕТ активных модалок
     }
 }
-
 
 function closeModal(modal) {
     modal.classList.remove("active");
@@ -86,6 +127,3 @@ button.addEventListener('click', () => {
 
 // по умолчанию ставим .large
 imagePlaceholder.classList.add('large');
-
-
-

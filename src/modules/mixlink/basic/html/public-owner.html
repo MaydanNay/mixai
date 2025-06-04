@@ -41,18 +41,6 @@
 
         </div>
 
-        <!-- <div class="saved-links-container">
-            <div class="icon-row">
-                {% for link in links %}
-                    <div class="link-item">
-                        <a href="{{ link.url }}" target="_blank" class="saved-link">
-                            <img src="{{ link.icon }}" alt="Link Icon" class="link-icon">
-                        </a>
-                    </div>
-                {% endfor %}
-            </div>
-        </div> -->
-
         <!-- Сохранённые ссылки (если есть) -->
         <div class="saved-links-container">
             {% if links %}
@@ -75,7 +63,7 @@
 
         <!-- Кнопка “Редактировать” -->
         <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
-            Редактировать
+            Редактировать страничку
         </button>
     </div>
 
@@ -93,7 +81,16 @@
         <div class="tabs-content">
             <div class="tab-panel widgets-panel" style="display: block;">
                 <div class="widget-container" id="widget-container">
-
+                    <!-- Блоки -->
+                    {% if blocks %}
+                        <div class="blocks-container">
+                            {% for block in blocks %}
+                            <a href="{{ block.url }}" target="_blank" class="block-item {% if loop.index0 == 0 %}first-block{% endif %}">
+                                <img src="{{ block.image }}" alt="Block Image" class="block-img">
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
             </div>
 

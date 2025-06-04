@@ -1,31 +1,35 @@
 <div class="modal-wrapper" id="modal-block">
-    <div class="modal-content">
-        <div class="profile-edit-container">
-            <div class="cover-image" style="background-image: url('/mixlink/basic/images/block.svg')">
-                <button class="close-modal-button">
-                    <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
-                </button>
-            </div>
+  <div class="modal-content">
+    <div class="profile-edit-container">
+      <div class="cover-image" style="background-image: url('/mixlink/basic/images/block.svg')">
+        <button class="close-modal-button">
+          <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
+        </button>
+      </div>
 
-            <div class="main-content">
-                <div class="block-image-upload">
-                    <label for="block-image">
-                    <div class="image-placeholder">
-                        <img src="/mixlink/basic/images/add-image.svg" alt="Загрузить" />
-                    </div>
-                    </label>
-                    <input type="file" id="block-image" accept="image/*" hidden />
-                </div>
+      <div class="main-content">
+        <!-- Оборачиваем в форму -->
+        <form id="block-form" enctype="multipart/form-data">
+          <div class="block-image-upload">
+            <label for="block-image">
+              <div class="image-placeholder">
+                <img src="/mixlink/basic/images/add-image.svg" alt="Загрузить" />
+              </div>
+            </label>
+            <input type="file" id="block-image" name="block_image" accept="image/*" hidden />
+          </div>
 
-                <div class="block-size-toggle">
-                    <button class="size-button active" data-size="large">Большой</button>
-                    <button class="size-button" data-size="small">Маленький</button>
-                </div>
+          <div class="block-size-toggle">
+            <button type="button" class="size-button active" data-size="large">Большой</button>
+            <button type="button" class="size-button" data-size="small">Маленький</button>
+          </div>
 
-                <input type="text" class="block-link" placeholder="Ссылка" />
+          <input type="text" class="block-link" name="block_url" placeholder="Ссылка" />
 
-                <button id="save-block" class="save-button">Сохранить</button>
-            </div>
-        </div>
+          <!-- убираем id и делаем type="submit" -->
+          <button type="submit" id="save-block" class="save-button">Сохранить</button>
+        </form>
+      </div>
     </div>
+  </div>
 </div>

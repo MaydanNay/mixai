@@ -71,8 +71,24 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         for link in existing_links:
             link['icon'] = get_platform_icon(link['url'])
 
-        logging.info(f"Тип business_links: {type(business_links_str)}, значение: {business_links_str}")
-        
+        # 1) Вычитываем поле business_blocks из БД:
+        row = await db_conn.execute_query(
+            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
+            (current_user["business_id"],)
+        )
+        blocks = []
+        if row and row[0].get("business_blocks") is not None:
+            raw = row[0]["business_blocks"]
+            if isinstance(raw, str):
+                try:
+                    blocks = json.loads(raw)
+                except json.JSONDecodeError:
+                    blocks = []
+            elif isinstance(raw, list):
+                blocks = raw
+            else:
+                blocks = []
+
         try:
             return templates.TemplateResponse("basic/html/public-owner.html", {
                 "request": request,
@@ -81,12 +97,105 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "description": current_user.get("business_description") or "",
                 "cover_image": current_user.get("business_profile_cover_image") or None,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None,
-                "links": existing_links
+                "links": existing_links,
+                "blocks": blocks
             })
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
         
+
+    @mix_link.post("/mixlink/save_block")
+    async def save_block(
+        request: Request,
+        block_image: UploadFile = File(None),
+        block_url: str = Form(None),
+        current_user: dict = Depends(get_current_user_optional)
+    ):
+        """Сохраняем «блок»: картинку (block_image) и URL (block_url) для текущего бизнеса.
+        """
+        if current_user is None:
+            raise HTTPException(status_code=401, detail="Неавторизованный")
+
+        business_id = current_user.get("business_id")
+
+        # 1) Сохраняем изображение block_image на диск
+        block_path = None
+        if block_image and block_image.filename:
+            try:
+                raw = await block_image.read()
+                img = Image.open(io.BytesIO(raw))
+                if img.mode != "RGB":
+                    img = img.convert("RGB")
+
+                # При необходимости можно ресайзить, как вы делали для обложки/аватара
+                # Пример: если >1080×1080, уменьшаем вдвое
+                if img.width > 1080 or img.height > 1080:
+                    img = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS)
+
+                buf = io.BytesIO()
+                img.save(buf, format="WEBP", quality=85, method=6)
+                buf.seek(0)
+
+                filename = f"block_{business_id}_{os.path.splitext(block_image.filename)[0]}.webp"
+                fullpath = os.path.join(UPLOAD_DIR, filename)
+                with open(fullpath, "wb") as f:
+                    f.write(buf.read())
+                block_path = f"/uploads_business/{filename}"
+
+                await block_image.close()
+            except Exception as e:
+                logging.error(f"Ошибка при сохранении block_image: {e}")
+                raise HTTPException(status_code=400, detail="Невалидный файл изображения")
+        else:
+            raise HTTPException(status_code=400, detail="Файл блок-изображения не указан")
+
+        # 2) Запишем в базу JSON-список блоков. 
+        #    Предположим, в схеме `businesses` у вас стало поле `business_blocks JSONB`,
+        #    в котором хранится список объектов вида { "image": "...", "url": "..." }.
+
+        # Сначала заберём текущее значение:
+        row = await db_conn.execute_query(
+            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
+            (business_id,)
+        )
+        existing_blocks = []
+        if row and row[0].get("business_blocks") is not None:
+            data = row[0]["business_blocks"]
+            # Если это строка, пробуем распарсить JSON
+            if isinstance(data, str):
+                try:
+                    existing_blocks = json.loads(data)
+                except json.JSONDecodeError:
+                    existing_blocks = []
+            elif isinstance(data, list):
+                existing_blocks = data
+            else:
+                existing_blocks = []
+
+        # Добавляем новый блок в список
+        new_block = {"image": block_path, "url": block_url}
+        existing_blocks.append(new_block)
+
+        # Обновляем БД
+        try:
+            await db_conn.execute_query(
+                """
+                UPDATE managers_and_businesses.businesses
+                SET business_blocks = $2
+                WHERE business_id = $1
+                """,
+                (business_id, json.dumps(existing_blocks)),
+                fetch=False
+            )
+        except Exception as e:
+            logging.error(f"Ошибка при обновлении business_blocks: {e}")
+            raise HTTPException(status_code=500, detail="Ошибка записи в базу")
+
+        # Вернём тот же URL, чтобы JS мог редиректить:
+        return {"url": f"/{current_user.get('mxr')}"}
+
+
 
     @mix_link.get("/business/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request, current_user: dict = Depends(get_current_user_optional)):
