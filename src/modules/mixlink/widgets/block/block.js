@@ -12,7 +12,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Кнопка «Закрыть» у всех модалок
     document.querySelectorAll(".close-modal-button").forEach(button => {
         button.addEventListener("click", () => {
             const modal = button.closest(".modal-wrapper");
@@ -20,20 +19,18 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Закрытие при клике на фон (вне .modal-content)
     document.querySelectorAll(".modal-wrapper").forEach(modal => {
         modal.addEventListener("click", event => {
-            if (event.target === modal) {
-                closeModal(modal);
-            }
+            if (event.target === modal) closeModal(modal);
         });
         modal.classList.remove("active");
     });
 
-    // Выбор размера (Большой / Маленький)
+    // Выбор размера
     const sizeButtons = document.querySelectorAll(".size-button");
     const imagePlaceholder = document.getElementById("image-placeholder");
     const hiddenSizeInput = document.getElementById("block-size-value");
+
     imagePlaceholder.classList.add("large");
     hiddenSizeInput.value = "large";
 
@@ -48,51 +45,103 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Preview загруженного файла
+    // Загрузка изображения
     const fileInput = document.getElementById("block-image");
+    const changeImageBtn = document.querySelector(".change-image-btn");
     const placeholderImg = document.getElementById("placeholder-img");
-    const imageLabel = document.getElementById("image-label");
-    const changeCoverBtn = document.getElementById("change-cover-btn");
-    let imgWidth, imgHeight;
+
+    imagePlaceholder.addEventListener("click", () => {
+        if (!imagePlaceholder.style.backgroundImage) {
+            fileInput.click();
+        }
+    });
+
+    changeImageBtn.addEventListener("click", () => {
+        fileInput.click();
+    });
 
     fileInput.addEventListener("change", () => {
         const file = fileInput.files[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = e => {
-            imagePlaceholder.style.backgroundImage = `url(${e.target.result})`;
-            imagePlaceholder.style.backgroundSize = "cover";
-            imagePlaceholder.style.backgroundPosition = "center";
-            placeholderImg.style.display = "none";
-
-            // Скрываем label и показываем кнопку "Изменить обложку"
-            imageLabel.style.display = "none";
-            changeCoverBtn.style.display = "block";
-
-            // Получаем размеры изображения
             const img = new Image();
-            img.src = e.target.result;
             img.onload = () => {
-                imgWidth = img.width;
-                imgHeight = img.height;
+                imagePlaceholder.dataset.naturalWidth = img.width;
+                imagePlaceholder.dataset.naturalHeight = img.height;
+                imagePlaceholder.style.backgroundImage = `url(${e.target.result})`;
+                imagePlaceholder.style.backgroundSize = "cover";
+                imagePlaceholder.style.backgroundPosition = "center";
+                placeholderImg.style.display = "none";
+                changeImageBtn.style.display = "block";
             };
+            img.src = e.target.result;
         };
         reader.readAsDataURL(file);
     });
 
-    // Обработчик кнопки "Изменить обложку"
-    changeCoverBtn.addEventListener("click", () => {
-        fileInput.click();
+    // Перетаскивание изображения
+    let isDragging = false;
+    let startX, startY, initialX, initialY;
+
+    imagePlaceholder.addEventListener('mousedown', (e) => {
+        if (!imagePlaceholder.style.backgroundImage) return;
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        const bgPos = imagePlaceholder.style.backgroundPosition.split(' ');
+        initialX = parseInt(bgPos[0]) || 0;
+        initialY = parseInt(bgPos[1]) || 0;
+
+        const containerWidth = imagePlaceholder.clientWidth;
+        const containerHeight = imagePlaceholder.clientHeight;
+        const naturalWidth = parseInt(imagePlaceholder.dataset.naturalWidth);
+        const naturalHeight = parseInt(imagePlaceholder.dataset.naturalHeight);
+
+        if (naturalWidth && naturalHeight) {
+            const scale = Math.max(containerWidth / naturalWidth, containerHeight / naturalHeight);
+            const scaledWidth = naturalWidth * scale;
+            const scaledHeight = naturalHeight * scale;
+            const minX = containerWidth - scaledWidth;
+            const minY = containerHeight - scaledHeight;
+            imagePlaceholder.dataset.minX = minX;
+            imagePlaceholder.dataset.minY = minY;
+        }
     });
 
-    // Сабмит формы блока
+    document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        let newX = initialX + dx;
+        let newY = initialY + dy;
+
+        const minX = parseFloat(imagePlaceholder.dataset.minX) || 0;
+        const minY = parseFloat(imagePlaceholder.dataset.minY) || 0;
+        newX = Math.max(minX, Math.min(0, newX));
+        newY = Math.max(minY, Math.min(0, newY));
+
+        imagePlaceholder.style.backgroundPosition = `${newX}px ${newY}px`;
+    });
+
+    document.addEventListener('mouseup', () => {
+        isDragging = false;
+    });
+
+    // Сабмит формы
     const blockForm = document.getElementById("block-form");
     if (blockForm) {
         blockForm.addEventListener("submit", async function (e) {
             e.preventDefault();
+            const bgPos = imagePlaceholder.style.backgroundPosition.split(' ');
+            const bgX = bgPos[0] || '0px';
+            const bgY = bgPos[1] || '0px';
+            document.getElementById("bg-position-value").value = `${bgX} ${bgY}`;
+
             const formData = new FormData(blockForm);
             const mxrValue = document.querySelector("input[name='mxr']")?.value;
             if (mxrValue) formData.append("mxr", mxrValue);
+
             try {
                 const response = await fetch("/mixlink/save_block", {
                     method: "POST",
@@ -111,58 +160,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-
-    // Перетаскивание изображения
-    let isDragging = false;
-    let startX, startY, initialX, initialY;
-    const hiddenBgPositionInput = document.getElementById("bg-position-value");
-
-    function startDrag(e) {
-        if (!imagePlaceholder.style.backgroundImage) return;
-        isDragging = true;
-        startX = e.clientX || e.touches[0].clientX;
-        startY = e.clientY || e.touches[0].clientY;
-        const bgPos = imagePlaceholder.style.backgroundPosition.split(' ');
-        initialX = parseInt(bgPos[0]) || 0;
-        initialY = parseInt(bgPos[1]) || 0;
-        imagePlaceholder.classList.add('dragging');
-    }
-
-    function drag(e) {
-        if (!isDragging) return;
-        const clientX = e.clientX || e.touches[0].clientX;
-        const clientY = e.clientY || e.touches[0].clientY;
-        const dx = clientX - startX;
-        const dy = clientY - startY;
-
-        // Динамические ограничения
-        const containerWidth = imagePlaceholder.offsetWidth;
-        const containerHeight = imagePlaceholder.offsetHeight;
-        const maxX = Math.max(0, imgWidth - containerWidth); // Ограничиваем, если изображение больше
-        const maxY = Math.max(0, imgHeight - containerHeight);
-
-        // Ограничиваем позицию
-        const newX = Math.min(Math.max(initialX + dx, -maxX), 0);
-        const newY = Math.min(Math.max(initialY + dy, -maxY), 0);
-
-        imagePlaceholder.style.backgroundPosition = `${newX}px ${newY}px`;
-        hiddenBgPositionInput.value = `${newX}px ${newY}px`;
-    }
-
-    function stopDrag() {
-        isDragging = false;
-        imagePlaceholder.classList.remove('dragging');
-    }
-
-    // Мышь
-    imagePlaceholder.addEventListener('mousedown', startDrag);
-    document.addEventListener('mousemove', drag);
-    document.addEventListener('mouseup', stopDrag);
-
-    // Сенсорные устройства
-    imagePlaceholder.addEventListener('touchstart', startDrag);
-    document.addEventListener('touchmove', drag);
-    document.addEventListener('touchend', stopDrag);
 });
 
 function openModal(modal) {
