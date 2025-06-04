@@ -1,45 +1,76 @@
 document.addEventListener("DOMContentLoaded", function () {
+    // 1. Открытие/закрытие модалок
     const widgets = document.querySelectorAll(".widget");
-
     widgets.forEach(widget => {
-        widget.addEventListener("click", function () {
-            const widgetType = this.getAttribute("data-type"); // Узнаём тип виджета
+        widget.addEventListener("click", () => {
+            const widgetType = this.getAttribute("data-type");
 
-            // Закрываем все модальные окна перед открытием нужного
+            // Закрываем все модалки перед открытием этого
             document.querySelectorAll(".modal-wrapper").forEach(modal => {
                 modal.classList.remove("active");
             });
 
-            // Открываем нужное модальное окно
+            // Открываем это модальное окно
             const modalToShow = document.getElementById(`modal-${widgetType}`);
-            if (modalToShow) {
-                openModal(modalToShow);
-            }
+            if (modalToShow) openModal(modalToShow);
         });
     });
 
-    // Кнопка закрытия для всех модалок
+    // Кнопка закрытия у всех модалок
     document.querySelectorAll(".close-modal-button").forEach(button => {
-        button.addEventListener("click", function () {
-            const modal = this.closest(".modal-wrapper");
-            if (modal) {
-                closeModal(modal);
-            }
+        button.addEventListener("click", () => {
+            const modal = button.closest(".modal-wrapper");
+            if (modal) closeModal(modal);
         });
     });
 
     // Закрытие при клике вне модалки
     document.querySelectorAll(".modal-wrapper").forEach(modal => {
-        modal.addEventListener("click", function (event) {
-            if (event.target === modal) {
-                closeModal(modal);
-            }
+        modal.addEventListener("click", event => {
+            if (event.target === modal) closeModal(modal);
+        });
+        // сразу скрываем все модалки
+        modal.classList.remove("active");
+    });
+
+    // 2. Работа выбора размера (Большой / Маленький)
+    const sizeButtons = document.querySelectorAll('.size-button');
+    const imagePlaceholder = document.getElementById('image-placeholder');
+    const hiddenSizeInput = document.getElementById('block-size-value');
+
+    // По умолчанию: large
+    imagePlaceholder.classList.add("large");
+    hiddenSizeInput.value = "large";
+
+    sizeButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            // снятие активности со всех кнопок
+            sizeButtons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+
+            // читаем data-size
+            const chosenSize = button.dataset.size;
+            imagePlaceholder.classList.remove('large', 'small');
+            imagePlaceholder.classList.add(chosenSize);
+
+            // записываем в скрытый input
+            hiddenSizeInput.value = chosenSize;
         });
     });
 
-    // Убеждаемся, что модалки скрыты при загрузке страницы
-    document.querySelectorAll(".modal-wrapper").forEach(modal => {
-        modal.classList.remove("active");
+    // 3. Preview загруженной картинки
+    const fileInput = document.getElementById('block-image');
+    const placeholderImg = document.getElementById('placeholder-img');
+
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            // Заменяем содержимое .image-placeholder на фактический preview
+            placeholderImg.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
     });
 
     // Перехват сабмита #block-form
@@ -47,35 +78,25 @@ document.addEventListener("DOMContentLoaded", function () {
     if (blockForm) {
         blockForm.addEventListener("submit", async function (e) {
         e.preventDefault();
-
-        // Собираем FormData: в ней уже есть block_image и block_url
         const formData = new FormData(blockForm);
 
-        // Дополнительно: если вам нужно передать текущий mxr (чтобы сервер понял, 
-        // к какому профилю «привязывается» этот блок), сделаем так:
-        // допустим, в main.html у вас хранится скрытый input с названием mxr:
+        // Передаём mxr, если внутри страницы есть <input name="mxr">
         const mxrValue = document.querySelector("input[name='mxr']")?.value;
-        if (mxrValue) {
-            formData.append("mxr", mxrValue);
-        }
-        // Также можно добавить прочие поля (links, description и т.д.), 
-        // если внести изменения вместе с блоком одним запросом.
+        if (mxrValue) formData.append("mxr", mxrValue);
 
         try {
             const response = await fetch("/mixlink/save_block", {
-            method: "POST",
-            body: formData
+                method: "POST",
+                body: formData
             });
 
             if (!response.ok) {
-            const err = await response.json();
-            alert("Ошибка при сохранении блока: " + (err.detail || response.statusText));
-            return;
+                const err = await response.json();
+                alert("Ошибка при сохранении блока: " + (err.detail || response.statusText));
+                return;
             }
-            // Блок успешно сохранён — закрываем модалку и перезагружаем страницу, 
-            // чтобы пользователь сразу увидел новый блок на public-owner.html
+            // После успешного сохранения — перезагружаем страницу
             const result = await response.json();
-            // Например, если endpoint вернул { url: "/<mxr>" }, просто рестартуем:
             window.location.href = result.url;
         } catch (error) {
             console.error(error);
@@ -93,37 +114,11 @@ function openModal(modal) {
 function closeModal(modal) {
     modal.classList.remove("active");
 
-    // Проверяем, остались ли открытые модалки
-    const activeModals = document.querySelectorAll(".modal-wrapper.active");
-    if (activeModals.length === 0) {
-        document.body.classList.remove("modal-open"); // Только если НЕТ активных модалок
-    }
-}
-
-function closeModal(modal) {
-    modal.classList.remove("active");
-
     // Принудительное удаление modal-open при закрытии любой модалки
     setTimeout(() => {
-        if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
+        if (!document.querySelectorAll(".modal-wrapper.active")) {
             document.body.classList.remove("modal-open");
-            document.body.style.overflow = "auto"; // Разрешаем скролл
+            document.body.style.overflow = "auto";
         }
     }, 100);
 }
-const sizeButtons = document.querySelectorAll('.size-button');
-const imagePlaceholder = document.querySelector('.image-placeholder');
-
-sizeButtons.forEach(button => {
-button.addEventListener('click', () => {
-    sizeButtons.forEach(btn => btn.classList.remove('active'));
-    button.classList.add('active');
-
-    const size = button.dataset.size;
-    imagePlaceholder.classList.remove('small', 'large');
-    imagePlaceholder.classList.add(size);
-});
-});
-
-// по умолчанию ставим .large
-imagePlaceholder.classList.add('large');

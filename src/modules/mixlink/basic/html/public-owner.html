@@ -83,13 +83,12 @@
                 <div class="widget-container" id="widget-container">
                     <!-- Блоки -->
                     {% if blocks %}
-                        <div class="widget large">
-                            {% for block in blocks %}
-                            <a href="{{ block.url }}" target="_blank" class="block-item {% if loop.index0 == 0 %}first-block{% endif %}">
-                                <img src="{{ block.image }}" alt="Block Image" class="block-img">
+                        {% for block in blocks %}
+                            <a href="{{ block.url }}" target="_blank" 
+                                class="widget {{ block.size }}"
+                                style="background-image: url('{{ block.image }}');">
                             </a>
-                            {% endfor %}
-                        </div>
+                        {% endfor %}
                     {% endif %}
                 </div>
             </div>

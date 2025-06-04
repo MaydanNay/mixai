@@ -110,10 +110,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         request: Request,
         block_image: UploadFile = File(None),
         block_url: str = Form(None),
+        block_size: str = Form(...),
         current_user: dict = Depends(get_current_user_optional)
     ):
-        """Сохраняем «блок»: картинку (block_image) и URL (block_url) для текущего бизнеса.
-        """
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
 
@@ -128,8 +127,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 if img.mode != "RGB":
                     img = img.convert("RGB")
 
-                # При необходимости можно ресайзить, как вы делали для обложки/аватара
-                # Пример: если >1080×1080, уменьшаем вдвое
+                # Можно ресайзить, если нужно
                 if img.width > 1080 or img.height > 1080:
                     img = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS)
 
@@ -142,7 +140,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 with open(fullpath, "wb") as f:
                     f.write(buf.read())
                 block_path = f"/uploads_business/{filename}"
-
                 await block_image.close()
             except Exception as e:
                 logging.error(f"Ошибка при сохранении block_image: {e}")
@@ -174,20 +171,17 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 existing_blocks = []
 
         # Добавляем новый блок в список
-        new_block = {"image": block_path, "url": block_url}
+        new_block = {"image": block_path, "url": block_url, "size": block_size}
         existing_blocks.append(new_block)
 
         # Обновляем БД
         try:
-            await db_conn.execute_query(
-                """
+            await db_conn.execute_query("""
                 UPDATE managers_and_businesses.businesses
                 SET business_blocks = $2
                 WHERE business_id = $1
-                """,
-                (business_id, json.dumps(existing_blocks)),
-                fetch=False
-            )
+                """, (business_id, json.dumps(existing_blocks)),
+                fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при обновлении business_blocks: {e}")
             raise HTTPException(status_code=500, detail="Ошибка записи в базу")
