@@ -88,10 +88,15 @@
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
-                            <a href="{{ block.url }}" target="_blank" 
-                                class="widget {{ block.size }}"
-                                style="background-image: url('{{ block.image }}');">
-                            </a>
+                            <div class="block-wrapper" data-index="{{ loop.index0 }}">
+                                <a href="{{ block.url }}" target="_blank" 
+                                    class="widget {{ block.size }}"
+                                    style="background-image: url('{{ block.image }}');">
+                                </a>
+                                <button type="button" class="remove-block-btn" 
+                                    data-index="{{ loop.index0 }}" title="Удалить блок"> ✖
+                                </button>
+                            </div>
                         {% endfor %}
                     {% endif %}
 
@@ -101,16 +106,16 @@
                         data-type="ai" data-title="AI-сотрудник"
                         onclick="window.location.href='/business/agent'">
                     </button>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылка.png');"
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылка.webp');"
                         data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
                     </div>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.png');"
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.webp');"
                         data-type="block" data-title="Блок" data-content="Описание для виджета 'Блок'">
                     </div>
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.png');" data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'."></div> -->
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.png');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.png');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.png');" data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.webp');" data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.webp');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.webp');" data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'."></div> -->
                     
                     <button class="save-button" form="edit-profile-form" id="save-button">Сохранить</button>
                 
@@ -242,6 +247,35 @@
                 console.error(err);
                 alert('Произошла ошибка при запросе');
             }
+        });
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+        // Вешаем обработчик клика на все кнопки «✖» для блоков
+        document.querySelectorAll(".remove-block-btn").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                const idx = parseInt(btn.getAttribute("data-index"));
+                if (!confirm("Точно удалить этот блок?")) return;
+
+                try {
+                    const resp = await fetch("/mixlink/delete_block", {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({ index: idx })
+                    });
+                    if (!resp.ok) {
+                        const error = await resp.json();
+                        alert("Ошибка при удалении блока: " + (error.detail || resp.statusText));
+                        return;
+                    }
+                    // После успешного удаления — просто перезагрузим страницу,
+                    // чтобы подхватить обновлённый список блоков из базы.
+                    window.location.reload();
+                } catch (e) {
+                    console.error(e);
+                    alert("Не удалось удалить блок. Попробуйте позже.");
+                }
+            });
         });
     });
 </script>

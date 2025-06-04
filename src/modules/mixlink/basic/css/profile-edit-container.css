@@ -51,3 +51,33 @@
 .remove-link-btn:hover {
     background-color: #3B0D0D;
 }
+
+
+.block-wrapper {
+  position: relative;
+  display: inline-block;    /* или flex-блок, в зависимости от желаемой верстки */
+  margin: 8px;              /* отступы между блоками */
+}
+
+.remove-block-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  background-color: #953636;
+  border: none;
+  color: #CFCFCF;
+  font-size: 14px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.remove-block-btn:hover {
+  background-color: #3B0D0D;
+}

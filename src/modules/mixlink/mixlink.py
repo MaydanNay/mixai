@@ -189,6 +189,59 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         # Вернём тот же URL, чтобы JS мог редиректить:
         return {"url": f"/{current_user.get('mxr')}"}
 
+    @mix_link.post("/mixlink/delete_block")
+    async def delete_block(
+        payload: Dict[str, int],
+        current_user: dict = Depends(get_current_user_optional)
+    ):
+        if current_user is None:
+            raise HTTPException(status_code=401, detail="Неавторизованный")
+
+        business_id = current_user.get("business_id")
+        idx = payload.get("index")
+        if idx is None or not isinstance(idx, int) or idx < 0:
+            raise HTTPException(status_code=400, detail="Неверный индекс блока")
+
+        # 1) Считаем текущее значение business_blocks из БД
+        existing_blocks = []
+        row = await db_conn.execute_query(
+            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
+            (business_id,))
+        if row and row[0].get("business_blocks") is not None:
+            raw = row[0]["business_blocks"]
+            if isinstance(raw, str):
+                try:
+                    existing_blocks = json.loads(raw)
+                except json.JSONDecodeError:
+                    existing_blocks = []
+            elif isinstance(raw, list):
+                existing_blocks = raw
+            else:
+                existing_blocks = []
+
+        # 2) Проверяем, что индекс не выходит за границы
+        if idx >= len(existing_blocks):
+            raise HTTPException(status_code=400, detail="Индекс блока вне диапазона")
+
+        # 3) Удаляем нужный блок из списка
+        existing_blocks.pop(idx)
+
+        # 4) Сохраняем обратно в БД
+        try:
+            await db_conn.execute_query(
+                """
+                UPDATE managers_and_businesses.businesses
+                SET business_blocks = $2
+                WHERE business_id = $1
+                """,
+                (business_id, json.dumps(existing_blocks)),
+                fetch=False
+            )
+        except Exception as e:
+            logging.error(f"Ошибка при обновлении business_blocks: {e}")
+            raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")
+
+        return {"status": "ok"}
 
 
     @mix_link.get("/business/mixlink", response_class=HTMLResponse)
