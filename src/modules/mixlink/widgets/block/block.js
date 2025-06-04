@@ -61,15 +61,32 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // 3. Preview загруженного файла
+    // const fileInput = document.getElementById("block-image");
+    // const placeholderImg = document.getElementById("placeholder-img");
+
+    // fileInput.addEventListener("change", () => {
+    //     const file = fileInput.files[0];
+    //     if (!file) return;
+    //     const reader = new FileReader();
+    //     reader.onload = e => {
+    //         placeholderImg.src = e.target.result;
+    //     };
+    //     reader.readAsDataURL(file);
+    // });
+
+    // 3. Preview загруженного файла
     const fileInput = document.getElementById("block-image");
-    const placeholderImg = document.getElementById("image-placeholder");
+    const placeholderImg = document.getElementById("placeholder-img");
 
     fileInput.addEventListener("change", () => {
         const file = fileInput.files[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = e => {
-            placeholderImg.src = e.target.result;
+            imagePlaceholder.style.backgroundImage = `url(${e.target.result})`;
+            imagePlaceholder.style.backgroundSize = "cover"; // Изображение заполняет весь блок
+            imagePlaceholder.style.backgroundPosition = "center"; // Центрирует изображение
+            placeholderImg.style.display = "none"; // Скрываем иконку
         };
         reader.readAsDataURL(file);
     });
