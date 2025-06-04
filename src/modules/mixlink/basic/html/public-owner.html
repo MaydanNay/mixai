@@ -1,12 +1,12 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    MixLink | {{ mxr }}
+    {{ mxr }}
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/mixlink/basic/css/profile-edit-container.css">
     <link rel="stylesheet" href="/mixlink/basic/css/profile_info.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/profile-edit-container.css">
 {% endblock %}
 
 {% block content %}
@@ -91,18 +91,16 @@
     </div>
 
     <div class="saved-links-container">
+        <div class="icon-row">
             {% for link in links %}
-            <div class="icon-row">
                 <div class="link-item">
                     <a href="{{ link.url }}" target="_blank" class="saved-link">
-                        <img src="{{ link.icon }}" class="link-icon">
+                        <img src="{{ link.icon }}" alt="Link Icon" class="link-icon">
                     </a>
                 </div>
-            </div>
             {% endfor %}
         </div>
     </div>
-
 
     <!-- Кнопка “Редактировать” -->
     <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
@@ -110,12 +108,13 @@
     </button>
 </div>
 
+<!-- Вкладки Виджеты / Магазин -->
 <div class="tabs-container">
     <div class="tabs">
-        <button id="tab-widgets" class="tab active">
+        <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
             <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
         </button>
-        <button id="tab-shop" class="tab">
+        <button id="tab-shop" class="tab" onclick="changeTab('shop')">
             <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
         </button>
     </div>
@@ -123,7 +122,7 @@
     <div class="tabs-content">
         <div class="tab-panel widgets-panel" style="display: block;">
             <div class="widget-container" id="widget-container">
-                <div class="widget large" style="background-image: url('/mixlink/basic/images/ai.svg');" data-type="ai" data-title="AI-сотрудник" data-content="Это описание для AI-сотрудника."></div>
+
             </div>
         </div>
 
