@@ -10,12 +10,22 @@
             <div class="main-content">
                 <form id="block-form" enctype="multipart/form-data">
                     <input type="hidden" name="block_size" id="block-size-value" value="large"/>
-                    <input type="hidden" name="bg_position" id="bg-position-value"/>
+                    <!-- <input type="hidden" name="bg_position" id="bg-position-value"/> -->
                     <input type="hidden" name="block_id" id="block-id-value"/>
+                    <input type="hidden" name="transform" id="transform-value"/>
 
-                    <div class="block-image-upload">
+                    <!-- <div class="block-image-upload">
                         <div class="image-placeholder large" id="image-placeholder" style="position: relative;">
                             <img src="/mixlink/basic/images/add-image.svg" alt="Загрузить" id="placeholder-img"/>
+                            <button type="button" class="change-image-btn" style="position: absolute; bottom: 10px; left: 10px; display: none;">Изменить изображение</button>
+                        </div>
+                        <input type="file" id="block-image" name="block_image" accept="image/*" hidden/>
+                    </div> -->
+
+                    <div class="block-image-upload">
+                        <div class="image-placeholder large" id="image-placeholder" style="position: relative; overflow: hidden;">
+                            <img id="block-img" style="width: 100%; height: 100%; object-fit: cover; transform: translate(0px, 0px) scale(1);" />
+                            <img src="/mixlink/basic/images/add-image.svg" alt="Загрузить" id="placeholder-img" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"/>
                             <button type="button" class="change-image-btn" style="position: absolute; bottom: 10px; left: 10px; display: none;">Изменить изображение</button>
                         </div>
                         <input type="file" id="block-image" name="block_image" accept="image/*" hidden/>
@@ -26,6 +36,10 @@
                         <button type="button" class="size-button" data-size="small">Маленький</button>
                     </div>
 
+                    <div class="zoom-controls">
+                        <button type="button" id="zoom-in">Zoom In</button>
+                        <button type="button" id="zoom-out">Zoom Out</button>
+                    </div>
                     <input type="text" class="block-link" name="block_url" placeholder="Ссылка"/>
 
                     <div class="button-container">
