@@ -9,6 +9,8 @@ document.addEventListener("DOMContentLoaded", function () {
             document.querySelectorAll(".modal-wrapper").forEach(modal => {
                 modal.classList.remove("active");
             });
+
+            // Ищем модалку по id="modal-<тип>"
             const modalToShow = document.getElementById(`modal-${widgetType}`);
             if (!modalToShow) return;
 
@@ -16,7 +18,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (widgetType === 'block') {
                 resetBlockForm();
             }
-
             openModal(modalToShow);
 
             // if (widgetType !== 'block') {
@@ -64,10 +65,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const deleteBlockBtn = blockForm.querySelector(".delete-block-btn");
         // const blockSizeInput = document.getElementById("block-size-value");
 
-        // Сбрасываем значения
+        // Сбрасываем форму и всё, что было загружено
         blockForm.reset();
         imagePlaceholder.style.backgroundImage = '';
         imagePlaceholder.style.backgroundPosition = 'center';
+
+        // Сразу ставим класс large
         imagePlaceholder.classList.remove("large", "small");
         imagePlaceholder.classList.add("large");
         placeholderImg.style.display = "block";
@@ -77,6 +80,8 @@ document.addEventListener("DOMContentLoaded", function () {
         // blockSizeInput.value = 'large';
         bgPositionInput.value = 'center';
         blockIdInput.value = '';
+
+        // Устанавливаем у кнопок переключения активный только «large»
         sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
         deleteBlockBtn.style.display = "none";
 
@@ -87,15 +92,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Выбор размера (после загрузки страницы)
+     // Сразу после загрузки страницы: добавляем «large» к imagePlaceholder и hidden-полю
     const sizeButtons = document.querySelectorAll(".size-button");
     const imagePlaceholder = document.getElementById("image-placeholder");
     const hiddenSizeInput = document.getElementById("block-size-value");
-
-    // Устанавливаем large как дефолт ещё до кликов пользователя
     imagePlaceholder.classList.add("large");
     hiddenSizeInput.value = "large";
 
+    // Обработчики клика по кнопкам «Большой/Маленький»
     sizeButtons.forEach(button => {
         button.addEventListener("click", () => {
             sizeButtons.forEach(btn => btn.classList.remove("active"));
