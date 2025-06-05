@@ -143,7 +143,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=401, detail="Неавторизованный")
 
         business_id = current_user.get("business_id")
-
         block_id = payload.get("id")
         if not block_id:
             raise HTTPException(status_code=400, detail="ID блока обязателен")
@@ -153,7 +152,25 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
             (business_id,)
         )
-        existing_blocks = row[0].get("business_blocks", []) if row else []
+
+        # 2) Преобразуем его в список Python
+        if row and row[0].get("business_blocks") is not None:
+            raw = row[0]["business_blocks"]
+            if isinstance(raw, str):
+                try:
+                    existing_blocks: List[Dict] = json.loads(raw)
+                except json.JSONDecodeError:
+                    logging.error(f"[delete_block] Невалидный JSON в business_blocks: {raw}")
+                    existing_blocks = []
+            elif isinstance(raw, list):
+                existing_blocks = raw
+            else:
+                logging.error(f"[delete_block] Unexpected type for business_blocks: {type(raw)}")
+                existing_blocks = []
+        else:
+            existing_blocks = []
+
+        logging.info(f"[delete_block] Перед удалением, блоки: {existing_blocks}")
 
         # Находим и удаляем блок
         block_to_delete = next((block for block in existing_blocks if block["id"] == block_id), None)
