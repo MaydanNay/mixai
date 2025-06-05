@@ -137,6 +137,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         payload: Dict[str, str],
         current_user: dict = Depends(get_current_user_optional)
     ):
+        logging.info(f"[delete_block] Получен ID = {block_id}, имеющиеся блоки: {existing_blocks}")
+
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
 
