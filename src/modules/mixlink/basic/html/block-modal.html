@@ -14,10 +14,12 @@
                     <input type="hidden" name="block_index" id="block-index-value"/>
 
                     <div class="block-image-upload">
-                        <div class="image-placeholder large" id="image-placeholder" style="position: relative;">
-                            <img src="/mixlink/basic/images/add-image.svg" alt="Загрузить" id="placeholder-img"/>
-                            <button type="button" class="change-image-btn" style="position: absolute; bottom: 10px; left: 10px; display: none;">Изменить изображение</button>
-                        </div>
+                        <label for="block-image">
+                            <div class="image-placeholder large" id="image-placeholder" style="position: relative;">
+                                <img src="/mixlink/basic/images/add-image.svg" alt="Загрузить" id="placeholder-img"/>
+                                <button type="button" class="change-image-btn" style="position: absolute; bottom: 10px; left: 10px; display: none;">Изменить изображение</button>
+                            </div>
+                        </label>
                         <input type="file" id="block-image" name="block_image" accept="image/*" hidden/>
                     </div>
 
@@ -32,6 +34,43 @@
                     <button type="submit" id="save-block" class="save-button">Сохранить</button>
                     <button type="button" class="delete-block-btn" style="display: none;">Удалить блок</button>
                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+<div class="modal-wrapper" id="modal-block">
+    <div class="modal-content">
+        <div class="profile-edit-container">
+            <div class="cover-image" style="background-image: url('/basic/images/block.svg')">
+                <button class="close-modal-button">
+                    <img src="/widgets/images/closewhite.png" alt="Закрыть">
+                </button>
+            </div>
+
+            <div class="main-content">
+                <div class="block-image-upload">
+                    <label for="block-image">
+                    <div class="image-placeholder">
+                        <img src="/basic/images/add-image.svg" alt="Загрузить" />
+                    </div>
+                    </label>
+                    <input type="file" id="block-image" accept="image/*" hidden />
+                </div>
+
+                <div class="block-size-toggle">
+                    <button class="size-button active" data-size="large">Большой</button>
+                    <button class="size-button" data-size="small">Маленький</button>
+                </div>
+
+                <input type="text" class="block-link" placeholder="Ссылка" />
+
+                <button id="save-block" class="save-button">Сохранить</button>
             </div>
         </div>
     </div>
