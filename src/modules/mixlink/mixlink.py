@@ -44,6 +44,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         block_image: UploadFile = File(None),
         block_url: str = Form(None),
         block_size: str = Form(...),
+        bg_position: str = Form(None),
         block_id: Optional[str] = Form(None),
         existing_image: Optional[str] = Form(None),
         current_user: dict = Depends(get_current_user_optional)
@@ -56,9 +57,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         
         # Получаем текущие блоки
         existing_blocks = []
-        row = await db_conn.execute_query(
-            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,))
+        row = await db_conn.execute_query("""
+                SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+            """, (business_id,))
         if row and row[0].get("business_blocks") is not None:
             data = row[0]["business_blocks"]
             if isinstance(data, str):
@@ -111,6 +112,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 block["image"] = block_path or block.get("image", existing_image)
                 block["url"] = block_url
                 block["size"] = block_size
+                block["bg_position"] = bg_position or block.get("bg_position", "center center")
             else:
                 # Создание нового блока
                 if not block_path:
@@ -119,7 +121,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                     "id": str(uuid.uuid4()),
                     "image": block_path,
                     "url": block_url,
-                    "size": block_size
+                    "size": block_size,
+                    "bg_position": bg_position or "center center"
                 }
                 existing_blocks.append(new_block)
 
@@ -131,66 +134,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         """, (business_id, json.dumps(existing_blocks)), fetch=False)
 
         return {"url": f"/{current_user.get('mxr')}"}
-
-    # @mix_link.post("/mixlink/delete_block")
-    # async def delete_block(
-    #     payload: Dict[str, str],
-    #     current_user: dict = Depends(get_current_user_optional)
-    # ):
-    #     logging.info(f"[delete_block] Получен ID = {block_id}, имеющиеся блоки: {existing_blocks}")
-
-    #     if current_user is None:
-    #         raise HTTPException(status_code=401, detail="Неавторизованный")
-
-    #     business_id = current_user.get("business_id")
-    #     block_id = payload.get("id")
-    #     if not block_id:
-    #         raise HTTPException(status_code=400, detail="ID блока обязателен")
-
-    #     # Получаем текущие блоки
-    #     row = await db_conn.execute_query(
-    #         "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-    #         (business_id,)
-    #     )
-
-    #     # 2) Преобразуем его в список Python
-    #     if row and row[0].get("business_blocks") is not None:
-    #         raw = row[0]["business_blocks"]
-    #         if isinstance(raw, str):
-    #             try:
-    #                 existing_blocks: List[Dict] = json.loads(raw)
-    #             except json.JSONDecodeError:
-    #                 logging.error(f"[delete_block] Невалидный JSON в business_blocks: {raw}")
-    #                 existing_blocks = []
-    #         elif isinstance(raw, list):
-    #             existing_blocks = raw
-    #         else:
-    #             logging.error(f"[delete_block] Unexpected type for business_blocks: {type(raw)}")
-    #             existing_blocks = []
-    #     else:
-    #         existing_blocks = []
-
-    #     logging.info(f"[delete_block] Перед удалением, блоки: {existing_blocks}")
-
-    #     # Находим и удаляем блок
-    #     block_to_delete = next((block for block in existing_blocks if block["id"] == block_id), None)
-    #     if not block_to_delete:
-    #         raise HTTPException(status_code=404, detail="Блок не найден")
-    #     existing_blocks.remove(block_to_delete)
-
-    #     # Сохраняем обратно в БД
-    #     try:
-    #         await db_conn.execute_query("""
-    #                 UPDATE managers_and_businesses.businesses
-    #                 SET business_blocks = $2
-    #                 WHERE business_id = $1
-    #             """, (business_id, json.dumps(existing_blocks)), fetch=False)
-    #     except Exception as e:
-    #         logging.error(f"Ошибка при обновлении business_blocks: {e}")
-    #         raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")
-
-    #     return {"status": "ok"}
-
 
 
     @mix_link.post("/mixlink/delete_block")

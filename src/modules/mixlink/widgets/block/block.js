@@ -224,7 +224,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    
     // Сабмит формы
     const blockForm = document.getElementById("block-form");
     if (blockForm) {

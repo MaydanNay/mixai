@@ -88,7 +88,11 @@
                         {% for block in blocks %}
                             <div class="widget {{ block.size }}" 
                                 data-id="{{ block.id }}" 
-                                style="background-image: url('{{ block.image }}');" 
+                                style="
+                                    background-image: url('{{ block.image }}');
+                                    background-size: cover;
+                                    background-position: '{{ block.bg_position}}';
+                                "
                                 data-type="block" 
                                 data-image="{{ block.image }}" 
                                 data-size="{{ block.size }}" 
@@ -115,7 +119,6 @@
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.webp');" data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'."></div> -->
                     
                     <button class="save-button" form="edit-profile-form" id="save-button">Сохранить</button>
-                
                 </div>
             </div>
             {% include "basic/html/link-modal.html" %}
