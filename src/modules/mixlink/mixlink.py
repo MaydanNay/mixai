@@ -103,14 +103,12 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 logging.error(f"Ошибка сохранения изображения: {e}")
                 raise HTTPException(status_code=500, detail="Ошибка при сохранении изображения")
 
-
-
             if block_id:
                 # Обновление существующего блока
                 block = next((b for b in existing_blocks if b["id"] == block_id), None)
                 if not block:
                     raise HTTPException(status_code=404, detail="Блок не найден")
-                block["image"] = block_path or existing_image or block.get("image")
+                block["image"] = block_path or block.get("image", existing_image)
                 block["url"] = block_url
                 block["size"] = block_size
             else:

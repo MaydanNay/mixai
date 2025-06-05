@@ -236,14 +236,14 @@ document.addEventListener("DOMContentLoaded", function () {
             const mxrValue = document.querySelector("input[name='mxr']")?.value;
             if (mxrValue) formData.append("mxr", mxrValue);
             try {
-                console.log("Отправка данных:", Object.fromEntries(formData));
+                console.log("Отправка данных:", [...formData.entries()]);
                 const response = await fetch("/mixlink/save_block", {
                     method: "POST",
                     body: formData
                 });
                 if (!response.ok) {
                     const err = await response.json();
-                    alert("Ошибка при сохранении блока: " + (err.detail || response.statusText));
+                    alert(`Ошибка: ${err.detail || 'Не удалось сохранить блок'}`);
                     return;
                 }
                 const result = await response.json();
