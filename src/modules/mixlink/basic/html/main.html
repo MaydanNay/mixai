@@ -89,17 +89,15 @@
                             <div
                                 class="widget {{ block.size }}"
                                 data-id="{{ block.id }}"
-                                data-bg-position="{{ block.bg_position|default('center center') }}"
                                 data-type="block"
                                 data-image="{{ block.image }}"
                                 data-size="{{ block.size }}"
                                 data-url="{{ block.url }}"
                                 style="
-                                    background-image: url('{{ block.image }}');
-                                    background-size: cover;
-                                    background-position: {{ block.bg_position|default('center center') }};
-                                ">
-                            </div>
+                                --bg-image: url('{{ block.image }}');
+                                --bg-position: {{ block.bg_position|default('center center') }};
+                                "
+                            ></div>
                         {% endfor %}
                     {% endif %}
 

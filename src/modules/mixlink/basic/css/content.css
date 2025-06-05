@@ -8,8 +8,10 @@
     }
 
     .widget {
+        background-image: var(--bg-image);
         background-size: cover;
         background-position: center;
+        background-position: var(--bg-position);
         border-radius: 25px;
         position: relative;
         cursor: pointer;
