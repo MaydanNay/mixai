@@ -92,10 +92,11 @@
                                 data-type="block"
                                 data-image="{{ block.image }}"
                                 data-size="{{ block.size }}"
+                                data-bg-position="{{ block.bg_position|default('center center') }}"
                                 data-url="{{ block.url }}"
                                 style="
-                                --bg-image: url('{{ block.image }}');
-                                --bg-position: {{ block.bg_position|default('center center') }};
+                                    --bg-image: url('{{ block.image }}');
+                                    --bg-position: {{ block.bg_position|default('center center') }};
                                 "
                             ></div>
                         {% endfor %}
@@ -277,6 +278,7 @@
                 const bgPositionInput = document.getElementById('bg-position-value');
                 const sizeButtons = blockForm.querySelectorAll('.size-button');
                 const changeImageBtn = blockForm.querySelector('.change-image-btn');
+                const deleteBlockBtn    = blockForm.querySelector('.delete-block-btn');
 
                 // 1) Устанавливаем размер (large/small)
                 blockSizeInput.value = size;
@@ -312,7 +314,6 @@
                     blockForm.appendChild(blockIdInput);
                 }
                 blockIdInput.value = blockId;
-                console.log("Inline: установили block-id-value =", blockIdInput.value);
 
                 // 5) existing_image (если нужно)
                 const existingImageInput = document.createElement('input');
@@ -322,7 +323,6 @@
                 blockForm.appendChild(existingImageInput);
 
                 // 6) Показываем/скрываем кнопку «Удалить»
-                const deleteBlockBtn = blockForm.querySelector('.delete-block-btn');
                 deleteBlockBtn.style.display = blockId ? 'block' : 'none';
             });
         });

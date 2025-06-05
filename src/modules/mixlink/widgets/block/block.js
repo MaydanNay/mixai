@@ -19,19 +19,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 resetBlockForm();
             }
             openModal(modalToShow);
-
-            // if (widgetType !== 'block') {
-            //     document.querySelectorAll(".modal-wrapper").forEach(modal => {
-            //         modal.classList.remove("active");
-            //     });
-            //     const modalToShow = document.getElementById(`modal-${widgetType}`);
-            //     if (modalToShow) {
-            //         if (widgetType === 'block') {
-            //             resetBlockForm();
-            //         }
-            //         openModal(modalToShow);
-            //     }
-            // }
         });
     });
 
@@ -63,7 +50,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const blockIdInput = document.getElementById("block-id-value");
         const changeImageBtn = blockForm.querySelector(".change-image-btn");
         const deleteBlockBtn = blockForm.querySelector(".delete-block-btn");
-        // const blockSizeInput = document.getElementById("block-size-value");
 
         // Сбрасываем форму и всё, что было загружено
         blockForm.reset();
@@ -77,7 +63,6 @@ document.addEventListener("DOMContentLoaded", function () {
         changeImageBtn.style.display = "none";
         blockUrlInput.value = '';
         hiddenSizeInput.value = 'large';
-        // blockSizeInput.value = 'large';
         bgPositionInput.value = 'center';
         blockIdInput.value = '';
 
