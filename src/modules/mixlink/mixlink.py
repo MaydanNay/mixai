@@ -123,13 +123,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         business_id = current_user.get("business_id")
 
-        allowed_types = {"image/jpeg", "image/png", "image/webp"}
-        max_size = 5 * 1024 * 1024  # 5 MB
-        if block_image and block_image.content_type not in allowed_types:
-            raise HTTPException(status_code=400, detail="Недопустимый тип файла")
-        if block_image and block_image.size > max_size:
-            raise HTTPException(status_code=400, detail="Файл слишком большой")
-        
         # Получаем текущие блоки
         existing_blocks = []
         row = await db_conn.execute_query(
