@@ -1,4 +1,5 @@
-.remove-cover-btn {
+.remove-cover-btn,
+.delete-block-btn {
     position: absolute; 
     bottom: 50px; 
     left: 220px; 
@@ -15,7 +16,8 @@
     transition: background-color 0.3s; 
 }
 
-.remove-cover-btn:hover {
+.remove-cover-btn:hover,
+.delete-block-btn:hover {
     background-color: rgb(59, 13, 13); 
 }
 
@@ -51,7 +53,7 @@
     background-color: #3B0D0D;
 }
 
-/* .block-item {
+.block-item {
     position: relative;
     display: inline-block;
     margin: 10px;
@@ -86,4 +88,4 @@
     height: 100%;
     background-size: cover;
     background-position: center;
-} */
+}
