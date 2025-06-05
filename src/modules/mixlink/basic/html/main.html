@@ -264,7 +264,7 @@
                 const url = block.dataset.url;
                 const image = block.dataset.image;
                 const size = block.dataset.size;
-                const bgPosition = block.dataset.bgPosition || 'center';
+                const bgPosition = block.dataset.bgPosition;
 
                 // Открываем модалку (редактирование)
                 openModal(modal);
@@ -328,6 +328,5 @@
         });
 
     });
-
 </script>
 {% endblock %}

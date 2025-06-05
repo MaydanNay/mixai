@@ -38,6 +38,103 @@ def get_platform_icon(url):
     return '/mixlink/widgets/images/link.png'
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
+    # @mix_link.post("/mixlink/save_block")
+    # async def save_block(
+    #     request: Request,
+    #     block_image: UploadFile = File(None),
+    #     block_url: str = Form(None),
+    #     block_size: str = Form(...),
+    #     bg_position: str = Form(None),
+    #     block_id: Optional[str] = Form(None),
+    #     existing_image: Optional[str] = Form(None),
+    #     current_user: dict = Depends(get_current_user_optional)
+    # ):
+    #     if current_user is None:
+    #         raise HTTPException(status_code=401, detail="Неавторизованный")
+
+    #     business_id = current_user.get("business_id")
+    #     logging.info(f"Получен запрос на сохранение блока: block_id={block_id}, block_url={block_url}, block_size={block_size}")
+        
+    #     # Получаем текущие блоки
+    #     existing_blocks = []
+    #     row = await db_conn.execute_query("""
+    #             SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+    #         """, (business_id,))
+    #     if row and row[0].get("business_blocks") is not None:
+    #         data = row[0]["business_blocks"]
+    #         if isinstance(data, str):
+    #             try:
+    #                 existing_blocks = json.loads(data)
+    #             except json.JSONDecodeError:
+    #                 existing_blocks = []
+    #         elif isinstance(data, list):
+    #             existing_blocks = data
+    #         else:
+    #             existing_blocks = []
+    #     else:
+    #         existing_blocks = []
+
+    #     # Проверка url
+    #     if block_url and not validators.url(block_url):
+    #         raise HTTPException(status_code=400, detail="Некорректный URL")
+
+    #     if block_url:
+    #         parsed_url = urlparse(block_url)
+    #         if not parsed_url.scheme or parsed_url.scheme not in ["http", "https"]:
+    #             raise HTTPException(status_code=400, detail="URL должен начинаться с http:// или https://")
+            
+    #     # Обработка изображения
+    #     block_path = None
+    #     if block_image and block_image.filename:
+    #         try:
+    #             raw = await block_image.read()
+    #             img = Image.open(io.BytesIO(raw)).convert("RGB")
+    #             if img.width > 1080 or img.height > 1080:
+    #                 img = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS)
+    #             buf = io.BytesIO()
+    #             img.save(buf, format="WEBP", quality=85, method=6)
+    #             buf.seek(0)
+    #             filename = f"block_{business_id}_{os.path.splitext(block_image.filename)[0]}.webp"
+    #             fullpath = os.path.join(UPLOAD_DIR, filename)
+    #             with open(fullpath, "wb") as f:
+    #                 f.write(buf.read())
+    #             block_path = f"/uploads_business/{filename}"
+    #             logging.info(f"Изображение сохранено: {block_path}")
+    #         except Exception as e:
+    #             logging.error(f"Ошибка сохранения изображения: {e}")
+    #             raise HTTPException(status_code=500, detail="Ошибка при сохранении изображения")
+
+    #         if block_id:
+    #             # Обновление существующего блока
+    #             block = next((b for b in existing_blocks if b["id"] == block_id), None)
+    #             if not block:
+    #                 raise HTTPException(status_code=404, detail="Блок не найден")
+    #             block["image"] = block_path or block.get("image", existing_image)
+    #             block["url"] = block_url
+    #             block["size"] = block_size
+    #             block["bg_position"] = bg_position or block.get("bg_position", "center center")
+    #         else:
+    #             # Создание нового блока
+    #             if not block_path:
+    #                 raise HTTPException(status_code=400, detail="Файл изображения обязателен для нового блока")
+    #             new_block = {
+    #                 "id": str(uuid.uuid4()),
+    #                 "image": block_path,
+    #                 "url": block_url,
+    #                 "size": block_size,
+    #                 "bg_position": bg_position or "center center"
+    #             }
+    #             existing_blocks.append(new_block)
+
+    #     # Сохранение в БД
+    #     await db_conn.execute_query("""
+    #         UPDATE managers_and_businesses.businesses
+    #         SET business_blocks = $2
+    #         WHERE business_id = $1
+    #     """, (business_id, json.dumps(existing_blocks)), fetch=False)
+
+    #     return {"url": f"/{current_user.get('mxr')}"}
+
     @mix_link.post("/mixlink/save_block")
     async def save_block(
         request: Request,
@@ -53,37 +150,36 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=401, detail="Неавторизованный")
 
         business_id = current_user.get("business_id")
-        logging.info(f"Получен запрос на сохранение блока: block_id={block_id}, block_url={block_url}, block_size={block_size}")
-        
-        # Получаем текущие блоки
+
+        # 1) Считываем текущие блоки из БД
         existing_blocks = []
-        row = await db_conn.execute_query("""
-                SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
-            """, (business_id,))
+        row = await db_conn.execute_query(
+            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
+            (business_id,)
+        )
         if row and row[0].get("business_blocks") is not None:
-            data = row[0]["business_blocks"]
-            if isinstance(data, str):
+            raw = row[0]["business_blocks"]
+            if isinstance(raw, str):
                 try:
-                    existing_blocks = json.loads(data)
+                    existing_blocks = json.loads(raw)
                 except json.JSONDecodeError:
                     existing_blocks = []
-            elif isinstance(data, list):
-                existing_blocks = data
+            elif isinstance(raw, list):
+                existing_blocks = raw
             else:
                 existing_blocks = []
         else:
             existing_blocks = []
 
-        # Проверка url
+        # 2) Валидация URL (если заполнено)
         if block_url and not validators.url(block_url):
             raise HTTPException(status_code=400, detail="Некорректный URL")
-
         if block_url:
-            parsed_url = urlparse(block_url)
-            if not parsed_url.scheme or parsed_url.scheme not in ["http", "https"]:
+            parsed = urlparse(block_url)
+            if parsed.scheme not in ("http", "https"):
                 raise HTTPException(status_code=400, detail="URL должен начинаться с http:// или https://")
-            
-        # Обработка изображения
+
+        # 3) Если прислали файл – сохраняем его и формируем новый путь
         block_path = None
         if block_image and block_image.filename:
             try:
@@ -99,41 +195,57 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 with open(fullpath, "wb") as f:
                     f.write(buf.read())
                 block_path = f"/uploads_business/{filename}"
-                logging.info(f"Изображение сохранено: {block_path}")
             except Exception as e:
-                logging.error(f"Ошибка сохранения изображения: {e}")
+                logging.error(f"Ошибка при сохранении изображения: {e}")
                 raise HTTPException(status_code=500, detail="Ошибка при сохранении изображения")
 
-            if block_id:
-                # Обновление существующего блока
-                block = next((b for b in existing_blocks if b["id"] == block_id), None)
-                if not block:
-                    raise HTTPException(status_code=404, detail="Блок не найден")
-                block["image"] = block_path or block.get("image", existing_image)
-                block["url"] = block_url
-                block["size"] = block_size
-                block["bg_position"] = bg_position or block.get("bg_position", "center center")
-            else:
-                # Создание нового блока
-                if not block_path:
-                    raise HTTPException(status_code=400, detail="Файл изображения обязателен для нового блока")
-                new_block = {
-                    "id": str(uuid.uuid4()),
-                    "image": block_path,
-                    "url": block_url,
-                    "size": block_size,
-                    "bg_position": bg_position or "center center"
-                }
-                existing_blocks.append(new_block)
+        # 4) Если block_id пришёл – обновляем существующий блок
+        if block_id:
+            block = next((b for b in existing_blocks if b.get("id") == block_id), None)
+            if not block:
+                raise HTTPException(status_code=404, detail="Блок не найден")
 
-        # Сохранение в БД
-        await db_conn.execute_query("""
+            # 4.1) Если есть новый путь картинки – перезапишем, иначе оставим существующую
+            if block_path:
+                block["image"] = block_path
+            else:
+                # Если новая картинка не прислана, нам необходимо сохранить старый путь.
+                # Он приходит в hidden-поле existing_image, но тут мы уже читали base64 -> existing_image из формы.
+                # Поэтому, если у вас в форме лежало <input name="existing_image" value="…">, просто оставим block["image"] без изменения.
+                block["image"] = block.get("image", existing_image)
+
+            # 4.2) Всегда записываем новые size и bg_position и url, даже если файла нет
+            block["size"]       = block_size
+            block["url"]        = block_url or block.get("url", "")
+            block["bg_position"]= bg_position or block.get("bg_position", "center center")
+
+        else:
+            # 5) Создание нового блока (если block_id не указан)
+            #    Для нового блока обязательно нужен файл
+            if not block_path:
+                raise HTTPException(status_code=400, detail="Файл изображения обязателен для нового блока")
+            new_block = {
+                "id":       str(uuid.uuid4()),
+                "image":    block_path,
+                "url":      block_url or "",
+                "size":     block_size,
+                "bg_position": bg_position or "center center"
+            }
+            existing_blocks.append(new_block)
+
+        # 6) Сохраняем обновлённый список блоков в БД
+        await db_conn.execute_query(
+            """
             UPDATE managers_and_businesses.businesses
             SET business_blocks = $2
             WHERE business_id = $1
-        """, (business_id, json.dumps(existing_blocks)), fetch=False)
+            """,
+            (business_id, json.dumps(existing_blocks)),
+            fetch=False
+        )
 
         return {"url": f"/{current_user.get('mxr')}"}
+
 
 
     @mix_link.post("/mixlink/delete_block")
