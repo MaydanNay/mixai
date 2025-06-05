@@ -4,23 +4,37 @@ document.addEventListener("DOMContentLoaded", function () {
     widgets.forEach(widget => {
         widget.addEventListener("click", function() {
             const widgetType = this.getAttribute("data-type");
-            if (widgetType !== 'block') {
-                // Для других виджетов открываем модалку
-                document.querySelectorAll(".modal-wrapper").forEach(modal => {
-                    modal.classList.remove("active");
-                });
-                const modalToShow = document.getElementById(`modal-${widgetType}`);
-                if (modalToShow) {
-                    // Очищаем форму для нового блока
-                    if (widgetType === 'block') {
-                        resetBlockForm();
-                    }
-                    openModal(modalToShow);
-                }
+
+            // Закрываем все текущие модалки
+            document.querySelectorAll(".modal-wrapper").forEach(modal => {
+                modal.classList.remove("active");
+            });
+            const modalToShow = document.getElementById(`modal-${widgetType}`);
+            if (!modalToShow) return;
+
+            // Если это блок, сбрасываем форму чтобы «Большой» сразу был активен
+            if (widgetType === 'block') {
+                resetBlockForm();
             }
+
+            openModal(modalToShow);
+
+            // if (widgetType !== 'block') {
+            //     document.querySelectorAll(".modal-wrapper").forEach(modal => {
+            //         modal.classList.remove("active");
+            //     });
+            //     const modalToShow = document.getElementById(`modal-${widgetType}`);
+            //     if (modalToShow) {
+            //         if (widgetType === 'block') {
+            //             resetBlockForm();
+            //         }
+            //         openModal(modalToShow);
+            //     }
+            // }
         });
     });
 
+    // Закрытие модалки по крестику
     document.querySelectorAll(".close-modal-button").forEach(button => {
         button.addEventListener("click", () => {
             const modal = button.closest(".modal-wrapper");
@@ -28,6 +42,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    // Закрываем модалку при клике вне контента
     document.querySelectorAll(".modal-wrapper").forEach(modal => {
         modal.addEventListener("click", event => {
             if (event.target === modal) closeModal(modal);
@@ -35,18 +50,19 @@ document.addEventListener("DOMContentLoaded", function () {
         modal.classList.remove("active");
     });
 
-    // Функция для очистки формы блока
+    // Функция для очистки/инициализации формы блока
     function resetBlockForm() {
         const blockForm = document.getElementById("block-form");
         const imagePlaceholder = document.getElementById("image-placeholder");
         const placeholderImg = document.getElementById("placeholder-img");
+        const sizeButtons = blockForm.querySelectorAll(".size-button");
+        const hiddenSizeInput = document.getElementById("block-size-value");
         const blockUrlInput = blockForm.querySelector('input[name="block_url"]');
-        const blockSizeInput = document.getElementById("block-size-value");
         const bgPositionInput = document.getElementById("bg-position-value");
         const blockIdInput = document.getElementById("block-id-value");
-        const sizeButtons = blockForm.querySelectorAll(".size-button");
         const changeImageBtn = blockForm.querySelector(".change-image-btn");
         const deleteBlockBtn = blockForm.querySelector(".delete-block-btn");
+        // const blockSizeInput = document.getElementById("block-size-value");
 
         // Сбрасываем значения
         blockForm.reset();
@@ -57,23 +73,26 @@ document.addEventListener("DOMContentLoaded", function () {
         placeholderImg.style.display = "block";
         changeImageBtn.style.display = "none";
         blockUrlInput.value = '';
-        blockSizeInput.value = 'large';
+        hiddenSizeInput.value = 'large';
+        // blockSizeInput.value = 'large';
         bgPositionInput.value = 'center';
         blockIdInput.value = '';
         sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
         deleteBlockBtn.style.display = "none";
 
+        // Если где-то лежал input[name="existing_image"], удаляем
         const existingImageInput = blockForm.querySelector('input[name="existing_image"]');
         if (existingImageInput) {
             existingImageInput.remove();
         }
     }
 
-    // Выбор размера
+    // Выбор размера (после загрузки страницы)
     const sizeButtons = document.querySelectorAll(".size-button");
     const imagePlaceholder = document.getElementById("image-placeholder");
     const hiddenSizeInput = document.getElementById("block-size-value");
 
+    // Устанавливаем large как дефолт ещё до кликов пользователя
     imagePlaceholder.classList.add("large");
     hiddenSizeInput.value = "large";
 
