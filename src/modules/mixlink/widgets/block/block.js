@@ -201,16 +201,27 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    
     // Сабмит формы
     const blockForm = document.getElementById("block-form");
     if (blockForm) {
         blockForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            const fileInput = document.getElementById("block-image");
+            const file = fileInput.files[0];
+            const blockId = document.getElementById("block-id-value").value;
+
+            if (!blockId && !file) {
+                alert("Для нового блока необходимо загрузить изображение.");
+                return;
+            }
+
             const blockUrlInput = blockForm.querySelector('input[name="block_url"]');
             const url = blockUrlInput.value.trim();
 
             // Проверка, начинается ли URL с http:// или https://
             if (url && !/^https?:\/\//i.test(url)) {
-                e.preventDefault();
                 alert("URL должен начинаться с http:// или https://");
                 return;
             }
@@ -225,6 +236,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const mxrValue = document.querySelector("input[name='mxr']")?.value;
             if (mxrValue) formData.append("mxr", mxrValue);
             try {
+                console.log("Отправка данных:", Object.fromEntries(formData));
                 const response = await fetch("/mixlink/save_block", {
                     method: "POST",
                     body: formData

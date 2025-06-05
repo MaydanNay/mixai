@@ -86,12 +86,13 @@
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
-                            <div class="widget {{ block.size }}" data-id="{{ block.id }}">
-                                style="background-image: url('{{ block.image }}');"
-                                data-type="block"
-                                data-image="{{ block.image }}"
-                                data-size="{{ block.size }}"
-                                data-url="{{ block.url }}"
+                            <div class="widget {{ block.size }}" 
+                                data-id="{{ block.id }}" 
+                                style="background-image: url('{{ block.image }}');" 
+                                data-type="block" 
+                                data-image="{{ block.image }}" 
+                                data-size="{{ block.size }}" 
+                                data-url="{{ block.url }}">
                             </div>
                         {% endfor %}
                     {% endif %}
