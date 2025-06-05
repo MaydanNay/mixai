@@ -131,21 +131,23 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=400, detail="Файл слишком большой")
         
         # Получаем текущие блоки
+        existing_blocks = []
         row = await db_conn.execute_query(
             "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,)
-        )
-        existing_blocks = row[0].get("business_blocks", []) if row else []
-        # existing_blocks = []
-        # if row and row[0].get("business_blocks") is not None:
-        #     data = row[0]["business_blocks"]
-        #     if isinstance(data, str):
-        #         try:
-        #             existing_blocks = json.loads(data)
-        #         except json.JSONDecodeError:
-        #             existing_blocks = []
-        #     elif isinstance(data, list):
-        #         existing_blocks = data
+            (business_id,))
+        if row and row[0].get("business_blocks") is not None:
+            data = row[0]["business_blocks"]
+            if isinstance(data, str):
+                try:
+                    existing_blocks = json.loads(data)
+                except json.JSONDecodeError:
+                    existing_blocks = []
+            elif isinstance(data, list):
+                existing_blocks = data
+            else:
+                existing_blocks = []
+        else:
+            existing_blocks = []
 
         # Проверка url
         if block_url and not validators.url(block_url):
