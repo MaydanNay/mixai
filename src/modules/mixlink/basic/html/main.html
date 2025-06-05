@@ -83,12 +83,24 @@
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
                     <!-- Блоки -->
-                    {% if blocks %}
+                    <!-- {% if blocks %}
                         {% for block in blocks %}
                             <a href="{{ block.url }}" target="_blank" 
                                 class="widget {{ block.size }}"
                                 style="background-image: url('{{ block.image }}');">
                             </a>
+                        {% endfor %}
+                    {% endif %} -->
+                    {% if blocks %}
+                        {% for block in blocks %}
+                            <div class="widget {{ block.size }}"
+                                style="background-image: url('{{ block.image }}');"
+                                data-type="block"
+                                data-image="{{ block.image }}"
+                                data-size="{{ block.size }}"
+                                data-url="{{ block.url }}"
+                                data-index="{{ loop.index0 }}">
+                            </div>
                         {% endfor %}
                     {% endif %}
 
@@ -240,6 +252,86 @@
                 alert('Произошла ошибка при запросе');
             }
         });
+
+        // Обработка кликов на существующие блоки
+        const blocks = document.querySelectorAll('.widget[data-type="block"]');
+        blocks.forEach(block => {
+            block.addEventListener('click', () => {
+                const modal = document.getElementById('modal-block');
+                if (!modal) return;
+
+                // Получаем данные блока
+                const blockIndex = block.dataset.index;
+                const url = block.dataset.url;
+                const image = block.dataset.image;
+                const size = block.dataset.size;
+                const bgPosition = block.dataset.bgPosition;
+
+                // Открываем модальное окно
+                openModal(modal);
+
+                // Заполняем форму данными блока
+                const blockForm = document.getElementById('block-form');
+                const imagePlaceholder = document.getElementById('image-placeholder');
+                const placeholderImg = document.getElementById('placeholder-img');
+                const blockUrlInput = blockForm.querySelector('input[name="block_url"]');
+                const blockSizeInput = document.getElementById('block-size-value');
+                const bgPositionInput = document.getElementById('bg-position-value');
+                const sizeButtons = blockForm.querySelectorAll('.size-button');
+                const changeImageBtn = blockForm.querySelector('.change-image-btn');
+
+                // Устанавливаем размер
+                blockSizeInput.value = size;
+                imagePlaceholder.classList.remove('large', 'small');
+                imagePlaceholder.classList.add(size);
+                sizeButtons.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.size === size);
+                });
+
+                // Устанавливаем изображение
+                if (image) {
+                    imagePlaceholder.style.backgroundImage = `url(${image})`;
+                    imagePlaceholder.style.backgroundSize = 'cover';
+                    imagePlaceholder.style.backgroundPosition = bgPosition;
+                    placeholderImg.style.display = 'none';
+                    changeImageBtn.style.display = 'block';
+                } else {
+                    imagePlaceholder.style.backgroundImage = '';
+                    placeholderImg.style.display = 'block';
+                    changeImageBtn.style.display = 'none';
+                }
+
+                // Устанавливаем URL
+                blockUrlInput.value = url || '';
+
+                // Устанавливаем позицию фона
+                bgPositionInput.value = bgPosition || 'center';
+
+                // Добавляем block_index в форму, если он есть
+                let blockIdInput = blockForm.querySelector('input[name="block_id"]');
+                if (!blockIdInput) {
+                    blockIdInput = document.createElement('input');
+                    blockIdInput.type = 'hidden';
+                    blockIdInput.name = 'block_index';
+                    blockForm.appendChild(blockIdInput);
+                }
+                blockIdInput.value = blockIndex || '';
+
+                const existingImageInput = document.createElement('input');
+                existingImageInput.type = 'hidden';
+                existingImageInput.name = 'existing_image';
+                existingImageInput.value = image || '';
+                blockForm.appendChild(existingImageInput);
+
+                const deleteBlockBtn = blockForm.querySelector('.delete-block-btn');
+                if (blockIndex) {
+                    deleteBlockBtn.style.display = 'block';
+                } else {
+                    deleteBlockBtn.style.display = 'none';
+                }
+            });
+        });
     });
+
 </script>
 {% endblock %}

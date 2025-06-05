@@ -3,6 +3,7 @@ import os
 import json
 import logging
 from PIL import Image
+from urllib.parse import urlparse
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -111,6 +112,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         block_image: UploadFile = File(None),
         block_url: str = Form(None),
         block_size: str = Form(...),
+        block_index: Optional[int] = Form(None),
+        existing_image: Optional[str] = Form(None),
         current_user: dict = Depends(get_current_user_optional)
     ):
         if current_user is None:
@@ -118,40 +121,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         business_id = current_user.get("business_id")
 
-        # Сохраняем изображение block_image на диск
-        block_path = None
-        if block_image and block_image.filename:
-            try:
-                raw = await block_image.read()
-                img = Image.open(io.BytesIO(raw))
-                if img.mode != "RGB":
-                    img = img.convert("RGB")
-
-                # Можно ресайзить, если нужно
-                if img.width > 1080 or img.height > 1080:
-                    img = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS)
-
-                buf = io.BytesIO()
-                img.save(buf, format="WEBP", quality=85, method=6)
-                buf.seek(0)
-
-                filename = f"block_{business_id}_{os.path.splitext(block_image.filename)[0]}.webp"
-                fullpath = os.path.join(UPLOAD_DIR, filename)
-                with open(fullpath, "wb") as f:
-                    f.write(buf.read())
-                block_path = f"/uploads_business/{filename}"
-                await block_image.close()
-            except Exception as e:
-                logging.error(f"Ошибка при сохранении block_image: {e}")
-                raise HTTPException(status_code=400, detail="Невалидный файл изображения")
-        else:
-            raise HTTPException(status_code=400, detail="Файл блок-изображения не указан")
-
-        # 2) Запишем в базу JSON-список блоков. 
-        #    Предположим, в схеме `businesses` у вас стало поле `business_blocks JSONB`,
-        #    в котором хранится список объектов вида { "image": "...", "url": "..." }.
-
-        # Сначала заберём текущее значение:
+        # Получаем текущие блоки
         row = await db_conn.execute_query(
             "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
             (business_id,)
@@ -159,7 +129,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         existing_blocks = []
         if row and row[0].get("business_blocks") is not None:
             data = row[0]["business_blocks"]
-            # Если это строка, пробуем распарсить JSON
             if isinstance(data, str):
                 try:
                     existing_blocks = json.loads(data)
@@ -167,26 +136,57 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                     existing_blocks = []
             elif isinstance(data, list):
                 existing_blocks = data
-            else:
-                existing_blocks = []
 
-        # Добавляем новый блок в список
-        new_block = {"image": block_path, "url": block_url, "size": block_size}
-        existing_blocks.append(new_block)
+        # Проверка url
+        if block_url:
+            parsed_url = urlparse(block_url)
+            if not parsed_url.scheme or parsed_url.scheme not in ["http", "https"]:
+                raise HTTPException(status_code=400, detail="URL должен начинаться с http:// или https://")
+            
+        # Обработка изображения
+        block_path = None
+        if block_image and block_image.filename:
+            raw = await block_image.read()
+            img = Image.open(io.BytesIO(raw)).convert("RGB")
+            if img.width > 1080 or img.height > 1080:
+                img = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            img.save(buf, format="WEBP", quality=85, method=6)
+            buf.seek(0)
+            filename = f"block_{business_id}_{os.path.splitext(block_image.filename)[0]}.webp"
+            fullpath = os.path.join(UPLOAD_DIR, filename)
+            with open(fullpath, "wb") as f:
+                f.write(buf.read())
+            block_path = f"/uploads_business/{filename}"
+            await block_image.close()
 
-        # Обновляем БД
-        try:
-            await db_conn.execute_query("""
-                UPDATE managers_and_businesses.businesses
-                SET business_blocks = $2
-                WHERE business_id = $1
-                """, (business_id, json.dumps(existing_blocks)),
-                fetch=False)
-        except Exception as e:
-            logging.error(f"Ошибка при обновлении business_blocks: {e}")
-            raise HTTPException(status_code=500, detail="Ошибка записи в базу")
+        if block_index is not None:
+            # Обновление существующего блока
+            if block_index < 0 or block_index >= len(existing_blocks):
+                raise HTTPException(status_code=400, detail="Неверный индекс блока")
+            block = existing_blocks[block_index]
+            block["image"] = block_path or existing_image or block.get("image")
+            block["url"] = block_url
+            block["size"] = block_size
+        else:
+            # Создание нового блока
+            if not block_path:
+                raise HTTPException(status_code=400, detail="Файл изображения обязателен для нового блока")
+            new_block = {"image": block_path, "url": block_url, "size": block_size}
+            existing_blocks.append(new_block)
 
-        # Вернём тот же URL, чтобы JS мог редиректить:
+        if block_index is not None and block_path and existing_image and existing_image.strip():
+            old_image_path = os.path.join(UPLOAD_DIR, os.path.basename(existing_image))
+            if os.path.exists(old_image_path):
+                os.remove(old_image_path)
+
+        # Сохранение в БД
+        await db_conn.execute_query("""
+            UPDATE managers_and_businesses.businesses
+            SET business_blocks = $2
+            WHERE business_id = $1
+        """, (business_id, json.dumps(existing_blocks)), fetch=False)
+
         return {"url": f"/{current_user.get('mxr')}"}
 
     @mix_link.post("/mixlink/delete_block")
