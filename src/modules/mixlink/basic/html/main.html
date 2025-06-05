@@ -84,23 +84,14 @@
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
                     <!-- Блоки -->
-                    <!-- {% if blocks %}
-                        {% for block in blocks %}
-                            <a href="{{ block.url }}" target="_blank" 
-                                class="widget {{ block.size }}"
-                                style="background-image: url('{{ block.image }}');">
-                            </a>
-                        {% endfor %}
-                    {% endif %} -->
                     {% if blocks %}
                         {% for block in blocks %}
-                            <div class="widget {{ block.size }}"
+                            <div class="widget {{ block.size }}" data-id="{{ block.id }}">
                                 style="background-image: url('{{ block.image }}');"
                                 data-type="block"
                                 data-image="{{ block.image }}"
                                 data-size="{{ block.size }}"
                                 data-url="{{ block.url }}"
-                                data-index="{{ loop.index0 }}">
                             </div>
                         {% endfor %}
                     {% endif %}
@@ -262,7 +253,7 @@
                 if (!modal) return;
 
                 // Получаем данные блока
-                const blockIndex = block.dataset.index;
+                const blockId = block.dataset.id;
                 const url = block.dataset.url;
                 const image = block.dataset.image;
                 const size = block.dataset.size;
@@ -313,10 +304,10 @@
                 if (!blockIdInput) {
                     blockIdInput = document.createElement('input');
                     blockIdInput.type = 'hidden';
-                    blockIdInput.name = 'block_index';
+                    blockIdInput.name = 'block_id';
                     blockForm.appendChild(blockIdInput);
                 }
-                blockIdInput.value = blockIndex || '';
+                blockIdInput.value = blockId || '';
 
                 const existingImageInput = document.createElement('input');
                 existingImageInput.type = 'hidden';
@@ -325,7 +316,7 @@
                 blockForm.appendChild(existingImageInput);
 
                 const deleteBlockBtn = blockForm.querySelector('.delete-block-btn');
-                if (blockIndex) {
+                if (blockId) {
                     deleteBlockBtn.style.display = 'block';
                 } else {
                     deleteBlockBtn.style.display = 'none';

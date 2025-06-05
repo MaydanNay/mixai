@@ -1,7 +1,9 @@
 import io
 import os
 import json
+import uuid
 import logging
+import validators
 from PIL import Image
 from urllib.parse import urlparse
 from typing import Dict, List, Optional
@@ -112,7 +114,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         block_image: UploadFile = File(None),
         block_url: str = Form(None),
         block_size: str = Form(...),
-        block_index: Optional[int] = Form(None),
+        block_id: Optional[str] = Form(None),
         existing_image: Optional[str] = Form(None),
         current_user: dict = Depends(get_current_user_optional)
     ):
@@ -121,23 +123,34 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         business_id = current_user.get("business_id")
 
+        allowed_types = {"image/jpeg", "image/png", "image/webp"}
+        max_size = 5 * 1024 * 1024  # 5 MB
+        if block_image and block_image.content_type not in allowed_types:
+            raise HTTPException(status_code=400, detail="Недопустимый тип файла")
+        if block_image and block_image.size > max_size:
+            raise HTTPException(status_code=400, detail="Файл слишком большой")
+        
         # Получаем текущие блоки
         row = await db_conn.execute_query(
             "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
             (business_id,)
         )
-        existing_blocks = []
-        if row and row[0].get("business_blocks") is not None:
-            data = row[0]["business_blocks"]
-            if isinstance(data, str):
-                try:
-                    existing_blocks = json.loads(data)
-                except json.JSONDecodeError:
-                    existing_blocks = []
-            elif isinstance(data, list):
-                existing_blocks = data
+        existing_blocks = row[0].get("business_blocks", []) if row else []
+        # existing_blocks = []
+        # if row and row[0].get("business_blocks") is not None:
+        #     data = row[0]["business_blocks"]
+        #     if isinstance(data, str):
+        #         try:
+        #             existing_blocks = json.loads(data)
+        #         except json.JSONDecodeError:
+        #             existing_blocks = []
+        #     elif isinstance(data, list):
+        #         existing_blocks = data
 
         # Проверка url
+        if block_url and not validators.url(block_url):
+            raise HTTPException(status_code=400, detail="Некорректный URL")
+
         if block_url:
             parsed_url = urlparse(block_url)
             if not parsed_url.scheme or parsed_url.scheme not in ["http", "https"]:
@@ -160,25 +173,25 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             block_path = f"/uploads_business/{filename}"
             await block_image.close()
 
-        if block_index is not None:
-            # Обновление существующего блока
-            if block_index < 0 or block_index >= len(existing_blocks):
-                raise HTTPException(status_code=400, detail="Неверный индекс блока")
-            block = existing_blocks[block_index]
-            block["image"] = block_path or existing_image or block.get("image")
-            block["url"] = block_url
-            block["size"] = block_size
-        else:
-            # Создание нового блока
-            if not block_path:
-                raise HTTPException(status_code=400, detail="Файл изображения обязателен для нового блока")
-            new_block = {"image": block_path, "url": block_url, "size": block_size}
-            existing_blocks.append(new_block)
-
-        if block_index is not None and block_path and existing_image and existing_image.strip():
-            old_image_path = os.path.join(UPLOAD_DIR, os.path.basename(existing_image))
-            if os.path.exists(old_image_path):
-                os.remove(old_image_path)
+            if block_id:
+                # Обновление существующего блока
+                block = next((b for b in existing_blocks if b["id"] == block_id), None)
+                if not block:
+                    raise HTTPException(status_code=404, detail="Блок не найден")
+                block["image"] = block_path or existing_image or block.get("image")
+                block["url"] = block_url
+                block["size"] = block_size
+            else:
+                # Создание нового блока
+                if not block_path:
+                    raise HTTPException(status_code=400, detail="Файл изображения обязателен для нового блока")
+                new_block = {
+                    "id": str(uuid.uuid4()),
+                    "image": block_path,
+                    "url": block_url,
+                    "size": block_size
+                }
+                existing_blocks.append(new_block)
 
         # Сохранение в БД
         await db_conn.execute_query("""
@@ -191,42 +204,32 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.post("/mixlink/delete_block")
     async def delete_block(
-        payload: Dict[str, int],
+        payload: Dict[str, str],
         current_user: dict = Depends(get_current_user_optional)
     ):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
 
         business_id = current_user.get("business_id")
-        idx = payload.get("index")
-        if idx is None or not isinstance(idx, int) or idx < 0:
-            raise HTTPException(status_code=400, detail="Неверный индекс блока")
 
-        # 1) Считаем текущее значение business_blocks из БД
-        existing_blocks = []
+        block_id = payload.get("id")
+        if not block_id:
+            raise HTTPException(status_code=400, detail="ID блока обязателен")
+
+        # Получаем текущие блоки
         row = await db_conn.execute_query(
             "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,))
-        if row and row[0].get("business_blocks") is not None:
-            raw = row[0]["business_blocks"]
-            if isinstance(raw, str):
-                try:
-                    existing_blocks = json.loads(raw)
-                except json.JSONDecodeError:
-                    existing_blocks = []
-            elif isinstance(raw, list):
-                existing_blocks = raw
-            else:
-                existing_blocks = []
+            (business_id,)
+        )
+        existing_blocks = row[0].get("business_blocks", []) if row else []
 
-        # 2) Проверяем, что индекс не выходит за границы
-        if idx >= len(existing_blocks):
-            raise HTTPException(status_code=400, detail="Индекс блока вне диапазона")
+        # Находим и удаляем блок
+        block_to_delete = next((block for block in existing_blocks if block["id"] == block_id), None)
+        if not block_to_delete:
+            raise HTTPException(status_code=404, detail="Блок не найден")
+        existing_blocks.remove(block_to_delete)
 
-        # 3) Удаляем нужный блок из списка
-        existing_blocks.pop(idx)
-
-        # 4) Сохраняем обратно в БД
+        # Сохраняем обратно в БД
         try:
             await db_conn.execute_query("""
                     UPDATE managers_and_businesses.businesses
@@ -332,6 +335,16 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         business_id = current_user.get("business_id")
 
+        if description and len(description) > 300:
+            raise HTTPException(status_code=400, detail="Описание не должно превышать 300 символов")
+
+        allowed_types = {"image/jpeg", "image/png", "image/webp"}
+        max_size = 5 * 1024 * 1024  # 5 MB
+        if cover_image and cover_image.content_type not in allowed_types:
+            raise HTTPException(status_code=400, detail="Недопустимый тип файла")
+        if cover_image and cover_image.size > max_size:
+            raise HTTPException(status_code=400, detail="Файл слишком большой")
+        
         # Достанем старые значения из current_user
         old_mxr = current_user.get("mxr") or None
         old_description = current_user.get("business_description") or None

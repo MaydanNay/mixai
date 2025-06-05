@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const blockUrlInput = blockForm.querySelector('input[name="block_url"]');
         const blockSizeInput = document.getElementById("block-size-value");
         const bgPositionInput = document.getElementById("bg-position-value");
-        const blockIndexInput = document.getElementById("block-index-value");
+        const blockIdInput = document.getElementById("block-id-value");
         const sizeButtons = blockForm.querySelectorAll(".size-button");
         const changeImageBtn = blockForm.querySelector(".change-image-btn");
         const deleteBlockBtn = blockForm.querySelector(".delete-block-btn");
@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", function () {
         blockUrlInput.value = '';
         blockSizeInput.value = 'large';
         bgPositionInput.value = 'center';
-        blockIndexInput.value = '';
+        blockIdInput.value = '';
         sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
         deleteBlockBtn.style.display = "none";
 
@@ -175,18 +175,20 @@ document.addEventListener("DOMContentLoaded", function () {
     const deleteBlockBtn = document.querySelector(".delete-block-btn");
     if (deleteBlockBtn) {
         deleteBlockBtn.addEventListener("click", async () => {
-            const blockIndex = document.getElementById("block-index-value").value;
-            if (!blockIndex) return;
+            const blockId = document.getElementById("block-id-value").value;
+            console.log("Попытка удалить блок с index:", blockId);
+            if (!blockId) return;
 
             if (confirm("Вы уверены, что хотите удалить этот блок?")) {
                 try {
                     const response = await fetch(`/mixlink/delete_block`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ index: blockIndex })
+                        body: JSON.stringify({ id: blockId })
                     });
                     if (!response.ok) {
                         const err = await response.json();
+                        console.error("Ошибка сервера:", err);
                         alert("Ошибка при удалении блока: " + (err.detail || response.statusText));
                         return;
                     }
