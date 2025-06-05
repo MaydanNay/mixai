@@ -162,47 +162,59 @@ body.modal-open {
   color: #888;
 }
 
-.save-button {
-  width: 48%;
-  max-width: 300px;
-  padding: 16px 20px;
-  margin: 30px auto 40px auto;
-  display: block;
-  text-align: center;
-  background-color: #CFCFCF;
-  color: #000;
-  border: none;
-  border-radius: 40px;
-  font-size: 15px;
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.2s ease;
-}
-
-.save-button:hover {
-  background-color: #d9d9d9;
-  transform: scale(1.05);
-}
-
-.save-button:active {
-  background-color: #888888;
-  transform: scale(0.95);
-}
-
-
-
-
-
-
-
-
-
-
-
+/* Плейсхолдер для изображения */
 #image-placeholder {
     transition: background-position 0.3s ease;
 }
 #image-placeholder.dragging {
     transition: none;
+}
+
+.button-container {
+    display: flex;
+    justify-content: center; /* Выравнивание кнопок по центру */
+    gap: 10px; /* Расстояние между кнопками */
+    margin: 30px auto 40px auto; /* Отступы сверху и снизу, как у save-button */
+    width: 100%; /* Чтобы контейнер занимал всю ширину формы */
+    max-width: 600px; /* Ограничение ширины для соответствия дизайну */
+}
+
+.save-button, .delete-block-btn {
+    width: 48%; /* Обе кнопки занимают половину ширины контейнера */
+    max-width: 300px; /* Максимальная ширина, как у save-button */
+    padding: 16px 20px; /* Единый отступ для обеих кнопок */
+    border-radius: 40px; /* Скругленные углы */
+    font-size: 15px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+/* Стили для кнопки "Сохранить" */
+.save-button {
+    background-color: #CFCFCF;
+    color: #000;
+}
+
+.save-button:hover {
+    background-color: #d9d9d9;
+    transform: scale(1.05);
+}
+
+.save-button:active {
+    background-color: #888888;
+    transform: scale(0.95);
+}
+
+/* Стили для кнопки "Удалить" */
+.delete-block-btn {
+    background-color: rgba(65, 19, 19, 0.537);
+    color: #CFCFCF;
+}
+
+.delete-block-btn:hover {
+    background-color: rgb(59, 13, 13);
 }
