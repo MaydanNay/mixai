@@ -86,7 +86,8 @@
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
-                            <div class="widget {{ block.size }}"
+                            <div
+                                class="widget {{ block.size }}"
                                 data-id="{{ block.id }}"
                                 data-bg-position="{{ block.bg_position|default('center center') }}"
                                 data-type="block"
@@ -96,6 +97,7 @@
                                 style="
                                     background-image: url('{{ block.image }}');
                                     background-size: cover;
+                                    background-position: {{ block.bg_position|default('center center') }};
                                 ">
                             </div>
                         {% endfor %}
