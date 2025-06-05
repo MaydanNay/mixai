@@ -180,7 +180,8 @@ body.modal-open {
     max-width: 600px;
 }
 
-.save-button, .delete-block-btn {
+.save-button-block, 
+.delete-block-btn {
     width: 48%;
     max-width: 300px;
     padding: 16px 20px;
@@ -195,17 +196,17 @@ body.modal-open {
     box-sizing: border-box; /* Добавлено для точного расчета размеров */
 }
 
-.save-button {
+.save-button-block {
     background-color: #CFCFCF;
     color: #000;
 }
 
-.save-button:hover {
+.save-button-block:hover {
     background-color: #d9d9d9;
     transform: scale(1.05);
 }
 
-.save-button:active {
+.save-button-block:active {
     background-color: #888888;
     transform: scale(0.95);
 }
