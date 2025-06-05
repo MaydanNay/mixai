@@ -248,23 +248,24 @@
         });
 
         // Обработка кликов на существующие блоки
-        const blocks = document.querySelectorAll('.widget[data-type="block"]');
-        blocks.forEach(block => {
+        // Новый вариант: обрабатываем только те блоки, у которых есть data-id (то есть записанные в БД)
+        const existingBlocks = document.querySelectorAll('.widget[data-type="block"][data-id]');
+        existingBlocks.forEach(block => {
             block.addEventListener('click', () => {
                 const modal = document.getElementById('modal-block');
                 if (!modal) return;
 
-                // Получаем данные блока
+                // Получаем данные блока (текущие, из вынесенных атрибутов)
                 const blockId = block.dataset.id;
                 const url = block.dataset.url;
                 const image = block.dataset.image;
                 const size = block.dataset.size;
-                const bgPosition = block.dataset.bgPosition;
+                const bgPosition = block.dataset.bgPosition || 'center';
 
-                // Открываем модальное окно
+                // Открываем модалку (редактирование)
                 openModal(modal);
 
-                // Заполняем форму данными блока
+                // Заполняем форму данными существующего блока
                 const blockForm = document.getElementById('block-form');
                 const imagePlaceholder = document.getElementById('image-placeholder');
                 const placeholderImg = document.getElementById('placeholder-img');
@@ -274,15 +275,15 @@
                 const sizeButtons = blockForm.querySelectorAll('.size-button');
                 const changeImageBtn = blockForm.querySelector('.change-image-btn');
 
-                // Устанавливаем размер
+                // 1) Устанавливаем размер (large/small)
                 blockSizeInput.value = size;
-                imagePlaceholder.classList.remove('large', 'small');
+                imagePlaceholder.classList.remove('large','small');
                 imagePlaceholder.classList.add(size);
                 sizeButtons.forEach(btn => {
                     btn.classList.toggle('active', btn.dataset.size === size);
                 });
 
-                // Устанавливаем изображение
+                // 2) Устанавливаем изображение
                 if (image) {
                     imagePlaceholder.style.backgroundImage = `url(${image})`;
                     imagePlaceholder.style.backgroundSize = 'cover';
@@ -295,13 +296,11 @@
                     changeImageBtn.style.display = 'none';
                 }
 
-                // Устанавливаем URL
+                // 3) Устанавливаем URL и позицию фона
                 blockUrlInput.value = url || '';
+                bgPositionInput.value = bgPosition;
 
-                // Устанавливаем позицию фона
-                bgPositionInput.value = bgPosition || 'center';
-
-                // Добавляем block_index в форму, если он есть
+                // 4) Добавляем в форму скрытый block_id
                 let blockIdInput = blockForm.querySelector('input[name="block_id"]');
                 if (!blockIdInput) {
                     blockIdInput = document.createElement('input');
@@ -309,22 +308,21 @@
                     blockIdInput.name = 'block_id';
                     blockForm.appendChild(blockIdInput);
                 }
-                blockIdInput.value = blockId || '';
+                blockIdInput.value = blockId;
 
+                // 5) existing_image (если нужно)
                 const existingImageInput = document.createElement('input');
                 existingImageInput.type = 'hidden';
                 existingImageInput.name = 'existing_image';
                 existingImageInput.value = image || '';
                 blockForm.appendChild(existingImageInput);
 
+                // 6) Показываем/скрываем кнопку «Удалить»
                 const deleteBlockBtn = blockForm.querySelector('.delete-block-btn');
-                if (blockId) {
-                    deleteBlockBtn.style.display = 'block';
-                } else {
-                    deleteBlockBtn.style.display = 'none';
-                }
+                deleteBlockBtn.style.display = blockId ? 'block' : 'none';
             });
         });
+
     });
 
 </script>
