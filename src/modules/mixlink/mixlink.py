@@ -340,7 +340,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             WHERE business_id = $1
         """, (business_id, json.dumps(existing_blocks)), fetch=False)
 
-        return {"url": f"/{current_user.get('mxr')}"}
+        # return {"url": f"/{current_user.get('mxr')}"}
+        return {"url": "/business/mixlink"}
 
 
     @mix_link.post("/mixlink/delete_block")
