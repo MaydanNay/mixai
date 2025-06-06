@@ -292,7 +292,7 @@
                 if (image) {
                     imagePlaceholder.style.backgroundImage = `url(${image})`;
                     imagePlaceholder.style.backgroundSize = 'cover';
-                    imagePlaceholder.style.backgroundPosition = bgPosition;
+                    imagePlaceholder.style.backgroundPosition = bgPosition || 'center';
                     placeholderImg.style.display = 'none';
                     changeImageBtn.style.display = 'block';
                 } else {
@@ -301,6 +301,13 @@
                     changeImageBtn.style.display = 'none';
                 }
 
+                const imgObj = new Image();
+                imgObj.onload = () => {
+                    imagePlaceholder.dataset.naturalWidth  = imgObj.naturalWidth;
+                    imagePlaceholder.dataset.naturalHeight = imgObj.naturalHeight;
+                };
+                imgObj.src = image;
+                
                 // 3) Устанавливаем URL и позицию фона
                 blockUrlInput.value = url || '';
                 bgPositionInput.value = bgPosition;
