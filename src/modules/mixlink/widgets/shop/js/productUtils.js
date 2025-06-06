@@ -1,11 +1,18 @@
 // Функция для сброса формы редактирования товара
-function resetEditForm() {
-    productNameInput.value = "";
-    productPriceInput.value = "";
-    productDescInput.value = "";
-    previewImg.src = "/mixlink/widgets/images/defult_product.svg";
-    productImageInput.value = "";
-}
+document.addEventListener("DOMContentLoaded", function() {
+    function resetEditForm() {
+        const productNameInput = document.getElementById('product-name');
+        if (productNameInput) {
+            productNameInput.value = "";
+        } else {
+            console.error("Элемент с id 'product-name' не найден");
+        }
+        productPriceInput.value = "";
+        productDescInput.value = "";
+        previewImg.src = "/mixlink/widgets/images/defult_product.svg";
+        productImageInput.value = "";
+    }
+});
 
 // Функция для отображения уведомления
 function showNotification(message) {
