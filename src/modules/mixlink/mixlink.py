@@ -175,7 +175,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         return {"products": existing_products}
 
 
-    @mix_link.post("/mixlink/products/delete")
+    @mix_link.delete("/mixlink/products/delete")
     async def delete_product(
         payload: Dict[str, str],
         current_user: dict = Depends(get_current_user_optional)
