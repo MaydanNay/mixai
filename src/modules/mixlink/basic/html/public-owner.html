@@ -124,39 +124,37 @@
 
         <!-- === Панель Магазина === -->
         <div class="tab-panel shop-panel" style="display: none;">
-
             <div class="shop-content-2">
-                <p id="empty-shop-message" class="empty-message">
-                    {% if products and products|length == 0 %}
-                        <p id="empty-shop-message" class="empty-message">
-                            Магазин пустой
-                        </p>
-                    {% else %}
+                {% if products is not defined or products|length == 0 %}
+                    <p id="empty-shop-message" class="empty-message">
+                        Магазин пустой
+                    </p>
+                {% else %}
                     <p id="empty-shop-message" class="empty-message" style="display: none;">
                         Магазин пустой
                     </p>
-                    {% endif %}
-                </p>
+                {% endif %}
 
                 <div class="shop-items" id="shop-items">
-                    {% for p in products %}
-                        <div class="shop-item"
-                            data-id="{{ p.id }}"
-                            data-name="{{ p.name }}"
-                            data-price="{{ p.price }}"
-                            data-image="{{ p.image }}"
-                            data-description="{{ p.description }}">
-                            <div class="product-image">
-                                <img src="{{ p.image }}" alt="{{ p.name }}">
-                            </div>
-                            <div class="product-info">
-                                <p>{{ p.name }}</p>
-                                <span>{{ "{:,.0f}".format(p.price) }} ₸</span>
-                            </div>
+                {% for p in products %}
+                    <div class="shop-item"
+                        data-id="{{ p.id }}"
+                        data-name="{{ p.name }}"
+                        data-price="{{ p.price }}"
+                        data-image="{{ p.image }}"
+                        data-description="{{ p.description }}">
+                    <div class="product-image">
+                        <img src="{{ p.image }}" alt="{{ p.name }}">
+                    </div>
+                        <div class="product-info">
+                            <p>{{ p.name }}</p>
+                            <span>{{ "{:,.0f}".format(p.price) }} ₸</span>
                         </div>
-                    {% endfor %}
+                    </div>
+                {% endfor %}
                 </div>
 
+                <!-- модалка для просмотра одного товара -->
                 <div class="product-modal" id="product-modal" style="display: none;">
                     <div class="product-modal-content">
                         <button class="close-modal" id="close-modal">
