@@ -112,6 +112,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             try:
                 raw = await product_image.read()
                 img = Image.open(io.BytesIO(raw)).convert("RGB")
+                
                 # При желании можно ресайзить (пример функции resize_image)
                 # img = resize_image(img, some_size)
 

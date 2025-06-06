@@ -44,16 +44,22 @@
                 <input type="file" name="product_image" id="product-image-input" accept="image/*" style="display: none;">
 
                 <!-- Поля для названия, цены, количества и описания -->
+                <p>Название товара</p>
                 <input type="text" name="product_name" id="product-name" placeholder="Название товара" required>
+
+                <p>Стоимость товара</p>
                 <input type="number" name="product_price" id="product-price" placeholder="Цена товара" required>
+
+                <p>Количество товара</p>
                 <input type="number" name="product_quantity" id="product-quantity" placeholder="Количество товара" required>
+
+                <p>Описание товара</p>
                 <textarea name="product_description" id="product-description" placeholder="Описание товара"></textarea>
 
                 <!-- Кнопки Сохранить и Удалить -->
                 <div class="modal-buttons">
                     <button type="button" class = "delete-button" id="delete-button" style="display: none;">Удалить</button>
                     <button type="submit" id="save-product">Сохранить</button>
-                    <!-- <button type="button" id="cancel-product-button">Отмена</button> -->
                 </div>
             </form>
         </div>
@@ -69,6 +75,7 @@
         <p id="empty-shop-message" class="empty-message">
             Здесь появится ваш товар.<br>Его можно добавить в разделе Shop.
         </p>
+
         <div class="shop-items" id="shop-items"></div>
 
         <div class="product-modal" id="product-modal" style="display: none;">
@@ -81,8 +88,11 @@
                 <p id="modal-product-description"></p>
                 <div class="price-section">
                     <button class="quantity-btn" id="decrease">−</button>
+
                     <span id="quantity">1</span>
+
                     <button class="quantity-btn" id="increase">+</button>
+
                     <span id="modal-product-price" data-price="1">1 тг.</span>
                 </div>
                 <button class="add-to-cart">Добавить в корзину</button>
