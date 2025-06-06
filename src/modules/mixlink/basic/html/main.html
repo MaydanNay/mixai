@@ -5,10 +5,6 @@
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/mixlink/basic/css/profile-edit-container.css">
-    <link rel="stylesheet" href="/mixlink/widgets/block/block.css">
-    <link rel="stylesheet" href="/mixlink/widgets/shop/css/shop.css">
-    <link rel="stylesheet" href="/mixlink/widgets/shop/css/edit_product.css">
     <style>    
         .block-link-icon {
             position: absolute;
@@ -19,8 +15,6 @@
             pointer-events: none;
         }
     </style>
-
-
 {% endblock %}
 
 {% block content %}
@@ -150,21 +144,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-    console.log('Raw links:', '{{ links | tojson | safe }}');
-    window.linkWidgetState = JSON.parse('{{ links | tojson | safe }}');
-</script>
-<script src="/mixlink/widgets/links/links.js"></script>
-<script src="/mixlink/widgets/block/block.js"></script>
-
-<script src="/mixlink/widgets/shop/js/elements.js"></script>
-<script src="/mixlink/widgets/shop/js/modalHandlers.js"></script>
-<script src="/mixlink/widgets/shop/js/productUtils.js"></script>
-<script src="/mixlink/widgets/shop/js/productHandlers.js"></script>
-<script src="/mixlink/widgets/shop/js/main.js"></script>
-
-<script src="/mixlink/basic/js/script.js"></script>
-
 <script>
     document.addEventListener("DOMContentLoaded", () => {
         const form = document.getElementById('edit-profile-form');
