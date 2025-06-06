@@ -63,3 +63,14 @@ function updateProductList() {
         shopContentContainer.appendChild(previewCard);
     });
 }
+
+productImageInput.addEventListener("change", function () {
+  const file = productImageInput.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function (event) {
+      previewImg.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+});
