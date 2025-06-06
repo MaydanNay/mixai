@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (saveProductButton) {
         saveProductButton.addEventListener("click", async function () {
-            console.log("saveProductButton clicked");
+            // e.preventDefault();
             
             const name = productNameInput.value.trim();
             const price = parseFloat(productPriceInput.value.trim()) || 0;
