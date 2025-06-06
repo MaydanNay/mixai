@@ -1,0 +1,48 @@
+<div class="modal-wrapper" id="modal-text">
+    <div class="modal-content">
+        <div class="profile-edit-container">
+
+            <!-- Обложка и кнопка закрытия -->
+            <div class="cover-image" style="background-image: url('/widgets/images/text.svg')">
+                <button class="close-modal-button">
+                    <img src="/basic/images/close_black.svg" alt="Закрыть">
+                </button>
+            </div>
+
+            <div class="main-content">
+
+                <!-- Просмотр текста -->
+                <div class="text-preview" id="text-preview">
+                    <div class="text-title">Придумай заголовок</div>
+                    <div class="text-description">Содержание</div>
+                </div>
+
+                <!-- Кнопки выравнивания -->
+                <div class="text-align-controls">
+                    <button class="text-align" data-align="left">
+                        <img src="/basic/images/left-gray.svg" alt="По левому краю">
+                    </button>
+                    <button class="text-align" data-align="center">
+                        <img src="/basic/images/center-gray.svg" alt="По центру">
+                    </button>
+                    <button class="text-align" data-align="right">
+                        <img src="/basic/images/right-gray.svg" alt="По правому краю">
+                    </button>
+                </div>
+
+                <!-- Кнопки выбора размера -->
+                <div class="block-size-toggle">
+                    <button class="size-button active" data-size="large">Большой</button>
+                    <button class="size-button" data-size="small">Маленький</button>
+                </div>
+
+                <!-- Поля ввода -->
+                <input type="text" class="block-title-input" id="block-title" placeholder="Заголовок" />
+                <textarea class="block-description-input" id="block-description" placeholder="Содержание"></textarea>
+
+                <!-- Сохранение -->
+                <button id="save-block" class="save-button">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
