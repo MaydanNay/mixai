@@ -1,90 +1,119 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.querySelector('#widget-modal');
-    const closeModalButton = document.querySelector('.close-modal-button');
+    // 1) Кэшируем селекторы (может вернуть null)
     const widgets = document.querySelectorAll('.widget');
-    const linkWidgetContent = document.getElementById('link-widget-content');
+    const modal   = document.querySelector('#widget-modal');
+    const closeModalButtons = document.querySelectorAll('.close-modal-button');
+    const modalWrappers = document.querySelectorAll('.modal-wrapper');
     const modalBody = document.getElementById('modal-body');
+    const linkWidgetContent = document.getElementById('link-widget-content');
     const savedLinksContainer = document.querySelector('.saved-links-container');
     const linkContainer = document.querySelector('.link-input-container');
     const initialField = document.querySelector('.custom-link-field');
-    
-    let sortableInstance = null;
 
-    // Функция, закрывающая модальное окно
-    function closeModalForWidget() {
-        modal.classList.remove('visible');
-        setTimeout(() => {
-            if (!document.querySelector('.modal-wrapper.visible')) {
+    // Если нет базовой модалки (#widget-modal), выходим сразу
+    if (!modal) return;
+
+    //=== 2) Навешиваем click на каждый .widget только ОДИН раз ===
+    widgets.forEach(widget => {
+        widget.addEventListener('click', () => {
+            // Прячем все открытые (на всякий случай)
+            modalWrappers.forEach(mw => mw.classList.remove('active'));
+
+            const widgetType = widget.dataset.type; // e.g. "block", "link", "shop" и т.д.
+            const modalToShow = document.getElementById(`modal-${widgetType}`);
+            if (!modalToShow) return;
+
+            // Показываем нужную модалку
+            modalToShow.classList.add('active');
+            document.body.classList.add('modal-open');
+            document.body.style.overflow = 'hidden';
+
+            if ((widgetType === 'link' || widget.dataset.title === 'Ссылка') && linkWidgetContent && modalBody) {
+                // Вкладка «Ссылки»
+                modalBody.querySelector('h2').textContent = widget.dataset.title || 'Ссылка';
+                linkWidgetContent.classList.remove('hidden');
+                modalBody.querySelector('.default-content')?.classList.add('hidden');
+                restoreLinkWidgetState();
+            } else {
+                // Для всех остальных виджетов: чистим области "<h2>…</h2> <p>…</p>"
+                if (modalBody) {
+                    linkWidgetContent.classList.add('hidden');
+                    modalBody.innerHTML = `<h2>${widget.dataset.title || ''}</h2>
+                                           <p>${widget.dataset.content || ''}</p>`;
+                }
+            }
+        });
+    });
+
+
+    //=== 3) Закрытие модалки (крестик + клик вне контента) ===
+    closeModalButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            modalWrappers.forEach(mw => mw.classList.remove('active'));
+            document.body.classList.remove('modal-open');
+            document.body.style.overflow = 'auto';
+        });
+    });
+
+    modalWrappers.forEach(mw => {
+        mw.addEventListener('click', e => {
+            if (e.target === mw) {
+                mw.classList.remove('active');
                 document.body.classList.remove('modal-open');
                 document.body.style.overflow = 'auto';
             }
-        }, 100);
-    }
-    
-    // Если у начального поля ввода ссылки вводят текст, меняем иконку сразу
-    initialField.addEventListener('input', () => {
-        updateIcon(initialField);
-    });
-    
-    // Для каждой «кнопки-виджета» .widget навешиваем открытие модалки
-    widgets.forEach(widget => {
-        widget.addEventListener('click', () => {
-            const widgetTitle = widget.dataset.title;
-            modal.classList.add('visible');
-            document.body.classList.add('modal-open');
-            document.body.style.overflow = 'hidden';
-            
-            if (widgetTitle === 'Ссылка') {
-                // Подставляем заголовок в <h2>
-                modalBody.querySelector('h2').textContent = widgetTitle;
-                // Показываем «ссылочный» блок
-                linkWidgetContent.classList.remove('hidden');
-                // Скрываем дефолтный контент
-                modalBody.querySelector('.default-content').classList.add('hidden');
-                // Восстанавливаем старые ссылки из window.linkWidgetState
-                restoreLinkWidgetState();
-            } else {
-                // Для других виджетов прячем ссылочный блок и просто выводим описание
-                linkWidgetContent.classList.add('hidden');
-                modalBody.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
-            }
         });
     });
-    
-    // Закрытие модалки по нажатию на крестик
-    closeModalButton.addEventListener('click', closeModalForWidget);
-    modal.addEventListener('click', (e) => { 
-        if (e.target === modal) closeModalForWidget(); 
-    });
-    
-    // Настройка функционала при клике на «Добавить ссылку» и «Сохранить ссылки»
+
+    //=== 4) Если есть поле .custom-link-field, навешиваем на него input → updateIcon ===
+    if (initialField) {
+        initialField.addEventListener('input', () => {
+            updateIcon(initialField);
+        });
+    }
+
+    //=== 5) Если есть контейнер linkContainer, запускаем логику «Добавить/Сохранить ссылки» ===
+    if (linkContainer) {
+        setupLinkWidgetFunctionality();
+        // Также, если есть уже сохранённые ссылки, сразу рендерим их
+        renderSavedLinks();
+    }
+
+
+    // --------------- вспомогательные функции ---------------
+
     function setupLinkWidgetFunctionality() {
-        document.getElementById('add-link').addEventListener('click', () => {
-            linkContainer.appendChild(createLinkInput());
-            setupDragAndDrop();
-            enforceMinimumInput();
-        });
-        
-        document.getElementById('save-links').addEventListener('click', () => {
-            saveLinkWidgetState();
-            renderSavedLinks();
-        });
+        const btnAdd = document.getElementById('add-link');
+        const btnSave = document.getElementById('save-links');
+        if (btnAdd && linkContainer) {
+            btnAdd.addEventListener('click', () => {
+                linkContainer.appendChild(createLinkInput());
+                setupDragAndDrop();
+                enforceMinimumInput();
+            });
+        }
+        if (btnSave) {
+            btnSave.addEventListener('click', () => {
+                saveLinkWidgetState();
+                renderSavedLinks();
+            });
+        }
     }
-    
-    // Инициализация SortableJS для возможности перетаскивать поля ввода
+
+    let sortableInstance = null;
     function setupDragAndDrop() {
+        if (!linkContainer) return;
         if (sortableInstance) sortableInstance.destroy();
         sortableInstance = new Sortable(linkContainer, {
-            handle: '.drag-handle', // за что захватывать элемент
-            animation: 150, // плавность анимации перетаскивания
-            onEnd: () => { 
+            handle: '.drag-handle',
+            animation: 150,
+            onEnd: () => {
                 saveLinkWidgetState();
                 enforceMinimumInput();
             }
         });
     }
-    
-    // Создаём новый div с полем ввода ссылки
+
     function createLinkInput(link = '') {
         const linkInput = document.createElement('div');
         linkInput.classList.add('link-input');
@@ -94,168 +123,163 @@ document.addEventListener('DOMContentLoaded', () => {
             <img src="" alt="Custom Link Icon" class="custom-link-icon hidden">
             <button type="button" class="remove-link-btn">✖</button>
         `;
-
-        // Навешиваем обновление иконки при вводе
-        const customLinkField = linkInput.querySelector('.custom-link-field');
-        customLinkField.addEventListener('input', () => updateIcon(customLinkField));
-
-        // 2) Навешиваем обработчик на кнопку «✖» для удаления этого блока
-        const removeBtn = linkInput.querySelector('.remove-link-btn');
-        removeBtn.addEventListener('click', () => {
-            linkInput.remove();
-            saveLinkWidgetState();
-            enforceMinimumInput();
-            renderSavedLinks();
-        });
-
+        // Навешиваем input→updateIcon
+        const fld = linkInput.querySelector('.custom-link-field');
+        if (fld) {
+            fld.addEventListener('input', () => updateIcon(fld));
+        }
+        // Кнопка удаления одного поля
+        const rmBtn = linkInput.querySelector('.remove-link-btn');
+        if (rmBtn) {
+            rmBtn.addEventListener('click', () => {
+                linkInput.remove();
+                saveLinkWidgetState();
+                enforceMinimumInput();
+                renderSavedLinks();
+            });
+        }
         return linkInput;
     }
-    
-    // Обновление иконки рядом с полем ввода, основываясь на URL
+
     function updateIcon(inputField) {
-        const customLinkIcon = inputField.nextElementSibling;
-        customLinkIcon.src = getPlatformIcon(inputField.value);
-        customLinkIcon.classList.remove('hidden');
+        const imgEl = inputField.nextElementSibling;
+        if (!imgEl) return;
+        imgEl.src = getPlatformIcon(inputField.value);
+        imgEl.classList.remove('hidden');
     }
-    
-    // Возвращает путь к иконке, исходя из содержимого URL
+
     function getPlatformIcon(url) {
         const platforms = {
             youtube: '/mixlink/widgets/images/youtube.png',
             pinterest: '/mixlink/widgets/images/pinterest.png',
             x: '/mixlink/widgets/images/x.png',
             instagram: '/mixlink/widgets/images/instagram.png',
-            default: '/mixlink/widgets/images/link.png',
             whatsapp: '/mixlink/widgets/images/whatsapp.png',
             telegram: '/mixlink/widgets/images/telegram.png',
             artstation: '/mixlink/widgets/images/artstation.png',
             behance: '/mixlink/widgets/images/behance.png',
             facebook: '/mixlink/widgets/images/facebook.png',
             spotify: '/mixlink/widgets/images/spotify.png',
-            tiktok: '/mixlink/widgets/images/tiktok.png'
+            tiktok: '/mixlink/widgets/images/tiktok.png',
+            default: '/mixlink/widgets/images/link.png'
         };
         for (const key in platforms) {
             if (url.includes(key)) return platforms[key];
         }
         return platforms.default;
     }
-    
-    // Актуальная версия restoreLinkWidgetState: очищаем контейнер и создаём поля на основании window.linkWidgetState
+
     function restoreLinkWidgetState() {
+        if (!linkContainer) return;
         linkContainer.innerHTML = '';
         if (!window.linkWidgetState || window.linkWidgetState.length === 0) {
-            const emptyInput = createLinkInput('');
-            linkContainer.appendChild(emptyInput);
-            hideRemoveButton(emptyInput);
+            const emptyIn = createLinkInput('');
+            linkContainer.appendChild(emptyIn);
+            hideRemoveButton(emptyIn);
         } else {
-            window.linkWidgetState.forEach(link => {
-                const linkInput = createLinkInput(link.url);
-                linkContainer.appendChild(linkInput);
-                const inputField = linkInput.querySelector('.custom-link-field');
-                updateIcon(inputField);
+            window.linkWidgetState.forEach(item => {
+                const li = createLinkInput(item.url);
+                linkContainer.appendChild(li);
+                const fld = li.querySelector('.custom-link-field');
+                if (fld) updateIcon(fld);
             });
         }
         setupDragAndDrop();
         enforceMinimumInput();
     }
-    
-    // Текущая версия saveLinkWidgetState: пробегаем по каждому .link-input, берём введённый URL и пишем в global state
+
     function saveLinkWidgetState() {
+        if (!linkContainer) return;
         window.linkWidgetState = [];
-        linkContainer.querySelectorAll('.link-input').forEach((linkInput) => {
-            const inputField = linkInput.querySelector('input');
-            const rawUrl = inputField.value.trim();
-            if (rawUrl !== '') {
-                let title = rawUrl;
+        linkContainer.querySelectorAll('.link-input').forEach(div => {
+            const val = div.querySelector('input')?.value.trim();
+            if (val) {
+                let title = val;
                 try {
-                    const u = new URL(rawUrl);
-                    title = u.hostname;
-                } catch (_){}
-                window.linkWidgetState.push({ title, url: rawUrl });
+                    title = new URL(val).hostname;
+                } catch (_) {}
+                window.linkWidgetState.push({ title, url: val });
             }
         });
-        document.getElementById('links-field').value = JSON.stringify(window.linkWidgetState);
+        const hiddenLinksField = document.getElementById('links-field');
+        if (hiddenLinksField) {
+            hiddenLinksField.value = JSON.stringify(window.linkWidgetState);
+        }
     }
 
-    // Текущая версия renderSavedLinks: для каждого объекта {title, url} создаём <a> с иконкой и текстом
     function renderSavedLinks() {
+        if (!savedLinksContainer) return;
         savedLinksContainer.innerHTML = '';
-        window.linkWidgetState.forEach(link => {
-            const linkElement = document.createElement('a');
-            linkElement.href = link.url;
-            linkElement.target = '_blank';
-            linkElement.classList.add('saved-link');
+        if (!window.linkWidgetState) return;
+        window.linkWidgetState.forEach(item => {
+            const a = document.createElement('a');
+            a.href = item.url;
+            a.target = '_blank';
+            a.classList.add('saved-link');
 
-            const linkIcon = document.createElement('img');
-            linkIcon.src = link.icon || getPlatformIcon(link.url);
-            linkIcon.alt = 'Link Icon';
-            linkIcon.classList.add('link-icon');
+            const img = document.createElement('img');
+            img.src = getPlatformIcon(item.url);
+            img.alt = 'Link Icon';
+            img.classList.add('link-icon');
 
-            linkElement.appendChild(linkIcon);
-            savedLinksContainer.appendChild(linkElement);
+            a.appendChild(img);
+            savedLinksContainer.appendChild(a);
         });
         updateIconLayout();
     }
-    
-    // Функция, которая выстраивает все сохранённые ссылки в ряды по 8, затем по 7 и так далее
+
     function updateIconLayout() {
-        const icons = [...savedLinksContainer.children];
+        if (!savedLinksContainer) return;
+        const icons = Array.from(savedLinksContainer.children);
         const maxPerRow = [8, 7];
-        let currentRowSize = 0;
-        let rowIndex = 0;
-        
+        let curCount = 0, rowIdx = 0;
+
+        // Отсоединяем наблюдатель, чистим, перестраиваем
         observer.disconnect();
         savedLinksContainer.innerHTML = '';
+
         let rowDiv = document.createElement('div');
         rowDiv.classList.add('icon-row');
         savedLinksContainer.appendChild(rowDiv);
-        
-        icons.forEach((icon) => {
+
+        icons.forEach(icon => {
             rowDiv.appendChild(icon);
-            currentRowSize++;
-            
-            if (currentRowSize >= maxPerRow[rowIndex % 2]) {
+            curCount++;
+            if (curCount >= maxPerRow[rowIdx % 2]) {
                 rowDiv = document.createElement('div');
                 rowDiv.classList.add('icon-row');
                 savedLinksContainer.appendChild(rowDiv);
-                currentRowSize = 0;
-                rowIndex++;
+                curCount = 0;
+                rowIdx++;
             }
         });
+
         observer.observe(savedLinksContainer, { childList: true });
     }
-    
-    // MutationObserver следит за изменением потомков savedLinksContainer и перестраивает ряды
+
     const observer = new MutationObserver(() => {
         updateIconLayout();
     });
-    observer.observe(savedLinksContainer, { childList: true });
-   
-    // Один раз вызовем updateIconLayout, чтобы выровнять уже существующие элементы (если они были)
-    updateIconLayout();
-    
-    // Наконец, инициализируем слушатели для кнопок «Добавить ссылку» и «Сохранить ссылки»
-    setupLinkWidgetFunctionality();
+    if (savedLinksContainer) {
+        observer.observe(savedLinksContainer, { childList: true });
+        updateIconLayout();
+    }
 
-    // Эти две маленькие утилиты обеспечат:
-    // • Если внутри linkContainer ровно 1 <div.link-input> → эту кнопку «✖» скрыть.
-    // • Если больше одного, у всех полей «✖» видимы.
     function enforceMinimumInput() {
-        const allInputs = linkContainer.querySelectorAll('.link-input');
+        if (!linkContainer) return;
+        const allInputs = Array.from(linkContainer.querySelectorAll('.link-input'));
         if (allInputs.length === 1) {
             hideRemoveButton(allInputs[0]);
         } else {
             allInputs.forEach(div => showRemoveButton(div));
         }
     }
-
-    function hideRemoveButton(linkInputDiv) {
-        const btn = linkInputDiv.querySelector('.remove-link-btn');
+    function hideRemoveButton(div) {
+        const btn = div.querySelector('.remove-link-btn');
         if (btn) btn.style.display = 'none';
     }
-    function showRemoveButton(linkInputDiv) {
-        const btn = linkInputDiv.querySelector('.remove-link-btn');
+    function showRemoveButton(div) {
+        const btn = div.querySelector('.remove-link-btn');
         if (btn) btn.style.display = 'inline-flex';
     }
 });
-
