@@ -72,10 +72,16 @@
             </div>
         {% endif %}
 
-        <!-- Кнопка “Редактировать” -->
-        <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
+        <!-- <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
             Редактировать
-        </button>
+        </button> -->
+
+        <!-- Кнопка “Редактировать” -->
+        {% if is_owner %}
+            <button class="edit-button" id="edit-button" onclick="window.location.href='/business/mixlink'">
+                Редактировать
+            </button>
+        {% endif %}
     </div>
 
     <!-- Вкладки Виджеты / Магазин -->

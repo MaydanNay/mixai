@@ -508,7 +508,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         return RedirectResponse(url=f"/{mxr}", status_code=303)
 
     @mix_link.get("/{mxr}", response_class=HTMLResponse)
-    async def get_public_mxr(request: Request, mxr: str):
+    async def get_public_mxr(request: Request, mxr: str, current_user: dict = Depends(get_current_user_optional)):
         # Находим в БД запись, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
             SELECT business_id, business_description, business_profile_cover_image,
@@ -540,6 +540,13 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 blocks = []
 
+        # Определяем, владеет ли этой страницей текущий пользователь
+        is_owner = False
+        if current_user:
+            owner_mxr = current_user.get("mxr")
+            if owner_mxr and owner_mxr == mxr:
+                is_owner = True
+
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "mxr": mxr,
@@ -547,7 +554,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "cover_image": biz.get("business_profile_cover_image") or None,
             "avatar_image": biz.get("business_profile_avatar_image") or None,
             "links": existing_links,
-            "blocks": blocks
+            "blocks": blocks,
+            "is_owner": is_owner
         })
     
     @mix_link.post("/mixlink/save")
