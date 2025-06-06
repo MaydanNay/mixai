@@ -102,6 +102,8 @@ function openProductModal(product) {
 // Функция для открытия модального окна редактирования товара
 // Если product == null → открываем форму «добавить новый товар»
 // Иначе заполняем поля существующего товара из объекта product
+const productForm = document.getElementById("product-form");
+
 function openEditModal(product) {
     if (product) {
         // Редактируем существующий
@@ -114,9 +116,10 @@ function openEditModal(product) {
         deleteButton.style.display = "inline-block";
     } else {
         // Добавляем новый
-        productIdInput.value       = "";
-        productForm.reset();
-        previewImg.src             = "/mixlink/widgets/images/defult_product.svg";
+        productIdInput.value = "";
+        // productForm.reset();
+        resetEditForm();
+        previewImg.src = "/mixlink/widgets/images/defult_product.svg";
         deleteButton.style.display = "none";
     }
     editProductModal.style.display = "block";
