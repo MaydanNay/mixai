@@ -69,7 +69,7 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.append("size", size);
 
         try {
-            const response = await fetch("/mixlink/save_block", {
+            const response = await fetch("/mixlink/save_text_block", {
                 method: "POST",
                 body: formData
             });

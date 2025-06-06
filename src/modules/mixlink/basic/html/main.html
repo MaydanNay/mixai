@@ -94,23 +94,32 @@
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
-                            <div class="widget {{ block.size }}"
-                                data-id="{{ block.id }}"
-                                data-type="block"
-                                data-image="{{ block.image }}"
-                                data-size="{{ block.size }}"
-                                data-bg-position="{{ block.bg_position|default('center center') }}"
-                                data-url="{{ block.url }}"
-                                style="
-                                    --bg-image: url('{{ block.image }}');
-                                    --bg-position: {{ block.bg_position|default('center center') }};
-                                ">
-                                {% if block.url %}
-                                    <img src="/mixlink/widgets/images/link.png"
-                                        alt="Link"
-                                        class="block-link-icon"/>
-                                {% endif %}
-                            </div>
+                            {% if block.type == "text" %}
+                                <div class="widget text-block {{ block.size }}"
+                                    data-id="{{ block.id }}"
+                                    data-type="text">
+                                    <div class="text-title" style="text-align: {{ block.align }}">{{ block.title }}</div>
+                                    <div class="text-description" style="text-align: {{ block.align }}">{{ block.description }}</div>
+                                </div>
+                            {% else %}
+                                <div class="widget {{ block.size }}"
+                                    data-id="{{ block.id }}"
+                                    data-type="block"
+                                    data-image="{{ block.image }}"
+                                    data-size="{{ block.size }}"
+                                    data-bg-position="{{ block.bg_position|default('center center') }}"
+                                    data-url="{{ block.url }}"
+                                    style="
+                                        --bg-image: url('{{ block.image }}');
+                                        --bg-position: {{ block.bg_position|default('center center') }};
+                                    ">
+                                    {% if block.url %}
+                                        <img src="/mixlink/widgets/images/link.png"
+                                            alt="Link"
+                                            class="block-link-icon"/>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
                         {% endfor %}
                     {% endif %}
 
@@ -160,7 +169,8 @@
 
         // Инициалная видимость кнопок «удалить»
         function updateDeleteButtons() {
-            removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
+            removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") 
+            ? "none" : "flex";
             removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none"
             ? "flex" : "none";
         }
