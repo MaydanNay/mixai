@@ -131,7 +131,7 @@
                         <p id="empty-shop-message" class="empty-message" style="display: none;">Магазин пустой</p>
                     {% endif %}
 
-                    <div class="shop-items" id="shop-items">
+                    <div class="shop-item" id="shop-item">
                         {% for p in products %}
                             <div class="shop-item"
                                 data-id="{{ p.id }}"
@@ -177,7 +177,7 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/mixlink/widgets/shop/js/elements.js"></script>
+    <!-- <script src="/mixlink/widgets/shop/js/elements.js"></script> -->
     <script src="/mixlink/widgets/shop/js/modalHandlers.js"></script>
     <script src="/mixlink/widgets/shop/js/productUtils.js"></script>
     <script src="/mixlink/widgets/shop/js/productHandlers.js"></script>
