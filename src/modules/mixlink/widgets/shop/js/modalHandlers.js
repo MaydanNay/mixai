@@ -33,7 +33,6 @@ function openProductModal(product) {
     document.getElementById("modal-product-title").textContent = product.name || "Название не указано";
     document.getElementById("modal-product-description").textContent = product.description || "Нет описания";
     
-    const priceElem = document.getElementById("modal-product-price");
     priceElem.textContent = parseFloat(product.price).toLocaleString() + "₸";
     priceElem.setAttribute("data-price", product.price);
     
@@ -52,6 +51,5 @@ function openEditModal(product, index) {
     editProductModal.style.display = "block";
     editProductModal.dataset.productId = product.id;
 
-    const deleteBtn = editProductModal.querySelector("#delete-button");
     deleteBtn.style.display = product.id ? "block" : "none";
 }

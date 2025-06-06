@@ -3,37 +3,6 @@ let currentEditIndex = null;
 let currentProduct = null;
 let currentQuantity = 1;
 
-// Функция для создания карточки товара
-// function createProductCard(id, name, price, image, description, isPreview = false) {
-//     const card = document.createElement("div");
-//     card.classList.add("shop-item");
-//     card.dataset.id = id;
-//     card.dataset.name = name;
-//     card.dataset.price = price;
-//     card.dataset.image = image;
-//     card.dataset.description = description;
-    
-//     card.innerHTML = `
-//         <div class="product-image">
-//             <img src="${image}" alt="${name}">
-//         </div>
-//         <div class="product-info">
-//             <p>${name}</p>
-//             <span>${parseFloat(price).toLocaleString()} ₸</span>
-//         </div>
-//     `;
-
-//     card.addEventListener("click", function () {
-//         if (isPreview) {
-//             openEditModal({ id, name, price, image, description }, products.findIndex(p => p.id === id));
-//         } else {
-//             openProductModal({ id, name, price, image, description });
-//         }
-//     });
-
-//     return card;
-// }
-
 function createProductCard(product, isPreview = false) {
     const card = document.createElement("div");
     card.classList.add("shop-item");
