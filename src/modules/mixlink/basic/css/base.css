@@ -197,7 +197,7 @@ textarea {
 }
 
 .content-divider {
-    flex: 0 0 100%;
+    flex: 0 0 50%;
     display: inline-block;
     margin-left: auto;
     margin-right: auto;
@@ -206,8 +206,6 @@ textarea {
     text-align: center;
     padding: 15px; 
     font-weight: 600;
-    border-bottom: 1px solid #444;
-
 }
 
 
