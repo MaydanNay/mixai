@@ -8,24 +8,48 @@
                     </button>
                 </div>
 
+                <!-- Кнопка «Добавить товар» -->
                 <div class="shop-content">
                     <button class="add_product" id="add-new-product">
-                        <img src="/mixlink/widgets/images/add_product.svg">
+                        <img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <div id="edit-product-modal" class="modal" data-productId="" style="display: none;">
+    <div id="edit-product-modal" class="modal" style="display: none;" data-productId="">
         <div class="modal-content">
-            <button class="close-modal">
+            <button class="close-modal" id="close-edit-product">
                 <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
             </button>
-            <h2>Редактировать товар</h2>
-            <label for="product-image" class="image-preview" id="image-preview">
+
+            <h2 id="modal-title">Редактировать товар</h2>
+
+            <form id="product-form" enctype="multipart/form-data">
+                <input type="hidden" name="product_id" id="product_id_input" value="">
+
+                <label for="product-image-input" class="image-preview" id="image-preview">
+                    <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="preview-img">
+                </label>
+                <input type="file" name="product_image" id="product-image-input" accept="image/*" style="display: none;">
+
+                <input type="text" name="product_name" id="product-name-input" placeholder="Название товара" required>
+                <input type="number" name="product_price" id="product-price-input" placeholder="Цена товара" required>
+                <input type="number" name="product_quantity" id="product-qty-input" placeholder="Количество товара" required>
+                <textarea name="product_description" id="product-description-input" placeholder="Описание товара"></textarea>
+
+                <div class="modal-buttons">
+                    <button type="button" id="delete-product-button" style="display: none;">Удалить</button>
+                    <button type="submit" id="save-product-button">Сохранить</button>
+                    <button type="button" id="cancel-product-button">Отмена</button>
+                </div>
+            </form>
+
+            <!-- <label for="product-image" class="image-preview" id="image-preview">
                 <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="preview-img">
             </label>
+
             <input type="file" id="product-image" accept="image/*" style="display: none;">
             <input type="text" id="product-name" placeholder="Название товара">
             <input type="number" id="product-price" placeholder="Цена товара">
@@ -35,7 +59,7 @@
             <div class="modal-buttons">
                 <button class="delete-button">Удалить</button>
                 <button id="save-product">Сохранить</button>
-            </div>
+            </div> -->
         </div>
     </div>
 </div>
@@ -47,7 +71,7 @@
     
     <div class="shop-content-2">
         <p id="empty-shop-message" class="empty-message">
-            Здесь появится ваш товар. <br>Его можно добавить в разделе Shop.
+            Здесь появится ваш товар.<br>Его можно добавить в разделе Shop.
         </p>
         <div class="shop-items" id="shop-items"></div>
 
