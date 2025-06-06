@@ -26,7 +26,12 @@
 
             <h2>Редактировать товар</h2>
 
-            <form id="product-form" enctype="multipart/form-data">
+            <form
+                id="product-form"
+                action="/mixlink/products/save"
+                method="post"
+                enctype="multipart/form-data"
+                >
                 <!-- Скрытое поле для product_id -->
                 <input type="hidden" name="product_id" id="product-id" value="">
 
