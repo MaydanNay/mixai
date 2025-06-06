@@ -85,11 +85,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=401, detail="Неавторизованный")
         business_id = current_user.get("business_id")
 
-        if not product_id:
-            # Для нового товара файл с изображением обязателен
-            if image_path is None:
-                raise HTTPException(status_code=400, detail="Изображение товара обязательно для нового товара")
-            
         # 1. Считываем текущее значение business_products из БД
         existing_products: List[Dict] = []
         row = await db_conn.execute_query("""
@@ -131,6 +126,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             except Exception as e:
                 logging.error(f"Ошибка при сохранении изображения товара: {e}")
                 raise HTTPException(status_code=500, detail="Ошибка при обработке изображения товара")
+
+        if not product_id and image_path is None:
+            raise HTTPException(status_code=400, detail="Изображение товара обязательно для нового товара")
+
 
         # 3. Если передан product_id — обновляем существующий товар, иначе — создаём новый
         if product_id:
