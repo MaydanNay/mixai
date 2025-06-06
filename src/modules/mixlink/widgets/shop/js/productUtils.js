@@ -1,6 +1,7 @@
 // Функция для сброса формы редактирования товара
 document.addEventListener("DOMContentLoaded", function() {
     function resetEditForm() {
+        const productIdInput = document.getElementById("product-id");
         const productNameInput = document.getElementById('product-name');
         if (productNameInput) {
             productNameInput.value = "";
@@ -8,9 +9,11 @@ document.addEventListener("DOMContentLoaded", function() {
             console.error("Элемент с id 'product-name' не найден");
         }
         productPriceInput.value = "";
+        productQuantityInput.value = "";
         productDescInput.value = "";
         previewImg.src = "/mixlink/widgets/images/defult_product.svg";
         productImageInput.value = "";
+        productIdInput.value       = "";
     }
 });
 
