@@ -5,7 +5,6 @@ import uuid
 import logging
 import validators
 from PIL import Image
-from io import BytesIO
 from urllib.parse import urlparse
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
@@ -13,6 +12,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
+from src.modules.bots.utils.process_user_image import resize_image, compress_image
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 # Папка для сохранения изображений
@@ -85,24 +85,50 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         # 3) Если прислали файл – сохраняем его и формируем новый путь
         block_path = None
+        # if block_image and block_image.filename:
+        #     try:
+        #         raw = await block_image.read()
+        #         img = Image.open(io.BytesIO(raw)).convert("RGB")
+
+        #         if img.width > 1080 or img.height > 1080:
+        #             img = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS)
+        #         buf = io.BytesIO()
+        #         img.save(buf, format="WEBP", quality=85, method=6)
+        #         buf.seek(0)
+        #         filename = f"block_{business_id}_{os.path.splitext(block_image.filename)[0]}.webp"
+        #         fullpath = os.path.join(UPLOAD_DIR, filename)
+        #         with open(fullpath, "wb") as f:
+        #             f.write(buf.read())
+        #         block_path = f"/uploads_business/{filename}"
+        #     except Exception as e:
+        #         logging.error(f"Ошибка при сохранении изображения: {e}")
+        #         raise HTTPException(status_code=500, detail="Ошибка при сохранении изображения")
+
         if block_image and block_image.filename:
             try:
+                # 3.1. Читаем «сырые» байты и открываем PIL-объект
                 raw = await block_image.read()
                 img = Image.open(io.BytesIO(raw)).convert("RGB")
 
-                if img.width > 520 or img.height > 520:
-                    img = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS)
-                buf = io.BytesIO()
-                img.save(buf, format="WEBP", quality=85, method=6)
-                buf.seek(0)
-                filename = f"block_{business_id}_{os.path.splitext(block_image.filename)[0]}.webp"
+                # 3.2. Жестко ресайзим до нужного размера блока
+                img = resize_image(img, block_size)
+
+                # 3.3. Сжимаем в JPEG (quality можно регулировать)
+                jpeg_io = compress_image(img, quality=30, format="WEBP")
+                if jpeg_io is None:
+                    raise Exception("compress_image_to_bytes вернул None")
+
+                # 3.4. Сохраняем на диск под новым именем
+                filename = f"block_{business_id}_{uuid.uuid4().hex}.webp"
                 fullpath = os.path.join(UPLOAD_DIR, filename)
                 with open(fullpath, "wb") as f:
-                    f.write(buf.read())
+                    f.write(jpeg_io.getvalue())
+
+                # 3.5. Отмечаем публичный путь
                 block_path = f"/uploads_business/{filename}"
             except Exception as e:
-                logging.error(f"Ошибка при сохранении изображения: {e}")
-                raise HTTPException(status_code=500, detail="Ошибка при сохранении изображения")
+                logging.error(f"Ошибка при сохранении изображения блока: {e}")
+                raise HTTPException(status_code=500, detail="Ошибка при обработке изображения")
 
         # 4) Если block_id пришёл – обновляем существующий блок
         if block_id:
