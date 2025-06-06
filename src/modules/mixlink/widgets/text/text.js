@@ -60,6 +60,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const description = descriptionInput.value.trim();
         const align = document.querySelector(".text-align.active")?.dataset.align || "left";
         const size = document.querySelector(".size-button.active")?.dataset.size || "large";
+        const blockId = document.getElementById("block-id").value;
 
         const formData = new FormData();
         formData.append("block_type", "text");
@@ -67,6 +68,7 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.append("description", description);
         formData.append("align", align);
         formData.append("size", size);
+        formData.append("block_id", blockId);
 
         try {
             const response = await fetch("/mixlink/save_text_block", {
@@ -75,7 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
             if (response.ok) {
                 closeModal(document.getElementById("modal-text"));
-                // Здесь можно добавить обновление списка блоков на странице
+                location.reload();
             } else {
                 console.error("Ошибка при сохранении блока");
             }
