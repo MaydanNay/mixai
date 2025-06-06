@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     widgets.forEach(widget => {
         widget.addEventListener("click", function () {
-            const widgetType = this.getAttribute("data-type"); // Узнаём, какой виджет был нажат
+            const widgetType = this.getAttribute("data-type");
 
             // Закрываем все модальные окна
             document.querySelectorAll(".modal-wrapper").forEach(modal => {
@@ -159,12 +159,12 @@ document.addEventListener("DOMContentLoaded", function () {
             widgetsTab.classList.add("active");
             widgetsIcon.src = "/mixlink/basic/images/widgets_active.svg";
             shopIcon.src = "/mixlink/basic/images/bag.svg";
-            widgetsPanel.style.display = "block"; // Показываем контент виджетов
+            widgetsPanel.style.display = "block";
         } else if (tabName === "shop") {
             shopTab.classList.add("active");
             shopIcon.src = "/mixlink/basic/images/bag_active.svg";
             widgetsIcon.src = "/mixlink/basic/images/widgets.svg";
-            shopPanel.style.display = "block"; // Показываем контент магазина
+            shopPanel.style.display = "block";
         }
     }
 
