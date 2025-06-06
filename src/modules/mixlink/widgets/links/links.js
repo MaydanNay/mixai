@@ -67,7 +67,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('save-links').addEventListener('click', () => {
             saveLinkWidgetState();
             renderSavedLinks();
-            window.location.href = '/business/mixlink';
         });
     }
     
