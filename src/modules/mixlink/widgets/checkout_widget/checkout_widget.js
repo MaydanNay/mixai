@@ -19,10 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-
-
 // Пример заполнения "чека" (receipt) из массива
-
 function renderReceiptItems(cart) {
   const receiptItemsContainer = document.getElementById("receipt-items");
   const receiptTotal = document.getElementById("receipt-total");
