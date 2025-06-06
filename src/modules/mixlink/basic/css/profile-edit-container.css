@@ -1,5 +1,4 @@
-.remove-cover-btn,
-.delete-block-btn {
+.remove-cover-btn {
     position: absolute; 
     bottom: 50px; 
     left: 220px; 
@@ -16,8 +15,7 @@
     transition: background-color 0.3s; 
 }
 
-.remove-cover-btn:hover,
-.delete-block-btn:hover {
+.remove-cover-btn:hover {
     background-color: rgb(59, 13, 13); 
 }
 
