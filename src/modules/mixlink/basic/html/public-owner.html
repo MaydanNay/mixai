@@ -83,12 +83,33 @@
             <div class="tab-panel widgets-panel" style="display: block;">
                 <div class="widget-container" id="widget-container">
                     <!-- Блоки -->
-                    {% if blocks %}
+                    <!-- {% if blocks %}
                         {% for block in blocks %}
                             <a href="{{ block.url }}" target="_blank" 
                                 class="widget {{ block.size }}"
                                 style="background-image: url('{{ block.image }}');">
                             </a>
+                        {% endfor %}
+                    {% endif %} -->
+                    {% if blocks %}
+                        {% for block in blocks %}
+                            <div class="widget {{ block.size }}"
+                                data-id="{{ block.id }}"
+                                data-type="block"
+                                data-image="{{ block.image }}"
+                                data-size="{{ block.size }}"
+                                data-bg-position="{{ block.bg_position|default('center center') }}"
+                                data-url="{{ block.url }}"
+                                style="
+                                    --bg-image: url('{{ block.image }}');
+                                    --bg-position: {{ block.bg_position|default('center center') }};
+                                ">
+                                {% if block.url %}
+                                    <img src="/mixlink/widgets/images/link.png"
+                                        alt="Link"
+                                        class="block-link-icon"/>
+                                {% endif %}
+                            </div>
                         {% endfor %}
                     {% endif %}
                 </div>

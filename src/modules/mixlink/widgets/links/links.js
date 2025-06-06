@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sortableInstance) sortableInstance.destroy();
         sortableInstance = new Sortable(linkContainer, {
             handle: '.drag-handle', // за что захватывать элемент
-            animation: 100, // плавность анимации перетаскивания
+            animation: 150, // плавность анимации перетаскивания
             onEnd: () => { 
                 saveLinkWidgetState();
                 enforceMinimumInput();
@@ -237,8 +237,6 @@ document.addEventListener('DOMContentLoaded', () => {
     setupLinkWidgetFunctionality();
 
     // Эти две маленькие утилиты обеспечат:
-    // • Если внутри linkContainer ровно 1 <div.link-input> → эту кнопку «✖» скрыть.
-    // • Если больше одного, у всех полей «✖» видимы.
     function enforceMinimumInput() {
         const allInputs = linkContainer.querySelectorAll('.link-input');
         if (allInputs.length === 1) {
@@ -257,4 +255,3 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btn) btn.style.display = 'inline-flex';
     }
 });
-
