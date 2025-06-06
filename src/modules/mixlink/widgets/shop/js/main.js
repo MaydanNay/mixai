@@ -104,7 +104,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 showNotification("Укажите стоимость товара / услуги");
                 return;
             }
-            if (quantity <= 1) { 
+            if (quantity <= 0) { 
                 showNotification("Количество должно быть не меньше 1"); 
                 return; 
             }
