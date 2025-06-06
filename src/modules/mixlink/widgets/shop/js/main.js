@@ -4,9 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const response = await fetch('/mixlink/products/', {
                 method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: {'Content-Type': 'application/json'},
             });
             if (!response.ok) {
                 if (response.status === 401) {
@@ -101,11 +99,11 @@ document.addEventListener("DOMContentLoaded", function () {
             const productImageFile = productImageInput.files[0];
 
             if (!name) {
-                showNotification("Введите название товара!");
+                showNotification("Введите название товара / услуги");
                 return;
             }
             if (price <= 0) {
-                showNotification("Введите корректную цену!");
+                showNotification("Укажите стоимость товара / услуги");
                 return;
             }
             if (quantity <= 0) { 
