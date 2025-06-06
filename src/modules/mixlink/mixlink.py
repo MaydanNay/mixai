@@ -39,6 +39,7 @@ def get_platform_icon(url):
     return '/mixlink/widgets/images/link.png'
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
+
     @mix_link.post("/mixlink/save_block")
     async def save_block(
         request: Request,
@@ -85,25 +86,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         # 3) Если прислали файл – сохраняем его и формируем новый путь
         block_path = None
-        # if block_image and block_image.filename:
-        #     try:
-        #         raw = await block_image.read()
-        #         img = Image.open(io.BytesIO(raw)).convert("RGB")
-
-        #         if img.width > 1080 or img.height > 1080:
-        #             img = img.resize((img.width // 2, img.height // 2), Image.Resampling.LANCZOS)
-        #         buf = io.BytesIO()
-        #         img.save(buf, format="WEBP", quality=85, method=6)
-        #         buf.seek(0)
-        #         filename = f"block_{business_id}_{os.path.splitext(block_image.filename)[0]}.webp"
-        #         fullpath = os.path.join(UPLOAD_DIR, filename)
-        #         with open(fullpath, "wb") as f:
-        #             f.write(buf.read())
-        #         block_path = f"/uploads_business/{filename}"
-        #     except Exception as e:
-        #         logging.error(f"Ошибка при сохранении изображения: {e}")
-        #         raise HTTPException(status_code=500, detail="Ошибка при сохранении изображения")
-
         if block_image and block_image.filename:
             try:
                 # 3.1. Читаем «сырые» байты и открываем PIL-объект
@@ -224,14 +206,11 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Сохраняем обратно в БД
         try:
-            await db_conn.execute_query(
-                """
-                UPDATE managers_and_businesses.businesses
-                SET business_blocks = $2
-                WHERE business_id = $1
-                """,
-                (business_id, json.dumps(existing_blocks)), fetch=False
-            )
+            await db_conn.execute_query("""
+                    UPDATE managers_and_businesses.businesses
+                    SET business_blocks = $2
+                    WHERE business_id = $1
+                """, (business_id, json.dumps(existing_blocks)), fetch=False)
         except Exception as e:
             logging.error(f"[delete_block] Ошибка при обновлении business_blocks: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")
@@ -357,60 +336,97 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         return RedirectResponse(url=f"/{mxr}", status_code=303)
 
     @mix_link.get("/{mxr}", response_class=HTMLResponse)
-    async def get_mxr(request: Request, mxr: str, current_user: dict = Depends(get_current_user_optional)):
-        if current_user is None:
-            return RedirectResponse(url=f"/business/login", status_code=303)
-        
-        # Проверяем, является ли пользователь бизнесом
-        role = current_user.get("role")
-        if role != "business":
-            logging.info("Доступ в личный кабинет бизнеса доступен только business")
-            return RedirectResponse(url=f"/business/login", status_code=303)
-        
-        if mxr != current_user.get("mxr"):
-            logging.info("mxr не совпадает")
-            return RedirectResponse(url=f"/{current_user.get('mxr')}", status_code=303)
-        
-        # Парсим business_links из строки JSON в список
-        business_links_str = current_user.get("business_links")
-        existing_links = json.loads(business_links_str) if business_links_str else []
+    async def get_public_mxr(request: Request, mxr: str):
+        """Возвращает публичную страницу бизнес-аккаунта по его персональному mxr.
+        Не требует, чтобы посетитель был залогинен под этим же mxr.
+        """
+        # 1) Находим в БД запись, у которой mxr = переданное в URL
+        row = await db_conn.execute_query("""
+            SELECT business_id, business_description, business_profile_cover_image,
+                business_profile_avatar_image, business_links, business_blocks
+            FROM managers_and_businesses.businesses
+            WHERE mxr = $1
+        """, (mxr,))
+        if not row:
+            # Если не нашли ни одного бизнеса с таким mxr → 404
+            raise HTTPException(status_code=404, detail="Страница не найдена")
 
-        # Добавляем путь к иконке для каждой ссылки
+        # Предположим, что row[0] – результат вида: { 'business_id': ..., 'business_description': ..., ... }
+        biz = row[0]
+
+        # 2) Распарсим ссылки и блоки из JSON-строк
+        existing_links = []
+        if biz.get("business_links"):
+            try:
+                existing_links = json.loads(biz["business_links"])
+            except:
+                existing_links = []
+
+        # Добавим иконки к ссылкам, если нужно
         for link in existing_links:
-            link['icon'] = get_platform_icon(link['url'])
+            if isinstance(link, dict) and link.get("url"):
+                link["icon"] = get_platform_icon(link["url"])
 
-        # Вычитываем поле business_blocks из БД:
-        row = await db_conn.execute_query(
-            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (current_user["business_id"],))
-        
         blocks = []
-        if row and row[0].get("business_blocks") is not None:
-            raw = row[0]["business_blocks"]
-            if isinstance(raw, str):
-                try:
-                    blocks = json.loads(raw)
-                except json.JSONDecodeError:
-                    blocks = []
-            elif isinstance(raw, list):
-                blocks = raw
-            else:
+        if biz.get("business_blocks"):
+            try:
+                blocks = json.loads(biz["business_blocks"])
+            except:
                 blocks = []
 
-        try:
-            return templates.TemplateResponse("basic/html/public-owner.html", {
-                "request": request,
-                "current_user": current_user,
-                "mxr": mxr,
-                "description": current_user.get("business_description") or "",
-                "cover_image": current_user.get("business_profile_cover_image") or None,
-                "avatar_image": current_user.get("business_profile_avatar_image") or None,
-                "links": existing_links,
-                "blocks": blocks
-            })
-        except Exception as e:
-            logging.error(f"Ошибка получения данных из куки: {str(e)}")
-            raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
+        # 3) Собираем все нужные контекстные переменные и возвращаем шаблон
+        return templates.TemplateResponse("basic/html/public-owner.html", {
+            "request": request,
+            "mxr": mxr,  # передаём точно то, что в URL
+            "description": biz.get("business_description") or "",
+            "cover_image": biz.get("business_profile_cover_image") or None,
+            "avatar_image": biz.get("business_profile_avatar_image") or None,
+            "links": existing_links,
+            "blocks": blocks
+        })
+    
+    # @mix_link.get("/{mxr}", response_class=HTMLResponse)
+    # async def get_mxr(request: Request, mxr: str):
+    #     # Парсим business_links из строки JSON в список
+    #     business_links_str = current_user.get("business_links")
+    #     existing_links = json.loads(business_links_str) if business_links_str else []
+
+    #     # Добавляем путь к иконке для каждой ссылки
+    #     for link in existing_links:
+    #         link['icon'] = get_platform_icon(link['url'])
+
+    #     # Вычитываем поле business_blocks из БД:
+    #     row = await db_conn.execute_query(
+    #         "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
+    #         (current_user["business_id"],))
+        
+    #     blocks = []
+    #     if row and row[0].get("business_blocks") is not None:
+    #         raw = row[0]["business_blocks"]
+    #         if isinstance(raw, str):
+    #             try:
+    #                 blocks = json.loads(raw)
+    #             except json.JSONDecodeError:
+    #                 blocks = []
+    #         elif isinstance(raw, list):
+    #             blocks = raw
+    #         else:
+    #             blocks = []
+
+    #     try:
+    #         return templates.TemplateResponse("basic/html/public-owner.html", {
+    #             "request": request,
+    #             "current_user": current_user,
+    #             "mxr": mxr,
+    #             "description": current_user.get("business_description") or "",
+    #             "cover_image": current_user.get("business_profile_cover_image") or None,
+    #             "avatar_image": current_user.get("business_profile_avatar_image") or None,
+    #             "links": existing_links,
+    #             "blocks": blocks
+    #         })
+    #     except Exception as e:
+    #         logging.error(f"Ошибка получения данных из куки: {str(e)}")
+    #         raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
 
 
 

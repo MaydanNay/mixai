@@ -77,7 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-     // Сразу после загрузки страницы: добавляем «large» к imagePlaceholder и hidden-полю
+    // Сразу после загрузки страницы: добавляем «large» к imagePlaceholder и hidden-полю
     const sizeButtons = document.querySelectorAll(".size-button");
     const imagePlaceholder = document.getElementById("image-placeholder");
     const hiddenSizeInput = document.getElementById("block-size-value");
