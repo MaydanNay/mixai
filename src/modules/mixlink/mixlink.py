@@ -556,6 +556,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             if owner_mxr and owner_mxr == mxr:
                 is_owner = True
 
+        logging.info(products)
+        
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "mxr": mxr,
