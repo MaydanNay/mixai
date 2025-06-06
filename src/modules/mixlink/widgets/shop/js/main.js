@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Функция для получения продуктов с backend
     async function fetchProducts() {
         try {
-            const response = await fetch('/mixlink/products/', {
+            const response = await fetch('/mixlink/products', {
                 method: 'GET',
                 headers: {'Content-Type': 'application/json'},
             });

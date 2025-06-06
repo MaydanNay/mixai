@@ -177,4 +177,44 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="/mixlink/widgets/shop/js/elements.js"></script>
+    <script src="/mixlink/widgets/shop/js/modalHandlers.js"></script>
+    <script src="/mixlink/widgets/shop/js/productUtils.js"></script>
+    <script src="/mixlink/widgets/shop/js/productHandlers.js"></script>
+    <script src="/mixlink/widgets/shop/js/main.js"></script>
+    <script>
+        function changeTab(tabName) {
+            const widgetsPanel = document.querySelector('.widgets-panel');
+            const shopPanel = document.querySelector('.shop-panel');
+            const tabWidgets = document.getElementById('tab-widgets');
+            const tabShop = document.getElementById('tab-shop');
+
+            if (tabName === 'widgets') {
+                widgetsPanel.style.display = 'block';
+                shopPanel.style.display = 'none';
+                tabWidgets.classList.add('active');
+                tabShop.classList.remove('active');
+            } else if (tabName === 'shop') {
+                widgetsPanel.style.display = 'none';
+                shopPanel.style.display = 'block';
+                tabWidgets.classList.remove('active');
+                tabShop.classList.add('active');
+            }
+        }
+        document.addEventListener("DOMContentLoaded", function () {
+            const shopItems = document.querySelectorAll(".shop-item");
+            shopItems.forEach(item => {
+                item.addEventListener("click", function () {
+                    const product = {
+                        id: item.dataset.id,
+                        name: item.dataset.name,
+                        price: item.dataset.price,
+                        image: item.dataset.image,
+                        description: item.dataset.description
+                    };
+                    openProductModal(product);
+                });
+            });
+        });
+    </script>
 {% endblock %}

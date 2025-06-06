@@ -40,7 +40,7 @@ def get_platform_icon(url):
 
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
-    @mix_link.get("/mixlink/products/")
+    @mix_link.get("/mixlink/products")
     async def get_products(
         current_user: dict = Depends(get_current_user_optional)
     ):
@@ -78,7 +78,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         product_price: float = Form(...),
         product_quantity: int = Form(...),
         product_description: Optional[str] = Form(None),
-        product_id: Optional[str] = Form(None),  # UUID существующего товара или пусто
+        product_id: Optional[str] = Form(None),
         current_user: dict = Depends(get_current_user_optional)
     ):
         if current_user is None:
@@ -130,7 +130,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         if not product_id and image_path is None:
             raise HTTPException(status_code=400, detail="Изображение товара обязательно для нового товара")
-
 
         # 3. Если передан product_id — обновляем существующий товар, иначе — создаём новый
         if product_id:
@@ -340,7 +339,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             WHERE business_id = $1
         """, (business_id, json.dumps(existing_blocks)), fetch=False)
 
-        # return {"url": f"/{current_user.get('mxr')}"}
         return {"url": "/business/mixlink"}
 
 
@@ -546,7 +544,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             try:
                 products = json.loads(biz["business_products"])
             except:
-                # Если вдруг JSON кривой, оставим пустой список
                 products = []
 
         # Определяем, владеет ли этой страницей текущий пользователь
@@ -556,7 +553,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             if owner_mxr and owner_mxr == mxr:
                 is_owner = True
 
-        logging.info(products)
+        logging.info(f"[products] {products}")
         
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
