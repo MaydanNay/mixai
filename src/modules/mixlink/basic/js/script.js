@@ -37,6 +37,7 @@ const zoomSlider = document.getElementById('zoom-slider');
 let isDragging = false;
 let startX = 0;
 let startY = 0;
+let endX = 0;
 let backgroundPosX = 50; // В процентах
 let backgroundPosY = 50; // В процентах
 let backgroundSize = 100; // В процентах
@@ -135,70 +136,66 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 // Скрипт для переключения между вкладками "Виджеты" и "Магазин"
-document.addEventListener("DOMContentLoaded", function () {
-    function changeTab(tabName) {
-        const widgetsTab = document.getElementById("tab-widgets");
-        const shopTab = document.getElementById("tab-shop");
+function changeTab(tabName) {
+    const widgetsTab = document.getElementById("tab-widgets");
+    const shopTab = document.getElementById("tab-shop");
 
-        const widgetsIcon = document.getElementById("widgets-icon");
-        const shopIcon = document.getElementById("shop-icon");
+    const widgetsIcon = document.getElementById("widgets-icon");
+    const shopIcon = document.getElementById("shop-icon");
 
-        const widgetsPanel = document.querySelector(".widgets-panel");
-        const shopPanel = document.querySelector(".shop-panel");
+    const widgetsPanel = document.querySelector(".widgets-panel");
+    const shopPanel = document.querySelector(".shop-panel");
 
-        // Сбрасываем активные классы у вкладок
-        widgetsTab.classList.remove("active");
-        shopTab.classList.remove("active");
+    // Сбрасываем активные классы у вкладок
+    widgetsTab.classList.remove("active");
+    shopTab.classList.remove("active");
 
-        // Скрываем оба блока контента
-        widgetsPanel.style.display = "none";
-        shopPanel.style.display = "none";
+    // Скрываем оба блока контента
+    widgetsPanel.style.display = "none";
+    shopPanel.style.display = "none";
 
-        // Активируем выбранную вкладку и контент
-        if (tabName === "widgets") {
-            widgetsTab.classList.add("active");
-            widgetsIcon.src = "/mixlink/basic/images/widgets_active.svg";
-            shopIcon.src = "/mixlink/basic/images/bag.svg";
-            widgetsPanel.style.display = "block";
-        } else if (tabName === "shop") {
-            shopTab.classList.add("active");
-            shopIcon.src = "/mixlink/basic/images/bag_active.svg";
-            widgetsIcon.src = "/mixlink/basic/images/widgets.svg";
-            shopPanel.style.display = "block";
+    // Активируем выбранную вкладку и контент
+    if (tabName === "widgets") {
+        widgetsTab.classList.add("active");
+        widgetsIcon.src = "/mixlink/basic/images/widgets_active.svg";
+        shopIcon.src = "/mixlink/basic/images/bag.svg";
+        widgetsPanel.style.display = "block";
+    } else if (tabName === "shop") {
+        shopTab.classList.add("active");
+        shopIcon.src = "/mixlink/basic/images/bag_active.svg";
+        widgetsIcon.src = "/mixlink/basic/images/widgets.svg";
+        shopPanel.style.display = "block";
+    }
+}
+
+// Назначаем обработчики кликов
+document.getElementById("tab-widgets").addEventListener("click", function () {
+    changeTab("widgets");
+});
+
+document.getElementById("tab-shop").addEventListener("click", function () {
+    changeTab("shop");
+});
+
+// Устанавливаем вкладку "Виджеты" по умолчанию
+changeTab("widgets");
+
+// === Добавляем свайп-переключение ===
+const tabsContainer = document.querySelector(".tabs-content");
+
+tabsContainer.addEventListener("touchstart", function (event) {
+    startX = event.touches[0].clientX; // Запоминаем начальное касание
+});
+
+tabsContainer.addEventListener("touchend", function (event) {
+    endX = event.changedTouches[0].clientX; // Запоминаем конечное касание
+
+    let diffX = startX - endX;
+    if (Math.abs(diffX) > 50) { // Минимальная длина свайпа (50px)
+        if (diffX > 0) {
+            changeTab("shop"); // Свайп влево → переключаем на магазин
+        } else {
+            changeTab("widgets"); // Свайп вправо → переключаем на виджеты
         }
     }
-
-    // Назначаем обработчики кликов
-    document.getElementById("tab-widgets").addEventListener("click", function () {
-        changeTab("widgets");
-    });
-
-    document.getElementById("tab-shop").addEventListener("click", function () {
-        changeTab("shop");
-    });
-
-    // Устанавливаем вкладку "Виджеты" по умолчанию
-    changeTab("widgets");
-
-    // === Добавляем свайп-переключение ===
-    let startX = 0;
-    let endX = 0;
-    const tabsContainer = document.querySelector(".tabs-content");
-
-    tabsContainer.addEventListener("touchstart", function (event) {
-        startX = event.touches[0].clientX; // Запоминаем начальное касание
-    });
-
-    tabsContainer.addEventListener("touchend", function (event) {
-        endX = event.changedTouches[0].clientX; // Запоминаем конечное касание
-
-        let diffX = startX - endX;
-        if (Math.abs(diffX) > 50) { // Минимальная длина свайпа (50px)
-            if (diffX > 0) {
-                changeTab("shop"); // Свайп влево → переключаем на магазин
-            } else {
-                changeTab("widgets"); // Свайп вправо → переключаем на виджеты
-            }
-        }
-    });
 });
