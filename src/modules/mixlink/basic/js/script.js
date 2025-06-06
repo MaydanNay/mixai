@@ -3,33 +3,7 @@ const avatarInput = document.getElementById('avatar-upload');
 const avatarImage = document.querySelector('.avatar');
 const widgets = document.querySelectorAll('.widget-body');
 
-// Переменные для хранения названия и описания страницы
-// widgets.forEach(widget => {
-//     widget.addEventListener('mouseenter', () => {
-//         widget.style.cursor = 'grab';
-//     });
-//     widget.addEventListener('mouseleave', () => {
-//         widget.style.cursor = 'default';
-//     });
-// });
-
-// Открытие диалога загрузки файла
-// avatarInput.addEventListener('change', function () {
-//     const file = this.files[0];
-//     if (file) {
-//         const reader = new FileReader();
-
-//         reader.onload = function (e) {
-//             avatarImage.src = e.target.result;
-//         };
-//         reader.readAsDataURL(file);
-//     }
-// });
-
 // Скрипт для редактирования обложки
-// const coverInput = document.getElementById('cover-upload');
-// const coverImage = document.querySelector('.profile-cover-image');
-// const changeCoverButton = document.getElementById('change-cover-btn');
 const saveButton = document.getElementById('save-button');
 const zoomSlider = document.getElementById('zoom-slider');
 
@@ -41,25 +15,6 @@ let endX = 0;
 let backgroundPosX = 50; // В процентах
 let backgroundPosY = 50; // В процентах
 let backgroundSize = 100; // В процентах
-
-// Открытие диалога загрузки файла
-// changeCoverButton.addEventListener('click', () => coverInput.click());
-
-// Замена обложки
-// coverInput.addEventListener('change', function () {
-//     const file = this.files[0];
-
-//     if (file) {
-//         const reader = new FileReader();
-
-//         reader.onload = function (e) {
-//             coverImage.style.backgroundImage = `url(${e.target.result})`;
-//             coverImage.style.backgroundSize = `${backgroundSize}%`; // Задаём начальный размер
-//             coverImage.style.backgroundPosition = `${backgroundPosX}% ${backgroundPosY}%`; // Центрирование
-//         };
-//         reader.readAsDataURL(file);
-//     }
-// });
 
 // Элементы для управления названием и описанием страницы
 const pageTitle = document.getElementById('page-title');
