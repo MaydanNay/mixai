@@ -174,7 +174,6 @@ body.modal-open {
     justify-content: center;
     align-items: center;
     gap: 10px;
-    /* margin: 30px auto 40px auto; */
     width: 100%;
     max-width: 600px;
 }
@@ -192,32 +191,10 @@ body.modal-open {
     cursor: pointer;
     text-align: center;
     transition: background-color 0.3s ease, transform 0.2s ease;
-    box-sizing: border-box; /* Добавлено для точного расчета размеров */
-}
-
-.save-button-block {
-    background-color: #CFCFCF;
-    color: #000;
-}
-
-.save-button-block:hover {
-    background-color: #d9d9d9;
-    transform: scale(1.05);
+    box-sizing: border-box;
 }
 
 .save-button-block:active {
     background-color: #888888;
     transform: scale(0.95);
 }
-
-/* .delete-block-btn {
-    background-color: rgba(65, 19, 19, 0.537);
-    color: #CFCFCF;
-    position: static; 
-}
-
-.delete-block-btn:hover {
-    background-color: rgb(59, 13, 13);
-} */
-
-/* Убираем влияние position: absolute, если оно есть */
