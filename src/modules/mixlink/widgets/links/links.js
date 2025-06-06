@@ -36,22 +36,15 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const defaultBlock = modalBody.querySelector('.default-content');
             if (widgetTitle === 'Ссылка') {
-                // Подставляем заголовок в <h2>
                 modalBody.querySelector('h2').textContent = widgetTitle;
-                // Показываем «ссылочный» блок
                 linkWidgetContent.classList.remove('hidden');
-                // Скрываем дефолтный контент
                 modalBody.querySelector('.default-content').classList.add('hidden');
                 if (defaultBlock) defaultBlock.classList.add('hidden');
-                // Восстанавливаем старые ссылки из window.linkWidgetState
                 restoreLinkWidgetState();
             } else {
-                // Для других виджетов прячем ссылочный блок и просто выводим описание
                 linkWidgetContent.classList.add('hidden');
                 if (defaultBlock) {
                     defaultBlock.classList.remove('hidden');
-                    // Внутри default-content можно менять текст:
-                    // defaultBlock.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
                 }
             }
         });
@@ -82,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sortableInstance) sortableInstance.destroy();
         sortableInstance = new Sortable(linkContainer, {
             handle: '.drag-handle', // за что захватывать элемент
-            animation: 150, // плавность анимации перетаскивания
+            animation: 100, // плавность анимации перетаскивания
             onEnd: () => { 
                 saveLinkWidgetState();
                 enforceMinimumInput();
