@@ -13,7 +13,7 @@ const saveProductButton = editProductModal ? editProductModal.querySelector("#sa
 const productNameInput = document.getElementById("product-name");
 const productPriceInput = document.getElementById("product-price");
 const productDescInput = document.getElementById("product-description");
-const productImageInput = document.getElementById("product-image");
+const productImageInput = document.getElementById("product-image-input");
 const previewImg = document.getElementById("preview-img");
 
 // Элементы для просмотра товара (модальное окно товара)
