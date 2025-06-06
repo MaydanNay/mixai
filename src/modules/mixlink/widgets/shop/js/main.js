@@ -88,9 +88,9 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     if (saveProductButton) {
-        saveProductButton.addEventListener("click", async function (e) {
-            e.preventDefault();
-
+        saveProductButton.addEventListener("click", async function () {
+            console.log("saveProductButton clicked");
+            
             const name = productNameInput.value.trim();
             const price = parseFloat(productPriceInput.value.trim()) || 0;
             const quantity = parseInt(document.getElementById("product-quantity").value.trim()) || 1;
