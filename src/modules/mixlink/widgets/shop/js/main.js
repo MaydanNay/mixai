@@ -139,6 +139,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 editProductModal.style.display = "none";
                 resetEditForm();
                 currentEditIndex = null;
+
+                // ПЕРЕКЛЮЧАЕМСЯ на таб “shop”
+                if (typeof changeTab === "function") {
+                    changeTab("shop");
+                }
             } catch (error) {
                 console.error('Ошибка:', error);
                 showNotification('Не удалось сохранить продукт');
