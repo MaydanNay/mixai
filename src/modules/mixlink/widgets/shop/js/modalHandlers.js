@@ -1,4 +1,3 @@
-const productModal = document.getElementById("product-modal");
 const quantityElem = document.getElementById("quantity");
 const decreaseBtn = document.getElementById("decrease");
 const increaseBtn = document.getElementById("increase");
