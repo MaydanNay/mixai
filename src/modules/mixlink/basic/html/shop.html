@@ -24,7 +24,7 @@
                 <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
             </button>
 
-            <h2>Создать товар</h2>
+            <h2>Создание<br>товара / услуги</h2>
 
             <form id="product-form" enctype="multipart/form-data">
                 <!-- Скрытое поле для product_id -->
@@ -46,7 +46,7 @@
                 <input type="number" name="product_price" id="product-price" placeholder="Цена товара" required>
 
                 <p>Количество</p>
-                <input type="number" name="product_quantity" id="product-quantity" placeholder="Количество товара" required>
+                <input type="number" name="product_quantity" id="product-quantity" min="1", value="1" required>
 
                 <p>Описание</p>
                 <textarea name="product_description" id="product-description" placeholder="Описание товара"></textarea>

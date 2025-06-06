@@ -89,8 +89,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (saveProductButton) {
         saveProductButton.addEventListener("click", async function () {
-            // e.preventDefault();
-            
             const name = productNameInput.value.trim();
             const price = parseFloat(productPriceInput.value.trim()) || 0;
             const quantity = parseInt(document.getElementById("product-quantity").value.trim()) || 1;
@@ -106,8 +104,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 showNotification("Укажите стоимость товара / услуги");
                 return;
             }
-            if (quantity <= 0) { 
-                showNotification("Количество должно быть больше 0"); 
+            if (quantity <= 1) { 
+                showNotification("Количество должно быть не меньше 1"); 
                 return; 
             }
 

@@ -21,7 +21,7 @@ function resetEditForm() {
     }
 
     if (productQuantityInput) {
-        productQuantityInput.value = "";
+        productQuantityInput.value = 1;
     } else {
         console.error("Элемент с id 'product-quantity' не найден");
     }
