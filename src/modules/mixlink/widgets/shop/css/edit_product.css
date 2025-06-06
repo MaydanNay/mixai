@@ -108,7 +108,7 @@
 #save-product,
 #save-button-block {
   width: 48%;
-  max-width: 149px;
+  max-width: 155px;
   padding: 16px 20px;
   margin: 30px auto 40px auto;
   display: block;
@@ -134,7 +134,7 @@
 .delete-button,
 .delete-block-btn {
   width: 48%;
-  max-width: 149px;
+  max-width: 155px;
   padding: 16px 20px;
   margin: 30px auto 40px auto;
   display: block;
