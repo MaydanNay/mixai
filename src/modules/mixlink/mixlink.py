@@ -38,8 +38,8 @@ def get_platform_icon(url):
             return platforms[key]
     return '/mixlink/widgets/images/link.png'
 
-def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
+def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/save_block")
     async def save_block(
         request: Request,
@@ -53,15 +53,13 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     ):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
-
         business_id = current_user.get("business_id")
 
-        # 1) Считываем текущие блоки из БД
+        # Считываем текущие блоки из БД
         existing_blocks = []
-        row = await db_conn.execute_query(
-            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,)
-        )
+        row = await db_conn.execute_query("""
+            SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+        """, (business_id,))
         if row and row[0].get("business_blocks") is not None:
             raw = row[0]["business_blocks"]
             if isinstance(raw, str):
@@ -76,7 +74,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             existing_blocks = []
 
-        # 2) Валидация URL (если заполнено)
+        # Валидация URL (если заполнено)
         if block_url and not validators.url(block_url):
             raise HTTPException(status_code=400, detail="Некорректный URL")
         if block_url:
@@ -84,56 +82,51 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             if parsed.scheme not in ("http", "https"):
                 raise HTTPException(status_code=400, detail="URL должен начинаться с http:// или https://")
 
-        # 3) Если прислали файл – сохраняем его и формируем новый путь
+        # Если прислали файл – сохраняем его и формируем новый путь
         block_path = None
         if block_image and block_image.filename:
             try:
-                # 3.1. Читаем «сырые» байты и открываем PIL-объект
+                # Читаем «сырые» байты и открываем PIL-объект
                 raw = await block_image.read()
                 img = Image.open(io.BytesIO(raw)).convert("RGB")
 
-                # 3.2. Жестко ресайзим до нужного размера блока
+                # Жестко ресайзим до нужного размера блока
                 img = resize_image(img, block_size)
 
-                # 3.3. Сжимаем в JPEG (quality можно регулировать)
+                # Сжимаем в JPEG (quality можно регулировать)
                 jpeg_io = compress_image(img, quality=30, format="WEBP")
                 if jpeg_io is None:
                     raise Exception("compress_image_to_bytes вернул None")
 
-                # 3.4. Сохраняем на диск под новым именем
+                # Сохраняем на диск под новым именем
                 filename = f"block_{business_id}_{uuid.uuid4().hex}.webp"
                 fullpath = os.path.join(UPLOAD_DIR, filename)
                 with open(fullpath, "wb") as f:
                     f.write(jpeg_io.getvalue())
 
-                # 3.5. Отмечаем публичный путь
+                # Отмечаем публичный путь
                 block_path = f"/uploads_business/{filename}"
             except Exception as e:
                 logging.error(f"Ошибка при сохранении изображения блока: {e}")
                 raise HTTPException(status_code=500, detail="Ошибка при обработке изображения")
 
-        # 4) Если block_id пришёл – обновляем существующий блок
+        # Если block_id пришёл – обновляем существующий блок
         if block_id:
             block = next((b for b in existing_blocks if b.get("id") == block_id), None)
             if not block:
                 raise HTTPException(status_code=404, detail="Блок не найден")
 
-            # 4.1) Если есть новый путь картинки – перезапишем, иначе оставим существующую
+            # Если есть новый путь картинки – перезапишем, иначе оставим существующую
             if block_path:
                 block["image"] = block_path
             else:
-                # Если новая картинка не прислана, нам необходимо сохранить старый путь.
-                # Он приходит в hidden-поле existing_image, но тут мы уже читали base64 -> existing_image из формы.
-                # Поэтому, если у вас в форме лежало <input name="existing_image" value="…">, просто оставим block["image"] без изменения.
                 block["image"] = block.get("image", existing_image)
 
-            # 4.2) Всегда записываем новые size и bg_position и url, даже если файла нет
+            # Всегда записываем новые size и bg_position и url, даже если файла нет
             block["size"] = block_size
             block["url"] = block_url or block.get("url", "")
             block["bg_position"] = bg_position or block.get("bg_position", "center center")
         else:
-            # 5) Создание нового блока (если block_id не указан)
-            #    Для нового блока обязательно нужен файл
             if not block_path:
                 raise HTTPException(status_code=400, detail="Файл изображения обязателен для нового блока")
             new_block = {
@@ -145,13 +138,12 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             }
             existing_blocks.append(new_block)
 
-        # 6) Сохраняем обновлённый список блоков в БД
+        # Сохраняем обновлённый список блоков в БД
         await db_conn.execute_query("""
-                UPDATE managers_and_businesses.businesses
-                SET business_blocks = $2
-                WHERE business_id = $1
-            """, (business_id, json.dumps(existing_blocks)), fetch=False
-        )
+            UPDATE managers_and_businesses.businesses
+            SET business_blocks = $2
+            WHERE business_id = $1
+        """, (business_id, json.dumps(existing_blocks)), fetch=False)
 
         return {"url": f"/{current_user.get('mxr')}"}
 
@@ -164,7 +156,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     ):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
-
         business_id = current_user.get("business_id")
 
         # Сначала извлекаем block_id из payload
@@ -173,12 +164,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=400, detail="ID блока обязателен")
 
         # Затем получаем текущее значение business_blocks из БД
-        row = await db_conn.execute_query(
-            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,)
-        )
-
-        # Парсим business_blocks как список Python
+        row = await db_conn.execute_query("""
+                SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+            """, (business_id,))
         if row and row[0].get("business_blocks") is not None:
             raw = row[0]["business_blocks"]
             if isinstance(raw, str):
@@ -207,10 +195,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         # Сохраняем обратно в БД
         try:
             await db_conn.execute_query("""
-                    UPDATE managers_and_businesses.businesses
-                    SET business_blocks = $2
-                    WHERE business_id = $1
-                """, (business_id, json.dumps(existing_blocks)), fetch=False)
+                UPDATE managers_and_businesses.businesses
+                SET business_blocks = $2
+                WHERE business_id = $1
+            """, (business_id, json.dumps(existing_blocks)), fetch=False)
         except Exception as e:
             logging.error(f"[delete_block] Ошибка при обновлении business_blocks: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")
@@ -230,25 +218,18 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url=f"/business/login", status_code=303)
         
         # Извлекаем из базы текущее значение business_links (JSONB)
+        existing_links = []
         row = await db_conn.execute_query("""
                 SELECT business_links FROM managers_and_businesses.businesses WHERE business_id = $1
             """, (current_user["business_id"],))
-        
-        existing_links = []
         if row and row[0].get("business_links") is not None:
             business_links_data = row[0]["business_links"]
-            
-            # Логируем тип данных для диагностики
-            logging.info(f"[get_mix_link] Тип business_links: {type(business_links_data)}, значение: {business_links_data}")
-            
-            # Если данные — строка, пытаемся распарсить как JSON
             if isinstance(business_links_data, str):
                 try:
                     existing_links = json.loads(business_links_data)
                 except json.JSONDecodeError:
                     logging.error("Ошибка при парсинге business_links: данные не являются корректным JSON")
                     existing_links = []
-            # Если данные уже список, используем их
             elif isinstance(business_links_data, list):
                 existing_links = business_links_data
             else:
@@ -263,11 +244,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 logging.warning(f"Некорректный формат ссылки: {link} — ожидался словарь с ключом 'url'")
                 
         # Вычитываем поле business_blocks из БД:
-        row = await db_conn.execute_query(
-            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (current_user["business_id"],))
-        
         blocks = []
+        row = await db_conn.execute_query("""
+                SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+            """, (current_user["business_id"],))
         if row and row[0].get("business_blocks") is not None:
             raw = row[0]["business_blocks"]
             if isinstance(raw, str):
@@ -279,7 +259,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 blocks = raw
             else:
                 blocks = []
-
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
@@ -325,9 +304,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mxr", response_class=HTMLResponse)
     async def _get_mxr(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
-            logging.info(f"current_user отсутствует")
             return RedirectResponse(url=f"/business/login", status_code=303)
-        
         mxr = current_user.get("mxr")
         if not mxr:
             logging.info(f"mxr отсутствует")
@@ -337,10 +314,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.get("/{mxr}", response_class=HTMLResponse)
     async def get_public_mxr(request: Request, mxr: str):
-        """Возвращает публичную страницу бизнес-аккаунта по его персональному mxr.
-        Не требует, чтобы посетитель был залогинен под этим же mxr.
-        """
-        # 1) Находим в БД запись, у которой mxr = переданное в URL
+        # Находим в БД запись, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
             SELECT business_id, business_description, business_profile_cover_image,
                 business_profile_avatar_image, business_links, business_blocks
@@ -348,13 +322,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             WHERE mxr = $1
         """, (mxr,))
         if not row:
-            # Если не нашли ни одного бизнеса с таким mxr → 404
             raise HTTPException(status_code=404, detail="Страница не найдена")
 
-        # Предположим, что row[0] – результат вида: { 'business_id': ..., 'business_description': ..., ... }
+        # Распарсим ссылки и блоки из JSON-строк
         biz = row[0]
-
-        # 2) Распарсим ссылки и блоки из JSON-строк
         existing_links = []
         if biz.get("business_links"):
             try:
@@ -374,10 +345,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 blocks = []
 
-        # 3) Собираем все нужные контекстные переменные и возвращаем шаблон
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
-            "mxr": mxr,  # передаём точно то, что в URL
+            "mxr": mxr,
             "description": biz.get("business_description") or "",
             "cover_image": biz.get("business_profile_cover_image") or None,
             "avatar_image": biz.get("business_profile_avatar_image") or None,
@@ -385,51 +355,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "blocks": blocks
         })
     
-    # @mix_link.get("/{mxr}", response_class=HTMLResponse)
-    # async def get_mxr(request: Request, mxr: str):
-    #     # Парсим business_links из строки JSON в список
-    #     business_links_str = current_user.get("business_links")
-    #     existing_links = json.loads(business_links_str) if business_links_str else []
-
-    #     # Добавляем путь к иконке для каждой ссылки
-    #     for link in existing_links:
-    #         link['icon'] = get_platform_icon(link['url'])
-
-    #     # Вычитываем поле business_blocks из БД:
-    #     row = await db_conn.execute_query(
-    #         "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-    #         (current_user["business_id"],))
-        
-    #     blocks = []
-    #     if row and row[0].get("business_blocks") is not None:
-    #         raw = row[0]["business_blocks"]
-    #         if isinstance(raw, str):
-    #             try:
-    #                 blocks = json.loads(raw)
-    #             except json.JSONDecodeError:
-    #                 blocks = []
-    #         elif isinstance(raw, list):
-    #             blocks = raw
-    #         else:
-    #             blocks = []
-
-    #     try:
-    #         return templates.TemplateResponse("basic/html/public-owner.html", {
-    #             "request": request,
-    #             "current_user": current_user,
-    #             "mxr": mxr,
-    #             "description": current_user.get("business_description") or "",
-    #             "cover_image": current_user.get("business_profile_cover_image") or None,
-    #             "avatar_image": current_user.get("business_profile_avatar_image") or None,
-    #             "links": existing_links,
-    #             "blocks": blocks
-    #         })
-    #     except Exception as e:
-    #         logging.error(f"Ошибка получения данных из куки: {str(e)}")
-    #         raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
-
-
-
     @mix_link.post("/mixlink/save")
     async def save_mixlink(
         mxr: Optional[str] = Form(None),
@@ -441,7 +366,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     ):
         if current_user is None:
             return RedirectResponse(url=f"/business/login", status_code=303)
-
         business_id = current_user.get("business_id")
 
         if description and len(description) > 300:
@@ -575,28 +499,24 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
         if not current_user:
             raise HTTPException(status_code=401, detail="Неавторизованный")
-
         business_id = current_user.get("business_id")
 
         # Получаем старый путь аватара, чтобы удалить файл
-        row = await db_conn.execute_query(
-            "SELECT business_profile_avatar_image FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,))
+        row = await db_conn.execute_query("""
+                SELECT business_profile_avatar_image FROM managers_and_businesses.businesses WHERE business_id = $1
+            """, (business_id,))
         old_avatar = row[0].get("business_profile_avatar_image") if row else None
         if old_avatar:
             try:
                 os.remove(os.path.join(UPLOAD_DIR, os.path.basename(old_avatar)))
             except Exception:
                 pass
-
-        # Обнуляем поле в базе
-        query = """
-            UPDATE managers_and_businesses.businesses
-            SET business_profile_avatar_image = NULL
-            WHERE business_id = $1
-        """
         try:
-            await db_conn.execute_query(query, (business_id,), fetch=False)
+            await db_conn.execute_query("""
+                UPDATE managers_and_businesses.businesses
+                SET business_profile_avatar_image = NULL
+                WHERE business_id = $1
+            """, (business_id,), fetch=False)
             return {"message": "Аватар удалён"}
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")
@@ -606,13 +526,12 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     async def delete_cover(current_user: dict = Depends(get_current_user_optional)):
         if not current_user:
             raise HTTPException(status_code=401, detail="Неавторизованный")
-
         business_id = current_user.get("business_id")
 
         # Получаем старый путь обложки, чтобы удалить файл
-        row = await db_conn.execute_query(
-            "SELECT business_profile_cover_image FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,))
+        row = await db_conn.execute_query("""
+                SELECT business_profile_cover_image FROM managers_and_businesses.businesses WHERE business_id = $1
+            """, (business_id,))
         old_cover = row[0].get("business_profile_cover_image") if row else None
         if old_cover:
             try:
