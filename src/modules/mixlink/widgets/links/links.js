@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.classList.add('modal-open');
             document.body.style.overflow = 'hidden';
             
+            const defaultBlock = modalBody.querySelector('.default-content');
             if (widgetTitle === 'Ссылка') {
                 // Подставляем заголовок в <h2>
                 modalBody.querySelector('h2').textContent = widgetTitle;
@@ -41,12 +42,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 linkWidgetContent.classList.remove('hidden');
                 // Скрываем дефолтный контент
                 modalBody.querySelector('.default-content').classList.add('hidden');
+                if (defaultBlock) defaultBlock.classList.add('hidden');
                 // Восстанавливаем старые ссылки из window.linkWidgetState
                 restoreLinkWidgetState();
             } else {
                 // Для других виджетов прячем ссылочный блок и просто выводим описание
                 linkWidgetContent.classList.add('hidden');
-                modalBody.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
+                if (defaultBlock) {
+                    defaultBlock.classList.remove('hidden');
+                    // Внутри default-content можно менять текст:
+                    defaultBlock.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
+                }
             }
         });
     });
