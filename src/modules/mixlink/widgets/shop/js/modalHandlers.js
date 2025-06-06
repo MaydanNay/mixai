@@ -1,7 +1,7 @@
-const productModal      = document.getElementById("product-modal");
-const quantityElem      = document.getElementById("quantity");
-const decreaseBtn       = document.getElementById("decrease");
-const increaseBtn       = document.getElementById("increase");
+const productModal = document.getElementById("product-modal");
+const quantityElem = document.getElementById("quantity");
+const decreaseBtn = document.getElementById("decrease");
+const increaseBtn = document.getElementById("increase");
 
 // Функция для открытия модального окна магазина
 function openShopModal() {
@@ -51,6 +51,7 @@ function openEditModal(product, index) {
     productPriceInput.value = isNaN(Number(product.price)) ? "" : product.price;
     productDescInput.value = product.description || "";
     previewImg.src = product.image || "";
+    document.getElementById("product-quantity").value = product.quantity || 1;
 
     currentEditIndex = index;
     editProductModal.style.display = "block";

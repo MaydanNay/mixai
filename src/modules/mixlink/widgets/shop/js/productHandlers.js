@@ -7,30 +7,59 @@ const shopItemsContainer = document.getElementById("shop-items");
 const shopContentContainer = document.getElementById("shop-content"); 
 
 // Функция для создания карточки товара
-function createProductCard(id, name, price, image, description, isPreview = false) {
+// function createProductCard(id, name, price, image, description, isPreview = false) {
+//     const card = document.createElement("div");
+//     card.classList.add("shop-item");
+//     card.dataset.id = id;
+//     card.dataset.name = name;
+//     card.dataset.price = price;
+//     card.dataset.image = image;
+//     card.dataset.description = description;
+    
+//     card.innerHTML = `
+//         <div class="product-image">
+//             <img src="${image}" alt="${name}">
+//         </div>
+//         <div class="product-info">
+//             <p>${name}</p>
+//             <span>${parseFloat(price).toLocaleString()} ₸</span>
+//         </div>
+//     `;
+
+//     card.addEventListener("click", function () {
+//         if (isPreview) {
+//             openEditModal({ id, name, price, image, description }, products.findIndex(p => p.id === id));
+//         } else {
+//             openProductModal({ id, name, price, image, description });
+//         }
+//     });
+
+//     return card;
+// }
+
+function createProductCard(product, isPreview = false) {
     const card = document.createElement("div");
     card.classList.add("shop-item");
-    card.dataset.id = id;
-    card.dataset.name = name;
-    card.dataset.price = price;
-    card.dataset.image = image;
-    card.dataset.description = description;
-    
+    card.dataset.id = product.id;
+    card.dataset.name = product.name;
+    card.dataset.price = product.price;
+    card.dataset.image = product.image;
+    card.dataset.description = product.description;
     card.innerHTML = `
         <div class="product-image">
-            <img src="${image}" alt="${name}">
+            <img src="${product.image}" alt="${product.name}">
         </div>
         <div class="product-info">
-            <p>${name}</p>
-            <span>${parseFloat(price).toLocaleString()} ₸</span>
+            <p>${product.name}</p>
+            <span>${parseFloat(product.price).toLocaleString()} ₸</span>
         </div>
     `;
 
     card.addEventListener("click", function () {
         if (isPreview) {
-            openEditModal({ id, name, price, image, description }, products.findIndex(p => p.id === id));
+            openEditModal(product, products.findIndex(p => p.id === product.id));
         } else {
-            openProductModal({ id, name, price, image, description });
+            openProductModal(product);
         }
     });
 
@@ -59,10 +88,10 @@ function updateProductList() {
 
     products.forEach((product) => {
         const price = parseFloat(product.price);
-        const catalogCard = createProductCard(product.id, product.name, price, product.image, product.description);
+        const catalogCard = createProductCard(product);
         shopItemsContainer.appendChild(catalogCard);
 
-        const previewCard = createProductCard(product.id, product.name, price, product.image, product.description, true);
+        const previewCard = createProductCard(product, true);
         shopContentContainer.appendChild(previewCard);
     });
 }
