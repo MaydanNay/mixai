@@ -160,9 +160,7 @@ document.addEventListener("DOMContentLoaded", function () {
             try {
                 const response = await fetch('/mixlink/products/delete', {
                     method: 'DELETE',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
+                    headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ product_id: productId }),
                 });
                 if (!response.ok) {
