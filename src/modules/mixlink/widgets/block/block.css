@@ -210,12 +210,14 @@ body.modal-open {
     transform: scale(0.95);
 }
 
-.delete-block-btn {
+/* .delete-block-btn {
     background-color: rgba(65, 19, 19, 0.537);
     color: #CFCFCF;
-    position: static; /* Убираем влияние position: absolute, если оно есть */
+    position: static; 
 }
 
 .delete-block-btn:hover {
     background-color: rgb(59, 13, 13);
-}
+} */
+
+/* Убираем влияние position: absolute, если оно есть */
