@@ -10,8 +10,10 @@ const emptyShopMessage = document.getElementById("empty-shop-message");
 const editProductModal = document.getElementById("edit-product-modal");
 const closeEditModalButton = editProductModal ? editProductModal.querySelector(".close-modal") : null;
 const saveProductButton = editProductModal ? editProductModal.querySelector("#save-product") : null;
+const productIdInput = document.getElementById("product-id");
 const productNameInput = document.getElementById("product-name");
 const productPriceInput = document.getElementById("product-price");
+const productQuantityInput = document.getElementById("product-quantity");
 const productDescInput = document.getElementById("product-description");
 const productImageInput = document.getElementById("product-image-input");
 const previewImg = document.getElementById("preview-img");
@@ -23,5 +25,4 @@ const decreaseBtn = document.getElementById("decrease");
 const increaseBtn = document.getElementById("increase");
 const quantityElem = document.getElementById("quantity");
 const addToCartBtn = productModal ? productModal.querySelector(".add-to-cart") : null;
-
 const deleteButton = editProductModal ? editProductModal.querySelector(".delete-button") : null;

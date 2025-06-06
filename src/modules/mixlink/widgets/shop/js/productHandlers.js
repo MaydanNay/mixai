@@ -3,9 +3,6 @@ let currentEditIndex = null;
 let currentProduct = null;
 let currentQuantity = 1;
 
-const shopItemsContainer = document.getElementById("shop-items");
-const shopContentContainer = document.getElementById("shop-content"); 
-
 // Функция для создания карточки товара
 // function createProductCard(id, name, price, image, description, isPreview = false) {
 //     const card = document.createElement("div");

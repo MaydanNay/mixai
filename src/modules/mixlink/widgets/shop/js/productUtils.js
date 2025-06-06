@@ -1,13 +1,5 @@
 // Функция для сброса формы редактирования товара
 function resetEditForm() {
-    const productIdInput       = document.getElementById("product-id");
-    const productNameInput     = document.getElementById("product-name");
-    const productPriceInput    = document.getElementById("product-price");
-    const productQuantityInput = document.getElementById("product-quantity");
-    const productDescInput     = document.getElementById("product-description");
-    const previewImg           = document.getElementById("preview-img");
-    const productImageInput    = document.getElementById("product-image-input");
-
     if (productNameInput) {
         productNameInput.value = "";
     } else {

@@ -1,7 +1,3 @@
-const quantityElem = document.getElementById("quantity");
-const decreaseBtn = document.getElementById("decrease");
-const increaseBtn = document.getElementById("increase");
-
 // Функция для открытия модального окна магазина
 function openShopModal() {
     if (shopModal) {
