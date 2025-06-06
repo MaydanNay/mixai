@@ -90,7 +90,9 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     if (saveProductButton) {
-        saveProductButton.addEventListener("click", async function () {
+        saveProductButton.addEventListener("click", async function (e) {
+            e.preventDefault();
+
             const name = productNameInput.value.trim();
             const price = parseFloat(productPriceInput.value.trim()) || 0;
             const quantity = parseInt(document.getElementById("product-quantity").value.trim()) || 1;
@@ -122,8 +124,8 @@ document.addEventListener("DOMContentLoaded", function () {
             try {
                 const response = await fetch('/mixlink/products/save', {
                     method: 'POST',
-                    headers: {},
                     body: formData,
+                    credentials: 'include'
                 });
                 if (!response.ok) {
                     if (response.status === 401) {
