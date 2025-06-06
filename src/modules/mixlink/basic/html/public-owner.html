@@ -127,14 +127,18 @@
 
             <div class="shop-content-2">
                 <p id="empty-shop-message" class="empty-message">
-                    {% if products and products|length > 0 %}
+                    {% if products and products|length == 0 %}
+                        <p id="empty-shop-message" class="empty-message">
+                            Магазин пустой
+                        </p>
                     {% else %}
-                        Здесь магазин пустой.
+                    <p id="empty-shop-message" class="empty-message" style="display: none;">
+                        Магазин пустой
+                    </p>
                     {% endif %}
                 </p>
 
                 <div class="shop-items" id="shop-items">
-                    {% if products and products|length > 0 %}
                     {% for p in products %}
                         <div class="shop-item"
                             data-id="{{ p.id }}"
@@ -151,7 +155,6 @@
                             </div>
                         </div>
                     {% endfor %}
-                    {% endif %}
                 </div>
 
                 <div class="product-modal" id="product-modal" style="display: none;">
