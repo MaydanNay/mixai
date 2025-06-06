@@ -512,7 +512,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         # Находим в БД запись, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
             SELECT business_id, business_description, business_profile_cover_image,
-                business_profile_avatar_image, business_links, business_blocks
+                business_profile_avatar_image, business_links, business_blocks, business_products
             FROM managers_and_businesses.businesses
             WHERE mxr = $1
         """, (mxr,))
@@ -540,6 +540,15 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 blocks = []
 
+        # 3. Распарсим бизнес-продукты из JSON-строки
+        products = []
+        if biz.get("business_products"):
+            try:
+                products = json.loads(biz["business_products"])
+            except:
+                # Если вдруг JSON кривой, оставим пустой список
+                products = []
+
         # Определяем, владеет ли этой страницей текущий пользователь
         is_owner = False
         if current_user:
@@ -555,6 +564,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "avatar_image": biz.get("business_profile_avatar_image") or None,
             "links": existing_links,
             "blocks": blocks,
+            "products": products,
             "is_owner": is_owner
         })
     

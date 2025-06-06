@@ -122,13 +122,38 @@
                 </div>
             </div>
 
-            <!-- <div class="tab-panel shop-panel" style="display: none;">
-                <div class="shop-content-2">
-                    <p id="empty-shop-message" class="empty-message">
-                        Здесь появится ваш товар.<br>Его можно добавить в разделе Shop.
-                    </p>
-                    <div class="shop-items" id="shop-items"></div>
+        <!-- === Панель Магазина === -->
+        <div class="tab-panel shop-panel" style="display: none;">
+
+            <div class="shop-content-2">
+                <p id="empty-shop-message" class="empty-message">
+                    {% if products and products|length > 0 %}
+                    {% else %}
+                        Здесь магазин пустой.
+                    {% endif %}
+                </p>
+
+                <div class="shop-items" id="shop-items">
+                    {% if products and products|length > 0 %}
+                    {% for p in products %}
+                        <div class="shop-item"
+                            data-id="{{ p.id }}"
+                            data-name="{{ p.name }}"
+                            data-price="{{ p.price }}"
+                            data-image="{{ p.image }}"
+                            data-description="{{ p.description }}">
+                            <div class="product-image">
+                                <img src="{{ p.image }}" alt="{{ p.name }}">
+                            </div>
+                            <div class="product-info">
+                                <p>{{ p.name }}</p>
+                                <span>{{ "{:,.0f}".format(p.price) }} ₸</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    {% endif %}
                 </div>
+
                 <div class="product-modal" id="product-modal" style="display: none;">
                     <div class="product-modal-content">
                         <button class="close-modal" id="close-modal">
@@ -141,47 +166,15 @@
                             <button class="quantity-btn" id="decrease">−</button>
                             <span id="quantity">1</span>
                             <button class="quantity-btn" id="increase">+</button>
-                            <span id="modal-product-price" data-price="1">1 тг.</span>
+                            <span id="modal-product-price" data-price="1">1 ₸</span>
                         </div>
                         <button class="add-to-cart">Добавить в корзину</button>
                     </div>
                 </div>
-            </div> -->
-
-
-            <div class="tab-panel shop-panel">
-                <div class="shop-content-2">
-                    <p id="empty-shop-message" class="empty-message">
-                        Магазин пуст.
-                    </p>
-
-                    <div class="shop-items" id="shop-items"></div>
-
-                    <div class="product-modal" id="product-modal" style="display: none;">
-                        <div class="product-modal-content">
-                            <button class="close-modal" id="close-modal">
-                                <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
-                            </button>
-
-                            <img id="modal-product-image" src="" alt="Фото товара">
-                            <h2 id="modal-product-title"></h2>
-                            <p id="modal-product-description"></p>
-                            <div class="price-section">
-                                <button class="quantity-btn" id="decrease">−</button>
-                                <span id="quantity">1</span>
-                                <button class="quantity-btn" id="increase">+</button>
-                                <span id="modal-product-price" data-price="1">1 тг.</span>
-                            </div>
-
-                            <button class="add-to-cart">Добавить в корзину</button>
-                        </div>
-                    </div>
-                </div>
             </div>
-
-            
         </div>
     </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
