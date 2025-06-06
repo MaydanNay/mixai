@@ -1,19 +1,54 @@
 // Функция для сброса формы редактирования товара
 function resetEditForm() {
-    const productIdInput = document.getElementById("product-id");
-    const productNameInput = document.getElementById('product-name');
+    const productIdInput       = document.getElementById("product-id");
+    const productNameInput     = document.getElementById("product-name");
+    const productPriceInput    = document.getElementById("product-price");
     const productQuantityInput = document.getElementById("product-quantity");
+    const productDescInput     = document.getElementById("product-description");
+    const previewImg           = document.getElementById("preview-img");
+    const productImageInput    = document.getElementById("product-image-input");
+
     if (productNameInput) {
         productNameInput.value = "";
     } else {
         console.error("Элемент с id 'product-name' не найден");
     }
-    productPriceInput.value = "";
-    productQuantityInput.value = "";
-    productDescInput.value = "";
-    previewImg.src = "/mixlink/widgets/images/defult_product.svg";
-    productImageInput.value = "";
-    productIdInput.value       = "";
+
+    if (productPriceInput) {
+        productPriceInput.value = "";
+    } else {
+        console.error("Элемент с id 'product-price' не найден");
+    }
+
+    if (productQuantityInput) {
+        productQuantityInput.value = "";
+    } else {
+        console.error("Элемент с id 'product-quantity' не найден");
+    }
+
+    if (productDescInput) {
+        productDescInput.value = "";
+    } else {
+        console.error("Элемент с id 'product-description' не найден");
+    }
+
+    if (previewImg) {
+        previewImg.src = "/mixlink/widgets/images/defult_product.svg";
+    } else {
+        console.error("Элемент с id 'preview-img' не найден");
+    }
+
+    if (productImageInput) {
+        productImageInput.value = "";
+    } else {
+        console.error("Элемент с id 'product-image-input' не найден");
+    }
+
+    if (productIdInput) {
+        productIdInput.value = "";
+    } else {
+        console.error("Элемент с id 'product-id' не найден");
+    }
 }
 
 // Функция для отображения уведомления
