@@ -53,6 +53,37 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    // === Сохранение текстового блока ===
+    const saveButton = document.getElementById("save-block");
+    saveButton.addEventListener("click", async () => {
+        const title = titleInput.value.trim();
+        const description = descriptionInput.value.trim();
+        const align = document.querySelector(".text-align.active")?.dataset.align || "left";
+        const size = document.querySelector(".size-button.active")?.dataset.size || "large";
+
+        const formData = new FormData();
+        formData.append("block_type", "text");
+        formData.append("title", title);
+        formData.append("description", description);
+        formData.append("align", align);
+        formData.append("size", size);
+
+        try {
+            const response = await fetch("/mixlink/save_block", {
+                method: "POST",
+                body: formData
+            });
+            if (response.ok) {
+                closeModal(document.getElementById("modal-text"));
+                // Здесь можно добавить обновление списка блоков на странице
+            } else {
+                console.error("Ошибка при сохранении блока");
+            }
+        } catch (error) {
+            console.error("Ошибка при отправке запроса:", error);
+        }
+    });
+
     // === Модалки ===
     const widgets = document.querySelectorAll(".widget");
     widgets.forEach(widget => {
@@ -68,6 +99,20 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    // const widgets = document.querySelectorAll(".widget");
+    // widgets.forEach(widget Silva => {
+    //     widget.addEventListener("click", function () {
+    //         const widgetType = this.getAttribute("data-type");
+
+    //         document.querySelectorAll(".modal-wrapper").forEach(modal => {
+    //             modal.classList.remove("active");
+    //         });
+
+    //         const modalToShow = document.getElementById(`modal-${widgetType}`);
+    //         if (modalToShow) openModal(modalToShow);
+    //     });
+    // });
+    
     document.querySelectorAll(".close-modal-button").forEach(button => {
         button.addEventListener("click", function () {
             const modal = this.closest(".modal-wrapper");

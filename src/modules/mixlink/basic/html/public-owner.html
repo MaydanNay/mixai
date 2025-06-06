@@ -97,8 +97,7 @@
                     <!-- Блоки -->
                     {% for block in blocks %}
                         {% if block.url %}
-                            <a
-                                href="{{ block.url }}"
+                            <a href="{{ block.url }}"
                                 target="_blank"
                                 class="widget {{ block.size }}"
                                 style="
@@ -132,25 +131,23 @@
                     {% endif %}
 
                     <!-- <div class="shop-items" id="shop-items"> -->
-                        {% for p in products %}
-                            <div class="shop-item"
-                                data-id="{{ p.id }}"
-                                data-name="{{ p.name }}"
-                                data-price="{{ p.price }}"
-                                data-image="{{ p.image }}"
-                                data-description="{{ p.description }}">
-                                <div class="product-image">
-                                    <img src="{{ p.image }}" alt="{{ p.name }}">
-                                </div>
-                                <div class="product-info">
-                                    <p>{{ p.name }}</p>
-                                    <span>{{ "{:,.0f}".format(p.price) }} ₸</span>
-                                </div>
+                    {% for p in products %}
+                        <div class="shop-item"
+                            data-id="{{ p.id }}"
+                            data-name="{{ p.name }}"
+                            data-price="{{ p.price }}"
+                            data-image="{{ p.image }}"
+                            data-description="{{ p.description }}">
+                            <div class="product-image">
+                                <img src="{{ p.image }}" alt="{{ p.name }}">
                             </div>
-                        {% endfor %}
+                            <div class="product-info">
+                                <p>{{ p.name }}</p>
+                                <span>{{ "{:,.0f}".format(p.price) }} ₸</span>
+                            </div>
+                        </div>
+                    {% endfor %}
                     <!-- </div> -->
-
-                    <!-- <div id="shop-content"></div> -->
 
                     <!-- модалка для просмотра одного товара -->
                     <div class="product-modal" id="product-modal" style="display: none;">
@@ -177,11 +174,6 @@
 {% endblock %}
 
 {% block extra_js %}
-    <!-- <script src="/mixlink/widgets/shop/js/elements.js"></script> -->
-    <script src="/mixlink/widgets/shop/js/modalHandlers.js"></script>
-    <script src="/mixlink/widgets/shop/js/productUtils.js"></script>
-    <script src="/mixlink/widgets/shop/js/productHandlers.js"></script>
-    <script src="/mixlink/widgets/shop/js/main.js"></script>
     <script>
         function changeTab(tabName) {
             const widgetsPanel = document.querySelector('.widgets-panel');
