@@ -51,6 +51,6 @@ function openEditModal(product, index) {
     editProductModal.style.display = "block";
     editProductModal.dataset.productId = product.id;
 
-    const deleteBtn = editProductModal.querySelector("#delete-button");
+    const deleteBtn = editProductModal.querySelector("#delete-block-btn");
     deleteBtn.style.display = product.id ? "block" : "none";
 }
