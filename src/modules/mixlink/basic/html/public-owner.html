@@ -123,16 +123,11 @@
             </div>
 
         <!-- === Панель Магазина === -->
-        <div class="tab-panel shop-panel" style="display: none;">
             <div class="shop-content-2">
-                {% if products is not defined or products|length == 0 %}
-                    <p id="empty-shop-message" class="empty-message">
-                        Магазин пустой
-                    </p>
+                {% if products|length == 0 %}
+                    <p id="empty-shop-message" class="empty-message">Магазин пустой</p>
                 {% else %}
-                    <p id="empty-shop-message" class="empty-message" style="display: none;">
-                        Магазин пустой
-                    </p>
+                    <p id="empty-shop-message" class="empty-message" style="display: none;">Магазин пустой</p>
                 {% endif %}
 
                 <div class="shop-items" id="shop-items">
@@ -175,7 +170,6 @@
             </div>
         </div>
     </div>
-</div>
 {% endblock %}
 
 {% block extra_js %}
