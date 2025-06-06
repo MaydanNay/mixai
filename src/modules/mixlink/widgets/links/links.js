@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (defaultBlock) {
                     defaultBlock.classList.remove('hidden');
                     // Внутри default-content можно менять текст:
-                    defaultBlock.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
+                    // defaultBlock.innerHTML = `<h2>${widgetTitle}</h2><p>${widget.dataset.content}</p>`;
                 }
             }
         });
