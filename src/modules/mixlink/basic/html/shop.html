@@ -20,28 +20,34 @@
 
     <div id="edit-product-modal" class="modal" style="display: none;" data-productId="">
         <div class="modal-content">
-            <button class="close-modal-button" id="close-edit-product">
+            <button class="close-modal">
                 <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
             </button>
 
-            <h2 id="modal-title">Редактировать товар</h2>
+            <h2>Редактировать товар</h2>
 
             <form id="product-form" enctype="multipart/form-data">
-                <input type="hidden" name="product_id" id="product_id_input" value="">
+                <!-- Скрытое поле для product_id -->
+                <input type="hidden" name="product_id" id="product_id" value="">
 
-                <label for="product-image-input" class="image-preview" id="image-preview">
+                <!-- Превью картинки -->
+                <label for="product-image" class="image-preview" id="image-preview">
                     <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="preview-img">
                 </label>
+
+                <!-- Поле загрузки файла -->
                 <input type="file" name="product_image" id="product-image-input" accept="image/*" style="display: none;">
 
-                <input type="text" name="product_name" id="product-name-input" placeholder="Название товара" required>
-                <input type="number" name="product_price" id="product-price-input" placeholder="Цена товара" required>
-                <input type="number" name="product_quantity" id="product-qty-input" placeholder="Количество товара" required>
-                <textarea name="product_description" id="product-description-input" placeholder="Описание товара"></textarea>
+                <!-- Поля для названия, цены, количества и описания -->
+                <input type="text" name="product_name" id="product-name" placeholder="Название товара" required>
+                <input type="number" name="product_price" id="product-price" placeholder="Цена товара" required>
+                <input type="number" name="product_quantity" id="product-quantity" placeholder="Количество товара" required>
+                <textarea name="product_description" id="product-description" placeholder="Описание товара"></textarea>
 
+                <!-- Кнопки Сохранить и Удалить -->
                 <div class="modal-buttons">
-                    <button type="button" id="delete-product-button" style="display: none;">Удалить</button>
-                    <button type="submit" id="save-product-button">Сохранить</button>
+                    <button type="button" id="delete-button" style="display: none;">Удалить</button>
+                    <button type="submit" id="save-product">Сохранить</button>
                     <button type="button" id="cancel-product-button">Отмена</button>
                 </div>
             </form>
