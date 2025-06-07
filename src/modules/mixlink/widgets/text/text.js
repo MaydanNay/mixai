@@ -55,7 +55,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             previewTitle.style.textAlign = align;
             previewDescription.style.textAlign = align;
-            // textPreview.style.textAlign = align;
+            textPreview.style.textAlign = align;
         });
     });
 
