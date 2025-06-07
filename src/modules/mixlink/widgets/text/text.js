@@ -70,6 +70,12 @@ document.addEventListener("DOMContentLoaded", function () {
             textPreview.style.textAlign = "left";
         }
     }
+    
+    // Проверка наличия заголовка и описания
+    if (!title && !description) {
+        alert('Заполните хотя бы одно поле!');
+        return;
+    }
 
     // === Сохранение текстового блока ===
     const saveButton = document.getElementById("save-block");

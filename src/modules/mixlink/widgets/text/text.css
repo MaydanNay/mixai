@@ -12,11 +12,13 @@
     visibility: hidden;
     opacity: 0;
     transition: opacity 0.3s ease-in-out, visibility 0.3s;
+    transform: scale(0.9);
 }
 
 .modal-wrapper.active {
     visibility: visible;
     opacity: 1;
+    transform: scale(1);
 }
 
 /* Контент */
