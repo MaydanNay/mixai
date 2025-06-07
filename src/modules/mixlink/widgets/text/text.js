@@ -86,23 +86,56 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+    // === Удаление текстового блока ===
+    const deleteButton = document.getElementById("delete-block");
+    deleteButton.addEventListener("click", async () => {
+        const blockId = document.getElementById("block-id").value;
+        if (!blockId) return;
+
+        try {
+            const response = await fetch(`/mixlink/delete_text_block?id=${blockId}`, {
+                method: "DELETE"
+            });
+            if (response.ok) {
+                closeModal(document.getElementById("modal-text"));
+                location.reload();
+            } else {
+                console.error("Ошибка при удалении блока");
+            }
+        } catch (error) {
+            console.error("Ошибка при отправке запроса:", error);
+        }
+    });
+
     // === Модалки ===
     const widgets = document.querySelectorAll(".widget");
     widgets.forEach(widget => {
         widget.addEventListener("click", function () {
             const widgetType = this.getAttribute("data-type");
+            const blockId = this.getAttribute("data-id");
 
             document.querySelectorAll(".modal-wrapper").forEach(modal => {
                 modal.classList.remove("active");
             });
 
             const modalToShow = document.getElementById(`modal-${widgetType}`);
-            if (modalToShow) openModal(modalToShow);
+            if (modalToShow) {
+                openModal(modalToShow);
+                if (blockId) {
+                    document.getElementById("block-id").value = blockId;
+                    titleInput.value = this.querySelector(".text-title")?.textContent || "";
+                    descriptionInput.value = this.querySelector(".text-description")?.textContent || "";
+                    updatePreview();
+                    deleteButton.style.display = "block";
+                } else {
+                    deleteButton.style.display = "none";
+                }
+            }
         });
     });
 
     // const widgets = document.querySelectorAll(".widget");
-    // widgets.forEach(widget Silva => {
+    // widgets.forEach(widget => {
     //     widget.addEventListener("click", function () {
     //         const widgetType = this.getAttribute("data-type");
 
