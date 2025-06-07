@@ -120,50 +120,50 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // === Модалки ===
-    const widgets = document.querySelectorAll(".widget");
-    widgets.forEach(widget => {
-        widget.addEventListener("click", function () {
-            const widgetType = this.getAttribute("data-type");
-            const blockId = this.getAttribute("data-id");
-
-            document.querySelectorAll(".modal-wrapper").forEach(modal => {
-                modal.classList.remove("active");
-            });
-
-            const modalToShow = document.getElementById(`modal-${widgetType}`);
-            if (modalToShow) {
-                openModal(modalToShow);
-                if (blockId) {
-                    document.getElementById("block-id").value = blockId;
-                    titleInput.value = this.querySelector(".text-title")?.textContent || "";
-                    descriptionInput.value = this.querySelector(".text-description")?.textContent || "";
-                    updatePreview();
-                    deleteButton.style.display = "block";
-                } else {
-                    setLeftAlignDefault();
-                    document.getElementById("block-id").value = "";
-                    titleInput.value = "";
-                    descriptionInput.value = "";
-                    updatePreview();
-                    deleteButton.style.display = "none";
-                }
-            }
-        });
-    });
-
     // const widgets = document.querySelectorAll(".widget");
     // widgets.forEach(widget => {
     //     widget.addEventListener("click", function () {
     //         const widgetType = this.getAttribute("data-type");
+    //         const blockId = this.getAttribute("data-id");
 
     //         document.querySelectorAll(".modal-wrapper").forEach(modal => {
     //             modal.classList.remove("active");
     //         });
 
     //         const modalToShow = document.getElementById(`modal-${widgetType}`);
-    //         if (modalToShow) openModal(modalToShow);
+    //         if (modalToShow) {
+    //             openModal(modalToShow);
+    //             if (blockId) {
+    //                 document.getElementById("block-id").value = blockId;
+    //                 titleInput.value = this.querySelector(".text-title")?.textContent || "";
+    //                 descriptionInput.value = this.querySelector(".text-description")?.textContent || "";
+    //                 updatePreview();
+    //                 deleteButton.style.display = "block";
+    //             } else {
+    //                 setLeftAlignDefault();
+    //                 document.getElementById("block-id").value = "";
+    //                 titleInput.value = "";
+    //                 descriptionInput.value = "";
+    //                 updatePreview();
+    //                 deleteButton.style.display = "none";
+    //             }
+    //         }
     //     });
     // });
+
+    const widgets = document.querySelectorAll(".widget");
+    widgets.forEach(widget => {
+        widget.addEventListener("click", function () {
+            const widgetType = this.getAttribute("data-type");
+
+            document.querySelectorAll(".modal-wrapper").forEach(modal => {
+                modal.classList.remove("active");
+            });
+
+            const modalToShow = document.getElementById(`modal-${widgetType}`);
+            if (modalToShow) openModal(modalToShow);
+        });
+    });
     
     document.querySelectorAll(".close-modal-button").forEach(button => {
         button.addEventListener("click", function () {
