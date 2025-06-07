@@ -8,12 +8,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const textInput = document.getElementById("text-input");
     const textPreview = document.getElementById("text-preview");
 
-    // Проверка наличия всех элементов
-    if (!titleInput || !descriptionInput || !previewTitle || !previewDescription || !previewBlock) {
-        console.error("Ошибка: один или несколько элементов не найдены. Проверьте HTML и селекторы.");
-        return;
-    }
-
     // === Обновление заголовка и описания ===
     function updatePreview() {
         previewTitle.innerHTML = titleInput.value.trim() || "Придумай заголовок";
@@ -22,8 +16,8 @@ document.addEventListener("DOMContentLoaded", function () {
         .replace(/ /g, "&nbsp;");
     }
 
-    titleInput.addEventListener("input", updatePreview);
-    descriptionInput.addEventListener("input", updatePreview);
+    titleInput?.addEventListener("input", updatePreview);
+    descriptionInput?.addEventListener("input", updatePreview);
     updatePreview();
 
     // === Обновление контента виджета "Текст" ===
