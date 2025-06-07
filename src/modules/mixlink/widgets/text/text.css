@@ -119,15 +119,11 @@
 .text-preview-public.small {
     font-size: 12px;
     min-height: 140px;
-    margin-top: 10px;
-    width: 140px;
-    margin-right: 200px;
 }
 
 .text-preview.large,
 .text-preview-public.large {
     width: 340px;
-    margin-top: 10px;
     font-size: 18px;
     min-height: 140px;
 }
