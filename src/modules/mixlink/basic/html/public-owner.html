@@ -171,6 +171,23 @@
             </div>
         </div>
     </div>
+
+    {% if is_owner %}
+        <div class="bottom-nav">
+            <button class="nav-btn active">
+                <img src="/mixlink/basic/images/home-logo.svg" alt="Главная">
+            </button>
+            <button class="nav-btn">
+                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+            </button>
+            <button class="nav-btn">
+                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+            </button>
+            <button class="nav-btn">
+                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+            </button>
+        </div>
+    {% endif %}
 {% endblock %}
 
 {% block extra_js %}
