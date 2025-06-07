@@ -53,6 +53,18 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    // Устанавливаем выравнивание по левому краю по умолчанию при открытии
+    function setLeftAlignDefault() {
+        const leftAlignButton = document.querySelector('.text-align[data-align="left"]');
+        if (leftAlignButton) {
+            textAlignButtons.forEach(btn => btn.classList.remove('active'));
+            leftAlignButton.classList.add('active');
+            previewTitle.style.textAlign = "left";
+            previewDescription.style.textAlign = "left";
+            textPreview.style.textAlign = "left";
+        }
+    }
+
     // === Сохранение текстового блока ===
     const saveButton = document.getElementById("save-block");
     saveButton.addEventListener("click", async () => {
@@ -128,6 +140,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     updatePreview();
                     deleteButton.style.display = "block";
                 } else {
+                    setLeftAlignDefault();
+                    document.getElementById("block-id").value = "";
+                    titleInput.value = "";
+                    descriptionInput.value = "";
+                    updatePreview();
                     deleteButton.style.display = "none";
                 }
             }
@@ -161,6 +178,8 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         modal.classList.remove("active");
     });
+    // Инициализация выравнивания по левому краю при загрузке
+    setLeftAlignDefault();
 });
 
 // === Вспомогательные функции ===
