@@ -95,14 +95,15 @@
                     {% if blocks %}
                         {% for block in blocks %}
                             {% if block.type == "text" %}
-                                <div class="text-preview">
+                                <div class="text-preview" id="text-preview">
                                     <div class="widget text-block {{ block.size }}"
                                         data-id="{{ block.id }}"
                                         data-type="text">
-                                        <div class="text-title">{{ block.title }}</div>
-                                        <div class="text-description">{{ block.description }}</div>
+                                        <div class="text-title" >{{ block.title }}</div>
+                                        <div class="text-description" >{{ block.description }}</div>
                                     </div>
                                 </div>
+
                             {% else %}
                                 <div class="widget {{ block.size }}"
                                     data-id="{{ block.id }}"
