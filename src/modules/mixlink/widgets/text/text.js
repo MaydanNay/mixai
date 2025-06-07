@@ -1,6 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-    const modal = document.getElementById("modal-text");
-
     // === Элементы превью ===
     const titleInput = document.getElementById("block-title");
     const descriptionInput = document.getElementById("block-description");
@@ -19,11 +17,8 @@ document.addEventListener("DOMContentLoaded", function () {
             .replace(/ /g, "&nbsp;");
     }
 
-    // Привязываем слушатели событий
     titleInput?.addEventListener("input", updatePreview);
     descriptionInput?.addEventListener("input", updatePreview);
-    
-    // Инициализируем превью при загрузке
     updatePreview();
 
     // === Обновление контента виджета "Текст" ===
@@ -69,12 +64,6 @@ document.addEventListener("DOMContentLoaded", function () {
             previewDescription.style.textAlign = "left";
             textPreview.style.textAlign = "left";
         }
-    }
-    
-    // Проверка наличия заголовка и описания
-    if (!title && !description) {
-        alert('Заполните хотя бы одно поле!');
-        return;
     }
 
     // === Сохранение текстового блока ===
@@ -138,18 +127,15 @@ document.addEventListener("DOMContentLoaded", function () {
             const widgetType = this.getAttribute("data-type");
             const blockId = this.getAttribute("data-id");
 
-            // document.querySelectorAll(".modal-wrapper").forEach(modal => {
-            //     modal.classList.remove("active");
-            // });
+            document.querySelectorAll(".modal-wrapper").forEach(modal => {
+                modal.classList.remove("active");
+            });
 
             const modalToShow = document.getElementById(`modal-${widgetType}`);
             if (modalToShow) {
                 openModal(modalToShow);
-                const blockIdInput = modal.querySelector("#block-id");
-                const deleteButton = modal.querySelector("#delete-block");
-
                 if (blockId) {
-                    blockIdInput.value = blockId;
+                    document.getElementById("block-id").value = blockId;
                     titleInput.value = this.querySelector(".text-title")?.textContent || "";
                     descriptionInput.value = this.querySelector(".text-description")?.textContent || "";
                     updatePreview();
@@ -157,7 +143,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 } else {
                     // Устанавливаем выравнивание по левому краю при создании нового блока
                     setLeftAlignDefault();
-                    blockIdInput.value = "";
+                    document.getElementById("block-id").value = "";
                     titleInput.value = "";
                     descriptionInput.value = "";
                     updatePreview();
