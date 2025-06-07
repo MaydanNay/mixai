@@ -98,8 +98,7 @@
                                 <div class="text-preview">
                                     <div class="widget text-block {{ block.size }}"
                                         data-id="{{ block.id }}"
-                                        data-type="text"
-                                        style="text-align: {{ block.align|default('left') }};">
+                                        data-type="text">
                                         <div class="text-title">{{ block.title }}</div>
                                         <div class="text-description">{{ block.description }}</div>
                                     </div>
@@ -356,6 +355,4 @@
         });
     });
 </script>
-<script src="/mixlink/widgets/text/text.js"></script>
-
 {% endblock %}
