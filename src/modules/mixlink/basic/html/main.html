@@ -95,7 +95,7 @@
                     {% if blocks %}
                         {% for block in blocks %}
                             {% if block.type == "text" %}
-                                <div class="text-preview-public">
+                                <div class="text-preview-public" id="text-preview-public">
                                     <div class="widget text-block {{ block.size }}"
                                         data-id="{{ block.id }}"
                                         data-type="text">
@@ -159,119 +159,6 @@
 {% block extra_js %}
 <script>
     document.addEventListener("DOMContentLoaded", () => {
-        // const form = document.getElementById('edit-profile-form');
-        // const desc = document.getElementById('page-description');
-        // const counter = document.getElementById('char-counter');
-        // const avatarInput = document.getElementById('avatar-upload');
-        // const coverInput = document.getElementById('cover-upload');
-        // const avatarImage = document.querySelector('.avatar');
-        // const coverElement = document.querySelector('.profile-cover-image');
-        // const changeCoverBtn = document.getElementById('change-cover-btn');
-        // const removeAvatarBtn = document.getElementById('remove-avatar-btn');
-        // const removeCoverBtn = document.getElementById('remove-cover-btn');
-
-        // // Инициалная видимость кнопок «удалить»
-        // function updateDeleteButtons() {
-        //     removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") 
-        //     ? "none" : "flex";
-        //     removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none"
-        //     ? "flex" : "none";
-        // }
-        // updateDeleteButtons();
-
-        // // Предпросмотр аватара
-        // avatarInput.addEventListener('change', () => {
-        //     const file = avatarInput.files[0];
-        //     if (file) {
-        //         const reader = new FileReader();
-        //         reader.onload = e => {
-        //             avatarImage.src = e.target.result;
-        //             updateDeleteButtons();
-        //         };
-        //         reader.readAsDataURL(file);
-        //     }
-        // });
-
-        // // Предпросмотр обложки
-        // changeCoverBtn.addEventListener('click', () => coverInput.click());
-        // coverInput.addEventListener('change', () => {
-        //     const file = coverInput.files[0];
-        //     if (file) {
-        //         const reader = new FileReader();
-        //         reader.onload = e => {
-        //             coverElement.style.backgroundImage = `url(${e.target.result})`;
-        //             coverElement.style.backgroundSize = 'cover';
-        //             coverElement.style.backgroundPosition = 'center';
-        //             updateDeleteButtons();
-        //         };
-        //         reader.readAsDataURL(file);
-        //     }
-        // });
-
-        // // Удаление аватара (POST /mixlink/delete/avatar)
-        // removeAvatarBtn.addEventListener('click', async () => {
-        //     try {
-        //         const response = await fetch('/mixlink/delete/avatar', { method: 'POST' });
-        //         if (response.ok) {
-        //             avatarImage.src = "/common/images/default-avatar.svg";
-        //             avatarInput.value = "";
-        //             updateDeleteButtons();
-        //         } else {
-        //             alert('Ошибка при удалении аватара');
-        //         }
-        //     } catch (error) {
-        //         console.error('Ошибка при удалении аватара:', error);
-        //         alert('Не удалось удалить аватар');
-        //     }
-        // });
-
-        // // Удаление обложки (POST /mixlink/delete/cover)
-        // removeCoverBtn.addEventListener('click', async () => {
-        //     try {
-        //         const response = await fetch('/mixlink/delete/cover', { method: 'POST' });
-        //         if (response.ok) {
-        //             coverElement.style.backgroundImage = "";
-        //             coverInput.value = "";
-        //             updateDeleteButtons();
-        //         } else {
-        //             alert('Ошибка при удалении обложки');
-        //         }
-        //     } catch (error) {
-        //         console.error('Ошибка при удалении обложки:', error);
-        //         alert('Не удалось удалить обложку');
-        //     }
-        // });
-
-        // // Счётчик символов для описания
-        // counter.textContent = `${desc.value.length}/300`;
-        // desc.addEventListener('input', () => {
-        //     const len = desc.value.length;
-        //     counter.textContent = `${len}/300`;
-        //     counter.style.color = len > 300 ? 'red' : '';
-        // });
-
-        // // Сабмит формы через Fetch
-        // form.addEventListener('submit', async (e) => {
-        //     e.preventDefault();
-        //     const formData = new FormData(form);
-        //     try {
-        //         const response = await fetch('/mixlink/save', {
-        //             method: 'POST',
-        //             body: formData
-        //         });
-        //         if (!response.ok) {
-        //             const error = await response.json();
-        //             alert('Ошибка: ' + (error.detail || 'Не удалось сохранить'));
-        //             return;
-        //         }
-        //         const result = await response.json();
-        //         window.location.href = result.url;
-        //     } catch (err) {
-        //         console.error(err);
-        //         alert('Произошла ошибка при запросе');
-        //     }
-        // });
-
         // Обработка кликов на существующие блоки
         // Новый вариант: обрабатываем только те блоки, у которых есть data-id (то есть записанные в БД)
         const existingBlocks = document.querySelectorAll('.widget[data-type="block"][data-id]');

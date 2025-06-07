@@ -1,20 +1,11 @@
-import io
-import os
 import json
 import uuid
-import logging
-import validators
-from PIL import Image
-from urllib.parse import urlparse
-from typing import Dict, List, Optional
+from typing import Optional
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
+from fastapi import APIRouter, Form, Request, HTTPException, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.bots.utils.process_user_image import resize_image, compress_image
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
-
 
 def text(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/save_text_block")
