@@ -99,8 +99,8 @@
                                     <div class="widget text-block {{ block.size }}"
                                         data-id="{{ block.id }}"
                                         data-type="text">
-                                        <div class="text-title">{{ block.title }}</div>
-                                        <div class="text-description">{{ block.description }}</div>
+                                        <div class="text-title-public">{{ block.title }}</div>
+                                        <div class="text-description-public">{{ block.description }}</div>
                                     </div>
                                 </div>
                             {% else %}
@@ -149,9 +149,9 @@
             </div>
             {% include "widgets/links/links.html" %}
             {% include "widgets/block/block.html" %}
+            {% include "widgets/text/text.html" %}
             {% include "widgets/youtube/youtube.html" %}
-            {% include "basic/html/text-modal.html" %}
-            {% include "basic/html/shop.html" %}
+            {% include "widgets/shop/shop.html" %}
         </div>
     </div>
 {% endblock %}

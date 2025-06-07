@@ -82,7 +82,8 @@
 }
 
 /* Превью */
-.text-preview {
+.text-preview,
+.text-preview-public {
     background-color: #1C1C1C;
     border-radius: 25px;
     min-height: 80px;
@@ -96,7 +97,8 @@
     margin-bottom: 10px;
 }
 
-.text-title {
+.text-title,
+.text-title-public {
     font-size: 16px;
     font-weight: 600;
     color: #fff;
@@ -105,7 +107,8 @@
     opacity: 0.9;
 }
 
-.text-description {
+.text-description,
+.text-description-public {
     font-size: 14px;
     color: #ccc;
     line-height: 1.4;
@@ -113,7 +116,8 @@
     word-break: break-word;
 }
 
-.text-preview.small {
+.text-preview.small,
+.text-preview-public.small {
     font-size: 12px;
     min-height: 140px;
     margin-top: 10px;
@@ -121,13 +125,13 @@
     margin-right: 200px;
 }
 
-.text-preview.large {
+.text-preview.large,
+.text-preview-public.large {
     width: 340px;
     margin-top: 10px;
     font-size: 18px;
     min-height: 140px;
 }
-
 
 .text-preview.small .text-title {
     font-size: 14px;
@@ -198,7 +202,6 @@
 .text-align.active img {
     filter: brightness(3.1) sepia(0.1) saturate(2.3) hue-rotate(20deg);
 }
-
 
 .text-align.active {
     border: 1px solid #CFCFCF;
