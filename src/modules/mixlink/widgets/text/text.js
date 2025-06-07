@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-    // === Элементы превью ===
     const titleInput = document.getElementById("block-title");
     const descriptionInput = document.getElementById("block-description");
     const previewTitle = document.querySelector("#text-preview .text-title");
@@ -38,7 +37,7 @@ document.addEventListener("DOMContentLoaded", function () {
             previewBlock.classList.add(size);
         });
     });
-    previewBlock.classList.add('large'); // по умолчанию
+    previewBlock.classList.add('large');
 
     // === Выравнивание текста ===
     const textAlignButtons = document.querySelectorAll(".text-align");

@@ -1,0 +1,77 @@
+.youtube-preview {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.youtube-preview-bg {
+  position: absolute;
+  left: 50%;
+  top: 5%;
+  transform: translateX(-50%); /* Центрирование только по горизонтали */
+  width: 280px;
+  height: 180px;
+  border-radius: 30px;
+  filter: blur(70px);
+  opacity: 0.8;
+  z-index: 0;
+  transition: background 0.5s ease;
+  pointer-events: none;
+}
+
+.youtube-preview a {
+  position: relative;
+  width: 383px;
+  height: 215px;
+  background-color: #1C1C1C;
+  border-radius: 25px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #888;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.youtube-thumbnail {
+  width: 100%;
+  height: 100%;
+  border-radius: 25px;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+}
+
+.youtube-thumbnail::after {
+  content: "";
+  position: absolute;
+  background-image: url("/widgets/images/youtube_logo.svg");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  width: 64px;
+  height: 64px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.youtube-preview .youtube-placeholder {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.youtube-preview .play-icon {
+  width: 36px;
+  height: 36px;
+  margin-bottom: -10px;
+}
+
+

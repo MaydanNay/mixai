@@ -95,9 +95,8 @@
                     {% if blocks %}
                         {% for block in blocks %}
                             {% if block.type == "text" %}
-                                <div class="text-preview">
-                                    <!-- <div class="widget text-block {{ block.size }}" -->
-                                    <div class="widget {{ block.size }}"
+                                <div class="text-preview-public">
+                                    <div class="widget text-block {{ block.size }}"
                                         data-id="{{ block.id }}"
                                         data-type="text">
                                         <div class="text-title">{{ block.title }}</div>
@@ -151,6 +150,7 @@
             {% include "basic/html/link-modal.html" %}
             {% include "basic/html/block-modal.html" %}
             {% include "basic/html/text-modal.html" %}
+            {% include "widgets/youtube/youtube.html" %}
             {% include "basic/html/shop.html" %}
         </div>
     </div>
