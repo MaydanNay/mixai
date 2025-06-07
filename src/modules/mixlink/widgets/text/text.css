@@ -44,7 +44,6 @@
 }
 
 /* Кнопка закрытия */
-
 .close-modal-button {
     position: absolute;
     top: 18px;
@@ -172,29 +171,28 @@
 }
 
 .block-description-input {
-  color: #BCBCBC;
-  background-color: #1a1a1a;
-  border: 1px solid #1a1a1a;
-  width: 90%;
-  padding: 20px;
-  margin-top: 10px;
-  font-family: 'Montserrat', sans-serif;
-  font-size: 15px;
-  outline: none;
-  font-weight: 600;
-  border-radius: 25px;
-  height: 100px;
-  resize: none;
-  overflow-y: auto;
-  overflow-y: auto;
-  scrollbar-width: none;         /* Firefox */
-  -ms-overflow-style: none;      /* IE/Edge */
+    color: #BCBCBC;
+    background-color: #1a1a1a;
+    border: 1px solid #1a1a1a;
+    width: 90%;
+    padding: 20px;
+    margin-top: 10px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    outline: none;
+    font-weight: 600;
+    border-radius: 25px;
+    height: 100px;
+    resize: none;
+    overflow-y: auto;
+    overflow-y: auto;
+    scrollbar-width: none;         /* Firefox */
+    -ms-overflow-style: none;      /* IE/Edge */
 }
 
 .block-description-input::-webkit-scrollbar {
-  display: none;
+    display: none;
 }
-
 
 /* Выравнивание */
 .text-align-controls {
@@ -290,4 +288,28 @@
 .text-preview-public.large {
     width: 100%;
     margin-right: 0;
+}
+
+.text-preview,
+.text-preview-public {
+    font-family: 'Montserrat', sans-serif;
+}
+
+.blocks-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px; /* расстояние между блоками */
+}
+
+.text-preview-public.small {
+    width: calc(50% - 5px); /* два блока в ряд с учетом gap */
+    min-height: 140px;
+    margin-top: 10px;
+    margin-right: 0;
+}
+
+.text-preview-public.large {
+    width: 100%;
+    min-height: 140px;
+    margin-top: 10px;
 }
