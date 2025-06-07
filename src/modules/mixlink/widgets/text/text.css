@@ -115,8 +115,7 @@
     word-break: break-word;
 }
 
-.text-preview.small,
-.text-preview-public.small {
+.text-preview.small {
     font-size: 12px;
     min-height: 140px;
     margin-top: 10px;
@@ -299,3 +298,7 @@
     width: calc(50% - 5px);
     margin-right: 0;
 }
+
+.text-preview-public.small {
+    font-size: 12px;
+    }
