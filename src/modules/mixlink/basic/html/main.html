@@ -95,14 +95,25 @@
                     {% if blocks %}
                         {% for block in blocks %}
                             {% if block.type == "text" %}
-                                <div class="text-preview-public" id="text-preview-public">
+                                <!-- <div class="text-preview-public" id="text-preview-public">
                                     <div class="widget text-block {{ block.size }}"
                                         data-id="{{ block.id }}"
                                         data-type="text">
                                         <div class="text-title-public">{{ block.title }}</div>
                                         <div class="text-description-public">{{ block.description }}</div>
                                     </div>
+                                </div> -->
+
+                                <!-- <div class="text-preview-public {{ block.size }}">
+                                    <div class="text-title-public" style="text-align: {{ block.align }};">{{ block.title }}</div>
+                                    <div class="text-description-public" style="text-align: {{ block.align }};">{{ block.description }}</div>
+                                </div> -->
+                                
+                                <div class="widget text-preview-public {{ block.size }}" data-type="text" data-id="{{ block.id }}">
+                                    <div class="text-title-public" style="text-align: {{ block.align }};">{{ block.title }}</div>
+                                    <div class="text-description-public" style="text-align: {{ block.align }};">{{ block.description }}</div>
                                 </div>
+
                             {% else %}
                                 <div class="widget {{ block.size }}"
                                     data-id="{{ block.id }}"

@@ -8,12 +8,18 @@ document.addEventListener("DOMContentLoaded", function () {
     const textPreview = document.getElementById("text-preview");
 
     // === Обновление заголовка и описания ===
+    // function updatePreview() {
+    //     console.log("Обновление:", titleInput.value, descriptionInput.value);
+    //     previewTitle.innerHTML = titleInput.value.trim() || "Придумай заголовок";
+    //     previewDescription.innerHTML = (descriptionInput.value.trim() || "Содержание")
+    //         .replace(/\n/g, "<br>")
+    //         .replace(/ /g, "&nbsp;");
+    // }
+
     function updatePreview() {
-        console.log("Обновление:", titleInput.value, descriptionInput.value);
-        previewTitle.innerHTML = titleInput.value.trim() || "Придумай заголовок";
-        previewDescription.innerHTML = (descriptionInput.value.trim() || "Содержание")
-            .replace(/\n/g, "<br>")
-            .replace(/ /g, "&nbsp;");
+    console.log("Обновление:", titleInput.value, descriptionInput.value);
+    previewTitle.textContent = titleInput.value.trim() || "Придумай заголовок";
+    previewDescription.textContent = descriptionInput.value.trim() || "Содержание";
     }
 
     titleInput?.addEventListener("input", updatePreview);
@@ -49,7 +55,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             previewTitle.style.textAlign = align;
             previewDescription.style.textAlign = align;
-            textPreview.style.textAlign = align;
+            // textPreview.style.textAlign = align;
         });
     });
 
@@ -201,4 +207,50 @@ function closeModal(modal) {
 
 function toggleStyle(el, property, onValue, offValue) {
     el.style[property] = el.style[property] === onValue ? offValue : onValue;
+}
+
+
+
+
+
+
+
+if (blockId) {
+    document.getElementById("block-id").value = blockId;
+    titleInput.value = this.querySelector(".text-title-public")?.textContent || "";
+    descriptionInput.value = this.querySelector(".text-description-public")?.textContent || "";
+    updatePreview();
+
+    // Получаем выравнивание и размер из DOM
+    const titleElement = this.querySelector(".text-title-public");
+    const align = titleElement ? titleElement.style.textAlign : "left";
+    const previewElement = this.closest(".text-preview-public");
+    const size = previewElement.classList.contains("small") ? "small" : "large";
+
+    // Устанавливаем активную кнопку выравнивания
+    const alignButton = document.querySelector(`.text-align[data-align="${align}"]`);
+    if (alignButton) {
+        textAlignButtons.forEach(btn => btn.classList.remove('active'));
+        alignButton.classList.add('active');
+        previewTitle.style.textAlign = align;
+        previewDescription.style.textAlign = align;
+    }
+
+    // Устанавливаем активную кнопку размера
+    const sizeButton = document.querySelector(`.size-button[data-size="${size}"]`);
+    if (sizeButton) {
+        sizeButtons.forEach(btn => btn.classList.remove('active'));
+        sizeButton.classList.add('active');
+        previewBlock.classList.remove('small', 'large');
+        previewBlock.classList.add(size);
+    }
+
+    deleteButton.style.display = "block";
+} else {
+    setLeftAlignDefault();
+    document.getElementById("block-id").value = "";
+    titleInput.value = "";
+    descriptionInput.value = "";
+    updatePreview();
+    deleteButton.style.display = "none";
 }

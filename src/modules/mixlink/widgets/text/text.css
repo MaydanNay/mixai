@@ -133,7 +133,7 @@
     min-height: 140px;
 }
 
-.text-preview.small .text-title {
+/* .text-preview.small .text-title {
     font-size: 14px;
 }
 
@@ -147,6 +147,28 @@
 
 .text-preview.large .text-description {
     font-size: 16px;
+} */
+
+
+.text-preview-public.small .text-title-public {
+    font-size: 14px;
+}
+
+.text-preview-public.small .text-description-public {
+    font-size: 12px;
+}
+
+.text-preview-public.large .text-title-public {
+    font-size: 20px;
+}
+
+.text-preview-public.large .text-description-public {
+    font-size: 16px;
+}
+
+.text-title-public,
+.text-description-public {
+    white-space: pre-wrap;
 }
 
 .block-description-input {
@@ -259,4 +281,13 @@
 .save-button:active {
     background-color: #888888;
     transform: scale(0.95);
+}
+
+
+
+
+.text-preview-public.small,
+.text-preview-public.large {
+    width: 100%;
+    margin-right: 0;
 }
