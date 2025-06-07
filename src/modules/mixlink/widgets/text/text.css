@@ -294,22 +294,3 @@
 .text-preview-public {
     font-family: 'Montserrat', sans-serif;
 }
-
-.blocks-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px; /* расстояние между блоками */
-}
-
-.text-preview-public.small {
-    width: calc(50% - 5px); /* два блока в ряд с учетом gap */
-    min-height: 140px;
-    margin-top: 10px;
-    margin-right: 0;
-}
-
-.text-preview-public.large {
-    width: 100%;
-    min-height: 140px;
-    margin-top: 10px;
-}
