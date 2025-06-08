@@ -48,7 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Удаление аватара (POST /mixlink/delete/avatar)
+    // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {
         try {
             const response = await fetch('/mixlink/delete/avatar', { method: 'POST' });

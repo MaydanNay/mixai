@@ -146,7 +146,7 @@ tabsContainer.addEventListener("touchend", function (event) {
     endX = event.changedTouches[0].clientX; // Запоминаем конечное касание
 
     let diffX = startX - endX;
-    if (Math.abs(diffX) > 50) { // Минимальная длина свайпа (50px)
+    if (Math.abs(diffX) > 100) { // Минимальная длина свайпа (50px)
         if (diffX > 0) {
             changeTab("shop"); // Свайп влево → переключаем на магазин
         } else {
