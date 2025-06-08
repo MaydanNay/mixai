@@ -15,6 +15,7 @@
             pointer-events: none;
         }
     </style>
+    <link rel="stylesheet" href="/mixlink/widgets/youtube/youtube.css">
 {% endblock %}
 
 {% block content %}
@@ -118,20 +119,36 @@
                                 </div>
                             {% elif block.type == "youtube" %}
                                 <div class="widget youtube-widget"
-                                        data-type="youtube"
-                                        data-id="{{ block.id }}"
-                                        data-url="{{ block.url }}"
-                                        data-video-id="{{ block.video_id }}">
+                                    data-type="youtube"
+                                    data-id="{{ block.id }}"
+                                    data-url="{{ block.url }}"
+                                    data-video-id="{{ block.video_id }}">
                                     {% if block.video_id %}
-                                    <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
-                                        frameborder="0"
-                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                        allowfullscreen>
-                                    </iframe>
+                                        <div class="youtube-container">
+                                            <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
+                                                    frameborder="0"
+                                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                    allowfullscreen>
+                                            </iframe>
+                                        </div>
                                     {% else %}
                                         <div class="youtube-placeholder-widget">Видео не задано</div>
                                     {% endif %}
                                 </div>
+                            {% elif block.type == "link" %}
+                                <div class="widget link-preview-public {{ block.size }}"
+                                    data-type="link"
+                                    data-id="{{ block.id }}"
+                                    data-url="{{ block.url }}"
+                                    data-image="{{ block.image }}"
+                                    data-size="{{ block.size }}"
+                                    style="
+                                        --bg-image: url('{{ block.image }}');
+                                        --bg-position: {{ block.bg_position|default('center center') }};
+                                    ">
+                                    <img src="/mixlink/widgets/images/link.png" alt="Link" class="block-link-icon"/>
+                                </div>
+                            {% elif block.type == "shop" %}
                             {% else %}
                                 <div class="widget {{ block.size }}"
                                         data-id="{{ block.id }}"

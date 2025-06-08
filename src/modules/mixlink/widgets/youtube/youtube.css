@@ -75,3 +75,36 @@
 }
 
 
+
+
+.youtube-widget {
+    width: 383px;
+    height: 215px;
+    margin: 0 auto; /* Центрирование, если нужно */
+}
+
+.youtube-container {
+    width: 100%;
+    height: 100%;
+    background-color: #1C1C1C;
+    border-radius: 25px;
+    overflow: hidden;
+}
+
+.youtube-container iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.youtube-placeholder-widget {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #1C1C1C;
+    color: #888;
+    font-size: 14px;
+    border-radius: 25px;
+}
