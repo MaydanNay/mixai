@@ -139,7 +139,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     resetYouTubePreview();
 
-    const btnSave = document.getElementById('save-button');
+    const btnSave = document.getElementById('save-block');
     if (btnSave) {
         btnSave.addEventListener('click', async () => {
             const url = document.getElementById('youtube-link-input').value.trim();
