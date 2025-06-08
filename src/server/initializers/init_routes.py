@@ -38,8 +38,8 @@ async def init_routes(app: FastAPI):
     app.mount("/auth", StaticFiles(directory="src/modules/auth/auth_mixai/public"), name="auth")
     
     # Инициализация manager
-    app.include_router(manager_router)
-    app.mount("/manager", StaticFiles(directory="src/modules/clients/manager_platform/public"), name="manager")
+    # app.include_router(manager_router)
+    # app.mount("/manager", StaticFiles(directory="src/modules/clients/manager_platform/public"), name="manager")
     
     # Инициализация bussiness
     app.include_router(business_router)

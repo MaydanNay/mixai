@@ -67,7 +67,7 @@ def text(mix_link: APIRouter, templates: Jinja2Templates):
             WHERE business_id = $1
         """, (business_id, json.dumps(existing_blocks)), fetch=False)
 
-        return {"url": "/business/mixlink"}
+        return {"url": "/mixlink"}
 
 
     @mix_link.delete("/mixlink/delete_text_block")

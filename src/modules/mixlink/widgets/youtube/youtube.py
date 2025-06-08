@@ -63,7 +63,7 @@ def youtube(mix_link: APIRouter, templates):
             WHERE business_id = $1
         """, (business_id, json.dumps(existing)), fetch=False)
 
-        return {"url": "/business/mixlink"}
+        return {"url": "/mixlink"}
 
 
     @mix_link.delete("/mixlink/delete-youtube-block")
