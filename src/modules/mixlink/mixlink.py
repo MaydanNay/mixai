@@ -248,6 +248,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             logging.info("Доступ в личный кабинет бизнеса доступен только business")
             return RedirectResponse(url=f"/business/login", status_code=303)
         
+        business_name = current_user.get("business_name")
+
         # Извлекаем из базы текущее значение business_links (JSONB)
         existing_links = []
         row = await db_conn.execute_query("""
@@ -300,6 +302,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "request": request,
                 "current_user": current_user,
                 "mxr": current_user.get("mxr") or "mxr.kz/",
+                "business_name": business_name or "",
                 "description": current_user.get("business_description") or "",
                 "cover_image": current_user.get("business_profile_cover_image") or None,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None,
@@ -309,7 +312,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
-
 
 
 
@@ -329,7 +331,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     async def get_public_mxr(request: Request, mxr: str, current_user: dict = Depends(get_current_user_optional)):
         # Находим в БД запись, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
-            SELECT business_id, business_description, business_profile_cover_image,
+            SELECT business_id, business_name, business_description, business_profile_cover_image,
                 business_profile_avatar_image, business_links, business_blocks, business_products
             FROM managers_and_businesses.businesses
             WHERE mxr = $1
@@ -378,6 +380,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "mxr": mxr,
+            "business_name": biz.get("business_name") or "",
             "description": biz.get("business_description") or "",
             "cover_image": biz.get("business_profile_cover_image") or None,
             "avatar_image": biz.get("business_profile_avatar_image") or None,
@@ -390,6 +393,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/save")
     async def save_mixlink(
         mxr: Optional[str] = Form(None),
+        business_name: Optional[str] = Form(None),
         description: Optional[str] = Form(None),
         links: Optional[str] = Form(None),
         cover_image: UploadFile = File(None),
@@ -405,6 +409,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         
         # Достанем старые значения из current_user
         old_mxr = current_user.get("mxr") or None
+        old_business_name = current_user.get("business_name") or None
         old_description = current_user.get("business_description") or None
         old_cover = current_user.get("business_profile_cover_image") or None
         old_avatar = current_user.get("business_profile_avatar_image") or None
@@ -414,6 +419,12 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             new_mxr = mxr.strip()
         else:
             new_mxr = old_mxr
+
+        # Обновляем description
+        if business_name is not None:
+            new_business_name = business_name.strip()
+        else:
+            new_business_name = old_business_name
 
         # Обновляем description
         if description is not None:
@@ -512,14 +523,15 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         query = """
             UPDATE managers_and_businesses.businesses
             SET mxr = $2,
-                business_description = $3,
-                business_profile_cover_image = $4,
-                business_profile_avatar_image = $5,
-                business_links = $6,
+                business_name = $3,
+                business_description = $4,
+                business_profile_cover_image = $5,
+                business_profile_avatar_image = $6,
+                business_links = $7,
                 updated_at = NOW()
             WHERE business_id = $1
         """
-        params = (business_id, new_mxr, new_description, current_cover, current_avatar, json.dumps(link_list))
+        params = (business_id, new_mxr, new_business_name, new_description, current_cover, current_avatar, json.dumps(link_list))
         try:
             await db_conn.execute_query(query, params, fetch=False)
             return {"url": f"/{new_mxr}"}

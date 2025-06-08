@@ -40,13 +40,12 @@
                     id="avatar-image"
                     src="{{ avatar_image or '/common/images/default-avatar.svg' }}"
                     alt="Avatar"
-                    class="avatar"
-                >
+                    class="avatar">
             </div>
         </div>
 
         <div class="input-container">
-            <div id="page-title">{{ mxr }}</div>
+            <div id="page-title">{{ business_name }}</div>
             {% if description %}
                 <div id="page-description-public">{{ description }}</div>
             {% endif %}
@@ -56,11 +55,10 @@
         {% if links %}
             <!-- Сохранённые ссылки (если есть) -->
             <div class="saved-links-container">
-                    <!-- Разбиваем массив links на блоки по 8, 7, 8, 7… -->
-                    {% set ns = namespace(idx=0) %}
-                    {% set perRow = [8, 7] %}
+                {% set ns = namespace(idx=0) %}
+                {% set perRow = [8, 7] %}
 
-                    {% for i in range(0, links|length, perRow[ns.idx % 2]) %}
+                {% for i in range(0, links|length, perRow[ns.idx % 2]) %}
                     <div class="icon-row">
                         {% for link in links[i : i + perRow[ns.idx % 2]] %}
                         <a href="{{ link.url }}" target="_blank" class="saved-link">
@@ -68,8 +66,8 @@
                         </a>
                         {% endfor %}
                     </div>
-                    {% set ns.idx = ns.idx + 1 %}
-                    {% endfor %}
+                {% set ns.idx = ns.idx + 1 %}
+                {% endfor %}
             </div>
         {% endif %}
 
