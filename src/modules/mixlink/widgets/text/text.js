@@ -55,7 +55,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             previewTitle.style.textAlign = align;
             previewDescription.style.textAlign = align;
-            textPreview.style.textAlign = align;
         });
     });
 
@@ -253,42 +252,42 @@ function toggleStyle(el, property, onValue, offValue) {
 
 
 
-if (blockId) {
-    document.getElementById("block-id").value = blockId;
-    titleInput.value = this.querySelector(".text-title-public")?.textContent || "";
-    descriptionInput.value = this.querySelector(".text-description-public")?.textContent || "";
-    updatePreview();
+// if (blockId) {
+//     document.getElementById("block-id").value = blockId;
+//     titleInput.value = this.querySelector(".text-title-public")?.textContent || "";
+//     descriptionInput.value = this.querySelector(".text-description-public")?.textContent || "";
+//     updatePreview();
 
-    // Получаем выравнивание и размер из DOM
-    const titleElement = this.querySelector(".text-title-public");
-    const align = titleElement ? titleElement.style.textAlign : "left";
-    const previewElement = this.closest(".text-preview-public");
-    const size = previewElement.classList.contains("small") ? "small" : "large";
+//     // Получаем выравнивание и размер из DOM
+//     const titleElement = this.querySelector(".text-title-public");
+//     const align = titleElement ? titleElement.style.textAlign : "left";
+//     const previewElement = this.closest(".text-preview-public");
+//     const size = previewElement.classList.contains("small") ? "small" : "large";
 
-    // Устанавливаем активную кнопку выравнивания
-    const alignButton = document.querySelector(`.text-align[data-align="${align}"]`);
-    if (alignButton) {
-        textAlignButtons.forEach(btn => btn.classList.remove('active'));
-        alignButton.classList.add('active');
-        previewTitle.style.textAlign = align;
-        previewDescription.style.textAlign = align;
-    }
+//     // Устанавливаем активную кнопку выравнивания
+//     const alignButton = document.querySelector(`.text-align[data-align="${align}"]`);
+//     if (alignButton) {
+//         textAlignButtons.forEach(btn => btn.classList.remove('active'));
+//         alignButton.classList.add('active');
+//         previewTitle.style.textAlign = align;
+//         previewDescription.style.textAlign = align;
+//     }
 
-    // Устанавливаем активную кнопку размера
-    const sizeButton = document.querySelector(`.size-button[data-size="${size}"]`);
-    if (sizeButton) {
-        sizeButtons.forEach(btn => btn.classList.remove('active'));
-        sizeButton.classList.add('active');
-        previewBlock.classList.remove('small', 'large');
-        previewBlock.classList.add(size);
-    }
+//     // Устанавливаем активную кнопку размера
+//     const sizeButton = document.querySelector(`.size-button[data-size="${size}"]`);
+//     if (sizeButton) {
+//         sizeButtons.forEach(btn => btn.classList.remove('active'));
+//         sizeButton.classList.add('active');
+//         previewBlock.classList.remove('small', 'large');
+//         previewBlock.classList.add(size);
+//     }
 
-    deleteButton.style.display = "block";
-} else {
-    setLeftAlignDefault();
-    document.getElementById("block-id").value = "";
-    titleInput.value = "";
-    descriptionInput.value = "";
-    updatePreview();
-    deleteButton.style.display = "none";
-}
+//     deleteButton.style.display = "block";
+// } else {
+//     setLeftAlignDefault();
+//     document.getElementById("block-id").value = "";
+//     titleInput.value = "";
+//     descriptionInput.value = "";
+//     updatePreview();
+//     deleteButton.style.display = "none";
+// }
