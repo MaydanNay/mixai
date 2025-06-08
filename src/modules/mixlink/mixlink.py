@@ -497,6 +497,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 pass
 
+        logging.info(f"[all_blocks] {all_blocks}")
+
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "mxr": mxr,
