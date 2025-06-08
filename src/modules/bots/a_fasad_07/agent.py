@@ -31,8 +31,7 @@ class AI_consultant_a_fasad_07(OpenAIAgents):
 
         # Загрузка памяти
         tool_result = await self.mcp_memory.call_tool(
-            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
-        )
+            "get_memory", {"session_id": session_id, "customer_id": self.customer_id})
 
         # Построение истории
         history = json.loads(tool_result.content[0].text)
@@ -87,8 +86,7 @@ class AI_consultant_a_fasad_07(OpenAIAgents):
         """
         # Загружаем историю диалога из MCP-памяти
         tool_result = await self.mcp_memory.call_tool(
-            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
-        )
+            "get_memory", {"session_id": session_id, "customer_id": self.customer_id})
         logger.info(tool_result)
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
