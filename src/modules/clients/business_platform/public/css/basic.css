@@ -46,11 +46,10 @@ body {
     box-shadow: 
         -3px -3px 0 #000000, 
         2px 2px 0 #3B3B3B; 
-    margin-top: 50px ; /* Расстояние сверху */
+    margin: 50px auto 0;
     overflow: hidden; /* Убираем скролл внутри мобильного виджета */
     position: relative;
     box-sizing: border-box; /* Для корректных расчётов размеров */
-    margin-bottom: 0 auto;
     min-height: 100vh;
 }
 
@@ -78,6 +77,7 @@ body {
         display: flex;
         flex-direction: column;
         border-radius: 0px;
+        margin: 0 auto; 
     }
 
     /* Скрываем скроллбар в Firefox и IE/Edge */
