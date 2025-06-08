@@ -1,11 +1,15 @@
-# widgets/youtube/youtube.py
-
+import re
 import json
 import uuid
 from typing import Optional
 from fastapi import APIRouter, Form, HTTPException, Depends
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+
+def extract_youtube_id(url: str) -> Optional[str]:
+    reg = re.compile(r'(?:youtu\.be/|v=|/embed/|shorts/|watch\?v=)([A-Za-z0-9_-]{11})')
+    m = reg.search(url)
+    return m.group(1) if m else None
 
 def youtube(mix_link: APIRouter):
     @mix_link.post("/mixlink/save_youtube_block")
@@ -18,11 +22,14 @@ def youtube(mix_link: APIRouter):
             raise HTTPException(401, "Неавторизованный")
         business_id = current_user["business_id"]
 
+        video_id = extract_youtube_id(url)
+        if not video_id:
+            raise HTTPException(400, "Неправильная ссылка на YouTube")
+
         # Получаем текущие блоки
-        row = await db_conn.execute_query(
-            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,)
-        )
+        row = await db_conn.execute_query("""
+            SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+        """, (business_id,))
         raw = row[0].get("business_blocks") if row else None
         try:
             existing = json.loads(raw) if raw else []
@@ -30,30 +37,26 @@ def youtube(mix_link: APIRouter):
             existing = []
 
         if block_id:
-            # Обновляем существующий блок
             block = next((b for b in existing if b.get("id") == block_id), None)
             if not block:
                 raise HTTPException(404, "Блок не найден")
             block["url"] = url
+            block["video_id"] = video_id
         else:
-            # Создаём новый YouTube-блок
             new_block = {
                 "id": str(uuid.uuid4()),
                 "type": "youtube",
-                "url": url
+                "url": url,
+                "video_id": video_id
             }
             existing.append(new_block)
 
         # Сохраняем обратно
-        await db_conn.execute_query(
-            """
+        await db_conn.execute_query("""
             UPDATE managers_and_businesses.businesses
-               SET business_blocks = $2
-             WHERE business_id = $1
-            """,
-            (business_id, json.dumps(existing)),
-            fetch=False
-        )
+            SET business_blocks = $2
+            WHERE business_id = $1
+        """, (business_id, json.dumps(existing)), fetch=False)
 
         return {"url": "/business/mixlink"}
 
@@ -68,10 +71,9 @@ def youtube(mix_link: APIRouter):
         business_id = current_user["business_id"]
 
         # Достаём текущие блоки
-        row = await db_conn.execute_query(
-            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,)
-        )
+        row = await db_conn.execute_query("""
+            SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+        """, (business_id,))
         raw = row[0].get("business_blocks") if row else None
         try:
             existing = json.loads(raw) if raw else []
@@ -83,14 +85,10 @@ def youtube(mix_link: APIRouter):
             raise HTTPException(404, "Блок не найден")
         existing.remove(block)
 
-        await db_conn.execute_query(
-            """
+        await db_conn.execute_query("""
             UPDATE managers_and_businesses.businesses
-               SET business_blocks = $2
-             WHERE business_id = $1
-            """,
-            (business_id, json.dumps(existing)),
-            fetch=False
-        )
+            SET business_blocks = $2
+            WHERE business_id = $1
+        """, (business_id, json.dumps(existing)), fetch=False)
 
         return {"status": "ok"}

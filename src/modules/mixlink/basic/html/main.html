@@ -116,27 +116,33 @@
                                 <div class="text-title-public">{{ block.title }}</div>
                                 <div class="text-description-public">{{ block.description }}</div>
                                 </div>
-                            {% elif block.type == "youtube" and block.video_id %}
-                                <div class="widget youtube-widget">
-                                    <iframe
-                                        src="https://www.youtube.com/embed/{{ block.video_id }}"
+                            {% elif block.type == "youtube" %}
+                                <div class="widget youtube-widget"
+                                        data-id="{{ block.id }}"
+                                        data-url="{{ block.url }}"
+                                        data-video-id="{{ block.video_id }}">
+                                    {% if block.video_id %}
+                                    <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
                                         frameborder="0"
                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                         allowfullscreen>
                                     </iframe>
+                                    {% else %}
+                                        <div class="youtube-placeholder-widget">Видео не задано</div>
+                                    {% endif %}
                                 </div>
                             {% else %}
                                 <div class="widget {{ block.size }}"
-                                    data-id="{{ block.id }}"
-                                    data-type="block"
-                                    data-image="{{ block.image }}"
-                                    data-size="{{ block.size }}"
-                                    data-bg-position="{{ block.bg_position|default('center center') }}"
-                                    data-url="{{ block.url }}"
-                                    style="
-                                        --bg-image: url('{{ block.image }}');
-                                        --bg-position: {{ block.bg_position|default('center center') }};
-                                    ">
+                                        data-id="{{ block.id }}"
+                                        data-type="block"
+                                        data-image="{{ block.image }}"
+                                        data-size="{{ block.size }}"
+                                        data-bg-position="{{ block.bg_position|default('center center') }}"
+                                        data-url="{{ block.url }}"
+                                        style="
+                                            --bg-image: url('{{ block.image }}');
+                                            --bg-position: {{ block.bg_position|default('center center') }};
+                                        ">
                                     {% if block.url %}
                                         <img src="/mixlink/widgets/images/link.png"
                                             alt="Link"

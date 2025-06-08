@@ -15,6 +15,19 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    if (widgetType === "youtube") {
+        const existingUrl = this.dataset.url;
+        const existingId  = this.dataset.id;
+        const inputField  = document.getElementById("youtube-link-input");
+        const blockIdInp  = document.getElementById("block-id");
+
+        inputField.value = existingUrl || "";
+        blockIdInp.value  = existingId  || "";
+        
+        // Запустить триггер input, чтобы сразу показать превью
+        inputField.dispatchEvent(new Event("input"));
+    }
+
     document.querySelectorAll(".close-modal-button").forEach(button => {
         button.addEventListener("click", function () {
             const modal = this.closest(".modal-wrapper");
@@ -132,21 +145,21 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 document.getElementById("save-block").addEventListener("click", async () => {
-  const url = document.getElementById("youtube-link-input").value.trim();
-  const blockId = document.getElementById("block-id").value;
+    const url = document.getElementById("youtube-link-input").value.trim();
+    const blockId = document.getElementById("block-id").value;
 
-  const formData = new FormData();
-  formData.append("url", url);
-  formData.append("block_id", blockId);
+    const formData = new FormData();
+    formData.append("url", url);
+    formData.append("block_id", blockId);
 
-  const res = await fetch("/mixlink/save_youtube_block", {
-    method: "POST",
-    body: formData
-  });
-  if (res.ok) {
-    closeModal(document.getElementById("modal-youtube"));
-    location.reload();
-  } else {
-    console.error("Ошибка при сохранении YouTube-блока");
-  }
+    const res = await fetch("/mixlink/save_youtube_block", {
+        method: "POST",
+        body: formData
+    });
+    if (res.ok) {
+        closeModal(document.getElementById("modal-youtube"));
+        location.reload();
+    } else {
+        console.error("Ошибка при сохранении YouTube-блока");
+    }
 });
