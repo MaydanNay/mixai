@@ -20,6 +20,10 @@ async def init_routes(app: FastAPI):
     # Инициализация private
     app.include_router(private_router)
 
+    # Инициализация mixs
+    app.include_router(mixs_router)
+    app.mount("/chat", StaticFiles(directory="src/modules/clients/chat/public"), name="chat")
+
     # Основная инициализация
     app.mount("/common", StaticFiles(directory="src/modules/clients/common/public"), name="common")
 
@@ -46,10 +50,6 @@ async def init_routes(app: FastAPI):
     app.include_router(mixlink_router)
     app.mount("/mixlink", StaticFiles(directory="src/modules/mixlink"), name="mixlink")
 
-    # Инициализация mixs
-    app.include_router(mixs_router)
-    app.mount("/chat", StaticFiles(directory="src/modules/clients/chat/public"), name="chat")
-    
     # Инициализация для хранения изображений профиля
     app.mount("/uploads_business", StaticFiles(directory=".uploads/business_profile"), name="uploads_business")
     app.mount("/uploads_manager", StaticFiles(directory=".uploads/manager_profile"), name="uploads_manager")
