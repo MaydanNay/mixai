@@ -196,31 +196,29 @@ document.addEventListener("DOMContentLoaded", function () {
     console.log("YouTube widget script loaded");
 
     const btnSave = document.getElementById('save-youtube-block');
-    const inputUrl = document.getElementById('youtube-link-input');
-    const inputBlockId = document.getElementById('block-id');
-
-    btnSave.addEventListener('click', () => {
-        console.log('Кнопка кликнута');
-    });
-
     if (btnSave) {
         btnSave.addEventListener('click', async () => {
             console.log('Кнопка "Сохранить" нажата');
-            const url = inputUrl.value.trim();
-            const blockId = inputBlockId.value || null;
+            const url = document.getElementById('youtube-link-input').value.trim();
+            const blockId = document.getElementById('block-id').value || null;
 
             if (!url) {
                 console.log('URL пустой');
-                // showNotification('Введите ссылку на YouTube');
+                showNotification('Введите ссылку на YouTube');
                 return;
             }
-            console.log("Отправка данных:", { url, blockId });
+
+            // Создаём объект FormData
+            const formData = new FormData();
+            formData.append('url', url);
+            if (blockId) {
+                formData.append('block_id', blockId);
+            }
 
             try {
                 const response = await fetch('/mixlink/save_youtube_block', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url, block_id: blockId })
+                    body: formData  // Отправляем данные как форму
                 });
                 console.log('Ответ сервера:', response.status);
 
