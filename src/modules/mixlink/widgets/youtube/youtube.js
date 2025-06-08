@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", function () {
     const widgets = document.querySelectorAll(".widget[data-type='youtube'][data-id]");
     widgets.forEach(widget => {
-        const deleteBtn = document.getElementById("delete-block");
+        const deleteBtn = document.getElementById("delete-youtube-block");
         widget.addEventListener("click", function (e) {
             e.preventDefault();
             const widgetType = this.dataset.type;
@@ -139,7 +139,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     resetYouTubePreview();
 
-    const btnSave = document.getElementById('save-block');
+    const btnSave = document.getElementById('save-youtube-block');
     if (btnSave) {
         btnSave.addEventListener('click', async () => {
             const url = document.getElementById('youtube-link-input').value.trim();
