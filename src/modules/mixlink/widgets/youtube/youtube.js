@@ -174,58 +174,58 @@ document.addEventListener("DOMContentLoaded", function () {
     resetYouTubePreview();
 });
 
-document.getElementById("save-block").addEventListener("click", async () => {
-    const url = document.getElementById("youtube-link-input").value.trim();
-    const blockId = document.getElementById("block-id").value;
+// document.getElementById("save-block").addEventListener("click", async () => {
+//     const url = document.getElementById("youtube-link-input").value.trim();
+//     const blockId = document.getElementById("block-id").value;
 
-    const formData = new FormData();
-    formData.append("url", url);
-    formData.append("block_id", blockId);
+//     const formData = new FormData();
+//     formData.append("url", url);
+//     formData.append("block_id", blockId);
 
-    const res = await fetch("/mixlink/save_youtube_block", {
-        method: "POST",
-        body: formData
-    });
-    if (res.ok) {
-        closeModal(document.getElementById("modal-youtube"));
-        location.reload();
-    } else {
-        console.error("Ошибка при сохранении YouTube-блока");
-    }
-});
-
-
-// document.addEventListener('DOMContentLoaded', () => {
-//   const btnSave = document.getElementById('save-block');
-//   const inputUrl = document.getElementById('youtube-link-input');
-//   const inputBlockId = document.getElementById('block-id');
-
-//   btnSave.addEventListener('click', async () => {
-//     const url = inputUrl.value.trim();
-//     const blockId = inputBlockId.value || null;
-
-//     if (!url) {
-//       showNotification('Введите ссылку на YouTube');
-//       return;
+//     const res = await fetch("/mixlink/save_youtube_block", {
+//         method: "POST",
+//         body: formData
+//     });
+//     if (res.ok) {
+//         closeModal(document.getElementById("modal-youtube"));
+//         location.reload();
+//     } else {
+//         console.error("Ошибка при сохранении YouTube-блока");
 //     }
-
-//     try {
-//       const response = await fetch('/api/save_youtube_block', {
-//         method: 'POST',
-//         headers: { 'Content-Type': 'application/json' },
-//         body: JSON.stringify({ url, block_id: blockId })
-//       });
-
-//       if (!response.ok) {
-//         const err = await response.text();
-//         throw new Error(err || 'Ошибка на сервере');
-//       }
-
-//       // — ВОТ ОНО: обновляем страницу после успешного сохранения
-//       window.location.reload();
-//     } catch (e) {
-//       console.error('Save error:', e);
-//       showNotification('Не удалось сохранить: ' + e.message);
-//     }
-//   });
 // });
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btnSave = document.getElementById('save-block');
+  const inputUrl = document.getElementById('youtube-link-input');
+  const inputBlockId = document.getElementById('block-id');
+
+  btnSave.addEventListener('click', async () => {
+    const url = inputUrl.value.trim();
+    const blockId = inputBlockId.value || null;
+
+    if (!url) {
+      showNotification('Введите ссылку на YouTube');
+      return;
+    }
+
+    try {
+      const response = await fetch('/mixlink/save_youtube_block', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, block_id: blockId })
+      });
+
+      if (!response.ok) {
+        const err = await response.text();
+        throw new Error(err || 'Ошибка на сервере');
+      }
+
+      // — ВОТ ОНО: обновляем страницу после успешного сохранения
+      window.location.reload();
+    } catch (e) {
+      console.error('Save error:', e);
+      showNotification('Не удалось сохранить: ' + e.message);
+    }
+  });
+});
