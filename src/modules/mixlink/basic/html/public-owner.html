@@ -202,26 +202,26 @@
 
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">
-        <a class="nav-btn" href="/mxr"    data-target="home">
-            <img src="/mixlink/basic/images/home-logo.svg" alt="Главная">
-        </a>
-        <a class="nav-btn" href="/business/chat"    data-target="chat">
-            <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
-        </a>
-        <a class="nav-btn" href="/calendar" data-target="calendar">
-            <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
-        </a>
-        <a class="nav-btn" href="/business/profile" data-target="settings">
-            <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
-        </a>
+            <a class="nav-btn" href="/mxr"               data-key="home">
+                <img src="/mixlink/basic/images/home-logo.svg" alt="Главная">
+            </a>
+            <a class="nav-btn" href="/business/chat"     data-key="chat">
+                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+            </a>
+            <a class="nav-btn" href="/calendar"          data-key="calendar">
+                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+            </a>
+            <a class="nav-btn" href="/business/profile"  data-key="settings">
+                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+            </a>
         </div>
 
         <div id="content">
-        <section id="section-home"></section>
-        <section id="section-chat" style="display:none"></section>
-        <section id="section-calendar" style="display:none"></section>
-        <section id="section-settings" style="display:none"></section>
-
+            <section id="section-home"></section>
+            <section id="section-chat" style="display:none"></section>
+            <section id="section-calendar" style="display:none"></section>
+            <section id="section-settings" style="display:none"></section>
+        </div>
     {% endif %}
 {% endblock %}
 
@@ -256,49 +256,59 @@
 
     <script>
         (function() {
-        const navBtns = document.querySelectorAll('.nav-btn');
-        const sections = document.querySelectorAll('#content > section');
+        const navBtns  = Array.from(document.querySelectorAll('.nav-btn'));
+        const sections = Array.from(document.querySelectorAll('#content > section'));
 
-        function navigateTo(page, addHistory = true) {
-            // 1. Показываем нужную секцию, прячем остальные
+        // Найти кнопку по ключу
+        function btnFor(key) {
+            return navBtns.find(b => b.dataset.key === key);
+        }
+
+        // Основная функция навигации
+        function navigateTo(key, addHistory = true) {
+            const btn = btnFor(key);
+            if (!btn) return;  // если ключ не найден — ничего не делаем
+
+            // 1) Показываем нужную секцию, прячем остальные
             sections.forEach(sec => {
-            sec.style.display = sec.id === 'section-' + page ? 'block' : 'none';
+            sec.style.display = sec.id === 'section-' + key ? 'block' : 'none';
             });
-            // 2. Активная кнопка
-            navBtns.forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.target === page);
-            });
-            // 3. Меняем URL и историю
+
+            // 2) Активная кнопка
+            navBtns.forEach(b => b.classList.toggle('active', b === btn));
+
+            // 3) Меняем URL + историю (без перезагрузки)
             if (addHistory) {
-            history.pushState({ page }, '', btnFor(page).href);
+            history.pushState({ key }, '', btn.href);
             }
         }
 
-        // Помощник: найти кнопку по имени страницы
-        function btnFor(page) {
-            return Array.from(navBtns).find(b => b.dataset.target === page);
-        }
-
-        // Перехват кликов
+        // Перехват кликов по nav-кнопкам
         navBtns.forEach(btn => {
             btn.addEventListener('click', e => {
             e.preventDefault();
-            const page = btn.dataset.target;
-            navigateTo(page);
+            navigateTo(btn.dataset.key);
             });
         });
 
-        // Обработка кнопок «Вперед/Назад»
+        // Обработчик «Назад/Вперед»
         window.addEventListener('popstate', e => {
-            const page = (e.state && e.state.page) || 'home';
-            navigateTo(page, false);
+            const key = (e.state && e.state.key) || 'home';
+            navigateTo(key, false);
         });
 
-        // При первой загрузке
-        const initial = location.pathname.replace(/^\//, '') || 'home';
-        navigateTo(initial, false);
+        // При первой загрузке определяем, какая секция по URL
+        // например URL = "/business/chat" → хотим ключ = "chat"
+        const path = location.pathname;
+        const btn = navBtns.find(b =>
+            b.getAttribute('href') === path
+        );
+
+        const initialKey = btn ? btn.dataset.key : 'home';
+        navigateTo(initialKey, false);
         })();
     </script>
+
 
     <script>
     // Скрипт для переключения между вкладками "Виджеты" и "Магазин"
