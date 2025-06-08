@@ -1,29 +1,29 @@
 document.addEventListener("DOMContentLoaded", function () {
-    // Функция для получения продуктов с backend
-    async function fetchProducts() {
-        try {
-            const response = await fetch('/mixlink/products', {
-                method: 'GET',
-                headers: {'Content-Type': 'application/json'},
-            });
-            if (!response.ok) {
-                if (response.status === 401) {
-                    showNotification('Пожалуйста, войдите в систему');
-                } else {
-                    throw new Error('Ошибка при загрузке продуктов');
-                }
-            }
-            const data = await response.json();
-            products = data.products || [];
-            updateProductList();
-        } catch (error) {
-            console.error('Ошибка:', error);
-            showNotification('Не удалось загрузить продукты');
-        }
-    }
+    // // Функция для получения продуктов с backend
+    // async function fetchProducts() {
+    //     try {
+    //         const response = await fetch('/mixlink/products', {
+    //             method: 'GET',
+    //             headers: {'Content-Type': 'application/json'},
+    //         });
+    //         if (!response.ok) {
+    //             if (response.status === 401) {
+    //                 showNotification('Пожалуйста, войдите в систему');
+    //             } else {
+    //                 throw new Error('Ошибка при загрузке продуктов');
+    //             }
+    //         }
+    //         const data = await response.json();
+    //         products = data.products || [];
+    //         updateProductList();
+    //     } catch (error) {
+    //         console.error('Ошибка:', error);
+    //         showNotification('Не удалось загрузить продукты');
+    //     }
+    // }
 
     // Вызываем загрузку продуктов при старте
-    fetchProducts();
+    // fetchProducts();
 
     // Инициализация обработчиков событий для магазина
     if (shopWidget) {

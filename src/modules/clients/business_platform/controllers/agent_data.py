@@ -33,7 +33,6 @@ class AgentData(BaseModel):
     links: List[Dict[str, str]] = []
     schedule: List[ScheduleItem] = []
 
-
 def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_user_optional)):

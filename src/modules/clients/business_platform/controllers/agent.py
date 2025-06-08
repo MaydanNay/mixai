@@ -94,25 +94,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         
         return RedirectResponse("/business/agent", status_code=303)
 
-
-    # @business_router.get("/business/agent/dashboard", response_class=HTMLResponse)
-    # async def get_agent_dashboard(request: Request, current_user: dict = Depends(get_current_user_optional)):
-    #     """Дашборд агента"""
-    #     business_id = str(current_user.get("business_id"))
-    #     if not business_id:
-    #         return RedirectResponse(url=f"/business/login", status_code=303)
-    #     try:
-    #         result_agent_id = await db_conn.execute_query("""
-    #             SELECT agent_id FROM bots.agent_configs WHERE business_id = $1;
-    #         """, params=(business_id,))
-    #         if not result_agent_id:
-    #             return RedirectResponse(url="/business/agent", status_code=303)
-    #         return templates.TemplateResponse("agent/agent-dashboard.html", {"request": request})
-    #     except Exception as e:
-    #         logging.error(f"Ошибка при получении дашборда агента: {e}")
-    #         raise HTTPException(status_code=500, detail="Внутренняя ошибка сервера")
         
-
     @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
     async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Тарифы"""
