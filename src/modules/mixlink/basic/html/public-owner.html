@@ -201,20 +201,27 @@
     </div>
 
     {% if is_owner %}
-    <div class="bottom-nav" id="bottomNav">
-        <a class="nav-btn active" href="/mxr">
+        <div class="bottom-nav" id="bottomNav">
+        <a class="nav-btn" href="/home"    data-target="home">
             <img src="/mixlink/basic/images/home-logo.svg" alt="Главная">
         </a>
-        <a class="nav-btn" href="/business/chat">
+        <a class="nav-btn" href="/chat"    data-target="chat">
             <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
         </a>
-        <a class="nav-btn" href="/calendar">
+        <a class="nav-btn" href="/calendar" data-target="calendar">
             <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
         </a>
-        <a class="nav-btn" href="/business-profile">
+        <a class="nav-btn" href="/settings" data-target="settings">
             <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
         </a>
-    </div>
+        </div>
+
+        <div id="content">
+        <section id="section-home"></section>
+        <section id="section-chat" style="display:none"></section>
+        <section id="section-calendar" style="display:none"></section>
+        <section id="section-settings" style="display:none"></section>
+
     {% endif %}
 {% endblock %}
 
@@ -244,8 +251,54 @@
 
             window.addEventListener('load', restartTimer);
         })();
+        
     </script>
 
+    <script>
+        (function() {
+        const navBtns = document.querySelectorAll('.nav-btn');
+        const sections = document.querySelectorAll('#content > section');
+
+        function navigateTo(page, addHistory = true) {
+            // 1. Показываем нужную секцию, прячем остальные
+            sections.forEach(sec => {
+            sec.style.display = sec.id === 'section-' + page ? 'block' : 'none';
+            });
+            // 2. Активная кнопка
+            navBtns.forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.target === page);
+            });
+            // 3. Меняем URL и историю
+            if (addHistory) {
+            history.pushState({ page }, '', btnFor(page).href);
+            }
+        }
+
+        // Помощник: найти кнопку по имени страницы
+        function btnFor(page) {
+            return Array.from(navBtns).find(b => b.dataset.target === page);
+        }
+
+        // Перехват кликов
+        navBtns.forEach(btn => {
+            btn.addEventListener('click', e => {
+            e.preventDefault();
+            const page = btn.dataset.target;
+            navigateTo(page);
+            });
+        });
+
+        // Обработка кнопок «Вперед/Назад»
+        window.addEventListener('popstate', e => {
+            const page = (e.state && e.state.page) || 'home';
+            navigateTo(page, false);
+        });
+
+        // При первой загрузке
+        const initial = location.pathname.replace(/^\//, '') || 'home';
+        navigateTo(initial, false);
+        })();
+    </script>
 
     <script>
     // Скрипт для переключения между вкладками "Виджеты" и "Магазин"
