@@ -125,11 +125,9 @@
                                     data-video-id="{{ block.video_id }}">
                                     {% if block.video_id %}
                                         <div class="youtube-container">
-                                            <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
-                                                    frameborder="0"
-                                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                                    allowfullscreen>
-                                            </iframe>
+                                            <a href="https://www.youtube.com/watch?v={{ block.video_id }}" target="_blank" rel="noopener noreferrer">
+                                                <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
+                                            </a>
                                         </div>
                                     {% else %}
                                         <div class="youtube-placeholder-widget">Видео не задано</div>
