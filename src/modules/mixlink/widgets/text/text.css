@@ -324,3 +324,20 @@
 .text-description-public {
     white-space: pre-wrap;
 }
+
+
+/* выравнивание внутри .text-preview-public */
+.text-preview-public.align-left .text-title-public,
+.text-preview-public.align-left .text-description-public {
+  text-align: left;
+}
+
+.text-preview-public.align-center .text-title-public,
+.text-preview-public.align-center .text-description-public {
+  text-align: center;
+}
+
+.text-preview-public.align-right .text-title-public,
+.text-preview-public.align-right .text-description-public {
+  text-align: right;
+}
