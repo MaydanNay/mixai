@@ -75,6 +75,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse(
             "agent/agent-data.html", {"request": request, "agent_data": agent_data})
 
+
     @business_router.post("/business/agent/edit")
     async def post_agent_edit(data: AgentData, current_user: dict = Depends(get_current_user_optional)):
         if not current_user:
