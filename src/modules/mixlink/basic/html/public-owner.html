@@ -220,41 +220,6 @@
 
 {% block extra_js %}
     <script>
-        function changeTab(tabName) {
-            const widgetsPanel = document.querySelector('.widgets-panel');
-            const shopPanel = document.querySelector('.shop-panel');
-            const tabWidgets = document.getElementById('tab-widgets');
-            const tabShop = document.getElementById('tab-shop');
-
-            if (tabName === 'widgets') {
-                widgetsPanel.style.display = 'block';
-                shopPanel.style.display = 'none';
-                tabWidgets.classList.add('active');
-                tabShop.classList.remove('active');
-            } else if (tabName === 'shop') {
-                widgetsPanel.style.display = 'none';
-                shopPanel.style.display = 'block';
-                tabWidgets.classList.remove('active');
-                tabShop.classList.add('active');
-            }
-        }
-        document.addEventListener("DOMContentLoaded", function () {
-            const shopItems = document.querySelectorAll(".shop-item");
-            shopItems.forEach(item => {
-                item.addEventListener("click", function () {
-                    const product = {
-                        id: item.dataset.id,
-                        name: item.dataset.name,
-                        price: item.dataset.price,
-                        image: item.dataset.image,
-                        description: item.dataset.description
-                    };
-                    openProductModal(product);
-                });
-            });
-        });
-
-
     // Скрипт для переключения между вкладками "Виджеты" и "Магазин"
     function changeTab(tabName) {
         const widgetsTab = document.getElementById("tab-widgets");

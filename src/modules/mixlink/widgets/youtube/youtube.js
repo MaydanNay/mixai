@@ -1,35 +1,48 @@
 document.addEventListener("DOMContentLoaded", function () {
-    const widgets = document.querySelectorAll(".widget[data-type='youtube'][data-id]");
-    const deleteBtn = document.getElementById("delete-youtube-block");
+    // const widgets = document.querySelectorAll(".widget[data-type='youtube'][data-id]");
+    const deleteBtn   = document.getElementById("delete-youtube-block");
+    const inputField  = document.getElementById("youtube-link-input");
+    const blockIdField= document.getElementById("block-id");
+    
+    const widgets = document.querySelectorAll(".widget[data-type='youtube']");
+
+    function resetYouTubePreview() {
+        link.removeAttribute("href");
+        link.removeAttribute("target");
+        link.classList.add("disabled");
+
+        thumbnail.style.backgroundImage = "none";
+        thumbnail.style.display = "none";
+
+        preview.querySelector(".youtube-placeholder").style.display = "flex";
+        bg.style.background = "none";
+    }
 
     widgets.forEach(widget => {
         widget.addEventListener("click", function (e) {
             e.preventDefault();
-            const widgetType = this.dataset.type;
+            // const widgetType = this.dataset.type;
+            openModal(document.getElementById("modal-youtube"));
 
             // Скрываем все модалки и открываем нужную
-            // document.querySelectorAll(".modal-wrapper.active").forEach(m => m.classList.remove("active"));
-            const modal = document.getElementById(`modal-${widgetType}`);
-            if (!modal) return;
-            openModal(modal);
+            // const modal = document.getElementById(`modal-${widgetType}`);
+            // if (!modal) return;
+            // openModal(modal);
 
             // ======== Заполняем поля в модалке ========
-            const existingUrl   = this.dataset.url || "";
-            const existingId    = this.dataset.id  || "";
-            const inputField    = document.getElementById("youtube-link-input");
-            const blockIdField  = document.getElementById("block-id");
+            const existingId = this.dataset.id  || "";
+            const existingUrl = this.dataset.url || "";
 
-            inputField.value   = existingUrl;
-            blockIdField.value = existingId;
-
-            // Триггерим input, чтобы показать превью сразу
-            inputField.dispatchEvent(new Event("input"));
-
-            // показать/спрятать кнопку «Удалить»
             if (existingId) {
+                inputField.value = existingUrl;
+                blockIdField.value = existingId;
                 deleteBtn.style.display = "inline-block";
+                inputField.dispatchEvent(new Event("input"));
             } else {
+                inputField.value   = "";
+                blockIdField.value = "";
                 deleteBtn.style.display = "none";
+                resetYouTubePreview();
             }
         });
     });
@@ -127,17 +140,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 100);
     }
 
-    function resetYouTubePreview() {
-        link.removeAttribute("href");
-        link.removeAttribute("target");
-        link.classList.add("disabled");
-
-        thumbnail.style.backgroundImage = "none";
-        thumbnail.style.display = "none";
-
-        preview.querySelector(".youtube-placeholder").style.display = "flex";
-        bg.style.background = "none";
-    }
     resetYouTubePreview();
 
     const btnSave = document.getElementById('save-youtube-block');
