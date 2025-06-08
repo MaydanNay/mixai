@@ -85,7 +85,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     input.addEventListener("input", () => {
         const url = input.value.trim();
-        const videoId = extractYouTubeID(url);
+        // const videoId = extractYouTubeID(url);
 
         if (videoId) {
             const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
@@ -137,11 +137,11 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // --- Вспомогательные функции ---
-    function extractYouTubeID(url) {
-        const regExp = /(?:youtu\.be\/|v=|\/embed\/|shorts\/|watch\?v=)([a-zA-Z0-9_-]{11})/;
-        const match = url.match(regExp);
-        return match ? match[1] : null;
-    }
+    // function extractYouTubeID(url) {
+    //     const regExp = /(?:youtu\.be\/|v=|\/embed\/|shorts\/|watch\?v=)([a-zA-Z0-9_-]{11})/;
+    //     const match = url.match(regExp);
+    //     return match ? match[1] : null;
+    // }
 
     function openModal(modal) {
         modal.classList.add("active");
@@ -206,7 +206,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!url) {
             console.log('URL пустой');
-            showNotification('Введите ссылку на YouTube');
+            // showNotification('Введите ссылку на YouTube');
             return;
         }
         console.log("Отправка данных:", { url, blockId });
