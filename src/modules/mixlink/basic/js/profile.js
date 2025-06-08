@@ -104,8 +104,8 @@ document.addEventListener("DOMContentLoaded", () => {
         //     mxrValue = mxrValue.slice(prefix.length);
         // }
 
-        // // 3. Собираем FormData и **перезаписываем** ключ 'mxr'
-        // const formData = new FormData(form);
+        // 3. Собираем FormData и **перезаписываем** ключ 'mxr'
+        const formData = new FormData(form);
         // formData.set('mxr', mxrValue);
 
         try {
