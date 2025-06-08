@@ -1,7 +1,8 @@
 document.addEventListener("DOMContentLoaded", function () {
     const widgets = document.querySelectorAll(".widget[data-type='youtube'][data-id]");
+    const deleteBtn = document.getElementById("delete-youtube-block");
+
     widgets.forEach(widget => {
-        const deleteBtn = document.getElementById("delete-youtube-block");
         widget.addEventListener("click", function (e) {
             e.preventDefault();
             const widgetType = this.dataset.type;
