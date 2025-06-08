@@ -1,7 +1,7 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    {{ mxr }}
+    {{ business_name or "Редактирование профиля" }}
 {% endblock %}
 
 {% block extra_css %}
@@ -220,11 +220,47 @@
 
 {% block extra_js %}
     <script>
-        // через 10 секунд добавляем класс .hide
-        setTimeout(() => {
+        (function() {
             const nav = document.getElementById('bottomNav');
-            if (nav) nav.classList.add('hide');
-        }, 7000);
+            const HIDE_DELAY = 10000; // ms до скрытия
+            let hideTimeout;
+
+            // Скрыть навигацию
+            function hideNav() {
+            nav.classList.add('hide');
+            }
+
+            // Показать навигацию и перезапустить таймер
+            function showNav() {
+            nav.classList.remove('hide');
+            restartHideTimer();
+            }
+
+            // Очищаем старый таймер и запускаем новый
+            function restartHideTimer() {
+            if (hideTimeout) clearTimeout(hideTimeout);
+            hideTimeout = setTimeout(hideNav, HIDE_DELAY);
+            }
+
+            // Все события, которые считаем «активностью»
+            const activityEvents = [
+            'mousemove',   // мышь на ПК
+            'keydown',     // клавиши
+            'scroll',      // прокрутка
+            'touchstart',  // тап на мобиле
+            'touchmove'    // движение по экрану
+            ];
+
+            // Навешиваем обработчики на весь документ
+            activityEvents.forEach(evt =>
+            document.addEventListener(evt, showNav, { passive: true })
+            );
+
+            // Стартовый таймер после загрузки
+            window.addEventListener('load', () => {
+            restartHideTimer();
+            });
+        })();
     </script>
 
     <script>
