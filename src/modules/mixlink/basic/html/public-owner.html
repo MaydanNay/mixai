@@ -104,7 +104,6 @@
                                 {% if block.video_id %}
                                     <div class="youtube-container">
                                         <a href="https://www.youtube.com/watch?v={{ block.video_id }}" target="_blank" rel="noopener noreferrer">
-                                            <!-- <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div> -->
                                             <div class="youtube-thumbnail" style="background-image: url('https://i.ytimg.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
                                         </a>
                                     </div>
@@ -148,7 +147,6 @@
                         <p id="empty-shop-message" class="empty-message" style="display: none;">Магазин пустой</p>
                     {% endif %}
 
-                    <!-- <div class="shop-items" id="shop-items"> -->
                     {% for p in products %}
                         <div class="shop-item"
                             data-id="{{ p.id }}"
@@ -165,9 +163,8 @@
                             </div>
                         </div>
                     {% endfor %}
-                    <!-- </div> -->
 
-                    <!-- модалка для просмотра одного товара -->
+                    <!-- Модалка для просмотра одного товара -->
                     <div class="product-modal" id="product-modal" style="display: none;">
                         <div class="product-modal-content">
                             <button class="close-modal" id="close-modal">
@@ -294,9 +291,9 @@
         let diffX = startX - endX;
         if (Math.abs(diffX) > 150) {
             if (diffX > 0) {
-                changeTab("shop"); // Свайп влево → переключаем на магазин
+                changeTab("shop");
             } else {
-                changeTab("widgets"); // Свайп вправо → переключаем на виджеты
+                changeTab("widgets");
             }
         }
     });
