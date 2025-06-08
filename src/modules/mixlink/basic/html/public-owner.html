@@ -96,7 +96,7 @@
             <div class="tab-panel widgets-panel" style="display: block;">
                 <div class="widget-container" id="widget-container">
                     <!-- Блоки -->
-                    {% for block in blocks %}
+                    <!-- {% for block in blocks %}
                         {% if block.url %}
                             <a href="{{ block.url }}"
                                 target="_blank"
@@ -118,7 +118,41 @@
                                 ">
                             </div>
                         {% endif %}
-                    {% endfor %}
+                    {% endfor %} -->
+                    {% if blocks %}
+                        {% for block in blocks %}
+                            {% if block.type == "text" %}
+                                <div class="widget text-preview-public {{ block.size }} align-{{ block.align }}"
+                                    data-type="text"
+                                    data-id="{{ block.id }}"
+                                    data-title="{{ block.title|e }}"
+                                    data-description="{{ block.description|e }}"
+                                    data-align="{{ block.align }}"
+                                    data-size="{{ block.size }}">
+                                    <div class="text-title-public">{{ block.title }}</div>
+                                    <div class="text-description-public">{{ block.description }}</div>
+                                </div>
+                            {% else %}
+                                <div class="widget {{ block.size }}"
+                                    data-id="{{ block.id }}"
+                                    data-type="block"
+                                    data-image="{{ block.image }}"
+                                    data-size="{{ block.size }}"
+                                    data-bg-position="{{ block.bg_position|default('center center') }}"
+                                    data-url="{{ block.url }}"
+                                    style="
+                                        --bg-image: url('{{ block.image }}');
+                                        --bg-position: {{ block.bg_position|default('center center') }};
+                                    ">
+                                    {% if block.url %}
+                                        <img src="/mixlink/widgets/images/link.png"
+                                            alt="Link"
+                                            class="block-link-icon"/>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
                 </div>
             </div>
 
