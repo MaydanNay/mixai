@@ -43,8 +43,8 @@ body {
 }
 
 .mobile-container {
-    width: 420px; /* Ширина мобильного виджета */
-    background-color: #101010; /* Фон виджета */
+    width: 420px;
+    background-color: #101010;
     border-radius: 20px;
     box-shadow: 
         -3px -3px 0 #000000, 
@@ -214,7 +214,7 @@ textarea {
         margin: 0;
         padding: 0;
         height: 100vh;
-        overflow: hidden; /* Блокирует прокрутку всего body */
+        overflow: hidden;
         background-color: #1c1c1c;
     }
 
@@ -231,5 +231,6 @@ textarea {
         -webkit-overflow-scrolling: touch; /* Плавная прокрутка на iOS */
         display: flex;
         flex-direction: column;
+        border-radius: 0px;
     }
 }
