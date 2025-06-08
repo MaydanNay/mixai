@@ -422,7 +422,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "cover_image": current_user.get("business_profile_cover_image") or None,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None,
                 "links": existing_links,
-                "blocks": all_blocks  # Передаём объединённый список блоков
+                "blocks": all_blocks
             })
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")

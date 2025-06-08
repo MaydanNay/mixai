@@ -54,6 +54,7 @@ body {
     overflow: hidden; /* Убираем скролл внутри мобильного виджета */
     position: relative;
     box-sizing: border-box; /* Для корректных расчётов размеров */
+    min-height: 100vh;
 }
 
 .profile-cover-image {
