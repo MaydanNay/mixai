@@ -1,11 +1,12 @@
 document.addEventListener("DOMContentLoaded", function () {
     const widgets = document.querySelectorAll(".widget[data-type='youtube'][data-id]");
     widgets.forEach(widget => {
-        widget.addEventListener("click", function () {
+        widget.addEventListener("click", function (e) {
+            e.preventDefault();
             const widgetType = this.dataset.type;
 
             // Скрываем все модалки и открываем нужную
-            document.querySelectorAll(".modal-wrapper.active").forEach(m => m.classList.remove("active"));
+            // document.querySelectorAll(".modal-wrapper.active").forEach(m => m.classList.remove("active"));
             const modal = document.getElementById(`modal-${widgetType}`);
             if (!modal) return;
             openModal(modal);
@@ -133,12 +134,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const btnSave = document.getElementById('save-block');
     if (btnSave) {
         btnSave.addEventListener('click', async () => {
-            console.log('Кнопка "Сохранить" нажата');
             const url = document.getElementById('youtube-link-input').value.trim();
             const blockId = document.getElementById('block-id').value || null;
 
             if (!url) {
-                console.log('URL пустой');
                 showNotification('Введите ссылку на YouTube');
                 return;
             }
@@ -161,10 +160,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     console.log('Ошибка сервера:', err);
                     throw new Error(err || 'Ошибка на сервере');
                 }
-                console.log('Успешное сохранение, обновляю страницу');
                 window.location.reload();
             } catch (e) {
-                console.error('Save error:', e);
                 showNotification('Не удалось сохранить: ' + e.message);
             }
         });

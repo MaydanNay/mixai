@@ -96,30 +96,6 @@
             <div class="tab-panel widgets-panel" style="display: block;">
                 <div class="widget-container" id="widget-container">
                     <!-- Блоки -->
-                    <!-- {% for block in blocks %}
-                        {% if block.url %}
-                            <a href="{{ block.url }}"
-                                target="_blank"
-                                class="widget {{ block.size }}"
-                                style="
-                                    --bg-image: url('{{ block.image }}');
-                                    --bg-position: {{ block.bg_position|default('center center') }};
-                                    display: block; /* чтобы <a> вёл себя как блочный элемент */
-                                ">
-                                <img src="/mixlink/widgets/images/link.png"
-                                    alt="Link"
-                                    class="block-link-icon"/>
-                            </a>
-                        {% else %}
-                            <div class="widget {{ block.size }}"
-                                style="
-                                    --bg-image: url('{{ block.image }}');
-                                    --bg-position: {{ block.bg_position|default('center center') }};
-                                ">
-                            </div>
-                        {% endif %}
-                    {% endfor %} -->
-
                     {% for block in blocks %}
                         {% if block.type == "text" %}
                             <div class="widget text-preview-public {{ block.size }} align-{{ block.align }}"
@@ -131,6 +107,22 @@
                                 data-size="{{ block.size }}">
                                 <div class="text-title-public">{{ block.title }}</div>
                                 <div class="text-description-public">{{ block.description }}</div>
+                            </div>
+                        {% elif block.type == "youtube" %}
+                            <div class="widget youtube-widget"
+                                data-type="youtube"
+                                data-id="{{ block.id }}"
+                                data-url="{{ block.url }}"
+                                data-video-id="{{ block.video_id }}">
+                                {% if block.video_id %}
+                                    <div class="youtube-container">
+                                        <a href="https://www.youtube.com/watch?v={{ block.video_id }}" target="_blank" rel="noopener noreferrer">
+                                            <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <div class="youtube-placeholder-widget">Видео не задано</div>
+                                {% endif %}
                             </div>
                         {% else %}
                             {% if block.url %}
