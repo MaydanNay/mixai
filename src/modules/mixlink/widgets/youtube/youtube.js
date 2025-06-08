@@ -182,9 +182,10 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!blockId) return;
 
         try {
-            const response = await fetch(`/mixlink/delete-youtube-block?id=${blockId}`, {
-                method: "DELETE"
+            const response = await fetch(`/mixlink/delete-youtube-block?block_id=${blockId}`, { 
+                method: "DELETE" 
             });
+
             if (response.ok) {
                 closeModal(document.getElementById("modal-youtube"));
                 location.reload();
