@@ -94,11 +94,8 @@
         color: #949494;
 }
 
-
-
 /* Стили для контейнера ссылок */
 #links-container {
-    background-color: #2c2c2c; /* Темный фон */
     padding: 10px;
     border-radius: 5px;
     margin-bottom: 10px;
@@ -106,7 +103,7 @@
 
 /* Стили для строк ссылок */
 .link-row {
-    display: flex;
+    /* display: flex; */
     align-items: center;
     margin-bottom: 10px;
 }
