@@ -194,6 +194,7 @@ document.addEventListener("DOMContentLoaded", function () {
 //     }
 // });
 
+console.log("YouTube widget script loaded");
 
 document.addEventListener('DOMContentLoaded', () => {
   const btnSave = document.getElementById('save-block');
@@ -208,6 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showNotification('Введите ссылку на YouTube');
       return;
     }
+    console.log("Saving YouTube block with URL:", url, "and block ID:", blockId);
 
     try {
       const response = await fetch('/mixlink/save_youtube_block', {
