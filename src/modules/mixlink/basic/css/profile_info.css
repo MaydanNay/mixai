@@ -72,7 +72,8 @@
     pointer-events: none; /* Отключаем возможность редактирования */
 }
 
-#page-description {
+#page-description,
+#page-description-public {
     color: #C0C0C0; /* Цвет текста как на скрине */
     background: none; /* Убираем фон */
     border: none; /* Убираем границу */
