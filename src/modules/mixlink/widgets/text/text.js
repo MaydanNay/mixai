@@ -7,19 +7,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const textInput = document.getElementById("text-input");
     const textPreview = document.getElementById("text-preview");
 
-    // === Обновление заголовка и описания ===
-    // function updatePreview() {
-    //     console.log("Обновление:", titleInput.value, descriptionInput.value);
-    //     previewTitle.innerHTML = titleInput.value.trim() || "Придумай заголовок";
-    //     previewDescription.innerHTML = (descriptionInput.value.trim() || "Содержание")
-    //         .replace(/\n/g, "<br>")
-    //         .replace(/ /g, "&nbsp;");
-    // }
-
     function updatePreview() {
-    console.log("Обновление:", titleInput.value, descriptionInput.value);
-    previewTitle.textContent = titleInput.value.trim() || "Придумай заголовок";
-    previewDescription.textContent = descriptionInput.value.trim() || "Содержание";
+        console.log("Обновление:", titleInput.value, descriptionInput.value);
+        previewTitle.textContent = titleInput.value.trim() || "Придумай заголовок";
+        previewDescription.textContent = descriptionInput.value.trim() || "Содержание";
     }
 
     titleInput?.addEventListener("input", updatePreview);
@@ -138,21 +129,6 @@ document.addEventListener("DOMContentLoaded", function () {
             const modalToShow = document.getElementById(`modal-${widgetType}`);
             if (modalToShow) {
                 openModal(modalToShow);
-                // if (blockId) {
-                //     document.getElementById("block-id").value = blockId;
-                //     titleInput.value = this.querySelector(".text-title")?.textContent || "";
-                //     descriptionInput.value = this.querySelector(".text-description")?.textContent || "";
-                //     updatePreview();
-                //     deleteButton.style.display = "block";
-                // } else {
-                //     // Устанавливаем выравнивание по левому краю при создании нового блока
-                //     setLeftAlignDefault();
-                //     document.getElementById("block-id").value = "";
-                //     titleInput.value = "";
-                //     descriptionInput.value = "";
-                //     updatePreview();
-                //     deleteButton.style.display = "none";
-                // }
 
                 if (blockId) {
                     // 1) проставляем id

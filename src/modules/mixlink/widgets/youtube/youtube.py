@@ -66,7 +66,7 @@ def youtube(mix_link: APIRouter, templates):
         return {"url": "/business/mixlink"}
 
 
-    @mix_link.delete("/mixlink/delete_youtube_block")
+    @mix_link.delete("/mixlink/delete-youtube-block")
     async def delete_youtube_block(
         block_id: str,
         current_user: dict = Depends(get_current_user_optional),

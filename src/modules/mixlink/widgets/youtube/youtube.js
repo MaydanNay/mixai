@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", function () {
     const widgets = document.querySelectorAll(".widget[data-type='youtube'][data-id]");
     widgets.forEach(widget => {
+        const deleteBtn = document.getElementById("delete-youtube-block");
         widget.addEventListener("click", function (e) {
             e.preventDefault();
             const widgetType = this.dataset.type;
@@ -22,6 +23,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Триггерим input, чтобы показать превью сразу
             inputField.dispatchEvent(new Event("input"));
+
+            // показать/спрятать кнопку «Удалить»
+            if (existingId) {
+                deleteBtn.style.display = "inline-block";
+            } else {
+                deleteBtn.style.display = "none";
+            }
         });
     });
 
@@ -166,4 +174,25 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
+
+    // === Удаление текстового блока ===
+    const deleteButton = document.getElementById("delete-block");
+    deleteButton.addEventListener("click", async () => {
+        const blockId = document.getElementById("block-id").value;
+        if (!blockId) return;
+
+        try {
+            const response = await fetch(`/mixlink/delete-youtube-block?id=${blockId}`, {
+                method: "DELETE"
+            });
+            if (response.ok) {
+                closeModal(document.getElementById("modal-youtube"));
+                location.reload();
+            } else {
+                console.error("Ошибка при удалении блока");
+            }
+        } catch (error) {
+            console.error("Ошибка при отправке запроса:", error);
+        }
+    });
 });
