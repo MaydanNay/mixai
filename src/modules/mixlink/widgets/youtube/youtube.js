@@ -1,49 +1,79 @@
 document.addEventListener("DOMContentLoaded", function () {
-    const widgets = document.querySelectorAll(".widget");
+    // const widgets = document.querySelectorAll(".widget");
+    const widgets = document.querySelectorAll(".widget[data-type='youtube'][data-id]");
 
     widgets.forEach(widget => {
         widget.addEventListener("click", function () {
-            const widgetType = this.getAttribute("data-type");
-            document.querySelectorAll(".modal-wrapper").forEach(modal => {
-                modal.classList.remove("active");
-            });
+            // const widgetType = this.getAttribute("data-type");
+            const widgetType = this.dataset.type;
+            // document.querySelectorAll(".modal-wrapper").forEach(modal => {
+            //     modal.classList.remove("active");
+            // });
 
-            const modalToShow = document.getElementById(`modal-${widgetType}`);
-            if (modalToShow) {
-                openModal(modalToShow);
-            }
+            // const modalToShow = document.getElementById(`modal-${widgetType}`);
+            // if (modalToShow) {
+            //     openModal(modalToShow);
+            // }
+
+            // Скрываем все модалки и открываем нужную
+            document.querySelectorAll(".modal-wrapper.active").forEach(m => m.classList.remove("active"));
+            const modal = document.getElementById(`modal-${widgetType}`);
+            if (!modal) return;
+            openModal(modal);
+
+            // ======== Заполняем поля в модалке ========
+            const existingUrl   = this.dataset.url || "";
+            const existingId    = this.dataset.id  || "";
+            const inputField    = document.getElementById("youtube-link-input");
+            const blockIdField  = document.getElementById("block-id");
+
+            inputField.value   = existingUrl;
+            blockIdField.value = existingId;
+
+            // Триггерим input, чтобы показать превью сразу
+            inputField.dispatchEvent(new Event("input"));
         });
     });
 
-    if (widgetType === "youtube") {
-        const existingUrl = this.dataset.url;
-        const existingId  = this.dataset.id;
-        const inputField  = document.getElementById("youtube-link-input");
-        const blockIdInp  = document.getElementById("block-id");
+    // if (widgetType === "youtube") {
+    //     const existingUrl = this.dataset.url;
+    //     const existingId  = this.dataset.id;
+    //     const inputField  = document.getElementById("youtube-link-input");
+    //     const blockIdInp  = document.getElementById("block-id");
 
-        inputField.value = existingUrl || "";
-        blockIdInp.value  = existingId  || "";
+    //     inputField.value = existingUrl || "";
+    //     blockIdInp.value  = existingId  || "";
         
-        // Запустить триггер input, чтобы сразу показать превью
-        inputField.dispatchEvent(new Event("input"));
-    }
+    //     // Запустить триггер input, чтобы сразу показать превью
+    //     inputField.dispatchEvent(new Event("input"));
+    // }
 
-    document.querySelectorAll(".close-modal-button").forEach(button => {
-        button.addEventListener("click", function () {
-            const modal = this.closest(".modal-wrapper");
-            if (modal) closeModal(modal);
-        });
-    });
+    // document.querySelectorAll(".close-modal-button").forEach(button => {
+    //     button.addEventListener("click", function () {
+    //         const modal = this.closest(".modal-wrapper");
+    //         if (modal) closeModal(modal);
+    //     });
+    // });
 
-    document.querySelectorAll(".modal-wrapper").forEach(modal => {
-        modal.addEventListener("click", function (event) {
-            if (event.target === modal) closeModal(modal);
-        });
-    });
+    // document.querySelectorAll(".modal-wrapper").forEach(modal => {
+    //     modal.addEventListener("click", function (event) {
+    //         if (event.target === modal) closeModal(modal);
+    //     });
+    // });
 
-    document.querySelectorAll(".modal-wrapper").forEach(modal => {
-        modal.classList.remove("active");
-    });
+    // document.querySelectorAll(".modal-wrapper").forEach(modal => {
+    //     modal.classList.remove("active");
+    // });
+
+    // Закрытие модалок по крестику или клику вне контента
+    document.querySelectorAll(".close-modal-button").forEach(btn =>
+        btn.addEventListener("click", () => closeModal(btn.closest(".modal-wrapper")))
+    );
+    document.querySelectorAll(".modal-wrapper").forEach(modal =>
+        modal.addEventListener("click", e => {
+            if (e.target === modal) closeModal(modal);
+        })
+    );
 
     // --- YouTube preview logic ---
     const input = document.getElementById("youtube-link-input");
