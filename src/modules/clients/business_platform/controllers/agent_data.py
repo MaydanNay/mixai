@@ -71,6 +71,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 "business_phones": [],
                 "business_links": []
             }
+
         return templates.TemplateResponse(
             "agent/agent-data.html", {"request": request, "agent_data": agent_data})
 
@@ -88,6 +89,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         result = await db_conn.execute_query("""
             SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
+
+        logging.info(f"[data]: {json.dumps(data, indent=4, ensure_ascii=False)}")
 
         agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
         business_name: str = data.business_name
@@ -112,34 +115,9 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_links)
 
         await db_conn.execute_query("""
-                INSERT INTO bots.agent_instructions(
-                    agent_id,
-                    business_id, 
-                    business_name, 
-                    business_niche, 
-                    business_description, 
-                    business_address, 
-                    business_payment, 
-                    business_delivery, 
-                    business_schedule, 
-                    business_phones,
-                    business_links)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-                ON CONFLICT (agent_id, business_id)
-                DO UPDATE SET
-                    business_name = EXCLUDED.business_name, 
-                    business_niche = EXCLUDED.business_niche, 
-                    business_description = EXCLUDED.business_description, 
-                    business_address = EXCLUDED.business_address, 
-                    business_payment = EXCLUDED.business_payment, 
-                    business_delivery = EXCLUDED.business_delivery, 
-                    business_schedule = EXCLUDED.business_schedule, 
-                    business_phones = EXCLUDED.business_phones,
-                    business_links = EXCLUDED.business_links;
-            """,
-            params=(
+            INSERT INTO bots.agent_instructions(
                 agent_id,
-                business_id,
+                business_id, 
                 business_name, 
                 business_niche, 
                 business_description, 
@@ -148,22 +126,47 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 business_delivery, 
                 business_schedule, 
                 business_phones,
-                business_links,
-            ), fetch=False)
+                business_links)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            ON CONFLICT (agent_id, business_id)
+            DO UPDATE SET
+                business_name = EXCLUDED.business_name, 
+                business_niche = EXCLUDED.business_niche, 
+                business_description = EXCLUDED.business_description, 
+                business_address = EXCLUDED.business_address, 
+                business_payment = EXCLUDED.business_payment, 
+                business_delivery = EXCLUDED.business_delivery, 
+                business_schedule = EXCLUDED.business_schedule, 
+                business_phones = EXCLUDED.business_phones,
+                business_links = EXCLUDED.business_links;
+        """,
+        params=(
+            agent_id,
+            business_id,
+            business_name, 
+            business_niche, 
+            business_description, 
+            business_address, 
+            business_payment, 
+            business_delivery, 
+            business_schedule, 
+            business_phones,
+            business_links,
+        ), fetch=False)
         
         await db_conn.execute_query("""
-                INSERT INTO bots.agent_configs
-                    (business_id, agent_id, agent_instructions)
-                VALUES ($1, $2, $3)
-                ON CONFLICT (business_id, agent_id)
-                DO UPDATE SET
-                    agent_instructions = EXCLUDED.agent_instructions;
-            """,
-            params=(
-                business_id,
-                agent_id,
-                json.dumps(agent_instructions),
-            ), fetch=False)
+            INSERT INTO bots.agent_configs
+                (business_id, agent_id, agent_instructions)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (business_id, agent_id)
+            DO UPDATE SET
+                agent_instructions = EXCLUDED.agent_instructions;
+        """,
+        params=(
+            business_id,
+            agent_id,
+            json.dumps(agent_instructions),
+        ), fetch=False)
 
 
 
@@ -184,18 +187,19 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         selected_subagents = []
 
         await db_conn.execute_query("""
-                INSERT INTO bots.agent_configs
-                    (business_id, agent_id, agent_tools, agent_subagents)
-                VALUES ($1, $2, $3, $4)
-                ON CONFLICT (business_id, agent_id)
-                DO UPDATE SET
-                    agent_tools = EXCLUDED.agent_tools,
-                    agent_subagents = EXCLUDED.agent_subagents;
-            """,
-            params=(
-                business_id,
-                agent_id,
-                json.dumps(selected_tools),
-                json.dumps(selected_subagents),
-            ), fetch=False)
+            INSERT INTO bots.agent_configs
+                (business_id, agent_id, agent_tools, agent_subagents)
+            VALUES ($1, $2, $3, $4)
+            ON CONFLICT (business_id, agent_id)
+            DO UPDATE SET
+                agent_tools = EXCLUDED.agent_tools,
+                agent_subagents = EXCLUDED.agent_subagents;
+        """,
+        params=(
+            business_id,
+            agent_id,
+            json.dumps(selected_tools),
+            json.dumps(selected_subagents),
+        ), fetch=False)
+
         return templates.TemplateResponse("agent/agent-skills.html", {"request": request})
