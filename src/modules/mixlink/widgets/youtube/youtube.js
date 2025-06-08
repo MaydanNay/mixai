@@ -1,19 +1,8 @@
 document.addEventListener("DOMContentLoaded", function () {
-    // const widgets = document.querySelectorAll(".widget");
     const widgets = document.querySelectorAll(".widget[data-type='youtube'][data-id]");
-
     widgets.forEach(widget => {
         widget.addEventListener("click", function () {
-            // const widgetType = this.getAttribute("data-type");
             const widgetType = this.dataset.type;
-            // document.querySelectorAll(".modal-wrapper").forEach(modal => {
-            //     modal.classList.remove("active");
-            // });
-
-            // const modalToShow = document.getElementById(`modal-${widgetType}`);
-            // if (modalToShow) {
-            //     openModal(modalToShow);
-            // }
 
             // Скрываем все модалки и открываем нужную
             document.querySelectorAll(".modal-wrapper.active").forEach(m => m.classList.remove("active"));
@@ -34,36 +23,6 @@ document.addEventListener("DOMContentLoaded", function () {
             inputField.dispatchEvent(new Event("input"));
         });
     });
-
-    // if (widgetType === "youtube") {
-    //     const existingUrl = this.dataset.url;
-    //     const existingId  = this.dataset.id;
-    //     const inputField  = document.getElementById("youtube-link-input");
-    //     const blockIdInp  = document.getElementById("block-id");
-
-    //     inputField.value = existingUrl || "";
-    //     blockIdInp.value  = existingId  || "";
-        
-    //     // Запустить триггер input, чтобы сразу показать превью
-    //     inputField.dispatchEvent(new Event("input"));
-    // }
-
-    // document.querySelectorAll(".close-modal-button").forEach(button => {
-    //     button.addEventListener("click", function () {
-    //         const modal = this.closest(".modal-wrapper");
-    //         if (modal) closeModal(modal);
-    //     });
-    // });
-
-    // document.querySelectorAll(".modal-wrapper").forEach(modal => {
-    //     modal.addEventListener("click", function (event) {
-    //         if (event.target === modal) closeModal(modal);
-    //     });
-    // });
-
-    // document.querySelectorAll(".modal-wrapper").forEach(modal => {
-    //     modal.classList.remove("active");
-    // });
 
     // Закрытие модалок по крестику или клику вне контента
     document.querySelectorAll(".close-modal-button").forEach(btn =>
@@ -169,33 +128,9 @@ document.addEventListener("DOMContentLoaded", function () {
         preview.querySelector(".youtube-placeholder").style.display = "flex";
         bg.style.background = "none";
     }
-
-    // --- Сброс в начальное состояние ---
     resetYouTubePreview();
 
-    // document.getElementById("save-block").addEventListener("click", async () => {
-    //     const url = document.getElementById("youtube-link-input").value.trim();
-    //     const blockId = document.getElementById("block-id").value;
-
-    //     const formData = new FormData();
-    //     formData.append("url", url);
-    //     formData.append("block_id", blockId);
-
-    //     const res = await fetch("/mixlink/save_youtube_block", {
-    //         method: "POST",
-    //         body: formData
-    //     });
-    //     if (res.ok) {
-    //         closeModal(document.getElementById("modal-youtube"));
-    //         location.reload();
-    //     } else {
-    //         console.error("Ошибка при сохранении YouTube-блока");
-    //     }
-    // });
-
-    console.log("YouTube widget script loaded");
-
-    const btnSave = document.getElementById('save-youtube-block');
+    const btnSave = document.getElementById('save-block');
     if (btnSave) {
         btnSave.addEventListener('click', async () => {
             console.log('Кнопка "Сохранить" нажата');
@@ -218,9 +153,8 @@ document.addEventListener("DOMContentLoaded", function () {
             try {
                 const response = await fetch('/mixlink/save-youtube-block', {
                     method: 'POST',
-                    body: formData  // Отправляем данные как форму
+                    body: formData
                 });
-                console.log('Ответ сервера:', response.status);
 
                 if (!response.ok) {
                     const err = await response.text();
@@ -234,7 +168,5 @@ document.addEventListener("DOMContentLoaded", function () {
                 showNotification('Не удалось сохранить: ' + e.message);
             }
         });
-    } else {
-        console.log('Кнопка не найдена');
     }
 });
