@@ -21,7 +21,7 @@
     </div>
     <div id="ai-modal-step4" class="modal">
         <div id="agent-create" class="modal-content">
-            <h1>Настройте<br>вашего AI‑сотрудника</h1>
+            <h2>Настройте<br>вашего AI‑сотрудника</h2>
             <form id="ai-style-form" action="/business/agent/create" method="post">
                 <label for="agent_name" class="visible-label">Имя AI‑сотрудника</label>
                 <input type="text" id="agent_name" name="agent_name" required
@@ -57,4 +57,5 @@
 <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
+    <script src="/business/js/aiModalStep4.js"></script>
 {% endblock %}

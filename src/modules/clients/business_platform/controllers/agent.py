@@ -20,7 +20,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         raw_business_id = current_user.get("business_id")
 
         business_id = str(raw_business_id) 
-        
+
         is_owner = False
         if current_user:
             owner_mxr = current_user.get("mxr")
@@ -39,7 +39,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         
         return templates.TemplateResponse(
             "agent/agent.html", {"request": request, "agent_id": None, "is_owner": is_owner})
-
 
 
     @business_router.get("/business/agent/create", response_class=HTMLResponse)
