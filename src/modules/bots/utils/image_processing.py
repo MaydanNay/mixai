@@ -45,7 +45,7 @@ def is_apology_message(message: str) -> bool:
 
 def is_wait_message(message: str) -> bool:
     """Проверяет, содержит ли сообщение фразы ожидания.
-"""
+    """
     if WAIT_PATTERN:
         return bool(WAIT_PATTERN.search(message))
     return False
