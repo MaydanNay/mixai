@@ -195,7 +195,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     console.log("YouTube widget script loaded");
 
-    const btnSave = document.getElementById('save-block');
+    const btnSave = document.getElementById('save-youtube-block');
     const inputUrl = document.getElementById('youtube-link-input');
     const inputBlockId = document.getElementById('block-id');
 
