@@ -4,8 +4,8 @@ from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
 # Настройки лимита: 100 запросов за 60 секунд
-RATE_LIMIT = 100
-WINDOW_SIZE = 60
+RATE_LIMIT = 1000
+WINDOW_SIZE = 30
 ip_requests = defaultdict(list)
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
