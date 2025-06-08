@@ -6,8 +6,8 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
-    <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
     <link rel="stylesheet" href="/business/css/form/edit-agent.css">
+    <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
 {% endblock %}
 
 {% block content %}  
@@ -55,38 +55,38 @@
 
 <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
-    <script src="/business/js/openAuthPopup.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-        const btn     = document.getElementById('bot_style_btn');
-        const list    = document.getElementById('bot_style_list');
-        const hidden  = document.getElementById('bot_style');
-        const btnText = btn.querySelector('.btn-text');
+  <script src="/business/js/openAuthPopup.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn       = document.getElementById('bot_style_btn');
+      const list      = document.getElementById('bot_style_list');
+      const hidden    = document.getElementById('bot_style');
+      const btnText   = btn.querySelector('.btn-text');
+      const container = document.querySelector('.input-dropdown');
 
-        // 1) Переключаем видимость списка
-        btn.addEventListener('click', () => {
-            list.classList.toggle('open'); // в CSS .dropdown-list.open { display: block; }
+      // 1) Переключаем видимость списка ПО КЛИКУ на кнопку
+      btn.addEventListener('click', () => {
+        container.classList.toggle('open');
+      });
+
+      // 2) При выборе <li>…
+      list.querySelectorAll('li').forEach(li => {
+        li.addEventListener('click', () => {
+          const value = li.dataset.value;
+          const text  = li.textContent.trim();
+
+          hidden.value     = value;       // скрытый input
+          btnText.textContent = text;     // текст кнопки
+          container.classList.remove('open');
         });
+      });
 
-        // 2) Навешиваем на каждый <li>
-        list.querySelectorAll('li').forEach(li => {
-            li.addEventListener('click', () => {
-            const value = li.getAttribute('data-value');
-            const text  = li.textContent.trim();
-
-            hidden.value = value;       // заполняем скрытый input
-            btnText.textContent = text; // меняем текст кнопки
-            list.classList.remove('open');
-            });
-        });
-
-        // 3) Закрываем список кликом вне его
-        document.addEventListener('click', (e) => {
-            if (!btn.contains(e.target) && !list.contains(e.target)) {
-            list.classList.remove('open');
-            }
-        });
-        });
-    </script>
-
+      // 3) Закрываем список кликом вне дропдауна
+      document.addEventListener('click', (e) => {
+        if (!container.contains(e.target)) {
+          container.classList.remove('open');
+        }
+      });
+    });
+  </script>
 {% endblock %}
