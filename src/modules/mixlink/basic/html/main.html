@@ -49,7 +49,6 @@
             </div>
 
             <div class="input-container">
-                <input type="text" name="mxr" id="page-mxr" placeholder="url страницы" value="https://mxr.kz/{{ mxr }}">
                 <input type="text" name="business_name" id="page-title" placeholder="Название страницы" value="{{ business_name }}">
                 <textarea name="description" id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
                 <div id="char-counter">0/300</div>
@@ -97,15 +96,15 @@
                                     <div class="text-title-public">{{ block.title }}</div>
                                     <div class="text-description-public">{{ block.description }}</div>
                                 </div>
-                            {% elif block.type == "youtube" %}
+                            {% elif youtube_blocks.type == "youtube" %}
                                 <div class="widget youtube-widget"
                                     data-type="youtube"
-                                    data-id="{{ block.id }}"
-                                    data-url="{{ block.url }}"
-                                    data-video-id="{{ block.video_id }}">
-                                    {% if block.video_id %}
+                                    data-id="{{ youtube_blocks.id }}"
+                                    data-url="{{ youtube_blocks.url }}"
+                                    data-video-id="{{ youtube_blocks.video_id }}">
+                                    {% if youtube_blocks.video_id %}
                                         <div class="youtube-container">
-                                            <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
+                                            <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ youtube_blocks.video_id }}/hqdefault.jpg');"></div>
                                         </div>
                                     {% else %}
                                         <div class="youtube-placeholder-widget">Видео не задано</div>

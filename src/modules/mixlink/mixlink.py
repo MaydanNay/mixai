@@ -291,12 +291,29 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             else:
                 blocks = []
 
+        # Вычитываем поле business_youtube_blocks из БД
+        youtube_blocks = []
+        row = await db_conn.execute_query("""
+            SELECT business_youtube_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+        """, (current_user["business_id"],))
+        if row and row[0].get("business_youtube_blocks") is not None:
+            raw = row[0]["business_youtube_blocks"]
+            if isinstance(raw, str):
+                try:
+                    youtube_blocks = json.loads(raw)
+                except json.JSONDecodeError:
+                    youtube_blocks = []
+            elif isinstance(raw, list):
+                youtube_blocks = raw
+            else:
+                youtube_blocks = []
+
         # Вытягиваем video_id для всех youtube-блоков
-        for b in blocks:
+        for b in youtube_blocks:
             if b.get("type") == "youtube" and b.get("url"):
                 m = re.search(r"(?:youtu\.be/|v=|embed/)([A-Za-z0-9_-]{11})", b["url"])
                 b["video_id"] = m.group(1) if m else None
-                
+        
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
@@ -307,7 +324,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "cover_image": current_user.get("business_profile_cover_image") or None,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None,
                 "links": existing_links,
-                "blocks": blocks
+                "blocks": blocks,
+                "youtube_blocks": youtube_blocks
             })
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
@@ -332,7 +350,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         # Находим в БД запись, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
             SELECT business_id, business_name, business_description, business_profile_cover_image,
-                business_profile_avatar_image, business_links, business_blocks, business_products
+                business_profile_avatar_image, business_links, business_blocks, business_youtube_blocks, business_products
             FROM managers_and_businesses.businesses
             WHERE mxr = $1
         """, (mxr,))
@@ -357,6 +375,13 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if biz.get("business_blocks"):
             try:
                 blocks = json.loads(biz["business_blocks"])
+            except:
+                blocks = []
+
+        youtube_blocks = []
+        if biz.get("business_youtube_blocks"):
+            try:
+                blocks = json.loads(biz["business_youtube_blocks"])
             except:
                 blocks = []
 
@@ -386,6 +411,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "avatar_image": biz.get("business_profile_avatar_image") or None,
             "links": existing_links,
             "blocks": blocks,
+            "youtube_blocks": youtube_blocks,
             "products": products,
             "is_owner": is_owner
         })
