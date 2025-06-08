@@ -199,7 +199,6 @@ textarea {
 
 .content-divider {
     flex: 0 0 50%;
-    /* display: inline-block; */
     margin-left: auto;
     margin-right: auto;
     color: #CFCFCF; 
@@ -233,5 +232,22 @@ textarea {
         display: flex;
         flex-direction: column;
         border-radius: 0px;
+    }
+
+    /* Скрываем скроллбар в Firefox и IE/Edge */
+    html, body, .mobile-container {
+        scrollbar-width: none;        /* Firefox */
+        -ms-overflow-style: none;     /* IE 10+ */
+    }
+
+    /* Скрываем скроллбар в WebKit-браузерах (Chrome, Safari, Opera) */
+    html::-webkit-scrollbar,
+    .mobile-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* При этом позволяем прокручивать содержимое */
+    html, body {
+        overflow: auto;
     }
 }
