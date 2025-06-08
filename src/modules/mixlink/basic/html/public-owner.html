@@ -221,47 +221,31 @@
 {% block extra_js %}
     <script>
         (function() {
-            const nav = document.getElementById('bottomNav');
-            const HIDE_DELAY = 5000; // ms до скрытия
-            let hideTimeout;
+        const nav = document.getElementById('bottomNav');
+        if (!nav) return;
 
-            // Скрыть навигацию
-            function hideNav() {
+        const HIDE_DELAY = 7000; // 10 секунд
+        let hideTimeout;
+
+        function hideNav() {
             nav.classList.add('hide');
-            }
-
-            // Показать навигацию и перезапустить таймер
-            function showNav() {
+        }
+        function showNav() {
             nav.classList.remove('hide');
-            restartHideTimer();
-            }
-
-            // Очищаем старый таймер и запускаем новый
-            function restartHideTimer() {
-            if (hideTimeout) clearTimeout(hideTimeout);
+            restartTimer();
+        }
+        function restartTimer() {
+            clearTimeout(hideTimeout);
             hideTimeout = setTimeout(hideNav, HIDE_DELAY);
-            }
+        }
 
-            // Все события, которые считаем «активностью»
-            const activityEvents = [
-            'mousemove',   // мышь на ПК
-            'keydown',     // клавиши
-            'scroll',      // прокрутка
-            'touchstart',  // тап на мобиле
-            'touchmove'    // движение по экрану
-            ];
+        ['mousemove','keydown','scroll','touchstart','touchmove']
+            .forEach(evt => document.addEventListener(evt, showNav, { passive: true }));
 
-            // Навешиваем обработчики на весь документ
-            activityEvents.forEach(evt =>
-            document.addEventListener(evt, showNav, { passive: true })
-            );
-
-            // Стартовый таймер после загрузки
-            window.addEventListener('load', () => {
-            restartHideTimer();
-            });
+        window.addEventListener('load', restartTimer);
         })();
     </script>
+
 
     <script>
     // Скрипт для переключения между вкладками "Виджеты" и "Магазин"
