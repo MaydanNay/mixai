@@ -216,7 +216,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             try {
-                const response = await fetch('/mixlink/save-youtube-lock', {
+                const response = await fetch('/mixlink/save-youtube-block', {
                     method: 'POST',
                     body: formData  // Отправляем данные как форму
                 });
