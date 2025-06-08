@@ -2,10 +2,10 @@ import json
 import logging
 import asyncio
 
-from src.modules.bots.auto_lider.agent import AI_consultant_auto_lider
 from src.modules.bots.agent import AI_consultant
 from src.modules.bots.assistant.agent import AI_assistant
 from src.modules.bots.foryouflowers.agent import AI_foryouflowers
+from src.modules.bots.a_fasad_07.agent import AI_consultant_a_fasad_07
 from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
@@ -55,8 +55,8 @@ class Dispatch():
                     self.channel,
                     self.customer_name)
                 
-            elif self.agent_name == "AI_consultant_auto_lider":
-                self._agents[customer_id] = AI_consultant_auto_lider(
+            elif self.agent_name == "AI_consultant_a_fasad_07":
+                self._agents[customer_id] = AI_consultant_a_fasad_07(
                     self.agent_id,
                     self.access_token,
                     customer_id,
@@ -136,7 +136,6 @@ class Dispatch():
                             customer_id=customer_id, 
                             assistant_text=assistant_message["text_response"], 
                             assistant_image=assistant_message.get("image_response") or image_request)
-                        
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:

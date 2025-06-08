@@ -49,7 +49,7 @@
                             <li data-value="Кондитерская">Кондитерская</li>
                             <li data-value="Розничная торговля">Розничная торговля</li>
                             <li data-value="Интернет-магазин">Интернет-магазин</li>
-                            <li data-value="IT‑услуги">IT‑услуги</li>
+                            <li data-value="IT">IT</li>
                             <li data-value="Маркетинговое агентство">Маркетинговое агентство</li>
                             <li data-value="Дизайн‑студия">Дизайн‑студия</li>
                             <li data-value="Производство">Производство</li>
@@ -95,13 +95,13 @@
                         {% for schedule in agent_data.business_schedule %}
                             <div class="schedule-row">
                                 <div class="day-range">
-                                    <select name="day_start_{{ loop.index }}" class="day-start">
+                                    <select name="schedule[{{i}}].day_start" class="day-start">
                                         {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
                                         <option value="{{ day }}" {% if day == schedule.day_start %}selected{% endif %}>{{ day }}</option>
                                         {% endfor %}
                                     </select>
                                     <span>-</span>
-                                    <select name="day_end_{{ loop.index }}" class="day-end">
+                                    <select name="schedule[{{i}}].day_end" class="day-end">
                                         {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
                                         <option value="{{ day }}" {% if day == schedule.day_end %}selected{% endif %}>{{ day }}</option>
                                         {% endfor %}
@@ -109,10 +109,11 @@
                                 </div>
                                 <span>:</span>
                                 <div class="time-range">
-                                    <input type="time" name="time_start_{{ loop.index }}" class="time-start" value="{{ schedule.time_start }}">
+                                    <input type="time" name="schedule[{{i}}].time_start" class="time-start" value="{{ schedule.time_start }}">
                                         <span>-</span>
-                                    <input type="time" name="time_end_{{ loop.index }}" class="time-end" value="{{ schedule.time_end }}">
+                                    <input type="time" name="schedule[{{i}}].time_end" class="time-end" value="{{ schedule.time_end }}">
                                 </div>
+                                <button type="button" class="delete-schedule-btn">✕</button>
                             </div>
                         {% endfor %}
                         <button type="button" id="add-schedule" class="add-schedule-btn">Добавить график
@@ -164,10 +165,16 @@
                     <label for="business_phone" class="visible-label">Номер телефона бизнеса:</label>
                     <div id="phone-container">
                         {% for phone in agent_data.business_phones %}
-                            <input type="text" name="business_phone" value="{{ phone }}" placeholder="Введите номер телефона" required>
+                            <div class="phone-row">
+                                <input type="text" name="phone[]" value="{{ phone }}" placeholder="Введите номер телефона" required class="phone-input">
+                                <button type="button" class="delete-phone-btn">✕</button>
+                            </div>
                         {% endfor %}
                         {% if not agent_data.business_phones %}
-                            <input type="text" name="business_phone" placeholder="Введите номер телефона" required>
+                            <div class="phone-row">
+                                <input type="text" name="business_phone_1" placeholder="Введите номер телефона" required class="phone-input">
+                                <button type="button" class="delete-phone-btn">✕</button>
+                            </div>
                         {% endif %}
                     </div>
                     <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
@@ -181,24 +188,26 @@
                     <div id="links-container">
                         {% for link in agent_data.business_links %}
                             <div class="link-row">
-                                <select name="link_type" class="link-type">
+                                <select name="link_types[]" class="link-type">
                                     {% for type in ['website', 'instagram', 'whatsapp', 'telegram', 'other'] %}
-                                    <option value="{{ type }}" {% if type == link.type %}selected{% endif %}>{{ type }}</option>
+                                        <option value="{{ type }}" {% if type == link.type %}selected{% endif %}>{{ type }}</option>
                                     {% endfor %}
                                 </select>
-                                <input type="url" name="link_url" value="{{ link.url }}" placeholder="Введите ссылку" required>
+                                <input type="url" name="link_types[]" value="{{ link.url }}" placeholder="Введите ссылку" required class="link-input">
+                                <button type="button" class="delete-link-btn">✕</button>
                             </div>
                         {% endfor %}
                         {% if not agent_data.business_links %}
                             <div class="link-row">
-                                <select name="link_type" class="link-type">
+                                <select name="link_types[]" class="link-type">
                                     <option value="website">Сайт</option>
                                     <option value="instagram">Instagram</option>
                                     <option value="whatsapp">WhatsApp</option>
                                     <option value="telegram">Telegram</option>
                                     <option value="other">Другое</option>
                                 </select>
-                                <input type="url" name="link_url" placeholder="Введите ссылку">
+                                <input type="url" name="link_types[]" placeholder="Введите ссылку" class="link-input">
+                                <button type="button" class="delete-link-btn">✕</button>
                             </div>
                         {% endif %}
                     </div>

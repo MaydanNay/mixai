@@ -1,7 +1,7 @@
 import json
 import uuid
 import logging
-from pydantic import BaseModel
+from pydantic import BaseModel, HttpUrl
 from typing import List, Dict, Optional
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -77,7 +77,13 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.post("/business/agent/edit")
-    async def post_agent_edit(data: AgentData, current_user: dict = Depends(get_current_user_optional)):
+    async def post_agent_edit(
+            data: AgentData, 
+            phones: List[str] = Form(...),
+            link_types: List[str] = Form(...),
+            link_urls: List[HttpUrl] = Form(...),
+            current_user: dict = Depends(get_current_user_optional)
+        ):
         if not current_user:
             return RedirectResponse(url=f"/business/login", status_code=303)
 
@@ -85,6 +91,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)
     
+        links = [{"type": t, "url": u} for t,u in zip(link_types, link_urls)]
+
         # Проверяем, есть ли agent_id, если нет — создаем новый
         result = await db_conn.execute_query("""
             SELECT agent_id FROM bots.agent_configs WHERE business_id = $1

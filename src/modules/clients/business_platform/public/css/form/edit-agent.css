@@ -102,11 +102,11 @@
 }
 
 /* Стили для строк ссылок */
-.link-row {
-    /* display: flex; */
+/* .link-row {
+    display: flex;
     align-items: center;
     margin-bottom: 10px;
-}
+} */
 
 .link-row select,
 .link-row input {
