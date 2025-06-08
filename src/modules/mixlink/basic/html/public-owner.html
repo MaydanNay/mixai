@@ -11,8 +11,8 @@
     <style>    
         .block-link-icon {
             position: absolute;
-            top: 13px;
-            right: 13px;
+            top: 12px;
+            right: 12px;
             width: 26px;
             height: 26px;
             pointer-events: none;
@@ -201,24 +201,32 @@
     </div>
 
     {% if is_owner %}
-        <div class="bottom-nav">
-            <button class="nav-btn active">
-                <img src="/mixlink/basic/images/home-logo.svg" alt="Главная">
-            </button>
-            <button class="nav-btn">
-                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
-            </button>
-            <button class="nav-btn">
-                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
-            </button>
-            <button class="nav-btn">
-                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
-            </button>
-        </div>
+    <div class="bottom-nav" id="bottomNav">
+        <a class="nav-btn active" href="/mxr">
+            <img src="/mixlink/basic/images/home-logo.svg" alt="Главная">
+        </a>
+        <a class="nav-btn" href="/business/chat">
+            <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+        </a>
+        <a class="nav-btn" href="/calendar">
+            <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+        </a>
+        <a class="nav-btn" href="/settings">
+            <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+        </a>
+    </div>
     {% endif %}
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        // через 10 секунд добавляем класс .hide
+        setTimeout(() => {
+            const nav = document.getElementById('bottomNav');
+            if (nav) nav.classList.add('hide');
+        }, 7000);
+    </script>
+
     <script>
     // Скрипт для переключения между вкладками "Виджеты" и "Магазин"
     function changeTab(tabName) {
@@ -275,7 +283,7 @@
         endX = event.changedTouches[0].clientX; // Запоминаем конечное касание
 
         let diffX = startX - endX;
-        if (Math.abs(diffX) > 100) { // Минимальная длина свайпа (50px)
+        if (Math.abs(diffX) > 150) { // Минимальная длина свайпа (50px)
             if (diffX > 0) {
                 changeTab("shop"); // Свайп влево → переключаем на магазин
             } else {

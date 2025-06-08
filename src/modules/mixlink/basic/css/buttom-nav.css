@@ -2,7 +2,8 @@
   position: fixed;
   bottom: 0;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(0);
+  transition: transform 0.4s ease, opacity 0.4s ease;
   width: 100%;
   max-width: 390px;
   margin-bottom: 20px;
@@ -37,3 +38,11 @@
 .nav-btn:hover img {
   opacity: 1;
 }
+
+/* класс для скрытия */
+.bottom-nav.hide {
+  transform: translateX(-50%) translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
