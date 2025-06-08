@@ -47,7 +47,7 @@
 .youtube-thumbnail::after {
   content: "";
   position: absolute;
-  background-image: url("/mixlink/widgets/youtube/images/youtube_logo.svg");
+  background-image: url("/mixlink/widgets/youtube/images/youtube_gray.svg");
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
