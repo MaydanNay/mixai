@@ -14,8 +14,8 @@
         width: 100%;
         position: relative;
         box-sizing: border-box;
-        overflow-y: auto;
-        overflow-x: hidden;
+        /* overflow-y: auto; */
+        /* overflow-x: hidden; */
     }
 
     /* Стили для контента модалки */
