@@ -179,14 +179,16 @@
             {% include "widgets/links/links.html" %}
             {% include "widgets/block/block.html" %}
             {% include "widgets/text/text.html" %}
-            {% include "widgets/youtube/youtube.html" %}
             {% include "widgets/shop/shop.html" %}
+            {% include "widgets/youtube/youtube.html" %}
         </div>
     </div>
 {% endblock %}
 
 {% block extra_js %}
 <script src="/mixlink/widgets/text/text.js"></script>
+<script src="/mixlink/widgets/youtube/youtube.js"></script>
+
 <script>
     document.addEventListener("DOMContentLoaded", () => {
         // Обработка кликов на существующие блоки
