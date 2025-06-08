@@ -12,7 +12,7 @@
         background-size: cover;
         background-position: center;
         background-position: var(--bg-position);
-        border-radius: 25px;
+        border-radius: 20px;
         position: relative;
         cursor: pointer;
         transition: background-color 0.3s, transform 0.3s;
