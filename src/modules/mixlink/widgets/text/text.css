@@ -278,7 +278,7 @@
     gap: 6px;
     text-align: left; 
     transition: all 0.3s ease;
-    margin-bottom: 10px;
+    padding: 20px;
 }
 
 .text-title-public {
@@ -301,11 +301,6 @@
 .text-preview-public.small {
     width: calc(50% - 8px);
     font-size: 12px;
-}
-
-.text-preview-public.large {
-    width: 340px;
-    font-size: 18px;
 }
 
 .text-preview-public.small .text-title-public {
