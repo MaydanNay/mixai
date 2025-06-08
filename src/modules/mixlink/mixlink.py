@@ -1,4 +1,5 @@
 import io
+import re
 import os
 import json
 import uuid
@@ -287,6 +288,13 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 blocks = raw
             else:
                 blocks = []
+
+        # Вытягиваем video_id для всех youtube-блоков
+        for b in blocks:
+            if b.get("type") == "youtube" and b.get("url"):
+                m = re.search(r"(?:youtu\.be/|v=|embed/)([A-Za-z0-9_-]{11})", b["url"])
+                b["video_id"] = m.group(1) if m else None
+                
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,

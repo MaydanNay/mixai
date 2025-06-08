@@ -130,3 +130,23 @@ document.addEventListener("DOMContentLoaded", function () {
     // --- Сброс в начальное состояние ---
     resetYouTubePreview();
 });
+
+document.getElementById("save-block").addEventListener("click", async () => {
+  const url = document.getElementById("youtube-link-input").value.trim();
+  const blockId = document.getElementById("block-id").value;
+
+  const formData = new FormData();
+  formData.append("url", url);
+  formData.append("block_id", blockId);
+
+  const res = await fetch("/mixlink/save_youtube_block", {
+    method: "POST",
+    body: formData
+  });
+  if (res.ok) {
+    closeModal(document.getElementById("modal-youtube"));
+    location.reload();
+  } else {
+    console.error("Ошибка при сохранении YouTube-блока");
+  }
+});

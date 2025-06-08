@@ -116,8 +116,15 @@
                                 <div class="text-title-public">{{ block.title }}</div>
                                 <div class="text-description-public">{{ block.description }}</div>
                                 </div>
-
-
+                            {% elif block.type == "youtube" and block.video_id %}
+                                <div class="widget youtube-widget">
+                                    <iframe
+                                        src="https://www.youtube.com/embed/{{ block.video_id }}"
+                                        frameborder="0"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                        allowfullscreen>
+                                    </iframe>
+                                </div>
                             {% else %}
                                 <div class="widget {{ block.size }}"
                                     data-id="{{ block.id }}"
