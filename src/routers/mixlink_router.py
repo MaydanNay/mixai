@@ -4,6 +4,7 @@ from fastapi.templating import Jinja2Templates
 from src.modules.mixlink.mixlink import mix_link
 from src.modules.mixlink.widgets.block.block import block
 from src.modules.mixlink.widgets.text.text import text
+from src.modules.mixlink.widgets.youtube.youtube import youtube
 
 # Создаем экземпляр APIRouter
 mixlink_router = APIRouter()
@@ -14,5 +15,7 @@ mix_link(mixlink_router, templates_chat)
 
 block(mixlink_router, templates_chat)
 text(mixlink_router, templates_chat)
+youtube(mixlink_router, templates_chat)
+
 
 
