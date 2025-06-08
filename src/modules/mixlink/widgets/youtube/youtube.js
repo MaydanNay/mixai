@@ -199,6 +199,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const inputUrl = document.getElementById('youtube-link-input');
     const inputBlockId = document.getElementById('block-id');
 
+    btnSave.addEventListener('click', () => {
+        console.log('Кнопка кликнута');
+    });
+
     if (btnSave) {
         btnSave.addEventListener('click', async () => {
             console.log('Кнопка "Сохранить" нажата');
