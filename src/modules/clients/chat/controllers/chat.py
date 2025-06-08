@@ -36,11 +36,11 @@ def chat(mixs_router: APIRouter, templates):
             _bot_handlers[agent_id] = handler
         return _bot_handlers[agent_id]
 
-    @mixs_router.get("/business/chat")
+    @mixs_router.get("/chat")
     async def chat_get(request: Request):
         return templates.TemplateResponse("chat.html", {"request": request})
 
-    @mixs_router.websocket("/business/ws/chat")
+    @mixs_router.websocket("/ws/chat")
     async def websocket_chat(websocket: WebSocket):
         await manager.connect(websocket, customer_id)
         try:
