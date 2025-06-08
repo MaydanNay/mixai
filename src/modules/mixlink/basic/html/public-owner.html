@@ -8,16 +8,6 @@
     <link rel="stylesheet" href="/mixlink/basic/css/profile_info.css">
     <link rel="stylesheet" href="/mixlink/basic/css/profile-edit-container.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
-    <style>    
-        .block-link-icon {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            width: 26px;
-            height: 26px;
-            pointer-events: none;
-        }
-    </style>
 {% endblock %}
 
 {% block content %}
@@ -30,14 +20,13 @@
                     background-repeat: no-repeat;"
             {% else %}
                 style="background-image: none;"
-            {% endif %}
-        ></div>
+            {% endif %}>
+        </div>
         <div class="main-content"></div>
 
         <div class="avatar-container">
             <div class="avatar-wrapper">
-                <img
-                    id="avatar-image"
+                <img id="avatar-image"
                     src="{{ avatar_image or '/common/images/default-avatar.svg' }}"
                     alt="Avatar"
                     class="avatar">
@@ -216,11 +205,30 @@
             </a>
         </div>
 
-        <div id="content">
+        <!-- <div id="content">
             <section id="section-home"></section>
             <section id="section-chat" style="display:none"></section>
             <section id="section-calendar" style="display:none"></section>
             <section id="section-settings" style="display:none"></section>
+        </div> -->
+
+        <div id="content">
+            <section id="section-home">
+                <h2>Главная</h2>
+                <p>Это контент главной страницы.</p>
+            </section>
+            <section id="section-chat" style="display:none">
+                <h2>Чат</h2>
+                <p>Здесь будет интерфейс чата.</p>
+            </section>
+            <section id="section-calendar" style="display:none">
+                <h2>Календарь</h2>
+                <p>Тут отображается календарь.</p>
+            </section>
+            <section id="section-settings" style="display:none">
+                <h2>Настройки</h2>
+                <p>Настройки профиля.</p>
+            </section>
         </div>
     {% endif %}
 {% endblock %}
