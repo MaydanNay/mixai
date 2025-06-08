@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Отправка и логирование ошибок валидации
         const res = await fetch(form.action, {
             method: form.method.toUpperCase(),
-            headers: { 'Content-Type': 'application/json' },
+            headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(data),
         });
 
@@ -131,6 +131,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // При успехе — перенаправляем
-        window.location.href = '/agent/dashboard';
+        window.location.href = '/business/agent';
     });
 });

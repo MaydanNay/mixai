@@ -1,8 +1,9 @@
 document.addEventListener("DOMContentLoaded", function () {
     const dropdownBtn = document.getElementById("business_niche_btn");
+    const hiddenInput = document.getElementById("business_niche");
+
     const dropdownWrapper = dropdownBtn.closest(".input-dropdown");
     const dropdownList = dropdownWrapper.querySelector(".dropdown-list");
-    const hiddenInput = document.getElementById("business_niche");
     const btnText = dropdownBtn.querySelector(".btn-text");
   
     // Открытие/закрытие списка
