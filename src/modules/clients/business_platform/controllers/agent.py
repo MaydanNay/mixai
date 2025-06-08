@@ -14,9 +14,12 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user:
             return RedirectResponse(url="/business/login", status_code=303)
 
-        business_id = current_user.get("business_id")
-        if not business_id:
+        raw_business_id = current_user.get("business_id")
+        if not raw_business_id:
             return RedirectResponse(url="/business/login", status_code=303)
+        raw_business_id = current_user.get("business_id")
+
+        business_id = str(raw_business_id) 
         
         is_owner = False
         if current_user:
