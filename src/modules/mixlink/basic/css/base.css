@@ -57,6 +57,30 @@ body {
     min-height: 100vh;
 }
 
+.mobile-container {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background-color: #101010;
+    border-radius: 30px 30px 0 0;
+    box-shadow: 
+        -3px 0 0 #000000, 
+        2px 2px 0 #3B3B3B;
+    margin-top: 180px;
+    overflow: hidden;
+    position: relative;
+    padding: 27px;
+    padding-top: 60px;
+    box-sizing: border-box;
+    z-index: 1;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+}
+
 .profile-cover-image {
     position: absolute; 
     top: 0; 
