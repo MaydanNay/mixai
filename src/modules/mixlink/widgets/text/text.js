@@ -139,14 +139,52 @@ document.addEventListener("DOMContentLoaded", function () {
             const modalToShow = document.getElementById(`modal-${widgetType}`);
             if (modalToShow) {
                 openModal(modalToShow);
+                // if (blockId) {
+                //     document.getElementById("block-id").value = blockId;
+                //     titleInput.value = this.querySelector(".text-title")?.textContent || "";
+                //     descriptionInput.value = this.querySelector(".text-description")?.textContent || "";
+                //     updatePreview();
+                //     deleteButton.style.display = "block";
+                // } else {
+                //     // Устанавливаем выравнивание по левому краю при создании нового блока
+                //     setLeftAlignDefault();
+                //     document.getElementById("block-id").value = "";
+                //     titleInput.value = "";
+                //     descriptionInput.value = "";
+                //     updatePreview();
+                //     deleteButton.style.display = "none";
+                // }
+
                 if (blockId) {
+                    // 1) проставляем id
                     document.getElementById("block-id").value = blockId;
-                    titleInput.value = this.querySelector(".text-title")?.textContent || "";
-                    descriptionInput.value = this.querySelector(".text-description")?.textContent || "";
+
+                    // 2) заполняем текст из data-атрибутов
+                    titleInput.value = widget.dataset.title || "";
+                    descriptionInput.value = widget.dataset.description || "";
+
+                    // 3) проставляем выравнивание
+                    const align = widget.dataset.align || "left";
+                    textAlignButtons.forEach(btn => btn.classList.remove("active"));
+                    const alignBtn = document.querySelector(`.text-align[data-align="${align}"]`);
+                    if (alignBtn) alignBtn.classList.add("active");
+                    previewTitle.style.textAlign = align;
+                    previewDescription.style.textAlign = align;
+                    textPreview.style.textAlign = align;
+
+                    // 4) проставляем размер
+                    const size = widget.dataset.size || "large";
+                    sizeButtons.forEach(btn => btn.classList.remove("active"));
+                    const sizeBtn = document.querySelector(`.size-button[data-size="${size}"]`);
+                    if (sizeBtn) sizeBtn.classList.add("active");
+                    previewBlock.classList.remove("small","large");
+                    previewBlock.classList.add(size);
+
+                    // 5) обновляем превью и показываем кнопку удаления
                     updatePreview();
                     deleteButton.style.display = "block";
                 } else {
-                    // Устанавливаем выравнивание по левому краю при создании нового блока
+                    // поведение при создании нового блока
                     setLeftAlignDefault();
                     document.getElementById("block-id").value = "";
                     titleInput.value = "";
