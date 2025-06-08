@@ -13,7 +13,7 @@ def extract_youtube_id(url: str) -> Optional[str]:
     return m.group(1) if m else None
 
 def youtube(mix_link: APIRouter):
-    @mix_link.post("/mixlink/save_youtube_block")
+    @mix_link.post("/mixlink/save-youtube-block")
     async def save_youtube_block(
         url: str = Form(...),
         block_id: Optional[str] = Form(None),
