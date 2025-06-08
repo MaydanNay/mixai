@@ -47,10 +47,10 @@ body {
         -3px -3px 0 #000000, 
         2px 2px 0 #3B3B3B; 
     margin-top: 50px ; /* Расстояние сверху */
-    margin-bottom: 0px auto;
     overflow: hidden; /* Убираем скролл внутри мобильного виджета */
     position: relative;
     box-sizing: border-box; /* Для корректных расчётов размеров */
+    margin-bottom: 0 auto;
     min-height: 100vh;
 }
 
