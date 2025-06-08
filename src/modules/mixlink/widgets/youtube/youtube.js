@@ -172,7 +172,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // --- Сброс в начальное состояние ---
     resetYouTubePreview();
-});
 
 // document.getElementById("save-block").addEventListener("click", async () => {
 //     const url = document.getElementById("youtube-link-input").value.trim();
@@ -194,9 +193,8 @@ document.addEventListener("DOMContentLoaded", function () {
 //     }
 // });
 
-console.log("YouTube widget script loaded");
+    console.log("YouTube widget script loaded");
 
-document.addEventListener('DOMContentLoaded', () => {
     const btnSave = document.getElementById('save-block');
     const inputUrl = document.getElementById('youtube-link-input');
     const inputBlockId = document.getElementById('block-id');
