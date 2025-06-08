@@ -1,3 +1,4 @@
+import logging
 import re
 import json
 import uuid
@@ -22,6 +23,8 @@ def youtube(mix_link: APIRouter):
             raise HTTPException(401, "Неавторизованный")
         business_id = current_user["business_id"]
 
+        logging.info(f"{url}")
+        
         video_id = extract_youtube_id(url)
         if not video_id:
             raise HTTPException(400, "Неправильная ссылка на YouTube")
@@ -50,6 +53,8 @@ def youtube(mix_link: APIRouter):
                 "video_id": video_id
             }
             existing.append(new_block)
+
+        logging.info(f"{existing}")
 
         # Сохраняем обратно
         await db_conn.execute_query("""

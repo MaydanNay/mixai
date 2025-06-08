@@ -193,3 +193,39 @@ document.getElementById("save-block").addEventListener("click", async () => {
         console.error("Ошибка при сохранении YouTube-блока");
     }
 });
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btnSave = document.getElementById('save-block');
+  const inputUrl = document.getElementById('youtube-link-input');
+  const inputBlockId = document.getElementById('block-id');
+
+  btnSave.addEventListener('click', async () => {
+    const url = inputUrl.value.trim();
+    const blockId = inputBlockId.value || null;
+
+    if (!url) {
+      alert('Введите ссылку на YouTube');
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/save_youtube_block', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, block_id: blockId })
+      });
+
+      if (!response.ok) {
+        const err = await response.text();
+        throw new Error(err || 'Ошибка на сервере');
+      }
+
+      // — ВОТ ОНО: обновляем страницу после успешного сохранения
+      window.location.reload();
+    } catch (e) {
+      console.error('Save error:', e);
+      alert('Не удалось сохранить: ' + e.message);
+    }
+  });
+});
