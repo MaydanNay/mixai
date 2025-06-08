@@ -191,25 +191,18 @@
 
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">
-            <a class="nav-btn" href="/mxr"               data-key="home">
+            <a class="nav-btn" href="/mxr">
                 <img src="/mixlink/basic/images/home-logo.svg" alt="Главная">
             </a>
-            <a class="nav-btn" href="/business/chat"     data-key="chat">
+            <a class="nav-btn" href="/business/chat">
                 <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
             </a>
-            <a class="nav-btn" href="/calendar"          data-key="calendar">
+            <a class="nav-btn" href="/calendar">
                 <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
             </a>
-            <a class="nav-btn" href="/business/profile"  data-key="business-profile">
+            <a class="nav-btn" href="/business/profile">
                 <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
             </a>
-        </div>
-
-        <div id="content">
-            <section id="section-home"></section>
-            <section id="section-chat" style="display:none"></section>
-            <section id="section-calendar" style="display:none"></section>
-            <section id="section-business-profile" style="display:none"></section>
         </div>
     {% endif %}
 {% endblock %}
@@ -240,80 +233,7 @@
 
             window.addEventListener('load', restartTimer);
         })();
-        
     </script>
-
-    <script>
-        (function() {
-        const navBtns  = Array.from(document.querySelectorAll('.nav-btn'));
-        const sections = Array.from(document.querySelectorAll('#content > section'));
-
-        // Найти кнопку по ключу
-        function btnFor(key) {
-            return navBtns.find(b => b.dataset.key === key);
-        }
-
-        // Основная функция навигации
-        function navigateTo(key, addHistory = true) {
-            const btn = btnFor(key);
-            if (!btn) return;
-
-            const section = document.getElementById('section-' + key);
-            const url = `basic/html/${key}.html`; // Укажите правильный путь к вашим HTML-файлам, например /home.html
-
-            // Загружаем контент из HTML-файла
-            fetch(url)
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Не удалось загрузить файл');
-                    }
-                    return response.text();
-                })
-                .then(html => {
-                    section.innerHTML = html; // Вставляем загруженный контент в секцию
-                    // Показываем нужную секцию, скрываем остальные
-                    sections.forEach(sec => {
-                        sec.style.display = sec.id === 'section-' + key ? 'block' : 'none';
-                    });
-                    // Обновляем активную кнопку
-                    navBtns.forEach(b => b.classList.toggle('active', b === btn));
-                    // Меняем URL и историю браузера
-                    if (addHistory) {
-                        history.pushState({ key }, '', btn.href);
-                    }
-                })
-                .catch(error => {
-                    console.error('Ошибка загрузки:', error);
-                    section.innerHTML = '<p>Ошибка загрузки контента</p>';
-                });
-        }
-
-        // Перехват кликов по nav-кнопкам
-        navBtns.forEach(btn => {
-            btn.addEventListener('click', e => {
-            e.preventDefault();
-            navigateTo(btn.dataset.key);
-            });
-        });
-
-        // Обработчик «Назад/Вперед»
-        window.addEventListener('popstate', e => {
-            const key = (e.state && e.state.key) || 'home';
-            navigateTo(key, false);
-        });
-
-        // При первой загрузке определяем, какая секция по URL
-        // например URL = "/business/chat" → хотим ключ = "chat"
-        const path = location.pathname;
-        const btn = navBtns.find(b =>
-            b.getAttribute('href') === path
-        );
-
-        const initialKey = btn ? btn.dataset.key : 'home';
-        navigateTo(initialKey, false);
-        })();
-    </script>
-
 
     <script>
     // Скрипт для переключения между вкладками "Виджеты" и "Магазин"
