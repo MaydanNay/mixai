@@ -205,30 +205,11 @@
             </a>
         </div>
 
-        <!-- <div id="content">
+        <div id="content">
             <section id="section-home"></section>
             <section id="section-chat" style="display:none"></section>
             <section id="section-calendar" style="display:none"></section>
             <section id="section-settings" style="display:none"></section>
-        </div> -->
-
-        <div id="content">
-            <section id="section-home">
-                <h2>Главная</h2>
-                <p>Это контент главной страницы.</p>
-            </section>
-            <section id="section-chat" style="display:none">
-                <h2>Чат</h2>
-                <p>Здесь будет интерфейс чата.</p>
-            </section>
-            <section id="section-calendar" style="display:none">
-                <h2>Календарь</h2>
-                <p>Тут отображается календарь.</p>
-            </section>
-            <section id="section-settings" style="display:none">
-                <h2>Настройки</h2>
-                <p>Настройки профиля.</p>
-            </section>
         </div>
     {% endif %}
 {% endblock %}
@@ -275,20 +256,36 @@
         // Основная функция навигации
         function navigateTo(key, addHistory = true) {
             const btn = btnFor(key);
-            if (!btn) return;  // если ключ не найден — ничего не делаем
+            if (!btn) return;
 
-            // 1) Показываем нужную секцию, прячем остальные
-            sections.forEach(sec => {
-            sec.style.display = sec.id === 'section-' + key ? 'block' : 'none';
-            });
+            const section = document.getElementById('section-' + key);
+            const url = `basic/html/${key}.html`; // Укажите правильный путь к вашим HTML-файлам, например /home.html
 
-            // 2) Активная кнопка
-            navBtns.forEach(b => b.classList.toggle('active', b === btn));
-
-            // 3) Меняем URL + историю (без перезагрузки)
-            if (addHistory) {
-            history.pushState({ key }, '', btn.href);
-            }
+            // Загружаем контент из HTML-файла
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Не удалось загрузить файл');
+                    }
+                    return response.text();
+                })
+                .then(html => {
+                    section.innerHTML = html; // Вставляем загруженный контент в секцию
+                    // Показываем нужную секцию, скрываем остальные
+                    sections.forEach(sec => {
+                        sec.style.display = sec.id === 'section-' + key ? 'block' : 'none';
+                    });
+                    // Обновляем активную кнопку
+                    navBtns.forEach(b => b.classList.toggle('active', b === btn));
+                    // Меняем URL и историю браузера
+                    if (addHistory) {
+                        history.pushState({ key }, '', btn.href);
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка загрузки:', error);
+                    section.innerHTML = '<p>Ошибка загрузки контента</p>';
+                });
         }
 
         // Перехват кликов по nav-кнопкам
