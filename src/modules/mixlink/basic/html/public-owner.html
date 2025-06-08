@@ -211,7 +211,7 @@
         <a class="nav-btn" href="/calendar">
             <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
         </a>
-        <a class="nav-btn" href="/settings">
+        <a class="nav-btn" href="/business-profile">
             <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
         </a>
     </div>
@@ -221,28 +221,28 @@
 {% block extra_js %}
     <script>
         (function() {
-        const nav = document.getElementById('bottomNav');
-        if (!nav) return;
+            const nav = document.getElementById('bottomNav');
+            if (!nav) return;
 
-        const HIDE_DELAY = 7000; // 10 секунд
-        let hideTimeout;
+            const HIDE_DELAY = 5000;
+            let hideTimeout;
 
-        function hideNav() {
-            nav.classList.add('hide');
-        }
-        function showNav() {
-            nav.classList.remove('hide');
-            restartTimer();
-        }
-        function restartTimer() {
-            clearTimeout(hideTimeout);
-            hideTimeout = setTimeout(hideNav, HIDE_DELAY);
-        }
+            function hideNav() {
+                nav.classList.add('hide');
+            }
+            function showNav() {
+                nav.classList.remove('hide');
+                restartTimer();
+            }
+            function restartTimer() {
+                clearTimeout(hideTimeout);
+                hideTimeout = setTimeout(hideNav, HIDE_DELAY);
+            }
 
-        ['mousemove','keydown','scroll','touchstart','touchmove']
-            .forEach(evt => document.addEventListener(evt, showNav, { passive: true }));
+            ['mousemove','keydown','scroll','touchstart','touchmove']
+                .forEach(evt => document.addEventListener(evt, showNav, { passive: true }));
 
-        window.addEventListener('load', restartTimer);
+            window.addEventListener('load', restartTimer);
         })();
     </script>
 
@@ -303,7 +303,7 @@
         endX = event.changedTouches[0].clientX; // Запоминаем конечное касание
 
         let diffX = startX - endX;
-        if (Math.abs(diffX) > 150) { // Минимальная длина свайпа (50px)
+        if (Math.abs(diffX) > 150) {
             if (diffX > 0) {
                 changeTab("shop"); // Свайп влево → переключаем на магазин
             } else {
