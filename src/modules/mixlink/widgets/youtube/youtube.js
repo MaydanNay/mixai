@@ -199,36 +199,40 @@ document.addEventListener("DOMContentLoaded", function () {
     const inputUrl = document.getElementById('youtube-link-input');
     const inputBlockId = document.getElementById('block-id');
 
-    btnSave.addEventListener('click', async () => {
-        console.log('Кнопка "Сохранить" нажата');
-        const url = inputUrl.value.trim();
-        const blockId = inputBlockId.value || null;
+    if (btnSave) {
+        btnSave.addEventListener('click', async () => {
+            console.log('Кнопка "Сохранить" нажата');
+            const url = inputUrl.value.trim();
+            const blockId = inputBlockId.value || null;
 
-        if (!url) {
-            console.log('URL пустой');
-            // showNotification('Введите ссылку на YouTube');
-            return;
-        }
-        console.log("Отправка данных:", { url, blockId });
-
-        try {
-            const response = await fetch('/mixlink/save_youtube_block', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url, block_id: blockId })
-            });
-            console.log('Ответ сервера:', response.status);
-
-            if (!response.ok) {
-                const err = await response.text();
-                console.log('Ошибка сервера:', err);
-                throw new Error(err || 'Ошибка на сервере');
+            if (!url) {
+                console.log('URL пустой');
+                // showNotification('Введите ссылку на YouTube');
+                return;
             }
-            console.log('Успешное сохранение, обновляю страницу');
-            window.location.reload();
-        } catch (e) {
-            console.error('Save error:', e);
-            showNotification('Не удалось сохранить: ' + e.message);
-        }
-    });
+            console.log("Отправка данных:", { url, blockId });
+
+            try {
+                const response = await fetch('/mixlink/save_youtube_block', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, block_id: blockId })
+                });
+                console.log('Ответ сервера:', response.status);
+
+                if (!response.ok) {
+                    const err = await response.text();
+                    console.log('Ошибка сервера:', err);
+                    throw new Error(err || 'Ошибка на сервере');
+                }
+                console.log('Успешное сохранение, обновляю страницу');
+                window.location.reload();
+            } catch (e) {
+                console.error('Save error:', e);
+                showNotification('Не удалось сохранить: ' + e.message);
+            }
+        });
+    } else {
+        console.log('Кнопка не найдена');
+    }
 });
