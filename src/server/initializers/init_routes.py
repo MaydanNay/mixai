@@ -42,8 +42,7 @@ async def init_routes(app: FastAPI):
     # app.mount("/manager", StaticFiles(directory="src/modules/clients/manager_platform/public"), name="manager")
     
     # Инициализация mixlink
-    app.include_router(mixlink_router)
-    app.mount("/business/mixlink", StaticFiles(directory="src/modules/mixlink"), name="mixlink")
+    app.mount("/business/mixlink", StaticFiles(directory="src/modules/mixlink"), name="business_mixlink")
 
     # Инициализация bussiness
     app.include_router(business_router)

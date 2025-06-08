@@ -90,7 +90,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 WHERE business_id = $2;
             """, params=(agent_id, business_id), fetch=False)
         
-        return RedirectResponse("/business/agent/dashboard", status_code=303)
+        return RedirectResponse("/business/agent", status_code=303)
 
 
     # @business_router.get("/business/agent/dashboard", response_class=HTMLResponse)
