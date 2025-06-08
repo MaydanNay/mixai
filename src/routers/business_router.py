@@ -20,7 +20,8 @@ templates = Jinja2Templates(directory="src/modules/clients/business_platform/pub
 # Добавляем еще несколько директорий
 templates.env.loader = ChoiceLoader([
     FileSystemLoader("src/modules/clients/business_platform/public/html"),
-    FileSystemLoader("src/modules/clients/manager_platform/public/html")
+    FileSystemLoader("src/modules/clients/manager_platform/public/html"),
+    FileSystemLoader("src/modules/mixlink")
 ])
 
 # prefix="/business"
