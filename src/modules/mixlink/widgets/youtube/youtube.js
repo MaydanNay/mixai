@@ -81,7 +81,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const link = document.getElementById("youtube-link");
     const preview = document.getElementById("youtube-preview");
     const bg = document.getElementById("youtube-bg");
-    const colorThief = new ColorThief();
+    // const colorThief = new ColorThief();
 
     input.addEventListener("input", () => {
         const url = input.value.trim();
@@ -109,20 +109,20 @@ document.addEventListener("DOMContentLoaded", function () {
                 thumbnail.style.display = "block";
                 preview.querySelector(".youtube-placeholder").style.display = "none";
 
-                try {
-                    const palette = colorThief.getPalette(img, 5);
-                    const gradientColors = palette
-                        .map((color, index) => {
-                            const rgb = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
-                            const pos = (index + 1) * 20;
-                            return `${rgb} ${pos}%`;
-                        })
-                        .join(", ");
+                // try {
+                //     const palette = colorThief.getPalette(img, 5);
+                //     const gradientColors = palette
+                //         .map((color, index) => {
+                //             const rgb = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+                //             const pos = (index + 1) * 20;
+                //             return `${rgb} ${pos}%`;
+                //         })
+                //         .join(", ");
 
-                    bg.style.background = `radial-gradient(circle at center, ${gradientColors})`;
-                } catch (e) {
-                    bg.style.background = "none";
-                }
+                //     bg.style.background = `radial-gradient(circle at center, ${gradientColors})`;
+                // } catch (e) {
+                //     bg.style.background = "none";
+                // }
             };
         } else {
             resetYouTubePreview();
