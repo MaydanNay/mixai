@@ -21,13 +21,13 @@
     /* Большой виджет */
     .widget.large {
         width: 100%;
-        height: 140px;
+        height: 180px;
     }
 
     /* Маленький виджет */
     .widget.small {
         width: calc(50% - 8px);
-        height: 140px;
+        height: 180px;
     }
     
     .widget:hover {
