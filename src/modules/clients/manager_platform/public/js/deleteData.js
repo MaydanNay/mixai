@@ -41,11 +41,11 @@
 //                 avatarInput.value = "";
 //                 removeAvatarBtn.style.display = "none";
 //             } else {
-//                 alert("Ошибка при удалении аватара");
+//                 showNotification("Ошибка при удалении аватара");
 //             }
 //         } catch (error) {
 //             console.error("Ошибка:", error);
-//             alert("Не удалось удалить аватар");
+//             showNotification("Не удалось удалить аватар");
 //         }
 //     });
 
@@ -58,11 +58,11 @@
 //                 coverInput.value = "";
 //                 removeCoverBtn.style.display = "none";
 //             } else {
-//                 alert("Ошибка при удалении обложки");
+//                 showNotification("Ошибка при удалении обложки");
 //             }
 //         } catch (error) {
 //             console.error("Ошибка:", error);
-//             alert("Не удалось удалить обложку");
+//             showNotification("Не удалось удалить обложку");
 //         }
 //     });
 // });

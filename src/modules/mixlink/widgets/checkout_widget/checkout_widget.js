@@ -184,7 +184,7 @@ document.addEventListener("DOMContentLoaded", () => {
           // Здесь можно добавить валидацию данных
 
           // Если всё ок, показываем уведомление об отправке заказа
-          alert(`Ваш заказ отправлен! С вами свяжется менеджер для подтверждения.\n\nДанные заказа:\n${receiptItems.innerText}\nОбщая сумма: ${receiptTotal.textContent}\n\nВаши данные:\nИмя: ${customerName}\nТелефон: ${customerPhone}\nАдрес: ${customerAddress}\nКомментарий: ${customerComment}`);
+          showNotification(`Ваш заказ отправлен! С вами свяжется менеджер для подтверждения.\n\nДанные заказа:\n${receiptItems.innerText}\nОбщая сумма: ${receiptTotal.textContent}\n\nВаши данные:\nИмя: ${customerName}\nТелефон: ${customerPhone}\nАдрес: ${customerAddress}\nКомментарий: ${customerComment}`);
 
           // Очистить корзину, если нужно:
           localStorage.removeItem("cart");

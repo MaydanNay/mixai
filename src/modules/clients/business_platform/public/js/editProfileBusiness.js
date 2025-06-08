@@ -43,6 +43,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     } catch (error) {
         console.error('Ошибка загрузки данных:', error);
-        alert('Не удалось загрузить данные профиля. Попробуйте позже.');
+        showNotification('Не удалось загрузить данные профиля. Попробуйте позже.');
     }
 });

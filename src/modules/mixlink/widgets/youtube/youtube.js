@@ -205,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const blockId = inputBlockId.value || null;
 
     if (!url) {
-      alert('Введите ссылку на YouTube');
+      showNotification('Введите ссылку на YouTube');
       return;
     }
 
@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
       window.location.reload();
     } catch (e) {
       console.error('Save error:', e);
-      alert('Не удалось сохранить: ' + e.message);
+      showNotification('Не удалось сохранить: ' + e.message);
     }
   });
 });

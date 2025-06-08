@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Проверка на лимит прикреплённых файлов
             if (attachedMediaContainer.children.length >= 10) {
-                alert("Нельзя прикрепить больше 10 файлов!");
+                showNotification("Нельзя прикрепить больше 10 файлов!");
                 return;
             }
 

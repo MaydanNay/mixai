@@ -10,8 +10,8 @@ function resizeInput(element) {
 // Заглушка для функции открытия модального окна с медиаконтентом
 function openMediaModal(files, index) {
   // Здесь можно реализовать показ модального окна с выбранным медиа-файлом.
-  // Пока просто выводим URL файла в alert.
-  alert("Открытие медиа: " + files[index].url);
+  // Пока просто выводим URL файла в showNotification.
+  showNotification("Открытие медиа: " + files[index].url);
 }
 
 // Основная функция отправки сообщения

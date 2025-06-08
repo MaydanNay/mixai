@@ -52,11 +52,11 @@ function fbLoginCallback(response) {
         })
         .catch(err => {
             console.error('Ошибка при обмене кода:', err);
-            alert('Не удалось завершить регистрацию WhatsApp: ' + err.message);
+            showNotification('Не удалось завершить регистрацию WhatsApp: ' + err.message);
         });
     } else {
         console.error('Embedded Signup отменён или ошибка', response);
-        alert('Регистрация прервана');
+        showNotification('Регистрация прервана');
     }
 }
 

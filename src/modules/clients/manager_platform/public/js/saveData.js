@@ -53,11 +53,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 avatarInput.value = "";
                 updateDeleteButtons();
             } else {
-                alert('Ошибка при удалении аватара');
+                showNotification('Ошибка при удалении аватара');
             }
         } catch (error) {
             console.error('Ошибка при удалении аватара:', error);
-            alert('Не удалось удалить аватар');
+            showNotification('Не удалось удалить аватар');
         }
     });
 
@@ -70,11 +70,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 coverInput.value = "";
                 updateDeleteButtons();
             } else {
-                alert('Ошибка при удалении обложки');
+                showNotification('Ошибка при удалении обложки');
             }
         } catch (error) {
             console.error('Ошибка при удалении обложки:', error);
-            alert('Не удалось удалить обложку');
+            showNotification('Не удалось удалить обложку');
         }
     });
 
@@ -100,11 +100,11 @@ document.addEventListener("DOMContentLoaded", function () {
             } else {
                 const errorData = await response.json();
                 console.error('Ошибка при сохранении профиля:', errorData.detail);
-                alert('Ошибка при сохранении: ' + errorData.detail);
+                showNotification('Ошибка при сохранении: ' + errorData.detail);
             }
         } catch (error) {
             console.error('Ошибка:', error);
-            alert('Произошла ошибка при отправке данных');
+            showNotification('Произошла ошибка при отправке данных');
         }
     });
 });

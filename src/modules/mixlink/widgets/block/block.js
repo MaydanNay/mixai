@@ -197,13 +197,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (!response.ok) {
                         const err = await response.json();
                         console.error("Ошибка сервера:", err);
-                        alert("Ошибка при удалении блока: " + (err.detail || response.statusText));
+                        showNotification("Ошибка при удалении блока: " + (err.detail || response.statusText));
                         return;
                     }
                     window.location.reload(); // Перезагружаем страницу после удаления
                 } catch (error) {
                     console.error(error);
-                    alert("Не удалось удалить блок, попробуйте позже.");
+                    showNotification("Не удалось удалить блок, попробуйте позже.");
                 }
             }
         });
@@ -220,7 +220,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const blockId = document.getElementById("block-id-value").value;
 
             if (!blockId && !file) {
-                alert("Для нового блока необходимо загрузить изображение.");
+                showNotification("Для нового блока необходимо загрузить изображение.");
                 return;
             }
 
@@ -229,7 +229,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Проверка, начинается ли URL с http:// или https://
             if (url && !/^https?:\/\//i.test(url)) {
-                alert("URL должен начинаться с http:// или https://");
+                showNotification("URL должен начинаться с http:// или https://");
                 return;
             }
 
@@ -250,14 +250,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
                 if (!response.ok) {
                     const err = await response.json();
-                    alert(`Ошибка: ${err.detail || 'Не удалось сохранить блок'}`);
+                    showNotification(`Ошибка: ${err.detail || 'Не удалось сохранить блок'}`);
                     return;
                 }
                 const result = await response.json();
                 window.location.href = result.url;
             } catch (error) {
                 console.error(error);
-                alert("Не удалось сохранить блок, попробуйте позже.");
+                showNotification("Не удалось сохранить блок, попробуйте позже.");
             }
         });
     }

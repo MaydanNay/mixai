@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 documentItem.querySelector('.delete-file-btn').setAttribute('data-filename', fileName);
                 documentList.style.display = 'block'; // Показываем блок
             } else {
-                alert('Пожалуйста, загрузите файл в формате .xlsx или .xls');
+                showNotification('Пожалуйста, загрузите файл в формате .xlsx или .xls');
                 fileInput.value = ''; // Очищаем input
             }
         }

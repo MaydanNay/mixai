@@ -153,7 +153,7 @@ document.addEventListener("DOMContentLoaded", function () {
         deleteButton.addEventListener("click", async function () {
             const productId = editProductModal.dataset.productId;
             if (!productId) {
-                alert("Продукт не найден для удаления");
+                showNotification("Продукт не найден для удаления");
                 return;
             }
 

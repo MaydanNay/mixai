@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = await res.json();
         if (!res.ok) {
             console.error('Validation errors:', payload);
-            alert('Ошибка валидации:\n' + JSON.stringify(payload.detail, null, 2));
+            showNotification('Ошибка валидации:\n' + JSON.stringify(payload.detail, null, 2));
             return;
         }
 
