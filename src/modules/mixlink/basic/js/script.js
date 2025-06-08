@@ -137,7 +137,6 @@ changeTab("widgets");
 
 // === Добавляем свайп-переключение ===
 const tabsContainer = document.querySelector(".tabs-content");
-
 tabsContainer.addEventListener("touchstart", function (event) {
     startX = event.touches[0].clientX; // Запоминаем начальное касание
 });
