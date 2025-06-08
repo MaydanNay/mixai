@@ -90,7 +90,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
 
-        logging.info(f"[data]: {json.dumps(data, indent=4, ensure_ascii=False)}")
+        payload = data.model_dump()
+        logging.info(f"[data]: {json.dumps(payload, indent=4, ensure_ascii=False)}")
 
         agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
         business_name: str = data.business_name
