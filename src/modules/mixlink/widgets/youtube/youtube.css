@@ -117,6 +117,13 @@
     border-radius: 25px;
 }
 
+.button-container {
+  display: flex;
+  justify-content: flex-end; /* выравнивание по правому краю, можно поправить */
+  gap: 12px;                  /* расстояние между кнопками */
+  margin-top: 16px;           /* при необходимости отступ сверху */
+}
+
 .display-type-selector {
   margin-bottom: 12px;
   font-size: 14px;

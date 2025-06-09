@@ -1,9 +1,15 @@
 document.addEventListener("DOMContentLoaded", function () {
-    // const widgets = document.querySelectorAll(".widget[data-type='youtube'][data-id]");
-    const deleteBtn   = document.getElementById("delete-youtube-block");
-    const inputField  = document.getElementById("youtube-link-input");
-    const blockIdField= document.getElementById("block-id");
-    const selectorInputs = document.querySelectorAll("input[name='displayType']");
+    const deleteBtn       = document.getElementById("delete-youtube-block");
+    const inputField      = document.getElementById("youtube-link-input");
+    const blockIdField    = document.getElementById("block-id");
+    const selectorInputs  = document.querySelectorAll("input[name='displayType']");
+
+    const thumbnail       = document.getElementById("youtube-thumbnail");
+    const link            = document.getElementById("youtube-link");
+    const preview         = document.getElementById("youtube-preview");
+    const bg              = document.getElementById("youtube-bg");
+    const widgetContainer = document.getElementById("youtube-widget");
+    const container       = document.getElementById("youtube-container");
 
     const widgets = document.querySelectorAll(".widget[data-type='youtube']");
 
@@ -20,7 +26,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Скрыть видео
         widgetContainer.style.display = "none";
-        widgetContainer.innerHTML = "";
+        // widgetContainer.innerHTML = "";
+        container.innerHTML = "";
+
     }
 
     widgets.forEach(widget => {
@@ -68,12 +76,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // --- YouTube preview logic ---
     const input = document.getElementById("youtube-link-input");
-    const thumbnail = document.getElementById("youtube-thumbnail");
-    const link = document.getElementById("youtube-link");
-    const preview = document.getElementById("youtube-preview");
-    const bg = document.getElementById("youtube-bg");
-    const widgetContainer = document.getElementById("youtube-widget");
-    const container     = document.getElementById("youtube-container");
     // const colorThief = new ColorThief();
 
     // Показывать нужный блок (cover или video)
