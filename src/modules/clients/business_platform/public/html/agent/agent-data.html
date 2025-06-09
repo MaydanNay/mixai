@@ -74,7 +74,7 @@
                     </div>
 
                     <label for="business_address" class="visible-label">Адрес бизнеса</label>
-                    <input type="text" id="business_address" name="business_address" value="{{ agent_data.business_address }}" placeholder="Укажите полный адрес с указанием города" required>
+                    <input type="text" id="business_address" name="business_address" value="{{ agent_data.business_address }}" placeholder="Укажите полный адрес с указанием города">
                         
                     <div class="business_description">        
                         <label for="business_description" class="visible-label">Описание бизнеса</label>
@@ -166,13 +166,13 @@
                     <div id="phone-container">
                         {% for phone in agent_data.business_phones %}
                             <div class="phone-row">
-                                <input type="text" name="phones[]" value="{{ phone }}" placeholder="Введите номер телефона" required class="phone-input">
+                                <input type="text" name="phones[]" value="{{ phone }}" placeholder="Введите номер телефона" class="phone-input">
                                 <button type="button" class="delete-phone-btn">✕</button>
                             </div>
                         {% endfor %}
                         {% if not agent_data.business_phones %}
                             <div class="phone-row">
-                                <input type="text" name="phones[]" placeholder="Введите номер телефона" required class="phone-input">
+                                <input type="text" name="phones[]" placeholder="Введите номер телефона" class="phone-input">
                                 <button type="button" class="delete-phone-btn">✕</button>
                             </div>
                         {% endif %}
@@ -195,7 +195,7 @@
                                     <option value="telegram" {% if link.type == 'telegram' %}selected{% endif %}>Telegram</option>
                                     <option value="other" {% if link.type == 'other' %}selected{% endif %}>Другое</option>
                                 </select>
-                                <input type="url" name="link_urls[]" value="{{ link.url }}" placeholder="Введите ссылку" required class="link-input">
+                                <input type="url" name="link_urls[]" value="{{ link.url }}" placeholder="Введите ссылку" class="link-input">
                                 <button type="button" class="delete-link-btn">✕</button>
                             </div>
                         {% endfor %}

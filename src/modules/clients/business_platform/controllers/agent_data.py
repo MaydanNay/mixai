@@ -2,7 +2,7 @@ import json
 import uuid
 import logging
 from aiohttp import request
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, HttpUrl, ValidationError
 from typing import List, Dict, Optional
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -77,108 +77,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             "agent/agent-data.html", {"request": request, "agent_data": agent_data})
 
 
-    # @business_router.post("/business/agent/edit")
-    # async def post_agent_edit(
-    #         data: AgentData, 
-    #         phones: List[str] = Form(...),
-    #         link_types: List[str] = Form(...),
-    #         link_urls: List[HttpUrl] = Form(...),
-    #         current_user: dict = Depends(get_current_user_optional)
-    #     ):
-    #     if not current_user:
-    #         return RedirectResponse(url=f"/business/login", status_code=303)
-
-    #     business_id = str(current_user.get("business_id"))
-    #     if not business_id:
-    #         return RedirectResponse(url=f"/business/login", status_code=303)
-    
-    #     links = [{"type": t, "url": u} for t,u in zip(link_types, link_urls)]
-
-    #     # Проверяем, есть ли agent_id, если нет — создаем новый
-    #     result = await db_conn.execute_query("""
-    #         SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
-    #     """, params=(business_id,))
-
-    #     payload = data.model_dump()
-    #     logging.info(f"[data]: {json.dumps(payload, indent=4, ensure_ascii=False)}")
-
-    #     agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
-    #     business_name: str = data.business_name
-    #     business_niche: str = data.business_niche
-    #     business_description: str = data.business_description
-    #     business_address: str = data.business_address
-    #     business_payment: str = json.dumps(data.payment)
-    #     business_delivery: str = json.dumps(data.delivery)
-    #     business_schedule: json = json.dumps([item.model_dump() for item in data.schedule])
-    #     business_phones: str = json.dumps(data.phones)
-    #     business_links: str = json.dumps(data.links)
-
-    #     agent_instructions = await agent_config(
-    #         business_name, 
-    #         business_niche, 
-    #         business_description, 
-    #         business_address, 
-    #         business_payment, 
-    #         business_delivery, 
-    #         business_schedule, 
-    #         business_phones,
-    #         business_links)
-
-    #     await db_conn.execute_query("""
-    #         INSERT INTO bots.agent_instructions(
-    #             agent_id,
-    #             business_id, 
-    #             business_name, 
-    #             business_niche, 
-    #             business_description, 
-    #             business_address, 
-    #             business_payment, 
-    #             business_delivery, 
-    #             business_schedule, 
-    #             business_phones,
-    #             business_links)
-    #         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-    #         ON CONFLICT (agent_id, business_id)
-    #         DO UPDATE SET
-    #             business_name = EXCLUDED.business_name, 
-    #             business_niche = EXCLUDED.business_niche, 
-    #             business_description = EXCLUDED.business_description, 
-    #             business_address = EXCLUDED.business_address, 
-    #             business_payment = EXCLUDED.business_payment, 
-    #             business_delivery = EXCLUDED.business_delivery, 
-    #             business_schedule = EXCLUDED.business_schedule, 
-    #             business_phones = EXCLUDED.business_phones,
-    #             business_links = EXCLUDED.business_links;
-    #     """,
-    #     params=(
-    #         agent_id,
-    #         business_id,
-    #         business_name, 
-    #         business_niche, 
-    #         business_description, 
-    #         business_address, 
-    #         business_payment, 
-    #         business_delivery, 
-    #         business_schedule, 
-    #         business_phones,
-    #         business_links,
-    #     ), fetch=False)
-        
-    #     await db_conn.execute_query("""
-    #         INSERT INTO bots.agent_configs
-    #             (business_id, agent_id, agent_instructions)
-    #         VALUES ($1, $2, $3)
-    #         ON CONFLICT (business_id, agent_id)
-    #         DO UPDATE SET
-    #             agent_instructions = EXCLUDED.agent_instructions;
-    #     """,
-    #     params=(
-    #         business_id,
-    #         agent_id,
-    #         json.dumps(agent_instructions),
-    #     ), fetch=False)
-
-
     @business_router.post("/business/agent/edit")
     async def post_agent_edit(
         business_name: str = Form(...),
@@ -189,7 +87,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         delivery: List[str] = Form(default=[]),
         phones: List[str] = Form(...),
         link_types: List[str] = Form(...),
-        link_urls: List[HttpUrl] = Form(...),
+        link_urls: List[str] = Form(...),
         current_user: dict = Depends(get_current_user_optional)
     ):
         if not current_user:
@@ -199,7 +97,20 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
 
-        links = [{"type": t, "url": str(u)} for t, u in zip(link_types, link_urls)]
+        # Фильтрация телефонов
+        phones = [phone for phone in phones if phone.strip()]
+        
+        # Фильтрация и валидация ссылок
+        filtered_links = [(t, u) for t, u in zip(link_types, link_urls) if u.strip()]
+        valid_links = []
+        for t, u in filtered_links:
+            try:
+                parsed_url = HttpUrl(u)
+                valid_links.append({"type": t, "url": str(parsed_url)})
+            except ValidationError:
+                raise HTTPException(status_code=422, detail=f"Некорректный URL: {u}")
+        links = valid_links
+
 
         # Обработка расписания вручную из формы
         form_data = await request.form()
@@ -236,7 +147,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_phones,
             business_links
         )
-
         await db_conn.execute_query("""
             INSERT INTO bots.agent_instructions(
                 agent_id, business_id, business_name, business_niche, business_description,
