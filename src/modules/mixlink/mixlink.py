@@ -507,7 +507,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "cover_image": biz.get("business_profile_cover_image") or None,
             "avatar_image": biz.get("business_profile_avatar_image") or None,
             "links": existing_links,
-            "blocks": all_blocks,  # Передаём объединённый список
+            "blocks": all_blocks,
             "products": products,
             "is_owner": is_owner
         })
