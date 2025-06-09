@@ -15,7 +15,7 @@ function showNotification(message) {
 
     setTimeout(() => {
         notification.remove();
-    }, 10000);
+    }, 7000);
 }
 
 // Функция для создания контейнера уведомлений
