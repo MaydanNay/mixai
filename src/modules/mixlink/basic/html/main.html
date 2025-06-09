@@ -5,6 +5,11 @@
 {% endblock %}
 
 {% block extra_css %}
+    <style>
+        .youtube-container iframe {
+            margin-bottom: 16px;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -108,7 +113,7 @@
                                         </div>
                                     {% elif block.display_type == "video" %}
                                         <div class="youtube-container">
-                                            <iframe src="https://www.youtube.com/embed/{{ block.video_id }}" style="margin-bottom: 16px;"
+                                            <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
                                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                                 allowfullscreen>
                                             </iframe>
