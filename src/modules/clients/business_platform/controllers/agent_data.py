@@ -112,7 +112,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 raise HTTPException(status_code=422, detail=f"Некорректный URL: {u}")
         links = valid_links
 
-
         # Обработка расписания вручную из формы
         form_data = await request.form()
         schedule = []
@@ -126,6 +125,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 schedule_dict[index][field] = form_data[key]
         schedule = [ScheduleItem(**item) for item in schedule_dict.values()]
 
+        # Проверяем, есть ли agent_id, если нету, то создаем новый
         result = await db_conn.execute_query("""
             SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
@@ -177,6 +177,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             ON CONFLICT (business_id, agent_id)
             DO UPDATE SET agent_instructions = EXCLUDED.agent_instructions;
         """, params=(business_id, agent_id, json.dumps(agent_instructions)), fetch=False)
+
+        logger.info(f"Agent data updated for business_id: {agent_instructions}")
 
         return RedirectResponse(url="/business/agent/edit", status_code=303)
 
