@@ -3,7 +3,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const deleteBtn   = document.getElementById("delete-youtube-block");
     const inputField  = document.getElementById("youtube-link-input");
     const blockIdField= document.getElementById("block-id");
-    
+    const selectorInputs = document.querySelectorAll("input[name='displayType']");
+
     const widgets = document.querySelectorAll(".widget[data-type='youtube']");
 
     function resetYouTubePreview() {
@@ -16,6 +17,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
         preview.querySelector(".youtube-placeholder").style.display = "flex";
         bg.style.background = "none";
+
+        // Скрыть видео
+        widgetContainer.style.display = "none";
+        widgetContainer.innerHTML = "";
     }
 
     widgets.forEach(widget => {
@@ -44,6 +49,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 deleteBtn.style.display = "none";
                 resetYouTubePreview();
             }
+
+            // Сброс выбора на обложку по умолчанию
+            selectorInputs.forEach(r => r.checked = (r.value === "cover"));
+            showDisplayMode("cover");
         });
     });
 
@@ -63,7 +72,36 @@ document.addEventListener("DOMContentLoaded", function () {
     const link = document.getElementById("youtube-link");
     const preview = document.getElementById("youtube-preview");
     const bg = document.getElementById("youtube-bg");
+    const widgetContainer = document.getElementById("youtube-widget");
+    const container     = document.getElementById("youtube-container");
     // const colorThief = new ColorThief();
+
+    // Показывать нужный блок (cover или video)
+    function showDisplayMode(mode, videoId = null) {
+        if (mode === "cover") {
+            document.querySelector(".youtube-preview-wrapper").style.display = "";
+            widgetContainer.style.display = "none";
+        } else if (mode === "video" && videoId) {
+            document.querySelector(".youtube-preview-wrapper").style.display = "none";
+            widgetContainer.style.display = "block";
+            // Встраиваем iframe
+            container.innerHTML = `
+              <iframe
+                src="https://www.youtube.com/embed/${videoId}"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen>
+              </iframe>`;
+        }
+    }
+
+    // Реакция на выбор переключателя
+    selectorInputs.forEach(radio => {
+      radio.addEventListener("change", () => {
+        const mode = document.querySelector("input[name='displayType']:checked").value;
+        const videoId = extractYouTubeID(input.value.trim());
+        showDisplayMode(mode, videoId);
+      });
+    });
 
     input.addEventListener("input", () => {
         const url = input.value.trim();
@@ -106,6 +144,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 //     bg.style.background = "none";
                 // }
             };
+
+            // Обновляем отображение в зависимости от текущего выбора
+            const currentMode = document.querySelector("input[name='displayType']:checked").value;
+            showDisplayMode(currentMode, videoId);
+
         } else {
             resetYouTubePreview();
         }

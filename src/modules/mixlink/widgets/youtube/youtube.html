@@ -10,6 +10,18 @@
             </div>
 
             <div class="main-content">
+                <!-- Выбор, что показывать -->
+                <div class="display-type-selector">
+                <label>
+                    <input type="radio" name="displayType" value="cover" checked>
+                    Показать обложку
+                </label>
+                <label>
+                    <input type="radio" name="displayType" value="video">
+                    Встроить видео
+                </label>
+                </div>
+
                 <!-- Превью видео -->
                 <div class="youtube-preview-wrapper">
                     <div class="youtube-preview-bg" id="youtube-bg"></div> 
@@ -23,6 +35,13 @@
                             </div>
                         </a>
                     </div>                                     
+                </div>
+
+                <!-- Контейнер для встраивания видео -->
+                <div class="youtube-widget" id="youtube-widget" style="display: none;">
+                    <div class="youtube-container" id="youtube-container">
+                        <!-- iframe вставится сюда -->
+                    </div>
                 </div>
 
                 <!-- Поля ввода -->

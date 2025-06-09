@@ -116,3 +116,15 @@
     background-position: center;
     border-radius: 25px;
 }
+
+.display-type-selector {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.display-type-selector label {
+  margin-right: 16px;
+  cursor: pointer;
+}
+.display-type-selector input {
+  margin-right: 4px;
+}
