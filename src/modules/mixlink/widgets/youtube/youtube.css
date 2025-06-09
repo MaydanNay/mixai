@@ -1,84 +1,84 @@
 .youtube-preview {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 16px;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 16px;
 }
 
 .youtube-preview-bg {
-  position: absolute;
-  left: 50%;
-  top: 5%;
-  transform: translateX(-50%); /* Центрирование только по горизонтали */
-  width: 280px;
-  height: 180px;
-  border-radius: 30px;
-  filter: blur(70px);
-  opacity: 0.8;
-  z-index: 0;
-  transition: background 0.5s ease;
-  pointer-events: none;
+    position: absolute;
+    left: 50%;
+    top: 5%;
+    transform: translateX(-50%); /* Центрирование только по горизонтали */
+    width: 280px;
+    height: 180px;
+    border-radius: 30px;
+    filter: blur(70px);
+    opacity: 0.8;
+    z-index: 0;
+    transition: background 0.5s ease;
+    pointer-events: none;
 }
 
 .youtube-preview a {
-  position: relative;
-  width: 383px;
-  height: 215px;
-  background-color: #1C1C1C;
-  border-radius: 25px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  color: #888;
-  font-size: 14px;
-  text-decoration: none;
+    position: relative;
+    width: 383px;
+    height: 215px;
+    background-color: #1C1C1C;
+    border-radius: 25px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #888;
+    font-size: 14px;
+    text-decoration: none;
 }
 
 .youtube-thumbnail {
-  width: 100%;
-  height: 100%;
-  border-radius: 25px;
-  background-size: cover;
-  background-position: center;
-  position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 25px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
 }
 
 .youtube-thumbnail::after {
-  content: "";
-  position: absolute;
-  background-image: url("/mixlink/widgets/youtube/images/youtube_logo.svg");
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  width: 64px;
-  height: 64px;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  opacity: 0.9;
+    content: "";
+    position: absolute;
+    background-image: url("/mixlink/widgets/youtube/images/youtube_logo.svg");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    width: 64px;
+    height: 64px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0.9;
 }
 
 .youtube-preview .youtube-placeholder {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
 }
 
 .youtube-preview .play-icon {
-  width: 36px;
-  height: 36px;
-  margin-bottom: -10px;
+    width: 36px;
+    height: 36px;
+    margin-bottom: -10px;
 }
 
 .youtube-widget {
     width: 383px;
     height: 215px;
     margin-bottom: 16px;
-  }
+}
 
 .youtube-container {
     width: 100%;
@@ -115,53 +115,54 @@
 }
 
 .display-type-selector label {
-  margin-right: 16px;
-  cursor: pointer;
+    margin-right: 16px;
+    cursor: pointer;
 }
 .display-type-selector input {
-  margin-right: 4px;
+      margin-right: 4px;
 }
 
 
 /* Контейнер — кнопки в ряд */
 .display-type-selector {
-  display: flex;
-  gap: 8px;              /* расстояние между «кнопками» */
-  font-size: 14px;
-  margin-bottom: 16px;
+    display: flex;
+    gap: 8px;              /* расстояние между «кнопками» */
+    font-size: 14px;
+    margin-bottom: 16px;
 }
 
 /* Общий стиль «кнопки» */
 .display-type-selector label {
-  position: relative;
-  padding: 8px 20px;     /* высота и ширина овала */
-  border-radius: 999px;   /* делаем максимально круглым */
-  background-color: #2a2a2a; /* тёмный фон под стиль модалки */
-  color: #ccc;            /* светлый текст */
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  user-select: none;
-  transition: background-color 0.2s, color 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+    position: relative;
+    padding: 8px 20px;     /* высота и ширина овала */
+    border-radius: 999px;   /* делаем максимально круглым */
+    background-color: #2a2a2a; /* тёмный фон под стиль модалки */
+    color: #ccc;            /* светлый текст */
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.2s, color 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 /* Прячем дефолтный радиобаттон */
 .display-type-selector input[type="radio"] {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* Стиль для активной «кнопки» — когда внутри неё выбран input */
 @supports (selector(:has(*))) {
-  .display-type-selector label:has(input:checked) {
-    background-color: #FF0000; /* ваш акцентный цвет */
-    color: #fff;
-  }
+    .display-type-selector label:has(input:checked) {
+        background-color: #FF0000; /* ваш акцентный цвет */
+        color: #fff;
+    }
 }
+
 /* Если браузер не поддерживает :has(), можно добавить класс через JS:
    document.querySelectorAll('.display-type-selector input')
      .forEach(radio => radio.addEventListener('change', e => {
@@ -173,5 +174,5 @@
 */
 
 .widget.youtube-widget iframe {
-  pointer-events: none;
+    pointer-events: none;
 }

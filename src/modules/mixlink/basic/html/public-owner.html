@@ -116,7 +116,8 @@
                                 data-display-type="{{ block.display_type }}">
                                 {% if block.display_type == "cover" %}
                                     <div class="youtube-container">
-                                        <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
+                                        <div class="youtube-thumbnail" href="{{ block.url}}"
+                                        style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
                                     </div>
                                 {% elif block.display_type == "video" %}
                                     <div class="youtube-container">
