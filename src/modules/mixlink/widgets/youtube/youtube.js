@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const widgetContainer = document.getElementById("youtube-widget");
     const container = document.getElementById("youtube-container");
 
+    if (!window.isEditMode) return;
     const widgets = document.querySelectorAll(".widget[data-type='youtube']");
 
     function resetYouTubePreview() {
@@ -93,7 +94,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 <iframe src="https://www.youtube.com/embed/${videoId}"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowfullscreen>
-                </iframe>`;
+                </iframe>
+            `;
         }
     }
 

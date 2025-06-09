@@ -228,6 +228,11 @@
 
 {% block extra_js %}
     <script>
+        window.isEditMode = false;
+    </script>
+    <script src="/mixlink/widgets/youtube/youtube.js"></script>
+
+    <script>
         (function() {
             const nav = document.getElementById('bottomNav');
             if (!nav) return;

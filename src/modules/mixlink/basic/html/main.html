@@ -187,6 +187,11 @@
 
 {% block extra_js %}
 <script>
+    window.isEditMode = true;
+</script>
+<script src="/mixlink/widgets/youtube/youtube.js"></script>
+
+<script>
     document.addEventListener("DOMContentLoaded", () => {
         // Обработка кликов на существующие YouTube-блоки
         const ytBlocks = document.querySelectorAll('.widget.youtube-widget[data-id]');
