@@ -1,10 +1,9 @@
 import json
 import uuid
 import logging
-from aiohttp import request
-from pydantic import BaseModel, HttpUrl, ValidationError
 from typing import List, Dict, Optional
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, HttpUrl, ValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
@@ -97,10 +96,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
-
-        logger.info(f"Received phones: {phones}")
-        logger.info(f"Received link_types: {link_types}")
-        logger.info(f"Received link_urls: {link_urls}")
 
         # Фильтрация телефонов
         phones = [phone for phone in phones if phone.strip()]
@@ -209,7 +204,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
         selected_tools = []
         selected_subagents = []
-
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs
                 (business_id, agent_id, agent_tools, agent_subagents)
@@ -218,8 +212,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             DO UPDATE SET
                 agent_tools = EXCLUDED.agent_tools,
                 agent_subagents = EXCLUDED.agent_subagents;
-        """,
-        params=(
+        """, params=(
             business_id,
             agent_id,
             json.dumps(selected_tools),
