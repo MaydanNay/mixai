@@ -107,8 +107,8 @@
                                             <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
                                         </div>
                                     {% elif block.display_type == "video" %}
-                                        <div class="youtube-container" style="margin-bottom: 16px;">
-                                            <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
+                                        <div class="youtube-container">
+                                            <iframe src="https://www.youtube.com/embed/{{ block.video_id }}" style="margin-bottom: 16px;"
                                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                                 allowfullscreen>
                                             </iframe>
