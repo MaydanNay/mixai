@@ -158,8 +158,8 @@
         right: -5px;    /* Расположить чуть правее строки */
         width: 20px;
         height: 20px;
-        background-color: #953636; /* Цвет кружочка */
-        color: #101010;            /* Цвет крестика */
+        background-color: #953636;
+        color: #101010;
         border: none;
         border-radius: 50%;
         font-weight: 600;
