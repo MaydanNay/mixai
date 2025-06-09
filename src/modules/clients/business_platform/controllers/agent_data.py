@@ -139,11 +139,13 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         """, params=(business_id,))
         agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
 
-        business_payment = json.dumps(payment)
-        business_delivery = json.dumps(delivery)
-        business_schedule = json.dumps([item.model_dump() for item in schedule])
-        business_phones = json.dumps(phones)
-        business_links = json.dumps(links)
+        business_payment = json.dumps(payment, ensure_ascii=False)
+        business_delivery = json.dumps(delivery, ensure_ascii=False)
+        business_schedule = json.dumps([item.model_dump() for item in schedule], ensure_ascii=False)
+        business_phones = json.dumps(phones, ensure_ascii=False)
+        business_links = json.dumps(links, ensure_ascii=False)
+
+        business_schedule_list = [item.model_dump() for item in schedule]
 
         agent_instructions = await agent_config(
             business_name, 
@@ -152,7 +154,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_address, 
             business_payment, 
             business_delivery, 
-            business_schedule, 
+            business_schedule_list, 
             business_phones,
             business_links
         )
