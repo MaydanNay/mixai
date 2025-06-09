@@ -42,15 +42,26 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // Добавление номера телефона (обновить, чтобы оборачивало в .phone-row)
+    // Добавление номера телефона
+    // addPhoneBtn.addEventListener("click", () => {
+    //     const row = document.createElement("div");
+    //     row.className = "phone-row";
+    //     row.innerHTML = `
+    //         <input type="text"
+    //             name="business_phone_${phoneIndex}"
+    //             placeholder="Введите номер телефона"
+    //             required class="phone-input" />
+    //         <button type="button" class="delete-phone-btn">✕</button>
+    //     `;
+    //     phoneContainer.appendChild(row);
+    //     phoneIndex++;
+    // });
+
     addPhoneBtn.addEventListener("click", () => {
         const row = document.createElement("div");
         row.className = "phone-row";
         row.innerHTML = `
-            <input type="text"
-                name="business_phone_${phoneIndex}"
-                placeholder="Введите номер телефона"
-                required class="phone-input" />
+            <input type="text" name="phones[]" placeholder="Введите номер телефона" required class="phone-input" />
             <button type="button" class="delete-phone-btn">✕</button>
         `;
         phoneContainer.appendChild(row);
@@ -69,24 +80,42 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Добавление ссылки (обновить, чтобы оборачивало в .link-row)
+    // addLinkBtn.addEventListener("click", () => {
+    //     const row = document.createElement("div");
+    //     row.className = "link-row";
+    //     row.innerHTML = `
+    //         <select name="link_type_${linkIndex}" class="link-type">
+    //             <option value="website">Сайт</option>
+    //             <option value="instagram">Instagram</option>
+    //             <option value="whatsapp">WhatsApp</option>
+    //             <option value="telegram">Telegram</option>
+    //             <option value="other">Другое</option>
+    //         </select>
+    //         <input type="url"
+    //             name="link_url_${linkIndex}"
+    //             placeholder="Введите ссылку"
+    //             required class="link-input" />
+    //         <button type="button" class="delete-link-btn">✕</button>
+    //     `;
+    //     linksContainer.appendChild(row);
+    //     linkIndex++;
+    // });
+
     addLinkBtn.addEventListener("click", () => {
-        const row = document.createElement("div");
-        row.className = "link-row";
-        row.innerHTML = `
-            <select name="link_type_${linkIndex}" class="link-type">
-                <option value="website">Сайт</option>
-                <option value="instagram">Instagram</option>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="telegram">Telegram</option>
-                <option value="other">Другое</option>
-            </select>
-            <input type="url"
-                name="link_url_${linkIndex}"
-                placeholder="Введите ссылку"
-                required class="link-input" />
-            <button type="button" class="delete-link-btn">✕</button>
-        `;
-        linksContainer.appendChild(row);
-        linkIndex++;
-    });
+    const row = document.createElement("div");
+    row.className = "link-row";
+    row.innerHTML = `
+        <select name="link_types[]" class="link-type">
+            <option value="website">Сайт</option>
+            <option value="instagram">Instagram</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="telegram">Telegram</option>
+            <option value="other">Другое</option>
+        </select>
+        <input type="url" name="link_urls[]" placeholder="Введите ссылку" required class="link-input" />
+        <button type="button" class="delete-link-btn">✕</button>
+    `;
+    linksContainer.appendChild(row);
+    linkIndex++;
+});
 });
