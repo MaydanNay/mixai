@@ -150,9 +150,7 @@
         text-align: center;
 }
  
-.delete-schedule-btn,
-.delete-phone-btn,
-.delete-link-btn {
+.delete-schedule-btn {
         position: absolute;
         top: 5px;      /* Расположить чуть выше строки — настройте при необходимости */
         right: -5px;    /* Расположить чуть правее строки */
@@ -178,4 +176,31 @@
         background-color: #ae4949;
 }
   
-  
+
+.delete-phone-btn,
+.delete-link-btn {
+        position: absolute;
+        top: 5px;      /* Расположить чуть выше строки — настройте при необходимости */
+        right: -5px;    /* Расположить чуть правее строки */
+        width: 20px;
+        height: 20px;
+        background-color: #953636;
+        color: #101010;
+        border: none;
+        border-radius: 50%;
+        font-weight: 600;
+        font-size: 11px;
+        line-height: 20px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        outline: none;
+        transition: background-color 0.2s ease;
+    }
+    
+    .delete-phone-btn:hover,
+    .delete-link-btn:hover {
+        background-color: #ae4949;
+}
