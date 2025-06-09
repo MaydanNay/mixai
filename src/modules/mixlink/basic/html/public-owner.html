@@ -109,16 +109,37 @@
                                 data-video-id="{{ block.video_id }}"
                                 data-display-type="{{ block.display_type }}">
                                 {% if block.display_type == "cover" %}
-                                    <div class="youtube-container">
+                                    <!-- <div class="youtube-container">
                                         <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
-                                    </div>
+                                    </div> -->
+                                    {% if block.video_id %}
+                                        <div class="youtube-container">
+                                            <a href="https://www.youtube.com/watch?v={{ block.video_id }}" target="_blank" rel="noopener noreferrer">
+                                                <div class="youtube-thumbnail"
+                                                    style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');">
+                                                </div>
+                                            </a>
+                                        </div>
+                                    {% else %}
+                                        <div class="youtube-placeholder-widget">Видео не задано</div>
+                                    {% endif %}
                                 {% elif block.display_type == "video" %}
-                                    <div class="youtube-container">
+                                    <!-- <div class="youtube-container">
                                         <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
                                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                             allowfullscreen>
                                         </iframe>
-                                    </div>
+                                    </div> -->
+                                    {% if block.video_id %}
+                                        <div class="youtube-inline" data-video-id="{{ block.video_id }}">
+                                            <div class="youtube-thumbnail"
+                                                style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');">
+                                                <div class="play-overlay">▶</div>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <div class="youtube-placeholder-widget">Видео не задано</div>
+                                    {% endif %}
                                 {% else %}
                                     <div class="youtube-placeholder-widget">Видео не задано</div>
                                 {% endif %}
@@ -218,6 +239,31 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            document.querySelectorAll('.youtube-inline').forEach(container => {
+                    container.addEventListener('click', function handler() {
+                    const videoId = container.dataset.videoId;
+                    if (!videoId) return;
+
+                    // Очищаем превью
+                    container.innerHTML = '';
+
+                    // Создаём и вставляем iframe с autoplay
+                    const iframe = document.createElement('iframe');
+                    iframe.src = "https://www.youtube.com/embed/" + videoId + "?autoplay=1";
+                    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+                    iframe.allowFullscreen = true;
+                    container.appendChild(iframe);
+                    
+                    // Убираем обработчик, чтобы не пересоздавать
+                    container.removeEventListener('click', handler);
+                });
+            });
+        });
+    </script>
+
+
     <script>
         (function() {
             const nav = document.getElementById('bottomNav');

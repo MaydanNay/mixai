@@ -175,3 +175,39 @@
 .widget.youtube-widget iframe {
   pointer-events: none;
 }
+
+
+.youtube-inline {
+  position: relative;
+  width: 100%;
+  max-width: 800px; /* или нужный размер */
+  margin: 0 auto;
+  cursor: pointer;
+  overflow: hidden;
+  padding-top: 56.25%; /* соотношение 16:9 */
+  background-color: #000;
+}
+.youtube-inline .youtube-thumbnail {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+}
+.youtube-inline .play-overlay {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 2em;
+  color: #fff;
+  pointer-events: none;
+}
+.youtube-inline iframe {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
