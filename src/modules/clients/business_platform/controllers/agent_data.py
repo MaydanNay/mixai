@@ -79,15 +79,16 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.post("/business/agent/edit")
     async def post_agent_edit(
+        request: Request,
         business_name: str = Form(...),
         business_niche: str = Form(...),
         business_address: str = Form(...),
         business_description: Optional[str] = Form(None),
         payment: List[str] = Form(default=[]),
         delivery: List[str] = Form(default=[]),
-        phones: List[str] = Form(...),
-        link_types: List[str] = Form(...),
-        link_urls: List[str] = Form(...),
+        phones: List[str] = Form(default=[]),
+        link_types: List[str] = Form(default=[]),
+        link_urls: List[str] = Form(default=[]),
         current_user: dict = Depends(get_current_user_optional)
     ):
         if not current_user:
