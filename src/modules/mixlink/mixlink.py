@@ -518,7 +518,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         mxr: Optional[str] = Form(None),
         business_name: Optional[str] = Form(None),
         description: Optional[str] = Form(None),
-        links: Optional[str] = Form(None),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
         current_user: dict = Depends(get_current_user_optional)
@@ -628,20 +627,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             current_avatar = old_avatar
 
-        # Разбираем JSON‐строку links в список Python-объектов
-        link_list: List[Dict[str, str]] = []
-        if links:
-            try:
-                parsed = json.loads(links)
-                if not isinstance(parsed, list):
-                    raise ValueError("Ожидался список ссылок")
-                for item in parsed:
-                    if not isinstance(item, dict) or "url" not in item or "title" not in item:
-                        raise ValueError("Неправильный формат элемента ссылки")
-                link_list = parsed
-            except (ValueError, json.JSONDecodeError):
-                raise HTTPException(status_code=400, detail="Поле links должно быть JSON‐массивом объектов {title,url}")
-        
         # Обновляем запись в БД
         query = """
             UPDATE managers_and_businesses.businesses
@@ -650,11 +635,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 business_description = $4,
                 business_profile_cover_image = $5,
                 business_profile_avatar_image = $6,
-                business_links = $7,
                 updated_at = NOW()
             WHERE business_id = $1
         """
-        params = (business_id, new_mxr, new_business_name, new_description, current_cover, current_avatar, json.dumps(link_list))
+        params = (business_id, new_mxr, new_business_name, new_description, current_cover, current_avatar)
         try:
             await db_conn.execute_query(query, params, fetch=False)
             return {"url": f"/{new_mxr}"}
