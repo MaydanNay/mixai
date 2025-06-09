@@ -123,9 +123,11 @@
                                         </a>
                                     <!-- </div> -->
                                 {% elif block.display_type == "video" %}
+                                    <div class="youtube-container">
                                         <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
                                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen>
                                         </iframe>
+                                    </div>
                                 {% else %}
                                     <div class="youtube-placeholder-widget">Видео не задано</div>
                                 {% endif %}
