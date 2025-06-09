@@ -170,12 +170,6 @@
                                 <button type="button" class="delete-phone-btn">✕</button>
                             </div>
                         {% endfor %}
-                        {% if not agent_data.business_phones %}
-                            <div class="phone-row">
-                                <input type="text" name="phones[]" placeholder="Введите номер телефона" class="phone-input">
-                                <button type="button" class="delete-phone-btn">✕</button>
-                            </div>
-                        {% endif %}
                     </div>
                     <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
                         Добавить номер
@@ -199,19 +193,6 @@
                                 <button type="button" class="delete-link-btn">✕</button>
                             </div>
                         {% endfor %}
-                        {% if not agent_data.business_links %}
-                            <div class="link-row">
-                                <select name="link_types[]" class="link-type">
-                                    <option value="website">Сайт</option>
-                                    <option value="instagram">Instagram</option>
-                                    <option value="whatsapp">WhatsApp</option>
-                                    <option value="telegram">Telegram</option>
-                                    <option value="other">Другое</option>
-                                </select>
-                                <input type="url" name="link_urls[]" placeholder="Введите ссылку" class="link-input">
-                                <button type="button" class="delete-link-btn">✕</button>
-                            </div>
-                        {% endif %}
                     </div>
                     <button type="button" id="add-link" class="add-input-btn add-phone-btn">
                         Добавить ссылку
