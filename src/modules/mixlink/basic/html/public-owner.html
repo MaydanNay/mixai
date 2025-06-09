@@ -83,6 +83,12 @@
             <div class="tab-panel widgets-panel" style="display: block;">
                 <div class="widget-container" id="widget-container">
                     <!-- Блоки -->
+                    {% if blocks|length == 0 %}
+                        <p id="empty-shop-message" class="empty-message">Страница пустая</p>
+                    {% else %}
+                        <p id="empty-shop-message" class="empty-message" style="display: none;">Страница пустая</p>
+                    {% endif %}
+
                     {% for block in blocks %}
                         {% if block.type == "text" %}
                             <div class="widget text-preview-public {{ block.size }} align-{{ block.align }}"

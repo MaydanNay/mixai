@@ -19,8 +19,8 @@ document.addEventListener("DOMContentLoaded", function () {
             .join("");
         }
 
-    let index = 2; // Счётчик для уникальности name'ов
-
+    let index = document.querySelectorAll(".schedule-row").length; // Динамический индекс
+    
     addButton.addEventListener("click", function () {
         const row = document.createElement("div");
         row.className = "schedule-row";

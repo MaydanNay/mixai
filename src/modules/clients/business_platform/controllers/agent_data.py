@@ -98,6 +98,10 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
 
+        logger.info(f"Received phones: {phones}")
+        logger.info(f"Received link_types: {link_types}")
+        logger.info(f"Received link_urls: {link_urls}")
+
         # Фильтрация телефонов
         phones = [phone for phone in phones if phone.strip()]
         
@@ -112,8 +116,10 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 raise HTTPException(status_code=422, detail=f"Некорректный URL: {u}")
         links = valid_links
 
-        # Обработка расписания вручную из формы
         form_data = await request.form()
+        logger.info(f"Form data: {form_data}")
+
+        # Обработка расписания вручную из формы
         schedule = []
         schedule_dict = {}
         for key in form_data:
@@ -124,6 +130,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                     schedule_dict[index] = {}
                 schedule_dict[index][field] = form_data[key]
         schedule = [ScheduleItem(**item) for item in schedule_dict.values()]
+
+        logger.info(f"Parsed schedule: {schedule}")
 
         # Проверяем, есть ли agent_id, если нету, то создаем новый
         result = await db_conn.execute_query("""
