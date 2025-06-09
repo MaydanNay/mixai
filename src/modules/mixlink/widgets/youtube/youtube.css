@@ -176,3 +176,7 @@
 .widget.youtube-widget iframe {
     pointer-events: none;
 }
+
+.youtube-thumbnail {
+    cursor: pointer;
+}
