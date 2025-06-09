@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 hideLoadingSpinner();
                 
                 if (response.ok) {
-                    renderSavedLinks();
+                    location.reload();
                 } else if (response.status === 400) {
                     showNotification('Некорректные данные');
                 } else {
