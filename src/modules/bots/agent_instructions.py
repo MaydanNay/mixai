@@ -9,6 +9,11 @@ async def agent_config(
     business_phones,
     business_links
 ):
+    schedule_repr = ", ".join(
+        f"{i['day_start']}-{i['day_end']} {i['time_start']}-{i['time_end']}"
+        for i in business_schedule
+    )
+
     INSTRUCTION = f"""
         Данные компании:
             1. Название: {business_name}
@@ -17,7 +22,7 @@ async def agent_config(
             6. Адрес: {business_address}
             7. Оплата {business_payment}
             8. Доставка {business_delivery}
-            9. График работы: {', '.join(business_schedule)}
+            9. График работы: {schedule_repr}
             10. Контакты {business_phones}
             11. Ссылки {business_links}
     """
