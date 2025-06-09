@@ -86,9 +86,9 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_description: Optional[str] = Form(None),
         payment: List[str] = Form(default=[]),
         delivery: List[str] = Form(default=[]),
-        phones: List[str] = Form(default=[]),
-        link_types: List[str] = Form(default=[]),
-        link_urls: List[str] = Form(default=[]),
+        phones: List[str] = Form(default=[], alias="phones[]"),
+        link_types: List[str] = Form(default=[], alias="link_types[]"),
+        link_urls: List[str] = Form(default=[], alias="link_urls[]"),
         current_user: dict = Depends(get_current_user_optional)
     ):
         if not current_user:
