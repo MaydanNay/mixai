@@ -16,6 +16,7 @@ def youtube(mix_link: APIRouter, templates):
     @mix_link.post("/mixlink/save-youtube-block")
     async def save_youtube_block(
         url: str = Form(...),
+        display_type: str = Form(...), 
         block_id: Optional[str] = Form(None),
         current_user: dict = Depends(get_current_user_optional),
     ):
@@ -45,12 +46,14 @@ def youtube(mix_link: APIRouter, templates):
                 raise HTTPException(404, "Блок не найден")
             block["url"] = url
             block["video_id"] = video_id
+            block["display_type"] = display_type
         else:
             new_block = {
                 "id": str(uuid.uuid4()),
                 "type": "youtube",
                 "url": url,
-                "video_id": video_id
+                "video_id": video_id,
+                "display_type": display_type
             }
             existing.append(new_block)
 

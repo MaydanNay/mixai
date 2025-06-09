@@ -1,15 +1,15 @@
 document.addEventListener("DOMContentLoaded", function () {
-    const deleteBtn       = document.getElementById("delete-youtube-block");
-    const inputField      = document.getElementById("youtube-link-input");
-    const blockIdField    = document.getElementById("block-id");
-    const selectorInputs  = document.querySelectorAll("input[name='displayType']");
+    const deleteBtn = document.getElementById("delete-youtube-block");
+    const inputField = document.getElementById("youtube-link-input");
+    const blockIdField = document.getElementById("block-id");
+    const selectorInputs = document.querySelectorAll("input[name='displayType']");
 
-    const thumbnail       = document.getElementById("youtube-thumbnail");
-    const link            = document.getElementById("youtube-link");
-    const preview         = document.getElementById("youtube-preview");
-    const bg              = document.getElementById("youtube-bg");
+    const thumbnail = document.getElementById("youtube-thumbnail");
+    const link = document.getElementById("youtube-link");
+    const preview = document.getElementById("youtube-preview");
+    const bg = document.getElementById("youtube-bg");
     const widgetContainer = document.getElementById("youtube-widget");
-    const container       = document.getElementById("youtube-container");
+    const container = document.getElementById("youtube-container");
 
     const widgets = document.querySelectorAll(".widget[data-type='youtube']");
 
@@ -26,9 +26,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Скрыть видео
         widgetContainer.style.display = "none";
-        // widgetContainer.innerHTML = "";
         container.innerHTML = "";
-
     }
 
     widgets.forEach(widget => {
@@ -45,6 +43,7 @@ document.addEventListener("DOMContentLoaded", function () {
             // ======== Заполняем поля в модалке ========
             const existingId = this.dataset.id  || "";
             const existingUrl = this.dataset.url || "";
+            const existingType = widget.dataset.displayType || "cover";
 
             if (existingId) {
                 inputField.value = existingUrl;
@@ -59,8 +58,11 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             // Сброс выбора на обложку по умолчанию
-            selectorInputs.forEach(r => r.checked = (r.value === "cover"));
-            showDisplayMode("cover");
+            // selectorInputs.forEach(r => r.checked = (r.value === "cover"));
+            // showDisplayMode("cover");
+
+            selectorInputs.forEach(r => r.checked = (r.value === existingType));
+            showDisplayMode(existingType, extractYouTubeID(inputField.value.trim()));
         });
     });
 
@@ -88,11 +90,10 @@ document.addEventListener("DOMContentLoaded", function () {
             widgetContainer.style.display = "block";
             // Встраиваем iframe
             container.innerHTML = `
-              <iframe
-                src="https://www.youtube.com/embed/${videoId}"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowfullscreen>
-              </iframe>`;
+                <iframe src="https://www.youtube.com/embed/${videoId}"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen>
+                </iframe>`;
         }
     }
 
@@ -201,6 +202,8 @@ document.addEventListener("DOMContentLoaded", function () {
             // Создаём объект FormData
             const formData = new FormData();
             formData.append('url', url);
+            const displayType = document.querySelector("input[name='displayType']:checked").value;
+            formData.append('display_type', displayType);
             if (blockId) {
                 formData.append('block_id', blockId);
             }

@@ -100,13 +100,27 @@
                                     data-type="youtube"
                                     data-id="{{ block.id }}"
                                     data-url="{{ block.url }}"
-                                    data-video-id="{{ block.video_id }}">
-                                    {% if block.video_id %}
+                                    data-video-id="{{ block.video_id }}"
+                                    data-display-type="{{ block.display_type }}">
+                                    {% if block.display_type == "cover" %}
+                                        <div class="youtube-container">
+                                            <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
+                                        </div>
+                                    {% elif block.display_type == "video" %}
+                                        <div class="youtube-container">
+                                            <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                allowfullscreen>
+                                            </iframe>
+                                        </div>
+                                    {% else %}
+                                        <div class="youtube-placeholder-widget">Видео не задано</div>
+                                    <!-- {% if block.video_id %}
                                         <div class="youtube-container">
                                             <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
                                         </div>
                                     {% else %}
-                                        <div class="youtube-placeholder-widget">Видео не задано</div>
+                                        <div class="youtube-placeholder-widget">Видео не задано</div> -->
                                     {% endif %}
                                 </div>
                             {% elif block.type == "link" %}
