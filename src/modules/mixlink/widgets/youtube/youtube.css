@@ -1,7 +1,6 @@
 .youtube-preview {
     display: flex;
     justify-content: center;
-    margin-bottom: 16px;
 }
 
 .youtube-preview-bg {
@@ -178,4 +177,8 @@
 
 .youtube-thumbnail {
     cursor: pointer;
+}
+
+#youtube-link-input {
+    margin-top: 16px;
 }
