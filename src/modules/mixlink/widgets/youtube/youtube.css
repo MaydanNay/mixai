@@ -177,3 +177,7 @@
    и в CSS:
    .display-type-selector label.active { background-color: #FF0000; color: #fff; }
 */
+
+.widget.youtube-widget iframe {
+  pointer-events: none;
+}
