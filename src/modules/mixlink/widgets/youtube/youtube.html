@@ -12,14 +12,14 @@
             <div class="main-content">
                 <!-- Выбор, что показывать -->
                 <div class="display-type-selector">
-                <label>
-                    <input type="radio" name="displayType" value="cover" checked>
-                    Встроить как обложку
-                </label>
-                <label>
-                    <input type="radio" name="displayType" value="video">
-                    Встроить как видео
-                </label>
+                    <label>
+                        <input type="radio" name="displayType" value="cover" checked>
+                        Встроить на сайт как обложку
+                    </label>
+                    <label>
+                        <input type="radio" name="displayType" value="video">
+                        Встроить на сайт как видео
+                    </label>
                 </div>
 
                 <!-- Превью видео -->
@@ -38,9 +38,11 @@
                 </div>
 
                 <!-- Контейнер для встраивания видео -->
-                <div class="youtube-widget" id="youtube-widget" style="display: none;">
-                    <div class="youtube-container" id="youtube-container">
-                        <!-- iframe вставится сюда -->
+                <div class="youtube-preview-wrapper">
+                    <div class="youtube-widget" id="youtube-widget" style="display: none;">
+                        <div class="youtube-container" id="youtube-container">
+                            <!-- iframe вставится сюда -->
+                        </div>
                     </div>
                 </div>
 
