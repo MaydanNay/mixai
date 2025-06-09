@@ -33,13 +33,7 @@ document.addEventListener("DOMContentLoaded", function () {
     widgets.forEach(widget => {
         widget.addEventListener("click", function (e) {
             e.preventDefault();
-            // const widgetType = this.dataset.type;
             openModal(document.getElementById("modal-youtube"));
-
-            // Скрываем все модалки и открываем нужную
-            // const modal = document.getElementById(`modal-${widgetType}`);
-            // if (!modal) return;
-            // openModal(modal);
 
             // ======== Заполняем поля в модалке ========
             const existingId = this.dataset.id  || "";
@@ -59,9 +53,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             // Сброс выбора на обложку по умолчанию
-            // selectorInputs.forEach(r => r.checked = (r.value === "cover"));
-            // showDisplayMode("cover");
-
             selectorInputs.forEach(r => r.checked = (r.value === existingType));
             showDisplayMode(existingType, extractYouTubeID(inputField.value.trim()));
         });

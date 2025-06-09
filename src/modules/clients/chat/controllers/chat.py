@@ -2,6 +2,7 @@ import asyncio
 import logging
 from fastapi import APIRouter, Request, WebSocket
 
+from src.modules.bots.agent import AI_consultant
 from src.modules.clients.chat.controllers.conn_manager import ConnectionManager
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 

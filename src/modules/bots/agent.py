@@ -44,7 +44,6 @@ class AI_consultant(OpenAIAgents):
 
         return self.cfg
     
-    
     def __init__(self, 
             agent_id: str = None, 
             access_token: str = None, 
@@ -58,16 +57,11 @@ class AI_consultant(OpenAIAgents):
         self.channel = channel
         self.customer_name = customer_name
         self._initialized = False
-    
-    async def setup(self):
-        """Асинхронная инициализация агента."""
-        if not self._initialized:
-            self.AIconsultant = await self.agents_setup()
-            self._initialized = True
-        return self
-    
+        
     async def agents_setup(self):
-        cfg, subagents = await self.initialize()
+        # cfg, subagents = await self.initialize()
+        cfg = await self.initialize()
+
         inst=cfg['agent_instructions']
         logger.info(f"{inst}")
 
@@ -78,11 +72,13 @@ class AI_consultant(OpenAIAgents):
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_memory],
             tools=[t for t in cfg['agent_tools'] or []],
-            handoffs=subagents)
+        )
+        
         return self.AIconsultant
 
     async def invoke(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта для общения с другими агентами по A2A"""
+        """Вызов агента AI-консультанта для общения с другими агентами по A2A
+        """
         if not self._initialized:
             await self.setup()
 
@@ -137,9 +133,11 @@ class AI_consultant(OpenAIAgents):
         return result.final_output
     
     async def invoke_for_user(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта для общения с пользователем."""
+        """Вызов агента AI-консультанта для общения с пользователем.
+        """
         if not self._initialized:
-            await self.setup()
+            self.AIconsultant = await self.agents_setup()
+            self._initialized = True
 
         # Загружаем историю диалога из MCP-памяти
         tool_result = await self.mcp_memory.call_tool(
