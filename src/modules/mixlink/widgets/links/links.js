@@ -10,6 +10,19 @@ document.addEventListener('DOMContentLoaded', () => {
     
     let sortableInstance = null;
 
+    // Функция для отображения спиннера
+    function showLoadingSpinner() {
+        const spinner = document.createElement('div');
+        spinner.classList.add('loading-spinner');
+        document.body.appendChild(spinner);
+    }
+
+    // Функция для скрытия спиннера
+    function hideLoadingSpinner() {
+        const spinner = document.querySelector('.loading-spinner');
+        if (spinner) spinner.remove();
+    }
+
     // Функция, закрывающая модальное окно
     function closeModalForWidget() {
         modal.classList.remove('visible');
@@ -57,34 +70,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     // Настройка функционала при клике на «Добавить ссылку» и «Сохранить ссылки»
-    // function setupLinkWidgetFunctionality() {
-    //     document.getElementById('add-link').addEventListener('click', () => {
-    //         linkContainer.appendChild(createLinkInput());
-    //         setupDragAndDrop();
-    //         enforceMinimumInput();
-    //     });
-        
-    //     document.getElementById('save-links').addEventListener('click', async () => {
-    //         saveLinkWidgetState();
-    //         const linksJson = JSON.stringify(window.linkWidgetState);
-    //         try {
-    //             const response = await fetch('/mixlink/save_links', {
-    //                 method: 'POST',
-    //                 headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-    //                 body: new URLSearchParams({ links: linksJson })
-    //             });
-    //             if (response.ok) {
-    //                 renderSavedLinks();
-    //             } else {
-    //                 showNotification('Не удалось сохранить ссылки');
-    //                 console.error('Failed to save links');
-    //             }
-    //         } catch (error) {
-    //             console.error('Error saving links:', error);
-    //         }
-    //     });
-    // }
-
     function setupLinkWidgetFunctionality() {
         document.getElementById('add-link').addEventListener('click', () => {
             linkContainer.appendChild(createLinkInput());
@@ -108,15 +93,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
                     body: new URLSearchParams({ links: linksJson })
                 });
+                hideLoadingSpinner();
                 
                 if (response.ok) {
                     renderSavedLinks();
+                } else if (response.status === 400) {
+                    showNotification('Некорректные данные');
                 } else {
                     // Получаем текст ошибки от сервера
                     const errorData = await response.json();
                     showNotification(errorData.detail || 'Не удалось сохранить ссылки');
                 }
             } catch (error) {
+                hideLoadingSpinner();
                 console.error('Error saving links:', error);
                 showNotification('Произошла ошибка при сохранении ссылок');
             }
