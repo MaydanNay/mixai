@@ -88,7 +88,7 @@ class Dispatch():
 
         # Инициализируем агента, если он еще не готов
         if isinstance(ai, AI_consultant) and not ai._initialized:
-            await ai.setup()
+            await ai.agents_setup()
 
         # Вызываем нужный метод агента
         if self.agent_name == "AI_assistant":

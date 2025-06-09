@@ -2,7 +2,6 @@ import asyncio
 import logging
 from fastapi import APIRouter, Request, WebSocket
 
-from src.modules.bots.agent import AI_consultant
 from src.modules.clients.chat.controllers.conn_manager import ConnectionManager
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 
@@ -15,7 +14,7 @@ def chat(mixs_router: APIRouter, templates):
     access_token = "1"
     customer_id = "111"
     customer_name = "Maydan"
-    agent_name = "AI_consultant_a_fasad_07"
+    agent_name = ""
     
     _bot_handlers = {}
     manager = ConnectionManager()
