@@ -23,15 +23,46 @@ def join_images(image_value: Any, as_string: bool = True) -> Union[str, List[str
         return ", ".join(image_value) if as_string else image_value
     return image_value if as_string else [image_value]
 
-async def fetch_with_retry(pool, query: str, process_rows: Callable[[List[Dict[str, Any]]], Any], error_context: str) -> Any:
+# async def fetch_with_retry(pool, query: str, process_rows: Callable[[List[Dict[str, Any]]], Any], error_context: str) -> Any:
+#     """Общая функция для выборки данных из БД с повторными попытками.
+#     """
+#     attempt = 1
+#     max_attempts = 5
+#     while attempt <= max_attempts:
+#         try:
+#             async with pool.acquire() as connection:
+#                 rows = await connection.fetch(query)
+#                 if not rows:
+#                     logging.warning(f"Нет данных ({error_context}), попытка {attempt}/{max_attempts}, повтор через {RETRY_DELAY} сек.")
+#                     await asyncio.sleep(RETRY_DELAY)
+#                     attempt += 1
+#                     continue
+#                 return process_rows(rows)
+#         except Exception as e:
+#             logging.exception(f"Ошибка ({error_context}, попытка {attempt}/{max_attempts}): {e}. Повтор через {RETRY_DELAY} сек.")
+#             await asyncio.sleep(RETRY_DELAY)
+#             attempt += 1
+#     logging.error(f"Превышено максимальное количество попыток ({max_attempts}) для {error_context}.")
+#     return {}
+
+async def fetch_with_retry(pool, query: str, process_rows: Callable[[List[Dict[str, Any]]], Any], error_context: str, params: tuple = ()) -> Any:
     """Общая функция для выборки данных из БД с повторными попытками.
+    Args:
+        pool: Пул соединений с базой данных.
+        query: SQL-запрос.
+        process_rows: Функция для обработки полученных строк.
+        error_context: Строка для контекста ошибки в логах.
+        params: Кортеж параметров для SQL-запроса (по умолчанию пустой).
+
+    Returns:
+        Обработанные данные или пустой словарь в случае неудачи.
     """
     attempt = 1
     max_attempts = 5
     while attempt <= max_attempts:
         try:
             async with pool.acquire() as connection:
-                rows = await connection.fetch(query)
+                rows = await connection.fetch(query, *params)  # Передаем параметры в запрос
                 if not rows:
                     logging.warning(f"Нет данных ({error_context}), попытка {attempt}/{max_attempts}, повтор через {RETRY_DELAY} сек.")
                     await asyncio.sleep(RETRY_DELAY)

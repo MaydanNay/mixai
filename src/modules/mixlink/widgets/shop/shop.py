@@ -57,7 +57,7 @@ class ProductCache:
             return self.product_cache
         
         # Выполняем запрос и обновляем кэш
-        self.product_cache = await fetch_with_retry(pool, query, process, "products", (business_id,))
+        self.product_cache = await fetch_with_retry(pool, query, process, "products", params=(business_id,))
         return self.product_cache
 
     async def get_products(self) -> Dict[str, Any]:
