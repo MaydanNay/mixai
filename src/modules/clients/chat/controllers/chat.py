@@ -1,8 +1,10 @@
 import asyncio
 import logging
-from fastapi import APIRouter, Request, WebSocket
+from fastapi import APIRouter, Depends, Request, WebSocket
+from fastapi.responses import RedirectResponse
 
 from src.modules.clients.chat.controllers.conn_manager import ConnectionManager
+from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 
 # Настройка логирования
@@ -41,7 +43,15 @@ def chat(mixs_router: APIRouter, templates):
         return templates.TemplateResponse("chat.html", {"request": request})
 
     @mixs_router.websocket("/ws/chat")
-    async def websocket_chat(websocket: WebSocket):
+    async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+    
+        agent_id = current_user.get("agent_id")
+        if agent_id != business_id:
+            logger.info("=== Агент не принадлежит бизнесу ===")
+
         await manager.connect(websocket, customer_id)
         try:
             while True:

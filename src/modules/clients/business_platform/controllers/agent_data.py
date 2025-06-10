@@ -183,7 +183,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             DO UPDATE SET agent_instructions = EXCLUDED.agent_instructions;
         """, params=(business_id, agent_id, json.dumps(agent_instructions)), fetch=False)
 
-        logger.info(f"Agent data updated for business_id: {agent_instructions}")
+        logger.info(f"[Agent data updated for business_id]: {agent_instructions}")
 
         return RedirectResponse(url="/business/agent/edit", status_code=303)
 
