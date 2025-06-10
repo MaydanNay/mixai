@@ -9,7 +9,6 @@ from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.connections.pasiflora.cache.db_cache import fetch_with_retry
 from src.modules.bots.utils.process_user_image import resize_image, compress_image
 from src.modules.connections.pasiflora.cache.get_cache import convert_all_to_string
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
@@ -18,54 +17,6 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 UPLOAD_DIR = ".uploads/business_profile"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-class ProductCache:
-    def __init__(self):
-        # Инициализация кэша для продуктов
-        self.product_cache: Dict[str, Any] = {}
-
-    async def products_update_cache(self, pool, business_id: str) -> Dict[str, Any]:
-        # SQL-запрос для извлечения поля business_products
-        query = """
-            SELECT business_products
-            FROM managers_and_businesses.businesses
-            WHERE business_id = $1
-        """
-
-        # Функция обработки данных
-        def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
-            if not rows:
-                return {}
-            
-            # Извлекаем JSON-строку из поля business_products
-            business_products_json = rows[0]["business_products"]
-            products = json.loads(business_products_json)  # Парсим JSON
-            cache = {}
-            
-            # Обрабатываем каждый продукт
-            for product in products:
-                product_name = product["name"]
-                cache[product_name] = {
-                    "id": product["id"],
-                    "image": product["image"],
-                    "price": product["price"],
-                    "quantity": product["quantity"],
-                    "description": product["description"]
-                }
-            
-            # Сохраняем обработанные данные в кэш
-            self.product_cache = cache
-            return self.product_cache
-        
-        # Выполняем запрос и обновляем кэш
-        self.product_cache = await fetch_with_retry(pool, query, process, "products", params=(business_id,))
-        return self.product_cache
-
-    async def get_products(self) -> Dict[str, Any]:
-        """Получаем кэш продуктов."""
-        if self.product_cache:
-            return convert_all_to_string(self.product_cache)
-        return {"error": "Кэш продуктов пуст."}
-    
 
 def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink/products")

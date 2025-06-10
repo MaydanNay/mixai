@@ -7,7 +7,6 @@ from pydantic import BaseModel, HttpUrl, ValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
-from src.modules.mixlink.widgets.shop.shop import ProductCache
 from src.database.db_connection import db_conn
 from src.modules.bots.agent_instructions import agent_config
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
@@ -134,14 +133,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_links = json.dumps(links, ensure_ascii=False)
         business_schedule_list = [item.model_dump() for item in schedule]
 
-        # Исправленное использование ProductCache
-        cache = ProductCache()
-        await cache.products_update_cache(db_conn, business_id)  # Обновляем кэш
-        products = await cache.get_products()  # Получаем данные из кэша
-        print(products)
-
         agent_instructions = await agent_config(
-            products,
             business_name, 
             business_niche, 
             business_description, 

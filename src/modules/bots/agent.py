@@ -63,12 +63,36 @@ class AI_consultant(OpenAIAgents):
         
     async def agents_setup(self):
         cfg = await self.initialize()
+
+        products_list = []
+        row = await db_conn.execute_query("""
+            SELECT business_products
+            FROM managers_and_businesses.businesses
+            WHERE agent_id = $1
+        """, (self.agent_id,))
+        if row and row[0].get("business_products") is not None:
+            raw = row[0]["business_products"]
+            if isinstance(raw, str):
+                try:
+                    products_list = json.loads(raw)
+                except json.JSONDecodeError:
+                    products_list = []
+            elif isinstance(raw, list):
+                products_list = raw
+            else:
+                products_list = []
+
+        logging.info(f"[products_list] {products_list}")
+
         agent_name = cfg['agent_name']
         agent_style = cfg['agent_style']
         agent_inst = f"""
             Ты AI-консультант, тебя зовут {agent_name}
             Ты должен придерживаться стилю общения: {agent_style} 
             {cfg['agent_instructions']}
+
+            Товары / услуга бизнеса:
+                {products_list}
         """
 
         # Главный агент - AI-консультант
