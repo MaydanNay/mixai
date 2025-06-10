@@ -22,7 +22,7 @@ def chat(mixs_router: APIRouter, templates):
     manager = ConnectionManager()
 
     async def get_bot_handler(
-        agent_id: str, access_token: str, manager: str, customer_name: str, agent_name: str
+        agent_id: str, access_token: str, manager: str, customer_name: str
     ) -> UserMessageHandler:
         if agent_id not in _bot_handlers:
             handler = UserMessageHandler(
