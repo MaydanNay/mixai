@@ -2,6 +2,7 @@ import json
 import logging
 from agents import Agent, Runner
 
+from src.modules.connections.pasiflora.cache.db_cache import join_images
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 
@@ -84,6 +85,22 @@ class AI_consultant(OpenAIAgents):
 
         logging.info(f"[products_list] {products_list}")
 
+        # Форматируем для передачи в промт
+        formatted_products = {}
+        for prod in products_list:
+            title = prod.get("name", "Без названия")
+            formatted_products[title] = {
+                "id": prod.get("id"),
+                "name": title,
+                "Количество": prod.get("quantity", 0),
+                "Стоимость": prod.get("price", 0.0),
+                "Изображение": join_images([prod.get("image_url")]) if prod.get("image_url") else "Фотография отсутствует",
+                "Описание": prod.get("description", "").strip() or "Описание отсутствует"
+            }
+
+        # Превращаем в строку JSON (чтобы всё корректно вложилось в f-строку и сохранились кириллица и отступы)
+        products_list_str = json.dumps(formatted_products, ensure_ascii=False, indent=4)
+
         agent_name = cfg['agent_name']
         agent_style = cfg['agent_style']
         agent_inst = f"""
@@ -92,7 +109,7 @@ class AI_consultant(OpenAIAgents):
             {cfg['agent_instructions']}
 
             Товары / услуга бизнеса:
-                {products_list}
+                {products_list_str}
         """
 
         # Главный агент - AI-консультант
