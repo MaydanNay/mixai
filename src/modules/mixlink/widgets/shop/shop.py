@@ -4,12 +4,19 @@ import json
 import uuid
 import logging
 from PIL import Image
+from dotenv import load_dotenv
 from typing import Dict, List, Optional, Any
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
+from src.modules.bots.utils.download_images_crm import download_images_combined
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+
+# Загрузка переменных окружения
+# load_dotenv('src/config/.env', override=True)
+
+url_images = os.getenv("URL_IMAGES")
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business_profile"
@@ -82,38 +89,36 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             existing_products = []
 
-        # 2. Обработать изображение, если оно пришло
+        # 2. Обработка изображения
         image_path = None
         if product_image and product_image.filename:
             try:
                 raw = await product_image.read()
                 img = Image.open(io.BytesIO(raw)).convert("RGB")
-                
-                # При желании можно ресайзить (пример функции resize_image)
-                # img = resize_image(img, some_size)
-
-                # Преобразуем в WEBP с качеством 50%
                 output_io = io.BytesIO()
                 img.save(output_io, format="WEBP", quality=50)
+
+                # 1) Генерим имя и сохраняем в локальную папку
                 filename = f"product_{business_id}_{uuid.uuid4().hex}.webp"
                 fullpath = os.path.join(UPLOAD_DIR, filename)
                 with open(fullpath, "wb") as f:
                     f.write(output_io.getvalue())
+
                 image_path = f"/uploads_business/{filename}"
+                image_url = f"{url_images}/product/{filename}"
             except Exception as e:
                 logging.error(f"Ошибка при сохранении изображения товара: {e}")
                 raise HTTPException(status_code=500, detail="Ошибка при обработке изображения товара")
 
+        # 3. Проверка на наличие изображения для нового товара
         if not product_id and image_path is None:
             raise HTTPException(status_code=400, detail="Изображение товара обязательно для нового товара")
 
-        # 3. Если передан product_id — обновляем существующий товар, иначе — создаём новый
+        # 4. Обновление или создание товара
         if product_id:
             product = next((p for p in existing_products if p.get("id") == product_id), None)
             if not product:
                 raise HTTPException(status_code=404, detail="Товар не найден")
-
-            # Обновляем поля (если пришло image_path, перезаписываем, иначе сохраняем старое)
             if image_path:
                 product["image"] = image_path
             product["name"] = product_name
@@ -129,13 +134,14 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 "price": product_price,
                 "quantity": product_quantity,
                 "description": product_description or "",
-                "image": image_path
+                "image": image_path,
+                "image_url": image_url
             }
             existing_products.append(new_product)
 
         logging.info(f"{existing_products}")
 
-        # 4. Сохраняем обновлённый массив back в БД
+        # 5. Сохранение в БД
         try:
             await db_conn.execute_query("""
                 UPDATE managers_and_businesses.businesses
@@ -146,9 +152,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             logging.error(f"[save_products] Ошибка при обновлении business_products: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при сохранении товара в базе")
 
-        # 5. Возвращаем весь актуальный список товаров
         return {"products": existing_products}
-
 
 
     @mix_link.delete("/mixlink/products/delete")
