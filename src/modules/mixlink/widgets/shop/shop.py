@@ -4,6 +4,7 @@ import json
 import uuid
 import logging
 from PIL import Image
+from dotenv import load_dotenv
 from typing import Dict, List, Optional, Any
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
@@ -11,6 +12,9 @@ from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, D
 from src.database.db_connection import db_conn
 from src.modules.bots.utils.download_images_crm import download_images_combined
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+
+# # Загрузка переменных окружения
+# load_dotenv('src/config/.env', override=True)
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business_profile"
@@ -203,7 +207,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 with open(fullpath, "wb") as f:
                     f.write(output_io.getvalue())
 
-                image_path = f"/uploads_business/{filename}"
+                image_path = f"{url_images}/uploads_business/{filename}"
             except Exception as e:
                 logging.error(f"Ошибка при сохранении изображения товара: {e}")
                 raise HTTPException(status_code=500, detail="Ошибка при обработке изображения товара")
