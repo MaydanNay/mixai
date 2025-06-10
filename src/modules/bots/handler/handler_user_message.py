@@ -42,7 +42,8 @@ class UserMessageHandler:
             manager=self.manager, 
             customer_name=self.customer_name, 
             agent_name=self.agent_name, 
-            phone_number_id=self.phone_number_id)
+            phone_number_id=self.phone_number_id
+        )
 
         self.user_batches: UserBatchesDict = {}
         self.last_activity: Dict[str, float] = {}

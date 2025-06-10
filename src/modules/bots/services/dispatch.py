@@ -45,24 +45,24 @@ class Dispatch():
                     self.access_token,
                     customer_id,
                     self.channel,
-                    self.customer_name)
-                
+                    self.customer_name
+                )
             elif self.agent_name == "foryouflowers":
                 self._agents[customer_id] = AI_foryouflowers(
                     self.agent_id,
                     self.access_token,
                     customer_id,
                     self.channel,
-                    self.customer_name)
-                
+                    self.customer_name
+                )
             elif self.agent_name == "AI_consultant_a_fasad_07":
                 self._agents[customer_id] = AI_consultant_a_fasad_07(
                     self.agent_id,
                     self.access_token,
                     customer_id,
                     self.channel,
-                    self.customer_name)
-                
+                    self.customer_name
+                )
             else:
                 self._agents[customer_id] = AI_consultant(
                     self.agent_id,
@@ -70,8 +70,8 @@ class Dispatch():
                     customer_id,
                     self.crm,
                     self.channel,
-                    self.customer_name)
-                
+                    self.customer_name
+                )
             logging.info(f"Создан новый агент для {customer_id}, id={id(self._agents[customer_id])}")
         else:
             logging.info(f"Используется кешированный агент для {customer_id}, id={id(self._agents[customer_id])}")
@@ -88,6 +88,7 @@ class Dispatch():
 
         # Инициализируем агента, если он еще не готов
         if isinstance(ai, AI_consultant) and not ai._initialized:
+            logging.info("[dispatch_user_message] запущен AI_consultant")
             await ai.agents_setup()
 
         # Вызываем нужный метод агента

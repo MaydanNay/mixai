@@ -59,7 +59,6 @@ class AI_consultant(OpenAIAgents):
         self._initialized = False
         
     async def agents_setup(self):
-        # cfg, subagents = await self.initialize()
         cfg = await self.initialize()
 
         inst=cfg['agent_instructions']

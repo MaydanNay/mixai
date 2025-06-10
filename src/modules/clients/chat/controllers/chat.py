@@ -16,7 +16,7 @@ def chat(mixs_router: APIRouter, templates):
     access_token = "1"
     customer_id = "111"
     customer_name = "Maydan"
-    agent_name = "foryouflowers"
+    # agent_name = "foryouflowers"
     
     _bot_handlers = {}
     manager = ConnectionManager()
@@ -61,7 +61,7 @@ def chat(mixs_router: APIRouter, templates):
                         access_token,
                         manager,
                         customer_name,
-                        agent_name
+                        # agent_name
                     )
                     await bot_handler.add_message(customer_id, user_msg, None, None, None, None, None)
                 except asyncio.TimeoutError:
