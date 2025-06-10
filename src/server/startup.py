@@ -14,7 +14,6 @@ from src.modules.auth.telegram.telegram_bot import telegram_bot
 # sub-apps агентов
 from src.modules.bots.assistant.agent_server import assistant
 from src.modules.bots.foryouflowers.agent_server import consultant
-from src.modules.bots.сhernika.agent_server import consultant_2
 from src.modules.bots.auto_lider.agent_server import consultant_3
 
 @asynccontextmanager
@@ -32,7 +31,6 @@ async def lifespan(app: FastAPI):
 
     # Монтируем A2A-агентов на нужные префиксы
     app.mount("/a2a/foryouflowers", consultant.app, name="foryouflowers")
-    app.mount("/a2a/сhernika", consultant_2.app, name="сhernika")
     app.mount("/a2a/burbon", consultant_3.app, name="burbon")
     app.mount("/a2a/maydan", assistant.app, name="maydan")
 
