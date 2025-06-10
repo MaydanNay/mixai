@@ -20,8 +20,7 @@ ALTER_refresh_tokens_TABLE = f"""
 """
 
 async def setup_tables_auth(db_conn):
-    """
-    Создает таблицы в БД внутри схемы managers, если они еще не существуют.
+    """Создает таблицы в БД внутри схемы managers, если они еще не существуют.
     """
     await db_conn.execute_query(CREATE_refresh_tokens_TABLE)
 
