@@ -121,22 +121,23 @@ class Dispatch():
                         await send_message_user(
                             self.access_token, customer_id, 
                             assistant_message["text_response"], 
-                            assistant_message.get("image_response") or image_request)
-                    
+                            assistant_message.get("image_response") or image_request
+                        )
                     if self.channel == "whatsapp_business_account":
                         await send_whatsapp_message(
                             self.access_token,
                             self.phone_number_id,
                             customer_id,
                             assistant_message["text_response"],
-                            assistant_message.get("image_response") or image_request,)
-                    
+                            assistant_message.get("image_response") or image_request,
+                        )
                     if self.channel == "ws":
                         await self.manager.send_personal_message(
                             access_token=self.access_token, 
                             customer_id=customer_id, 
                             assistant_text=assistant_message["text_response"], 
-                            assistant_image=assistant_message.get("image_response") or image_request)
+                            assistant_image=assistant_message.get("image_response") or image_request
+                        )
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:

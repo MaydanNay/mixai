@@ -90,9 +90,9 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         link_urls: List[str] = Form(default=[], alias="link_urls[]"),
         current_user: dict = Depends(get_current_user_optional)
     ):
+        # Проверяем авторизироавн ли пользователь как бизнес
         if not current_user:
             return RedirectResponse(url="/business/login", status_code=303)
-
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
@@ -111,12 +111,10 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 raise HTTPException(status_code=422, detail=f"Некорректный URL: {u}")
         links = valid_links
 
-        form_data = await request.form()
-        logger.info(f"Form data: {form_data}")
-
         # Обработка расписания вручную из формы
         schedule = []
         schedule_dict = {}
+        form_data = await request.form()
         for key in form_data:
             if key.startswith("schedule["):
                 index = key.split("[")[1].split("]")[0]
@@ -139,7 +137,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_schedule = json.dumps([item.model_dump() for item in schedule], ensure_ascii=False)
         business_phones = json.dumps(phones, ensure_ascii=False)
         business_links = json.dumps(links, ensure_ascii=False)
-
         business_schedule_list = [item.model_dump() for item in schedule]
 
         agent_instructions = await agent_config(

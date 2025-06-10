@@ -60,16 +60,15 @@ class AI_consultant(OpenAIAgents):
         
     async def agents_setup(self):
         cfg = await self.initialize()
-
-        inst=cfg['agent_instructions']
-        logger.info(f"[Инструкция агента] : {json.dumps(inst, indent=4, ensure_ascii=False)}")
+        agent_name = cfg['agent_name']
+        agent_inst = cfg['agent_instructions']
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
-            name=f"AI-консультант {cfg['agent_name']}",
-            instructions=cfg['agent_instructions'] or [],
-            model="gpt-4o-mini",
-            mcp_servers=[self.mcp_memory],
+            name = f"AI-консультант {agent_name}",
+            instructions = agent_inst or [],
+            model = "gpt-4o-mini",
+            mcp_servers = [self.mcp_memory],
             # tools=[t for t in cfg['agent_tools'] or []],
         )
         
