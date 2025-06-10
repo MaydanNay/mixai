@@ -71,7 +71,7 @@ class AI_consultant(OpenAIAgents):
             instructions=cfg['agent_instructions'] or [],
             model="gpt-4o-mini",
             mcp_servers=[self.mcp_memory],
-            tools=[t for t in cfg['agent_tools'] or []],
+            # tools=[t for t in cfg['agent_tools'] or []],
         )
         
         return self.AIconsultant

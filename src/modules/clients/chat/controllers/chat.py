@@ -12,7 +12,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 def chat(mixs_router: APIRouter, templates):
-    agent_id = "17841469658549096"
+    # agent_id = "17841469658549096"
     access_token = "1"
     customer_id = "111"
     customer_name = "Maydan"
@@ -51,6 +51,7 @@ def chat(mixs_router: APIRouter, templates):
         agent_id = current_user.get("agent_id")
         if agent_id != business_id:
             logger.info("=== Агент не принадлежит бизнесу ===")
+            return "=== Агент не принадлежит бизнесу ==="
 
         await manager.connect(websocket, customer_id)
         try:
