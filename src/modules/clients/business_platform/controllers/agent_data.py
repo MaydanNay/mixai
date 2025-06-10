@@ -96,6 +96,10 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
+        
+        agent_id = str(current_user.get("agent_id"))
+        if not agent_id:
+            return RedirectResponse(url="/business/login", status_code=303)
 
         # Фильтрация телефонов
         phones = [phone for phone in phones if phone.strip()]
@@ -127,10 +131,10 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         logger.info(f"Parsed schedule: {schedule}")
 
         # Проверяем, есть ли agent_id, если нету, то создаем новый
-        result = await db_conn.execute_query("""
-            SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
-        """, params=(business_id,))
-        agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
+        # result = await db_conn.execute_query("""
+        #     SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
+        # """, params=(business_id,))
+        # agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
 
         business_payment = json.dumps(payment, ensure_ascii=False)
         business_delivery = json.dumps(delivery, ensure_ascii=False)
@@ -150,28 +154,28 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_phones,
             business_links
         )
-        await db_conn.execute_query("""
-            INSERT INTO bots.agent_instructions(
-                agent_id, business_id, business_name, business_niche, business_description,
-                business_address, business_payment, business_delivery, business_schedule,
-                business_phones, business_links)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-            ON CONFLICT (agent_id, business_id)
-            DO UPDATE SET
-                business_name = EXCLUDED.business_name,
-                business_niche = EXCLUDED.business_niche,
-                business_description = EXCLUDED.business_description,
-                business_address = EXCLUDED.business_address,
-                business_payment = EXCLUDED.business_payment,
-                business_delivery = EXCLUDED.business_delivery,
-                business_schedule = EXCLUDED.business_schedule,
-                business_phones = EXCLUDED.business_phones,
-                business_links = EXCLUDED.business_links;
-        """, params=(
-            agent_id, business_id, business_name, business_niche, business_description,
-            business_address, business_payment, business_delivery, business_schedule,
-            business_phones, business_links
-        ), fetch=False)
+        # await db_conn.execute_query("""
+        #     INSERT INTO bots.agent_instructions(
+        #         agent_id, business_id, business_name, business_niche, business_description,
+        #         business_address, business_payment, business_delivery, business_schedule,
+        #         business_phones, business_links)
+        #     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        #     ON CONFLICT (agent_id, business_id)
+        #     DO UPDATE SET
+        #         business_name = EXCLUDED.business_name,
+        #         business_niche = EXCLUDED.business_niche,
+        #         business_description = EXCLUDED.business_description,
+        #         business_address = EXCLUDED.business_address,
+        #         business_payment = EXCLUDED.business_payment,
+        #         business_delivery = EXCLUDED.business_delivery,
+        #         business_schedule = EXCLUDED.business_schedule,
+        #         business_phones = EXCLUDED.business_phones,
+        #         business_links = EXCLUDED.business_links;
+        # """, params=(
+        #     agent_id, business_id, business_name, business_niche, business_description,
+        #     business_address, business_payment, business_delivery, business_schedule,
+        #     business_phones, business_links
+        # ), fetch=False)
 
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (business_id, agent_id, agent_instructions)
