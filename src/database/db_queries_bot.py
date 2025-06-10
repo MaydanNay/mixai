@@ -77,10 +77,10 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при вставке/обновлении данных в bots: {e}")
 
-    async def insert_bot_telegram(self, agent_id: str, telegram_token: str, telegram_personal_chat_id: str, telegram_group_id: str, telegram_channel_id: str
+    async def insert_bot_telegram(self, 
+        agent_id: str, telegram_token: str, telegram_personal_chat_id: str, telegram_group_id: str, telegram_channel_id: str
     ) -> None:
-        """Добавляет и обновляет данные в таблице bot_telegram.
-        """
+        """Добавляет и обновляет данные в таблице bot_telegram"""
         query: str = """
             INSERT INTO services.bot_telegram(
                 agent_id,

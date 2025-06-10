@@ -13,11 +13,14 @@ class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
     async def initialize(self):
+        logger.info(f"Попытка найти agent_id={self.agent_id} в bots.agent_configs")
+
         # Извлекаем данные агента из БД
         config = await db_conn.execute_query("""
             SELECT * FROM bots.agent_configs WHERE agent_id = $1
         """, params=(self.agent_id,),)
         if not config:
+            logger.error(f"Агент с ID {self.agent_id} не найден в bots.agent_configs")
             raise ValueError(f"Агент с ID {self.agent_id} не найден")
         self.cfg = config[0]
 

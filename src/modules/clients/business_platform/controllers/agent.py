@@ -24,8 +24,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         is_owner = False
         if current_user:
             owner_mxr = current_user.get("mxr")
-            # if owner_mxr and owner_mxr == mxr:
-            #     is_owner = True
+            is_owner = True
 
         raw_agent_id = current_user.get("agent_id")
         if raw_agent_id:
@@ -70,27 +69,34 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         # UPSERT в одну операцию
         await db_conn.execute_query("""
-                INSERT INTO bots.agent_configs
-                    (business_id, agent_id, agent_name, agent_style)
-                VALUES ($1, $2, $3, $4)
-                ON CONFLICT (business_id, agent_id)
-                DO UPDATE SET
-                    agent_name = EXCLUDED.agent_name,
-                    agent_style = EXCLUDED.agent_style;
-            """,
-            params=(
-                business_id,
-                agent_id,
-                agent_name,
-                bot_style,
-            ), fetch=False)
+            INSERT INTO bots.agent_configs
+                (business_id, agent_id, agent_name, agent_style)
+            VALUES ($1, $2, $3, $4)
+            ON CONFLICT (business_id, agent_id)
+            DO UPDATE SET
+                agent_name = EXCLUDED.agent_name,
+                agent_style = EXCLUDED.agent_style;
+        """,
+        params=(
+            business_id,
+            agent_id,
+            agent_name,
+            bot_style,
+        ), fetch=False)
 
         # Обновим таблицу businesses
         await db_conn.execute_query("""
-                UPDATE managers_and_businesses.businesses
-                SET agent_id = $1
-                WHERE business_id = $2;
-            """, params=(agent_id, business_id), fetch=False)
+            UPDATE managers_and_businesses.businesses
+            SET agent_id = $1
+            WHERE business_id = $2;
+        """, params=(agent_id, business_id), fetch=False)
+        
+        check = await db_conn.execute_query("""
+            SELECT agent_id FROM bots.agent_configs WHERE business_id = $1 AND agent_id = $2
+        """, params=(business_id, agent_id))
+        if not check:
+            logging.error(f"Не удалось создать запись в bots.agent_configs для agent_id={agent_id}")
+            raise HTTPException(status_code=500, detail="Ошибка создания агента")
         
         return RedirectResponse("/business/agent", status_code=303)
 
