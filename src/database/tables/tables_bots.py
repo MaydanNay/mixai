@@ -46,7 +46,6 @@ CREATE_trg_agent_instructions_before_update_TRIGGER = """
         EXECUTE FUNCTION bots.update_agent_instructions_updated_at();
 """
 
-
 # Создание таблицы agent_configs
 CREATE_agent_configs_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_configs(

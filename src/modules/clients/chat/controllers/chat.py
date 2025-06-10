@@ -1,5 +1,5 @@
-import asyncio
 import logging
+import asyncio
 from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import RedirectResponse
 
@@ -59,56 +59,6 @@ def chat(mixs_router: APIRouter, templates):
         return templates.TemplateResponse("chat.html", {"request": request})
 
 
-    # @mixs_router.websocket("/ws/chat")
-    # async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
-    #     business_id = str(current_user.get("business_id"))
-    #     if not business_id:
-    #         await websocket.close(code=1008)
-    #         return 
-        
-    #     agent_id = current_user.get("agent_id")
-    #     if not agent_id:
-    #         await websocket.close(code=1008)
-    #         return
-        
-    #     await manager.connect(websocket, business_id)
-
-    #     try:
-    #         while True:
-    #             try:
-    #                 data = await websocket.receive_json()
-    #             except WebSocketDisconnect:
-    #                 break
-
-    #             # Обработка сообщения
-    #             user_msg = data.get("message", "")
-    #             try:
-    #                 bot_handler = await get_bot_handler(
-    #                     agent_id, 
-    #                     access_token,
-    #                     manager,
-    #                     customer_name,
-    #                 )
-    #                 await bot_handler.add_message(business_id, user_msg, None, None, None, None, None)
-    #             except asyncio.TimeoutError:
-    #                 try:
-    #                     await websocket.send_json({"error": "Превышено время ожидания ответа"})
-    #                 except Exception:
-    #                     pass
-    #                 break
-    #             except Exception as e:
-    #                 logger.error(f"Ошибка обработки сообщения: {e}", exc_info=True)
-    #                 await websocket.send_json({"error": "Внутренняя ошибка сервера"})
-    #     except Exception as e:
-    #         logger.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
-    #     finally:
-    #         manager.disconnect(business_id)
-    #         try:
-    #             await websocket.close()
-    #         except:
-    #             pass
-
-
     @mixs_router.websocket("/ws/chat")
     async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
         business_id = str(current_user.get("business_id"))
@@ -116,7 +66,7 @@ def chat(mixs_router: APIRouter, templates):
             await websocket.close(code=1008)
             return 
         
-        # Берём agent_id из базы данных
+        # Берём agent_id из БД
         result = await db_conn.execute_query("""
             SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
         """, params=(business_id,))
@@ -125,8 +75,8 @@ def chat(mixs_router: APIRouter, templates):
             return
         agent_id = result[0]["agent_id"]
         
+        # Регистрируем и запускаем websocket
         await manager.connect(websocket, business_id)
-        
         try:
             while True:
                 try:
@@ -134,6 +84,7 @@ def chat(mixs_router: APIRouter, templates):
                 except WebSocketDisconnect:
                     break
 
+                # Обрабатываем сообщения пользователя
                 user_msg = data.get("message", "")
                 try:
                     bot_handler = await get_bot_handler(

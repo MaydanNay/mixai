@@ -58,10 +58,10 @@
   <script src="/business/js/openAuthPopup.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      const btn       = document.getElementById('bot_style_btn');
-      const list      = document.getElementById('bot_style_list');
-      const hidden    = document.getElementById('bot_style');
-      const btnText   = btn.querySelector('.btn-text');
+      const btn = document.getElementById('bot_style_btn');
+      const list = document.getElementById('bot_style_list');
+      const hidden = document.getElementById('bot_style');
+      const btnText = btn.querySelector('.btn-text');
       const container = document.querySelector('.input-dropdown');
 
       // 1) Переключаем видимость списка ПО КЛИКУ на кнопку
@@ -73,9 +73,9 @@
       list.querySelectorAll('li').forEach(li => {
         li.addEventListener('click', () => {
           const value = li.dataset.value;
-          const text  = li.textContent.trim();
+          const text = li.textContent.trim();
 
-          hidden.value     = value;       // скрытый input
+          hidden.value = value;       // скрытый input
           btnText.textContent = text;     // текст кнопки
           container.classList.remove('open');
         });

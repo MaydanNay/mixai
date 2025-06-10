@@ -64,7 +64,12 @@ class AI_consultant(OpenAIAgents):
     async def agents_setup(self):
         cfg = await self.initialize()
         agent_name = cfg['agent_name']
-        agent_inst = cfg['agent_instructions']
+        agent_style = cfg['agent_style']
+        agent_inst = f"""
+            Ты AI-консультант, тебя зовут {agent_name}
+            Ты должен придерживаться стилю общения: {agent_style} 
+            {cfg['agent_instructions']}
+        """
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(

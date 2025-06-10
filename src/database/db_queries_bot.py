@@ -9,35 +9,29 @@ class QueriesBotDatabase:
     def __init__(self, db = None) -> None:
         self.db = db_conn if db is None else db
 
-    async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, customer_message: json, assistant_response: json) -> None:
-        """Добавляет данные в таблицу bot_customer_messages.
-        """
+    async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any) -> None:
+        """Добавляет данные в таблицу bot_customer_messages"""
         try:
             customer_message_json: str = json.dumps(customer_message, ensure_ascii=False)
             assistant_response_json: str = json.dumps(assistant_response, ensure_ascii=False)
-            query: str = '''
+            await self.db.execute_query('''
                 INSERT INTO bots.bot_customer_messages 
                     (agent_id, customer_id, customer_message, assistant_response)
                 VALUES 
                     ($1, $2, $3::jsonb, $4::jsonb);
-            '''
-            await self.db.execute_query(query, (agent_id, customer_id, customer_message_json, assistant_response_json))
+            ''', params=(agent_id, customer_id, customer_message_json, assistant_response_json))
             logging.debug(f"Запись в bot_customer_messages для customer_id={customer_id} успешно добавлена")
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
-
     async def get_bot_customer_messages(self, agent_id: str, customer_id: str) -> list[dict]:
-        """Извлекает данные из таблицы bot_customer_messages.
-        """
+        """Извлекает данные из таблицы bot_customer_messages"""
         try:
-            query: str = '''
+            rows = await self.db.execute_query('''
                 SELECT agent_id, customer_id, customer_message, assistant_response 
                 FROM bots.bot_customer_messages
                 WHERE agent_id = $1 AND customer_id = $2
-                ORDER BY created_at;
-            '''
-            rows = await self.db.execute_query(query, (agent_id, customer_id,), fetch=True)
+            ''', params=(agent_id, customer_id,), fetch=True)
             
             # Преобразуем asyncpg.Record в словари
             return [dict(row) for row in rows] or []
@@ -45,17 +39,15 @@ class QueriesBotDatabase:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
     async def insert_bot_customers(self, agent_id: str, customer_id: str, customer_name: str) -> None:
-        """Добавляет данные в таблицу bot_customers.
-        """
+        """Добавляет данные в таблицу bot_customers"""
         try:
-            query: str = '''
-            INSERT INTO bots.bot_customers 
-                (agent_id, customer_id, customer_name)
-            VALUES 
-                ($1, $2, $3)
-            ON CONFLICT (agent_id, customer_id) DO NOTHING;
-            '''
-            await self.db.execute_query(query, (agent_id, customer_id, customer_name))
+            await self.db.execute_query('''
+                INSERT INTO bots.bot_customers(
+                    agent_id, customer_id, customer_name)
+                VALUES 
+                    ($1, $2, $3)
+                ON CONFLICT (agent_id, customer_id) DO NOTHING;
+            ''', params=(agent_id, customer_id, customer_name))
             logging.debug(f"Запись в bot_customers для agent_id={agent_id} и customer_id={customer_id} успешно добавлена")
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
@@ -65,14 +57,13 @@ class QueriesBotDatabase:
         Если запись с данным agent_id уже существует, обновляет поля agent_name и agent_service.
         """
         try:
-            query: str = '''
+            await self.db.execute_query('''
                 INSERT INTO bots.agent_configs (agent_id, agent_name, agent_service)
                 VALUES ($1, $2, $3)
                 ON CONFLICT (agent_id) DO UPDATE SET
                     agent_name = EXCLUDED.agent_name,
                     agent_service = EXCLUDED.agent_service;
-            '''
-            await self.db.execute_query(query, (agent_id, agent_name, agent_service))
+            ''', params=(agent_id, agent_name, agent_service))
             logging.debug(f"Запись в bots для agent_id={agent_id} успешно добавлена/обновлена")
         except Exception as e:
             logging.exception(f"Ошибка при вставке/обновлении данных в bots: {e}")
@@ -81,40 +72,34 @@ class QueriesBotDatabase:
         agent_id: str, telegram_token: str, telegram_personal_chat_id: str, telegram_group_id: str, telegram_channel_id: str
     ) -> None:
         """Добавляет и обновляет данные в таблице bot_telegram"""
-        query: str = """
-            INSERT INTO services.bot_telegram(
-                agent_id,
-                telegram_token,
-                telegram_personal_chat_id,
-                telegram_group_id,
-                telegram_channel_id
-            )
-            VALUES ($1, $2, $3, $4, $5)
-            ON CONFLICT (agent_id) DO UPDATE SET
-                telegram_token = EXCLUDED.telegram_token,
-                telegram_personal_chat_id = EXCLUDED.telegram_personal_chat_id,
-                telegram_group_id = EXCLUDED.telegram_group_id,
-                telegram_channel_id = EXCLUDED.telegram_channel_id;
-        """
         try:
-            await self.db.execute_query(
-                query,
-                (agent_id, telegram_token, telegram_personal_chat_id, telegram_group_id, telegram_channel_id),
-                fetch=False
-            )
+            await self.db.execute_query("""
+                INSERT INTO services.bot_telegram(
+                    agent_id,
+                    telegram_token,
+                    telegram_personal_chat_id,
+                    telegram_group_id,
+                    telegram_channel_id
+                )
+                VALUES ($1, $2, $3, $4, $5)
+                ON CONFLICT (agent_id) DO UPDATE SET
+                    telegram_token = EXCLUDED.telegram_token,
+                    telegram_personal_chat_id = EXCLUDED.telegram_personal_chat_id,
+                    telegram_group_id = EXCLUDED.telegram_group_id,
+                    telegram_channel_id = EXCLUDED.telegram_channel_id;
+            """, params=(agent_id, telegram_token, telegram_personal_chat_id, telegram_group_id, telegram_channel_id),
+            fetch=False)
             logging.debug(f"Данные для agent_id {agent_id} успешно вставлены/обновлены в bot_telegram.")
         except Exception as e:
             logging.error(f"Ошибка при вставке данных для agent_id {agent_id}: {e}")
 
     async def get_bot_telegram(self, agent_id: str) -> Dict[str, Any]:
-        """Извлекает данные из таблицы bot_telegram.
-        """
-        query: str = """
+        """Извлекает данные из таблицы bot_telegram"""
+        rows = await self.db.execute_query("""
             SELECT telegram_token, telegram_personal_chat_id, telegram_group_id, telegram_channel_id
             FROM services.bot_telegram
             WHERE agent_id = $1;
-        """
-        rows = await self.db.execute_query(query, (agent_id,), fetch=True)
+        """, params=(agent_id,), fetch=True)
         if not rows:
             raise ValueError(f"Настройки telegram_bot для agent_id: {agent_id} не найдены в базе данных")
         
