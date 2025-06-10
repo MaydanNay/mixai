@@ -32,7 +32,7 @@ def chat(mixs_router: APIRouter, templates):
                 channel = "ws", 
                 manager = manager,
                 customer_name = customer_name,
-                agent_name = agent_name,
+                # agent_name = agent_name,
             )
             await handler.start()
             _bot_handlers[agent_id] = handler
