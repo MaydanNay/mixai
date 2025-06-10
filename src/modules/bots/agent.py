@@ -63,7 +63,7 @@ class AI_consultant(OpenAIAgents):
         cfg = await self.initialize()
 
         inst=cfg['agent_instructions']
-        logger.info(f"{inst}")
+        logger.info(f"[Инструкция агента] : {json.dump(inst, indent=4, ensure_ascii=False)}")
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
@@ -142,7 +142,6 @@ class AI_consultant(OpenAIAgents):
         # Загружаем историю диалога из MCP-памяти
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id})
-        logger.info(tool_result)
         
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
