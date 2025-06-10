@@ -49,10 +49,6 @@ def chat(mixs_router: APIRouter, templates):
             return RedirectResponse(url=f"/business/login", status_code=303)
     
         agent_id = current_user.get("agent_id")
-        if agent_id != business_id:
-            logger.info("=== Агент не принадлежит бизнесу ===")
-            logger.info(f"agent_id: {agent_id}, business_id: {business_id}")
-            return "=== Агент не принадлежит бизнесу ==="
 
         await manager.connect(websocket, customer_id)
         try:
