@@ -63,7 +63,7 @@ class AI_consultant(OpenAIAgents):
         cfg = await self.initialize()
 
         inst=cfg['agent_instructions']
-        logger.info(f"[Инструкция агента] : {json.dump(inst, indent=4, ensure_ascii=False)}")
+        logger.info(f"[Инструкция агента] : {json.dumps(inst, indent=4, ensure_ascii=False)}")
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
