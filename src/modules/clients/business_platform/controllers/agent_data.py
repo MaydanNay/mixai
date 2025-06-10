@@ -7,6 +7,7 @@ from pydantic import BaseModel, HttpUrl, ValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
+from src.modules.mixlink.widgets.shop.shop import ProductCache
 from src.database.db_connection import db_conn
 from src.modules.bots.agent_instructions import agent_config
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
@@ -71,7 +72,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 "business_phones": [],
                 "business_links": []
             }
-
         return templates.TemplateResponse(
             "agent/agent-data.html", {"request": request, "agent_data": agent_data})
 
@@ -127,13 +127,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                     schedule_dict[index] = {}
                 schedule_dict[index][field] = form_data[key]
         schedule = [ScheduleItem(**item) for item in schedule_dict.values()]
-
-        # Проверяем, есть ли agent_id, если нету, то создаем новый
-        # result = await db_conn.execute_query("""
-        #     SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
-        # """, params=(business_id,))
-        # agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
-
         business_payment = json.dumps(payment, ensure_ascii=False)
         business_delivery = json.dumps(delivery, ensure_ascii=False)
         business_schedule = json.dumps([item.model_dump() for item in schedule], ensure_ascii=False)
@@ -141,7 +134,14 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_links = json.dumps(links, ensure_ascii=False)
         business_schedule_list = [item.model_dump() for item in schedule]
 
+        # Исправленное использование ProductCache
+        cache = ProductCache()
+        await cache.products_update_cache(db_conn, business_id)  # Обновляем кэш
+        products = await cache.get_products()  # Получаем данные из кэша
+        print(products)
+
         agent_instructions = await agent_config(
+            products,
             business_name, 
             business_niche, 
             business_description, 
@@ -181,8 +181,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             ON CONFLICT (business_id, agent_id)
             DO UPDATE SET agent_instructions = EXCLUDED.agent_instructions;
         """, params=(business_id, agent_id, json.dumps(agent_instructions)), fetch=False)
-
-        logger.info(f"[Agent data updated for business_id]: {agent_instructions}")
 
         return RedirectResponse(url="/business/agent/edit", status_code=303)
 

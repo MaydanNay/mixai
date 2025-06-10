@@ -79,14 +79,13 @@ class AI_consultant(OpenAIAgents):
             mcp_servers = [self.mcp_memory],
             # tools=[t for t in cfg['agent_tools'] or []],
         )
-        
         return self.AIconsultant
 
     async def invoke(self, user_message: str, session_id: str) -> str:
         """Вызов агента AI-консультанта для общения с другими агентами по A2A
         """
         if not self._initialized:
-            await self.setup()
+            await self.agents_setup()
 
         # Загрузка памяти
         tool_result = await self.mcp_memory.call_tool(
@@ -134,8 +133,6 @@ class AI_consultant(OpenAIAgents):
                 "assistant_message": result.final_output,
             }
         )
-        logger.info(f"[Consultant.invoke] memory saved")
-
         return result.final_output
     
     async def invoke_for_user(self, user_message: str, session_id: str) -> str:
@@ -147,7 +144,8 @@ class AI_consultant(OpenAIAgents):
 
         # Загружаем историю диалога из MCP-памяти
         tool_result = await self.mcp_memory.call_tool(
-            "get_memory", {"session_id": session_id, "customer_id": self.customer_id})
+            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
+        )
         
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)

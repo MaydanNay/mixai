@@ -58,8 +58,8 @@ class CachePasiflora:
     async def bouquets_showcase_update_cache(self, pool) -> Dict[str, Any]:
         query = """
             SELECT  bouquet_id, bouquet_title, bouquet_type, 
-                    bouquet_description, bouquet_qty, bouquet_sale_amount, 
-                    images_urls, included_compositions
+                bouquet_description, bouquet_qty, bouquet_sale_amount, 
+                images_urls, included_compositions
             FROM pasiflora.bouquets_showcase
         """
         def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -103,9 +103,9 @@ class CachePasiflora:
     async def bouquets_recipes_update_cache(self, pool) -> Dict[str, Any]:
         query = """
             SELECT id, resource_type, title, description, status, created_at, updated_at, public,
-                   max_price, min_price, have_invalid_variant_price, video_url, revision,
-                   category_id, images_ids, images_urls, created_by, tags, specvariants_id, specvariants_type, 
-                   included_variant_type, included_variant_id, included_variant_title, included_compositions, included_price
+                max_price, min_price, have_invalid_variant_price, video_url, revision,
+                category_id, images_ids, images_urls, created_by, tags, specvariants_id, specvariants_type, 
+                included_variant_type, included_variant_id, included_variant_title, included_compositions, included_price
             FROM pasiflora.specifications
         """
         def process(rows: List[Dict[str, Any]]) -> Dict[str, Any]:

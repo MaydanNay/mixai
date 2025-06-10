@@ -1,4 +1,5 @@
 async def agent_config(
+    product,
     business_name, 
     business_niche, 
     business_description, 
@@ -25,5 +26,8 @@ async def agent_config(
             9. График работы: {schedule_repr}
             10. Контакты {business_phones}
             11. Ссылки {business_links}
+
+        Товары / услуга бизнеса:
+            {product}
     """
     return INSTRUCTION
