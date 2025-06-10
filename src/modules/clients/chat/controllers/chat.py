@@ -51,6 +51,7 @@ def chat(mixs_router: APIRouter, templates):
         agent_id = current_user.get("agent_id")
         if agent_id != business_id:
             logger.info("=== Агент не принадлежит бизнесу ===")
+            logger.info(f"agent_id: {agent_id}, business_id: {business_id}")
             return "=== Агент не принадлежит бизнесу ==="
 
         await manager.connect(websocket, customer_id)
