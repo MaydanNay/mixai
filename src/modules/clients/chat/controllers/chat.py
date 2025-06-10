@@ -37,7 +37,21 @@ def chat(mixs_router: APIRouter, templates):
         return _bot_handlers[agent_id]
 
     @mixs_router.get("/chat")
-    async def chat_get(request: Request):
+    async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
+        # Проверяем авторизироавн ли пользователь
+        if not current_user:
+            return RedirectResponse(url="/business/login", status_code=303)
+        
+        # Проверяем авторизироавн ли пользователь как бизнес
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url="/business/login", status_code=303)
+        
+        # Проверяем есть ли у бизнеса агент
+        agent_id = str(current_user.get("agent_id"))
+        if not agent_id:
+            return RedirectResponse(url="/business/login", status_code=303)
+            
         return templates.TemplateResponse("chat.html", {"request": request})
 
     @mixs_router.websocket("/ws/chat")
@@ -52,12 +66,7 @@ def chat(mixs_router: APIRouter, templates):
             await websocket.close(code=1008)
             return
         
-        customer_id = str(current_user.get("customer_id") or current_user.get("id") or "")
-        if not customer_id:
-            await websocket.close(code=1008)
-            return
-    
-        await manager.connect(websocket, customer_id)
+        await manager.connect(websocket, business_id)
         try:
             while True:
                 try:
@@ -74,7 +83,7 @@ def chat(mixs_router: APIRouter, templates):
                         manager,
                         customer_name,
                     )
-                    await bot_handler.add_message(customer_id, user_msg, None, None, None, None, None)
+                    await bot_handler.add_message(business_id, user_msg, None, None, None, None, None)
                 except asyncio.TimeoutError:
                     try:
                         await websocket.send_json({"error": "Превышено время ожидания ответа"})
@@ -87,7 +96,7 @@ def chat(mixs_router: APIRouter, templates):
         except Exception as e:
             logger.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
-            manager.disconnect(customer_id)
+            manager.disconnect(business_id)
             try:
                 await websocket.close()
             except:
