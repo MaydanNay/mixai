@@ -9,8 +9,7 @@ from unidecode import unidecode
 url_images = os.getenv('URL_IMAGES')
 
 def sanitize_filename_component(component: str) -> str:
-    """Очищает название изображения
-    """
+    """Очищает название изображения"""
     # Преобразуем кириллицу в латиницу
     component = unidecode(component)
 
