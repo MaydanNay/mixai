@@ -15,7 +15,7 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business_profile"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
-
+url_images = os.getenv("URL_IMAGES")
 
 def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink/products")
@@ -156,7 +156,6 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
     async def save_products(
         request: Request,
         product_image: UploadFile = File(None),
-        product_image_url: Optional[str] = Form(None),
         product_id: Optional[str] = Form(None),
         product_name: str = Form(...),
         product_price: float = Form(...),
@@ -191,36 +190,23 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
         # 2. Обработка изображения
         image_path = None
-        if product_image and product_image.filename:  # Приоритет загруженного файла
+        if product_image and product_image.filename:
             try:
                 raw = await product_image.read()
                 img = Image.open(io.BytesIO(raw)).convert("RGB")
                 output_io = io.BytesIO()
                 img.save(output_io, format="WEBP", quality=50)
+
+                # 1) Генерим имя и сохраняем в локальную папку
                 filename = f"product_{business_id}_{uuid.uuid4().hex}.webp"
                 fullpath = os.path.join(UPLOAD_DIR, filename)
                 with open(fullpath, "wb") as f:
                     f.write(output_io.getvalue())
+
                 image_path = f"/uploads_business/{filename}"
             except Exception as e:
                 logging.error(f"Ошибка при сохранении изображения товара: {e}")
                 raise HTTPException(status_code=500, detail="Ошибка при обработке изображения товара")
-        elif product_image_url:  # Обработка URL изображения
-            try:
-                # Формируем список изображений для download_images_combined
-                image_id = str(uuid.uuid4())  # Уникальный ID изображения
-                bouquet_id = product_id if product_id else str(uuid.uuid4())  # Используем product_id или новый ID
-                image_list = [(image_id, bouquet_id, product_name, "product", product_image_url)]
-                save_folder = "business_profile"
-                
-                # Загружаем изображение
-                public_urls = download_images_combined(image_list, save_folder=save_folder)
-                if not public_urls:
-                    raise HTTPException(status_code=500, detail="Не удалось загрузить изображение по URL")
-                image_path = public_urls[0]  # Берем первый (и единственный) URL
-            except Exception as e:
-                logging.error(f"Ошибка при загрузке изображения по URL {product_image_url}: {e}")
-                raise HTTPException(status_code=500, detail="Ошибка при загрузке изображения по URL")
 
         # 3. Проверка на наличие изображения для нового товара
         if not product_id and image_path is None:
