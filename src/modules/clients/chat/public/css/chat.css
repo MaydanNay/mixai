@@ -386,4 +386,7 @@ body {
     html, body {
         overflow: auto;
     }
+    .chat-dialog-header {
+        margin: 15px;
+    }
 }
