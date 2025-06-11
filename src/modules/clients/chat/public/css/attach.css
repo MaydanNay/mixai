@@ -11,7 +11,6 @@
     border-radius: 9px;
 }
 
-
 .chat-input-container {
     display: flex;
     align-items: center;
@@ -61,7 +60,6 @@
     border-radius: 50%;
     padding: 2px 5px;
 }
-
 
 .chat-input-container {
     /* Включаем Grid и задаём 2 строки:
@@ -164,8 +162,6 @@
     scrollbar-width: none;
 }
 
-
-
 /* 4) Кнопка «Отправить» (вторая строка, третий столбец) */
 .send-button {
     grid-column: 3 / 4;
@@ -188,5 +184,9 @@
     .chat-input-container {
         border-radius: 15px;
         padding-top: 3px;
+    }
+
+    .chat-input-container .send-button {
+        margin-left: -50px
     }
 }
