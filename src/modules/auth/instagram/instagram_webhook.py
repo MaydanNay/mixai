@@ -110,6 +110,8 @@ def webhook_instagram(private_router: APIRouter):
                     # Эхо-сообщение
                     if message.get('is_echo'):
                         profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
+                        logging.info(f"[instagram_webhook] profile_user: {json.dumps(profile_user, indent=4, ensure_ascii=False)}\n\n")
+
                         user_agent_id = profile_user.get("id")
                         username = profile_user.get("username")
                         if username:
