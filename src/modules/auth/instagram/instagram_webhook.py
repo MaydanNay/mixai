@@ -105,10 +105,13 @@ def webhook_instagram(private_router: APIRouter):
                 sender_id = msg_event.get('sender', {}).get('id')
                 message = msg_event.get('message')
 
+                logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+
                 # Обработка входящих сообщений
                 if message:
                     # Эхо-сообщение
                     if message.get('is_echo'):
+                        logging.info(f"=== [instagram_webhook] business_account_id: === {json.dumps(business_account_id, indent=4, ensure_ascii=False)}\n\n")
                         profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
                         logging.info(f"[instagram_webhook] profile_user: {json.dumps(profile_user, indent=4, ensure_ascii=False)}\n\n")
 
@@ -121,7 +124,6 @@ def webhook_instagram(private_router: APIRouter):
                                 business_account_id)
                         continue
 
-                    logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
                     # Извлечение текста и вложений
                     text_body = message.get('text')
