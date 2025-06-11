@@ -134,7 +134,7 @@ def webhook_instagram(private_router: APIRouter):
                     """, (user_agent_id,))
 
                     # Получаем информацию о пользователе
-                    profile_customer = await fetch_instagram_profile(business_access_token, sender_id)
+                    profile_customer = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, sender_id)
                     customer_name = profile_customer.get('name')
                     customer_username = profile_customer.get('username')
                     customer_avatar = profile_customer.get('profile_pic')
