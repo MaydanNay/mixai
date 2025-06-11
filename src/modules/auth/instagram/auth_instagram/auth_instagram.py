@@ -43,8 +43,8 @@ async def get_long_lived_token(access_token: str):
         logger.error(f"Не удалось получить долгосрочный токен: {response.text}")
         return None
 
-async def subscribe_to_webhook(INSTAGRAM_APP_ID: str, access_token: str):
-    url = f"https://graph.instagram.com/v22.0/{INSTAGRAM_APP_ID}/subscriptions"
+async def subscribe_to_webhook(user_agent_id: str, access_token: str):
+    url = f"https://graph.instagram.com/v22.0/{user_agent_id}/subscriptions"
     payload = {
         "object": "instagram",
         "callback_url": "https://mxr.kz/instagram/webhook",
@@ -139,13 +139,10 @@ def auth_instagram(private_router: APIRouter):
         # 0|mxr-api  |     "media_count": 5
         # 0|mxr-api  | }
 
-        # profile_customer = await fetch_instagram_profile(access_token, auth_instagram_id)
-        # logger.info(f"\n\n[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}")
-
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
 
-        subscribe_webhook = await subscribe_to_webhook(INSTAGRAM_APP_ID, access_token)
+        subscribe_webhook = await subscribe_to_webhook(user_agent_id, access_token)
         logger.info(f"[subscribe_to_webhook] subscribe_to_webhook: {json.dumps(subscribe_webhook, indent=4, ensure_ascii=False)}\n\n")
 
 
