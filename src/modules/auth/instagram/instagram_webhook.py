@@ -109,12 +109,12 @@ def webhook_instagram(private_router: APIRouter):
 
                 # Обработка входящих сообщений
                 if message:
+                    profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
+                    logging.info(f"=== [instagram_webhook] business_account_id: === {json.dumps(business_account_id, indent=4, ensure_ascii=False)}\n\n")
+                    logging.info(f"[instagram_webhook] profile_user: {json.dumps(profile_user, indent=4, ensure_ascii=False)}\n\n")
+
                     # Эхо-сообщение
                     if message.get('is_echo'):
-                        logging.info(f"=== [instagram_webhook] business_account_id: === {json.dumps(business_account_id, indent=4, ensure_ascii=False)}\n\n")
-                        profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                        logging.info(f"[instagram_webhook] profile_user: {json.dumps(profile_user, indent=4, ensure_ascii=False)}\n\n")
-
                         user_agent_id = profile_user.get("id")
                         username = profile_user.get("username")
                         if username:
@@ -124,6 +124,9 @@ def webhook_instagram(private_router: APIRouter):
                                 business_account_id)
                         continue
 
+                    profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
+                    logging.info(f"=== [instagram_webhook] business_account_id: === {json.dumps(business_account_id, indent=4, ensure_ascii=False)}\n\n")
+                    logging.info(f"[instagram_webhook] profile_user: {json.dumps(profile_user, indent=4, ensure_ascii=False)}\n\n")
 
                     # Извлечение текста и вложений
                     text_body = message.get('text')
