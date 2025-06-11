@@ -109,14 +109,11 @@ def webhook_instagram(private_router: APIRouter):
 
                 # Обработка входящих сообщений
                 if message:
-                    profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                    # 0|mxr-api  | INFO - Информация о профиле: {'id': '9653126878086230', 'username': 'themixai', 'account_type': 'BUSINESS', 'media_count': 5}
-                    
-                    # user_agent_id = profile_user.get("id")
-                    username = profile_user.get("username")
-
                     # Эхо-сообщение
                     if message.get('is_echo'):
+                        profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
+                        user_agent_id = profile_user.get("id")
+                        username = profile_user.get("username")
                         if username:
                             background_tasks.add_task(
                                 update_webhook_instagram_id,
@@ -134,7 +131,7 @@ def webhook_instagram(private_router: APIRouter):
                     customer_username = profile_customer.get('username')
                     customer_avatar = profile_customer.get('profile_pic')
                     customer_follower_count = profile_customer.get('follower_count')
-                    # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
+                    logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
                         audio, img_url, share_url, story_url, reply_id = await handler_instagram(
