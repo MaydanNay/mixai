@@ -252,4 +252,8 @@ textarea {
     html, body {
         overflow: auto;
     }
+
+    .shop-content-2 {
+        padding: 0px;
+    }
 }
