@@ -49,15 +49,14 @@ def chat(mixs_router: APIRouter, templates):
         
         # Берём agent_id из базы данных
         result = await db_conn.execute_query("""
-            SELECT agent_id, agent_name FROM managers_and_businesses.businesses WHERE business_id = $1
+            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
         """, params=(business_id,))
         if not result or not result[0]["agent_id"]:
             return RedirectResponse(url="/business/login", status_code=303)
         
         agent_id = result[0]["agent_id"]
-        agent_name = result[0]["agent_name"]
         
-        return templates.TemplateResponse("chat.html", {"request": request, "agent_name": agent_name})
+        return templates.TemplateResponse("chat.html", {"request": request})
 
 
     @mixs_router.websocket("/ws/chat")
