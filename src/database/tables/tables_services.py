@@ -27,11 +27,12 @@ CREATE_instagram_business_TABLE = """
         auth_instagram_id TEXT UNIQUE,
         instagram_access_token TEXT NOT NULL,
         instagram_refresh_token TEXT,
-        instagram_expires_in TIMESTAMPTZ NOT NULL,
+        instagram_expires_at TIMESTAMPTZ NOT NULL,
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
 """
+
 
 # Создание таблицы whatsapp_business
 CREATE_whatsapp_business_TABLE = """

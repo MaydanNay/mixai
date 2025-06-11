@@ -116,8 +116,8 @@ def auth_instagram(private_router: APIRouter):
         logger.info(f"\n\n[Auth Instagram] auth_instagram_id: {json.dumps(auth_instagram_id, indent=4, ensure_ascii=False)}")
         logger.info(f"[get_instagram_profile] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
-        profile_customer = await fetch_instagram_profile(access_token, auth_instagram_id)
-        logger.info(f"\n\n[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}")
+        # profile_customer = await fetch_instagram_profile(access_token, auth_instagram_id)
+        # logger.info(f"\n\n[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}")
 
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
@@ -138,15 +138,17 @@ def auth_instagram(private_router: APIRouter):
         html = """
             <!DOCTYPE html>
             <html>
-            <head><meta charset="utf-8"></head>
-            <body>
-                <script>
-                if (window.opener && !window.opener.closed) {
-                    window.opener.location.href = '/business/instagram';
-                }
-                window.close();
-                </script>
-            </body>
+                <head>
+                    <meta charset="utf-8">
+                </head>
+                <body>
+                    <script>
+                        if (window.opener && !window.opener.closed) {
+                            window.opener.location.href = '/business/instagram';
+                        }
+                        window.close();
+                    </script>
+                </body>
             </html>
         """
         # Создаём HTMLResponse, затем через set_cookie добавляем куки
