@@ -43,6 +43,21 @@ async def get_long_lived_token(access_token: str):
         logger.error(f"Не удалось получить долгосрочный токен: {response.text}")
         return None
 
+async def subscribe_to_webhook(business_account_id: str, access_token: str):
+    url = f"https://graph.instagram.com/v22.0/{business_account_id}/subscriptions"
+    payload = {
+        "object": "instagram",
+        "callback_url": "https://mxr.kz/instagram/webhook",
+        "fields": "messages",
+        "access_token": access_token,
+        "verify_token": os.getenv('VERIFY_TOKEN')
+    }
+    async with httpx.AsyncClient() as client:
+        response = await client.post(url, json=payload)
+        if response.status_code == 200:
+            logger.info(f"Webhook успешно подписан для ID: {business_account_id}")
+        else:
+            logger.error(f"Ошибка подписки на webhook: {response.text}")
 
 def auth_instagram(private_router: APIRouter):
     @private_router.get("/auth/instagram")
@@ -129,6 +144,10 @@ def auth_instagram(private_router: APIRouter):
 
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
+
+        subscribe_to_webhook = await subscribe_to_webhook(user_agent_id, access_token)
+        logger.info(f"[subscribe_to_webhook] subscribe_to_webhook: {json.dumps(subscribe_to_webhook, indent=4, ensure_ascii=False)}\n\n")
+
 
         # Обновим таблицу agent_configs
         await db_conn.execute_query("""

@@ -79,7 +79,6 @@ def webhook_instagram(private_router: APIRouter):
         background_tasks: BackgroundTasks,
         x_hub_signature_256: str = Header(None)
     ):
-        """POST-запрос для получения уведомлений"""
         raw_body = await request.body()
         
         # Проверяем подпись
@@ -133,9 +132,6 @@ def webhook_instagram(private_router: APIRouter):
                     customer_avatar = profile_customer.get('profile_pic')
                     customer_follower_count = profile_customer.get('follower_count')
                     logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
-
-                    profile_business = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                    logging.info(f"[fetch_instagram_profile] profile_business: {json.dumps(profile_business, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
                         audio, img_url, share_url, story_url, reply_id = await handler_instagram(
