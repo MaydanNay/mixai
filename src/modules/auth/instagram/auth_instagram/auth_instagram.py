@@ -116,6 +116,14 @@ def auth_instagram(private_router: APIRouter):
         logger.info(f"\n\n[Auth Instagram] auth_instagram_id: {json.dumps(auth_instagram_id, indent=4, ensure_ascii=False)}")
         logger.info(f"[get_instagram_profile] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
+        # 0|mxr-api  | [Auth Instagram] auth_instagram_id: 9653126878086230
+        # 0|mxr-api  | INFO - [get_instagram_profile] profile_info: {
+        # 0|mxr-api  |     "id": "9653126878086230",
+        # 0|mxr-api  |     "username": "themixai",
+        # 0|mxr-api  |     "account_type": "BUSINESS",
+        # 0|mxr-api  |     "media_count": 5
+        # 0|mxr-api  | }
+
         # profile_customer = await fetch_instagram_profile(access_token, auth_instagram_id)
         # logger.info(f"\n\n[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}")
 

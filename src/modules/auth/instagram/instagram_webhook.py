@@ -88,7 +88,7 @@ def webhook_instagram(private_router: APIRouter):
             return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
 
         data = json.loads(raw_body)
-        # logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+        logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
         # Базовая проверка структуры для Instagram API
         if "object" not in data or "entry" not in data:
@@ -110,7 +110,9 @@ def webhook_instagram(private_router: APIRouter):
                 # Обработка входящих сообщений
                 if message:
                     profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                    user_agent_id = profile_user.get("id")
+                    # 0|mxr-api  | INFO - Информация о профиле: {'id': '9653126878086230', 'username': 'themixai', 'account_type': 'BUSINESS', 'media_count': 5}
+                    
+                    # user_agent_id = profile_user.get("id")
                     username = profile_user.get("username")
 
                     # Эхо-сообщение
