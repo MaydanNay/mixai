@@ -88,7 +88,6 @@ def webhook_instagram(private_router: APIRouter):
             return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
 
         data = json.loads(raw_body)
-        logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
         # Базовая проверка структуры для Instagram API
         if "object" not in data or "entry" not in data:
@@ -121,6 +120,8 @@ def webhook_instagram(private_router: APIRouter):
                                 business_account_id)
                         continue
 
+                    logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+
                     # Извлечение текста и вложений
                     text_body = message.get('text')
                     attachments = message.get('attachments', [])
@@ -132,6 +133,9 @@ def webhook_instagram(private_router: APIRouter):
                     customer_avatar = profile_customer.get('profile_pic')
                     customer_follower_count = profile_customer.get('follower_count')
                     logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
+
+                    profile_business = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
+                    logging.info(f"[fetch_instagram_profile] profile_business: {json.dumps(profile_business, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
                         audio, img_url, share_url, story_url, reply_id = await handler_instagram(
