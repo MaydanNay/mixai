@@ -220,8 +220,8 @@ textarea {
     }
 
     .background {
-        background: none !important;
-        background-color: #fff !important;
+        /* background: none !important; */
+        /* background-color: #fff !important; */
         height: 100vh;
         overflow: hidden;
     }
