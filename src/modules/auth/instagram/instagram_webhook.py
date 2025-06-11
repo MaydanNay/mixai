@@ -108,15 +108,13 @@ def webhook_instagram(private_router: APIRouter):
                 # Обработка входящих сообщений
                 if message:
                     profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                    logging.info(f"=== [instagram_webhook] business_account_id: === {json.dumps(business_account_id, indent=4, ensure_ascii=False)}\n\n")
-                    logging.info(f"[instagram_webhook] profile_user: {json.dumps(profile_user, indent=4, ensure_ascii=False)}\n\n")
+                    # logging.info(f"[instagram_webhook] profile_user: {json.dumps(profile_user, indent=4, ensure_ascii=False)}\n\n")
 
+                    username = profile_user.get("username")
                     user_agent_id = profile_user.get("id")
                     if not user_agent_id:
                         logging.error(f"Не удалось получить user_agent_id для business_account_id={business_account_id}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Не удалось получить ID агента"})
-                    
-                    username = profile_user.get("username")
                     
                     # Эхо-сообщение
                     if message.get('is_echo'):
@@ -136,7 +134,7 @@ def webhook_instagram(private_router: APIRouter):
                     """, (user_agent_id,))
 
                     # Получаем информацию о пользователе
-                    profile_customer = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, sender_id)
+                    profile_customer = await fetch_instagram_profile(business_access_token, sender_id)
                     customer_name = profile_customer.get('name')
                     customer_username = profile_customer.get('username')
                     customer_avatar = profile_customer.get('profile_pic')
