@@ -43,8 +43,8 @@ async def get_long_lived_token(access_token: str):
         logger.error(f"Не удалось получить долгосрочный токен: {response.text}")
         return None
 
-async def subscribe_to_webhook(business_account_id: str, access_token: str):
-    url = f"https://graph.instagram.com/v22.0/{business_account_id}/subscriptions"
+async def subscribe_to_webhook(INSTAGRAM_APP_ID: str, access_token: str):
+    url = f"https://graph.instagram.com/v22.0/{INSTAGRAM_APP_ID}/subscriptions"
     payload = {
         "object": "instagram",
         "callback_url": "https://mxr.kz/instagram/webhook",
@@ -55,7 +55,7 @@ async def subscribe_to_webhook(business_account_id: str, access_token: str):
     async with httpx.AsyncClient() as client:
         response = await client.post(url, json=payload)
         if response.status_code == 200:
-            logger.info(f"Webhook успешно подписан для ID: {business_account_id}")
+            logger.info(f"Webhook успешно подписан для: {access_token}")
         else:
             logger.error(f"Ошибка подписки на webhook: {response.text}")
 
@@ -145,7 +145,7 @@ def auth_instagram(private_router: APIRouter):
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
 
-        subscribe_webhook = await subscribe_to_webhook(user_agent_id, access_token)
+        subscribe_webhook = await subscribe_to_webhook(INSTAGRAM_APP_ID, access_token)
         logger.info(f"[subscribe_to_webhook] subscribe_to_webhook: {json.dumps(subscribe_webhook, indent=4, ensure_ascii=False)}\n\n")
 
 
