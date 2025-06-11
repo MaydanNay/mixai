@@ -145,8 +145,8 @@ def auth_instagram(private_router: APIRouter):
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
 
-        subscribe_to_webhook = await subscribe_to_webhook(user_agent_id, access_token)
-        logger.info(f"[subscribe_to_webhook] subscribe_to_webhook: {json.dumps(subscribe_to_webhook, indent=4, ensure_ascii=False)}\n\n")
+        subscribe_webhook = await subscribe_to_webhook(user_agent_id, access_token)
+        logger.info(f"[subscribe_to_webhook] subscribe_to_webhook: {json.dumps(subscribe_webhook, indent=4, ensure_ascii=False)}\n\n")
 
 
         # Обновим таблицу agent_configs
