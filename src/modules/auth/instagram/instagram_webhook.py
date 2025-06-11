@@ -175,7 +175,7 @@ def webhook_instagram(private_router: APIRouter):
                     # Передаём сообщение в пакет обработчику диалога
                     try:
                         bot_handler = await get_bot_handler(
-                            agent_id=user_agent_id, access_token=business_access_token, channel=service)
+                            agent_id=user_agent_id, access_token=INSTAGRAM_ACCESS_TOKEN, channel=service)
                         await bot_handler.add_message(
                             sender_id, text_body, audio, img_url, share_url, story_url, reply_id)
                     except Exception as add_msg_err:
