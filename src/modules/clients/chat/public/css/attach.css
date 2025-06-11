@@ -184,6 +184,7 @@
     .chat-input-container {
         border-radius: 15px;
         padding-top: 3px;
+        grid-template-columns: 30px 70%;
     }
 
     .chat-input-container .send-button {
