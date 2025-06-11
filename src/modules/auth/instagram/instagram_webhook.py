@@ -139,6 +139,7 @@ def webhook_instagram(private_router: APIRouter):
 
                     # Распаковываем
                     business_id, agent_id, encrypted_token = row
+                    logging.info(f"[fetch_instagram_profile] agent_id: {json.dumps(agent_id, indent=4, ensure_ascii=False)}\n\n")
 
                     # Если как строка, то сначала в байты:
                     business_access_token = cipher.decrypt(encrypted_token.encode()).decode()
