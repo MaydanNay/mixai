@@ -127,19 +127,22 @@ def webhook_instagram(private_router: APIRouter):
                     attachments = message.get('attachments', [])
 
                     # Выполняем запрос — ожидаем, что вернётся либо кортеж (agent_id, encrypted_token),
-                    row = await db_conn.execute_query("""
+                    rows = await db_conn.execute_query("""
                         SELECT business_id, agent_id, instagram_access_token 
                         FROM services.instagram_business 
                         WHERE auth_instagram_id = $1
                     """, (user_agent_id,))
 
-                    # Если возвращается список строк, берём первую
-                    if isinstance(row, list):
-                        row = row[0]
+                    # rows теперь список Record
+                    if not rows:
+                        logging.error(f"No record for auth_instagram_id={user_agent_id}")
+                        return JSONResponse(status_code=404, content={"status":"error","message":"No token found"})
 
-                    # Распаковываем
-                    business_id, agent_id, encrypted_token = row
-                    logging.info(f"[fetch_instagram_profile] agent_id: {json.dumps(agent_id, indent=4, ensure_ascii=False)}\n\n")
+                    record = rows[0]
+                    business_id = record["business_id"]
+                    agent_id = record["agent_id"]
+                    encrypted_token = record["instagram_access_token"]
+                    logging.info(f"[instagram_webhook] agent_id: {agent_id}")
 
                     # Если как строка, то сначала в байты:
                     business_access_token = cipher.decrypt(encrypted_token.encode()).decode()
