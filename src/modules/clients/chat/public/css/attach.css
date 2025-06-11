@@ -178,3 +178,15 @@
     width: 30px;
     height: 30px;
 }
+
+@media (max-width: 768px) {
+    #message-input {
+        border-radius: 15px;
+
+    }
+
+    .chat-input-container {
+        border-radius: 15px;
+        padding-top: 3px;
+    }
+}
