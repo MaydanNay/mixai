@@ -22,6 +22,7 @@ CREATE_instagram_business_TABLE = """
     CREATE TABLE IF NOT EXISTS services.instagram_business (
         business_id TEXT,
         business_name TEXT,
+        agent_id TEXT,
         instagram_id SERIAL PRIMARY KEY,
         webhook_instagram_id TEXT,
         auth_instagram_id TEXT UNIQUE,

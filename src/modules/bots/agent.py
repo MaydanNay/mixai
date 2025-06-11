@@ -14,7 +14,7 @@ class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
     async def initialize(self):
-        logger.info(f"Попытка найти agent_id={self.agent_id} в bots.agent_configs")
+        logger.info(f"Ищем agent_id={self.agent_id} в bots.agent_configs")
 
         # Извлекаем данные агента из БД
         config = await db_conn.execute_query("""
@@ -24,27 +24,6 @@ class AI_consultant(OpenAIAgents):
             logger.error(f"Агент с ID {self.agent_id} не найден в bots.agent_configs")
             raise ValueError(f"Агент с ID {self.agent_id} не найден")
         self.cfg = config[0]
-
-        # # Загружаем субагентов
-        # self.subagents = []
-        # subagents_list = self.cfg.get("agent_subagents") or []
-        # for sub in subagents_list:
-        #     sub_cfg = await db_conn.execute_query("""
-        #         SELECT * FROM bots.subagent_configs WHERE subagent_id = $1
-        #     """, params=(sub["subagent_id"],), fetch=True)
-        #     if sub_cfg:
-        #         self.subagents.append(
-        #             Agent(
-        #                 name=sub_cfg[0]["subagent_name"],
-        #                 instructions=sub_cfg[0]["subagent_instructions"],
-        #                 model="gpt-4o-mini",
-        #                 tools=sub_cfg[0]["subagent_tools"],
-        #                 mcp_servers=[]
-        #             )
-        #         )
-        #     else:
-        #         logger.warning(f"Субагент с ID {sub['subagent_id']} не найден")
-        # return self.cfg, self.subagents
 
         return self.cfg
     

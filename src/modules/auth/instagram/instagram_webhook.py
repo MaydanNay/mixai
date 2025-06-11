@@ -3,6 +3,7 @@ import json
 import hmac
 import hashlib
 import logging
+from cryptography.fernet import Fernet
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
@@ -19,6 +20,10 @@ _bot_handlers = {}
 VERIFY_TOKEN = os.getenv('VERIFY_TOKEN')
 INSTAGRAM_APP_SECRET = os.getenv('INSTAGRAM_APP_SECRET')
 INSTAGRAM_ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
+
+# Настройка шифрования
+ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
+cipher = Fernet(ENCRYPTION_KEY)
 
 async def get_bot_handler(agent_id: str, access_token: str, channel: str, agent_name: str = None) -> UserMessageHandler:
     if agent_id not in _bot_handlers:
@@ -53,14 +58,6 @@ async def update_webhook_instagram_id(business_name: str, webhook_id: str):
         WHERE business_name = $2;
     """
     await db_conn.execute_query(query, (webhook_id, business_name))
-
-async def insert_inst(webhook_id):
-    query = """
-        SELECT instagram_access_token 
-        FROM services.instagram_business 
-        WHERE auth_instagram_id = $1
-    """
-    await db_conn.execute_query(query, (webhook_id,))
 
 def webhook_instagram(private_router: APIRouter):
     @private_router.get('/instagram/webhook')
@@ -129,12 +126,25 @@ def webhook_instagram(private_router: APIRouter):
                     text_body = message.get('text')
                     attachments = message.get('attachments', [])
 
-                    business_access_token = await db_conn.execute_query("""
-                        SELECT instagram_access_token FROM services.instagram_business WHERE auth_instagram_id = $1
+                    # Выполняем запрос — ожидаем, что вернётся либо кортеж (agent_id, encrypted_token),
+                    row = await db_conn.execute_query("""
+                        SELECT business_id, agent_id, instagram_access_token 
+                        FROM services.instagram_business 
+                        WHERE auth_instagram_id = $1
                     """, (user_agent_id,))
 
+                    # Если возвращается список строк, берём первую
+                    if isinstance(row, list):
+                        row = row[0]
+
+                    # Распаковываем
+                    business_id, agent_id, encrypted_token = row
+
+                    # Если как строка, то сначала в байты:
+                    business_access_token = cipher.decrypt(encrypted_token.encode()).decode()
+
                     # Получаем информацию о пользователе
-                    profile_customer = await fetch_instagram_profile(INSTAGRAM_ACCESS_TOKEN, sender_id)
+                    profile_customer = await fetch_instagram_profile(business_access_token, sender_id)
                     customer_name = profile_customer.get('name')
                     customer_username = profile_customer.get('username')
                     customer_avatar = profile_customer.get('profile_pic')
@@ -170,12 +180,10 @@ def webhook_instagram(private_router: APIRouter):
                     #         logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
                     #         return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
                     
-                    logging.info(f"Сравнение: business_account_id={business_account_id}, user_agent_id={user_agent_id}")
-
                     # Передаём сообщение в пакет обработчику диалога
                     try:
                         bot_handler = await get_bot_handler(
-                            agent_id=user_agent_id, access_token=INSTAGRAM_ACCESS_TOKEN, channel=service)
+                            agent_id=agent_id, access_token=business_access_token, channel=service)
                         await bot_handler.add_message(
                             sender_id, text_body, audio, img_url, share_url, story_url, reply_id)
                     except Exception as add_msg_err:

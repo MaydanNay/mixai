@@ -119,16 +119,23 @@ def auth_instagram(private_router: APIRouter):
         user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
 
-        # Обновим таблицу agent_configs
-        await db_conn.execute_query("""
-            UPDATE bots.agent_configs
-            SET agent_id = $1
-            WHERE business_id = $2;
-        """, params=(user_agent_id, business_id), fetch=False)
-        logger.info(f"\n\n[Auth Instagram] agent_id обновлен в bots.agent_configs: {user_agent_id}")
+        # Берём agent_id из БД
+        agent_id = await db_conn.execute_query("""
+            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
+        """, params=(business_id,))
+        if not agent_id or not agent_id[0]["agent_id"]:
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        # # Обновим таблицу agent_configs
+        # await db_conn.execute_query("""
+        #     UPDATE bots.agent_configs
+        #     SET agent_id = $1
+        #     WHERE business_id = $2;
+        # """, params=(user_agent_id, business_id), fetch=False)
+        # logger.info(f"\n\n[Auth Instagram] agent_id обновлен в bots.agent_configs: {user_agent_id}")
 
         # Сохраняем долгосрочный токен в БД
-        await save_instagram_token(business_id, business_name, auth_instagram_id, access_token, expires_in)
+        await save_instagram_token(business_id, business_name, agent_id, auth_instagram_id, access_token, expires_in)
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
         await refresh_tokens_periodically(business_id, business_name, auth_instagram_id)
