@@ -125,6 +125,7 @@ def auth_instagram(private_router: APIRouter):
             SET agent_id = $1
             WHERE business_id = $2;
         """, params=(user_agent_id, business_id), fetch=False)
+        logger.info(f"\n\n[Auth Instagram] agent_id обновлен в bots.agent_configs: {user_agent_id}")
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(business_id, business_name, auth_instagram_id, access_token, expires_in)
