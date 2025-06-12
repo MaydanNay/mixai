@@ -1,20 +1,16 @@
+import datetime
 import io
 import os
 import json
 import uuid
 import logging
 from PIL import Image
-from dotenv import load_dotenv
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.bots.utils.download_images_crm import download_images_combined
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
-
-# Загрузка переменных окружения
-# load_dotenv('src/config/.env', override=True)
 
 url_images = os.getenv("URL_IMAGES")
 
@@ -49,6 +45,9 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 products_list = raw
             else:
                 products_list = []
+        
+        # Сортируем товары по дате создания (от новых к старым)
+        products_list.sort(key=lambda p: p.get("created_at", ""), reverse=True)
 
         return {"products": products_list}
 
@@ -135,7 +134,8 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 "quantity": product_quantity,
                 "description": product_description or "",
                 "image": image_path,
-                "image_url": image_url
+                "image_url": image_url,
+                "created_at": datetime.datetime.now().isoformat()
             }
             existing_products.append(new_product)
 
