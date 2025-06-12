@@ -96,7 +96,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 raw = await product_image.read()
                 img = Image.open(io.BytesIO(raw)).convert("RGB")
                 output_io = io.BytesIO()
-                img.save(output_io, format="WEBP", quality=50)
+                img.save(output_io, format="JPEG", quality=50)
 
                 # 1) Генерим имя и сохраняем в локальную папку
                 filename = f"product_{business_id}_{uuid.uuid4().hex}.jpg"
