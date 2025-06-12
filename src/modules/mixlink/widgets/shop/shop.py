@@ -1,9 +1,10 @@
-import datetime
 import io
 import os
 import json
 import uuid
+import pytz
 import logging
+import datetime
 from PIL import Image
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
@@ -125,8 +126,8 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             product["quantity"] = product_quantity
             product["description"] = product_description or ""
         else:
-            if image_path is None:
-                raise HTTPException(status_code=400, detail="Изображение товара обязательно для нового товара")
+            tz = pytz.timezone('Asia/Almaty')
+            created_at = datetime.datetime.now(tz).isoformat()
             new_product = {
                 "id": str(uuid.uuid4()),
                 "name": product_name,
@@ -135,7 +136,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 "description": product_description or "",
                 "image": image_path,
                 "image_url": image_url,
-                "created_at": datetime.datetime.now().isoformat()
+                "created_at": created_at
             }
             existing_products.append(new_product)
 

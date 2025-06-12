@@ -33,8 +33,37 @@ function createProductCard(product, isPreview = false) {
 }
 
 // Функция для обновления списка товаров
+// function updateProductList() {
+//     products.sort((a, b) => Number(b.id) - Number(a.id));
+//     shopItemsContainer.innerHTML = "";
+//     shopContentContainer.innerHTML = "";
+
+//     const addBtn = document.createElement("button");
+//     addBtn.classList.add("add_product");
+//     addBtn.id = "add-new-product";
+//     addBtn.innerHTML = `<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">`;
+//     addBtn.addEventListener("click", function () {
+//         resetEditForm();
+//         currentEditIndex = null;
+//         editProductModal.style.display = "block";
+//         delete editProductModal.dataset.productId;
+//     });
+//     shopContentContainer.appendChild(addBtn);
+
+//     checkEmptyState();
+
+//     products.forEach((product) => {
+//         const price = parseFloat(product.price);
+//         const catalogCard = createProductCard(product);
+//         shopItemsContainer.appendChild(catalogCard);
+
+//         const previewCard = createProductCard(product, true);
+//         shopContentContainer.appendChild(previewCard);
+//     });
+// }
+
 function updateProductList() {
-    products.sort((a, b) => Number(b.id) - Number(a.id));
+    products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     shopItemsContainer.innerHTML = "";
     shopContentContainer.innerHTML = "";
 
