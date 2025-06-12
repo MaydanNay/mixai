@@ -125,12 +125,19 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 if index not in schedule_dict:
                     schedule_dict[index] = {}
                 schedule_dict[index][field] = form_data[key]
+
+        # business_payment = json.dumps(payment, ensure_ascii=False)
+        # business_delivery = json.dumps(delivery, ensure_ascii=False)
+        # business_phones = json.dumps(phones, ensure_ascii=False)
+        # business_links = json.dumps(links, ensure_ascii=False)
+
+        business_payment = ", ".join(payment) or "—"
+        business_delivery = ", ".join(delivery) or "—"
+        business_phones   = ", ".join(phones)   or "—"
+        business_links    = ", ".join(f"{l['type']}: {l['url']}" for l in links) or "—"
+
         schedule = [ScheduleItem(**item) for item in schedule_dict.values()]
-        business_payment = json.dumps(payment, ensure_ascii=False)
-        business_delivery = json.dumps(delivery, ensure_ascii=False)
         business_schedule = json.dumps([item.model_dump() for item in schedule], ensure_ascii=False)
-        business_phones = json.dumps(phones, ensure_ascii=False)
-        business_links = json.dumps(links, ensure_ascii=False)
         business_schedule_list = [item.model_dump() for item in schedule]
 
         agent_instructions = await agent_config(
@@ -161,8 +168,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 business_schedule = EXCLUDED.business_schedule,
                 business_phones = EXCLUDED.business_phones,
                 business_links = EXCLUDED.business_links;
-        """, params=(
-            agent_id, business_id, business_name, business_niche, business_description,
+        """, params=(agent_id, business_id, business_name, business_niche, business_description,
             business_address, business_payment, business_delivery, business_schedule,
             business_phones, business_links
         ), fetch=False)

@@ -109,7 +109,7 @@ def webhook_instagram(private_router: APIRouter):
                                 business_account_id)
                         continue
 
-                    logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+                    # logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
                     user_agent_id = profile_user.get("id")
                     if not user_agent_id:
