@@ -99,7 +99,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 img.save(output_io, format="WEBP", quality=50)
 
                 # 1) Генерим имя и сохраняем в локальную папку
-                filename = f"product_{business_id}_{uuid.uuid4().hex}.webp"
+                filename = f"product_{business_id}_{uuid.uuid4().hex}.jpg"
                 fullpath = os.path.join(UPLOAD_DIR, filename)
                 with open(fullpath, "wb") as f:
                     f.write(output_io.getvalue())

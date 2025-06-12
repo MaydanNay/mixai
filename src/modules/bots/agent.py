@@ -95,7 +95,7 @@ class AI_consultant(OpenAIAgents):
             {cfg['agent_instructions']}
 
             Товары / услуга бизнеса:
-                {products_list_str}
+            {products_list_str}
         """
         logging.info(f"[agent_inst] {agent_inst}")
 
