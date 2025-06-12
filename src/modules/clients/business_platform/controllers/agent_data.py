@@ -172,7 +172,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_phones_str,
             business_links_str
         )
-
+        logging.info(agent_instructions)
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (business_id, agent_id, agent_instructions)
             VALUES ($1, $2, $3)

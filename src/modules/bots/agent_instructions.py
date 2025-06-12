@@ -16,7 +16,7 @@ async def agent_config(
         for i in business_schedule
     )
 
-    INSTRUCTION = textwrap.dedent(f"""
+    INSTRUCTION = f"""
         Данные компании:
         1. Название: {business_name}
         2. Описание: {business_description or ""}
@@ -27,6 +27,6 @@ async def agent_config(
         7. График работы: {schedule_repr or ""}
         8. Контакты: {business_phones}
         9. Ссылки: {business_links}
-    """).strip()
+    """
 
     return INSTRUCTION
