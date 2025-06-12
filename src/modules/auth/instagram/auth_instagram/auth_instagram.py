@@ -126,6 +126,8 @@ def auth_instagram(private_router: APIRouter):
         if not agent_id or not agent_id[0]["agent_id"]:
             return RedirectResponse(url="/business/login", status_code=303)
 
+        logger.info(f"[auth_instagram] Получен agent_id из businesses: {agent_id}")
+
         # # Обновим таблицу agent_configs
         # await db_conn.execute_query("""
         #     UPDATE bots.agent_configs
