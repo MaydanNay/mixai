@@ -170,7 +170,7 @@
                         <p id="empty-shop-message" class="empty-message" style="display: none;">Магазин пустой</p>
                     {% endif %}
 
-                    {% for p in products %}
+                    {% for p in products|sort(attribute='created_at', reverse=True) %}
                         <div class="shop-item"
                             data-id="{{ p.id }}"
                             data-name="{{ p.name }}"
@@ -207,6 +207,7 @@
                         </div>
                     </div>
                 </div>
+
                 <div class="shop-content-2">
                     <div class="shop-items" id="shop-items"></div>
 
@@ -230,6 +231,7 @@
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
