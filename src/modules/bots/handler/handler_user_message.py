@@ -37,7 +37,7 @@ class UserMessageHandler:
         self.dispatcher = Dispatch(
             agent_id=self.agent_id, 
             access_token=self.access_token, 
-            crm="Pasiflora", 
+            crm="Pasiflora",
             channel=self.channel, 
             manager=self.manager, 
             customer_name=self.customer_name, 

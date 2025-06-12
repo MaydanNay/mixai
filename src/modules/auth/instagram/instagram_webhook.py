@@ -85,34 +85,23 @@ def webhook_instagram(private_router: APIRouter):
 
         data = json.loads(raw_body)
 
-        # Базовая проверка структуры для Instagram API
-        if "object" not in data or "entry" not in data:
-            logging.error("Некорректный формат данных: отсутствуют 'object' или 'entry'")
-            return JSONResponse(status_code=400, content={"status": "error", "message": "Некорректный формат данных"})
-
         # Определяем канал связи 
         service = data.get("object")
 
         # Обрабатываем каждую запись
         for entry in data['entry']:
             business_account_id = entry.get('id')
+            profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
+
             for msg_event in entry.get('messaging', []):
                 sender_id = msg_event.get('sender', {}).get('id')
                 message = msg_event.get('message')
 
                 # Обработка входящих сообщений
                 if message:
-                    profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                    # logging.info(f"[instagram_webhook] profile_user: {json.dumps(profile_user, indent=4, ensure_ascii=False)}\n\n")
-
-                    username = profile_user.get("username")
-                    user_agent_id = profile_user.get("id")
-                    if not user_agent_id:
-                        logging.error(f"Не удалось получить user_agent_id для business_account_id={business_account_id}")
-                        return JSONResponse(status_code=500, content={"status": "error", "message": "Не удалось получить ID агента"})
-                    
                     # Эхо-сообщение
                     if message.get('is_echo'):
+                        username = profile_user.get("username")
                         if username:
                             background_tasks.add_task(
                                 update_webhook_instagram_id,
@@ -122,11 +111,16 @@ def webhook_instagram(private_router: APIRouter):
 
                     logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
-                    # Извлечение текста и вложений
+                    user_agent_id = profile_user.get("id")
+                    if not user_agent_id:
+                        logging.error(f"Не удалось получить user_agent_id для business_account_id={business_account_id}")
+                        return JSONResponse(status_code=500, content={"status": "error", "message": "Не удалось получить ID агента"})
+
+                    # Извлекаем текст и вложения
                     text_body = message.get('text')
                     attachments = message.get('attachments', [])
 
-                    # Выполняем запрос — ожидаем, что вернётся либо кортеж (agent_id, encrypted_token),
+                    # Извлекаем данные из БД
                     rows = await db_conn.execute_query("""
                         SELECT business_id, agent_id, instagram_access_token 
                         FROM services.instagram_business 
@@ -145,10 +139,10 @@ def webhook_instagram(private_router: APIRouter):
                     logging.info(f"[instagram_webhook] agent_id: {agent_id}")
 
                     # Если как строка, то сначала в байты:
-                    business_access_token = cipher.decrypt(encrypted_token.encode()).decode()
+                    instagram_access_token = cipher.decrypt(encrypted_token.encode()).decode()
 
                     # Получаем информацию о пользователе
-                    profile_customer = await fetch_instagram_profile(business_access_token, sender_id)
+                    profile_customer = await fetch_instagram_profile(instagram_access_token, sender_id)
                     customer_name = profile_customer.get('name')
                     customer_username = profile_customer.get('username')
                     customer_avatar = profile_customer.get('profile_pic')
@@ -187,7 +181,7 @@ def webhook_instagram(private_router: APIRouter):
                     # Передаём сообщение в пакет обработчику диалога
                     try:
                         bot_handler = await get_bot_handler(
-                            agent_id=agent_id, access_token=business_access_token, channel=service)
+                            agent_id=agent_id, access_token=instagram_access_token, channel=service)
                         await bot_handler.add_message(
                             sender_id, text_body, audio, img_url, share_url, story_url, reply_id)
                     except Exception as add_msg_err:

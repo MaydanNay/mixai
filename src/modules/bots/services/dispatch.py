@@ -112,10 +112,11 @@ class Dispatch():
             retries = 0
             while retries < MAX_RETRIES:
                 try:
-                    image_request = process_user_message(assistant_message["text_response"])
-                    if not isinstance(assistant_message["text_response"], str):
-                        logging.error(f"Некорректный формат ответа: {assistant_message}")
-                        raise ValueError("Ответ ассистента должен быть строкой")
+                    image_request = ""
+                    # image_request = process_user_message(assistant_message["text_response"])
+                    # if not isinstance(assistant_message["text_response"], str):
+                    #     logging.error(f"Некорректный формат ответа: {assistant_message}")
+                    #     raise ValueError("Ответ ассистента должен быть строкой")
 
                     if self.channel == "instagram":
                         await send_message_user(

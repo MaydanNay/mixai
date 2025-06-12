@@ -116,7 +116,6 @@ def auth_instagram(private_router: APIRouter):
         logger.info(f"\n\n[Auth Instagram] auth_instagram_id: {json.dumps(auth_instagram_id, indent=4, ensure_ascii=False)}")
         logger.info(f"[get_instagram_profile] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
-        user_agent_id = profile_info.get("id")
         business_name = profile_info.get("username")
 
         # Берём agent_id из БД
@@ -126,16 +125,6 @@ def auth_instagram(private_router: APIRouter):
         agent_id = rows[0]["agent_id"]
         if not agent_id:
             return RedirectResponse(url="/business/login", status_code=303)
-
-        logger.info(f"[auth_instagram] Получен agent_id из businesses: {agent_id}")
-
-        # # Обновим таблицу agent_configs
-        # await db_conn.execute_query("""
-        #     UPDATE bots.agent_configs
-        #     SET agent_id = $1
-        #     WHERE business_id = $2;
-        # """, params=(user_agent_id, business_id), fetch=False)
-        # logger.info(f"\n\n[Auth Instagram] agent_id обновлен в bots.agent_configs: {user_agent_id}")
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(business_id, business_name, agent_id, auth_instagram_id, access_token, expires_in)
