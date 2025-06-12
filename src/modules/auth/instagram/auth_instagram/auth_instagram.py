@@ -120,10 +120,11 @@ def auth_instagram(private_router: APIRouter):
         business_name = profile_info.get("username")
 
         # Берём agent_id из БД
-        agent_id = await db_conn.execute_query("""
+        rows = await db_conn.execute_query("""
             SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
         """, params=(business_id,))
-        if not agent_id or not agent_id[0]["agent_id"]:
+        agent_id = rows[0]["agent_id"]
+        if not agent_id:
             return RedirectResponse(url="/business/login", status_code=303)
 
         logger.info(f"[auth_instagram] Получен agent_id из businesses: {agent_id}")
