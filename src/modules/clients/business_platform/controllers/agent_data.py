@@ -183,7 +183,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         return RedirectResponse(url="/business/agent/edit", status_code=303)
 
 
-
     @business_router.get("/business/agent/skills", response_class=HTMLResponse)
     async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Управление навыками агента"""
