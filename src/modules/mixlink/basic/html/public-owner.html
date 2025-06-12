@@ -17,6 +17,8 @@
 {% endblock %}
 
 {% block content %}
+    {% include "basic/html/cart.html" %}
+
     <div class="profile-edit-container">
         <div class="profile-cover-image"
             {% if cover_image %}
@@ -175,6 +177,7 @@
                             data-price="{{ p.price }}"
                             data-image="{{ p.image }}"
                             data-description="{{ p.description }}">
+
                             <div class="product-image">
                                 <img src="{{ p.image }}" alt="{{ p.name }}">
                             </div>
@@ -258,7 +261,7 @@
         })();
     </script>
 
-    <script>
+    <!-- <script>
     // Скрипт для переключения между вкладками "Виджеты" и "Магазин"
     function changeTab(tabName) {
         const widgetsTab = document.getElementById("tab-widgets");
@@ -322,5 +325,5 @@
             }
         }
     });
-    </script>
+    </script> -->
 {% endblock %}
