@@ -237,8 +237,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.get("/mxr", response_class=HTMLResponse)
     async def _get_mxr(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        if current_user is None:
-            return RedirectResponse(url=f"/business/login", status_code=303)
+        # if current_user is None:
+        #     return RedirectResponse(url=f"/business/login", status_code=303)
         mxr = current_user.get("mxr")
         if not mxr:
             logging.info(f"mxr отсутствует")
