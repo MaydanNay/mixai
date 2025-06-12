@@ -126,15 +126,15 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                     schedule_dict[index] = {}
                 schedule_dict[index][field] = form_data[key]
 
-        # business_payment = json.dumps(payment, ensure_ascii=False)
-        # business_delivery = json.dumps(delivery, ensure_ascii=False)
-        # business_phones = json.dumps(phones, ensure_ascii=False)
-        # business_links = json.dumps(links, ensure_ascii=False)
+        business_payment = json.dumps(payment, ensure_ascii=False)
+        business_delivery = json.dumps(delivery, ensure_ascii=False)
+        business_phones = json.dumps(phones, ensure_ascii=False)
+        business_links = json.dumps(links, ensure_ascii=False)
 
-        business_payment = ", ".join(payment) or "—"
-        business_delivery = ", ".join(delivery) or "—"
-        business_phones   = ", ".join(phones)   or "—"
-        business_links    = ", ".join(f"{l['type']}: {l['url']}" for l in links) or "—"
+        business_payment_str = ", ".join(payment) or "—"
+        business_delivery_str = ", ".join(delivery) or "—"
+        business_phones_str   = ", ".join(phones)   or "—"
+        business_links_str    = ", ".join(f"{l['type']}: {l['url']}" for l in links) or "—"
 
         schedule = [ScheduleItem(**item) for item in schedule_dict.values()]
         business_schedule = json.dumps([item.model_dump() for item in schedule], ensure_ascii=False)
@@ -145,11 +145,11 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_niche, 
             business_description, 
             business_address, 
-            business_payment, 
-            business_delivery, 
+            business_payment_str, 
+            business_delivery_str, 
             business_schedule_list, 
-            business_phones,
-            business_links
+            business_phones_str,
+            business_links_str
         )
         await db_conn.execute_query("""
             INSERT INTO bots.agent_instructions(
