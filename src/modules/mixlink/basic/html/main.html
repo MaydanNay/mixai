@@ -10,26 +10,36 @@
             margin-bottom: 16px;
         }
 
+        /* в вашем {% block extra_css %} */
         .save-button {
-            position: fixed;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%) translateY(0);
-            transition: transform 0.4s ease, opacity 0.4s ease;
-            width: 100%;
-            margin-bottom: 20px;
-            height: 55px;
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            z-index: 2000;
-            border-radius: 27px;
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%) translateY(0);
+        transition: transform 0.4s ease, opacity 0.4s ease;
+        width: 100%;
+        margin-bottom: 20px;
+        height: 55px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        z-index: 2000;
+        border-radius: 27px;
+        cursor: pointer;
         }
         .save-button.hidden {
-            transform: translateX(-50%) translateY(100%);
-            opacity: 0;
-            pointer-events: none;
+        transform: translateX(-50%) translateY(100%);
+        opacity: 0;
+        pointer-events: none;
         }
+        /* при hover или active мы не даём никакого сдвига */
+        .save-button:hover,
+        .save-button:active {
+        transform: translateX(-50%) translateY(0) !important;
+        opacity: 1 !important;
+        pointer-events: auto;
+        }
+
     </style>
 
     
@@ -225,41 +235,36 @@
 <script src="/mixlink/widgets/youtube/youtube.js"></script>
 
 <script>
-    document.addEventListener("DOMContentLoaded", () => {
-    const btn = document.getElementById("save-button");
-    let inactivityTimer;
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("save-button");
+  let inactivityTimer;
 
-    const showBtn = () => {
-        btn.classList.remove("hidden");
-        resetTimer();
-    };
-
-    const hideBtn = () => {
-        btn.classList.add("hidden");
-    };
-
-    const resetTimer = () => {
-        clearTimeout(inactivityTimer);
-        inactivityTimer = setTimeout(hideBtn, 3000);
-    };
-
-    // Список событий, которые считаются активностью
-    ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt =>
-        document.addEventListener(evt, showBtn, {passive: true})
-    );
-
-    // Когда вкладка теряет фокус — тоже начинаем таймер
-    window.addEventListener("blur", () => {
-        clearTimeout(inactivityTimer);
-        inactivityTimer = setTimeout(hideBtn, 3000);
-    });
-
-    // При возвращении фокуса — сразу показать
-    window.addEventListener("focus", showBtn);
-
-    // Запускаем первый таймер
+  const showBtn = () => {
+    btn.classList.remove("hidden");
     resetTimer();
-    });
+  };
+  const hideBtn = () => btn.classList.add("hidden");
+  const resetTimer = () => {
+    clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(hideBtn, 3000);
+  };
+
+  // Любая активность по странице — показываем кнопку и перезапускаем таймер
+  ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt =>
+    document.addEventListener(evt, showBtn, { passive: true })
+  );
+  window.addEventListener("blur", () => resetTimer());
+  window.addEventListener("focus", showBtn);
+
+  // Остановим таймер, если пользователь навёл курсор или держит кнопку нажатой
+  btn.addEventListener("mouseenter", () => clearTimeout(inactivityTimer));
+  btn.addEventListener("mouseleave", () => resetTimer());
+  btn.addEventListener("mousedown", () => clearTimeout(inactivityTimer));
+  btn.addEventListener("mouseup", () => resetTimer());
+
+  // Запускаем первый таймер при загрузке
+  resetTimer();
+});
 </script>
 
 
