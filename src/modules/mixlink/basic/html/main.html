@@ -58,8 +58,6 @@
                 <div id="char-counter">0/300</div>
             </div>
 
-            <button class="save-button" form="edit-profile-form" id="save-button">Сохранить</button>
-
             <!-- Сохранённые ссылки (если есть) -->
             <input type="hidden" name="links" id="links-field">
             <div class="saved-links-container">
@@ -180,7 +178,11 @@
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
                     <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.webp');" 
                         data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
-                    </div>                    
+                    </div>
+
+                    <div class="bottom-nav" id="bottomNav">
+                        <button class="save-button" form="edit-profile-form" id="save-button">Сохранить</button>
+                    </div>
                 </div>
             </div>
             {% include "widgets/links/links.html" %}
