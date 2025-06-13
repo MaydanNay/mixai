@@ -9,35 +9,33 @@
         .youtube-container iframe {
             margin-bottom: 16px;
         }
-
         .save-button {
-        position: fixed;
-        bottom: 0;
-        left: 50%;
-        transform: translateX(-50%) translateY(0);
-        transition: transform 0.4s ease, opacity 0.4s ease;
-        width: 100%;
-        margin-bottom: 20px;
-        height: 55px;
-        display: flex;
-        justify-content: space-around;
-        align-items: center;
-        z-index: 2000;
-        border-radius: 27px;
-        cursor: pointer;
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%) translateY(0);
+            transition: transform 0.4s ease, opacity 0.4s ease;
+            width: 100px;
+            margin-bottom: 20px;
+            height: 55px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 2000;
+            border-radius: 27px;
+            cursor: pointer;
         }
         .save-button.hidden {
-        transform: translateX(-50%) translateY(100%);
-        opacity: 0;
-        pointer-events: none;
+            transform: translateX(-50%) translateY(100%);
+            opacity: 0;
+            pointer-events: none;
         }
         .save-button:hover,
         .save-button:active {
-        transform: translateX(-50%) translateY(0) !important;
-        opacity: 1 !important;
-        pointer-events: auto;
+            transform: translateX(-50%) translateY(0) !important;
+            opacity: 1 !important;
+            pointer-events: auto;
         }
-
     </style>
 
     
@@ -244,7 +242,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const hideBtn = () => btn.classList.add("hidden");
   const resetTimer = () => {
     clearTimeout(inactivityTimer);
-    inactivityTimer = setTimeout(hideBtn, 3000);
+    inactivityTimer = setTimeout(hideBtn, 1500);
   };
 
   // Любая активность по странице — показываем кнопку и перезапускаем таймер
