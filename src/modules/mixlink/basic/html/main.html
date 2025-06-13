@@ -9,9 +9,22 @@
         .youtube-container iframe {
             margin-bottom: 16px;
         }
-        .save-button {
-            position: fixed;
+        .save-button-main {
+            width: 50%;
             max-width: 200px;
+            padding: 16px 20px;
+            margin: 30px auto 40px auto;
+            text-align: center;
+            /* background-color: #CFCFCF; */
+            background-color: #f86e6e;
+            color: #000;
+            border: none;
+            border-radius: 40px;
+            font-size: 15px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+
+            position: fixed;
             bottom: 0;
             left: 50%;
             transform: translateX(-50%) translateY(0);
@@ -24,16 +37,24 @@
             z-index: 999;
             cursor: pointer;
         }
-        .save-button.hidden {
+        .save-button-main.hidden {
             transform: translateX(-50%) translateY(100%);
             opacity: 0;
             pointer-events: none;
         }
-        .save-button:hover,
-        .save-button:active {
+        .save-button-main:hover,
+        .save-button-main:active {
+            background-color: #d9d9d9;
             transform: translateX(-50%) translateY(0) !important;
             opacity: 1 !important;
             pointer-events: auto;
+        }
+
+        .save-button-main:active {
+            background-color: #888888;
+            transform: scale(0.95);
+
+            /* transform: translateX(-50%) translateY(0) !important; */
         }
     </style>
 
