@@ -32,9 +32,9 @@ def youtube(mix_link: APIRouter, templates):
 
         # Получаем текущие блоки
         row = await db_conn.execute_query("""
-            SELECT business_youtube_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+            SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
         """, (business_id,))
-        raw = row[0].get("business_youtube_blocks") if row else None
+        raw = row[0].get("business_blocks") if row else None
         try:
             existing = json.loads(raw) if raw else []
         except json.JSONDecodeError:
@@ -62,7 +62,7 @@ def youtube(mix_link: APIRouter, templates):
         # Сохраняем обратно
         await db_conn.execute_query("""
             UPDATE managers_and_businesses.businesses
-            SET business_youtube_blocks = $2
+            SET business_blocks = $2
             WHERE business_id = $1
         """, (business_id, json.dumps(existing)), fetch=False)
 
@@ -80,9 +80,9 @@ def youtube(mix_link: APIRouter, templates):
 
         # Достаём текущие блоки
         row = await db_conn.execute_query("""
-            SELECT business_youtube_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+            SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
         """, (business_id,))
-        raw = row[0].get("business_youtube_blocks") if row else None
+        raw = row[0].get("business_blocks") if row else None
         try:
             existing = json.loads(raw) if raw else []
         except json.JSONDecodeError:
@@ -95,7 +95,7 @@ def youtube(mix_link: APIRouter, templates):
 
         await db_conn.execute_query("""
             UPDATE managers_and_businesses.businesses
-            SET business_youtube_blocks = $2
+            SET business_blocks = $2
             WHERE business_id = $1
         """, (business_id, json.dumps(existing)), fetch=False)
 

@@ -75,6 +75,53 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             if isinstance(link, dict) and 'url' in link:
                 link['icon'] = get_platform_icon(link['url'])
         
+        # # Вычитываем поле business_blocks из БД
+        # blocks = []
+        # row = await db_conn.execute_query("""
+        #     SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+        # """, (current_user["business_id"],))
+        # if row and row[0].get("business_blocks") is not None:
+        #     raw = row[0]["business_blocks"]
+        #     if isinstance(raw, str):
+        #         try:
+        #             blocks = json.loads(raw)
+        #         except json.JSONDecodeError:
+        #             blocks = []
+        #     elif isinstance(raw, list):
+        #         blocks = raw
+        #     else:
+        #         blocks = []
+
+        # # Вычитываем поле business_blocks из БД
+        # youtube_blocks = []
+        # row = await db_conn.execute_query("""
+        #     SELECT business_youtube_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+        # """, (current_user["business_id"],))
+        # if row and row[0].get("business_youtube_blocks") is not None:
+        #     raw = row[0]["business_youtube_blocks"]
+        #     if isinstance(raw, str):
+        #         try:
+        #             youtube_blocks = json.loads(raw)
+        #         except json.JSONDecodeError:
+        #             youtube_blocks = []
+        #     elif isinstance(raw, list):
+        #         youtube_blocks = raw
+        #     else:
+        #         youtube_blocks = []
+
+        # # Вытягиваем video_id для всех youtube-блоков
+        # for b in youtube_blocks:
+        #     if b.get("type") == "youtube" and b.get("url"):
+        #         m = re.search(r"(?:youtu\.be/|v=|embed/)([A-Za-z0-9_-]{11})", b["url"])
+        #         b["video_id"] = m.group(1) if m else None
+
+        # # Объединяем blocks и youtube_blocks
+        # all_blocks = []
+        # if blocks:
+        #     all_blocks.extend(blocks)
+        # if youtube_blocks:
+        #     all_blocks.extend(youtube_blocks)
+
         # Вычитываем поле business_blocks из БД
         blocks = []
         row = await db_conn.execute_query("""
@@ -92,36 +139,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             else:
                 blocks = []
 
-        # Вычитываем поле business_youtube_blocks из БД
-        youtube_blocks = []
-        row = await db_conn.execute_query("""
-            SELECT business_youtube_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
-        """, (current_user["business_id"],))
-        if row and row[0].get("business_youtube_blocks") is not None:
-            raw = row[0]["business_youtube_blocks"]
-            if isinstance(raw, str):
-                try:
-                    youtube_blocks = json.loads(raw)
-                except json.JSONDecodeError:
-                    youtube_blocks = []
-            elif isinstance(raw, list):
-                youtube_blocks = raw
-            else:
-                youtube_blocks = []
+        # Теперь all_blocks просто равно blocks
+        all_blocks = blocks
 
-        # Вытягиваем video_id для всех youtube-блоков
-        for b in youtube_blocks:
-            if b.get("type") == "youtube" and b.get("url"):
-                m = re.search(r"(?:youtu\.be/|v=|embed/)([A-Za-z0-9_-]{11})", b["url"])
-                b["video_id"] = m.group(1) if m else None
-
-        # Объединяем blocks и youtube_blocks
-        all_blocks = []
-        if blocks:
-            all_blocks.extend(blocks)
-        if youtube_blocks:
-            all_blocks.extend(youtube_blocks)
-
+        # Определение тарифа
         tariff = "mixboost"
         mixboost = False
         mixsinergy = False
@@ -206,17 +227,24 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         logging.info(f"[products] {products}")
         
+        # all_blocks = []
+        # if biz.get("business_blocks"):
+        #     try:
+        #         all_blocks.extend(json.loads(biz["business_blocks"]))
+        #     except:
+        #         pass
+        # if biz.get("business_youtube_blocks"):
+        #     try:
+        #         all_blocks.extend(json.loads(biz["business_youtube_blocks"]))
+        #     except:
+        #         pass
+
         all_blocks = []
         if biz.get("business_blocks"):
             try:
-                all_blocks.extend(json.loads(biz["business_blocks"]))
+                all_blocks = json.loads(biz["business_blocks"])
             except:
-                pass
-        if biz.get("business_youtube_blocks"):
-            try:
-                all_blocks.extend(json.loads(biz["business_youtube_blocks"]))
-            except:
-                pass
+                all_blocks = []
 
         logging.info(f"[all_blocks] {all_blocks}")
 
