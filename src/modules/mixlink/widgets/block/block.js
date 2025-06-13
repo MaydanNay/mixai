@@ -4,12 +4,10 @@ const modals  = document.querySelectorAll(".modal-wrapper");
 // Функция прятать/показывать кнопку
 function updateSaveVisibility() {
     if (!saveBtn) return;
-    const anyOpen = Array.from(modals || []).some(m => m.classList.contains("active"));
-    if (anyOpen) {
-        saveBtn.classList.add("hidden");
-    } else {
-        saveBtn.classList.remove("hidden");
-    }
+
+    const modals = document.querySelectorAll(".modal-wrapper");
+    const anyOpen = Array.from(modals).some(m => m.classList.contains("active"));
+    saveBtn.classList.toggle("hidden", anyOpen);
 }
 
 document.addEventListener("DOMContentLoaded", function () {
