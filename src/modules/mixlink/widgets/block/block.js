@@ -1,14 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-    const saveBtn = document.getElementById("save-button");
-        if (!saveBtn) return;
-
-    // Функция прятать/показывать кнопку
-    function updateSaveVisibility() {
-        const modals = document.querySelectorAll(".modal-wrapper");
-        const anyOpen = Array.from(modals).some(m => m.classList.contains("active"));
-        saveBtn.classList.toggle("hidden", anyOpen);
-    }
-
     // Открытие/закрытие модалок
     const widgets = document.querySelectorAll(".widget");
     widgets.forEach(widget => {
@@ -29,9 +19,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 resetBlockForm();
             }
             openModal(modalToShow);
-
-            // а теперь обновляем видимость кнопки
-            updateSaveVisibility();
         });
     });
 
@@ -274,7 +261,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-    updateSaveVisibility();
 });
 
 function openModal(modal) {
@@ -289,6 +275,5 @@ function closeModal(modal) {
             document.body.classList.remove("modal-open");
             document.body.style.overflow = "auto";
         }
-        updateSaveVisibility();
     }, 100);
 }
