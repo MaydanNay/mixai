@@ -9,7 +9,21 @@
         .youtube-container iframe {
             margin-bottom: 16px;
         }
+
+        .save-button {
+            position: fixed;
+            bottom: 20px;      /* отступ снизу */
+            right: 20px;       /* отступ справа */
+            z-index: 1000;     /* над другими элементами */
+            transition: opacity 0.3s ease;
+        }
+        .save-button.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
     </style>
+
+    
 {% endblock %}
 
 {% block content %}
@@ -180,9 +194,7 @@
                         data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
                     </div>
 
-                    <div class="bottom-nav" id="bottomNav">
-                        <button class="save-button" form="edit-profile-form" id="save-button">Сохранить</button>
-                    </div>
+                    <button class="save-button" form="edit-profile-form" id="save-button">Сохранить</button>
                 </div>
             </div>
             {% include "widgets/links/links.html" %}
@@ -202,6 +214,45 @@
     window.isEditMode = true;
 </script>
 <script src="/mixlink/widgets/youtube/youtube.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+    const btn = document.getElementById("save-button");
+    let inactivityTimer;
+
+    const showBtn = () => {
+        btn.classList.remove("hidden");
+        resetTimer();
+    };
+
+    const hideBtn = () => {
+        btn.classList.add("hidden");
+    };
+
+    const resetTimer = () => {
+        clearTimeout(inactivityTimer);
+        inactivityTimer = setTimeout(hideBtn, 3000);
+    };
+
+    // Список событий, которые считаются активностью
+    ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt =>
+        document.addEventListener(evt, showBtn, {passive: true})
+    );
+
+    // Когда вкладка теряет фокус — тоже начинаем таймер
+    window.addEventListener("blur", () => {
+        clearTimeout(inactivityTimer);
+        inactivityTimer = setTimeout(hideBtn, 3000);
+    });
+
+    // При возвращении фокуса — сразу показать
+    window.addEventListener("focus", showBtn);
+
+    // Запускаем первый таймер
+    resetTimer();
+    });
+</script>
+
 
 <script>
     document.addEventListener("DOMContentLoaded", () => {
