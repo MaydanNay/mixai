@@ -12,11 +12,19 @@
 
         .save-button {
             position: fixed;
-            top: 50%;
+            bottom: 0;
             left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 1000;
-            transition: opacity 0.3s ease;
+            transform: translateX(-50%) translateY(0);
+            transition: transform 0.4s ease, opacity 0.4s ease;
+            width: 100%;
+            max-width: 390px;
+            margin-bottom: 20px;
+            height: 55px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 2000;
+            border-radius: 27px;
         }
         .save-button.hidden {
             opacity: 0;
