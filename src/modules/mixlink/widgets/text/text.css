@@ -341,3 +341,7 @@
 .text-preview-public.align-right .text-description-public {
   text-align: right;
 }
+
+.widget.large {
+    max-height: max-content;
+}

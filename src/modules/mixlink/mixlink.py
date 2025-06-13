@@ -1,19 +1,14 @@
 import io
-import re
 import os
 import json
-import uuid
 import logging
-import validators
 from PIL import Image
-from urllib.parse import urlparse
-from typing import Dict, List, Optional
+from typing import Optional
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.bots.utils.process_user_image import resize_image, compress_image
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 # Папка для сохранения изображений
@@ -74,53 +69,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         for link in existing_links:
             if isinstance(link, dict) and 'url' in link:
                 link['icon'] = get_platform_icon(link['url'])
-        
-        # # Вычитываем поле business_blocks из БД
-        # blocks = []
-        # row = await db_conn.execute_query("""
-        #     SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
-        # """, (current_user["business_id"],))
-        # if row and row[0].get("business_blocks") is not None:
-        #     raw = row[0]["business_blocks"]
-        #     if isinstance(raw, str):
-        #         try:
-        #             blocks = json.loads(raw)
-        #         except json.JSONDecodeError:
-        #             blocks = []
-        #     elif isinstance(raw, list):
-        #         blocks = raw
-        #     else:
-        #         blocks = []
-
-        # # Вычитываем поле business_blocks из БД
-        # youtube_blocks = []
-        # row = await db_conn.execute_query("""
-        #     SELECT business_youtube_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
-        # """, (current_user["business_id"],))
-        # if row and row[0].get("business_youtube_blocks") is not None:
-        #     raw = row[0]["business_youtube_blocks"]
-        #     if isinstance(raw, str):
-        #         try:
-        #             youtube_blocks = json.loads(raw)
-        #         except json.JSONDecodeError:
-        #             youtube_blocks = []
-        #     elif isinstance(raw, list):
-        #         youtube_blocks = raw
-        #     else:
-        #         youtube_blocks = []
-
-        # # Вытягиваем video_id для всех youtube-блоков
-        # for b in youtube_blocks:
-        #     if b.get("type") == "youtube" and b.get("url"):
-        #         m = re.search(r"(?:youtu\.be/|v=|embed/)([A-Za-z0-9_-]{11})", b["url"])
-        #         b["video_id"] = m.group(1) if m else None
-
-        # # Объединяем blocks и youtube_blocks
-        # all_blocks = []
-        # if blocks:
-        #     all_blocks.extend(blocks)
-        # if youtube_blocks:
-        #     all_blocks.extend(youtube_blocks)
 
         # Вычитываем поле business_blocks из БД
         blocks = []
@@ -226,18 +174,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 is_owner = True
 
         logging.info(f"[products] {products}")
-        
-        # all_blocks = []
-        # if biz.get("business_blocks"):
-        #     try:
-        #         all_blocks.extend(json.loads(biz["business_blocks"]))
-        #     except:
-        #         pass
-        # if biz.get("business_youtube_blocks"):
-        #     try:
-        #         all_blocks.extend(json.loads(biz["business_youtube_blocks"]))
-        #     except:
-        #         pass
 
         all_blocks = []
         if biz.get("business_blocks"):
