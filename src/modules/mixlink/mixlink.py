@@ -122,7 +122,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if youtube_blocks:
             all_blocks.extend(youtube_blocks)
 
-        tariff = "mixai"
+        tariff = "mixboost"
         mixboost = False
         mixsinergy = False
         if tariff == "mixboost":
