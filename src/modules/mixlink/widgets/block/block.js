@@ -1,3 +1,17 @@
+const saveBtn = document.getElementById("save-button");
+const modals  = document.querySelectorAll(".modal-wrapper");
+
+// Функция прятать/показывать кнопку
+function updateSaveVisibility() {
+    if (!saveBtn) return;
+    const anyOpen = Array.from(modals || []).some(m => m.classList.contains("active"));
+    if (anyOpen) {
+        saveBtn.classList.add("hidden");
+    } else {
+        saveBtn.classList.remove("hidden");
+    }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     // Открытие/закрытие модалок
     const widgets = document.querySelectorAll(".widget");
@@ -19,6 +33,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 resetBlockForm();
             }
             openModal(modalToShow);
+
+            // а теперь обновляем видимость кнопки
+            updateSaveVisibility();
         });
     });
 
@@ -261,6 +278,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
+    updateSaveVisibility();
 });
 
 function openModal(modal) {
@@ -275,5 +293,6 @@ function closeModal(modal) {
             document.body.classList.remove("modal-open");
             document.body.style.overflow = "auto";
         }
+        updateSaveVisibility();
     }, 100);
 }
