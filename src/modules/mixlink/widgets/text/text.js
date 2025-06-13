@@ -8,9 +8,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const textPreview = document.getElementById("text-preview");
 
     function updatePreview() {
-        console.log("Обновление:", titleInput.value, descriptionInput.value);
         previewTitle.textContent = titleInput.value.trim() || "Придумай заголовок";
-        previewDescription.textContent = descriptionInput.value.trim() || "Содержание";
+        previewDescription.textContent = descriptionInput.value.trim() || "Содержание"
     }
 
     titleInput?.addEventListener("input", updatePreview);

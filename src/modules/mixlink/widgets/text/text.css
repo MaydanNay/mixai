@@ -102,6 +102,7 @@
     overflow-wrap: break-word;
     word-break: break-word;
     opacity: 0.9;
+    white-space: pre-wrap;
 }
 
 .text-description {
@@ -110,6 +111,7 @@
     line-height: 1.4;
     overflow-wrap: break-word;
     word-break: break-word;
+    white-space: pre-wrap;
 }
 
 .text-preview.small {
@@ -343,5 +345,9 @@
 }
 
 .widget.large {
+    max-height: max-content;
+}
+
+.widget.small {
     max-height: max-content;
 }
