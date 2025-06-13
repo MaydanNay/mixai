@@ -109,6 +109,18 @@ function changeTab(tabName) {
     widgetsPanel.style.display = "none";
     shopPanel.style.display = "none";
 
+
+    // И тут — добавляем логику для кнопки:
+    const saveButton = document.getElementById("save-button");
+    if (tabName === "widgets") {
+      // на вкладке «Виджеты» — прячем
+      saveButton.style.display = "none";
+    } else {
+      // на остальных — показываем (flex, чтобы сохранить ваш layout)
+      saveButton.style.display = "flex";
+    }
+
+
     // Активируем выбранную вкладку и контент
     if (tabName === "widgets") {
         widgetsTab.classList.add("active");
