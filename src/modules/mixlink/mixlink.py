@@ -41,100 +41,6 @@ def get_platform_icon(url):
 
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
-    # @mix_link.get("/mixlink", response_class=HTMLResponse)
-    # async def get_mix_link(request: Request, current_user: dict = Depends(get_current_user_optional)):
-    #     if current_user is None:
-    #         return RedirectResponse(url=f"/business/login", status_code=303)
-        
-    #     # Проверяем, является ли пользователь бизнесом
-    #     role = current_user.get("role")
-    #     if role != "business":
-    #         logging.info("Доступ в личный кабинет бизнеса доступен только business")
-    #         return RedirectResponse(url=f"/business/login", status_code=303)
-        
-    #     business_name = current_user.get("business_name")
-
-    #     # Извлекаем из базы текущее значение business_links (JSONB)
-    #     existing_links = []
-    #     row = await db_conn.execute_query("""
-    #         SELECT business_links FROM managers_and_businesses.businesses WHERE business_id = $1
-    #     """, (current_user["business_id"],))
-    #     if row and row[0].get("business_links") is not None:
-    #         business_links_data = row[0]["business_links"]
-    #         if isinstance(business_links_data, str):
-    #             try:
-    #                 existing_links = json.loads(business_links_data)
-    #             except json.JSONDecodeError:
-    #                 logging.error("Ошибка при парсинге business_links: данные не являются корректным JSON")
-    #                 existing_links = []
-    #         elif isinstance(business_links_data, list):
-    #             existing_links = business_links_data
-    #         else:
-    #             logging.error(f"Неподдерживаемый тип данных для business_links: {type(business_links_data)}")
-    #             existing_links = []
-            
-    #     # Обрабатываем ссылки, добавляя иконки только для корректных словарей
-    #     for link in existing_links:
-    #         if isinstance(link, dict) and 'url' in link:
-    #             link['icon'] = get_platform_icon(link['url'])
-                
-    #     # Вычитываем поле business_blocks из БД:
-    #     blocks = []
-    #     row = await db_conn.execute_query("""
-    #         SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
-    #     """, (current_user["business_id"],))
-    #     if row and row[0].get("business_blocks") is not None:
-    #         raw = row[0]["business_blocks"]
-    #         if isinstance(raw, str):
-    #             try:
-    #                 blocks = json.loads(raw)
-    #             except json.JSONDecodeError:
-    #                 blocks = []
-    #         elif isinstance(raw, list):
-    #             blocks = raw
-    #         else:
-    #             blocks = []
-
-    #     # Вычитываем поле business_youtube_blocks из БД
-    #     youtube_blocks = []
-    #     row = await db_conn.execute_query("""
-    #         SELECT business_youtube_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
-    #     """, (current_user["business_id"],))
-    #     if row and row[0].get("business_youtube_blocks") is not None:
-    #         raw = row[0]["business_youtube_blocks"]
-    #         if isinstance(raw, str):
-    #             try:
-    #                 youtube_blocks = json.loads(raw)
-    #             except json.JSONDecodeError:
-    #                 youtube_blocks = []
-    #         elif isinstance(raw, list):
-    #             youtube_blocks = raw
-    #         else:
-    #             youtube_blocks = []
-
-    #     # Вытягиваем video_id для всех youtube-блоков
-    #     for b in youtube_blocks:
-    #         if b.get("type") == "youtube" and b.get("url"):
-    #             m = re.search(r"(?:youtu\.be/|v=|embed/)([A-Za-z0-9_-]{11})", b["url"])
-    #             b["video_id"] = m.group(1) if m else None
-
-    #     try:
-    #         return templates.TemplateResponse("basic/html/main.html", {
-    #             "request": request,
-    #             "current_user": current_user,
-    #             "mxr": current_user.get("mxr") or "mxr.kz/",
-    #             "business_name": business_name or "",
-    #             "description": current_user.get("business_description") or "",
-    #             "cover_image": current_user.get("business_profile_cover_image") or None,
-    #             "avatar_image": current_user.get("business_profile_avatar_image") or None,
-    #             "links": existing_links,
-    #         })
-    #     except Exception as e:
-    #         logging.error(f"Ошибка получения данных из куки: {str(e)}")
-    #         raise HTTPException(status_code=500, detail=f"Ошибка получения данных из куки: {str(e)}")
-
-
-
     @mix_link.get("/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
@@ -216,6 +122,14 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if youtube_blocks:
             all_blocks.extend(youtube_blocks)
 
+        tariff = "mixai"
+        mixboost = False
+        mixsinergy = False
+        if tariff == "mixboost":
+            mixboost = True
+        elif tariff == "mixsinergy":
+            mixsinergy = True
+
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
@@ -226,7 +140,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "cover_image": current_user.get("business_profile_cover_image") or None,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None,
                 "links": existing_links,
-                "blocks": all_blocks
+                "blocks": all_blocks,
+                "mixboost": mixboost,
+                "mixsinergy": mixsinergy
             })
         except Exception as e:
             logging.error(f"Ошибка получения данных из куки: {str(e)}")
@@ -237,8 +153,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.get("/mxr", response_class=HTMLResponse)
     async def _get_mxr(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        # if current_user is None:
-        #     return RedirectResponse(url=f"/business/login", status_code=303)
+        if current_user is None:
+            return RedirectResponse(url=f"/business/login", status_code=303)
         mxr = current_user.get("mxr")
         if not mxr:
             logging.info(f"mxr отсутствует")

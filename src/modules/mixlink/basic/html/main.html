@@ -186,8 +186,11 @@
             {% include "widgets/links/links.html" %}
             {% include "widgets/block/block.html" %}
             {% include "widgets/text/text.html" %}
-            {% include "widgets/shop/shop.html" %}
             {% include "widgets/youtube/youtube.html" %}
+
+            {% if mixboost or mixsinergy %}
+                {% include "widgets/shop/shop.html" %}
+            {% endif %}
         </div>
     </div>
 {% endblock %}
