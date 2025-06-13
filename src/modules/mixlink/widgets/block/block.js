@@ -1,16 +1,14 @@
-const saveBtn = document.getElementById("save-button");
-const modals  = document.querySelectorAll(".modal-wrapper");
-
-// Функция прятать/показывать кнопку
-function updateSaveVisibility() {
-    if (!saveBtn) return;
-
-    const modals = document.querySelectorAll(".modal-wrapper");
-    const anyOpen = Array.from(modals).some(m => m.classList.contains("active"));
-    saveBtn.classList.toggle("hidden", anyOpen);
-}
-
 document.addEventListener("DOMContentLoaded", function () {
+    const saveBtn = document.getElementById("save-button");
+        if (!saveBtn) return;
+
+    // Функция прятать/показывать кнопку
+    function updateSaveVisibility() {
+        const modals = document.querySelectorAll(".modal-wrapper");
+        const anyOpen = Array.from(modals).some(m => m.classList.contains("active"));
+        saveBtn.classList.toggle("hidden", anyOpen);
+    }
+
     // Открытие/закрытие модалок
     const widgets = document.querySelectorAll(".widget");
     widgets.forEach(widget => {
