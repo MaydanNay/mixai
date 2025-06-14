@@ -8,7 +8,6 @@ document.addEventListener("DOMContentLoaded", function () {
             });
             if (!response.ok) {
                 if (response.status === 401) {
-                    showNotification('Пожалуйста, войдите в систему');
                 } else {
                     throw new Error('Ошибка при загрузке продуктов');
                 }
