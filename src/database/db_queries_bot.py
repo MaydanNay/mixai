@@ -8,12 +8,12 @@ from src.database.db_connection import db_conn
 class QueriesBotDatabase:
     def __init__(self, db = None) -> None:
         self.db = db_conn if db is None else db
-
     
     async def insert_bot_customers(self, agent_id: str, customer_id: str, customer_name: str, customer_message: str) -> None:
         """Добавляет данные в таблицу bot_customers"""
         try:
-            customer_message_json = {"role": "user", "content": customer_message}
+            customer_message_json = json.dumps({"role": "user", "content": customer_message})
+            
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customers(
                     agent_id, customer_id, customer_name, customer_message)
