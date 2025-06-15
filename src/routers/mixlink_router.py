@@ -8,7 +8,6 @@ from src.modules.mixlink.widgets.text.text import text
 from src.modules.mixlink.widgets.youtube.youtube import youtube
 from src.modules.mixlink.widgets.links.links import links
 
-
 # Создаем экземпляр APIRouter
 mixlink_router = APIRouter()
 templates_chat = Jinja2Templates(directory="src/modules/mixlink")
