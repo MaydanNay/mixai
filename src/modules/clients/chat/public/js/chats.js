@@ -40,7 +40,7 @@ function handleSearchInput() {
             chatItem.classList.add("chat-item");
             chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
             chatItem.innerHTML = `
-                <img src=${chat.customer_avatar} alt="Avatar" class="chat-avatar">
+                <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
                 <div class="chat-details">
                     <p class="chat-name">${chat.customer_name}</p>
                     <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
@@ -66,7 +66,6 @@ function loadChats() {
     mainChatList.innerHTML = "";
 
     chatsData.forEach(chat => {
-        
         const lastMessage = chat.last_message || "Нет сообщений";
         const lastTime = chat.last_time ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
 
@@ -74,7 +73,7 @@ function loadChats() {
         chatItem.classList.add("chat-item");
         chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
         chatItem.innerHTML = `
-            <img src=${chat.customer_avatar} alt="Avatar" class="chat-avatar">
+            <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
             <div class="chat-details">
                 <p class="chat-name">${chat.customer_name}</p>
                 <p class="chat-message">${lastMessage}</p>
@@ -102,7 +101,7 @@ async function navigateToChat(customerId, customerName) {
         const response = await fetch(`/${customerId}/messages?agent_id=${agentId}`);
         if (!response.ok) throw new Error("Ошибка загрузки сообщений");
         const data = await response.json();
-        const messages = data.messages;
+        const messages = data.history;
 
         const chatMessages = document.getElementById("chat-messages");
         chatMessages.innerHTML = ""; // Очистить текущие сообщения
