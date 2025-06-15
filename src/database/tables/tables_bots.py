@@ -96,6 +96,7 @@ CREATE_bot_customers_TABLE = '''
         agent_name text,
         customer_id text NOT NULL,
         customer_name text,
+        customer_avatar text,
         thread_id text,
         customer_message jsonb,
         assistant_response jsonb,

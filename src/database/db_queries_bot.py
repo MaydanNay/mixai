@@ -4,23 +4,22 @@ from typing import Any, Dict
 
 from src.database.db_connection import db_conn
 
-
 class QueriesBotDatabase:
     def __init__(self, db = None) -> None:
         self.db = db_conn if db is None else db
     
-    async def insert_bot_customers(self, agent_id: str, customer_id: str, customer_name: str, customer_message: str) -> None:
+    async def insert_bot_customers(self, agent_id: str, customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
         """Добавляет данные в таблицу bot_customers"""
         try:
             customer_message_json = json.dumps({"role": "user", "content": customer_message})
             
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customers(
-                    agent_id, customer_id, customer_name, customer_message)
+                    agent_id, customer_id, customer_name, customer_avatar, customer_message)
                 VALUES 
-                    ($1, $2, $3, $4)
+                    ($1, $2, $3, $4, $5)
                 ON CONFLICT (agent_id, customer_id) DO NOTHING;
-            ''', params=(agent_id, customer_id, customer_name, customer_message_json))
+            ''', params=(agent_id, customer_id, customer_name, customer_avatar, customer_message_json))
             logging.debug(f"Запись в bot_customers для agent_id={agent_id} и customer_id={customer_id} успешно добавлена")
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
@@ -28,7 +27,7 @@ class QueriesBotDatabase:
     async def get_bot_customers(self, agent_id: str) -> list[dict]:
         """Извлекает список customer_id и customer_name для данного agent_id"""
         rows = await self.db.execute_query('''
-            SELECT customer_id, customer_name, customer_message, assistant_response, updated_at
+            SELECT customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
             FROM bots.bot_customers
             WHERE agent_id = $1
         ''', params=(agent_id,), fetch=True)

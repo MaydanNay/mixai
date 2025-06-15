@@ -103,25 +103,7 @@ def chat(mixs_router: APIRouter, templates):
                 await websocket.close()
             except:
                 pass
-
-
-    # @mixs_router.get("/chats")
-    # async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        # agent_id = current_user.get("agent_id")
-        # business_id = current_user.get("business_id")
-        # customers = await bot_db.get_bot_customers(agent_id)
-
-        # # Приводим updated_at к строке
-        # for c in customers:
-        #     dt = c.get("updated_at")
-        #     if isinstance(dt, datetime):
-        #         # либо .isoformat(), либо .strftime("%Y-%m-%d %H:%M:%S")
-        #         c["updated_at"] = dt.isoformat()
-
-    #     logging.info(f"[chat_get] customers: {customers}")
-    #     return templates.TemplateResponse("chats.html", {"request": request, "chats": customers, "agent_id": agent_id})
     
-
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
         agent_id = current_user.get("agent_id")
@@ -129,19 +111,20 @@ def chat(mixs_router: APIRouter, templates):
         customers = await bot_db.get_bot_customers(agent_id)
 
         ready = []
-        for c in customers:
+        for customer in customers:
             # распарсим JSON‑строку
-            cm = json.loads(c["customer_message"]) if isinstance(c["customer_message"], str) else c["customer_message"]
-            ar = c.get("assistant_response")
+            cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
+            ar = customer.get("assistant_response")
             if isinstance(ar, str):
                 ar = json.loads(ar)
 
             last_msg = cm["content"] if cm else (ar["content"] if ar else "Нет сообщений")
-            last_time = c["updated_at"].isoformat() if isinstance(c["updated_at"], datetime) else c["updated_at"]
+            last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
 
             ready.append({
-                "customer_id": c["customer_id"],
-                "customer_name": c["customer_name"],
+                "customer_id": customer["customer_id"],
+                "customer_name": customer["customer_name"],
+                "customer_avatar": customer["customer_avatar"],
                 "last_message": last_msg,
                 "last_time": last_time
             })

@@ -40,7 +40,7 @@ function handleSearchInput() {
             chatItem.classList.add("chat-item");
             chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
             chatItem.innerHTML = `
-                <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
+                <img src=${chat.customer_avatar} alt="Avatar" class="chat-avatar">
                 <div class="chat-details">
                     <p class="chat-name">${chat.customer_name}</p>
                     <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
@@ -66,19 +66,15 @@ function loadChats() {
     mainChatList.innerHTML = "";
 
     chatsData.forEach(chat => {
-        // const lastMessage = chat.customer_message?.content || chat.assistant_response?.content || "Нет сообщений";
         
         const lastMessage = chat.last_message || "Нет сообщений";
-        // const lastTime = chat.updated_at ? new Date(chat.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
-        const lastTime = chat.last_time
-            ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            : "";
+        const lastTime = chat.last_time ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
 
         const chatItem = document.createElement("div");
         chatItem.classList.add("chat-item");
         chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
         chatItem.innerHTML = `
-            <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
+            <img src=${chat.customer_avatar} alt="Avatar" class="chat-avatar">
             <div class="chat-details">
                 <p class="chat-name">${chat.customer_name}</p>
                 <p class="chat-message">${lastMessage}</p>
@@ -168,37 +164,6 @@ const inputField = document.getElementById("message-input");
 inputField.addEventListener("input", function () {
     resizeInput(inputField);
 });
-
-// Отправка сообщения
-// function sendMessage() {
-//     const messageInput = document.getElementById("message-input");
-//     const chatMessages = document.getElementById("chat-messages");
-
-//     const messageText = messageInput.value.trim(); // Получаем текст сообщения
-//     if (!messageText) return; // Не отправляем пустые сообщения
-
-//     const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); // Текущее время
-
-//     // Создаем элемент сообщения
-//     const messageElement = document.createElement("div");
-//     messageElement.className = "chat-message user";
-//     messageElement.innerHTML = `
-//         <span class="message-text">${messageText}</span>
-//         <span class="message-time">${currentTime}</span>
-//     `;
-
-//     // Добавляем сообщение в начало контейнера
-//     chatMessages.prepend(messageElement);
-
-//     // Прокручиваем контейнер вниз, чтобы показать последнее сообщение
-//     chatMessages.scrollTop = chatMessages.scrollHeight;
-
-//     // Очищаем поле ввода
-//     messageInput.value = "";
-
-//     // Сразу после отправки сбрасываем высоту поля ввода
-//     resetInputHeight(messageInput);
-// }
 
 // Функция для сброса высоты поля ввода
 function resetInputHeight(input) {

@@ -33,10 +33,10 @@ async def get_bot_handler(agent_id: str, access_token: str, channel: str, agent_
     return _bot_handlers[agent_id]
 
 
-async def save_db(agent_id, business_name, service, customer_id, customer_name, customer_message):
+async def save_db(agent_id, business_name, service, customer_id, customer_name, customer_message, customer_avatar):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
-        await bot_db.insert_bot_customers(agent_id, customer_id, customer_name, customer_message)
+        await bot_db.insert_bot_customers(agent_id, customer_id, customer_name, customer_message, customer_avatar)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
@@ -170,7 +170,8 @@ def webhook_instagram(private_router: APIRouter):
                         service,
                         sender_id,
                         customer_name,
-                        text_body
+                        text_body,
+                        customer_avatar
                     )
 
                     # # Передаём сообщение в пакет обработчику диалога отдельно для ForYouFlowera
