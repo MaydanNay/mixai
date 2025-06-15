@@ -14,7 +14,6 @@ class QueriesBotDatabase:
         """Добавляет данные в таблицу bot_customers"""
         try:
             customer_message_json = {"role": "user", "content": customer_message}
-
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customers(
                     agent_id, customer_id, customer_name, customer_message)
