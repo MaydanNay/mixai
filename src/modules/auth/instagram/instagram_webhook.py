@@ -32,10 +32,10 @@ async def get_bot_handler(agent_id: str, access_token: str, channel: str, agent_
         _bot_handlers[agent_id] = handler
     return _bot_handlers[agent_id]
 
-async def save_db(business_account_id, business_name, service, customer_id, customer_name):
+async def save_db(agent_id, business_name, service, customer_id, customer_name):
     try:
-        await bot_db.insert_bots(business_account_id, business_name, service)
-        await bot_db.insert_bot_customers(business_account_id, customer_id, customer_name)
+        await bot_db.insert_bots(agent_id, business_name, service)
+        await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
@@ -159,7 +159,7 @@ def webhook_instagram(private_router: APIRouter):
                     # Сохраняем данные в БД
                     background_tasks.add_task(
                         save_db,
-                        business_account_id,
+                        agent_id,
                         customer_username,
                         service,
                         sender_id,

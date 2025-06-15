@@ -85,8 +85,8 @@ class MemoryServer(MCPServer):
                 )
 
             # Сохраняем в БД
-            await bot_db.insert_bots(agent_id, agent_name, agent_service)
-            await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
+            # await bot_db.insert_bots(agent_id, agent_name, agent_service)
+            # await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
             await bot_db.insert_bot_customer_messages(
                 agent_id=agent_id,
                 customer_id=customer_id,

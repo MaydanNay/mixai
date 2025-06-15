@@ -28,6 +28,7 @@ def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     expected = hmac.new(META_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(received, expected)
 
+
 async def get_bot_handler(business_account_id: str, channel: str, phone_number_id: str):
     if business_account_id not in _bot_handlers:
         handler = UserMessageHandler(
@@ -41,12 +42,14 @@ async def get_bot_handler(business_account_id: str, channel: str, phone_number_i
         _bot_handlers[business_account_id] = handler
     return _bot_handlers[business_account_id]
 
+
 async def save_db(agent_id, business_name, agent_service, customer_id, customer_name):
     try:
         await bot_db.insert_bots(agent_id, business_name, agent_service)
         await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
     except Exception as e:
         logging.error(f"DB save error: {e}")
+
 
 async def update_webhook_whatsapp_id_by_business_name(whatsapp_id: str, business_name: str):
     query = """
