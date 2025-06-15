@@ -28,13 +28,6 @@ function handleSearchInput() {
     // Очистить результаты поиска
     searchResults.innerHTML = "";
 
-    // // Список всех чатов
-    // const chats = [
-    //     { name: "Назерке", message: "У вас нет подключенных AI-сотрудников", avatar: "avatar1.png" },
-    //     { name: "Асель", message: "Как дела?", avatar: "avatar2.png" },
-    //     { name: "Бекжан", message: "Привет, нужно обсудить проект!", avatar: "avatar3.png" },
-    // ];
-
     // Фильтрация чатов
     const filteredChats = chatsData.filter(
         chat => chat.customer_name.toLowerCase().includes(searchInput)
