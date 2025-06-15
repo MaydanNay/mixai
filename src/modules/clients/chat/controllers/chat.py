@@ -1,5 +1,6 @@
 from datetime import datetime
 
+import json
 import logging
 import asyncio
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
@@ -130,8 +131,27 @@ def chat(mixs_router: APIRouter, templates):
         # 2) достаём историю
         rows = await bot_db.get_bot_customer_messages(agent_id, customer_id)
         history = []
+
         for row in rows:
-            if row["customer_message"]:
-                history.append({"role": "user", "content": row["customer_message"]["content"], "created_at": row["created_at"]})
-            if row["assistant_response"]:
-                history.append({"role": "assistant", "content": row["assistant_response"]["content"], "created_at": row["created_at"]})
+            # 1) customer_message
+            cm = row["customer_message"]
+            if isinstance(cm, str):
+                cm = json.loads(cm)  # теперь cm — dict
+            history.append({
+                "role": "user",
+                "content": cm["content"],
+                "created_at": row["created_at"].isoformat()  # или уже строка
+            })
+
+            # 2) assistant_response (аналогично, если не None)
+            ar = row.get("assistant_response")
+            if ar:
+                if isinstance(ar, str):
+                    ar = json.loads(ar)
+                history.append({
+                    "role": "assistant",
+                    "content": ar["content"],
+                    "created_at": row["created_at"].isoformat()
+                })
+
+        return {"history": history}
