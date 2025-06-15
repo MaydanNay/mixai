@@ -19,7 +19,7 @@ class QueriesBotDatabase:
                 INSERT INTO bots.bot_customers(
                     agent_id, customer_id, customer_name, customer_message)
                 VALUES 
-                    ($1, $2, $3, $4::jsonb)
+                    ($1, $2, $3, $4)
                 ON CONFLICT (agent_id, customer_id) DO NOTHING;
             ''', params=(agent_id, customer_id, customer_name, customer_message_json))
             logging.debug(f"Запись в bot_customers для agent_id={agent_id} и customer_id={customer_id} успешно добавлена")
