@@ -50,7 +50,7 @@ function handleSearchInput() {
                 <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
                 <div class="chat-details">
                     <p class="chat-name">${chat.customer_name}</p>
-                    <p class="chat-message">Последнее сообщение...</p>
+                    <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
                 </div>
             `;
             searchResults.appendChild(chatItem);
@@ -69,12 +69,18 @@ function handleSearchInput() {
 
 // Загрузка списка чатов из данных, переданных в шаблон
 function loadChats() {
-    console.log("chatsData:", chatsData);
     const mainChatList = document.getElementById("main-chat-list");
     mainChatList.innerHTML = "";
+
     chatsData.forEach(chat => {
-        const lastMessage = chat.customer_message?.content || chat.assistant_response?.content || "Нет сообщений";
-        const lastTime = chat.updated_at ? new Date(chat.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
+        // const lastMessage = chat.customer_message?.content || chat.assistant_response?.content || "Нет сообщений";
+        
+        const lastMessage = chat.last_message || "Нет сообщений";
+        // const lastTime = chat.updated_at ? new Date(chat.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
+        const lastTime = chat.last_time
+            ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : "";
+
         const chatItem = document.createElement("div");
         chatItem.classList.add("chat-item");
         chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
