@@ -102,7 +102,7 @@
     display: block; /* Изначально отображается */
 }
 
-/* .chat-dialog {
+.chat-dialog {
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -112,7 +112,7 @@
     left: 0;
     width: 100%;
     z-index: 100;
-} */
+}
 
 .chat2-header {
     background-color: #0D0D0D;
@@ -124,7 +124,7 @@
     font-weight: bold;
 }
 
-/* .chat-dialog-header {
+.chat-dialog-header {
     position: relative;
     width: 100%; 
     max-width: 360px; 
@@ -140,20 +140,20 @@
     z-index: 10;
 } */
 
-/* .dialog-avatar {
+.dialog-avatar {
     width: 50px;
     height: 50px;
     border-radius: 50%;
     margin-right: 0px;
     margin-left: 4px;
-} */
+}
 
-/* .chat-name {
+.chat-name {
     font-size: 15px;
     font-weight: bold;
     color: #C0C0C0;
     margin: 0;
-} */
+}
 
 
 .back-button {
