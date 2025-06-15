@@ -13,7 +13,7 @@ class QueriesBotDatabase:
         """Извлекает список customer_id и customer_name для данного agent_id"""
         rows = await self.db.execute_query('''
             SELECT customer_id, customer_name
-            FROM bots.bot_customers
+            FROM bots.bot_customer_messages
             WHERE agent_id = $1
         ''', params=(agent_id,), fetch=True)
         return [dict(r) for r in rows] or []
