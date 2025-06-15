@@ -109,7 +109,7 @@ def chat(mixs_router: APIRouter, templates):
         customers = await bot_db.get_bot_customers(agent_id)
 
         logging.info(f"[chat_get] customers: {customers}")
-        return templates.TemplateResponse("chats.html", {"request": request, "chats": customers})
+        return templates.TemplateResponse("chats.html", {"request": request, "chats": customers, "agent_id": agent_id})
     
     @mixs_router.get("/{customer_id}/messages")
     async def get_history(

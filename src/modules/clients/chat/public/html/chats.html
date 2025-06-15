@@ -19,8 +19,6 @@
             <!-- ФИЛЬТРНАЯ ШТОРКА -->
             <div class="filter-wrapper">
                 <div class="filter-toggle" id="filterToggle">
-                    <!-- Верх: кнопка и заголовок -->
-
                     <div class="filter-header" onclick="toggleFilter()">
                         <h2>Фильтр</h2>
                         <button class="filter-icon">
@@ -30,8 +28,6 @@
                             <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
                         </button>
                     </div>
-
-                    <!-- Контент фильтра -->
                     <div class="filter-content">
                         <p>Соцсеть:</p>
                         <div class="filter-buttons">
@@ -62,15 +58,8 @@
 
             <!-- Основной список чатов -->
             <div class="chat-list" id="main-chat-list">
-                <!-- Первый чат -->
-                <div class="chat-item" onclick="navigateToChat('Назерке')">
-                    <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
-                    <div class="chat-details">
-                        <p class="chat-name">Назерке</p>
-                        <p class="chat-message">У вас нет подключенных AI-сотрудников, может подключим что-нибудь, как вам идея ?</p>
-                    </div>
-                    <div class="chat-time">пн</div>
-                </div>
+                <!-- Чаты будут добавляться динамически через JavaScript -->
+            </div>
 
             <!-- Оверлей поиска -->
             <div class="search-overlay hidden" id="search-overlay">
@@ -78,9 +67,9 @@
                     <p class="no-results">Введите имя или сообщение для поиска</p>
                 </div>
             </div>
+
             <div class="chat-dialog hidden" id="chat-dialog">
                 <div class="chat2-header">
-
                     <button class="back-button" onclick="backToChatList()">
                         <img src="/chat/images/back.png" alt="Back" class="back-icon">
                     </button>
@@ -88,7 +77,7 @@
                 <div class="chat-dialog-header">
                     <img src="/chat/images/avatar.jpg" alt="Avatar" class="dialog-avatar" id="dialog-avatar">
                     <div class="chat-info">
-                        <p class="chat-name" id="chat-title">Назерке</p>
+                        <p class="chat-name" id="chat-title"></p>
                         <p class="chat-status">Был(а) недавно</p>
                     </div>
                 </div>
@@ -108,6 +97,10 @@
             </div>
         </div>
     </div>
+    <script>
+        const agentId = "{{ agent_id }}";
+        const chatsData = {{ chats|tojson }};
+    </script>
     <script src="/chat/js/chats.js"></script>
     <script src="/chat/js/filter.js"></script>
 </body>

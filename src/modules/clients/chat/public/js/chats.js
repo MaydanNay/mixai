@@ -28,18 +28,17 @@ function handleSearchInput() {
     // Очистить результаты поиска
     searchResults.innerHTML = "";
 
-    // Список всех чатов
-    const chats = [
-        { name: "Назерке", message: "У вас нет подключенных AI-сотрудников", avatar: "avatar1.png" },
-        { name: "Асель", message: "Как дела?", avatar: "avatar2.png" },
-        { name: "Бекжан", message: "Привет, нужно обсудить проект!", avatar: "avatar3.png" },
-    ];
+    // // Список всех чатов
+    // const chats = [
+    //     { name: "Назерке", message: "У вас нет подключенных AI-сотрудников", avatar: "avatar1.png" },
+    //     { name: "Асель", message: "Как дела?", avatar: "avatar2.png" },
+    //     { name: "Бекжан", message: "Привет, нужно обсудить проект!", avatar: "avatar3.png" },
+    // ];
 
     // Фильтрация чатов
-    const filteredChats = chats.filter(
+    const filteredChats = chatsData.filter(
         chat =>
-            chat.name.toLowerCase().includes(searchInput) ||
-            chat.message.toLowerCase().includes(searchInput)
+            chat.customer_name.toLowerCase().includes(searchInput)
     );
 
     // Если результаты есть
@@ -47,17 +46,17 @@ function handleSearchInput() {
         filteredChats.forEach(chat => {
             const chatItem = document.createElement("div");
             chatItem.classList.add("chat-item");
+            chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
             chatItem.innerHTML = `
-                <img src="${chat.avatar}" alt="Avatar" class="chat-avatar">
+                <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
                 <div class="chat-details">
-                    <p class="chat-name">${chat.name}</p>
-                    <p class="chat-message">${chat.message}</p>
+                    <p class="chat-name">${chat.customer_name}</p>
+                    <p class="chat-message">Последнее сообщение...</p>
                 </div>
             `;
             searchResults.appendChild(chatItem);
         });
     } else {
-        // Если результатов нет
         const noResults = document.createElement("p");
         noResults.textContent = "Ничего не найдено";
         noResults.classList.add("no-results");
@@ -69,37 +68,25 @@ function handleSearchInput() {
 
 // ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-// Загрузка списка чатов из БД
-async function loadChats() {
-    const agentId = document.getElementById("agent_id");
-    const businessId = document.getElementById("business_id");
+// Загрузка списка чатов из данных, переданных в шаблон
+function loadChats() {
+    const mainChatList = document.getElementById("main-chat-list");
+    mainChatList.innerHTML = ""; // Очистить текущий список
 
-    try {
-        const response = await fetch(`/chats`);
-        if (!response.ok) throw new Error("Ошибка загрузки чатов");
-        const data = await response.json();
-        const chats = data.chats;
-
-        const mainChatList = document.getElementById("main-chat-list");
-        mainChatList.innerHTML = ""; // Очистить текущий список
-
-        chats.forEach(chat => {
-            const chatItem = document.createElement("div");
-            chatItem.classList.add("chat-item");
-            chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
-            chatItem.innerHTML = `
-                <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
-                <div class="chat-details">
-                    <p class="chat-name">${chat.customer_name}</p>
-                    <p class="chat-message">Последнее сообщение...</p> <!-- Здесь можно добавить последнее сообщение -->
-                </div>
-                <div class="chat-time">время</div> <!-- Здесь можно добавить время -->
-            `;
-            mainChatList.appendChild(chatItem);
-        });
-    } catch (error) {
-        console.error("Ошибка при загрузке чатов:", error);
-    }
+    chatsData.forEach(chat => {
+        const chatItem = document.createElement("div");
+        chatItem.classList.add("chat-item");
+        chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
+        chatItem.innerHTML = `
+            <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
+            <div class="chat-details">
+                <p class="chat-name">${chat.customer_name}</p>
+                <p class="chat-message">Последнее сообщение...</p> <!-- Можно добавить реальное сообщение -->
+            </div>
+            <div class="chat-time">время</div> <!-- Можно добавить реальное время -->
+        `;
+        mainChatList.appendChild(chatItem);
+    });
 }
 
 // Переход к чату и загрузка истории сообщений
@@ -147,58 +134,52 @@ function backToChatList() {
     document.getElementById("chat-dialog").style.display = "none";
 }
 
-// Загрузка чатов при загрузке страницы
-document.addEventListener("DOMContentLoaded", loadChats);
-
 // ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-
+// Отправка сообщения
 function sendMessage() {
-    const input = document.getElementById("message-input");
-    const message = input.value.trim();
-    if (message) {
-        const chatMessages = document.getElementById("chat-messages");
-        const newMessage = document.createElement("p");
-        newMessage.textContent = `Вы: ${message}`;
-        chatMessages.appendChild(newMessage);
+    const messageInput = document.getElementById("message-input");
+    const text = messageInput.value.trim();
+    if (!text) return;
 
-        // Очищаем поле ввода
-        input.value = "";
+    const chatMessages = document.getElementById("chat-messages");
+    const messageElement = document.createElement("div");
+    messageElement.className = "chat-message user";
+    messageElement.innerHTML = `
+        <span class="message-text">${text}</span>
+        <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+    `;
+    chatMessages.appendChild(messageElement);
 
-        // Сразу после отправки сбрасываем высоту
-        resetInputHeight(input);
-    }
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    messageInput.value = "";
+    resetInputHeight(messageInput);
 }
 
 function resizeInput(input) {
-    // Сбрасываем высоту, чтобы она пересчитывалась
     input.style.height = "auto";
-    input.style.height = input.scrollHeight + "px"; // Устанавливаем высоту на основе содержимого
+    input.style.height = input.scrollHeight + "px";
+    const maxHeight = 120;
+    if (input.scrollHeight > maxHeight) {
+        input.style.height = maxHeight + "px";
+        input.style.overflowY = "scroll";
+    } else {
+        input.style.overflowY = "hidden";
+    }
+}
 
+function resetInputHeight(input) {
+    input.style.height = "26px";
+    input.style.overflowY = "hidden";
+}
 
-    // Обработчик нажатия клавиши Enter
-document.getElementById("message-input").addEventListener('keydown', function(event) {
+// Обработчик нажатия клавиши Enter
+document.getElementById("message-input").addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey) { // Отправляем сообщение только по нажатию Enter
         event.preventDefault(); // Предотвращаем стандартное поведение (перевод строки)
         sendMessage(); // Отправляем сообщение
     }
 });
-
-    // Ограничиваем максимальную высоту
-    const maxHeight = 120;
-    if (input.scrollHeight > maxHeight) {
-        input.style.height = maxHeight + "px"; // Устанавливаем максимальную высоту
-        input.style.overflowY = "scroll"; // Включаем прокрутку
-    } else {
-        input.style.overflowY = "hidden"; // Убираем прокрутку, если текста меньше
-    }
-}
-
-// Функция для сброса высоты после отправки сообщения
-function resetInputHeight(input) {
-    input.style.height = "26px"; // Возвращаем высоту в начальное состояние
-    input.style.overflowY = "hidden"; // Убираем прокрутку
-}
 
 // Отслеживаем изменения в поле ввода
 const inputField = document.getElementById("message-input");

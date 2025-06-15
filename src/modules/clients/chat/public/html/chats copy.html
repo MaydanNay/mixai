@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;600&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat</title>
+    <link rel="stylesheet" href="/chat/css/chats.css"> 
+    <link rel="stylesheet" href="/chat/css/attach.css"> 
+    <link rel="stylesheet" href="/chat/css/filter.css"> 
+</head>
+<body>
+    <div class="background">
+        <div class="mobile-container">
+            <div class="chat-header">
+                <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
+                <h1>Чаты</h1>
+            </div>
+
+            <!-- ФИЛЬТРНАЯ ШТОРКА -->
+            <div class="filter-wrapper">
+                <div class="filter-toggle" id="filterToggle">
+                    <!-- Верх: кнопка и заголовок -->
+
+                    <div class="filter-header" onclick="toggleFilter()">
+                        <h2>Фильтр</h2>
+                        <button class="filter-icon">
+                            <img src="/chat/images/filter-icon.svg" alt="filter">
+                        </button>
+                        <button class="filter-close">
+                            <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
+                        </button>
+                    </div>
+
+                    <!-- Контент фильтра -->
+                    <div class="filter-content">
+                        <p>Соцсеть:</p>
+                        <div class="filter-buttons">
+                            <button class="filter-btn all">Все чаты</button>
+                            <button class="filter-btn whatsapp active">WhatsApp</button>
+                            <button class="filter-btn instagram">Instagram</button>
+                            <button class="filter-btn telegram">Telegram</button>
+                        </div>
+                        <p>Статус:</p>
+                        <div class="filter-buttons">
+                            <button class="filter-btn">Прочитанное</button>
+                            <button class="filter-btn">Непрочитанные</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-container">
+                <input 
+                    type="text" 
+                    id="search-input" 
+                    placeholder="Поиск" 
+                    onfocus="showSearchOverlay()" 
+                    oninput="handleSearchInput()" 
+                    onblur="hideSearchOverlayIfEmpty()">
+                <img src="/chat/images/search.png" alt="Search" class="search-icon">
+            </div>
+
+            <!-- Основной список чатов -->
+            <div class="chat-list" id="main-chat-list">
+                <!-- Первый чат -->
+                <div class="chat-item" onclick="navigateToChat('Назерке')">
+                    <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
+                    <div class="chat-details">
+                        <p class="chat-name">Назерке</p>
+                        <p class="chat-message">У вас нет подключенных AI-сотрудников, может подключим что-нибудь, как вам идея ?</p>
+                    </div>
+                    <div class="chat-time">пн</div>
+                </div>
+
+            <!-- Оверлей поиска -->
+            <div class="search-overlay hidden" id="search-overlay">
+                <div class="search-results" id="search-results">
+                    <p class="no-results">Введите имя или сообщение для поиска</p>
+                </div>
+            </div>
+            <div class="chat-dialog hidden" id="chat-dialog">
+                <div class="chat2-header">
+
+                    <button class="back-button" onclick="backToChatList()">
+                        <img src="/chat/images/back.png" alt="Back" class="back-icon">
+                    </button>
+                </div>
+                <div class="chat-dialog-header">
+                    <img src="/chat/images/avatar.jpg" alt="Avatar" class="dialog-avatar" id="dialog-avatar">
+                    <div class="chat-info">
+                        <p class="chat-name" id="chat-title">Назерке</p>
+                        <p class="chat-status">Был(а) недавно</p>
+                    </div>
+                </div>
+                <div class="chat-messages" id="chat-messages">
+                    <!-- Сообщения будут добавляться сюда -->
+                </div>
+                <div class="chat-input-container">
+                    <button class="attach-button">
+                        <img src="/image/pip.png" alt="Attach" class="attach-icon">
+                    </button>
+                    <div class="attached-media-container" id="attached-media-container"></div>
+                    <textarea id="message-input" placeholder="Введите сообщение" oninput="resizeInput(this)"></textarea>
+                    <button class="send-button" onclick="sendMessage()">
+                        <img src="/chat/images/send.png" alt="Send" class="send-icon">
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const agentId = "{{ agent_id }}"; // agent_id для использования в navigateToChat
+        const chatsData = {{ chats|tojson }}; // Данные о чатах из Python
+    </script>
+    <script src="/chat/js/chats.js"></script>
+    <script src="/chat/js/filter.js"></script>
+</body>
+</html>

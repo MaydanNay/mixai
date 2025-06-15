@@ -32,12 +32,14 @@ async def get_bot_handler(agent_id: str, access_token: str, channel: str, agent_
         _bot_handlers[agent_id] = handler
     return _bot_handlers[agent_id]
 
+
 async def save_db(agent_id, business_name, service, customer_id, customer_name):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
         await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
+
 
 def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     """Проверяет HMAC-SHA256 подпись."""
@@ -50,14 +52,16 @@ def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     computed = hmac.new(INSTAGRAM_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(received, computed)
 
+
 async def update_webhook_instagram_id(business_name: str, webhook_id: str):
-    """Обновляет данные Instagram в БД."""
+    """Обновляет данные Instagram в БД"""
     query = """
         UPDATE services.instagram_business
         SET webhook_instagram_id = $1, updated_at = CURRENT_TIMESTAMP
         WHERE business_name = $2;
     """
     await db_conn.execute_query(query, (webhook_id, business_name))
+
 
 def webhook_instagram(private_router: APIRouter):
     @private_router.get('/instagram/webhook')
