@@ -33,7 +33,7 @@ class QueriesBotDatabase:
         ''', params=(agent_id,), fetch=True)
         return [dict(r) for r in rows] or []
     
-    
+
     async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
@@ -54,7 +54,7 @@ class QueriesBotDatabase:
         """Извлекает данные из таблицы bot_customer_messages"""
         try:
             rows = await self.db.execute_query('''
-                SELECT agent_id, customer_id, customer_message, assistant_response 
+                SELECT agent_id, customer_id, customer_name, customer_message, assistant_response 
                 FROM bots.bot_customer_messages
                 WHERE agent_id = $1 AND customer_id = $2
             ''', params=(agent_id, customer_id,), fetch=True)

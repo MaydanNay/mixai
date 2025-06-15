@@ -37,8 +37,7 @@ function handleSearchInput() {
 
     // Фильтрация чатов
     const filteredChats = chatsData.filter(
-        chat =>
-            chat.customer_name.toLowerCase().includes(searchInput)
+        chat => chat.customer_name.toLowerCase().includes(searchInput)
     );
 
     // Если результаты есть
@@ -70,6 +69,7 @@ function handleSearchInput() {
 
 // Загрузка списка чатов из данных, переданных в шаблон
 function loadChats() {
+    console.log("chatsData:", chatsData);
     const mainChatList = document.getElementById("main-chat-list");
     mainChatList.innerHTML = ""; // Очистить текущий список
 
