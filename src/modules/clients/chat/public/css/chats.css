@@ -1,88 +1,3 @@
-body {
-    margin: 0;
-    padding: 0;
-    background-color: #101010;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    min-height: 100vh;
-    font-family: 'Montserrat', sans-serif;
-    overflow-x: hidden;
-}
-
-.background {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background-color: #101010;
-}
-
-.mobile-container {
-    width: 420px;
-    height: 852px; /* Фиксированная высота для контейнера */
-    background-color: #101010;
-    border-radius: 20px;
-    box-shadow: -3px -3px 0 #000000, 2px 2px 0 #3B3B3B;
-    margin: 50px 0;
-    overflow: hidden;
-    position: relative;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-}
-
-
-
-/* Общий стиль для полосы прокрутки */
-::-webkit-scrollbar {
-    width: 8px; /* Ширина вертикального скролла */
-    height: 8px; /* Высота горизонтального скролла */
-  }
-    
-  /* Цвет и стиль ползунка (скролла) */
-  ::-webkit-scrollbar-thumb {
-    background: #1C1C1C; /* Цвет */
-    border-radius: 10px; /* Закругление */
-  }
-  
-  /* Ховер-эффект для ползунка */
-  ::-webkit-scrollbar-thumb:hover {
-    background: #717171; /* Цвет при наведении */
-  }
-
-
-
-.chat-header {
-    display: flex; /* Горизонтальное расположение элементов */
-    align-items: center; /* Выравнивание по вертикали */
-    background-color: #0D0D0D; /* Тёмный фон */
-    color: #949494; /* Цвет текста */
-    height: 65px; /* Высота заголовка */
-    padding: 0 15px; /* Отступы слева и справа */
-    font-size: 7px; /* Увеличенный размер текста */
-    font-weight: bold; /* Жирный шрифт */
-    text-align: left; /* Текст выравнивается по левому краю */
-}
-
-.chat-icon {
-    width: 25px; /* Размер иконки */
-    height: 25px;
-    margin-right: 8px; /* Расстояние между иконкой и текстом */
-    margin-left: 12px;
-}
-
-
-/* .social-chats {
-    color: #C0C0C0;
-    margin-top: 22px;
-    text-align: center;
-    font-size: 17px;
-    font-weight: bold;
-} */
-
-
 .chat-list {
     flex: 1; /* Занимает оставшееся пространство в контейнере */
     overflow-y: auto; /* Включаем скроллинг по вертикали */
@@ -119,27 +34,6 @@ body {
     box-sizing: border-box;
 }
 
-/* .chat-item {
-    border: 1px dashed red; 
-}
-
-.chat-avatar {
-    border: 1px dashed blue; 
-}
-
-.chat-message {
-    border: 1px dashed green; 
-}
-
-.chat-name {
-    border: 1px dashed green; 
-}
-
-.chat-details {
-    border: 1px dashed rgb(140, 119, 255); 
-} */
-
-
 .chat-avatar {
     width: 50px; /* Размер аватара */
     height: 50px;
@@ -170,7 +64,7 @@ body {
     
 }
 
- #main-chat-list .chat-message {
+#main-chat-list .chat-message {
     font-size: 12px; /* Размер шрифта для сообщения */
     color: #5D5D5D; /* Серый цвет текста */
     display: -webkit-box; /* Включаем флекс-контейнер для текста */
@@ -196,76 +90,6 @@ body {
 }
 
 
-#search-overlay .chat-message {
-    font-size: 12px; /* Размер шрифта для сообщения */
-    color: #5D5D5D; /* Серый цвет текста */
-    display: -webkit-box; /* Включаем флекс-контейнер для текста */
-    -webkit-box-orient: vertical; /* Вертикальная ориентация текста */
-    -webkit-line-clamp: 2; /* Ограничиваем текст двумя строками */
-    overflow: hidden; /* Скрываем текст, выходящий за пределы */
-    text-overflow: ellipsis; /* Добавляем многоточие для переполнения */
-    line-height: 1 !important;
-    margin: 0 !important;
-    padding-top: 5px !important;
-    max-height: calc(1.2em * 2); /* Ограничиваем высоту блока в две строки */
-    max-width: 90%;
-    text-align: left;
-}
-
-#search-overlay .chat-details {
-    display: flex;
-    flex-direction: column; /* Вертикальная структура */
-    flex: 1; /* Занять все доступное пространство */
-    overflow: hidden; /* Обрезать текст за границей */
-    height: calc(1.45em * 2); /* Ограничение по высоте */
-    line-height: 1; /* Минимальное расстояние между строками */
-    
-}
-
-/* Контейнер поиска */
-.search-container {
-    position: relative;
-    width: 360px;
-    background-color: #1C1C1C;
-    border-radius: 25px;
-    padding: 14px 15px;
-    display: flex;
-    align-items: center;
-    margin: 0px auto; /* Центрирование по горизонтали */
-    box-sizing: border-box;
-    z-index: 10; /* Убедиться, что окно поиска выше других элементов */
-}
-
-
-.search-container .search-icon {
-    position: absolute;
-    left: 15px;
-    width: 20px; /* Ширина иконки */
-    height: 20px;
-}
-
-
-.search-container input {
-    width: 100%;
-    border: none;
-    outline: none;
-    background-color: transparent;
-    color: #CFCFCF;
-    font-size: 16px;
-    padding-left: 28px;
-    font-family: 'Montserrat', sans-serif;
-}
-
-.search-container .search-icon {
-    position: absolute;
-    left: 15px;
-    color: #5D5D5D;
-    font-size: 20px;
-}
-
-.search-container input::placeholder {
-    color: #5D5D5D;
-}
 
 /* Основной список чатов */
 .chat-list {
@@ -278,47 +102,7 @@ body {
     display: block; /* Изначально отображается */
 }
 
-/* Оверлей поиска */
-.search-overlay {
-    position: absolute;
-    top: 80px; /* Сразу под окном поиска */
-    left: 0;
-    width: 100%;
-    height: calc(100% - 70px);
-    background-color: rgba(0, 0, 0, 0.9);
-    display: none; /* Изначально скрыто */
-    flex-direction: column;
-    padding: 100px 10px;
-    box-sizing: border-box;
-    overflow-y: auto;
-    text-align: center;
-    border-radius: 10px;
-    z-index: 9; /* Ниже окна поиска */
-    
-}
-
-
-
-.search-results {
-    width: 100%;
-    color: #CFCFCF;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    
-}
-
-.no-results {
-    color: #5D5D5D;
-    font-size: 16px;
-}
-
-
-
-
-
-
-.chat-dialog {
+/* .chat-dialog {
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -328,7 +112,7 @@ body {
     left: 0;
     width: 100%;
     z-index: 100;
-}
+} */
 
 .chat2-header {
     background-color: #0D0D0D;
@@ -340,50 +124,36 @@ body {
     font-weight: bold;
 }
 
-.chat-dialog-header {
+/* .chat-dialog-header {
     position: relative;
-    width: 100%; /* Полная ширина для адаптивности */
-    max-width: 360px; /* Ограничение ширины для компактности */
-    background-color: #1C1C1C; /* Темный фон */
-    border-radius: 30px; /* Округлые углы */
-    padding: 6px 5px; /* Внутренние отступы */
+    width: 100%; 
+    max-width: 360px; 
+    background-color: #1C1C1C; 
+    border-radius: 30px; 
+    padding: 6px 5px; 
     display: flex;
     align-items: center;
-    justify-content: space-between; /* Равномерное распределение содержимого */
-    margin: 15px auto; /* Центрирование блока */
-    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5); /* Добавление тени */
+    justify-content: space-between; 
+    margin: 15px auto;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5); 
     box-sizing: border-box;
     z-index: 10;
-}
+} */
 
-.dialog-avatar {
+/* .dialog-avatar {
     width: 50px;
     height: 50px;
-    border-radius: 50%; /* Круглый аватар */
+    border-radius: 50%;
     margin-right: 0px;
     margin-left: 4px;
-}
+} */
 
-.chat-info {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.chat-name {
+/* .chat-name {
     font-size: 15px;
     font-weight: bold;
     color: #C0C0C0;
     margin: 0;
-}
-
-.chat-status {
-    font-size: 11px;
-    color: #5D5D5D;
-    margin: 0;
-    padding-left: 9px;
-}
+} */
 
 
 .back-button {
@@ -410,24 +180,24 @@ body {
 }
 
 
-.chat-messages {
+/* .chat-messages {
     flex: 1;
     display: flex;
-    flex-direction: column-reverse; /* Сообщения добавляются сверху вниз */
+    flex-direction: column-reverse;
     overflow-y: auto;
     padding: 10px;
     background-color: #101010;
     border-top: 1px solid #1C1C1C;
-    word-wrap: break-word; /* Обеспечивает перенос слов */
-    overflow-wrap: break-word; /* Перенос длинных слов */
-}
+    word-wrap: break-word; 
+    overflow-wrap: break-word;
+} */
 
 
-.chat-message {
+/* .chat-message {
     display: flex;
-    flex-direction: column; /* Сообщение и время идут по вертикали */
-    align-items: flex-start; /* Выравнивание текста по левому краю */
-    max-width: 70%; /* Максимальная ширина сообщения */
+    flex-direction: column; 
+    align-items: flex-start; 
+    max-width: 70%; 
     padding: 9px;
     margin: 5px 0;
     border-radius: 10px;
@@ -435,37 +205,37 @@ body {
     line-height: 1.4;
     position: relative;
     color: #CFCFCF;
-    word-wrap: break-word; /* Перенос длинных строк */
-    overflow-wrap: break-word; /* Перенос длинных слов */
-    white-space: pre-wrap; /* Сохраняет пробелы и переносы строк */
+    word-wrap: break-word; 
+    overflow-wrap: break-word; 
+    white-space: pre-wrap;
     word-break: break-word;
 }
 
 .chat-message.user {
-    background-color: #51324F; /* Цвет сообщений пользователя */
+    background-color: #51324F; 
     color: #FFFFFF;
-    align-self: flex-end; /* Сообщения пользователя выравниваются справа */
+    align-self: flex-end;
     border-radius: 15px 15px 0 15px;
-}
+} */
 
 
-.chat-message.other {
-    align-self: flex-start; /* Сообщения собеседника слева */
+/* .chat-message.other {
+    align-self: flex-start;
     border-radius: 15px 15px 15px 0;
     background-color: #3b3b3b;
     
-}
+} */
 
-.chat-input-container {
+/* .chat-input-container {
     display: flex;
-    align-items: flex-end; /* Выравнивание кнопок внизу */
+    align-items: flex-end;
     padding: 10px;
     background-color: #101010;
     border-top: 1px solid #1C1C1C;
-    position: relative; /* Чтобы кнопки фиксировались внизу */
-}
+    position: relative;
+} */
 
-.chat-input-container textarea {
+/* .chat-input-container textarea {
     flex: 1;
     resize: none;
     overflow: hidden;
@@ -482,59 +252,19 @@ body {
     margin: 0 10px;
     white-space: pre-wrap;
     word-wrap: break-word;
-}
+} */
 
 
 
 .message-time {
-    align-self: flex-end; /* Время располагается справа */
+    align-self: flex-end;
     font-size: 10px;
     font-family: 'Montserrat', sans-serif;
     font-weight: 300;
     color: #adadad;
-    white-space: nowrap; /* Убирает перенос времени */
+    white-space: nowrap;
 }
 
-
-/* Скрываем скроллбар */
-.chat-input-container textarea::-webkit-scrollbar {
-    display: none; /* Для браузеров на основе WebKit */
-}
-
-.chat-input-container textarea {
-    -ms-overflow-style: none;  /* Для Internet Explorer и Edge */
-    scrollbar-width: none;    /* Для Firefox */
-}
-
-
-.chat-input-container .attach-button {
-    background: none;
-    border: none;
-    cursor: pointer;
-    margin-right: 0px;
-}
-
-.chat-input-container .attach-icon {
-    width: 30px;
-    height: 30px;
-}
-
-.chat-input-container .send-button {
-    background: none;
-    border: none;
-    cursor: pointer;
-    margin-left: 0px;
-}
-
-.chat-input-container .send-icon {
-    width: 30px;
-    height: 30px;
-}
-
-
-.hidden {
-    display: none;
-}
 
 .file-options {
     position: absolute;

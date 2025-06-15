@@ -1,0 +1,100 @@
+#search-overlay .chat-message {
+    font-size: 12px; /* Размер шрифта для сообщения */
+    color: #5D5D5D; /* Серый цвет текста */
+    display: -webkit-box; /* Включаем флекс-контейнер для текста */
+    -webkit-box-orient: vertical; /* Вертикальная ориентация текста */
+    -webkit-line-clamp: 2; /* Ограничиваем текст двумя строками */
+    overflow: hidden; /* Скрываем текст, выходящий за пределы */
+    text-overflow: ellipsis; /* Добавляем многоточие для переполнения */
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding-top: 5px !important;
+    max-height: calc(1.2em * 2); /* Ограничиваем высоту блока в две строки */
+    max-width: 90%;
+    text-align: left;
+}
+
+#search-overlay .chat-details {
+    display: flex;
+    flex-direction: column; /* Вертикальная структура */
+    flex: 1; /* Занять все доступное пространство */
+    overflow: hidden; /* Обрезать текст за границей */
+    height: calc(1.45em * 2); /* Ограничение по высоте */
+    line-height: 1; /* Минимальное расстояние между строками */
+    
+}
+
+/* Контейнер поиска */
+.search-container {
+    position: relative;
+    width: 360px;
+    background-color: #1C1C1C;
+    border-radius: 25px;
+    padding: 14px 15px;
+    display: flex;
+    align-items: center;
+    margin: 0px auto; /* Центрирование по горизонтали */
+    box-sizing: border-box;
+    z-index: 10; /* Убедиться, что окно поиска выше других элементов */
+}
+
+.search-container .search-icon {
+    position: absolute;
+    left: 15px;
+    width: 20px; /* Ширина иконки */
+    height: 20px;
+}
+
+.search-container input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background-color: transparent;
+    color: #CFCFCF;
+    font-size: 16px;
+    padding-left: 28px;
+    font-family: 'Montserrat', sans-serif;
+}
+
+.search-container .search-icon {
+    position: absolute;
+    left: 15px;
+    color: #5D5D5D;
+    font-size: 20px;
+}
+
+.search-container input::placeholder {
+    color: #5D5D5D;
+}
+
+/* Оверлей поиска */
+.search-overlay {
+    position: absolute;
+    top: 80px; /* Сразу под окном поиска */
+    left: 0;
+    width: 100%;
+    height: calc(100% - 70px);
+    background-color: rgba(0, 0, 0, 0.9);
+    display: none; /* Изначально скрыто */
+    flex-direction: column;
+    padding: 100px 10px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    text-align: center;
+    border-radius: 10px;
+    z-index: 9; /* Ниже окна поиска */
+}
+
+.search-results {
+    width: 100%;
+    color: #CFCFCF;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    
+}
+
+.no-results {
+    color: #5D5D5D;
+    font-size: 16px;
+}

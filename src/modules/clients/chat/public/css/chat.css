@@ -61,6 +61,13 @@ body {
   margin-right: 10px;
 }
 
+/* .chat-icon {
+    width: 25px;
+    height: 25px;
+    margin-right: 8px;
+    margin-left: 12px;
+} */
+
 .chat-header h1 {
   font-size: 14px;
   font-weight: 600;
@@ -181,6 +188,17 @@ body {
       border-radius: 15px 15px 15px 0;
     }
       .chat-message.ai .message-time {
+        font-size: 10px;
+        margin-top: 5px;
+        color: #C0C0C0;
+    }
+    /* Сообщения AI – выравниваются слева */
+    .chat-message.other {
+      background-color: #3b3b3b;
+      margin-right: auto;
+      border-radius: 15px 15px 15px 0;
+    }
+      .chat-message.other .message-time {
         font-size: 10px;
         margin-top: 5px;
         color: #C0C0C0;
