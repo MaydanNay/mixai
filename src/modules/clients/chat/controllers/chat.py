@@ -1,3 +1,4 @@
+import datetime
 import logging
 import asyncio
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
@@ -107,6 +108,13 @@ def chat(mixs_router: APIRouter, templates):
         agent_id = current_user.get("agent_id")
         business_id = current_user.get("business_id")
         customers = await bot_db.get_bot_customers(agent_id)
+
+        # Приводим updated_at к строке
+        for c in customers:
+            dt = c.get("updated_at")
+            if isinstance(dt, datetime):
+                # либо .isoformat(), либо .strftime("%Y-%m-%d %H:%M:%S")
+                c["updated_at"] = dt.isoformat()
 
         logging.info(f"[chat_get] customers: {customers}")
         return templates.TemplateResponse("chats.html", {"request": request, "chats": customers, "agent_id": agent_id})
