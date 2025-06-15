@@ -166,10 +166,10 @@ inputField.addEventListener("input", function () {
     resizeInput(inputField);
 });
 
-// Обработчик для кнопки прикрепления
-document.querySelector('.attach-button').addEventListener('click', () => {
-    alert("Здесь будет функционал для прикрепления файлов.");
-});
+// // Обработчик для кнопки прикрепления
+// document.querySelector('.attach-button').addEventListener('click', () => {
+//     alert("Здесь будет функционал для прикрепления файлов.");
+// });
 
 // ===========================================================================================
 

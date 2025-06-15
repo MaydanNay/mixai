@@ -1,4 +1,5 @@
 from datetime import datetime
+import re
 
 import json
 import logging
@@ -136,29 +137,67 @@ def chat(mixs_router: APIRouter, templates):
         })
 
 
+    # @mixs_router.get("/{customer_id}/messages")
+    # async def get_history(customer_id: str, agent_id: str = Query(...)):
+    #     # 1) проверим, есть ли такой контакт
+    #     all_customers = await bot_db.get_bot_customers(agent_id)
+    #     if not any(c["customer_id"] == customer_id for c in all_customers):
+    #         raise HTTPException(status_code=404, detail="Контакт не найден")
+
+    #     # 2) достаём историю
+    #     rows = await bot_db.get_bot_customer_messages(agent_id, customer_id)
+    #     history = []
+
+    #     for row in rows:
+    #         # 1) customer_message
+    #         cm = row["customer_message"]
+    #         if isinstance(cm, str):
+    #             cm = json.loads(cm)  # теперь cm — dict
+    #         history.append({
+    #             "role": "user",
+    #             "content": cm["content"],
+    #             "created_at": row["created_at"].isoformat()  # или уже строка
+    #         })
+
+    #         # 2) assistant_response (аналогично, если не None)
+    #         ar = row.get("assistant_response")
+    #         if ar:
+    #             if isinstance(ar, str):
+    #                 ar = json.loads(ar)
+    #             history.append({
+    #                 "role": "assistant",
+    #                 "content": ar["content"],
+    #                 "created_at": row["created_at"].isoformat()
+    #             })
+
+    #     return {"history": history}
+
+
+
     @mixs_router.get("/{customer_id}/messages")
     async def get_history(customer_id: str, agent_id: str = Query(...)):
-        # 1) проверим, есть ли такой контакт
-        all_customers = await bot_db.get_bot_customers(agent_id)
-        if not any(c["customer_id"] == customer_id for c in all_customers):
-            raise HTTPException(status_code=404, detail="Контакт не найден")
-
-        # 2) достаём историю
+        # проверка контакта...
         rows = await bot_db.get_bot_customer_messages(agent_id, customer_id)
         history = []
 
         for row in rows:
-            # 1) customer_message
+            # распарсим JSON‑строку если надо
             cm = row["customer_message"]
             if isinstance(cm, str):
-                cm = json.loads(cm)  # теперь cm — dict
+                cm = json.loads(cm)
+
+            raw = cm["content"]  # например "Дата и время: …\n\n Сообщение от пользователя: круто"
+            # ищем в нём реальный текст пользователя:
+            m = re.search(r'Сообщение от пользователя:\s*(.*)', raw)
+            user_text = m.group(1).strip() if m else raw.strip()
+
             history.append({
                 "role": "user",
-                "content": cm["content"],
-                "created_at": row["created_at"].isoformat()  # или уже строка
+                "content": user_text,
+                "created_at": row["created_at"].isoformat()
             })
 
-            # 2) assistant_response (аналогично, если не None)
+            # та же логика для assistant_response, если нужно
             ar = row.get("assistant_response")
             if ar:
                 if isinstance(ar, str):
