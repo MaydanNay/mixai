@@ -46,8 +46,7 @@
             </div>
 
             <div class="search-container">
-                <input 
-                    type="text" 
+                <input type="text" 
                     id="search-input" 
                     placeholder="Поиск" 
                     onfocus="showSearchOverlay()" 
@@ -75,7 +74,7 @@
                     </button>
                 </div>
                 <div class="chat-dialog-header">
-                    <img src="/chat/images/avatar.jpg" alt="Avatar" class="dialog-avatar" id="dialog-avatar">
+                    <img src="/chat/images/defaultavatar.png" alt="Avatar" class="dialog-avatar" id="dialog-avatar">
                     <div class="chat-info">
                         <p class="chat-name" id="chat-title"></p>
                         <p class="chat-status">Был(а) недавно</p>
@@ -86,7 +85,7 @@
                 </div>
                 <div class="chat-input-container">
                     <button class="attach-button">
-                        <img src="/image/pip.png" alt="Attach" class="attach-icon">
+                        <img src="/chat/images/pip.png" alt="Attach" class="attach-icon">
                     </button>
                     <div class="attached-media-container" id="attached-media-container"></div>
                     <textarea id="message-input" placeholder="Введите сообщение" oninput="resizeInput(this)"></textarea>
@@ -103,5 +102,6 @@
     </script>
     <script src="/chat/js/chats.js"></script>
     <script src="/chat/js/filter.js"></script>
+    <script>loadChats();</script>
 </body>
 </html>

@@ -71,9 +71,10 @@ function handleSearchInput() {
 function loadChats() {
     console.log("chatsData:", chatsData);
     const mainChatList = document.getElementById("main-chat-list");
-    mainChatList.innerHTML = ""; // Очистить текущий список
-
+    mainChatList.innerHTML = "";
     chatsData.forEach(chat => {
+        const lastMessage = chat.customer_message?.content || chat.assistant_response?.content || "Нет сообщений";
+        const lastTime = chat.updated_at ? new Date(chat.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
         const chatItem = document.createElement("div");
         chatItem.classList.add("chat-item");
         chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
@@ -81,9 +82,9 @@ function loadChats() {
             <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
             <div class="chat-details">
                 <p class="chat-name">${chat.customer_name}</p>
-                <p class="chat-message">Последнее сообщение...</p> <!-- Можно добавить реальное сообщение -->
+                <p class="chat-message">${lastMessage}</p>
             </div>
-            <div class="chat-time">время</div> <!-- Можно добавить реальное время -->
+            <div class="chat-time">${lastTime}</div>
         `;
         mainChatList.appendChild(chatItem);
     });
@@ -113,10 +114,12 @@ async function navigateToChat(customerId, customerName) {
 
         messages.forEach(msg => {
             const messageElement = document.createElement("div");
+            const messageTime = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
+
             messageElement.className = `chat-message ${msg.role === "user" ? "user" : "assistant"}`;
             messageElement.innerHTML = `
                 <span class="message-text">${msg.content}</span>
-                <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                <span class="message-time">${messageTime}</span>
             `;
             chatMessages.appendChild(messageElement);
         });
@@ -135,26 +138,6 @@ function backToChatList() {
 }
 
 // ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-// Отправка сообщения
-function sendMessage() {
-    const messageInput = document.getElementById("message-input");
-    const text = messageInput.value.trim();
-    if (!text) return;
-
-    const chatMessages = document.getElementById("chat-messages");
-    const messageElement = document.createElement("div");
-    messageElement.className = "chat-message user";
-    messageElement.innerHTML = `
-        <span class="message-text">${text}</span>
-        <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-    `;
-    chatMessages.appendChild(messageElement);
-
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-    messageInput.value = "";
-    resetInputHeight(messageInput);
-}
 
 function resizeInput(input) {
     input.style.height = "auto";
@@ -187,36 +170,36 @@ inputField.addEventListener("input", function () {
     resizeInput(inputField);
 });
 
+// Отправка сообщения
+// function sendMessage() {
+//     const messageInput = document.getElementById("message-input");
+//     const chatMessages = document.getElementById("chat-messages");
 
-function sendMessage() {
-    const messageInput = document.getElementById("message-input");
-    const chatMessages = document.getElementById("chat-messages");
+//     const messageText = messageInput.value.trim(); // Получаем текст сообщения
+//     if (!messageText) return; // Не отправляем пустые сообщения
 
-    const messageText = messageInput.value.trim(); // Получаем текст сообщения
-    if (!messageText) return; // Не отправляем пустые сообщения
+//     const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); // Текущее время
 
-    const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); // Текущее время
+//     // Создаем элемент сообщения
+//     const messageElement = document.createElement("div");
+//     messageElement.className = "chat-message user";
+//     messageElement.innerHTML = `
+//         <span class="message-text">${messageText}</span>
+//         <span class="message-time">${currentTime}</span>
+//     `;
 
-    // Создаем элемент сообщения
-    const messageElement = document.createElement("div");
-    messageElement.className = "chat-message user";
-    messageElement.innerHTML = `
-        <span class="message-text">${messageText}</span>
-        <span class="message-time">${currentTime}</span>
-    `;
+//     // Добавляем сообщение в начало контейнера
+//     chatMessages.prepend(messageElement);
 
-    // Добавляем сообщение в начало контейнера
-    chatMessages.prepend(messageElement);
+//     // Прокручиваем контейнер вниз, чтобы показать последнее сообщение
+//     chatMessages.scrollTop = chatMessages.scrollHeight;
 
-    // Прокручиваем контейнер вниз, чтобы показать последнее сообщение
-    chatMessages.scrollTop = chatMessages.scrollHeight;
+//     // Очищаем поле ввода
+//     messageInput.value = "";
 
-    // Очищаем поле ввода
-    messageInput.value = "";
-
-    // Сразу после отправки сбрасываем высоту поля ввода
-    resetInputHeight(messageInput);
-}
+//     // Сразу после отправки сбрасываем высоту поля ввода
+//     resetInputHeight(messageInput);
+// }
 
 // Функция для сброса высоты поля ввода
 function resetInputHeight(input) {

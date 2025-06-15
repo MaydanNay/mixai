@@ -112,10 +112,7 @@ def chat(mixs_router: APIRouter, templates):
         return templates.TemplateResponse("chats.html", {"request": request, "chats": customers, "agent_id": agent_id})
     
     @mixs_router.get("/{customer_id}/messages")
-    async def get_history(
-        customer_id: str,
-        agent_id: str = Query(...)
-    ):
+    async def get_history(customer_id: str, agent_id: str = Query(...)):
         # 1) проверим, есть ли такой контакт
         all_customers = await bot_db.get_bot_customers(agent_id)
         if not any(c["customer_id"] == customer_id for c in all_customers):
@@ -123,12 +120,9 @@ def chat(mixs_router: APIRouter, templates):
 
         # 2) достаём историю
         rows = await bot_db.get_bot_customer_messages(agent_id, customer_id)
-        # rows: list of dict с полями customer_message и assistant_response (JSON)
-        # соберём единый массив сообщений в хронологии
-        history: list[dict] = []
-        for rec in rows:
-            # rec["customer_message"] и rec["assistant_response"] — уже JSON-объекты вида
-            # {"role": "user"/"assistant", "content": "..."}
-            history.append(rec["customer_message"])
-            history.append(rec["assistant_response"])
-        return {"messages": history}
+        history = []
+        for row in rows:
+            if row["customer_message"]:
+                history.append({"role": "user", "content": row["customer_message"]["content"], "created_at": row["created_at"]})
+            if row["assistant_response"]:
+                history.append({"role": "assistant", "content": row["assistant_response"]["content"], "created_at": row["created_at"]})

@@ -10,16 +10,18 @@ class QueriesBotDatabase:
         self.db = db_conn if db is None else db
 
     
-    async def insert_bot_customers(self, agent_id: str, customer_id: str, customer_name: str) -> None:
+    async def insert_bot_customers(self, agent_id: str, customer_id: str, customer_name: str, customer_message: str) -> None:
         """Добавляет данные в таблицу bot_customers"""
         try:
+            customer_message_json = {"role": "user", "content": customer_message}
+
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customers(
-                    agent_id, customer_id, customer_name)
+                    agent_id, customer_id, customer_name, customer_message)
                 VALUES 
-                    ($1, $2, $3)
+                    ($1, $2, $3, $4::jsonb)
                 ON CONFLICT (agent_id, customer_id) DO NOTHING;
-            ''', params=(agent_id, customer_id, customer_name))
+            ''', params=(agent_id, customer_id, customer_name, customer_message_json))
             logging.debug(f"Запись в bot_customers для agent_id={agent_id} и customer_id={customer_id} успешно добавлена")
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
@@ -27,12 +29,11 @@ class QueriesBotDatabase:
     async def get_bot_customers(self, agent_id: str) -> list[dict]:
         """Извлекает список customer_id и customer_name для данного agent_id"""
         rows = await self.db.execute_query('''
-            SELECT customer_id, customer_name
+            SELECT customer_id, customer_name, customer_message, assistant_response, updated_at
             FROM bots.bot_customers
             WHERE agent_id = $1
         ''', params=(agent_id,), fetch=True)
         return [dict(r) for r in rows] or []
-    
 
     async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
@@ -54,7 +55,7 @@ class QueriesBotDatabase:
         """Извлекает данные из таблицы bot_customer_messages"""
         try:
             rows = await self.db.execute_query('''
-                SELECT agent_id, customer_id, customer_name, customer_message, assistant_response 
+                SELECT agent_id, customer_id, customer_message, assistant_response, created_at
                 FROM bots.bot_customer_messages
                 WHERE agent_id = $1 AND customer_id = $2
             ''', params=(agent_id, customer_id,), fetch=True)
