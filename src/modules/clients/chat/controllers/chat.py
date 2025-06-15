@@ -106,7 +106,7 @@ def chat(mixs_router: APIRouter, templates):
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
         agent_id = current_user.get("agent_id")
         business_id = current_user.get("business_id")
-        customers = await bot_db.get_bot_customers(agent_id)
+        customers = await bot_db.get_bot_customer_messages(agent_id)
 
         logging.info(f"[chat_get] customers: {customers}")
         return templates.TemplateResponse("chats.html", {"request": request, "chats": customers})
