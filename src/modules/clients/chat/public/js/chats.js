@@ -133,6 +133,7 @@ function backToChatList() {
 
 // ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+/* Функция авто-увеличения textarea */
 function resizeInput(input) {
     input.style.height = "auto";
     input.style.height = input.scrollHeight + "px";
@@ -145,9 +146,10 @@ function resizeInput(input) {
     }
 }
 
+// Функция для сброса высоты поля ввода
 function resetInputHeight(input) {
-    input.style.height = "26px";
-    input.style.overflowY = "hidden";
+    input.style.height = "26px"; // Возвращаем начальную высоту
+    input.style.overflowY = "hidden"; // Отключаем прокрутку
 }
 
 // Обработчик нажатия клавиши Enter
@@ -164,23 +166,9 @@ inputField.addEventListener("input", function () {
     resizeInput(inputField);
 });
 
-// Функция для сброса высоты поля ввода
-function resetInputHeight(input) {
-    input.style.height = "26px"; // Возвращаем начальную высоту
-    input.style.overflowY = "hidden"; // Отключаем прокрутку
-}
-
 // Обработчик для кнопки прикрепления
 document.querySelector('.attach-button').addEventListener('click', () => {
     alert("Здесь будет функционал для прикрепления файлов.");
-});
-
-// Обработчик нажатия клавиши Enter
-document.getElementById("message-input").addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.shiftKey) { // Если не нажата клавиша Shift
-        event.preventDefault(); // Предотвращаем стандартное поведение (перевод строки)
-        sendMessage(); // Отправляем сообщение
-    }
 });
 
 // ===========================================================================================
@@ -279,12 +267,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // Обработчик кнопки «Отправить»
     sendBtn.addEventListener("click", sendMessage);
 });
-
-/* Функция авто-увеличения textarea */
-function resizeInput(textarea) {
-    textarea.style.height = "auto";
-    textarea.style.height = textarea.scrollHeight + "px";
-}
 
 /* Отправка сообщения с текстом и прикреплёнными файлами */
 function sendMessage() {
