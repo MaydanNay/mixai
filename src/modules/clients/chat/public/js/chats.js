@@ -65,7 +65,45 @@ function handleSearchInput() {
     }
 }
 
-function navigateToChat(chatName) {
+
+
+// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// Загрузка списка чатов из БД
+async function loadChats() {
+    const agentId = document.getElementById("agent_id");
+    const businessId = document.getElementById("business_id");
+
+    try {
+        const response = await fetch(`/chats`);
+        if (!response.ok) throw new Error("Ошибка загрузки чатов");
+        const data = await response.json();
+        const chats = data.chats;
+
+        const mainChatList = document.getElementById("main-chat-list");
+        mainChatList.innerHTML = ""; // Очистить текущий список
+
+        chats.forEach(chat => {
+            const chatItem = document.createElement("div");
+            chatItem.classList.add("chat-item");
+            chatItem.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
+            chatItem.innerHTML = `
+                <img src="/chat/images/defaultavatar.png" alt="Avatar" class="chat-avatar">
+                <div class="chat-details">
+                    <p class="chat-name">${chat.customer_name}</p>
+                    <p class="chat-message">Последнее сообщение...</p> <!-- Здесь можно добавить последнее сообщение -->
+                </div>
+                <div class="chat-time">время</div> <!-- Здесь можно добавить время -->
+            `;
+            mainChatList.appendChild(chatItem);
+        });
+    } catch (error) {
+        console.error("Ошибка при загрузке чатов:", error);
+    }
+}
+
+// Переход к чату и загрузка истории сообщений
+async function navigateToChat(customerId, customerName) {
     // Скрыть список чатов
     document.getElementById("main-chat-list").style.display = "none";
 
@@ -74,16 +112,46 @@ function navigateToChat(chatName) {
     chatDialog.style.display = "flex";
 
     // Обновить заголовок диалога
-    document.getElementById("chat-title").textContent = chatName;
+    document.getElementById("chat-title").textContent = customerName;
+
+    // Загрузить историю сообщений
+    try {
+        const response = await fetch(`/${customerId}/messages?agent_id=${agentId}`);
+        if (!response.ok) throw new Error("Ошибка загрузки сообщений");
+        const data = await response.json();
+        const messages = data.messages;
+
+        const chatMessages = document.getElementById("chat-messages");
+        chatMessages.innerHTML = ""; // Очистить текущие сообщения
+
+        messages.forEach(msg => {
+            const messageElement = document.createElement("div");
+            messageElement.className = `chat-message ${msg.role === "user" ? "user" : "assistant"}`;
+            messageElement.innerHTML = `
+                <span class="message-text">${msg.content}</span>
+                <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            `;
+            chatMessages.appendChild(messageElement);
+        });
+
+        // Прокрутить к последнему сообщению
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    } catch (error) {
+        console.error("Ошибка при загрузке сообщений:", error);
+    }
 }
 
+// Возврат к списку чатов
 function backToChatList() {
-    // Показать список чатов
     document.getElementById("main-chat-list").style.display = "block";
-
-    // Скрыть диалог
     document.getElementById("chat-dialog").style.display = "none";
 }
+
+// Загрузка чатов при загрузке страницы
+document.addEventListener("DOMContentLoaded", loadChats);
+
+// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 
 function sendMessage() {
     const input = document.getElementById("message-input");
@@ -188,42 +256,7 @@ document.getElementById("message-input").addEventListener('keydown', (event) => 
     }
 });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+// ===========================================================================================
 
 let attachedFiles = []; // Массив для хранения данных о прикреплённых файлах
 

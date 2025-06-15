@@ -1,9 +1,10 @@
 import logging
 import asyncio
-from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import RedirectResponse
 
 from src.database.db_connection import db_conn
+from src.database.db_queries_bot import bot_db
 from src.modules.clients.chat.controllers.conn_manager import ConnectionManager
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
@@ -43,15 +44,6 @@ def chat(mixs_router: APIRouter, templates):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
-        
-        # # Берём agent_id из базы данных
-        # result = await db_conn.execute_query("""
-        #     SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
-        # """, params=(business_id,))
-        # if not result or not result[0]["agent_id"]:
-        #     return RedirectResponse(url="/business/login", status_code=303)
-        
-        # agent_id = result[0]["agent_id"]
         
         return templates.TemplateResponse("chat.html", {"request": request})
 
@@ -112,19 +104,31 @@ def chat(mixs_router: APIRouter, templates):
 
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        if not current_user:
-            return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
-        if not business_id:
-            return RedirectResponse(url="/business/login", status_code=303)
-        
-        # # Берём agent_id из базы данных
-        # result = await db_conn.execute_query("""
-        #     SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
-        # """, params=(business_id,))
-        # if not result or not result[0]["agent_id"]:
-        #     return RedirectResponse(url="/business/login", status_code=303)
-        
-        # agent_id = result[0]["agent_id"]
-        
-        return templates.TemplateResponse("chats.html", {"request": request})
+        agent_id = current_user.get("agent_id")
+        business_id = current_user.get("business_id")
+        customers = await bot_db.get_bot_customers(agent_id)
+
+        logging.info(f"[chat_get] customers: {customers}")
+        return templates.TemplateResponse("chats.html", {"request": request, "chats": customers})
+    
+    @mixs_router.get("/{customer_id}/messages")
+    async def get_history(
+        customer_id: str,
+        agent_id: str = Query(...)
+    ):
+        # 1) проверим, есть ли такой контакт
+        all_customers = await bot_db.get_bot_customers(agent_id)
+        if not any(c["customer_id"] == customer_id for c in all_customers):
+            raise HTTPException(status_code=404, detail="Контакт не найден")
+
+        # 2) достаём историю
+        rows = await bot_db.get_bot_customer_messages(agent_id, customer_id)
+        # rows: list of dict с полями customer_message и assistant_response (JSON)
+        # соберём единый массив сообщений в хронологии
+        history: list[dict] = []
+        for rec in rows:
+            # rec["customer_message"] и rec["assistant_response"] — уже JSON-объекты вида
+            # {"role": "user"/"assistant", "content": "..."}
+            history.append(rec["customer_message"])
+            history.append(rec["assistant_response"])
+        return {"messages": history}
