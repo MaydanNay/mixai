@@ -160,6 +160,8 @@ def webhook_instagram(private_router: APIRouter):
                         logging.error(f"Handler error: {e}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
 
+                    logging.info(f"text_body {text_body}")
+                    
                     # Сохраняем данные в БД
                     background_tasks.add_task(
                         save_db,
