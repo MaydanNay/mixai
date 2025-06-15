@@ -193,12 +193,12 @@ body {
         color: #C0C0C0;
     }
     /* Сообщения AI – выравниваются слева */
-    .chat-message.other {
+    .chat-message.assistant {
       background-color: #3b3b3b;
       margin-right: auto;
       border-radius: 15px 15px 15px 0;
     }
-      .chat-message.other .message-time {
+      .chat-message.assistant .message-time {
         font-size: 10px;
         margin-top: 5px;
         color: #C0C0C0;
