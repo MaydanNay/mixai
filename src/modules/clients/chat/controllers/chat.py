@@ -21,9 +21,7 @@ def chat(mixs_router: APIRouter, templates):
     _bot_handlers = {}
     manager = ConnectionManager()
 
-    async def get_bot_handler(
-        agent_id: str, access_token: str, manager: ConnectionManager, customer_name: str
-    ) -> UserMessageHandler:
+    async def get_bot_handler(agent_id: str, access_token: str, manager: ConnectionManager, customer_name: str) -> UserMessageHandler:
         if agent_id not in _bot_handlers:
             handler = UserMessageHandler(
                 agent_id, 
@@ -110,3 +108,23 @@ def chat(mixs_router: APIRouter, templates):
                 await websocket.close()
             except:
                 pass
+
+
+    @mixs_router.get("/chats")
+    async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
+        if not current_user:
+            return RedirectResponse(url="/business/login", status_code=303)
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url="/business/login", status_code=303)
+        
+        # # Берём agent_id из базы данных
+        # result = await db_conn.execute_query("""
+        #     SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
+        # """, params=(business_id,))
+        # if not result or not result[0]["agent_id"]:
+        #     return RedirectResponse(url="/business/login", status_code=303)
+        
+        # agent_id = result[0]["agent_id"]
+        
+        return templates.TemplateResponse("chats.html", {"request": request})

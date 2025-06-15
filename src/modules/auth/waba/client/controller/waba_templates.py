@@ -25,7 +25,7 @@ def waba_templates(business_router: APIRouter, templates: Jinja2Templates):
         # Собираем данные о кнопках
         form_data = await request.form()
         button_data = []
-        for i in range(3):  # Максимум 3 кнопки
+        for i in range(3):
             btn_type = form_data.get(f"button_type_{i}")
             btn_text = form_data.get(f"button_text_{i}")
             btn_extra = form_data.get(f"button_extra_{i}")

@@ -60,7 +60,6 @@
 {% block extra_js %}
     <script>
         let buttonCount = 0;
-
         function toggleHeaderFields() {
             const headerFormat = document.getElementById("header_format").value;
             const headerTextInput = document.getElementById("header_text");
@@ -109,7 +108,6 @@
                 showNotification("Максимум 3 кнопки");
             }
         }
-
             document.addEventListener('input', function (event) {
             if (event.target.tagName.toLowerCase() !== 'textarea') return;
 
@@ -117,6 +115,5 @@
             textarea.style.height = 'auto'; // сначала сбросить высоту
             textarea.style.height = textarea.scrollHeight + 'px'; // задать новую
         });
-
     </script>
 {% endblock %}

@@ -9,6 +9,17 @@ class QueriesBotDatabase:
     def __init__(self, db = None) -> None:
         self.db = db_conn if db is None else db
 
+    async def get_bot_customers(self, agent_id: str) -> list[dict]:
+        """Извлекает список customer_id и customer_name для данного agent_id"""
+        rows = await self.db.execute_query('''
+            SELECT customer_id, customer_name
+            FROM bots.bot_customers
+            WHERE agent_id = $1
+        ''', params=(agent_id,), fetch=True)
+        return [dict(r) for r in rows] or []
+
+
+
     async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
@@ -24,6 +35,7 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
+
     async def get_bot_customer_messages(self, agent_id: str, customer_id: str) -> list[dict]:
         """Извлекает данные из таблицы bot_customer_messages"""
         try:
@@ -38,6 +50,7 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
+
     async def insert_bot_customers(self, agent_id: str, customer_id: str, customer_name: str) -> None:
         """Добавляет данные в таблицу bot_customers"""
         try:
@@ -51,6 +64,7 @@ class QueriesBotDatabase:
             logging.debug(f"Запись в bot_customers для agent_id={agent_id} и customer_id={customer_id} успешно добавлена")
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
+
 
     async def insert_bots(self, agent_id: str, agent_name: str, agent_service: str) -> None:
         """Добавляет данные в таблицу bots.
@@ -67,6 +81,7 @@ class QueriesBotDatabase:
             logging.debug(f"Запись в bots для agent_id={agent_id} успешно добавлена/обновлена")
         except Exception as e:
             logging.exception(f"Ошибка при вставке/обновлении данных в bots: {e}")
+
 
     async def insert_bot_telegram(self, 
         agent_id: str, telegram_token: str, telegram_personal_chat_id: str, telegram_group_id: str, telegram_channel_id: str
@@ -92,6 +107,7 @@ class QueriesBotDatabase:
             logging.debug(f"Данные для agent_id {agent_id} успешно вставлены/обновлены в bot_telegram.")
         except Exception as e:
             logging.error(f"Ошибка при вставке данных для agent_id {agent_id}: {e}")
+
 
     async def get_bot_telegram(self, agent_id: str) -> Dict[str, Any]:
         """Извлекает данные из таблицы bot_telegram"""

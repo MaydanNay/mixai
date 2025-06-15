@@ -21,8 +21,7 @@ WHATSAPP_ACCESS_TOKEN="EAAOID8ZBfnYUBOy1M1InidMFujrgZAjInXRHGpyngcm7DkQrqimOf2RL
 _bot_handlers = {}
 
 def verify_signature(raw_body: bytes, sig_header: str) -> bool:
-    """Сравнивает HMAC-SHA256(raw_body, META_APP_SECRET) с X-Hub-Signature-256.
-    """
+    """Сравнивает HMAC-SHA256 с X-Hub-Signature-256"""
     if not sig_header:
         return False
     received = sig_header.split("=", 1)[-1]

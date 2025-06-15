@@ -1,0 +1,124 @@
+.filter-wrapper {
+  display: flex;
+  justify-content: center;
+  padding: 10px 15px;
+  position: relative;
+  z-index: 100;
+}
+
+.filter-toggle {
+  width: 341px;
+  background: #CFCFCF;
+  border-radius: 25px;
+  overflow: hidden;
+  transition: height 0.3s ease, padding 0.3s ease;
+  height: 50px;
+  padding: 0px 10px 0px 10px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  position: relative;
+  cursor: pointer;
+}
+
+.filter-toggle.open {
+  height: 350px; /* под нужный размер */
+  padding: 15px;
+  cursor: default;
+}
+
+/* Заголовок */
+.filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 50px;
+}
+
+.filter-header h2 {
+  font-size: 15px;
+  color: #0D0D0D;
+  font-weight: 600;
+  margin-left: 8px;
+  transition: font-size 0.3s ease;
+}
+
+.filter-toggle.open .filter-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Иконки */
+.filter-icon,
+.filter-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* Сами картинки */
+.filter-icon img,
+.filter-close img {
+  width: 35px;
+  height: 35px;
+  transition: transform 0.3s ease;
+}
+
+/* Начальное состояние: закрыть скрыта */
+.filter-close {
+  opacity: 0;
+  pointer-events: none;
+  transform: rotate(0deg) scale(0.8);
+}
+
+/* Активная кнопка "закрыть" — появляется */
+.filter-toggle.open .filter-close {
+  opacity: 1;
+  pointer-events: all;
+  transform: rotate(90deg) scale(1);
+}
+
+/* Кнопка "фильтр" — исчезает */
+.filter-toggle.open .filter-icon {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.8);
+}
+
+/* Кнопка "фильтр" — нормальное состояние */
+.filter-icon {
+  opacity: 1;
+  pointer-events: all;
+  transform: scale(1);
+}
+
+.filter-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  margin-bottom: 15px;
+}
+
+.filter-btn {
+  border-radius: 25px;
+  padding: 15px 20px;
+  font-size: 15px;
+  border: none;
+  background: #A5A5A5;
+  color: #fff;
+  cursor: pointer;
+}
+
+.filter-btn.whatsapp { background: #72B868; }
+.filter-btn.instagram { background: #D468A3; }
+.filter-btn.telegram { background: #6897AE; }
+.filter-btn.all { background: #757575; }
+.filter-btn.active { border: 2px solid #000000; }
+
+.hidden {
+  display: none;
+}
