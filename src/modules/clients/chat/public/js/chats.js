@@ -24,7 +24,7 @@ function handleSearchInput() {
         matches.forEach(chat => {
             const el = document.createElement("div");
             el.classList.add("chat-item");
-            el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, customerAvatar, service);
+            el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customerAvatar, chat.service);
             el.innerHTML = `
                 <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
                 <div class="chat-details">

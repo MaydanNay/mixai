@@ -189,7 +189,7 @@ def chat(mixs_router: APIRouter, templates):
         agent_id = current_user["agent_id"]
 
         # Сохраняем сообщение в БД
-        await bot_db.insert_bot_customer_messages(agent_id, customer_id, business_response={"role": "user", "content": message_text}, file=files)
+        await bot_db.insert_bot_customer_messages(agent_id, customer_id, None, None, {"role": "assistant", "content": message_text}, files)
 
         # Отправляем через ваш модуль
         rows = await db_conn.execute_query('''
