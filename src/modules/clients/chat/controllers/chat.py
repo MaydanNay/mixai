@@ -123,6 +123,7 @@ def chat(mixs_router: APIRouter, templates):
             last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
 
             ready.append({
+                "service": customer["service"],
                 "customer_id": customer["customer_id"],
                 "customer_name": customer["customer_name"],
                 "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
@@ -131,9 +132,7 @@ def chat(mixs_router: APIRouter, templates):
             })
 
         return templates.TemplateResponse("chats.html", {
-            "request": request,
-            "chats": ready,
-            "agent_id": agent_id
+            "request": request, "chats": ready, "agent_id": agent_id
         })
 
 

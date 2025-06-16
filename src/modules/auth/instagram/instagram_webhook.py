@@ -36,7 +36,7 @@ async def get_bot_handler(agent_id: str, access_token: str, channel: str, agent_
 async def save_db(agent_id, business_name, service, customer_id, customer_name, customer_message, customer_avatar):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
-        await bot_db.insert_bot_customers(agent_id, customer_id, customer_name, customer_message, customer_avatar)
+        await bot_db.insert_bot_customers(agent_id, service, customer_id, customer_name, customer_message, customer_avatar)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
@@ -80,9 +80,8 @@ def webhook_instagram(private_router: APIRouter):
         background_tasks: BackgroundTasks,
         x_hub_signature_256: str = Header(None)
     ):
-        raw_body = await request.body()
-        
         # Проверяем подпись
+        raw_body = await request.body()
         if not verify_signature(raw_body, x_hub_signature_256):
             logging.warning('Неверная подпись X-Hub-Signature-256')
             return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
@@ -160,7 +159,7 @@ def webhook_instagram(private_router: APIRouter):
                         logging.error(f"Handler error: {e}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
 
-                    logging.info(f"customer_avatar {customer_avatar}")
+                    logging.info(f"service {service}")
 
                     # Сохраняем данные в БД
                     background_tasks.add_task(
