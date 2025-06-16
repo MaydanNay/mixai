@@ -42,30 +42,6 @@ function handleSearchInput() {
     }
 }
 
-// Рендер списка чатов при загрузке страницы
-// function loadChats() {
-//     const list = document.getElementById("main-chat-list");
-//     list.innerHTML = "";
-//     chatsData.forEach(chat => {
-//         const lastMsg = chat.last_message || "Нет сообщений";
-//         const lastTime = chat.last_time
-//             ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-//             : "";
-//         const el = document.createElement("div");
-//         el.classList.add("chat-item");
-//         el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar);
-//         el.innerHTML = `
-//             <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
-//             <div class="chat-details">
-//                 <p class="chat-name">${chat.customer_name}</p>
-//                 <p class="chat-message">${lastMsg}</p>
-//             </div>
-//             <div class="chat-time">${lastTime}</div>
-//         `;
-//         list.appendChild(el);
-//     });
-// }
-
 let currentChatId = null;
 let currentChatService = null;
 
@@ -162,9 +138,6 @@ document.getElementById("message-input").addEventListener("input", e => {
 let attachedFiles = [];
 
 document.addEventListener("DOMContentLoaded", () => {
-    // Инициализация
-    // loadChats();
-
     // Attach
     document.querySelector(".attach-button").addEventListener("click", () => {
         const inp = document.createElement("input");
