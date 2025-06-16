@@ -179,7 +179,6 @@ def chat(mixs_router: APIRouter, templates):
         return {"history": history}
 
 
-
     @mixs_router.post("/api/send_instagram")
     async def send_instagram_msg(
         customer_id: str = Form(...),
@@ -205,17 +204,3 @@ def chat(mixs_router: APIRouter, templates):
         await send_message_user(instagram_token, ig_user_id, assistant_text=message_text)
 
         return {"status": "ok"}
-    
-
-
-    # @mixs_router.post("/api/send_whatsapp")
-    # async def send_whatsapp_msg(
-    #     customer_id: str = Form(...),
-    #     message_text: str = Form(""),
-    #     files: list[UploadFile] = File(None),
-    #     current_user: dict = Depends(get_current_user_optional)
-    # ):
-    #     # Пока только сохраняем в БД, без внешней отправки
-    #     agent_id = current_user["agent_id"]
-    #     await bot_db.save_message(agent_id, customer_id, message_text, files)
-    #     return {"status": "saved_only"}
