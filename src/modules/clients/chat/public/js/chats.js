@@ -24,7 +24,7 @@ function handleSearchInput() {
         matches.forEach(chat => {
             const el = document.createElement("div");
             el.classList.add("chat-item");
-            el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name);
+            el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, customerAvatar, service);
             el.innerHTML = `
                 <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
                 <div class="chat-details">
@@ -66,11 +66,17 @@ function handleSearchInput() {
 //     });
 // }
 
+let currentChatId = null;
+let currentChatService = null;
+
 // Переход в чат и загрузка истории
-async function navigateToChat(customerId, customerName, customerAvatar) {
+async function navigateToChat(customerId, customerName, customerAvatar, service) {
     const listEl = document.getElementById("main-chat-list");
     const dialog = document.getElementById("chat-dialog");
     const container = document.getElementById("chat-messages");
+
+    currentChatId = customerId;
+    currentChatService = service;
 
     // Сразу очищаем предыдущие сообщения
     container.innerHTML = "";
@@ -224,7 +230,7 @@ function renderAttachedPreviews() {
 }
 
 // Отправка сообщения с текстом и файлами
-function sendMessage() {
+async function sendMessage() {
     const inp = document.getElementById("message-input");
     const text = inp.value.trim();
     if (!text && attachedFiles.length === 0) return;
@@ -270,6 +276,38 @@ function sendMessage() {
 
     container.appendChild(msgWrap);
     container.scrollTop = container.scrollHeight;
+
+
+    // 2) Формируем payload
+    const form = new FormData();
+    form.append("customer_id", currentChatId);
+    form.append("message_text", text);
+    attachedFiles.forEach((f, i) => {
+        // если нужно отправить файл как blob
+        // form.append("file" + i, dataURItoBlob(f.url), `file${i}`);
+    });
+
+    // 3) Выбираем URL в зависимости от сервиса
+    let url;
+    if (currentChatService === "instagram") {
+        url = `/api/send_instagram`;
+    } else if (currentChatService === "whatsapp_business_account") {
+        url = `/api/send_whatsapp`;
+    } else {
+        console.warn("Сервис не поддерживается:", currentChatService);
+        return;
+    }
+
+    try {
+        const resp = await fetch(url, {
+            method: "POST",
+            body: form
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        console.log("Сообщение отправлено и сохранено");
+    } catch (err) {
+        console.error("Ошибка при отправке:", err);
+    }
 
     // Очистка
     inp.value = "";

@@ -123,6 +123,7 @@ CREATE_bot_customer_messages_TABLE = '''
         customer_name text,
         customer_message jsonb,
         assistant_response jsonb,
+        business_response jsonb,
         thread_id text,
         created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,

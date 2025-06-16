@@ -1,21 +1,27 @@
-from datetime import datetime
 import re
-
+import os
 import json
 import logging
 import asyncio
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from datetime import datetime
+from cryptography.fernet import Fernet
+from fastapi import UploadFile, File, Form
 from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
+from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.clients.chat.controllers.conn_manager import ConnectionManager
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 
+
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
 
 def chat(mixs_router: APIRouter, templates):
     # agent_id = "17841469658549096"
@@ -148,7 +154,7 @@ def chat(mixs_router: APIRouter, templates):
             if isinstance(cm, str):
                 cm = json.loads(cm)
 
-            raw = cm["content"]  # например "Дата и время: …\n\n Сообщение от пользователя: круто"
+            raw = cm["content"] 
             # ищем в нём реальный текст пользователя:
             m = re.search(r'Сообщение от пользователя:\s*(.*)', raw)
             user_text = m.group(1).strip() if m else raw.strip()
@@ -171,3 +177,45 @@ def chat(mixs_router: APIRouter, templates):
                 })
 
         return {"history": history}
+
+
+
+    @mixs_router.post("/api/send_instagram")
+    async def send_instagram_msg(
+        customer_id: str = Form(...),
+        message_text: str = Form(""),
+        files: list[UploadFile] = File(None),
+        current_user: dict = Depends(get_current_user_optional)
+    ):
+        agent_id = current_user["agent_id"]
+
+        # 1) Сохраняем сообщение в БД
+        await bot_db.insert_bot_customer_messages(agent_id, customer_id, business_response=message_text, file=files)
+
+        # 2) Отправляем через ваш модуль
+        rows = await db_conn.execute_query('''
+            SELECT service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
+            FROM bots.bot_customers
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(agent_id, customer_id,), fetch=True)
+
+        service, encrypted_token, ig_user_id = rows[0]
+        instagram_token = cipher.decrypt(encrypted_token.encode()).decode()
+
+        await send_message_user(instagram_token, ig_user_id, assistant_text=message_text)
+
+        return {"status": "ok"}
+    
+
+
+    # @mixs_router.post("/api/send_whatsapp")
+    # async def send_whatsapp_msg(
+    #     customer_id: str = Form(...),
+    #     message_text: str = Form(""),
+    #     files: list[UploadFile] = File(None),
+    #     current_user: dict = Depends(get_current_user_optional)
+    # ):
+    #     # Пока только сохраняем в БД, без внешней отправки
+    #     agent_id = current_user["agent_id"]
+    #     await bot_db.save_message(agent_id, customer_id, message_text, files)
+    #     return {"status": "saved_only"}
