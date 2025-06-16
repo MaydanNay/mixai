@@ -33,7 +33,7 @@ class QueriesBotDatabase:
         return [dict(r) for r in rows] or []
 
 
-    async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any, business_response: Any, file: Any = None) -> None:
+    async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any, business_response: Any = None, file: Any = None) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
             customer_message_json: str = json.dumps(customer_message, ensure_ascii=False)
