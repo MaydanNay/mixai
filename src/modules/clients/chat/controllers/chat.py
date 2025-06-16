@@ -188,12 +188,12 @@ def chat(mixs_router: APIRouter, templates):
     ):
         agent_id = current_user["agent_id"]
 
-        # 1) Сохраняем сообщение в БД
-        await bot_db.insert_bot_customer_messages(agent_id, customer_id, business_response=message_text, file=files)
+        # Сохраняем сообщение в БД
+        await bot_db.insert_bot_customer_messages(agent_id, customer_id, business_response={"role": "user", "content": message_text}, file=files)
 
-        # 2) Отправляем через ваш модуль
+        # Отправляем через ваш модуль
         rows = await db_conn.execute_query('''
-            SELECT service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
+            SELECT service, access_token, customer_id
             FROM bots.bot_customers
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id,), fetch=True)
