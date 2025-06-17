@@ -198,6 +198,7 @@ def chat(mixs_router: APIRouter, templates):
             # та же логика для assistant_response, если нужно
             br = row.get("business_response")
             ar = row.get("assistant_response")
+            logging.info(f"[get_history] br: {br}, type(br): {type(br)}")
             if br:
                 if isinstance(br, str):
                     br = json.loads(br)
