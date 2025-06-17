@@ -113,8 +113,12 @@ def chat(mixs_router: APIRouter, templates):
     
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        agent_id = current_user.get("agent_id")
         business_id = str(current_user.get("business_id"))
+        agent_id = current_user.get("agent_id")
+
+        logging.info(f"[chat_get] business_id: {business_id} | agent_id: {agent_id}\n\n\n")
+
+        
         customers = await db_conn.execute_query('''
             SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
             FROM bots.bot_customers
