@@ -69,7 +69,9 @@ async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, cu
 async def save_db(business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
-        await bot_db.insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
+        
+        # await bot_db.insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
+        await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
