@@ -8,32 +8,37 @@ class QueriesBotDatabase:
     def __init__(self, db = None) -> None:
         self.db = db_conn if db is None else db
     
-    async def insert_bot_customers(self, agent_id: str, service: str, access_token: str, customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
+    async def insert_bot_customers(self, 
+        business_id: str, agent_id: str, service: str, access_token: str, 
+        customer_id: str, customer_name: str, customer_message: str, customer_avatar: str
+    ) -> None:
         """Добавляет данные в таблицу bot_customers"""
         try:
             customer_message_json = json.dumps({"role": "user", "content": customer_message})
             
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customers(
-                    agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message)
+                    business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message)
                 VALUES 
-                    ($1, $2, $3, $4, $5, $6, $7)
+                    ($1, $2, $3, $4, $5, $6, $7, $8)
                 ON CONFLICT (agent_id, customer_id) DO NOTHING;
-            ''', params=(agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
+            ''', params=(business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
 
     async def get_bot_customers(self, agent_id: str) -> list[dict]:
         """Извлекает список customer_id и customer_name для данного agent_id"""
         rows = await self.db.execute_query('''
-            SELECT service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
+            SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
             FROM bots.bot_customers
             WHERE agent_id = $1
         ''', params=(agent_id,), fetch=True)
         return [dict(r) for r in rows] or []
 
 
-    async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any, business_response: Any = None, file: Any = None) -> None:
+    async def insert_bot_customer_messages(
+        self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any, business_response: Any = None
+    ) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
             customer_message_json: str = json.dumps(customer_message, ensure_ascii=False)

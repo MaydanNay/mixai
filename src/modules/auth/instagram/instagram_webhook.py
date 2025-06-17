@@ -3,6 +3,7 @@ import json
 import hmac
 import hashlib
 import logging
+from typing import Any
 from cryptography.fernet import Fernet
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
@@ -32,11 +33,43 @@ async def get_bot_handler(agent_id: str, access_token: str, channel: str, agent_
         _bot_handlers[agent_id] = handler
     return _bot_handlers[agent_id]
 
+async def insert_bot_customers( 
+    business_id: str, agent_id: str, service: str, access_token: str, 
+    customer_id: str, customer_name: str, customer_message: str, customer_avatar: str
+) -> None:
+    try:
+        customer_message_json = json.dumps({"role": "user", "content": customer_message})
+        
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message)
+            VALUES 
+                ($1, $2, $3, $4, $5, $6, $7, $8)
+            ON CONFLICT (agent_id, customer_id) DO NOTHING;
+        ''', params=(business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
+    except Exception as e:
+        logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
 
-async def save_db(agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar):
+async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any, business_response: Any = None) -> None:
+    """Добавляет данные в таблицу bot_customer_messages"""
+    try:
+        customer_message_json: str = json.dumps(customer_message, ensure_ascii=False)
+        assistant_response_json: str = json.dumps(assistant_response, ensure_ascii=False)
+        business_response_json: str = json.dumps(business_response, ensure_ascii=False)
+
+        await self.db.execute_query('''
+            INSERT INTO bots.bot_customer_messages 
+                (agent_id, customer_id, customer_message, assistant_response, business_response)
+            VALUES 
+                ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb);
+        ''', params=(agent_id, customer_id, customer_message_json, assistant_response_json, business_response_json))
+    except Exception as e:
+        logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
+
+async def save_db(business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
-        await bot_db.insert_bot_customers(agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
+        await bot_db.insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
@@ -112,7 +145,7 @@ def webhook_instagram(private_router: APIRouter):
                                 business_account_id)
                         continue
 
-                    logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+                    # logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
                     user_agent_id = profile_user.get("id")
                     if not user_agent_id:
@@ -130,7 +163,6 @@ def webhook_instagram(private_router: APIRouter):
                         WHERE auth_instagram_id = $1
                     """, (user_agent_id,))
 
-                    # rows теперь список Record
                     if not rows:
                         logging.error(f"No record for auth_instagram_id={user_agent_id}")
                         return JSONResponse(status_code=404, content={"status":"error","message":"No token found"})
@@ -139,7 +171,7 @@ def webhook_instagram(private_router: APIRouter):
                     business_id = record["business_id"]
                     agent_id = record["agent_id"]
                     encrypted_token = record["instagram_access_token"]
-                    logging.info(f"[instagram_webhook] agent_id: {agent_id}")
+                    logging.info(f"[instagram_webhook] business_id: {business_id} | agent_id: {agent_id}\n\n\n")
 
                     # Если как строка, то сначала в байты:
                     instagram_access_token = cipher.decrypt(encrypted_token.encode()).decode()
@@ -166,6 +198,7 @@ def webhook_instagram(private_router: APIRouter):
                     # Сохраняем данные в БД
                     background_tasks.add_task(
                         save_db,
+                        business_id,
                         agent_id,
                         customer_username,
                         service,

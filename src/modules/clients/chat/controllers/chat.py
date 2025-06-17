@@ -115,11 +115,16 @@ def chat(mixs_router: APIRouter, templates):
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
         agent_id = current_user.get("agent_id")
         business_id = current_user.get("business_id")
-        customers = await bot_db.get_bot_customers(agent_id)
+        customers = await db_conn.execute_query('''
+            SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
+            FROM bots.bot_customers
+            WHERE business_id = $1 AND agent_id = $2
+        ''', params=(business_id, agent_id,), fetch=True)
+
+        logging.info(f"[chat_get] customers: {customers}")
 
         ready = []
         for customer in customers:
-            # распарсим JSON‑строку
             cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
             ar = customer.get("assistant_response")
             if isinstance(ar, str):
@@ -144,9 +149,15 @@ def chat(mixs_router: APIRouter, templates):
 
     @mixs_router.get("/{customer_id}/messages")
     async def get_history(customer_id: str, agent_id: str = Query(...)):
-        # проверка контакта...
-        rows = await bot_db.get_bot_customer_messages(agent_id, customer_id)
         history = []
+
+        rows = await db_conn.execute_query('''
+            SELECT agent_id, customer_id, customer_message, assistant_response, created_at
+            FROM bots.bot_customer_messages
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(agent_id, customer_id,), fetch=True)
+
+        logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
             # распарсим JSON‑строку если надо
@@ -189,8 +200,16 @@ def chat(mixs_router: APIRouter, templates):
         agent_id = current_user["agent_id"]
 
         # Сохраняем сообщение в БД
-        await bot_db.insert_bot_customer_messages(agent_id, customer_id, None, None, {"role": "assistant", "content": message_text}, files)
+        business_response = {"role": "assistant", "content": message_text}
+        business_response_json: str = json.dumps(business_response, ensure_ascii=False)
 
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customer_messages 
+                (agent_id, customer_id, business_response)
+            VALUES 
+                ($1, $2, $3::jsonb);
+        ''', params=(agent_id, customer_id, business_response_json))
+        
         # Отправляем через ваш модуль
         rows = await db_conn.execute_query('''
             SELECT service, access_token, customer_id
