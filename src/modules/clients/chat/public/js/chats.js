@@ -349,3 +349,21 @@ function openMediaModal(gallery, currentIndex) {
 
     mediaContainer.onclick = e => e.stopPropagation();
 };
+
+document.getElementById("manual-response-btn").addEventListener("click", async () => {
+    if (!currentChatId) return;
+    try {
+        const resp = await fetch(`/api/set_manual_response`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ customer_id: currentChatId, agent_id: agentId })
+        });
+        if (resp.ok) {
+            alert("Режим ручного ответа активирован.");
+        } else {
+            alert("Ошибка при активации ручного ответа.");
+        }
+    } catch (err) {
+        console.error("Ошибка:", err);
+    }
+});

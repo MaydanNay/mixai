@@ -97,7 +97,7 @@ class AI_consultant(OpenAIAgents):
             Товары / услуга бизнеса:
             {products_list_str}
         """
-        logging.info(f"[agent_inst] {agent_inst}")
+        # logging.info(f"[agent_inst] {agent_inst}")
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
@@ -108,6 +108,53 @@ class AI_consultant(OpenAIAgents):
             # tools=[t for t in cfg['agent_tools'] or []],
         )
         return self.AIconsultant
+
+    
+    async def invoke_for_user(self, user_message: str, session_id: str) -> str:
+        """Вызов агента AI-консультанта для общения с пользователем.
+        """
+        if not self._initialized:
+            self.AIconsultant = await self.agents_setup()
+            self._initialized = True
+
+        # Загружаем историю диалога из MCP-памяти
+        tool_result = await self.mcp_memory.call_tool(
+            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
+        )
+        
+        # Преобразуем в список
+        history = json.loads(tool_result.content[0].text)
+        messages = []
+        for record in history:
+            customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
+            assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
+            messages.extend([customer_msg, assistant_msg])
+
+        # Добавляем историю диалога и новое сообщение пользователя
+        input_messages = messages + [{"role": "user", "content": user_message}]
+        if len(input_messages) > 200:
+            input_messages = input_messages[-200:]
+
+        # Запускаем агента с заданными входными данными
+        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
+
+        # Сохраняем историю диалога
+        await self.mcp_memory.call_tool(
+            "save_memory", {
+                "session_id": session_id,
+                "agent_service": self.channel,
+                "customer_id": self.customer_id,
+                "customer_name": self.customer_name,
+                "user_message": user_message, 
+                "assistant_message": result.final_output
+            }
+        )
+        return result.final_output
+    
+
+
+
+
 
     async def invoke(self, user_message: str, session_id: str) -> str:
         """Вызов агента AI-консультанта для общения с другими агентами по A2A
@@ -159,47 +206,6 @@ class AI_consultant(OpenAIAgents):
                 "customer_id": self.customer_id,
                 "user_message": user_message,
                 "assistant_message": result.final_output,
-            }
-        )
-        return result.final_output
-    
-    async def invoke_for_user(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта для общения с пользователем.
-        """
-        if not self._initialized:
-            self.AIconsultant = await self.agents_setup()
-            self._initialized = True
-
-        # Загружаем историю диалога из MCP-памяти
-        tool_result = await self.mcp_memory.call_tool(
-            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
-        )
-        
-        # Преобразуем в список
-        history = json.loads(tool_result.content[0].text)
-        messages = []
-        for record in history:
-            customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
-            assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
-            messages.extend([customer_msg, assistant_msg])
-
-        # Добавляем историю диалога и новое сообщение пользователя
-        input_messages = messages + [{"role": "user", "content": user_message}]
-        if len(input_messages) > 200:
-            input_messages = input_messages[-200:]
-
-        # Запускаем агента с заданными входными данными
-        result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
-
-        # Сохраняем историю диалога
-        await self.mcp_memory.call_tool(
-            "save_memory", {
-                "session_id": session_id,
-                "agent_service": self.channel,
-                "customer_id": self.customer_id,
-                "customer_name": self.customer_name,
-                "user_message": user_message, 
-                "assistant_message": result.final_output
             }
         )
         return result.final_output

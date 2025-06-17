@@ -1,3 +1,4 @@
+import asyncio
 import os
 import json
 import hmac
@@ -58,7 +59,7 @@ async def insert_bot_customer_messages(self, agent_id: str, customer_id: str, cu
         assistant_response_json: str = json.dumps(assistant_response, ensure_ascii=False)
         business_response_json: str = json.dumps(business_response, ensure_ascii=False)
 
-        await self.db.execute_query('''
+        await db_conn.execute_query('''
             INSERT INTO bots.bot_customer_messages 
                 (agent_id, customer_id, customer_message, assistant_response, business_response)
             VALUES 
@@ -199,18 +200,17 @@ def webhook_instagram(private_router: APIRouter):
                     encrypted_token = cipher.encrypt(instagram_access_token.encode()).decode()
 
                     # Сохраняем данные в БД
-                    background_tasks.add_task(
-                        save_db,
-                        business_id,
-                        agent_id,
-                        customer_username,
-                        service,
-                        encrypted_token,
-                        sender_id,
-                        customer_name,
-                        text_body,
-                        customer_avatar
-                    )
+                    # background_tasks.add_task(save_db,
+                    #     business_id, agent_id, customer_username,
+                    #     service, encrypted_token, sender_id, 
+                    #     customer_name, text_body, customer_avatar
+                    # )
+
+                    asyncio.create_task(save_db(
+                        business_id, agent_id, customer_username,
+                        service, encrypted_token, sender_id, 
+                        customer_name, text_body, customer_avatar
+                    ))
 
                     # # Передаём сообщение в пакет обработчику диалога отдельно для ForYouFlowera
                     # if business_account_id == "17841469658549096":

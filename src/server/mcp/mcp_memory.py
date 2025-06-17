@@ -94,10 +94,8 @@ class MemoryServer(MCPServer):
                 assistant_response={"role": "assistant", "content": assistant_msg}
             )
             logging.info(f"Сохранено в БД история диалога")
-            # Подтверждение
-            return CallToolResult(
-                content=[TextContent(type="text", text="ok")]
-            )
+
+            return CallToolResult(content=[TextContent(type="text", text="ok")])
         return CallToolResult(
             content=[TextContent(type="text", text=f"Неизвестный инструмент: {tool_name}")],
             isError=True

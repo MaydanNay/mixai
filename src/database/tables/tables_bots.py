@@ -101,6 +101,7 @@ CREATE_bot_customers_TABLE = '''
         customer_avatar text,
         thread_id text,
         customer_message jsonb,
+        manual_response BOOLEAN DEFAULT FALSE,
         assistant_response jsonb,
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,

@@ -117,7 +117,6 @@ def chat(mixs_router: APIRouter, templates):
         agent_id = current_user.get("agent_id")
 
         logging.info(f"[chat_get] business_id: {business_id} | agent_id: {agent_id}\n\n\n")
-
         
         customers = await db_conn.execute_query('''
             SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
@@ -226,4 +225,26 @@ def chat(mixs_router: APIRouter, templates):
 
         await send_message_user(instagram_token, ig_user_id, assistant_text=message_text)
 
+        return {"status": "ok"}
+    
+
+
+    @mixs_router.post("/api/set_manual_response")
+    async def set_manual_response(
+        request: Request,
+        current_user: dict = Depends(get_current_user_optional)
+    ):
+        data = await request.json()
+        customer_id = data.get("customer_id")
+        agent_id = data.get("agent_id")
+        
+        if not customer_id or not agent_id:
+            return {"status": "error", "message": "Missing customer_id or agent_id"}
+        
+        await db_conn.execute_query('''
+            UPDATE bots.bot_customers
+            SET manual_response = TRUE
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(agent_id, customer_id))
+        
         return {"status": "ok"}

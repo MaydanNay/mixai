@@ -6,6 +6,7 @@ from tenacity import RetryError
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone, timedelta
 
+from src.database.db_connection import db_conn
 from src.modules.bots.services.dispatch import Dispatch
 from src.modules.bots.utils.retry import get_image_url_with_retry, get_processed_message_with_retry
 
@@ -86,6 +87,15 @@ class UserMessageHandler:
             user_data["current_batch"] = None
             user_data["batch_start"] = None
 
+
+    async def is_manual_response(self, customer_id: str) -> bool:
+        row = await db_conn.execute_query('''
+            SELECT manual_response
+            FROM bots.bot_customers
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(self.agent_id, customer_id), fetch=True)
+        return row[0].get("manual_response", False) if row else False
+
     async def add_message(self, user_id: str, 
         user_text_message: Optional[str] = None, 
         user_audio_transcription: Optional[str] = None,
@@ -98,6 +108,11 @@ class UserMessageHandler:
             logging.error("add_message: получили пустой user_id!")
             return
         
+        # Проверяем флаг manual_response
+        if await self.is_manual_response(user_id):
+            logging.info(f"[{user_id}] Ручной ответ установлен, AI обработка пропущена.")
+            return
+
         async with self.lock:
             if user_id not in self.user_batches or self.user_batches[user_id]["current_batch"] is None:
                 await self._start_new_batch(user_id)
@@ -192,7 +207,6 @@ class UserMessageHandler:
                         while user_data["batch_queue"]:
                             batch = user_data["batch_queue"].popleft()
                             batches_to_process.append((user_id, batch))
-
                     for user_id in list(self.last_activity.keys()):
                         if current_time - self.last_activity[user_id] > self.cleanup_timeout:
                             user_data = self.user_batches.get(user_id)
@@ -220,7 +234,8 @@ class UserMessageHandler:
             for user_id, user_data in self.user_batches.items():
                 if user_data["current_batch"] is not None:
                     await self._finalize_batch(user_id)
-            self.condition.notify_all()
+            # self.condition.notify_all()
+            self.condition.notify(len(self.user_batches))
             logging.info("Все активные пакеты завершены (flush_all).")
 
     async def wait_for_all_batches(self, timeout: int = 60) -> None:
