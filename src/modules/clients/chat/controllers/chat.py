@@ -180,39 +180,57 @@ def chat(mixs_router: APIRouter, templates):
         logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
+
             # Парсим customer_message
             cm = row["customer_message"]
             if isinstance(cm, str):
-                cm = json.loads(cm)
+                try:
+                    cm = json.loads(cm)
+                except json.JSONDecodeError:
+                    logging.error(f"Invalid JSON in customer_message: {cm}")
+                    cm = None
 
-            raw = cm["content"] 
-            m = re.search(r'Сообщение от пользователя:\s*(.*)', raw)
-            user_text = m.group(1).strip() if m else raw.strip()
-
-            history.append({
-                "role": "user",
-                "content": user_text,
-                "created_at": row["created_at"].isoformat()
-            })
-
-            # та же логика для assistant_response, если нужно
-            br = row.get("business_response")
-            ar = row.get("assistant_response")
-            logging.info(f"[get_history] br: {br}, type(br): {type(br)}")
-            if br:
-                if isinstance(br, str):
-                    br = json.loads(br)
+            if cm and isinstance(cm, dict):
+                raw = cm.get("content", "")
+                m = re.search(r'Сообщение от пользователя:\s*(.*)', raw)
+                user_text = m.group(1).strip() if m else raw.strip()
                 history.append({
-                    "role": "assistant",
-                    "content": br["content"],
+                    "role": "user",
+                    "content": user_text,
                     "created_at": row["created_at"].isoformat()
                 })
-            elif ar:
-                if isinstance(ar, str):
+
+            # Парсим business_response
+            br = row.get("business_response")
+            if isinstance(br, str):
+                try:
+                    br = json.loads(br)
+                except json.JSONDecodeError:
+                    logging.error(f"Invalid JSON in business_response: {br}")
+                    br = None
+
+            # Парсим assistant_response
+            ar = row.get("assistant_response")
+            if isinstance(ar, str):
+                try:
                     ar = json.loads(ar)
+                except json.JSONDecodeError:
+                    logging.error(f"Invalid JSON in assistant_response: {ar}")
+                    ar = None
+
+            logging.info(f"[get_history] Parsed br: {br}, type: {type(br)}")
+            logging.info(f"[get_history] Parsed ar: {ar}, type: {type(ar)}")
+
+            if br and isinstance(br, dict):
                 history.append({
                     "role": "assistant",
-                    "content": ar["content"],
+                    "content": br.get("content", ""),
+                    "created_at": row["created_at"].isoformat()
+                })
+            elif ar and isinstance(ar, dict):
+                history.append({
+                    "role": "assistant",
+                    "content": ar.get("content", ""),
                     "created_at": row["created_at"].isoformat()
                 })
 
