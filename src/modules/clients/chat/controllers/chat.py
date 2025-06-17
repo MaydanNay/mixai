@@ -225,6 +225,7 @@ def chat(mixs_router: APIRouter, templates):
         files: list[UploadFile] = File(None),
         current_user: dict = Depends(get_current_user_optional)
     ):
+        business_id = str(current_user.get("business_id"))
         agent_id = current_user["agent_id"]
 
         # Сохраняем сообщение в БД
@@ -238,6 +239,14 @@ def chat(mixs_router: APIRouter, templates):
                 ($1, $2, $3::jsonb);
         ''', params=(agent_id, customer_id, business_response_json))
         
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                business_id, agent_id, customer_id, business_response)
+            VALUES 
+                ($1, $2, $3, $4::jsonb)
+            ON CONFLICT (agent_id, customer_id) DO NOTHING;
+        ''', params=(business_id, agent_id, customer_id, business_response_json))
+
         # Отправляем через ваш модуль
         rows = await db_conn.execute_query('''
             SELECT service, access_token, customer_id

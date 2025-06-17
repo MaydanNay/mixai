@@ -103,6 +103,7 @@ CREATE_bot_customers_TABLE = '''
         customer_message jsonb,
         manual_response BOOLEAN DEFAULT FALSE,
         assistant_response jsonb,
+        business_response jsonb,
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT bot_users_agent_id_fkey FOREIGN key(agent_id) REFERENCES bots.agent_configs(agent_id)
