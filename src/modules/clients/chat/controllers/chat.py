@@ -116,24 +116,41 @@ def chat(mixs_router: APIRouter, templates):
         business_id = str(current_user.get("business_id"))
         agent_id = current_user.get("agent_id")
 
-        logging.info(f"[chat_get] business_id: {business_id} | agent_id: {agent_id}\n\n\n")
+        logging.info(f"[chat_get] business_id: {business_id}\n\n\n")
         
         customers = await db_conn.execute_query('''
-            SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, updated_at
+            SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, business_response, updated_at
             FROM bots.bot_customers
-            WHERE business_id = $1 AND agent_id = $2
-        ''', params=(business_id, agent_id,), fetch=True)
+            WHERE business_id = $1
+        ''', params=(business_id,), fetch=True)
 
         logging.info(f"[chat_get] customers: {customers}")
 
         ready = []
         for customer in customers:
             cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
+            
+            # Парсим assistant_response
             ar = customer.get("assistant_response")
             if isinstance(ar, str):
                 ar = json.loads(ar)
 
-            last_msg = cm["content"] if cm else (ar["content"] if ar else "Нет сообщений")
+            # Парсим business_response
+            br = customer.get("business_response")
+            if isinstance(br, str):
+                br = json.loads(br)
+
+            # Определяем последнее сообщение: сначала проверяем ответы, потом сообщение клиента
+            if br:
+                last_msg = br["content"]
+            elif ar:
+                last_msg = ar["content"]
+            elif cm:
+                last_msg = cm["content"]
+            else:
+                last_msg = "Нет сообщений"
+
+            # last_msg = cm["content"] if cm else (ar["content"] if ar else "Нет сообщений")
             last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
 
             ready.append({
@@ -155,7 +172,7 @@ def chat(mixs_router: APIRouter, templates):
         history = []
 
         rows = await db_conn.execute_query('''
-            SELECT agent_id, customer_id, customer_message, assistant_response, created_at
+            SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
             FROM bots.bot_customer_messages
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id,), fetch=True)
@@ -163,13 +180,12 @@ def chat(mixs_router: APIRouter, templates):
         logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
-            # распарсим JSON‑строку если надо
+            # Парсим customer_message
             cm = row["customer_message"]
             if isinstance(cm, str):
                 cm = json.loads(cm)
 
             raw = cm["content"] 
-            # ищем в нём реальный текст пользователя:
             m = re.search(r'Сообщение от пользователя:\s*(.*)', raw)
             user_text = m.group(1).strip() if m else raw.strip()
 
@@ -180,8 +196,17 @@ def chat(mixs_router: APIRouter, templates):
             })
 
             # та же логика для assistant_response, если нужно
+            br = row.get("business_response")
             ar = row.get("assistant_response")
-            if ar:
+            if br:
+                if isinstance(br, str):
+                    br = json.loads(br)
+                history.append({
+                    "role": "assistant",
+                    "content": br["content"],
+                    "created_at": row["created_at"].isoformat()
+                })
+            elif ar:
                 if isinstance(ar, str):
                     ar = json.loads(ar)
                 history.append({
