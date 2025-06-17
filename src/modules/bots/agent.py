@@ -62,7 +62,7 @@ class AI_consultant(OpenAIAgents):
             else:
                 products_list = []
 
-        logging.info(f"[products_list] {products_list}")
+        # logging.info(f"[products_list] {products_list}")
 
         # Форматируем для передачи в промт
         formatted_products = {}

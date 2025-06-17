@@ -38,6 +38,7 @@ async def insert_bot_customers(
     customer_id: str, customer_name: str, customer_message: str, customer_avatar: str
 ) -> None:
     try:
+        logging.info(f"business_id {business_id} | agent_id {agent_id} | customer_id {customer_id} | customer_message {customer_message}\n\n\n")
         customer_message_json = json.dumps({"role": "user", "content": customer_message})
         
         await db_conn.execute_query('''
