@@ -30,7 +30,6 @@ async def get_instagram_profile(access_token: str, user_id: str):
     }
     try:
         profile_data = await fetch_with_retry(url, params)
-        logging.info(f"Информация о профиле: {profile_data}")
         return profile_data
     except Exception as e:
         logging.error(f"Не удалось получить базовый профиль {user_id}: {e}")

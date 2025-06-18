@@ -216,7 +216,7 @@ def webhook_instagram(private_router: APIRouter):
                     business_id = record["business_id"]
                     agent_id = record["agent_id"]
                     encrypted_token = record["instagram_access_token"]
-                    logging.info(f"[instagram_webhook] business_id: {business_id} | agent_id: {agent_id}\n\n\n")
+                    # logging.info(f"[instagram_webhook] business_id: {business_id} | agent_id: {agent_id}\n\n\n")
 
                     # Если как строка, то сначала в байты:
                     instagram_access_token = cipher.decrypt(encrypted_token.encode()).decode()
@@ -235,8 +235,6 @@ def webhook_instagram(private_router: APIRouter):
                     except Exception as e:
                         logging.error(f"Handler error: {e}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
-
-                    logging.info(f"service {service}")
 
                     encrypted_token = cipher.encrypt(instagram_access_token.encode()).decode()
 

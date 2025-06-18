@@ -45,7 +45,7 @@ class QueriesBotDatabase:
 
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customer_messages 
-                    (agent_id, customer_id, customer_message, assistant_response, business_response)
+                    (agent_id, customer_id, assistant_response, business_response)
                 VALUES 
                     ($1, $2, $3::jsonb, $4::jsonb);
             ''', params=(agent_id, customer_id, assistant_response_json, business_response_json))
