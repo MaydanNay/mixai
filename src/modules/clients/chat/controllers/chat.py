@@ -112,7 +112,7 @@ def chat(mixs_router: APIRouter, templates):
         except Exception as e:
             logger.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
-            manager.disconnect(business_id)
+            manager.disconnect(websocket, business_id)
             try:
                 await websocket.close()
             except:
