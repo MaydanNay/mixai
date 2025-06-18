@@ -103,7 +103,7 @@ async def save_db(
         message_data = {
             "type": "new_message",
             "business_id": business_id,
-            "customer_id": "411647108449751",
+            "customer_id": customer_id,
             "message": {
                 "role": "customer",
                 "content": customer_message,
@@ -245,7 +245,7 @@ def webhook_instagram(private_router: APIRouter):
                     if await bot_handler.is_manual_response(sender_id):
                         message_data = {
                             "type": "new_message",
-                            "customer_id": "411647108449751",
+                            "customer_id": sender_id,
                             "message": {"role": "user", "content": text_body}
                         }
                         await manager.send_personal_message(json.dumps(message_data), agent_id)
