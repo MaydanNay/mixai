@@ -54,6 +54,12 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     currentChatId = customerId;
     currentChatService = service;
 
+    // Сбрасываем стиль "новое сообщение"
+    const chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
+    if (chatItem) {
+        chatItem.classList.remove("new-message");
+    }
+    
     // Сразу очищаем предыдущие сообщения
     container.innerHTML = "";
 
@@ -237,7 +243,6 @@ document.getElementById("message-input").addEventListener("input", e => {
 let attachedFiles = [];
 
 document.addEventListener("DOMContentLoaded", () => {
-    // Attach
     document.querySelector(".attach-button").addEventListener("click", () => {
         const inp = document.createElement("input");
         inp.type = "file";
@@ -300,7 +305,6 @@ function renderAttachedPreviews() {
         container.appendChild(wr);
     });
 }
-
 
 // Галерея модального просмотра
 function openMediaModal(gallery, currentIndex) {
@@ -404,8 +408,20 @@ document.addEventListener("DOMContentLoaded", () => {
         let msg;
         try {
             msg = JSON.parse(event.data);
-            if (msg.type === "new_message" && msg.customer_id === currentChatId) {
-                appendMessage(msg.message, "customer");
+            // if (msg.type === "new_message" && msg.customer_id === currentChatId) {
+            //     appendMessage(msg.message, "customer");
+            if (msg.type === "new_message") {
+                if (msg.customer_id === currentChatId) {
+                    // Отображаем сообщение в открытом чате
+                    appendMessage(msg.message, "customer");
+                } else {
+                    // Уведомляем о новом сообщении в закрытом чате
+                    console.log(`Новое сообщение от ${msg.customer_id}`);
+                    const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
+                    if (chatItem) {
+                        chatItem.classList.add("new-message");
+                    }
+                }
             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
                 appendMessage(msg.message, "business");
             } else if (msg.type === "ai_response" && msg.customer_id === currentChatId) {
@@ -416,7 +432,12 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
     };
-    socket.onclose = () => console.log("WebSocket закрыт");
+    socket.onclose = () => {
+        console.log("WebSocket закрыт, переподключаемся...");
+        setTimeout(() => {
+            socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business');
+        }, 1000);
+    }
     socket.onerror = (err) => console.error("Ошибка WebSocket:", err);
 });
 

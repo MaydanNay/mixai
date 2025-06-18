@@ -24,6 +24,7 @@
 #             })
 
 
+import logging
 from typing import Dict, List
 from fastapi import WebSocket
 
@@ -44,6 +45,8 @@ class ConnectionManager:
                 del self.active_connections[customer_id]
 
     async def send_personal_message(self, message: str, customer_id: str):
+
         if customer_id in self.active_connections:
             for connection in self.active_connections[customer_id]:
                 await connection.send_text(message)
+                logging.info(f"[ConnectionManager] Отправлено сообщение WebSocket {customer_id}: {message}")
