@@ -126,6 +126,100 @@ function resetInputHeight(el) {
     el.style.overflowY = "hidden";
 }
 
+// Функция для загрузки прикреплённых файлов и получения их URL
+async function uploadAttachments(files) {
+    const uploadedUrls = [];
+    for (const file of files) {
+        const formData = new FormData();
+        const blob = await fetch(file.url).then(res => res.blob()); // Преобразуем Data URL в Blob
+
+        formData.append("file", blob, `file-${Date.now()}`);
+        const resp = await fetch("/api/upload_attachment", {
+            method: "POST",
+            body: formData
+        });
+        if (!resp.ok) throw new Error("Ошибка загрузки файла");
+        const data = await resp.json();
+        uploadedUrls.push(data.url);
+    }
+    return uploadedUrls;
+}
+
+
+// Отправка сообщения с текстом и файлами
+async function sendMessage() {
+    const inp = document.getElementById("message-input");
+    const text = inp.value.trim();
+    if (!text && attachedFiles.length === 0) return;
+
+    // const container = document.querySelector(".chat-messages");
+    // const msgWrap = document.createElement("div");
+    // msgWrap.classList.add("chat-message", "user");
+    // if (attachedFiles.some(f => f.type.startsWith("image"))) {
+    //     msgWrap.classList.add("image");
+    // }
+
+    // // Добавляем текст сообщения, если он есть
+    // if (text) {
+    //     const div = document.createElement("div");
+    //     div.classList.add("message-text");
+    //     div.textContent = text;
+    //     msgWrap.appendChild(div);
+    // }
+
+    // // Обрабатываем прикреплённые файлы
+    // const files = attachedFiles.slice();
+    // files.forEach((f, idx) => {
+    //     const isImg = f.type.startsWith("image");
+    //     const el = document.createElement(isImg ? "img" : "video");
+    //     el.src = f.url;
+    //     el.style.maxWidth = "200px";
+    //     el.style.display = "block";
+    //     el.style.marginTop = "5px";
+    //     if (!isImg) el.controls = true;
+    //     el.style.cursor = "pointer";
+    //     el.onclick = () => openMediaModal(files, idx);
+    //     msgWrap.appendChild(el);
+    // });
+
+    // // Добавляем время для картинки или текста
+    // const timeCont = document.createElement("div");
+    // if (msgWrap.classList.contains("image")) {
+    //   timeCont.classList.add("image-time-container");
+    // }
+    // const sp = document.createElement("span");
+    // sp.classList.add("message-time");
+    // sp.textContent = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    // timeCont.appendChild(sp);
+    // msgWrap.appendChild(timeCont);
+
+    // container.appendChild(msgWrap);
+    // container.scrollTop = container.scrollHeight;
+
+    // Загружаем файлы и получаем их URL
+    let attachmentUrls = [];
+    try {
+        if (attachedFiles.length > 0) {
+            attachmentUrls = await uploadAttachments(attachedFiles);
+        }
+
+        // Отправляем сообщение через WebSocket
+        socket.send(JSON.stringify({
+            customer_id: currentChatId,
+            message: text,
+            attachments: attachmentUrls
+        }));
+
+        // Очистка после успешной отправки
+        inp.value = "";
+        resetInputHeight(inp);
+        attachedFiles = [];
+        renderAttachedPreviews();
+    } catch (err) {
+        console.error("Ошибка при отправке сообщения:", err);
+    }
+}
+
 // Обработчик Enter для отправки
 document.getElementById("message-input").addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -207,79 +301,6 @@ function renderAttachedPreviews() {
     });
 }
 
-// Отправка сообщения с текстом и файлами
-async function sendMessage() {
-    const inp = document.getElementById("message-input");
-    const text = inp.value.trim();
-    if (!text && attachedFiles.length === 0) return;
-
-    // const container = document.querySelector(".chat-messages");
-    // const msgWrap = document.createElement("div");
-    // msgWrap.classList.add("chat-message", "user");
-    // if (attachedFiles.some(f => f.type.startsWith("image"))) {
-    //     msgWrap.classList.add("image");
-    // }
-
-    // // Добавляем текст сообщения, если он есть
-    // if (text) {
-    //     const div = document.createElement("div");
-    //     div.classList.add("message-text");
-    //     div.textContent = text;
-    //     msgWrap.appendChild(div);
-    // }
-
-    // // Обрабатываем прикреплённые файлы
-    // const files = attachedFiles.slice();
-    // files.forEach((f, idx) => {
-    //     const isImg = f.type.startsWith("image");
-    //     const el = document.createElement(isImg ? "img" : "video");
-    //     el.src = f.url;
-    //     el.style.maxWidth = "200px";
-    //     el.style.display = "block";
-    //     el.style.marginTop = "5px";
-    //     if (!isImg) el.controls = true;
-    //     el.style.cursor = "pointer";
-    //     el.onclick = () => openMediaModal(files, idx);
-    //     msgWrap.appendChild(el);
-    // });
-
-    // // Добавляем время для картинки или текста
-    // const timeCont = document.createElement("div");
-    // if (msgWrap.classList.contains("image")) {
-    //   timeCont.classList.add("image-time-container");
-    // }
-    // const sp = document.createElement("span");
-    // sp.classList.add("message-time");
-    // sp.textContent = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
-    // timeCont.appendChild(sp);
-    // msgWrap.appendChild(timeCont);
-
-    // container.appendChild(msgWrap);
-    // container.scrollTop = container.scrollHeight;
-
-    // Загружаем файлы и получаем их URL
-    let attachmentUrls = [];
-    try {
-        if (attachedFiles.length > 0) {
-            attachmentUrls = await uploadAttachments(attachedFiles);
-        }
-
-        // Отправляем сообщение через WebSocket
-        socket.send(JSON.stringify({
-            customer_id: currentChatId,
-            message: text,
-            attachments: attachmentUrls
-        }));
-
-        // Очистка после успешной отправки
-        inp.value = "";
-        resetInputHeight(inp);
-        attachedFiles = [];
-        renderAttachedPreviews();
-    } catch (err) {
-        console.error("Ошибка при отправке сообщения:", err);
-    }
-}
 
 // Галерея модального просмотра
 function openMediaModal(gallery, currentIndex) {
@@ -360,33 +381,19 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
     }
 });
 
-
-
-
-
-
-// Функция для загрузки прикреплённых файлов и получения их URL
-async function uploadAttachments(files) {
-    const uploadedUrls = [];
-    for (const file of files) {
-        const formData = new FormData();
-        const blob = await fetch(file.url).then(res => res.blob()); // Преобразуем Data URL в Blob
-
-        formData.append("file", blob, `file-${Date.now()}`);
-        const resp = await fetch("/api/upload_attachment", {
-            method: "POST",
-            body: formData
-        });
-        if (!resp.ok) throw new Error("Ошибка загрузки файла");
-        const data = await resp.json();
-        uploadedUrls.push(data.url);
-    }
-    return uploadedUrls;
-}
-
-
-
 let socket;
+
+function appendMessage(message, role) {
+    const container = document.getElementById("chat-messages");
+    const wrapper = document.createElement("div");
+    wrapper.className = `chat-message ${role}`;
+    wrapper.innerHTML = `
+        <span class="message-text">${message.content}</span>
+        <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+    `;
+    container.appendChild(wrapper);
+    container.scrollTop = container.scrollHeight;
+}
 
 document.addEventListener("DOMContentLoaded", () => {
     socket = new WebSocket(
@@ -397,11 +404,6 @@ document.addEventListener("DOMContentLoaded", () => {
         let msg;
         try {
             msg = JSON.parse(event.data);
-            // if (msg.type === "new_message" && msg.customer_id === currentChatId) {
-            //     appendMessage(msg.message, "user");
-            // } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
-            //     appendMessage(msg.message, "assistant");
-            // }
             if (msg.type === "new_message" && msg.customer_id === currentChatId) {
                 appendMessage(msg.message, "customer");
             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
@@ -417,17 +419,5 @@ document.addEventListener("DOMContentLoaded", () => {
     socket.onclose = () => console.log("WebSocket закрыт");
     socket.onerror = (err) => console.error("Ошибка WebSocket:", err);
 });
-
-function appendMessage(message, role) {
-    const container = document.getElementById("chat-messages");
-    const wrapper = document.createElement("div");
-    wrapper.className = `chat-message ${role}`;
-    wrapper.innerHTML = `
-        <span class="message-text">${message.content}</span>
-        <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-    `;
-    container.appendChild(wrapper);
-    container.scrollTop = container.scrollHeight;
-}
 
 window.addEventListener("beforeunload", () => socket.close());

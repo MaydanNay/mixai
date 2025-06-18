@@ -14,13 +14,10 @@ from src.database.db_queries_bot import bot_db
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.clients.chat.controllers.conn_manager import ConnectionManager
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
-from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
-from fastapi import WebSocket, Depends, WebSocketDisconnect
 
 import uuid
 from PIL import Image
 from io import BytesIO
-
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -30,93 +27,13 @@ cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
 if not os.getenv("ENCRYPTION_KEY"):
     raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
 
-def chat(mixs_router: APIRouter, templates):
-    # agent_id = "17841469658549096"
-    access_token = "1"
-    customer_name = "Maydan"
-    # agent_name = "foryouflowers"
+# Функция очистки имени файла (адаптация из download_images_crm.py)
+def sanitize_filename(filename: str) -> str:
+    filename = re.sub(r'[^\w\.-]', '_', filename)  # Заменяем недопустимые символы на "_"
+    return filename[:50]  # Ограничиваем длину для удобства
     
-    _bot_handlers = {}
+def chat(mixs_router: APIRouter, templates):
     manager = ConnectionManager()
-
-    async def get_bot_handler(agent_id: str, access_token: str, manager: ConnectionManager, customer_name: str) -> UserMessageHandler:
-        if agent_id not in _bot_handlers:
-            handler = UserMessageHandler(
-                agent_id, 
-                process_callback = process_callback, 
-                access_token = access_token, 
-                channel = "ws", 
-                manager = manager,
-                customer_name = customer_name,
-            )
-            await handler.start()
-            _bot_handlers[agent_id] = handler
-        return _bot_handlers[agent_id]
-
-
-    @mixs_router.get("/chat")
-    async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        if not current_user:
-            return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
-        if not business_id:
-            return RedirectResponse(url="/business/login", status_code=303)
-        
-        return templates.TemplateResponse("chat.html", {"request": request})
-
-
-    @mixs_router.websocket("/ws/chat")
-    async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
-        business_id = str(current_user.get("business_id"))
-        if not business_id:
-            await websocket.close(code=1008)
-            return 
-        
-        # Берём agent_id из БД
-        result = await db_conn.execute_query("""
-            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
-        """, params=(business_id,))
-        if not result or not result[0]["agent_id"]:
-            await websocket.close(code=1008)
-            return
-        agent_id = result[0]["agent_id"]
-        
-        # Регистрируем и запускаем websocket
-        await manager.connect(websocket, agent_id)
-        try:
-            while True:
-                try:
-                    data = await websocket.receive_json()
-                except WebSocketDisconnect:
-                    break
-
-                # Обрабатываем сообщения пользователя
-                user_msg = data.get("message", "")
-                try:
-                    bot_handler = await get_bot_handler(
-                        agent_id, 
-                        access_token,
-                        manager,
-                        customer_name,
-                    )
-                    await bot_handler.add_message(business_id, user_msg, None, None, None, None, None)
-                except asyncio.TimeoutError:
-                    try:
-                        await websocket.send_json({"error": "Превышено время ожидания ответа"})
-                    except Exception:
-                        pass
-                    break
-                except Exception as e:
-                    logger.error(f"Ошибка обработки сообщения: {e}", exc_info=True)
-                    await websocket.send_json({"error": "Внутренняя ошибка сервера"})
-        except Exception as e:
-            logger.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
-        finally:
-            manager.disconnect(websocket, business_id)
-            try:
-                await websocket.close()
-            except:
-                pass
     
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
@@ -266,64 +183,6 @@ def chat(mixs_router: APIRouter, templates):
         return {"history": history}
 
 
-    @mixs_router.post("/api/send_instagram")
-    async def send_instagram_msg(
-        customer_id: str = Form(...),
-        message_text: str = Form(""),
-        files: list[UploadFile] = File(None),
-        current_user: dict = Depends(get_current_user_optional)
-    ):
-        business_id = str(current_user.get("business_id"))
-        agent_id = current_user["agent_id"]
-
-        # Сохраняем сообщение в БД
-        business_response = {"role": "assistant", "content": message_text}
-        business_response_json: str = json.dumps(business_response, ensure_ascii=False)
-
-        await db_conn.execute_query('''
-            INSERT INTO bots.bot_customer_messages 
-                (agent_id, customer_id, business_response)
-            VALUES 
-                ($1, $2, $3::jsonb);
-        ''', params=(agent_id, customer_id, business_response_json))
-        
-        # await db_conn.execute_query('''
-        #     INSERT INTO bots.bot_customers(
-        #         business_id, agent_id, customer_id, business_response)
-        #     VALUES 
-        #         ($1, $2, $3, $4::jsonb)
-        #     ON CONFLICT (agent_id, customer_id) DO NOTHING;
-        # ''', params=(business_id, agent_id, customer_id, business_response_json))
-
-        await db_conn.execute_query('''
-            UPDATE bots.bot_customers
-            SET business_response = $1::jsonb
-            WHERE agent_id = $2 AND customer_id = $3
-        ''', params=(business_response_json, agent_id, customer_id))
-
-        # Отправка клиенту
-        rows = await db_conn.execute_query('''
-            SELECT service, access_token
-            FROM bots.bot_customers
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(agent_id, customer_id,), fetch=True)
-
-        service, encrypted_token = rows[0]
-        instagram_token = cipher.decrypt(encrypted_token.encode()).decode()
-
-        await send_message_user(instagram_token, customer_id, message_text)
-
-        # Уведомление бизнеса через WebSocket
-        message_data = {
-            "type": "sent_message",
-            "customer_id": customer_id,
-            "message": business_response
-        }
-        await manager.send_personal_message(json.dumps(message_data), agent_id)
-
-        return {"status": "ok"}
-    
-
 
     @mixs_router.post("/api/set_manual_response")
     async def set_manual_response(
@@ -345,11 +204,6 @@ def chat(mixs_router: APIRouter, templates):
         
         return {"status": "ok"}
     
-
-    # Функция очистки имени файла (адаптация из download_images_crm.py)
-    def sanitize_filename(filename: str) -> str:
-        filename = re.sub(r'[^\w\.-]', '_', filename)  # Заменяем недопустимые символы на "_"
-        return filename[:50]  # Ограничиваем длину для удобства
 
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(request: Request, file: UploadFile = File(...)):
@@ -450,3 +304,73 @@ def chat(mixs_router: APIRouter, templates):
                     await manager.send_personal_message(json.dumps(message_data), agent_id)
         except WebSocketDisconnect:
             manager.disconnect(websocket, agent_id)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    # @mixs_router.post("/api/send_instagram")
+    # async def send_instagram_msg(
+    #     customer_id: str = Form(...),
+    #     message_text: str = Form(""),
+    #     files: list[UploadFile] = File(None),
+    #     current_user: dict = Depends(get_current_user_optional)
+    # ):
+    #     business_id = str(current_user.get("business_id"))
+    #     agent_id = current_user["agent_id"]
+
+    #     # Сохраняем сообщение в БД
+    #     business_response = {"role": "assistant", "content": message_text}
+    #     business_response_json: str = json.dumps(business_response, ensure_ascii=False)
+
+    #     await db_conn.execute_query('''
+    #         INSERT INTO bots.bot_customer_messages 
+    #             (agent_id, customer_id, business_response)
+    #         VALUES 
+    #             ($1, $2, $3::jsonb);
+    #     ''', params=(agent_id, customer_id, business_response_json))
+        
+    #     # await db_conn.execute_query('''
+    #     #     INSERT INTO bots.bot_customers(
+    #     #         business_id, agent_id, customer_id, business_response)
+    #     #     VALUES 
+    #     #         ($1, $2, $3, $4::jsonb)
+    #     #     ON CONFLICT (agent_id, customer_id) DO NOTHING;
+    #     # ''', params=(business_id, agent_id, customer_id, business_response_json))
+
+    #     await db_conn.execute_query('''
+    #         UPDATE bots.bot_customers
+    #         SET business_response = $1::jsonb
+    #         WHERE agent_id = $2 AND customer_id = $3
+    #     ''', params=(business_response_json, agent_id, customer_id))
+
+    #     # Отправка клиенту
+    #     rows = await db_conn.execute_query('''
+    #         SELECT service, access_token
+    #         FROM bots.bot_customers
+    #         WHERE agent_id = $1 AND customer_id = $2
+    #     ''', params=(agent_id, customer_id,), fetch=True)
+
+    #     service, encrypted_token = rows[0]
+    #     instagram_token = cipher.decrypt(encrypted_token.encode()).decode()
+
+    #     await send_message_user(instagram_token, customer_id, message_text)
+
+    #     # Уведомление бизнеса через WebSocket
+    #     message_data = {
+    #         "type": "sent_message",
+    #         "customer_id": customer_id,
+    #         "message": business_response
+    #     }
+    #     await manager.send_personal_message(json.dumps(message_data), agent_id)
+
+    #     return {"status": "ok"}
