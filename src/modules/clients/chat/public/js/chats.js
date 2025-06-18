@@ -388,7 +388,7 @@ document.addEventListener("DOMContentLoaded", () => {
             //     appendMessage(msg.message, "customer");
             if (msg.type === "new_message") {
                 console.log("Новое сообщение для customer_id:", msg.customer_id, "currentChatId:", currentChatId);
-                if (msg.customer_id === currentChatId) {
+                if (String(msg.customer_id) === String(currentChatId)) {
                     // Отображаем сообщение в открытом чате
                     console.log("Добавляем сообщение в чат");
                     appendMessage(msg.message, "customer");
