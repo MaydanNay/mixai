@@ -245,7 +245,7 @@ def webhook_instagram(private_router: APIRouter):
                     if await bot_handler.is_manual_response(sender_id):
                         message_data = {
                             "type": "new_message",
-                            "customer_id": sender_id,
+                            "customer_id": "411647108449751",
                             "message": {"role": "user", "content": text_body}
                         }
                         await manager.send_personal_message(json.dumps(message_data), agent_id)
