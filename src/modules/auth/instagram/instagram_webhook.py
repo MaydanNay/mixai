@@ -41,7 +41,7 @@ async def cleanup_bot_handlers():
     for agent_id in list(_bot_handlers.keys()):
         if not _bot_handlers[agent_id].is_active():
             del _bot_handlers[agent_id]
-            
+
 async def insert_bot_customers( 
     business_id: str, agent_id: str, service: str, access_token: str, 
     customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
@@ -67,7 +67,7 @@ async def insert_bot_customer_messages(
             INSERT INTO bots.bot_customer_messages 
                 (business_id, agent_id, service, customer_id, customer_message)
             VALUES 
-                ($1, $2, $3, $4::jsonb);
+                ($1, $2, $3, $4, $5::jsonb);
         ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
     except Exception as e:
         logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
