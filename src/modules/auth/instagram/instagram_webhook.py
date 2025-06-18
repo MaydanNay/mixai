@@ -15,10 +15,12 @@ from src.modules.bots.handler.handler_instagram import handler_instagram
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
 
-from src.modules.clients.chat.controllers.chat import manager 
+from src.modules.clients.chat.controllers.chat import ConnectionManager 
 
 # Глобальный словарь для хранения экземпляров обработчиков по agent_id
 _bot_handlers = {}
+
+manager = ConnectionManager()
 
 # Секретный токен, используемый как verify_token для Instagram webhook
 VERIFY_TOKEN = os.getenv('VERIFY_TOKEN')
