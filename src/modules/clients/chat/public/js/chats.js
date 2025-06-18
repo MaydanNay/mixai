@@ -404,6 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 }
             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
+                console.log("currentChatId:", currentChatId);
                 appendMessage(msg.message, "business");
             } else if (msg.type === "ai_response" && msg.customer_id === currentChatId) {
                 appendMessage(msg.message, "assistant");
