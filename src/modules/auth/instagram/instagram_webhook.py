@@ -103,14 +103,15 @@ async def save_db(
             "type": "new_message",
             "customer_id": customer_id,
             "message": {
-                "role": "user",
+                "role": "customer",
                 "content": customer_message,
                 "created_at": created_at.isoformat()
             }
         }
 
-        # Отправляем сообщение агенту через WebSocket
+        # Отправляем сообщение в чат через WebSocket
         await manager.send_personal_message(json.dumps(message_data), agent_id)
+
         logging.info(f"Сообщение отправлено агенту {agent_id} через WebSocket")
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
@@ -130,14 +131,14 @@ def verify_signature(raw_body: bytes, sig_header: str) -> bool:
 
 
 
-async def update_webhook_instagram_id(business_name: str, webhook_id: str):
-    """Обновляет данные Instagram в БД"""
-    query = """
-        UPDATE services.instagram_business
-        SET webhook_instagram_id = $1, updated_at = CURRENT_TIMESTAMP
-        WHERE business_name = $2;
-    """
-    await db_conn.execute_query(query, (webhook_id, business_name))
+# async def update_webhook_instagram_id(business_name: str, webhook_id: str):
+#     """Обновляет данные Instagram в БД"""
+#     query = """
+#         UPDATE services.instagram_business
+#         SET webhook_instagram_id = $1, updated_at = CURRENT_TIMESTAMP
+#         WHERE business_name = $2;
+#     """
+#     await db_conn.execute_query(query, (webhook_id, business_name))
 
 
 
@@ -175,7 +176,13 @@ def webhook_instagram(private_router: APIRouter):
         for entry in data['entry']:
             business_account_id = entry.get('id')
             profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-
+            if not profile_user:
+                logging.error(f"Не удалось получить профиль Instagram для business_account_id={business_account_id}")
+                return JSONResponse(
+                    status_code=500,
+                    content={"status": "error", "message": "Failed to fetch Instagram profile"}
+                )
+            
             for msg_event in entry.get('messaging', []):
                 sender_id = msg_event.get('sender', {}).get('id')
                 message = msg_event.get('message')
@@ -184,12 +191,12 @@ def webhook_instagram(private_router: APIRouter):
                 if message:
                     # Эхо-сообщение
                     if message.get('is_echo'):
-                        username = profile_user.get("username")
-                        if username:
-                            background_tasks.add_task(
-                                update_webhook_instagram_id,
-                                username,
-                                business_account_id)
+                        # username = profile_user.get("username")
+                        # if username:
+                        #     background_tasks.add_task(
+                        #         update_webhook_instagram_id,
+                        #         username,
+                        #         business_account_id)
                         continue
 
                     logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")

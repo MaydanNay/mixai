@@ -196,58 +196,62 @@ def chat(mixs_router: APIRouter, templates):
         logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
-            # Парсим customer_message
             cm = row["customer_message"]
-            if isinstance(cm, str):
-                try:
-                    cm = json.loads(cm)
-                except json.JSONDecodeError:
-                    logging.error(f"Invalid JSON in customer_message: {cm}")
-                    cm = None
-
-            if cm and isinstance(cm, dict):
-                raw = cm.get("content", "")
-                m = re.search(r'Сообщение от пользователя:\s*(.*)', raw)
-                user_text = m.group(1).strip() if m else raw.strip()
-                history.append({
-                    "role": "user",
-                    "content": user_text,
-                    "created_at": row["created_at"].isoformat()
-                })
-
-            # Парсим business_response
-            br = row.get("business_response")
-            if isinstance(br, str):
-                try:
-                    br = json.loads(br)
-                except json.JSONDecodeError:
-                    logging.error(f"Invalid JSON in business_response: {br}")
-                    br = None
-
-            # Парсим assistant_response
-            ar = row.get("assistant_response")
-            if isinstance(ar, str):
-                try:
-                    ar = json.loads(ar)
-                except json.JSONDecodeError:
-                    logging.error(f"Invalid JSON in assistant_response: {ar}")
-                    ar = None
+            ar = row["assistant_response"]
+            br = row["business_response"]
+            created_at = row["created_at"].isoformat()
 
             logging.info(f"[get_history] Parsed br: {br}, type: {type(br)}")
             logging.info(f"[get_history] Parsed ar: {ar}, type: {type(ar)}")
 
-            if br and isinstance(br, dict):
-                history.append({
-                    "role": "assistant",
-                    "content": br.get("content", ""),
-                    "created_at": row["created_at"].isoformat()
-                })
-            elif ar and isinstance(ar, dict):
-                history.append({
-                    "role": "assistant",
-                    "content": ar.get("content", ""),
-                    "created_at": row["created_at"].isoformat()
-                })
+            # Сообщение клиента
+            if cm:
+                try:
+                    cm = json.loads(cm) if isinstance(cm, str) else cm
+                    content = cm.get("content", "")
+                    history.append({
+                        "role": "customer",
+                        "content": content,
+                        "created_at": created_at
+                    })
+                except json.JSONDecodeError:
+                    logging.error(f"Invalid JSON in customer_message: {cm}")
+
+            # if cm and isinstance(cm, dict):
+            #     raw = cm.get("content", "")
+            #     m = re.search(r'Сообщение от пользователя:\s*(.*)', raw)
+            #     user_text = m.group(1).strip() if m else raw.strip()
+            #     history.append({
+            #         "role": "user",
+            #         "content": user_text,
+            #         "created_at": row["created_at"].isoformat()
+            #     })
+
+            # Ответ ИИ-агента
+            if ar:
+                try:
+                    ar = json.loads(ar) if isinstance(ar, str) else ar
+                    content = ar.get("content", "")
+                    history.append({
+                        "role": "assistant",
+                        "content": content,
+                        "created_at": created_at
+                    })
+                except json.JSONDecodeError:
+                    logging.error(f"Invalid JSON in assistant_response: {ar}")
+
+            # Ответ бизнеса
+            if br:
+                try:
+                    br = json.loads(br) if isinstance(br, str) else br
+                    content = br.get("content", "")
+                    history.append({
+                        "role": "business",
+                        "content": content,
+                        "created_at": created_at
+                    })
+                except json.JSONDecodeError:
+                    logging.error(f"Invalid JSON in business_response: {br}")
 
         return {"history": history}
 
@@ -387,13 +391,13 @@ def chat(mixs_router: APIRouter, templates):
 
                 if customer_id:
                     business_response = {
-                        "role": "assistant", 
+                        "role": "business", 
                         "content": message_text, 
                         "attachments": attachments
                     }
                     business_response_json = json.dumps(business_response, ensure_ascii=False)
                     
-                    # Сохраняем сообщение в БД
+                    # Сохраняем сообщения в БД
                     await db_conn.execute_query('''
                         INSERT INTO bots.bot_customer_messages 
                             (agent_id, customer_id, business_response)

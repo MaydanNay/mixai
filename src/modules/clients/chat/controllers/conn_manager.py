@@ -31,21 +31,19 @@ class ConnectionManager:
     def __init__(self):
         self.active_connections: Dict[str, List[WebSocket]] = {}
 
-    async def connect(self, websocket: WebSocket, agent_id: str):
+    async def connect(self, websocket: WebSocket, customer_id: str):
         await websocket.accept()
-        if agent_id not in self.active_connections:
-            self.active_connections[agent_id] = []
-        self.active_connections[agent_id].append(websocket)
-        print(f"Агент {agent_id} подключился к WebSocket")
+        if customer_id not in self.active_connections:
+            self.active_connections[customer_id] = []
+        self.active_connections[customer_id].append(websocket)
 
-    def disconnect(self, websocket: WebSocket, agent_id: str):
-        if agent_id in self.active_connections:
-            self.active_connections[agent_id].remove(websocket)
-            if not self.active_connections[agent_id]:
-                del self.active_connections[agent_id]
-            print(f"Агент {agent_id} отключился от WebSocket")
+    def disconnect(self, websocket: WebSocket, customer_id: str):
+        if customer_id in self.active_connections:
+            self.active_connections[customer_id].remove(websocket)
+            if not self.active_connections[customer_id]:
+                del self.active_connections[customer_id]
 
-    async def send_personal_message(self, message: str, agent_id: str):
-        if agent_id in self.active_connections:
-            for connection in self.active_connections[agent_id]:
+    async def send_personal_message(self, message: str, customer_id: str):
+        if customer_id in self.active_connections:
+            for connection in self.active_connections[customer_id]:
                 await connection.send_text(message)

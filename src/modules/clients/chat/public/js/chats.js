@@ -73,7 +73,12 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                 ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                 : "";
             const isImage = /\.(jpe?g|png|gif|webp)$/i.test(msg.content);
-            const roleClass = msg.role === "user" ? "user" : "ai";
+            // const roleClass = msg.role === "user" ? "user" : "ai";
+            const roleClass = {
+                "customer": "customer",
+                "assistant": "assistant",
+                "business": "business"
+            }[msg.role] || "unknown";
             const wrapper = document.createElement("div");
             wrapper.className = `chat-message ${roleClass}` + (isImage ? " image" : "");
 
@@ -208,49 +213,49 @@ async function sendMessage() {
     const text = inp.value.trim();
     if (!text && attachedFiles.length === 0) return;
 
-    const container = document.querySelector(".chat-messages");
-    const msgWrap = document.createElement("div");
-    msgWrap.classList.add("chat-message", "user");
-    if (attachedFiles.some(f => f.type.startsWith("image"))) {
-        msgWrap.classList.add("image");
-    }
+    // const container = document.querySelector(".chat-messages");
+    // const msgWrap = document.createElement("div");
+    // msgWrap.classList.add("chat-message", "user");
+    // if (attachedFiles.some(f => f.type.startsWith("image"))) {
+    //     msgWrap.classList.add("image");
+    // }
 
-    // Добавляем текст сообщения, если он есть
-    if (text) {
-        const div = document.createElement("div");
-        div.classList.add("message-text");
-        div.textContent = text;
-        msgWrap.appendChild(div);
-    }
+    // // Добавляем текст сообщения, если он есть
+    // if (text) {
+    //     const div = document.createElement("div");
+    //     div.classList.add("message-text");
+    //     div.textContent = text;
+    //     msgWrap.appendChild(div);
+    // }
 
-    // Обрабатываем прикреплённые файлы
-    const files = attachedFiles.slice();
-    files.forEach((f, idx) => {
-        const isImg = f.type.startsWith("image");
-        const el = document.createElement(isImg ? "img" : "video");
-        el.src = f.url;
-        el.style.maxWidth = "200px";
-        el.style.display = "block";
-        el.style.marginTop = "5px";
-        if (!isImg) el.controls = true;
-        el.style.cursor = "pointer";
-        el.onclick = () => openMediaModal(files, idx);
-        msgWrap.appendChild(el);
-    });
+    // // Обрабатываем прикреплённые файлы
+    // const files = attachedFiles.slice();
+    // files.forEach((f, idx) => {
+    //     const isImg = f.type.startsWith("image");
+    //     const el = document.createElement(isImg ? "img" : "video");
+    //     el.src = f.url;
+    //     el.style.maxWidth = "200px";
+    //     el.style.display = "block";
+    //     el.style.marginTop = "5px";
+    //     if (!isImg) el.controls = true;
+    //     el.style.cursor = "pointer";
+    //     el.onclick = () => openMediaModal(files, idx);
+    //     msgWrap.appendChild(el);
+    // });
 
-    // Добавляем время для картинки или текста
-    const timeCont = document.createElement("div");
-    if (msgWrap.classList.contains("image")) {
-      timeCont.classList.add("image-time-container");
-    }
-    const sp = document.createElement("span");
-    sp.classList.add("message-time");
-    sp.textContent = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
-    timeCont.appendChild(sp);
-    msgWrap.appendChild(timeCont);
+    // // Добавляем время для картинки или текста
+    // const timeCont = document.createElement("div");
+    // if (msgWrap.classList.contains("image")) {
+    //   timeCont.classList.add("image-time-container");
+    // }
+    // const sp = document.createElement("span");
+    // sp.classList.add("message-time");
+    // sp.textContent = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    // timeCont.appendChild(sp);
+    // msgWrap.appendChild(timeCont);
 
-    container.appendChild(msgWrap);
-    container.scrollTop = container.scrollHeight;
+    // container.appendChild(msgWrap);
+    // container.scrollTop = container.scrollHeight;
 
     // Загружаем файлы и получаем их URL
     let attachmentUrls = [];
@@ -392,9 +397,16 @@ document.addEventListener("DOMContentLoaded", () => {
         let msg;
         try {
             msg = JSON.parse(event.data);
+            // if (msg.type === "new_message" && msg.customer_id === currentChatId) {
+            //     appendMessage(msg.message, "user");
+            // } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
+            //     appendMessage(msg.message, "assistant");
+            // }
             if (msg.type === "new_message" && msg.customer_id === currentChatId) {
-                appendMessage(msg.message, "user");
+                appendMessage(msg.message, "customer");
             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
+                appendMessage(msg.message, "business");
+            } else if (msg.type === "ai_response" && msg.customer_id === currentChatId) {
                 appendMessage(msg.message, "assistant");
             }
         } catch (e) {

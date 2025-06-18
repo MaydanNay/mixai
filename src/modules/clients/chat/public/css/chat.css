@@ -202,7 +202,31 @@ body {
         font-size: 10px;
         margin-top: 5px;
         color: #C0C0C0;
-}
+      }
+
+    /* Сообщения customer – выравниваются слева */
+    .chat-message.customer {
+      background-color: #3b3b3b;
+      margin-right: auto;
+      border-radius: 15px 15px 15px 0;
+    }
+      .chat-message.customer .message-time {
+        font-size: 10px;
+        margin-top: 5px;
+        color: #C0C0C0;
+      }
+
+    /* Сообщения business – выравниваются слева */
+    .chat-message.business {
+      background-color: #3b3b3b;
+      margin-right: auto;
+      border-radius: 15px 15px 15px 0;
+    }
+      .chat-message.business .message-time {
+        font-size: 10px;
+        margin-top: 5px;
+        color: #C0C0C0;
+      }
 
 
 /* Фиксированная область ввода сообщения */
