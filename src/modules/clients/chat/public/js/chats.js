@@ -1,48 +1,3 @@
-// Показывает оверлей поиска
-function showSearchOverlay() {
-    document.getElementById("main-chat-list").style.display = "none";
-    document.getElementById("search-overlay").style.display = "flex";
-}
-
-// Скрывает оверлей поиска, если нет текста
-function hideSearchOverlayIfEmpty() {
-    const val = document.getElementById("search-input").value.trim();
-    if (!val) {
-        document.getElementById("search-overlay").style.display = "none";
-        document.getElementById("main-chat-list").style.display = "block";
-    }
-}
-
-// Фильтр чатов по имени
-function handleSearchInput() {
-    const searchInput = document.getElementById("search-input").value.toLowerCase();
-    const searchResults = document.getElementById("search-results");
-    searchResults.innerHTML = "";
-
-    const matches = chatsData.filter(c => c.customer_name.toLowerCase().includes(searchInput));
-    if (matches.length) {
-        matches.forEach(chat => {
-            const el = document.createElement("div");
-            el.classList.add("chat-item");
-            el.setAttribute("data-customer-id", chat.customer_id);
-            el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
-            el.innerHTML = `
-                <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
-                <div class="chat-details">
-                    <p class="chat-name">${chat.customer_name}</p>
-                    <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
-                </div>
-            `;
-            searchResults.appendChild(el);
-        });
-    } else {
-        const p = document.createElement("p");
-        p.textContent = "Ничего не найдено";
-        p.classList.add("no-results");
-        searchResults.appendChild(p);
-    }
-}
-
 let currentChatId = null;
 let currentChatService = null;
 
@@ -364,7 +319,6 @@ function openMediaModal(gallery, currentIndex) {
         modal.appendChild(left);
         modal.appendChild(right);
     }
-
     mediaContainer.onclick = e => e.stopPropagation();
 };
 
@@ -386,6 +340,24 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
     }
 });
 
+document.addEventListener("DOMContentLoaded", () => {
+    const chatList = document.getElementById("main-chat-list");
+    chatsData.forEach(chat => {
+        const el = document.createElement("div");
+        el.classList.add("chat-item");
+        el.setAttribute("data-customer-id", chat.customer_id);
+        el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
+        el.innerHTML = `
+            <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
+            <div class="chat-details">
+                <p class="chat-name">${chat.customer_name}</p>
+                <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
+            </div>
+        `;
+        chatList.appendChild(el);
+    });
+});
+
 let socket;
 
 function appendMessage(message, role) {
@@ -397,7 +369,8 @@ function appendMessage(message, role) {
         <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
     `;
     container.appendChild(wrapper);
-    container.scrollTop = container.scrollHeight;
+    // container.scrollTop = container.scrollHeight;
+    wrapper.scrollIntoView({ behavior: "smooth" });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -410,25 +383,15 @@ document.addEventListener("DOMContentLoaded", () => {
         let msg;
         try {
             msg = JSON.parse(event.data);
-            console.log("Распаршенное сообщение:", msg);
-            // if (msg.type === "new_message" && msg.customer_id === currentChatId) {
-            //     appendMessage(msg.message, "customer");
             if (msg.type === "new_message") {
                 console.log("Новое сообщение для customer_id:", msg.customer_id, "currentChatId:", currentChatId);
-                if (msg.customer_id === currentChatId) {
-                    // Отображаем сообщение в открытом чате
-                    console.log("Добавляем сообщение в чат");
+                if (String(msg.customer_id) === String(currentChatId)) {
                     appendMessage(msg.message, "customer");
                 } else {
-                    // Уведомляем о новом сообщении в закрытом чате
-                    console.log(`Новое сообщение от ${msg.customer_id}`);
                     const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
                     if (chatItem) {
-                        console.log("Элемент чата найден, добавляем класс new-message");
                         chatItem.classList.add("new-message");
-                    } else {
-                    console.log("Элемент чата не найден");
-                }
+                    }
                 }
             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
                 appendMessage(msg.message, "business");

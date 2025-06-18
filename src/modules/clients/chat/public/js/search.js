@@ -1,0 +1,44 @@
+// Показывает оверлей поиска
+function showSearchOverlay() {
+    document.getElementById("main-chat-list").style.display = "none";
+    document.getElementById("search-overlay").style.display = "flex";
+}
+
+// Скрывает оверлей поиска, если нет текста
+function hideSearchOverlayIfEmpty() {
+    const val = document.getElementById("search-input").value.trim();
+    if (!val) {
+        document.getElementById("search-overlay").style.display = "none";
+        document.getElementById("main-chat-list").style.display = "block";
+    }
+}
+
+// Фильтр чатов по имени
+function handleSearchInput() {
+    const searchInput = document.getElementById("search-input").value.toLowerCase();
+    const searchResults = document.getElementById("search-results");
+    searchResults.innerHTML = "";
+
+    const matches = chatsData.filter(c => c.customer_name.toLowerCase().includes(searchInput));
+    if (matches.length) {
+        matches.forEach(chat => {
+            const el = document.createElement("div");
+            el.classList.add("chat-item");
+            el.setAttribute("data-customer-id", chat.customer_id);
+            el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
+            el.innerHTML = `
+                <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
+                <div class="chat-details">
+                    <p class="chat-name">${chat.customer_name}</p>
+                    <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
+                </div>
+            `;
+            searchResults.appendChild(el);
+        });
+    } else {
+        const p = document.createElement("p");
+        p.textContent = "Ничего не найдено";
+        p.classList.add("no-results");
+        searchResults.appendChild(p);
+    }
+}
