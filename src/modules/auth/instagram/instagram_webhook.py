@@ -59,7 +59,6 @@ async def insert_bot_customers(
     except Exception as e:
         logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
 
-
 async def insert_bot_customer_messages(
     business_id: str, agent_id: str, service: str, customer_id: str, customer_message: Any) -> None:
     """Добавляет данные в таблицу bot_customer_messages"""
@@ -90,7 +89,8 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
         logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
 async def save_db(
-    business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar):
+    business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar
+) -> None:
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
         await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
@@ -109,11 +109,8 @@ async def save_db(
                 "created_at": created_at.isoformat()
             }
         }
-
         # Отправляем сообщение в чат через WebSocket
         await manager.send_personal_message(json.dumps(message_data), agent_id)
-
-        logging.info(f"Сообщение отправлено агенту {agent_id} через WebSocket")
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
@@ -155,7 +152,6 @@ def webhook_instagram(private_router: APIRouter):
         return PlainTextResponse('Verification token mismatch', status_code=403)
 
 
-
     @private_router.post('/instagram/webhook')
     async def handle_webhook(
         request: Request,
@@ -175,20 +171,10 @@ def webhook_instagram(private_router: APIRouter):
 
         # Обрабатываем каждую запись
         for entry in data['entry']:
-            business_account_id = entry.get('id')
-            profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-            if not profile_user:
-                logging.error(f"Не удалось получить профиль Instagram для business_account_id={business_account_id}")
-                return JSONResponse(
-                    status_code=500,
-                    content={"status": "error", "message": "Failed to fetch Instagram profile"}
-                )
-            
-            for msg_event in entry.get('messaging', []):
-                sender_id = msg_event.get('sender', {}).get('id')
-                message = msg_event.get('message')
 
-                # Обработка входящих сообщений
+            # Обработка входящих сообщений
+            for msg_event in entry.get('messaging', []):
+                message = msg_event.get('message')
                 if message:
                     # Эхо-сообщение
                     if message.get('is_echo'):
@@ -202,6 +188,10 @@ def webhook_instagram(private_router: APIRouter):
 
                     logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
+                    business_account_id = entry.get('id')
+                    sender_id = msg_event.get('sender', {}).get('id')
+
+                    profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
                     user_agent_id = profile_user.get("id")
                     if not user_agent_id:
                         logging.error(f"Не удалось получить user_agent_id для business_account_id={business_account_id}")
@@ -217,7 +207,6 @@ def webhook_instagram(private_router: APIRouter):
                         FROM services.instagram_business 
                         WHERE auth_instagram_id = $1
                     """, (user_agent_id,))
-
                     if not rows:
                         logging.error(f"No record for auth_instagram_id={user_agent_id}")
                         return JSONResponse(status_code=404, content={"status":"error","message":"No token found"})
@@ -230,6 +219,13 @@ def webhook_instagram(private_router: APIRouter):
 
                     # Если как строка, то сначала в байты:
                     instagram_access_token = cipher.decrypt(encrypted_token.encode()).decode()
+
+                    # Сохраняем данные в БД
+                    asyncio.create_task(save_db(
+                        business_id, agent_id, customer_username,
+                        service, encrypted_token, sender_id, 
+                        customer_name, text_body, customer_avatar
+                    ))
 
                     # Проверка режима "ручного ответа"
                     bot_handler = await get_bot_handler(agent_id, instagram_access_token, "instagram")
@@ -258,13 +254,6 @@ def webhook_instagram(private_router: APIRouter):
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
 
                     encrypted_token = cipher.encrypt(instagram_access_token.encode()).decode()
-
-                    # Сохраняем данные в БД
-                    asyncio.create_task(save_db(
-                        business_id, agent_id, customer_username,
-                        service, encrypted_token, sender_id, 
-                        customer_name, text_body, customer_avatar
-                    ))
 
                     # # Передаём сообщение в пакет обработчику диалога отдельно для ForYouFlowera
                     # if business_account_id == "17841469658549096":
