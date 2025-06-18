@@ -44,8 +44,13 @@ class ConnectionManager:
             if not self.active_connections[customer_id]:
                 del self.active_connections[customer_id]
 
-    async def send_personal_message(self, message: str, customer_id: str):
+    # async def send_personal_message(self, message: str, customer_id: str):
+    #     if customer_id in self.active_connections:
+    #         for connection in self.active_connections[customer_id]:
+    #             await connection.send_text(message)
+    #             logging.info(f"[ConnectionManager] Отправлено сообщение WebSocket {customer_id}: {message}")
 
+    async def send_personal_message(self, message: str, customer_id: str):
         if customer_id in self.active_connections:
             for connection in self.active_connections[customer_id]:
                 await connection.send_text(message)
