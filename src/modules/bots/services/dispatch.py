@@ -145,7 +145,7 @@ class Dispatch():
                         "customer_id": customer_id,
                         "message": {"role": "assistant", "content": assistant_message["text_response"]}
                     }
-                    await  self.manager.send_personal_message(json.dumps(message_data), self.agent_id)
+                    # await  self.manager.send_personal_message(json.dumps(message_data), self.agent_id)
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:
