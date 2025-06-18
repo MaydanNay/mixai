@@ -180,7 +180,6 @@ def chat(mixs_router: APIRouter, templates):
             "request": request, "chats": ready, "agent_id": agent_id
         })
 
-
     @mixs_router.get("/{customer_id}/messages")
     async def get_history(customer_id: str, agent_id: str = Query(...), current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
@@ -191,7 +190,7 @@ def chat(mixs_router: APIRouter, templates):
             SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
             FROM bots.bot_customer_messages
             WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(agent_id, customer_id,), fetch=True)
+        ''', params=(agent_id, customer_id), fetch=True)
 
         logging.info(f"[get_history] rows: {rows}")
 
@@ -206,9 +205,12 @@ def chat(mixs_router: APIRouter, templates):
                 elif isinstance(cm, str):
                     try:
                         cm_dict = json.loads(cm)
-                        content = cm_dict.get("content", "")
-                    except json [json.JSONDecodeError:
-                        content = cm  # Используем строку как content
+                        if isinstance(cm_dict, dict):
+                            content = cm_dict.get("content", "")
+                        else:
+                            content = cm  # Если не словарь, используем строку как есть
+                    except json.JSONDecodeError:
+                        content = cm  # Если JSON некорректен, используем строку
                 else:
                     content = str(cm)
                 history.append({
@@ -225,7 +227,10 @@ def chat(mixs_router: APIRouter, templates):
                 elif isinstance(ar, str):
                     try:
                         ar_dict = json.loads(ar)
-                        content = ar_dict.get("content", "")
+                        if isinstance(ar_dict, dict):
+                            content = ar_dict.get("content", "")
+                        else:
+                            content = ar
                     except json.JSONDecodeError:
                         content = ar
                 else:
@@ -244,7 +249,10 @@ def chat(mixs_router: APIRouter, templates):
                 elif isinstance(br, str):
                     try:
                         br_dict = json.loads(br)
-                        content = br_dict.get("content", "")
+                        if isinstance(br_dict, dict):
+                            content = br_dict.get("content", "")
+                        else:
+                            content = br
                     except json.JSONDecodeError:
                         content = br
                 else:
