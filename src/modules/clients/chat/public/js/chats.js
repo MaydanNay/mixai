@@ -24,7 +24,8 @@ function handleSearchInput() {
         matches.forEach(chat => {
             const el = document.createElement("div");
             el.classList.add("chat-item");
-            el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customerAvatar, chat.service);
+            el.setAttribute("data-customer-id", chat.customer_id);
+            el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
             el.innerHTML = `
                 <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
                 <div class="chat-details">
@@ -59,7 +60,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     if (chatItem) {
         chatItem.classList.remove("new-message");
     }
-    
+
     // Сразу очищаем предыдущие сообщения
     container.innerHTML = "";
 
@@ -405,22 +406,29 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     socket.onopen = () => console.log("WebSocket для бизнеса открыт");
     socket.onmessage = (event) => {
+        console.log("Получено WebSocket-сообщение:", event.data);
         let msg;
         try {
             msg = JSON.parse(event.data);
+            console.log("Распаршенное сообщение:", msg);
             // if (msg.type === "new_message" && msg.customer_id === currentChatId) {
             //     appendMessage(msg.message, "customer");
             if (msg.type === "new_message") {
+                console.log("Новое сообщение для customer_id:", msg.customer_id, "currentChatId:", currentChatId);
                 if (msg.customer_id === currentChatId) {
                     // Отображаем сообщение в открытом чате
+                    console.log("Добавляем сообщение в чат");
                     appendMessage(msg.message, "customer");
                 } else {
                     // Уведомляем о новом сообщении в закрытом чате
                     console.log(`Новое сообщение от ${msg.customer_id}`);
                     const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
                     if (chatItem) {
+                        console.log("Элемент чата найден, добавляем класс new-message");
                         chatItem.classList.add("new-message");
-                    }
+                    } else {
+                    console.log("Элемент чата не найден");
+                }
                 }
             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
                 appendMessage(msg.message, "business");
