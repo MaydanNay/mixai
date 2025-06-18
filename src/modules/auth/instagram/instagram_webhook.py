@@ -92,7 +92,7 @@ async def save_db(
     business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
-        await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
+        await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, {"role": "user", "content": customer_message}, customer_avatar)
         await insert_bot_customer_messages(business_id, agent_id, service, customer_id, customer_message)
         rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
         row = rows[0]
