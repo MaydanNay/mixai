@@ -90,7 +90,6 @@ class MemoryServer(MCPServer):
             await bot_db.insert_bot_customer_messages(
                 agent_id=agent_id,
                 customer_id=customer_id,
-                customer_message={"role": "user", "content": user_msg},
                 assistant_response={"role": "assistant", "content": assistant_msg}
             )
             logging.info(f"Сохранено в БД история диалога")

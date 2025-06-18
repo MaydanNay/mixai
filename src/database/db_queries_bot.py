@@ -37,11 +37,9 @@ class QueriesBotDatabase:
 
 
     async def insert_bot_customer_messages(
-        self, agent_id: str, customer_id: str, customer_message: Any, assistant_response: Any, business_response: Any = None
-    ) -> None:
+        self, agent_id: str, customer_id: str, assistant_response: Any = None, business_response: Any = None) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
-            customer_message_json: str = json.dumps(customer_message, ensure_ascii=False)
             assistant_response_json: str = json.dumps(assistant_response, ensure_ascii=False)
             business_response_json: str = json.dumps(business_response, ensure_ascii=False)
 
@@ -49,8 +47,8 @@ class QueriesBotDatabase:
                 INSERT INTO bots.bot_customer_messages 
                     (agent_id, customer_id, customer_message, assistant_response, business_response)
                 VALUES 
-                    ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb);
-            ''', params=(agent_id, customer_id, customer_message_json, assistant_response_json, business_response_json))
+                    ($1, $2, $3::jsonb, $4::jsonb);
+            ''', params=(agent_id, customer_id, assistant_response_json, business_response_json))
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
@@ -87,8 +85,7 @@ class QueriesBotDatabase:
 
 
     async def insert_bot_telegram(self, 
-        agent_id: str, telegram_token: str, telegram_personal_chat_id: str, telegram_group_id: str, telegram_channel_id: str
-    ) -> None:
+        agent_id: str, telegram_token: str, telegram_personal_chat_id: str, telegram_group_id: str, telegram_channel_id: str) -> None:
         """Добавляет и обновляет данные в таблице bot_telegram"""
         try:
             await self.db.execute_query("""

@@ -15,6 +15,7 @@ from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.clients.chat.controllers.conn_manager import ConnectionManager
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
+from fastapi import WebSocket, Depends, WebSocketDisconnect
 
 
 # Настройка логирования
@@ -22,6 +23,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
+
+manager = ConnectionManager()
 
 def chat(mixs_router: APIRouter, templates):
     # agent_id = "17841469658549096"
@@ -113,6 +116,9 @@ def chat(mixs_router: APIRouter, templates):
     
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
+        if current_user is None:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+
         business_id = str(current_user.get("business_id"))
         agent_id = current_user.get("agent_id")
 
@@ -168,9 +174,11 @@ def chat(mixs_router: APIRouter, templates):
 
 
     @mixs_router.get("/{customer_id}/messages")
-    async def get_history(customer_id: str, agent_id: str = Query(...)):
+    async def get_history(customer_id: str, agent_id: str = Query(...), current_user: dict = Depends(get_current_user_optional)):
+        if current_user is None:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+        
         history = []
-
         rows = await db_conn.execute_query('''
             SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
             FROM bots.bot_customer_messages
@@ -180,7 +188,6 @@ def chat(mixs_router: APIRouter, templates):
         logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
-
             # Парсим customer_message
             cm = row["customer_message"]
             if isinstance(cm, str):
@@ -301,3 +308,18 @@ def chat(mixs_router: APIRouter, templates):
         ''', params=(agent_id, customer_id))
         
         return {"status": "ok"}
+    
+
+
+
+
+    @mixs_router.websocket("/ws")
+    async def websocket_endpoint(websocket: WebSocket, token: str, current_user: dict = Depends(get_current_user_optional)):
+        agent_id = current_user["agent_id"]
+        await manager.connect(websocket, agent_id)
+        try:
+            while True:
+                # Ожидаем сообщения от клиента (не обязательно, если клиент только получает)
+                await websocket.receive_text()
+        except WebSocketDisconnect:
+            manager.disconnect(websocket, agent_id)

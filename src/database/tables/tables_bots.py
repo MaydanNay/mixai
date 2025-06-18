@@ -122,6 +122,7 @@ CREATE_bot_customer_messages_TABLE = '''
         business_name text,
         agent_id text,
         agent_name text,
+        service text,
         customer_id text NOT NULL,
         customer_name text,
         customer_message jsonb,

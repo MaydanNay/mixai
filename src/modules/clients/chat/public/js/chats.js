@@ -148,7 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const file = ev.target.files[0];
             if (!file) return;
             if (attachedFiles.length >= 10) {
-                alert("Нельзя прикрепить больше 10 файлов!");
+                showNotification("Нельзя прикрепить больше 10 файлов!");
                 return;
             }
             const reader = new FileReader();
@@ -359,11 +359,87 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
             body: JSON.stringify({ customer_id: currentChatId, agent_id: agentId })
         });
         if (resp.ok) {
-            alert("Режим ручного ответа активирован.");
+            showNotification("Режим ручного ответа активирован.");
         } else {
-            alert("Ошибка при активации ручного ответа.");
+            showNotification("Ошибка при активации ручного ответа.");
         }
     } catch (err) {
         console.error("Ошибка:", err);
     }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+let ws;
+
+function connectWebSocket() {
+    // Предполагается, что токен аутентификации хранится в localStorage
+    ws = new WebSocket(`ws://mxr.kz/ws`);
+
+    ws.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        if (data.type === 'new_message') {
+            const { customer_id, message } = data;
+            // Обновляем список чатов
+            updateChatList(customer_id, message);
+            // Если открыт этот чат, добавляем сообщение в диалог
+            if (currentChatId === customer_id) {
+                appendMessageToDialog(message);
+            }
+        }
+    };
+
+    ws.onclose = function() {
+        // Переподключаемся через 1 секунду в случае разрыва соединения
+        setTimeout(connectWebSocket, 1000);
+    };
+
+    ws.onerror = function(error) {
+    console.error('Ошибка WebSocket:', error);
+    showNotification('Ошибка соединения. Пожалуйста, проверьте сеть.');
+};
+}
+
+function updateChatList(customer_id, message) {
+    // Находим элемент чата в списке и обновляем последнее сообщение и время
+    const chatItem = document.querySelector(`.chat-item[data-customer-id="${customer_id}"]`);
+    if (chatItem) {
+        const lastMsgEl = chatItem.querySelector('.chat-message');
+        const lastTimeEl = chatItem.querySelector('.chat-time');
+        lastMsgEl.textContent = message.content;
+        lastTimeEl.textContent = new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } else {
+        // Если чат еще не в списке, можно добавить его (опционально)
+        console.log(`Чат с customer_id ${customer_id} не найден в списке`);
+    }
+}
+
+function appendMessageToDialog(message) {
+    const container = document.getElementById('chat-messages');
+    const msgWrap = document.createElement('div');
+    msgWrap.classList.add('chat-message', message.role);
+    msgWrap.innerHTML = `
+        <span class="message-text">${message.content}</span>
+        <span class="message-time">${new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+    `;
+    container.appendChild(msgWrap);
+    container.scrollTop = container.scrollHeight;
+}
+
+// Подключаемся к WebSocket при загрузке страницы
+document.addEventListener('DOMContentLoaded', () => {
+    connectWebSocket();
 });

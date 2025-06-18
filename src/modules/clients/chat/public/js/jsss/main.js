@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!file) return;
 
             if (attachedMediaContainer.children.length >= 10) {
-                alert("Нельзя прикрепить больше 10 файлов!");
+                showNotification("Нельзя прикрепить больше 10 файлов!");
                 return;
             }
 
@@ -154,7 +154,7 @@ document.addEventListener("DOMContentLoaded", function () {
 //             if (!file) return;
 
 //             if (attachedMediaContainer.children.length >= 10) {
-//                 alert("Нельзя прикрепить больше 10 файлов!");
+//                 showNotification("Нельзя прикрепить больше 10 файлов!");
 //                 return;
 //             }
 
