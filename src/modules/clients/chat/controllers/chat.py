@@ -196,62 +196,64 @@ def chat(mixs_router: APIRouter, templates):
         logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
-            cm = row["customer_message"]
-            ar = row["assistant_response"]
-            br = row["business_response"]
             created_at = row["created_at"].isoformat()
 
-            logging.info(f"[get_history] Parsed br: {br}, type: {type(br)}")
-            logging.info(f"[get_history] Parsed ar: {ar}, type: {type(ar)}")
-
-            # Сообщение клиента
+            # Обработка customer_message
+            cm = row["customer_message"]
             if cm:
-                try:
-                    cm = json.loads(cm) if isinstance(cm, str) else cm
+                if isinstance(cm, dict):
                     content = cm.get("content", "")
-                    history.append({
-                        "role": "customer",
-                        "content": content,
-                        "created_at": created_at
-                    })
-                except json.JSONDecodeError:
-                    logging.error(f"Invalid JSON in customer_message: {cm}")
+                elif isinstance(cm, str):
+                    try:
+                        cm_dict = json.loads(cm)
+                        content = cm_dict.get("content", "")
+                    except json [json.JSONDecodeError:
+                        content = cm  # Используем строку как content
+                else:
+                    content = str(cm)
+                history.append({
+                    "role": "customer",
+                    "content": content,
+                    "created_at": created_at
+                })
 
-            # if cm and isinstance(cm, dict):
-            #     raw = cm.get("content", "")
-            #     m = re.search(r'Сообщение от пользователя:\s*(.*)', raw)
-            #     user_text = m.group(1).strip() if m else raw.strip()
-            #     history.append({
-            #         "role": "user",
-            #         "content": user_text,
-            #         "created_at": row["created_at"].isoformat()
-            #     })
-
-            # Ответ ИИ-агента
+            # Обработка assistant_response
+            ar = row["assistant_response"]
             if ar:
-                try:
-                    ar = json.loads(ar) if isinstance(ar, str) else ar
+                if isinstance(ar, dict):
                     content = ar.get("content", "")
-                    history.append({
-                        "role": "assistant",
-                        "content": content,
-                        "created_at": created_at
-                    })
-                except json.JSONDecodeError:
-                    logging.error(f"Invalid JSON in assistant_response: {ar}")
+                elif isinstance(ar, str):
+                    try:
+                        ar_dict = json.loads(ar)
+                        content = ar_dict.get("content", "")
+                    except json.JSONDecodeError:
+                        content = ar
+                else:
+                    content = str(ar)
+                history.append({
+                    "role": "assistant",
+                    "content": content,
+                    "created_at": created_at
+                })
 
-            # Ответ бизнеса
+            # Обработка business_response
+            br = row["business_response"]
             if br:
-                try:
-                    br = json.loads(br) if isinstance(br, str) else br
+                if isinstance(br, dict):
                     content = br.get("content", "")
-                    history.append({
-                        "role": "business",
-                        "content": content,
-                        "created_at": created_at
-                    })
-                except json.JSONDecodeError:
-                    logging.error(f"Invalid JSON in business_response: {br}")
+                elif isinstance(br, str):
+                    try:
+                        br_dict = json.loads(br)
+                        content = br_dict.get("content", "")
+                    except json.JSONDecodeError:
+                        content = br
+                else:
+                    content = str(br)
+                history.append({
+                    "role": "business",
+                    "content": content,
+                    "created_at": created_at
+                })
 
         return {"history": history}
 

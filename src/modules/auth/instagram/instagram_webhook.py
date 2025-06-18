@@ -64,7 +64,8 @@ async def insert_bot_customer_messages(
     business_id: str, agent_id: str, service: str, customer_id: str, customer_message: Any) -> None:
     """Добавляет данные в таблицу bot_customer_messages"""
     try:
-        customer_message_json: str = json.dumps(customer_message, ensure_ascii=False)
+        customer_message_obj = {"role": "customer", "content": customer_message}
+        customer_message_json: str = json.dumps(customer_message_obj, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customer_messages 
                 (business_id, agent_id, service, customer_id, customer_message)
@@ -92,7 +93,7 @@ async def save_db(
     business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
-        await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, {"role": "user", "content": customer_message}, customer_avatar)
+        await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
         await insert_bot_customer_messages(business_id, agent_id, service, customer_id, customer_message)
         rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
         row = rows[0]
