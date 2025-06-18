@@ -90,11 +90,23 @@ class UserMessageHandler:
 
     async def is_manual_response(self, customer_id: str) -> bool:
         row = await db_conn.execute_query('''
-            SELECT manual_response
+            SELECT manual_response, manual_response_expires_at
             FROM bots.bot_customers
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(self.agent_id, customer_id), fetch=True)
-        return row[0].get("manual_response", False) if row else False
+        if row and row[0].get("manual_response", False):
+            expires_at = row[0].get("manual_response_expires_at")
+            if expires_at and datetime.now(timezone.utc) > expires_at:
+                # Сбрасываем, если время истекло
+                await db_conn.execute_query('''
+                    UPDATE bots.bot_customers
+                    SET manual_response = FALSE, manual_response_expires_at = NULL
+                    WHERE agent_id = $1 AND customer_id = $2
+                ''', params=(self.agent_id, customer_id))
+                return False
+            return True
+        return False
+
 
     async def add_message(self, user_id: str, 
         user_text_message: Optional[str] = None, 
@@ -110,7 +122,7 @@ class UserMessageHandler:
         
         # Проверяем флаг manual_response
         if await self.is_manual_response(user_id):
-            logging.info(f"[{user_id}] Ручной ответ установлен, AI обработка пропущена.")
+            logging.info(f"[{user_id}] Ручной ответ активен, AI обработка пропущена.")
             return
 
         async with self.lock:

@@ -17,14 +17,18 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from fastapi import WebSocket, Depends, WebSocketDisconnect
 
+import uuid
+from PIL import Image
+from io import BytesIO
+
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
-
-manager = ConnectionManager()
+if not os.getenv("ENCRYPTION_KEY"):
+    raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
 
 def chat(mixs_router: APIRouter, templates):
     # agent_id = "17841469658549096"
@@ -78,7 +82,7 @@ def chat(mixs_router: APIRouter, templates):
         agent_id = result[0]["agent_id"]
         
         # Регистрируем и запускаем websocket
-        await manager.connect(websocket, business_id)
+        await manager.connect(websocket, business_id, agent_id)
         try:
             while True:
                 try:
@@ -135,7 +139,11 @@ def chat(mixs_router: APIRouter, templates):
         ready = []
         for customer in customers:
             cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
-            
+            try:
+                cm = json.loads(cm) if isinstance(cm, str) else cm
+            except json.JSONDecodeError:
+                logger.error(f"Некорректный JSON в customer_message: {cm}")
+                cm = {"content": cm}  # Фallback
             # Парсим assistant_response
             ar = customer.get("assistant_response")
             if isinstance(ar, str):
@@ -265,25 +273,39 @@ def chat(mixs_router: APIRouter, templates):
                 ($1, $2, $3::jsonb);
         ''', params=(agent_id, customer_id, business_response_json))
         
-        await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers(
-                business_id, agent_id, customer_id, business_response)
-            VALUES 
-                ($1, $2, $3, $4::jsonb)
-            ON CONFLICT (agent_id, customer_id) DO NOTHING;
-        ''', params=(business_id, agent_id, customer_id, business_response_json))
+        # await db_conn.execute_query('''
+        #     INSERT INTO bots.bot_customers(
+        #         business_id, agent_id, customer_id, business_response)
+        #     VALUES 
+        #         ($1, $2, $3, $4::jsonb)
+        #     ON CONFLICT (agent_id, customer_id) DO NOTHING;
+        # ''', params=(business_id, agent_id, customer_id, business_response_json))
 
-        # Отправляем через ваш модуль
+        await db_conn.execute_query('''
+            UPDATE bots.bot_customers
+            SET business_response = $1::jsonb
+            WHERE agent_id = $2 AND customer_id = $3
+        ''', params=(business_response_json, agent_id, customer_id))
+
+        # Отправка клиенту
         rows = await db_conn.execute_query('''
-            SELECT service, access_token, customer_id
+            SELECT service, access_token
             FROM bots.bot_customers
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id,), fetch=True)
 
-        service, encrypted_token, ig_user_id = rows[0]
+        service, encrypted_token = rows[0]
         instagram_token = cipher.decrypt(encrypted_token.encode()).decode()
 
-        await send_message_user(instagram_token, ig_user_id, assistant_text=message_text)
+        await send_message_user(instagram_token, customer_id, message_text)
+
+        # Уведомление бизнеса через WebSocket
+        message_data = {
+            "type": "sent_message",
+            "customer_id": customer_id,
+            "message": business_response
+        }
+        await manager.send_personal_message(json.dumps(message_data), agent_id)
 
         return {"status": "ok"}
     
@@ -303,23 +325,114 @@ def chat(mixs_router: APIRouter, templates):
         
         await db_conn.execute_query('''
             UPDATE bots.bot_customers
-            SET manual_response = TRUE
+            SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id))
         
         return {"status": "ok"}
     
 
+    # Функция очистки имени файла (адаптация из download_images_crm.py)
+    def sanitize_filename(filename: str) -> str:
+        filename = re.sub(r'[^\w\.-]', '_', filename)  # Заменяем недопустимые символы на "_"
+        return filename[:50]  # Ограничиваем длину для удобства
+
+    @mixs_router.post("/api/upload_attachment")
+    async def upload_attachment(request: Request, file: UploadFile = File(...)):
+        upload_dir = "uploads"
+        os.makedirs(upload_dir, exist_ok=True)
+
+        # Генерируем уникальное имя файла
+        ext = os.path.splitext(file.filename)[1].lower()  # Получаем расширение
+        unique_id = uuid.uuid4().hex  # Уникальный идентификатор
+        sanitized_name = sanitize_filename(os.path.splitext(file.filename)[0])
+        new_filename = f"{unique_id}_{sanitized_name}{ext}"
+        file_path = os.path.join(upload_dir, new_filename)
+
+        # Сохраняем файл
+        content = await file.read()
+        if file.content_type.startswith("image"):
+            # Для изображений: конвертируем в JPEG (опционально)
+            try:
+                image = Image.open(BytesIO(content))
+                image = image.convert("RGB")
+                file_path = os.path.join(upload_dir, f"{unique_id}_{sanitized_name}.jpg")
+                image.save(file_path, "JPEG")
+                new_filename = f"{unique_id}_{sanitized_name}.jpg"
+            except Exception as e:
+                logging.error(f"Ошибка обработки изображения: {e}")
+                # Если обработка не удалась, сохраняем оригинал
+                with open(file_path, "wb") as f:
+                    f.write(content)
+        else:
+            # Для видео или других типов: сохраняем как есть
+            with open(file_path, "wb") as f:
+                f.write(content)
+
+        # Формируем URL
+        url = f"{request.base_url}{upload_dir}/{new_filename}"
+        return {"url": url}
 
 
-
-    @mixs_router.websocket("/ws")
-    async def websocket_endpoint(websocket: WebSocket, token: str, current_user: dict = Depends(get_current_user_optional)):
+    @mixs_router.websocket("/ws/business")
+    async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
         agent_id = current_user["agent_id"]
         await manager.connect(websocket, agent_id)
         try:
             while True:
-                # Ожидаем сообщения от клиента (не обязательно, если клиент только получает)
-                await websocket.receive_text()
+                data = await websocket.receive_json()
+                customer_id = data.get("customer_id")
+                message_text = data.get("message")
+                attachments = data.get("attachments", [])
+
+                if customer_id:
+                    business_response = {
+                        "role": "assistant", 
+                        "content": message_text, 
+                        "attachments": attachments
+                    }
+                    business_response_json = json.dumps(business_response, ensure_ascii=False)
+                    
+                    # Сохраняем сообщение в БД
+                    await db_conn.execute_query('''
+                        INSERT INTO bots.bot_customer_messages 
+                            (agent_id, customer_id, business_response)
+                        VALUES 
+                            ($1, $2, $3::jsonb)
+                    ''', params=(agent_id, customer_id, business_response_json))
+                    
+                    # Получаем данные о сервисе и токене
+                    rows = await db_conn.execute_query('''
+                        SELECT service, access_token
+                        FROM bots.bot_customers
+                        WHERE agent_id = $1 AND customer_id = $2
+                    ''', params=(agent_id, customer_id), fetch=True)
+                    if not rows:
+                        logging.error(f"Клиент с customer_id {customer_id} не найден")
+                        continue
+
+                    service, encrypted_token = rows[0]
+                    access_token = cipher.decrypt(encrypted_token.encode()).decode()
+                    
+                    # Определяем сервис и отправляем сообщение
+                    if service == "instagram":
+                        try:
+                            await send_message_user(access_token, customer_id, message_text, attachments)
+                        except Exception as e:
+                            await manager.send_personal_message(json.dumps({"error": str(e)}), agent_id)
+                            raise
+                    elif service == "whatsapp_business_account":
+                        # await send_whatsapp_message(access_token, customer_id, message_text, attachments)
+                        logging.info("Сообщение из wa")
+                    else:
+                        logging.error(f"Неподдерживаемый сервис: {service}")
+
+                    # Уведомляем бизнес через WebSocket об отправленном сообщении
+                    message_data = {
+                        "type": "sent_message",
+                        "customer_id": customer_id,
+                        "message": business_response
+                    }
+                    await manager.send_personal_message(json.dumps(message_data), agent_id)
         except WebSocketDisconnect:
             manager.disconnect(websocket, agent_id)

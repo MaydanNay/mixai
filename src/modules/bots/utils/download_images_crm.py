@@ -7,6 +7,8 @@ from io import BytesIO
 from unidecode import unidecode
 
 url_images = os.getenv('URL_IMAGES')
+if not url_images:
+    raise ValueError("URL_IMAGES не задан в переменных окружения")
 
 def sanitize_filename_component(component: str) -> str:
     """Очищает название изображения"""

@@ -190,7 +190,7 @@ def webhook_instagram(private_router: APIRouter):
                                 business_account_id)
                         continue
 
-                    # logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+                    logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
                     user_agent_id = profile_user.get("id")
                     if not user_agent_id:
@@ -220,6 +220,17 @@ def webhook_instagram(private_router: APIRouter):
 
                     # Если как строка, то сначала в байты:
                     instagram_access_token = cipher.decrypt(encrypted_token.encode()).decode()
+
+                    # Проверка режима "ручного ответа"
+                    bot_handler = await get_bot_handler(agent_id, instagram_access_token, "instagram")
+                    if await bot_handler.is_manual_response(sender_id):
+                        message_data = {
+                            "type": "new_message",
+                            "customer_id": sender_id,
+                            "message": {"role": "user", "content": text_body}
+                        }
+                        await manager.send_personal_message(json.dumps(message_data), agent_id)
+                        continue
 
                     # Получаем информацию о пользователе
                     profile_customer = await fetch_instagram_profile(instagram_access_token, sender_id)

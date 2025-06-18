@@ -215,6 +215,7 @@ async function sendMessage() {
         msgWrap.classList.add("image");
     }
 
+    // Добавляем текст сообщения, если он есть
     if (text) {
         const div = document.createElement("div");
         div.classList.add("message-text");
@@ -222,6 +223,7 @@ async function sendMessage() {
         msgWrap.appendChild(div);
     }
 
+    // Обрабатываем прикреплённые файлы
     const files = attachedFiles.slice();
     files.forEach((f, idx) => {
         const isImg = f.type.startsWith("image");
@@ -236,7 +238,7 @@ async function sendMessage() {
         msgWrap.appendChild(el);
     });
 
-    // Время для картинки или текста
+    // Добавляем время для картинки или текста
     const timeCont = document.createElement("div");
     if (msgWrap.classList.contains("image")) {
       timeCont.classList.add("image-time-container");
@@ -250,43 +252,28 @@ async function sendMessage() {
     container.appendChild(msgWrap);
     container.scrollTop = container.scrollHeight;
 
-
-    // 2) Формируем payload
-    const form = new FormData();
-    form.append("customer_id", currentChatId);
-    form.append("message_text", text);
-    attachedFiles.forEach((f, i) => {
-        // если нужно отправить файл как blob
-        // form.append("file" + i, dataURItoBlob(f.url), `file${i}`);
-    });
-
-    // 3) Выбираем URL в зависимости от сервиса
-    let url;
-    if (currentChatService === "instagram") {
-        url = `/api/send_instagram`;
-    } else if (currentChatService === "whatsapp_business_account") {
-        url = `/api/send_whatsapp`;
-    } else {
-        console.warn("Сервис не поддерживается:", currentChatService);
-        return;
-    }
-
+    // Загружаем файлы и получаем их URL
+    let attachmentUrls = [];
     try {
-        const resp = await fetch(url, {
-            method: "POST",
-            body: form
-        });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        console.log("Сообщение отправлено и сохранено");
-    } catch (err) {
-        console.error("Ошибка при отправке:", err);
-    }
+        if (attachedFiles.length > 0) {
+            attachmentUrls = await uploadAttachments(attachedFiles);
+        }
 
-    // Очистка
-    inp.value = "";
-    resetInputHeight(inp);
-    attachedFiles = [];
-    renderAttachedPreviews();
+        // Отправляем сообщение через WebSocket
+        socket.send(JSON.stringify({
+            customer_id: currentChatId,
+            message: text,
+            attachments: attachmentUrls
+        }));
+
+        // Очистка после успешной отправки
+        inp.value = "";
+        resetInputHeight(inp);
+        attachedFiles = [];
+        renderAttachedPreviews();
+    } catch (err) {
+        console.error("Ошибка при отправке сообщения:", err);
+    }
 }
 
 // Галерея модального просмотра
@@ -373,73 +360,62 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
 
 
 
+// Функция для загрузки прикреплённых файлов и получения их URL
+async function uploadAttachments(files) {
+    const uploadedUrls = [];
+    for (const file of files) {
+        const formData = new FormData();
+        const blob = await fetch(file.url).then(res => res.blob()); // Преобразуем Data URL в Blob
+
+        formData.append("file", blob, `file-${Date.now()}`);
+        const resp = await fetch("/api/upload_attachment", {
+            method: "POST",
+            body: formData
+        });
+        if (!resp.ok) throw new Error("Ошибка загрузки файла");
+        const data = await resp.json();
+        uploadedUrls.push(data.url);
+    }
+    return uploadedUrls;
+}
 
 
 
+let socket;
 
-
-
-
-
-
-
-let ws;
-
-function connectWebSocket() {
-    // Предполагается, что токен аутентификации хранится в localStorage
-    ws = new WebSocket(`ws://mxr.kz/ws`);
-
-    ws.onmessage = function(event) {
-        const data = JSON.parse(event.data);
-        if (data.type === 'new_message') {
-            const { customer_id, message } = data;
-            // Обновляем список чатов
-            updateChatList(customer_id, message);
-            // Если открыт этот чат, добавляем сообщение в диалог
-            if (currentChatId === customer_id) {
-                appendMessageToDialog(message);
+document.addEventListener("DOMContentLoaded", () => {
+    socket = new WebSocket(
+        (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business'
+    );
+    socket.onopen = () => console.log("WebSocket для бизнеса открыт");
+    socket.onmessage = (event) => {
+        let msg;
+        try {
+            msg = JSON.parse(event.data);
+            if (msg.type === "new_message" && msg.customer_id === currentChatId) {
+                appendMessage(msg.message, "user");
+            } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
+                appendMessage(msg.message, "assistant");
             }
+        } catch (e) {
+            console.error("Некорректный формат сообщения WebSocket:", event.data);
+            return;
         }
     };
+    socket.onclose = () => console.log("WebSocket закрыт");
+    socket.onerror = (err) => console.error("Ошибка WebSocket:", err);
+});
 
-    ws.onclose = function() {
-        // Переподключаемся через 1 секунду в случае разрыва соединения
-        setTimeout(connectWebSocket, 1000);
-    };
-
-    ws.onerror = function(error) {
-    console.error('Ошибка WebSocket:', error);
-    showNotification('Ошибка соединения. Пожалуйста, проверьте сеть.');
-};
-}
-
-function updateChatList(customer_id, message) {
-    // Находим элемент чата в списке и обновляем последнее сообщение и время
-    const chatItem = document.querySelector(`.chat-item[data-customer-id="${customer_id}"]`);
-    if (chatItem) {
-        const lastMsgEl = chatItem.querySelector('.chat-message');
-        const lastTimeEl = chatItem.querySelector('.chat-time');
-        lastMsgEl.textContent = message.content;
-        lastTimeEl.textContent = new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } else {
-        // Если чат еще не в списке, можно добавить его (опционально)
-        console.log(`Чат с customer_id ${customer_id} не найден в списке`);
-    }
-}
-
-function appendMessageToDialog(message) {
-    const container = document.getElementById('chat-messages');
-    const msgWrap = document.createElement('div');
-    msgWrap.classList.add('chat-message', message.role);
-    msgWrap.innerHTML = `
+function appendMessage(message, role) {
+    const container = document.getElementById("chat-messages");
+    const wrapper = document.createElement("div");
+    wrapper.className = `chat-message ${role}`;
+    wrapper.innerHTML = `
         <span class="message-text">${message.content}</span>
-        <span class="message-time">${new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+        <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
     `;
-    container.appendChild(msgWrap);
+    container.appendChild(wrapper);
     container.scrollTop = container.scrollHeight;
 }
 
-// Подключаемся к WebSocket при загрузке страницы
-document.addEventListener('DOMContentLoaded', () => {
-    connectWebSocket();
-});
+window.addEventListener("beforeunload", () => socket.close());

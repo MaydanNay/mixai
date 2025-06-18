@@ -102,6 +102,7 @@ CREATE_bot_customers_TABLE = '''
         thread_id text,
         customer_message jsonb,
         manual_response BOOLEAN DEFAULT FALSE,
+        manual_response_expires_at timestamp,
         assistant_response jsonb,
         business_response jsonb,
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
@@ -109,6 +110,9 @@ CREATE_bot_customers_TABLE = '''
         CONSTRAINT bot_users_agent_id_fkey FOREIGN key(agent_id) REFERENCES bots.agent_configs(agent_id)
     );
 '''
+
+# CREATE INDEX idx_bot_customers_agent_id ON bots.bot_customers(agent_id);
+# CREATE INDEX idx_bot_customers_customer_id ON bots.bot_customers(customer_id);
 
 # Создание уникального индекса для bot_customers
 CREATE_bot_customers_INDEX ='''
