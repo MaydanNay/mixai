@@ -89,24 +89,32 @@ class UserMessageHandler:
 
 
     async def is_manual_response(self, customer_id: str) -> bool:
+        # Получаем manual_response из БД
         row = await db_conn.execute_query('''
             SELECT manual_response, manual_response_expires_at
             FROM bots.bot_customers
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(self.agent_id, customer_id), fetch=True)
-        if row and row[0].get("manual_response", False):
-            expires_at = row[0].get("manual_response_expires_at")
-            if expires_at and datetime.now(timezone.utc) > expires_at:
-                # Сбрасываем, если время истекло
-                await db_conn.execute_query('''
-                    UPDATE bots.bot_customers
-                    SET manual_response = FALSE, manual_response_expires_at = NULL
-                    WHERE agent_id = $1 AND customer_id = $2
-                ''', params=(self.agent_id, customer_id))
-                return False
-            return True
-        return False
+        if not row or not row[0].get("manual_response"):
+            return False
 
+        expires_at = row[0].get("manual_response_expires_at")
+        if not expires_at:
+            return False
+
+        # Если пришёл naive datetime — сделаем его aware UTC
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+        # Если срок истёк — сбросим и вернём False
+        if datetime.now(timezone.utc) > expires_at:
+            await db_conn.execute_query('''
+                UPDATE bots.bot_customers
+                SET manual_response = FALSE, manual_response_expires_at = NULL
+                WHERE agent_id = $1 AND customer_id = $2
+            ''', params=(self.agent_id, customer_id))
+            return False
+        return True
 
     async def add_message(self, user_id: str, 
         user_text_message: Optional[str] = None, 

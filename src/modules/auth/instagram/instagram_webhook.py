@@ -252,12 +252,6 @@ def webhook_instagram(private_router: APIRouter):
                     encrypted_token = cipher.encrypt(instagram_access_token.encode()).decode()
 
                     # Сохраняем данные в БД
-                    # background_tasks.add_task(save_db,
-                    #     business_id, agent_id, customer_username,
-                    #     service, encrypted_token, sender_id, 
-                    #     customer_name, text_body, customer_avatar
-                    # )
-
                     asyncio.create_task(save_db(
                         business_id, agent_id, customer_username,
                         service, encrypted_token, sender_id, 
