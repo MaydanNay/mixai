@@ -102,6 +102,7 @@ async def save_db(
         # Формируем данные для отправки
         message_data = {
             "type": "new_message",
+            "business_id": business_id,
             "customer_id": customer_id,
             "message": {
                 "role": "customer",

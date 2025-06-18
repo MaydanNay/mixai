@@ -220,8 +220,6 @@ document.addEventListener("DOMContentLoaded", () => {
         };
         inp.click();
     });
-
-    // Send button
     document.querySelector(".send-button").addEventListener("click", sendMessage);
 });
 
@@ -338,24 +336,6 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
     } catch (err) {
         console.error("Ошибка:", err);
     }
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-    const chatList = document.getElementById("main-chat-list");
-    chatsData.forEach(chat => {
-        const el = document.createElement("div");
-        el.classList.add("chat-item");
-        el.setAttribute("data-customer-id", chat.customer_id);
-        el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
-        el.innerHTML = `
-            <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
-            <div class="chat-details">
-                <p class="chat-name">${chat.customer_name}</p>
-                <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
-            </div>
-        `;
-        chatList.appendChild(el);
-    });
 });
 
 let socket;
