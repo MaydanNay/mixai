@@ -103,7 +103,7 @@ async def save_db(
         message_data = {
             "type": "new_message",
             "business_id": business_id,
-            "customer_id": customer_id,
+            "customer_id": "411647108449751",
             "message": {
                 "role": "customer",
                 "content": customer_message,
