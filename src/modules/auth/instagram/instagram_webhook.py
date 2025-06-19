@@ -112,7 +112,7 @@ async def save_db(
         }
         # Отправляем сообщение в чат через WebSocket
         logging.info(f"Подготовлено сообщение для отправки через WebSocket: {message_data}, agent_id: {agent_id}")
-        await manager.send_personal_message(json.dumps(message_data), agent_id)
+        await manager.send_personal_message(json.dumps(message_data), customer_id)
         logging.info(f"Сообщение успешно отправлено через WebSocket для agent_id: {agent_id}\n\n\n")
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
