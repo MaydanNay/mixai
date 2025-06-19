@@ -340,23 +340,23 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
     }
 });
 
-// document.addEventListener("DOMContentLoaded", () => {
-//     const chatList = document.getElementById("main-chat-list");
-//     chatsData.forEach(chat => {
-//         const el = document.createElement("div");
-//         el.classList.add("chat-item");
-//         el.setAttribute("data-customer-id", chat.customer_id);
-//         el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
-//         el.innerHTML = `
-//             <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
-//             <div class="chat-details">
-//                 <p class="chat-name">${chat.customer_name}</p>
-//                 <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
-//             </div>
-//         `;
-//         chatList.appendChild(el);
-//     });
-// });
+document.addEventListener("DOMContentLoaded", () => {
+    const chatList = document.getElementById("main-chat-list");
+    chatsData.forEach(chat => {
+        const el = document.createElement("div");
+        el.classList.add("chat-item");
+        el.setAttribute("data-customer-id", chat.customer_id);
+        el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
+        el.innerHTML = `
+            <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
+            <div class="chat-details">
+                <p class="chat-name">${chat.customer_name}</p>
+                <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
+            </div>
+        `;
+        chatList.appendChild(el);
+    });
+});
 
 let socket;
 
@@ -384,13 +384,14 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     socket.onopen = () => console.log("WebSocket для бизнеса открыт");
     socket.onmessage = (event) => {
-        console.log("Получено WebSocket-сообщение:", event.data);
+        console.log("Необработанное сообщение:", event.data);
         let msg;
         try {
             msg = JSON.parse(event.data);
             console.log("Распаршенное сообщение:", msg);
-            console.log("currentChatId:", currentChatId);
+            console.log("Тип сообщения:", msg.type);
             console.log("msg.customer_id:", msg.customer_id);
+            console.log("currentChatId:", currentChatId);
             console.log("Сравнение:", String(msg.customer_id) === String(currentChatId));
             // if (msg.type === "new_message" && msg.customer_id === currentChatId) {
             //     appendMessage(msg.message, "customer");

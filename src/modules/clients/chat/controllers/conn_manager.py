@@ -45,6 +45,7 @@ class ConnectionManager:
                 del self.active_connections[customer_id]
 
     async def send_personal_message(self, message: str, customer_id: str):
+        logging.info(f"[ConnectionManager] === Сообщение поступило === \n\n\n")
         if customer_id in self.active_connections:
             for connection in self.active_connections[customer_id]:
                 await connection.send_text(message)
