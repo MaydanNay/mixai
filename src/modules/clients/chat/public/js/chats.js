@@ -1,5 +1,31 @@
 let currentChatId = null;
 let currentChatService = null;
+let timerInterval = null;
+
+// Функция запуска таймера
+function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown) {
+    if (timerInterval) clearInterval(timerInterval);
+    
+    const updateTimer = () => {
+        const now = new Date();
+        const timeLeft = expiresAt - now;
+        
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            timerCountdown.textContent = "0:00";
+            chatInputContainer.style.display = "none";
+            manualResponseBtn.style.display = "block";
+            timerDiv.style.display = "none";
+        } else {
+            const minutes = Math.floor(timeLeft / 60000);
+            const seconds = Math.floor((timeLeft % 60000) / 1000);
+            timerCountdown.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+    };
+    
+    updateTimer(); // Первоначальное обновление
+    timerInterval = setInterval(updateTimer, 1000);
+}
 
 // Переход в чат и загрузка истории
 async function navigateToChat(customerId, customerName, customerAvatar, service) {
@@ -10,16 +36,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     currentChatId = String(customerId);
     currentChatService = service;
     console.log("Открыт чат с customerId:", currentChatId);
-    // Сбрасываем стиль "новое сообщение"
-    const chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
-    if (chatItem) {
-        chatItem.classList.remove("new-message");
-    }
-
-    // Сразу очищаем предыдущие сообщения
     container.innerHTML = "";
-
-    // Скрываем список и показываем диалог
     listEl.style.display = "none";
     dialog.style.display = "flex";
     document.getElementById("chat-title").textContent = customerName;
@@ -31,11 +48,11 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
         const data = await resp.json();
 
         data.history.forEach(msg => {
-            const time = msg.created_at
-                ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                : "";
+            // const time = msg.created_at
+            //     ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            //     : "";
+            const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const isImage = /\.(jpe?g|png|gif|webp)$/i.test(msg.content);
-            // const roleClass = msg.role === "user" ? "user" : "ai";
             const roleClass = {
                 "customer": "customer",
                 "assistant": "assistant",
@@ -60,6 +77,31 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
             container.appendChild(wrapper);
         });
         container.scrollTop = container.scrollHeight;
+        
+        // Управление видимостью chat-input-container и кнопки
+        const chatInputContainer = document.querySelector(".chat-input-container");
+        const manualResponseBtn = document.getElementById("manual-response-btn");
+        const timerDiv = document.getElementById("manual-response-timer");
+        const timerCountdown = document.getElementById("timer-countdown");
+
+        if (data.manual_response && data.expires_at) {
+            const expiresAt = new Date(data.expires_at);
+            const now = new Date();
+            if (expiresAt > now) {
+                chatInputContainer.style.display = "flex";
+                manualResponseBtn.style.display = "none";
+                timerDiv.style.display = "block";
+                startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
+            } else {
+                chatInputContainer.style.display = "none";
+                manualResponseBtn.style.display = "block";
+                timerDiv.style.display = "none";
+            }
+        } else {
+            chatInputContainer.style.display = "none";
+            manualResponseBtn.style.display = "block";
+            timerDiv.style.display = "none";
+        }
     } catch (err) {
         console.error("Ошибка загрузки истории:", err);
     }

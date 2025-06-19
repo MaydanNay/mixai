@@ -11,8 +11,8 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header, websocke
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
-from src.modules.clients.chat.controllers.conn_manager import manager
 from src.modules.bots.handler.handler_instagram import handler_instagram
+from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
 
@@ -111,7 +111,7 @@ async def save_db(
         }
         # Отправляем сообщение в чат через WebSocket
         logging.info(f"Подготовлено сообщение для отправки через WebSocket: {message_data}, agent_id: {agent_id}")
-        await manager.send_personal_message(json.dumps(message_data), agent_id)
+        await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
         logging.info(f"Сообщение успешно отправлено через WebSocket для agent_id: {agent_id}\n\n\n")
 
         # Отправляем сообщение на /ws/business
@@ -139,18 +139,6 @@ def verify_signature(raw_body: bytes, sig_header: str) -> bool:
         return False
     computed = hmac.new(INSTAGRAM_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(received, computed)
-
-
-
-# async def update_webhook_instagram_id(business_name: str, webhook_id: str):
-#     """Обновляет данные Instagram в БД"""
-#     query = """
-#         UPDATE services.instagram_business
-#         SET webhook_instagram_id = $1, updated_at = CURRENT_TIMESTAMP
-#         WHERE business_name = $2;
-#     """
-#     await db_conn.execute_query(query, (webhook_id, business_name))
-
 
 
 def webhook_instagram(private_router: APIRouter):
@@ -189,14 +177,8 @@ def webhook_instagram(private_router: APIRouter):
             for msg_event in entry.get('messaging', []):
                 message = msg_event.get('message')
                 if message:
-                    # Эхо-сообщение
+                    # Глушим эхо-сообщение
                     if message.get('is_echo'):
-                        # username = profile_user.get("username")
-                        # if username:
-                        #     background_tasks.add_task(
-                        #         update_webhook_instagram_id,
-                        #         username,
-                        #         business_account_id)
                         continue
 
                     logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
@@ -228,7 +210,6 @@ def webhook_instagram(private_router: APIRouter):
                     business_id = record["business_id"]
                     agent_id = record["agent_id"]
                     encrypted_token = record["instagram_access_token"]
-                    # logging.info(f"[instagram_webhook] business_id: {business_id} | agent_id: {agent_id}\n\n\n")
 
                     # Если как строка, то сначала в байты:
                     instagram_access_token = cipher.decrypt(encrypted_token.encode()).decode()

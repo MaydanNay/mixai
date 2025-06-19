@@ -3,15 +3,15 @@ import os
 import json
 import logging
 import asyncio
-from datetime import datetime
 from cryptography.fernet import Fernet
+from datetime import datetime, timedelta
 from fastapi import UploadFile, File, Form
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
-from src.modules.clients.chat.controllers.conn_manager import manager
+from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
@@ -117,71 +117,33 @@ def chat(mixs_router: APIRouter, templates):
             # Обработка customer_message
             cm = row["customer_message"]
             if cm:
-                if isinstance(cm, dict):
-                    content = cm.get("content", "")
-                elif isinstance(cm, str):
-                    try:
-                        cm_dict = json.loads(cm)
-                        if isinstance(cm_dict, dict):
-                            content = cm_dict.get("content", "")
-                        else:
-                            content = cm  # Если не словарь, используем строку как есть
-                    except json.JSONDecodeError:
-                        content = cm  # Если JSON некорректен, используем строку
-                else:
-                    content = str(cm)
-                history.append({
-                    "role": "customer",
-                    "content": content,
-                    "created_at": created_at
-                })
+                content = cm.get("content", "") if isinstance(cm, dict) else cm
+                history.append({"role": "customer", "content": content, "created_at": created_at})
 
             # Обработка assistant_response
             ar = row["assistant_response"]
             if ar:
-                if isinstance(ar, dict):
-                    content = ar.get("content", "")
-                elif isinstance(ar, str):
-                    try:
-                        ar_dict = json.loads(ar)
-                        if isinstance(ar_dict, dict):
-                            content = ar_dict.get("content", "")
-                        else:
-                            content = ar
-                    except json.JSONDecodeError:
-                        content = ar
-                else:
-                    content = str(ar)
-                history.append({
-                    "role": "assistant",
-                    "content": content,
-                    "created_at": created_at
-                })
+                content = ar.get("content", "") if isinstance(ar, dict) else ar
+                history.append({"role": "assistant", "content": content, "created_at": created_at})
 
             # Обработка business_response
             br = row["business_response"]
             if br:
-                if isinstance(br, dict):
-                    content = br.get("content", "")
-                elif isinstance(br, str):
-                    try:
-                        br_dict = json.loads(br)
-                        if isinstance(br_dict, dict):
-                            content = br_dict.get("content", "")
-                        else:
-                            content = br
-                    except json.JSONDecodeError:
-                        content = br
-                else:
-                    content = str(br)
-                history.append({
-                    "role": "business",
-                    "content": content,
-                    "created_at": created_at
-                })
+                content = br.get("content", "") if isinstance(br, dict) else br
+                history.append({"role": "business", "content": content, "created_at": created_at})
 
-        return {"history": history}
+        # Получаем manual_response и manual_response_expires_at
+        manual_response_row = await db_conn.execute_query('''
+            SELECT manual_response, manual_response_expires_at
+            FROM bots.bot_customers
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(agent_id, customer_id), fetch=True)
+        
+        manual_response = manual_response_row[0]["manual_response"] if manual_response_row else False
+        expires_at = manual_response_row[0]["manual_response_expires_at"]
+        expires_at = expires_at.isoformat() if expires_at else None
 
+        return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
 
     @mixs_router.post("/api/set_manual_response")
@@ -196,14 +158,14 @@ def chat(mixs_router: APIRouter, templates):
         if not customer_id or not agent_id:
             return {"status": "error", "message": "Missing customer_id or agent_id"}
         
+        expires_at = datetime.now() + timedelta(minutes=30)
         await db_conn.execute_query('''
             UPDATE bots.bot_customers
             SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id))
         
-        return {"status": "ok"}
-    
+        return {"status": "ok", "expires_at": expires_at.isoformat()}    
 
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(request: Request, file: UploadFile = File(...)):
@@ -245,35 +207,15 @@ def chat(mixs_router: APIRouter, templates):
     @mixs_router.websocket("/ws/business")
     async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
         agent_id = current_user["agent_id"]
-        await manager.connect(websocket, agent_id)
+        await manager_chat.connect(websocket, agent_id)
         try:
             while True:
                 data = await websocket.receive_json()
-                message_type = data.get("type")
                 customer_id = data.get("customer_id")
                 message_content = data.get("message")
                 attachments = data.get("attachments", [])
 
-                if message_type == "new_message" and isinstance(message_content, dict) and message_content.get("role") == "customer":
-                    # Симуляция сообщения от клиента
-                    message_data = {
-                        "type": "new_message",
-                        "customer_id": customer_id,
-                        "message": message_content
-                    }
-                    await manager.send_personal_message(json.dumps(message_data), agent_id)
-                else:
-                    # # Сообщение от бизнеса
-                    # business_response = {
-                    #     "role": "business",
-                    #     "content": message_content if isinstance(message_content, str) else message_content.get("content", ""),
-                    #     "attachments": data.get("attachments", [])
-                    # }
-
-                            
-            
-            
-                # if customer_id:
+                if customer_id:
                     business_response = {
                         "role": "business", 
                         "content": message_content, 
@@ -307,7 +249,7 @@ def chat(mixs_router: APIRouter, templates):
                         try:
                             await send_message_user(access_token, customer_id, message_content, attachments)
                         except Exception as e:
-                            await manager.send_personal_message(json.dumps({"error": str(e)}), agent_id)
+                            await manager_chat.send_personal_message(json.dumps({"error": str(e)}), agent_id)
                             raise
                     elif service == "whatsapp_business_account":
                         # await send_whatsapp_message(access_token, customer_id, message_text, attachments)
@@ -321,76 +263,6 @@ def chat(mixs_router: APIRouter, templates):
                         "customer_id": customer_id,
                         "message": business_response
                     }
-                    await manager.send_personal_message(json.dumps(message_data), agent_id)
+                    await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
         except WebSocketDisconnect:
-            manager.disconnect(websocket, agent_id)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    # @mixs_router.post("/api/send_instagram")
-    # async def send_instagram_msg(
-    #     customer_id: str = Form(...),
-    #     message_text: str = Form(""),
-    #     files: list[UploadFile] = File(None),
-    #     current_user: dict = Depends(get_current_user_optional)
-    # ):
-    #     business_id = str(current_user.get("business_id"))
-    #     agent_id = current_user["agent_id"]
-
-    #     # Сохраняем сообщение в БД
-    #     business_response = {"role": "assistant", "content": message_text}
-    #     business_response_json: str = json.dumps(business_response, ensure_ascii=False)
-
-    #     await db_conn.execute_query('''
-    #         INSERT INTO bots.bot_customer_messages 
-    #             (agent_id, customer_id, business_response)
-    #         VALUES 
-    #             ($1, $2, $3::jsonb);
-    #     ''', params=(agent_id, customer_id, business_response_json))
-        
-    #     # await db_conn.execute_query('''
-    #     #     INSERT INTO bots.bot_customers(
-    #     #         business_id, agent_id, customer_id, business_response)
-    #     #     VALUES 
-    #     #         ($1, $2, $3, $4::jsonb)
-    #     #     ON CONFLICT (agent_id, customer_id) DO NOTHING;
-    #     # ''', params=(business_id, agent_id, customer_id, business_response_json))
-
-    #     await db_conn.execute_query('''
-    #         UPDATE bots.bot_customers
-    #         SET business_response = $1::jsonb
-    #         WHERE agent_id = $2 AND customer_id = $3
-    #     ''', params=(business_response_json, agent_id, customer_id))
-
-    #     # Отправка клиенту
-    #     rows = await db_conn.execute_query('''
-    #         SELECT service, access_token
-    #         FROM bots.bot_customers
-    #         WHERE agent_id = $1 AND customer_id = $2
-    #     ''', params=(agent_id, customer_id,), fetch=True)
-
-    #     service, encrypted_token = rows[0]
-    #     instagram_token = cipher.decrypt(encrypted_token.encode()).decode()
-
-    #     await send_message_user(instagram_token, customer_id, message_text)
-
-    #     # Уведомление бизнеса через WebSocket
-    #     message_data = {
-    #         "type": "sent_message",
-    #         "customer_id": customer_id,
-    #         "message": business_response
-    #     }
-    #     await manager.send_personal_message(json.dumps(message_data), agent_id)
-
-    #     return {"status": "ok"}
+            manager_chat.disconnect(websocket, agent_id)

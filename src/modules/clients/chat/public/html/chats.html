@@ -10,6 +10,14 @@
     <link rel="stylesheet" href="/chat/css/attach.css">
     <link rel="stylesheet" href="/chat/css/gallery.css">
     <link rel="stylesheet" href="/chat/css/filter.css">
+    <style>
+        #manual-response-timer {
+            text-align: center;
+            margin: 10px;
+            font-size: 14px;
+            color: #333;
+        }
+    </style>
 </head>
 <body>
     <div class="background">
@@ -85,6 +93,9 @@
                 </div>
                 <div class="chat-messages" id="chat-messages">
                     <!-- Сообщения будут добавляться сюда -->
+                </div>
+                <div id="manual-response-timer" style="display: none; text-align: center; margin: 10px;">
+                    Осталось времени: <span id="timer-countdown"></span>
                 </div>
                 <button id="manual-response-btn">Отвечу сам</button>
                 <div class="chat-input-container">

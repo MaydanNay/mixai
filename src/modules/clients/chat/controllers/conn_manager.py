@@ -53,4 +53,4 @@ class ConnectionManager:
         else:
             logging.warning(f"Нет активных соединений для agent_id: {agent_id}")
 
-manager = ConnectionManager()
+manager_chat = ConnectionManager()
