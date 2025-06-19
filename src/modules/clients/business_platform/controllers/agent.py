@@ -61,7 +61,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         try:
             rows = await db_conn.execute_query("""
                 SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
-            """, params=(business_id,))
+            """, params=(str(business_id),))
         except Exception as e:
             logging.error(f"Ошибка при выборке agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка доступа к базе данных")
@@ -80,7 +80,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 DO UPDATE SET
                     agent_name = EXCLUDED.agent_name,
                     agent_style = EXCLUDED.agent_style;
-            """, params=(business_id, agent_id, agent_name, bot_style), 
+            """, params=(str(business_id), agent_id, agent_name, bot_style), 
             fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при вставке/обновлении agent_configs для business_id={business_id}: {e}", exc_info=True)
