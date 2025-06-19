@@ -17,11 +17,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
 
-        is_owner = False
-        if current_user:
-            is_owner = bool(current_user.get("mxr"))
-
-        agent_id = str(current_user.get("agent_id"))
+        # Проверяем agent_id
+        agent_id = current_user.get("agent_id")
         if not agent_id:
             try:
                 rows = await db_conn.execute_query("""
@@ -29,16 +26,25 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 """, params=(business_id,), fetch=True)
                 agent_id = rows[0]["agent_id"] if rows else None
             except Exception as e:
-                logging.error(f"Ошибка при получении agent_id для business_id={business_id}: {e}", exc_info=True)
                 agent_id = None
+                logging.error(f"Ошибка при получении agent_id для business_id={business_id}: {e}", exc_info=True)
+        
+        if not agent_id:
+            return RedirectResponse(url="/business/agent/create", status_code=303)
+
+        is_owner = False
+        if current_user:
+            is_owner = bool(current_user.get("mxr"))
+
         return templates.TemplateResponse(
-            "agent/agent.html", {"request": request, "agent_id": agent_id, "is_owner": is_owner})
+            "agent/agent.html", {"request": request, "agent_id": agent_id, "is_owner": is_owner}
+        )
         
 
     @business_router.get("/business/agent/create", response_class=HTMLResponse)
     async def get_create_agent(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Форма создания нового агента"""
-        if not current_user and not current_user.get("business_id") and not current_user.get("agent_id"):
+        if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
     
         return templates.TemplateResponse("agent/agent-create.html", {"request": request})
@@ -51,7 +57,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         bot_style: str = Form(...),
         current_user: dict = Depends(get_current_user_optional),
     ):
-        if not current_user and not current_user.get("business_id"):
+        if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
 
