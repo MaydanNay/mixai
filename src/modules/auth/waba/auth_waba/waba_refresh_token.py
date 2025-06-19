@@ -28,7 +28,7 @@ async def save_whatsapp_id(
     query = """
         INSERT INTO services.whatsapp_business (
             waba_id, waba_phone_id, waba_phone_number_id, waba_phone_number, waba_business_id
-        ) VALUES ($1, $2, $3, $4)
+        ) VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (waba_id) 
         DO UPDATE SET
             waba_phone_number_id = EXCLUDED.waba_phone_number_id,
