@@ -13,7 +13,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         """Стартовая страница агента или редирект на дашборд"""
         if not current_user:
             return RedirectResponse(url="/business/login", status_code=303)
-        business_id = current_user.get("business_id")
+        business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
 
@@ -38,7 +38,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent/create", response_class=HTMLResponse)
     async def get_create_agent(request: Request, current_user: dict = Depends(get_current_user_optional)):
         """Форма создания нового агента"""
-        if not current_user or not current_user.get("business_id"):
+        if not current_user and not current_user.get("business_id") and not current_user.get("agent_id"):
             return RedirectResponse(url="/business/login", status_code=303)
     
         return templates.TemplateResponse("agent/agent-create.html", {"request": request})
