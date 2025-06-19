@@ -3,15 +3,15 @@ import os
 import json
 import logging
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime
 from cryptography.fernet import Fernet
-from fastapi import UploadFile, File, Form
+from fastapi import UploadFile, File
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
-from src.database.db_queries_bot import bot_db
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
+from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
@@ -262,7 +262,7 @@ def chat(mixs_router: APIRouter, templates):
                             await manager_chat.send_personal_message(json.dumps({"error": str(e)}), agent_id)
                             raise
                     elif service == "whatsapp_business_account":
-                        # await send_whatsapp_message(access_token, customer_id, message_text, attachments)
+                        # await send_whatsapp_message(access_token, customer_id, message_content, attachments)
                         logging.info("Сообщение из wa")
                     else:
                         logging.error(f"Неподдерживаемый сервис: {service}")

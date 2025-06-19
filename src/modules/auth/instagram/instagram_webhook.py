@@ -16,11 +16,6 @@ from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
 
-# Глобальный словарь для хранения экземпляров обработчиков по agent_id
-_bot_handlers = {}
-
-# manager = ConnectionManager()
-
 # Секретный токен, используемый как verify_token для Instagram webhook
 VERIFY_TOKEN = os.getenv('VERIFY_TOKEN')
 INSTAGRAM_APP_SECRET = os.getenv('INSTAGRAM_APP_SECRET')
@@ -30,9 +25,26 @@ INSTAGRAM_ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN')
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 cipher = Fernet(ENCRYPTION_KEY)
 
+# Глобальный словарь для хранения экземпляров обработчиков по agent_id
+_bot_handlers = {}
+
+def verify_signature(raw_body: bytes, sig_header: str) -> bool:
+    """Проверяет HMAC-SHA256 подпись"""
+    if not sig_header:
+        return False
+    received = sig_header.split('=', 1)[-1]
+    expected = hmac.new(INSTAGRAM_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(received, expected)
+
 async def get_bot_handler(agent_id: str, access_token: str, channel: str, agent_name: str = None) -> UserMessageHandler:
     if agent_id not in _bot_handlers:
-        handler = UserMessageHandler(agent_id, process_callback=process_callback, access_token=access_token, channel=channel, agent_name=agent_name)
+        handler = UserMessageHandler(
+            agent_id, 
+            process_callback=process_callback, 
+            access_token=access_token, 
+            channel=channel, 
+            agent_name=agent_name
+        )
         await handler.start()
         _bot_handlers[agent_id] = handler
     return _bot_handlers[agent_id]
@@ -42,6 +54,8 @@ async def cleanup_bot_handlers():
     for agent_id in list(_bot_handlers.keys()):
         if not _bot_handlers[agent_id].is_active():
             del _bot_handlers[agent_id]
+
+
 
 async def insert_bot_customers( 
     business_id: str, agent_id: str, service: str, access_token: str, 
@@ -87,6 +101,8 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
     except Exception as e:
         logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
+
+
 async def save_db(
     business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar
 ) -> None:
@@ -110,35 +126,10 @@ async def save_db(
             }
         }
         # Отправляем сообщение в чат через WebSocket
-        logging.info(f"Подготовлено сообщение для отправки через WebSocket: {message_data}, agent_id: {agent_id}")
         await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
-        logging.info(f"Сообщение успешно отправлено через WebSocket для agent_id: {agent_id}\n\n\n")
-
-        # Отправляем сообщение на /ws/business
-        websocket_url = "ws://mxr.kz/ws/business"
-        async with websockets.connect(websocket_url) as websocket:
-            # Отправляем сообщение с указанием agent_id
-            payload = {
-                "agent_id": agent_id,
-                "data": message_data
-            }
-            await websocket.send(json.dumps(payload))
-            logging.info(f"Сообщение отправлено на /ws/business для agent_id: {agent_id}, данные: {payload}")
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 
-
-
-def verify_signature(raw_body: bytes, sig_header: str) -> bool:
-    """Проверяет HMAC-SHA256 подпись."""
-    if not sig_header:
-        return False
-    try:
-        received = sig_header.split('=', 1)[-1]
-    except IndexError:
-        return False
-    computed = hmac.new(INSTAGRAM_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(received, computed)
 
 
 def webhook_instagram(private_router: APIRouter):
@@ -165,6 +156,7 @@ def webhook_instagram(private_router: APIRouter):
             logging.warning('Неверная подпись X-Hub-Signature-256')
             return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
 
+        # Разбор JSON
         data = json.loads(raw_body)
 
         # Определяем канал связи 
@@ -222,12 +214,7 @@ def webhook_instagram(private_router: APIRouter):
                     customer_follower_count = profile_customer.get('follower_count')
                     # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
-                    # Сохраняем данные в БД
-                    asyncio.create_task(save_db(
-                        business_id, agent_id, customer_username,
-                        service, encrypted_token, sender_id, 
-                        customer_name, text_body, customer_avatar
-                    ))
+
 
                     # Проверка режима "ручного ответа"
                     bot_handler = await get_bot_handler(agent_id, instagram_access_token, "instagram")
