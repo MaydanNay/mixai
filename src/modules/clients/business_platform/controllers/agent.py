@@ -51,7 +51,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         bot_style: str = Form(...),
         current_user: dict = Depends(get_current_user_optional),
     ):
-        if not current_user or not current_user.get("business_id"):
+        if not current_user and not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
 
@@ -59,10 +59,11 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         try:
             rows = await db_conn.execute_query("""
                 SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
-            """, params=(str(business_id),))
+            """, params=(business_id,))
         except Exception as e:
             logging.error(f"Ошибка при выборке agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка доступа к базе данных")
+        
         if rows and rows[0].get("agent_id"):
             agent_id = rows[0]["agent_id"]
         else:
@@ -78,10 +79,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 DO UPDATE SET
                     agent_name = EXCLUDED.agent_name,
                     agent_style = EXCLUDED.agent_style;
-            """, params=(str(business_id), agent_id, agent_name, bot_style), 
-            fetch=False)
+            """, params=(business_id, agent_id, agent_name, bot_style), fetch=False)
         except Exception as e:
-            logging.error(f"Ошибка при вставке/обновлении agent_configs для business_id={business_id}: {e}", exc_info=True)
+            logging.error(f"Ошибка при вставке / обновлении agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка создания агента")
         
         # Обновим таблицу businesses
@@ -95,7 +95,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             logging.error(f"Ошибка при обновлении businesses для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка создания агента")
         
-        # Проверяем, что запись действительно создалась/обновилась
+        # Проверяем, что запись действительно создалась / обновилась
         try:
             check = await db_conn.execute_query("""
                 SELECT agent_id FROM bots.agent_configs WHERE business_id = $1 AND agent_id = $2
