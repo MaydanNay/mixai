@@ -84,8 +84,14 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
         const timerDiv = document.getElementById("manual-response-timer");
         const timerCountdown = document.getElementById("timer-countdown");
 
+        // Управление видимостью
         if (data.manual_response && data.expires_at) {
             const expiresAt = new Date(data.expires_at);
+            if (isNaN(expiresAt.getTime())) {
+                console.error("Некорректный формат expires_at:", data.expires_at);
+                showNotification("Ошибка: неверное время истечения.");
+                return;
+            }
             const now = new Date();
             if (expiresAt > now) {
                 chatInputContainer.style.display = "flex";
@@ -366,6 +372,13 @@ function openMediaModal(gallery, currentIndex) {
 
 document.getElementById("manual-response-btn").addEventListener("click", async () => {
     if (!currentChatId) return;
+
+    // Обновляем интерфейс
+    const chatInputContainer = document.querySelector(".chat-input-container");
+    const manualResponseBtn = document.getElementById("manual-response-btn");
+    const timerDiv = document.getElementById("manual-response-timer");
+    const timerCountdown = document.getElementById("timer-countdown");
+
     try {
         const resp = await fetch(`/api/set_manual_response`, {
             method: "POST",
@@ -376,12 +389,6 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
             const data = await resp.json();
             console.log("Ответ сервера:", data);
             showNotification("Режим ручного ответа активирован.");
-
-            // Обновляем интерфейс
-            const chatInputContainer = document.querySelector(".chat-input-container");
-            const manualResponseBtn = document.getElementById("manual-response-btn");
-            const timerDiv = document.getElementById("manual-response-timer");
-            const timerCountdown = document.getElementById("timer-countdown");
 
             chatInputContainer.style.display = "flex";
             manualResponseBtn.style.display = "none";
