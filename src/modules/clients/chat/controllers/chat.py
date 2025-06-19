@@ -42,8 +42,6 @@ def chat(mixs_router: APIRouter, templates):
         business_id = str(current_user.get("business_id"))
         agent_id = current_user.get("agent_id")
 
-        logging.info(f"[chat_get] business_id: {business_id}\n\n\n")
-        
         customers = await db_conn.execute_query('''
             SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, business_response, updated_at
             FROM bots.bot_customers
@@ -108,7 +106,7 @@ def chat(mixs_router: APIRouter, templates):
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id), fetch=True)
 
-        logging.info(f"[get_history] rows: {rows}")
+        # logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
             created_at = row["created_at"].isoformat()
@@ -160,14 +158,22 @@ def chat(mixs_router: APIRouter, templates):
         if not customer_id or not agent_id:
             return {"status": "error", "message": "Missing customer_id or agent_id"}
         
-        expires_at = datetime.now() + timedelta(minutes=30)
+        # Обновляем запись в БД
         await db_conn.execute_query('''
             UPDATE bots.bot_customers
             SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id))
         
-        return {"status": "ok", "expires_at": expires_at.isoformat()}  
+        # Получаем обновлённое значение manual_response_expires_at
+        row = await db_conn.execute_query('''
+            SELECT manual_response_expires_at
+            FROM bots.bot_customers
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(agent_id, customer_id), fetch=True)
+
+        expires_at = row[0]["manual_response_expires_at"].isoformat() if row else None
+        return {"status": "ok", "expires_at": expires_at}  
 
     
 

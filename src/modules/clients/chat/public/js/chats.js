@@ -373,12 +373,30 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
             body: JSON.stringify({ customer_id: currentChatId, agent_id: agentId })
         });
         if (resp.ok) {
+            const data = await resp.json();
+            console.log("Ответ сервера:", data);
             showNotification("Режим ручного ответа активирован.");
+
+            // Обновляем интерфейс
+            const chatInputContainer = document.querySelector(".chat-input-container");
+            const manualResponseBtn = document.getElementById("manual-response-btn");
+            const timerDiv = document.getElementById("manual-response-timer");
+            const timerCountdown = document.getElementById("timer-countdown");
+
+            chatInputContainer.style.display = "flex";
+            manualResponseBtn.style.display = "none";
+            timerDiv.style.display = "block";
+
+            const expiresAt = new Date(data.expires_at);
+            console.log("Запускаем таймер до:", expiresAt);
+            startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
         } else {
+            console.error("Ошибка сервера:", resp.status);
             showNotification("Ошибка при активации ручного ответа.");
         }
     } catch (err) {
-        console.error("Ошибка:", err);
+        console.error("Ошибка при запросе:", err);
+        showNotification("Не удалось выполнить запрос к серверу.");
     }
 });
 
