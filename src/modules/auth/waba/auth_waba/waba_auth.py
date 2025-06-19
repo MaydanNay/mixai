@@ -3,9 +3,10 @@ import json
 import logging
 from pydantic import BaseModel
 from cryptography.fernet import Fernet
-from fastapi.responses import HTMLResponse
-from fastapi import APIRouter, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Depends, HTTPException
 
+from src.database.db_connection import db_conn
 from src.modules.auth.utils.retry import make_api_call
 from src.modules.auth.waba.waba_phone import waba_phone
 from src.modules.auth.waba.auth_waba.waba_refresh_token import (
@@ -14,6 +15,7 @@ from src.modules.auth.waba.auth_waba.waba_refresh_token import (
     save_whatsapp_id,
     get_whatsapp_business
 )
+from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 # Переменные окружения
 META_APP_ID = os.getenv("META_APP_ID")
@@ -97,7 +99,11 @@ def auth_whatsapp(private_router: APIRouter):
 
 
     @private_router.post('/oauth/whatsapp')
-    async def connect_whatsapp(token_request: TokenRequest):
+    async def connect_whatsapp(token_request: TokenRequest, current_user: dict = Depends(get_current_user_optional)):
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+    
         code = token_request.code
         if not code:
             raise HTTPException(status_code=400, detail='Токен доступа не предоставлен')
@@ -152,8 +158,18 @@ def auth_whatsapp(private_router: APIRouter):
 
         waba_id = items_biz[0]['id']
 
+        # Берём agent_id из БД
+        rows = await db_conn.execute_query("""
+            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
+        """, params=(business_id,))
+        agent_id = rows[0]["agent_id"]
+        if not agent_id:
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         # Сохранение токена в БД
         await save_whatsapp_token(
+            business_id=business_id,
+            agent_id=agent_id,
             waba_id=waba_id, 
             waba_access_token=str(user_access_token), 
             waba_expires_at=expires_in_short)

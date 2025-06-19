@@ -240,8 +240,6 @@ def webhook_whatsapp(private_router: APIRouter):
                     display_phone = metadata.get("display_phone_number")
                     phone_id = metadata.get("phone_number_id")
 
-                    logging.info(f"Received webhook for wa_account_id={wa_account_id}, field={field}")
-                    
                     # Обработка входящих сообщений
                     if field == "messages":
                         contacts = value.get("contacts", [])
