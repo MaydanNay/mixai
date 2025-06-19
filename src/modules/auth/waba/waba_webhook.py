@@ -267,7 +267,7 @@ def webhook_whatsapp(private_router: APIRouter):
                             SELECT business_id, agent_id, waba_access_token 
                             FROM services.whatsapp_business 
                             WHERE waba_id = $1
-                        """, (wa_account_id,))
+                        """, (int(wa_account_id),))
                         if not rows:
                             logging.error(f"No record for waba_id={wa_account_id}")
                             return JSONResponse(status_code=404, content={"status":"error","message":"No token found"})
