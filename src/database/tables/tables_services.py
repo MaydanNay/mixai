@@ -42,6 +42,7 @@ CREATE_whatsapp_business_TABLE = """
         business_name TEXT,
         agent_id TEXT,
         waba_id BIGSERIAL PRIMARY KEY,
+        waba_phone_id TEXT,
         waba_phone_number_id TEXT,
         waba_phone_number TEXT,
         waba_business_id TEXT,

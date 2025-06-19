@@ -27,7 +27,7 @@ async def save_whatsapp_id(
 ):
     query = """
         INSERT INTO services.whatsapp_business (
-            waba_id, waba_phone_number_id, waba_phone_number, waba_business_id
+            waba_id, waba_phone_id, waba_phone_number_id, waba_phone_number, waba_business_id
         ) VALUES ($1, $2, $3, $4)
         ON CONFLICT (waba_id) 
         DO UPDATE SET
@@ -36,7 +36,7 @@ async def save_whatsapp_id(
             waba_business_id = EXCLUDED.waba_business_id
     """
     try:
-        result = await db_conn.execute_query(query, (int(waba_id), str(waba_phone_number_id), waba_phone_number, waba_business_id))
+        result = await db_conn.execute_query(query, (int(waba_id), waba_id, str(waba_phone_number_id), waba_phone_number, waba_business_id))
         logging.info(f"Токен сохранён для waba_id {waba_id}, waba_phone_number_id {waba_phone_number_id}")
         return result
     except Exception as e:
