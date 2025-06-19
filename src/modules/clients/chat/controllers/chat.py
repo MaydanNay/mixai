@@ -86,7 +86,7 @@ def chat(mixs_router: APIRouter, templates):
 
             ready.append({
                 "service": customer["service"],
-                "customer_id": customer["customer_id"],
+                "customer_id": str(customer["customer_id"]),
                 "customer_name": customer["customer_name"],
                 "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
                 "last_message": last_msg,

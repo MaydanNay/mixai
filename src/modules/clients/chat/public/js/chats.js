@@ -7,9 +7,9 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     const dialog = document.getElementById("chat-dialog");
     const container = document.getElementById("chat-messages");
 
-    currentChatId = customerId;
+    currentChatId = String(customerId);
     currentChatService = service;
-
+    console.log("Открыт чат с customerId:", currentChatId);
     // Сбрасываем стиль "новое сообщение"
     const chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
     if (chatItem) {
@@ -362,6 +362,10 @@ let socket;
 
 function appendMessage(message, role) {
     const container = document.getElementById("chat-messages");
+    if (!container) {
+        console.error("Контейнер chat-messages не найден");
+        return;
+    }
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
     wrapper.innerHTML = `
@@ -369,6 +373,7 @@ function appendMessage(message, role) {
         <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
     `;
     container.appendChild(wrapper);
+    console.log("Сообщение добавлено в DOM:", wrapper);
     // container.scrollTop = container.scrollHeight;
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
@@ -384,23 +389,20 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             msg = JSON.parse(event.data);
             console.log("Распаршенное сообщение:", msg);
+            console.log("currentChatId:", currentChatId);
+            console.log("msg.customer_id:", msg.customer_id);
+            console.log("Сравнение:", String(msg.customer_id) === String(currentChatId));
             // if (msg.type === "new_message" && msg.customer_id === currentChatId) {
             //     appendMessage(msg.message, "customer");
             if (msg.type === "new_message") {
                 if (String(msg.customer_id) === String(currentChatId)) {
-                    // Отображаем сообщение в открытом чате
-                    console.log("Добавляем сообщение в чат");
+                    console.log("Добавляем сообщение в текущий чат");
                     appendMessage(msg.message, "customer");
                 } else {
                     // Уведомляем о новом сообщении в закрытом чате
-                    console.log(`Новое сообщение от ${msg.customer_id}`);
+                    console.log(`Новое сообщение для другого чата: ${msg.customer_id}`);
                     const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
-                    if (chatItem) {
-                        console.log("Элемент чата найден, добавляем класс new-message");
-                        chatItem.classList.add("new-message");
-                    } else {
-                        console.log("Элемент чата не найден");
-                    }
+                    if (chatItem) chatItem.classList.add("new-message");
                 }
             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
                 console.log("currentChatId:", currentChatId);
