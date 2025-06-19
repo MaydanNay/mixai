@@ -278,6 +278,8 @@ def webhook_whatsapp(private_router: APIRouter):
                         encrypted_token = record["waba_access_token"]
                         waba_access_token = cipher.decrypt(encrypted_token.encode()).decode()
 
+                        logging.info(f"Сохраняем данные в БД")
+
                         # background_tasks.add_task(
                         #     save_db,
                         #     wa_account_id, display_phone, data["object"],
@@ -289,6 +291,8 @@ def webhook_whatsapp(private_router: APIRouter):
                             service, encrypted_token, from_number, 
                             customer_name, text_body, ""
                         ))
+
+                        logging.info(f"Данные в БД сохранены")
 
                         # # Проверка режима "ручного ответа"
                         # bot_handler = await get_bot_handler(agent_id, waba_access_token, "whatsapp_business_account")
