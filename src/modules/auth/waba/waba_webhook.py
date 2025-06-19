@@ -260,11 +260,6 @@ def webhook_whatsapp(private_router: APIRouter):
                         text_body = msg.get("text", {}).get("body")
                         attachments = msg.get("image") or msg.get("document") or []
 
-                        logging.info(f"Извлекаем данные из БД по {wa_account_id}")
-                        if isinstance(wa_account_id, str):
-                            logging.warning("wa_account_id у нас строка, надо привести к int")
-                            wa_account_id = int(wa_account_id)
-                        
                         # Извлекаем данные из БД
                         rows = await db_conn.execute_query("""
                             SELECT business_id, agent_id, waba_access_token 
@@ -276,6 +271,8 @@ def webhook_whatsapp(private_router: APIRouter):
                             return JSONResponse(status_code=404, content={"status":"error","message":"No token found"})
 
                         record = rows[0]
+                        logging.info(f"Извлекли данные из БД\n\n{record}")
+
                         business_id = record["business_id"]
                         agent_id = record["agent_id"]
                         encrypted_token = record["waba_access_token"]
