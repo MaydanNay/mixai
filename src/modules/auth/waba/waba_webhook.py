@@ -246,8 +246,6 @@ def webhook_whatsapp(private_router: APIRouter):
                     if field == "messages":
                         contacts = value.get("contacts", [])
                         msgs = value.get("messages", [])
-                        if not contacts or not msgs:
-                            continue
 
                         contact = contacts[0]
                         customer_id = contact.get("wa_id")
@@ -262,12 +260,17 @@ def webhook_whatsapp(private_router: APIRouter):
                         text_body = msg.get("text", {}).get("body")
                         attachments = msg.get("image") or msg.get("document") or []
 
+                        logging.info(f"Извлекаем данные из БД по {wa_account_id}")
+                        if isinstance(wa_account_id, str):
+                            logging.warning("wa_account_id у нас строка, надо привести к int")
+                            wa_account_id = int(wa_account_id)
+                        
                         # Извлекаем данные из БД
                         rows = await db_conn.execute_query("""
                             SELECT business_id, agent_id, waba_access_token 
                             FROM services.whatsapp_business 
                             WHERE waba_id = $1
-                        """, (int(wa_account_id),))
+                        """, (wa_account_id,))
                         if not rows:
                             logging.error(f"No record for waba_id={wa_account_id}")
                             return JSONResponse(status_code=404, content={"status":"error","message":"No token found"})
