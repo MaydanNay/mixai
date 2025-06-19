@@ -21,7 +21,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if current_user:
             is_owner = bool(current_user.get("mxr"))
 
-        agent_id = current_user.get("agent_id")
+        agent_id = str(current_user.get("agent_id"))
         if not agent_id:
             try:
                 rows = await db_conn.execute_query("""
@@ -54,8 +54,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        if not business_id:
-            return RedirectResponse("/business/login", status_code=303)
 
         # Проверяем, есть ли уже agent_id
         try:
