@@ -11,12 +11,10 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header, websocke
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
-from src.modules.clients.chat.controllers.chat import manager
+from src.modules.clients.chat.controllers.conn_manager import manager
 from src.modules.bots.handler.handler_instagram import handler_instagram
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
-
-from src.modules.clients.chat.controllers.chat import ConnectionManager 
 
 # Глобальный словарь для хранения экземпляров обработчиков по agent_id
 _bot_handlers = {}
@@ -243,7 +241,6 @@ def webhook_instagram(private_router: APIRouter):
                     customer_follower_count = profile_customer.get('follower_count')
                     # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
-
                     # Сохраняем данные в БД
                     asyncio.create_task(save_db(
                         business_id, agent_id, customer_username,
@@ -254,12 +251,6 @@ def webhook_instagram(private_router: APIRouter):
                     # Проверка режима "ручного ответа"
                     bot_handler = await get_bot_handler(agent_id, instagram_access_token, "instagram")
                     if await bot_handler.is_manual_response(sender_id):
-                        message_data = {
-                            "type": "new_message",
-                            "customer_id": sender_id,
-                            "message": {"role": "user", "content": text_body}
-                        }
-                        await manager.send_personal_message(json.dumps(message_data), agent_id)
                         continue
 
                     try:

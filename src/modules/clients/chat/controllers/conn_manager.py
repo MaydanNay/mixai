@@ -52,3 +52,5 @@ class ConnectionManager:
                 await connection.send_text(message)
         else:
             logging.warning(f"Нет активных соединений для agent_id: {agent_id}")
+
+manager = ConnectionManager()

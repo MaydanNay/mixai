@@ -11,8 +11,8 @@ from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisc
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
+from src.modules.clients.chat.controllers.conn_manager import manager
 from src.modules.auth.instagram.send_message_instagram import send_message_user
-from src.modules.clients.chat.controllers.conn_manager import ConnectionManager
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 import uuid
@@ -27,7 +27,6 @@ cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
 if not os.getenv("ENCRYPTION_KEY"):
     raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
 
-manager = ConnectionManager()
 
 # Функция очистки имени файла (адаптация из download_images_crm.py)
 def sanitize_filename(filename: str) -> str:
