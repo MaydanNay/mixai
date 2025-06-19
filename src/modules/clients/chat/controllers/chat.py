@@ -249,14 +249,34 @@ def chat(mixs_router: APIRouter, templates):
         try:
             while True:
                 data = await websocket.receive_json()
+                message_type = data.get("type")
                 customer_id = data.get("customer_id")
-                message_text = data.get("message")
+                message_content = data.get("message")
                 attachments = data.get("attachments", [])
 
-                if customer_id:
+                if message_type == "new_message" and isinstance(message_content, dict) and message_content.get("role") == "customer":
+                    # Симуляция сообщения от клиента
+                    message_data = {
+                        "type": "new_message",
+                        "customer_id": customer_id,
+                        "message": message_content
+                    }
+                    await manager.send_personal_message(json.dumps(message_data), agent_id)
+                else:
+                    # # Сообщение от бизнеса
+                    # business_response = {
+                    #     "role": "business",
+                    #     "content": message_content if isinstance(message_content, str) else message_content.get("content", ""),
+                    #     "attachments": data.get("attachments", [])
+                    # }
+
+                            
+            
+            
+                # if customer_id:
                     business_response = {
                         "role": "business", 
-                        "content": message_text, 
+                        "content": message_content, 
                         "attachments": attachments
                     }
                     business_response_json = json.dumps(business_response, ensure_ascii=False)
@@ -285,7 +305,7 @@ def chat(mixs_router: APIRouter, templates):
                     # Определяем сервис и отправляем сообщение
                     if service == "instagram":
                         try:
-                            await send_message_user(access_token, customer_id, message_text, attachments)
+                            await send_message_user(access_token, customer_id, message_content, attachments)
                         except Exception as e:
                             await manager.send_personal_message(json.dumps({"error": str(e)}), agent_id)
                             raise

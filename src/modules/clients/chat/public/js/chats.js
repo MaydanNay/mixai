@@ -340,24 +340,6 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
     }
 });
 
-document.addEventListener("DOMContentLoaded", () => {
-    const chatList = document.getElementById("main-chat-list");
-    chatsData.forEach(chat => {
-        const el = document.createElement("div");
-        el.classList.add("chat-item");
-        el.setAttribute("data-customer-id", chat.customer_id);
-        el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
-        el.innerHTML = `
-            <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
-            <div class="chat-details">
-                <p class="chat-name">${chat.customer_name}</p>
-                <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
-            </div>
-        `;
-        chatList.appendChild(el);
-    });
-});
-
 let socket;
 
 function appendMessage(message, role) {
@@ -403,7 +385,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     // Уведомляем о новом сообщении в закрытом чате
                     console.log(`Новое сообщение для другого чата: ${msg.customer_id}`);
                     const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
-                    if (chatItem) chatItem.classList.add("new-message");
+                    if (chatItem) {
+                        chatItem.classList.add("new-message");
+                    }
                 }
             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
                 console.log("currentChatId:", currentChatId);
