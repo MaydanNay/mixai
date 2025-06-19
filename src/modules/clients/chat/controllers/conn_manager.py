@@ -32,21 +32,23 @@ class ConnectionManager:
     def __init__(self):
         self.active_connections: Dict[str, List[WebSocket]] = {}
 
-    async def connect(self, websocket: WebSocket, customer_id: str):
+    async def connect(self, websocket: WebSocket, agent_id: str):
         await websocket.accept()
-        if customer_id not in self.active_connections:
-            self.active_connections[customer_id] = []
-        self.active_connections[customer_id].append(websocket)
+        if agent_id not in self.active_connections:
+            self.active_connections[agent_id] = []
+        self.active_connections[agent_id].append(websocket)
+        logging.info(f"Подключено WebSocket для agent_id: {agent_id}")
 
-    def disconnect(self, websocket: WebSocket, customer_id: str):
-        if customer_id in self.active_connections:
-            self.active_connections[customer_id].remove(websocket)
-            if not self.active_connections[customer_id]:
-                del self.active_connections[customer_id]
+    def disconnect(self, websocket: WebSocket, agent_id: str):
+        if agent_id in self.active_connections:
+            self.active_connections[agent_id].remove(websocket)
+            if not self.active_connections[agent_id]:
+                del self.active_connections[agent_id]
+        logging.info(f"Отключено WebSocket для agent_id: {agent_id}")
 
-    async def send_personal_message(self, message: str, customer_id: str):
-        logging.info(f"[ConnectionManager] === Сообщение поступило === \n\n\n")
-        if customer_id in self.active_connections:
-            for connection in self.active_connections[customer_id]:
+    async def send_personal_message(self, message: str, agent_id: str):
+        if agent_id in self.active_connections:
+            for connection in self.active_connections[agent_id]:
                 await connection.send_text(message)
-                logging.info(f"[ConnectionManager] Отправлено сообщение WebSocket {customer_id}: {message}")
+        else:
+            logging.warning(f"Нет активных соединений для agent_id: {agent_id}")

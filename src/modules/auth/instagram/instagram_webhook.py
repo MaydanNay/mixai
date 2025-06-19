@@ -7,10 +7,11 @@ import logging
 from typing import Any
 from cryptography.fernet import Fernet
 from fastapi.responses import JSONResponse, PlainTextResponse
-from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
+from fastapi import APIRouter, Request, BackgroundTasks, Query, Header, websockets
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
+from src.modules.clients.chat.controllers.chat import manager
 from src.modules.bots.handler.handler_instagram import handler_instagram
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
@@ -20,7 +21,7 @@ from src.modules.clients.chat.controllers.chat import ConnectionManager
 # Глобальный словарь для хранения экземпляров обработчиков по agent_id
 _bot_handlers = {}
 
-manager = ConnectionManager()
+# manager = ConnectionManager()
 
 # Секретный токен, используемый как verify_token для Instagram webhook
 VERIFY_TOKEN = os.getenv('VERIFY_TOKEN')
@@ -112,8 +113,19 @@ async def save_db(
         }
         # Отправляем сообщение в чат через WebSocket
         logging.info(f"Подготовлено сообщение для отправки через WebSocket: {message_data}, agent_id: {agent_id}")
-        await manager.send_personal_message(json.dumps(message_data), customer_id)
+        await manager.send_personal_message(json.dumps(message_data), agent_id)
         logging.info(f"Сообщение успешно отправлено через WebSocket для agent_id: {agent_id}\n\n\n")
+
+        # Отправляем сообщение на /ws/business
+        websocket_url = "ws://mxr.kz/ws/business"
+        async with websockets.connect(websocket_url) as websocket:
+            # Отправляем сообщение с указанием agent_id
+            payload = {
+                "agent_id": agent_id,
+                "data": message_data
+            }
+            await websocket.send(json.dumps(payload))
+            logging.info(f"Сообщение отправлено на /ws/business для agent_id: {agent_id}, данные: {payload}")
     except Exception as bg_task_err:
         logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
 

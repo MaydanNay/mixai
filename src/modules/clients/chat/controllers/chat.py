@@ -27,13 +27,14 @@ cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
 if not os.getenv("ENCRYPTION_KEY"):
     raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
 
+manager = ConnectionManager()
+
 # Функция очистки имени файла (адаптация из download_images_crm.py)
 def sanitize_filename(filename: str) -> str:
     filename = re.sub(r'[^\w\.-]', '_', filename)  # Заменяем недопустимые символы на "_"
     return filename[:50]  # Ограничиваем длину для удобства
     
 def chat(mixs_router: APIRouter, templates):
-    manager = ConnectionManager()
     
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
