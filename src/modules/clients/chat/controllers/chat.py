@@ -3,8 +3,8 @@ import os
 import json
 import logging
 import asyncio
-from cryptography.fernet import Fernet
 from datetime import datetime, timedelta
+from cryptography.fernet import Fernet
 from fastapi import UploadFile, File, Form
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
@@ -34,7 +34,6 @@ def sanitize_filename(filename: str) -> str:
     return filename[:50]  # Ограничиваем длину для удобства
     
 def chat(mixs_router: APIRouter, templates):
-    
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
@@ -117,19 +116,22 @@ def chat(mixs_router: APIRouter, templates):
             # Обработка customer_message
             cm = row["customer_message"]
             if cm:
-                content = cm.get("content", "") if isinstance(cm, dict) else cm
+                cm_dict = json.loads(cm)
+                content = cm_dict.get("content", "") if isinstance(cm_dict, dict) else cm
                 history.append({"role": "customer", "content": content, "created_at": created_at})
 
             # Обработка assistant_response
             ar = row["assistant_response"]
             if ar:
-                content = ar.get("content", "") if isinstance(ar, dict) else ar
+                ar_dict = json.loads(ar)
+                content = ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar
                 history.append({"role": "assistant", "content": content, "created_at": created_at})
 
             # Обработка business_response
             br = row["business_response"]
             if br:
-                content = br.get("content", "") if isinstance(br, dict) else br
+                br_dict = json.loads(br)
+                content = br_dict.get("content", "") if isinstance(br_dict, dict) else br
                 history.append({"role": "business", "content": content, "created_at": created_at})
 
         # Получаем manual_response и manual_response_expires_at
@@ -165,7 +167,9 @@ def chat(mixs_router: APIRouter, templates):
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id))
         
-        return {"status": "ok", "expires_at": expires_at.isoformat()}    
+        return {"status": "ok", "expires_at": expires_at.isoformat()}  
+
+    
 
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(request: Request, file: UploadFile = File(...)):
@@ -214,7 +218,7 @@ def chat(mixs_router: APIRouter, templates):
                 customer_id = data.get("customer_id")
                 message_content = data.get("message")
                 attachments = data.get("attachments", [])
-
+                
                 if customer_id:
                     business_response = {
                         "role": "business", 
