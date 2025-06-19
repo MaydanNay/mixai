@@ -166,11 +166,13 @@ def auth_whatsapp(private_router: APIRouter):
         if not agent_id:
             return RedirectResponse(url="/business/login", status_code=303)
         
+        logging.info(f"[] agent_id {agent_id}")
+
         # Сохранение токена в БД
         await save_whatsapp_token(
+            waba_id=waba_id,
             business_id=business_id,
             agent_id=agent_id,
-            waba_id=waba_id, 
             waba_access_token=str(user_access_token), 
             waba_expires_at=expires_in_short)
         logging.info(f"Данные для сохранения токена: {waba_id}")

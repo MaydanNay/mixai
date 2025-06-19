@@ -53,6 +53,7 @@ async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name
         ) VALUES ($1, $2, $3, $4, $5, $6::timestamptz)
         ON CONFLICT (waba_id) DO UPDATE SET
             business_id = EXCLUDED.business_id,
+            agent_id = EXCLUDED.agent_id,
             business_name = EXCLUDED.business_name,
             waba_access_token = EXCLUDED.waba_access_token,
             waba_expires_at = EXCLUDED.waba_expires_at,
