@@ -46,6 +46,7 @@ async def save_whatsapp_id(
 # Сохранение waba_access_token и expires_at в БД
 async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name: str=None, agent_id: str=None, waba_access_token: str=None, waba_expires_at: int=None):
     waba_encrypted_token = cipher.encrypt(waba_access_token.encode())
+    token_to_store = waba_encrypted_token.decode()
     waba_expires_at = datetime.now(timezone.utc) + timedelta(seconds=waba_expires_at)
     query = """
         INSERT INTO services.whatsapp_business (
@@ -62,7 +63,7 @@ async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name
     """
     try:
         result = await db_conn.execute_query(query, (
-            int(waba_id), str(business_id), str(business_name), agent_id, str(waba_encrypted_token), waba_expires_at
+            int(waba_id), str(business_id), str(business_name), agent_id, token_to_store, waba_expires_at
         ))
         logging.info(f"Токен сохранён для waba_id {waba_id}, business_id {business_id}")
         return result
@@ -107,7 +108,7 @@ async def refresh_whatsapp_token(short_access_token: str):
     return data
 
 # Периодическое обновление токена
-async def refresh_whatsapp_tokens_periodically(whatsapp_id: str):
+async def refresh_whatsapp_tokens_periodically(whatsapp_id: str, agent_id: str):
     query = """
         SELECT whatsapp_id, whatsapp_access_token, whatsapp_expires_at, business_name, business_id
         FROM services.whatsapp_business
@@ -123,9 +124,10 @@ async def refresh_whatsapp_tokens_periodically(whatsapp_id: str):
             logging.info(f"refresh_whatsapp_token {json.dumps(refreshed, indent=4,ensure_ascii=False)}")
 
             await save_whatsapp_token(
-                auth_whatsapp_id=aid,
-                business_name=biz_name,
+                waba_id=aid,
                 business_id=biz_id,
+                business_name=biz_name,
+                agent_id=agent_id,
                 access_token=refreshed["access_token"],
                 expires_in=refreshed["expires_in"]
             )

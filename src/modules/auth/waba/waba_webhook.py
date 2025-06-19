@@ -19,7 +19,7 @@ from src.modules.bots.handler.handler_user_message import UserMessageHandler, pr
 VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
-WHATSAPP_ACCESS_TOKEN="EAAOID8ZBfnYUBOy1M1InidMFujrgZAjInXRHGpyngcm7DkQrqimOf2RL8RDm5WMo1CBGRUnMJ4qeN3rYsMXyJZA8VQkiXfJQBySsZAUIAnAVrMS1MNRAQUZCPVLl59XKyS6agRNm3nhoeWjTCO5ZAxHWZCbPUNwyVRDTxGMp4F69aaWgTSnMXRoVWuwrBoTSqj1"
+# WHATSAPP_ACCESS_TOKEN="EAAOID8ZBfnYUBOy1M1InidMFujrgZAjInXRHGpyngcm7DkQrqimOf2RL8RDm5WMo1CBGRUnMJ4qeN3rYsMXyJZA8VQkiXfJQBySsZAUIAnAVrMS1MNRAQUZCPVLl59XKyS6agRNm3nhoeWjTCO5ZAxHWZCbPUNwyVRDTxGMp4F69aaWgTSnMXRoVWuwrBoTSqj1"
 
 # Настройка шифрования
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
@@ -151,50 +151,6 @@ async def save_db(
 #     await db_conn.execute_query(query, (whatsapp_id, business_name))
 
 
-
-
-# 0|mxr-api  | INFO - Данные для items_catalog получены
-# 0|mxr-api  | INFO - {
-# 0|mxr-api  |     "object": "whatsapp_business_account",
-# 0|mxr-api  |     "entry": [
-# 0|mxr-api  |         {
-# 0|mxr-api  |             "id": "1408102027282144",
-# 0|mxr-api  |             "changes": [
-# 0|mxr-api  |                 {
-# 0|mxr-api  |                     "value": {
-# 0|mxr-api  |                         "messaging_product": "whatsapp",
-# 0|mxr-api  |                         "metadata": {
-# 0|mxr-api  |                             "display_phone_number": "77024383624",
-# 0|mxr-api  |                             "phone_number_id": "678580845336324"
-# 0|mxr-api  |                         },
-# 0|mxr-api  |                         "contacts": [
-# 0|mxr-api  |                             {
-# 0|mxr-api  |                                 "profile": {
-# 0|mxr-api  |                                     "name": "Diana"
-# 0|mxr-api  |                                 },
-# 0|mxr-api  |                                 "wa_id": "77470470059"
-# 0|mxr-api  |                             }
-# 0|mxr-api  |                         ],
-# 0|mxr-api  |                         "messages": [
-# 0|mxr-api  |                             {
-# 0|mxr-api  |                                 "from": "77470470059",
-# 0|mxr-api  |                                 "id": "wamid.HBgLNzc0NzA0NzAwNTkVAgASGBQzQTdDMjRFMTBGRDIzMDVEOEM2NAA=",
-# 0|mxr-api  |                                 "timestamp": "1750358931",
-# 0|mxr-api  |                                 "text": {
-# 0|mxr-api  |                                     "body": "хай"
-# 0|mxr-api  |                                 },
-# 0|mxr-api  |                                 "type": "text"
-# 0|mxr-api  |                             }
-# 0|mxr-api  |                         ]
-# 0|mxr-api  |                     },
-# 0|mxr-api  |                     "field": "messages"
-# 0|mxr-api  |                 }
-# 0|mxr-api  |             ]
-# 0|mxr-api  |         }
-# 0|mxr-api  |     ]
-# 0|mxr-api  | }
-# 0|mxr-api  | INFO - Received webhook for wa_account_id=1408102027282144, field=messages
-
 async def process_whatsapp_event(data: dict[str, Any]):
     try:
         for entry in data.get("entry", []):
@@ -242,12 +198,12 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 # Декодируем токен
                 try:
-                    token_bytes = (enc_token.encode() if isinstance(enc_token, str) else enc_token)
-                    waba_token  = cipher.decrypt(token_bytes).decode()
-                except InvalidToken as e:
-                    logging.error(f"[process] invalid token for phone_id={phone_id}: {e}")
+                    token_bytes = enc_token.encode()
+                    waba_token = cipher.decrypt(token_bytes).decode()
+                except InvalidToken:
+                    logging.error(f"Invalid token for phone_id={phone_id}")
                     continue
-
+                
                 # Определяем канал связи 
                 service = data.get("object")
 
