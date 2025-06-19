@@ -6,22 +6,18 @@ from src.modules.connections.pasiflora.cache.db_cache import join_images
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 
-# Настройка логирования
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
     async def initialize(self):
-        logger.info(f"Ищем agent_id={self.agent_id} в bots.agent_configs")
+        logging.info(f"Ищем agent_id={self.agent_id} в bots.agent_configs")
 
         # Извлекаем данные агента из БД
         config = await db_conn.execute_query("""
             SELECT * FROM bots.agent_configs WHERE agent_id = $1
         """, params=(self.agent_id,),)
         if not config:
-            logger.error(f"Агент с ID {self.agent_id} не найден в bots.agent_configs")
+            logging.error(f"Агент с ID {self.agent_id} не найден в bots.agent_configs")
             raise ValueError(f"Агент с ID {self.agent_id} не найден")
         self.cfg = config[0]
 
@@ -169,7 +165,7 @@ class AI_consultant(OpenAIAgents):
         # Построение истории
         if not tool_result.content:
             history = []
-            logger.warning("[Consultant.invoke] no content in memory tool_result, starting fresh")
+            logging.warning("[Consultant.invoke] no content in memory tool_result, starting fresh")
         else:
             raw = tool_result.content[0].text or ""
             if not raw.strip():
@@ -178,7 +174,7 @@ class AI_consultant(OpenAIAgents):
                 try:
                     history = json.loads(raw)
                 except json.JSONDecodeError:
-                    logger.warning(f"[Consultant.invoke] failed to parse memory JSON: {raw!r}, resetting history")
+                    logging.warning(f"[Consultant.invoke] failed to parse memory JSON: {raw!r}, resetting history")
                     history = []
 
         messages = []
@@ -196,7 +192,7 @@ class AI_consultant(OpenAIAgents):
         try:
             result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
         except Exception as e:
-            logger.exception(f"[Consultant.invoke] Runner.run failed")
+            logging.exception(f"[Consultant.invoke] Runner.run failed")
             raise
 
         # Сохранение истории

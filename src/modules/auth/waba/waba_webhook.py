@@ -223,7 +223,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     continue
 
                 try:
-                    bot_h = await get_bot_handler(wa_account_id, data.get("object", ""), phone_id)
+                    bot_h = await get_bot_handler(agent_id, data.get("object", ""), phone_id)
                     await bot_h.add_message(
                         from_number, text_body, audio, img_url,
                         share_url, story_url, reply_id
