@@ -20,8 +20,6 @@ if not all([META_APP_ID, META_APP_SECRET, ENCRYPTION_KEY]):
 cipher = Fernet(ENCRYPTION_KEY)
 
 async def save_whatsapp_id(
-    business_id: str,
-    agent_id: str,
     waba_id: int, 
     waba_phone_number_id: str = None, 
     waba_phone_number: str = None, 
@@ -29,8 +27,8 @@ async def save_whatsapp_id(
 ):
     query = """
         INSERT INTO services.whatsapp_business (
-            business_id, agent_id, waba_id, waba_phone_id, waba_phone_number_id, waba_phone_number, waba_business_id
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+            waba_id, waba_phone_id, waba_phone_number_id, waba_phone_number, waba_business_id
+        ) VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (waba_id) 
         DO UPDATE SET
             waba_phone_number_id = EXCLUDED.waba_phone_number_id,
@@ -38,7 +36,7 @@ async def save_whatsapp_id(
             waba_business_id = EXCLUDED.waba_business_id
     """
     try:
-        result = await db_conn.execute_query(query, business_id, agent_id, (int(waba_id), waba_id, str(waba_phone_number_id), waba_phone_number, waba_business_id))
+        result = await db_conn.execute_query(query, (int(waba_id), waba_id, str(waba_phone_number_id), waba_phone_number, waba_business_id))
         logging.info(f"Токен сохранён для waba_id {waba_id}, waba_phone_number_id {waba_phone_number_id}")
         return result
     except Exception as e:
@@ -46,13 +44,13 @@ async def save_whatsapp_id(
         raise
 
 # Сохранение waba_access_token и expires_at в БД
-async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name: str=None, waba_access_token: str=None, waba_expires_at: int=None):
+async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name: str=None, agent_id: str=None, waba_access_token: str=None, waba_expires_at: int=None):
     waba_encrypted_token = cipher.encrypt(waba_access_token.encode())
     waba_expires_at = datetime.now(timezone.utc) + timedelta(seconds=waba_expires_at)
     query = """
         INSERT INTO services.whatsapp_business (
-            waba_id, business_id, business_name, waba_access_token, waba_expires_at
-        ) VALUES ($1, $2, $3, $4, $5::timestamptz)
+            waba_id, business_id, business_name, agent_id, waba_access_token, waba_expires_at
+        ) VALUES ($1, $2, $3, $4, $5, $6::timestamptz)
         ON CONFLICT (waba_id) DO UPDATE SET
             business_id = EXCLUDED.business_id,
             business_name = EXCLUDED.business_name,
@@ -63,7 +61,7 @@ async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name
     """
     try:
         result = await db_conn.execute_query(query, (
-            int(waba_id), str(business_id), str(business_name), str(waba_encrypted_token), waba_expires_at
+            int(waba_id), str(business_id), str(business_name), agent_id, str(waba_encrypted_token), waba_expires_at
         ))
         logging.info(f"Токен сохранён для waba_id {waba_id}, business_id {business_id}")
         return result
