@@ -10,7 +10,7 @@ function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, 
         const now = new Date();
         const timeLeft = expiresAt - now;
         console.log("Время истечения:", expiresAt, "Текущее время:", now, "Осталось:", timeLeft);
-        
+
         if (timeLeft <= 0) {
             clearInterval(timerInterval);
             timerCountdown.textContent = "0:00";
@@ -404,7 +404,6 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
             timerDiv.style.display = "block";
 
             // const expiresAt = new Date(data.expires_at * 1000);
-            const expiresAt = new Date(data.expires_at);  // Уже ISO-строка, не нужно умножать на 1000
             console.log("Запускаем таймер до:", expiresAt);
             startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
         } else {

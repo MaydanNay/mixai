@@ -165,12 +165,10 @@ def chat(mixs_router: APIRouter, templates):
 
         logging.info(f"После обновления: manual_response={manual_response_row[0]['manual_response']}, expires_at={manual_response_row[0]['manual_response_expires_at']}")
 
-        # expires_at = row[0]["manual_response_expires_at"]
-        # expires_at_timestamp = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
-        # return {"status": "ok", "expires_at": expires_at_timestamp}  
-
         expires_at = manual_response_row[0]["manual_response_expires_at"]
-        return {"status": "ok", "expires_at": expires_at.isoformat()}  # Возвращаем ISO-строку
+        expires_at_timestamp = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
+        
+        return {"status": "ok", "expires_at": expires_at_timestamp}  
 
 
     
