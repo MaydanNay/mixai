@@ -111,7 +111,7 @@ def chat(mixs_router: APIRouter, templates):
                     "text_response": cm_dict.get("content", ""),
                     "image_response": cm_dict.get("attachments", [])[0] if cm_dict.get("attachments") else None
                 }
-                history.append({"role": "customer", "content": content, "created_at": created_at})
+                history.append({"role": "customer", "content": message, "created_at": created_at})
 
             # Обработка ответа
             br = row["business_response"]
