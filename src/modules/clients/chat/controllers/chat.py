@@ -112,11 +112,11 @@ def chat(mixs_router: APIRouter, templates):
             # Обработка ответа
             br = row["business_response"]
             ar = row["assistant_response"]
-            if ar and json.loads(ar).get("content"):
+            if ar:
                 ar_dict = json.loads(ar)
                 content = ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar
                 history.append({"role": "assistant", "content": content, "created_at": created_at})
-            if br and json.loads(br).get("content"):
+            if br:
                 br_dict = json.loads(br)
                 content = br_dict.get("content", "") if isinstance(br_dict, dict) else br
                 history.append({"role": "business", "content": content, "created_at": created_at})
