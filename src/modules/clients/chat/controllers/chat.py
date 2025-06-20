@@ -157,16 +157,21 @@ def chat(mixs_router: APIRouter, templates):
         ''', params=(agent_id, customer_id))
         
         # Получаем обновлённое значение manual_response_expires_at
-        row = await db_conn.execute_query('''
-            SELECT manual_response_expires_at
+        manual_response_row = await db_conn.execute_query('''
+            SELECT manual_response, manual_response_expires_at
             FROM bots.bot_customers
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id), fetch=True)
 
-        expires_at = row[0]["manual_response_expires_at"]
-        expires_at_timestamp = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
+        logging.info(f"После обновления: manual_response={manual_response_row[0]['manual_response']}, expires_at={manual_response_row[0]['manual_response_expires_at']}")
 
-        return {"status": "ok", "expires_at": expires_at_timestamp}  
+        # expires_at = row[0]["manual_response_expires_at"]
+        # expires_at_timestamp = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
+        # return {"status": "ok", "expires_at": expires_at_timestamp}  
+
+        expires_at = manual_response_row[0]["manual_response_expires_at"]
+        return {"status": "ok", "expires_at": expires_at.isoformat()}  # Возвращаем ISO-строку
+
 
     
 

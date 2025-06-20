@@ -9,6 +9,7 @@ function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, 
     const updateTimer = () => {
         const now = new Date();
         const timeLeft = expiresAt - now;
+        console.log("Время истечения:", expiresAt, "Текущее время:", now, "Осталось:", timeLeft);
         
         if (timeLeft <= 0) {
             clearInterval(timerInterval);
@@ -47,9 +48,6 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
         const data = await resp.json();
 
         data.history.forEach(msg => {
-            // const time = msg.created_at
-            //     ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            //     : "";
             const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const isImage = /\.(jpe?g|png|gif|webp)$/i.test(msg.content);
             const roleClass = {
@@ -405,7 +403,8 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
             manualResponseBtn.style.display = "none";
             timerDiv.style.display = "block";
 
-            const expiresAt = new Date(data.expires_at * 1000);
+            // const expiresAt = new Date(data.expires_at * 1000);
+            const expiresAt = new Date(data.expires_at);  // Уже ISO-строка, не нужно умножать на 1000
             console.log("Запускаем таймер до:", expiresAt);
             startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
         } else {
