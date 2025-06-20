@@ -166,6 +166,7 @@ body {
     overflow-wrap: break-word;
     white-space: pre-wrap;
     word-break: break-word;
+    scrollbar-color: auto;
     }
 
     /* Сообщения пользователя – выравниваются справа */
