@@ -121,6 +121,7 @@ def chat(mixs_router: APIRouter, templates):
                 content = br_dict.get("content", "") if isinstance(br_dict, dict) else br
                 history.append({"role": "business", "content": content, "created_at": created_at})
 
+
         # Получаем manual_response и manual_response_expires_at
         manual_response_row = await db_conn.execute_query('''
             SELECT manual_response, manual_response_expires_at

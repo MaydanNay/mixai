@@ -40,15 +40,17 @@ class QueriesBotDatabase:
         self, agent_id: str, customer_id: str, assistant_response: Any = None, business_response: Any = None) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
-            assistant_response_json: str = json.dumps(assistant_response, ensure_ascii=False)
-            business_response_json: str = json.dumps(business_response, ensure_ascii=False)
+            if assistant_response:
+                assistant_response = json.dumps(assistant_response, ensure_ascii=False)
+            if business_response:
+                business_response = json.dumps(business_response, ensure_ascii=False)
 
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customer_messages 
                     (agent_id, customer_id, assistant_response, business_response)
                 VALUES 
                     ($1, $2, $3::jsonb, $4::jsonb);
-            ''', params=(agent_id, customer_id, assistant_response_json, business_response_json))
+            ''', params=(agent_id, customer_id, assistant_response, business_response))
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
