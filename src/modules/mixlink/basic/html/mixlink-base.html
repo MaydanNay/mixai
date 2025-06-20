@@ -58,7 +58,7 @@
             <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
 
             <script>
-                console.log('Raw links:', '{{ links | tojson | safe }}');
+                console.log('Raw links:', '{{ links | default([]) | tojson | safe }}');
                 window.linkWidgetState = JSON.parse('{{ links | tojson | safe }}');
             </script>
             
