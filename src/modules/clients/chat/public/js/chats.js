@@ -56,9 +56,9 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                 "assistant": "assistant",
                 "business": "business"
             }[msg.role] || "unknown";
+
             const wrapper = document.createElement("div");
             wrapper.className = `chat-message ${roleClass}` + (isImage ? " image" : "");
-
             if (isImage) {
                 wrapper.innerHTML = `
                     <img src="${msg.content}" class="message-img"/>
@@ -214,8 +214,12 @@ async function sendMessage() {
         // Отправляем сообщение через WebSocket
         socket.send(JSON.stringify({
             customer_id: currentChatId,
-            message: text,
-            attachments: attachmentUrls
+            // message: text,
+            // attachments: attachmentUrls
+            message: {
+                text_response: text,
+                image_response: attachedFiles.length > 0 ? attachedFiles[0].url : null
+            }
         }));
 
         // Очистка после успешной отправки
@@ -423,12 +427,35 @@ function appendMessage(message, role) {
     }
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
-    wrapper.innerHTML = `
-        <span class="message-text">${message.content}</span>
-        <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-    `;
+
+    // Добавляем текст, если есть
+    if (message.text_response) {
+        const textSpan = document.createElement("span");
+        textSpan.className = "message-text";
+        textSpan.textContent = message.text_response;
+        wrapper.appendChild(textSpan);
+    }
+    // wrapper.innerHTML = `
+    //     <span class="message-text">${message.content}</span>
+    //     <span class="message-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+    // `;
+
+    // Добавляем изображение, если есть
+    if (message.image_response) {
+        const img = document.createElement("img");
+        img.src = message.image_response;
+        img.className = "message-img";
+        img.style.maxWidth = "200px";
+        wrapper.appendChild(img);
+    }
+
+    // Добавляем время
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "message-time";
+    timeSpan.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    wrapper.appendChild(timeSpan);
+
     container.appendChild(wrapper);
-    console.log("Сообщение добавлено в DOM:", wrapper);
     // container.scrollTop = container.scrollHeight;
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
@@ -445,18 +472,13 @@ document.addEventListener("DOMContentLoaded", () => {
             msg = JSON.parse(event.data);
             if (msg.type === "new_message") {
                 if (String(msg.customer_id) === String(currentChatId)) {
-                    console.log("Добавляем сообщение в текущий чат");
                     appendMessage(msg.message, "customer");
                 } else {
-                    // Уведомляем о новом сообщении в закрытом чате
-                    console.log(`Новое сообщение для другого чата: ${msg.customer_id}`);
+                    showNotification(`Поступило новое сообщение от ${msg.customer_name}`);
                     const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
-                    if (chatItem) {
-                        chatItem.classList.add("new-message");
-                    }
+                    if (chatItem) chatItem.classList.add("new-message");
                 }
             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
-                console.log("currentChatId:", currentChatId);
                 appendMessage(msg.message, "business");
             } else if (msg.type === "ai_response" && msg.customer_id === currentChatId) {
                 appendMessage(msg.message, "assistant");

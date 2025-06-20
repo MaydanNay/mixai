@@ -121,7 +121,6 @@ def chat(mixs_router: APIRouter, templates):
                 content = br_dict.get("content", "") if isinstance(br_dict, dict) else br
                 history.append({"role": "business", "content": content, "created_at": created_at})
 
-
         # Получаем manual_response и manual_response_expires_at
         manual_response_row = await db_conn.execute_query('''
             SELECT manual_response, manual_response_expires_at
@@ -219,8 +218,15 @@ def chat(mixs_router: APIRouter, templates):
             while True:
                 data = await websocket.receive_json()
                 customer_id = data.get("customer_id")
-                message_content = data.get("message")
-                attachments = data.get("attachments", [])
+                # message_content = data.get("message")
+                # attachments = data.get("attachments", [])
+                message = data.get("message")
+                if message:
+                    message_content = message.get("text_response", "")
+                    attachments = [message.get("image_response")] if message.get("image_response") else []
+                else:
+                    message_content = ""
+                    attachments = []
                 
                 if customer_id:
                     business_response = {
@@ -258,7 +264,8 @@ def chat(mixs_router: APIRouter, templates):
                                 access_token, customer_id, message_content, attachments
                             )
                         except Exception as e:
-                            await manager_chat.send_personal_message(json.dumps({"error": str(e)}), agent_id)
+                            # await manager_chat.send_personal_message(json.dumps({"error": str(e)}), agent_id)
+                            await manager_chat.send_personal_message({"error": str(e)}, agent_id)
                             raise
                     elif service == "whatsapp_business_account":
                         # Отправляем текст, если он есть
@@ -301,8 +308,13 @@ def chat(mixs_router: APIRouter, templates):
                     message_data = {
                         "type": "sent_message",
                         "customer_id": customer_id,
-                        "message": business_response
+                        # "message": business_response
+                        "message": {
+                            "text_response": message_content,
+                            "image_response": attachments[0] if attachments else None
+                        }
                     }
-                    await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
+                    # await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
+                    await manager_chat.send_personal_message(message_data, agent_id)
         except WebSocketDisconnect:
             manager_chat.disconnect(websocket, agent_id)

@@ -144,9 +144,18 @@ class Dispatch():
                     message_data = {
                         "type": "ai_response",
                         "customer_id": customer_id,
-                        "message": {"role": "assistant", "content": assistant_message["text_response"]}
+                        # "message": {"role": "assistant", "content": assistant_message["text_response"]},
+                        # "message": {
+                        #     "text_response": {"role": "assistant", "content": assistant_message["text_response"]},
+                        #     "image_response": {"role": "assistant", "content": assistant_message.get("image_response") or image_request}
+                        # }
+                        "message": {
+                            "text_response": assistant_message["text_response"],
+                            "image_response": assistant_message.get("image_response") or image_request
+                        }
                     }
-                    await manager_chat.send_personal_message(json.dumps(message_data), self.agent_id)
+                    # await manager_chat.send_personal_message(json.dumps(message_data), self.agent_id)
+                    await manager_chat.send_personal_message(message_data, self.agent_id)
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:
