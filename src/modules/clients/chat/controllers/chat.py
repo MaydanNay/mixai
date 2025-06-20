@@ -109,19 +109,17 @@ def chat(mixs_router: APIRouter, templates):
                 content = cm_dict.get("content", "") if isinstance(cm_dict, dict) else cm
                 history.append({"role": "customer", "content": content, "created_at": created_at})
 
-            # Обработка assistant_response
-            ar = row["assistant_response"]
-            if ar:
-                ar_dict = json.loads(ar)
-                content = ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar
-                history.append({"role": "assistant", "content": content, "created_at": created_at})
-
-            # Обработка business_response
+            # Обработка ответа
             br = row["business_response"]
+            ar = row["assistant_response"]
             if br:
                 br_dict = json.loads(br)
                 content = br_dict.get("content", "") if isinstance(br_dict, dict) else br
                 history.append({"role": "business", "content": content, "created_at": created_at})
+            if ar:
+                ar_dict = json.loads(ar)
+                content = ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar
+                history.append({"role": "assistant", "content": content, "created_at": created_at})
 
         # Получаем manual_response и manual_response_expires_at
         manual_response_row = await db_conn.execute_query('''
