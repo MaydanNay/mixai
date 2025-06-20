@@ -3,7 +3,7 @@ import os
 import json
 import logging
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 from cryptography.fernet import Fernet
 from fastapi import UploadFile, File
 from fastapi.responses import RedirectResponse
@@ -172,8 +172,10 @@ def chat(mixs_router: APIRouter, templates):
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id), fetch=True)
 
-        expires_at = row[0]["manual_response_expires_at"].isoformat() if row else None
-        return {"status": "ok", "expires_at": expires_at}  
+        # expires_at = row[0]["manual_response_expires_at"].isoformat() if row else None
+        expires_at = row[0]["manual_response_expires_at"]
+        expires_at_timestamp = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
+        return {"status": "ok", "expires_at": expires_at_timestamp}  
 
     
 

@@ -405,7 +405,7 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
             manualResponseBtn.style.display = "none";
             timerDiv.style.display = "block";
 
-            const expiresAt = new Date(data.expires_at);
+            const expiresAt = new Date(data.expires_at * 1000);
             console.log("Запускаем таймер до:", expiresAt);
             startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
         } else {
