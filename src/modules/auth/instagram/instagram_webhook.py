@@ -164,8 +164,6 @@ def webhook_instagram(private_router: APIRouter):
 
         # Обрабатываем каждую запись
         for entry in data['entry']:
-
-            # Обработка входящих сообщений
             for msg_event in entry.get('messaging', []):
                 message = msg_event.get('message')
                 if message:
@@ -212,9 +210,14 @@ def webhook_instagram(private_router: APIRouter):
                     customer_username = profile_customer.get('username')
                     customer_avatar = profile_customer.get('profile_pic')
                     customer_follower_count = profile_customer.get('follower_count')
-                    # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
+                    logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
-
+                    # Сохраняем данные в БД
+                    asyncio.create_task(save_db(
+                        business_id, agent_id, customer_username,
+                        service, encrypted_token, sender_id, 
+                        customer_name, text_body, customer_avatar
+                    ))
 
                     # Проверка режима "ручного ответа"
                     bot_handler = await get_bot_handler(agent_id, instagram_access_token, "instagram")

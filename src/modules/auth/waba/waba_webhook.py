@@ -99,14 +99,6 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
         return []
 
 
-
-# async def save_db(agent_id, business_name, agent_service, customer_id, customer_name):
-#     try:
-#         await bot_db.insert_bots(agent_id, business_name, agent_service)
-#         await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
-#     except Exception as e:
-#         logging.error(f"DB save error: {e}")
-
 async def save_db(
     business_id: str, agent_id: str, business_name: str, service: str,
     access_token: str, customer_id: str, customer_name: str,
@@ -207,12 +199,19 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 # Определяем канал связи 
                 service = data.get("object")
 
-                # Сохраняем в БД
-                await save_db(
+                # # Сохраняем в БД
+                # await save_db(
+                #     business_id, agent_id, display_ph,
+                #     service, enc_token,
+                #     from_number, customer_name, text_body, ""
+                # )
+
+                # Сохраняем данные в БД
+                asyncio.create_task(save_db(
                     business_id, agent_id, display_ph,
-                    service, enc_token,
-                    from_number, customer_name, text_body, ""
-                )
+                    service, enc_token, from_number, 
+                    customer_name, text_body, ""
+                ))
 
                 # Вызываем хендлер и отправляем ответ
                 try:
