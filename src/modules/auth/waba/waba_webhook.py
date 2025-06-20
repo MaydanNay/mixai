@@ -225,6 +225,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 # Получаем URL аватарки бизнес‑аккаунта
                 try:
                     business_avatar_url = await fetch_business_avatar(phone_id, waba_token)
+                    logging.info(f"business_avatar_url {business_avatar_url}")
                 except Exception as e:
                     logging.error(f"[fetch_business_avatar] {e}")
                     business_avatar_url = ""
