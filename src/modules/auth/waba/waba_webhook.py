@@ -148,16 +148,6 @@ async def save_db(
     except Exception as bg_task_err:
         logging.error(f"[save_db] {bg_task_err}")
 
-
-# async def update_webhook_whatsapp_id_by_business_name(whatsapp_id: str, business_name: str):
-#     query = """
-#         UPDATE services.whatsapp_business
-#         SET webhook_whatsapp_id = $1, updated_at = CURRENT_TIMESTAMP
-#         WHERE business_name = $2;
-#     """
-#     await db_conn.execute_query(query, (whatsapp_id, business_name))
-
-
 async def process_whatsapp_event(data: dict[str, Any]):
     try:
         for entry in data.get("entry", []):
@@ -218,7 +208,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 except Exception as e:
                     logging.error(f"[fetch_business_avatar] {e}")
                     business_avatar_url = ""
-
                 logging.info(f"business_avatar_url {business_avatar_url}")
                 
                 # Определяем канал связи 
@@ -285,104 +274,3 @@ def webhook_whatsapp(private_router: APIRouter):
         # Уносим всю логику в фон
         background_tasks.add_task(process_whatsapp_event, data)
         return JSONResponse({"status":"success"}, status_code=200)
-        
-        # # Обработка каждого entry
-        # try:
-        #     for entry in data["entry"]:
-        #         wa_account_id = entry.get("id")
-        #         for change in entry.get("changes", []):
-        #             field = change.get("field")
-        #             value = change.get("value", {})
-        #             metadata = value.get("metadata", {})
-
-        #             display_phone = metadata.get("display_phone_number")
-        #             phone_id = metadata.get("phone_number_id")
-
-        #             # Обработка входящих сообщений
-        #             if field == "messages":
-        #                 contacts = value.get("contacts", [])
-        #                 msgs = value.get("messages", [])
-
-        #                 contact = contacts[0]
-        #                 customer_id = contact.get("wa_id")
-        #                 customer_name = contact.get("profile", {}).get("name")
-
-        #                 msg = msgs[0]
-        #                 if msg.get("is_echo"):
-        #                     # await update_webhook_whatsapp_id_by_business_name(wa_account_id, display_phone)
-        #                     return JSONResponse(content={"status": "success", "message": "Echo skipped"}, status_code=200)
-
-        #                 from_number = msg.get("from")
-        #                 text_body = msg.get("text", {}).get("body")
-        #                 attachments = msg.get("image") or msg.get("document") or []
-
-        #                 # Извлекаем данные из БД
-        #                 rows = await db_conn.execute_query("""
-        #                     SELECT business_id, agent_id, waba_access_token 
-        #                     FROM services.whatsapp_business 
-        #                     WHERE waba_phone_number_id = $1
-        #                 """, (phone_id,))
-        #                 if not rows:
-        #                     logging.error(f"No record for waba_phone_number_id={phone_id}")
-        #                     return JSONResponse(status_code=404, content={"status":"error","message":"No token found"})
-
-        #                 record = rows[0]
-        #                 logging.info(f"Извлекли данные из БД\n\n{record}")
-
-        #                 business_id = record["business_id"]
-        #                 agent_id = record["agent_id"]
-        #                 encrypted_token = record["waba_access_token"]
-
-        #                 try:
-        #                     waba_access_token = cipher.decrypt(encrypted_token).decode()
-        #                 except Exception as e:
-        #                     logging.error(f"Невалидный зашифрованный токен для phone_id={phone_id}: {e}")
-        #                     return JSONResponse(status_code=500, content={"status":"error","message":"Invalid token"})
-
-
-        #                 logging.info(f"Сохраняем данные в БД")
-
-        #                 # background_tasks.add_task(
-        #                 #     save_db,
-        #                 #     wa_account_id, display_phone, data["object"],
-        #                 #     from_number, customer_name)
-
-        #                 # Сохраняем данные в БД
-        #                 asyncio.create_task(save_db(
-        #                     business_id, agent_id, display_phone,
-        #                     service, encrypted_token, from_number, 
-        #                     customer_name, text_body, ""
-        #                 ))
-
-        #                 logging.info(f"Данные в БД сохранены")
-
-        #                 # # Проверка режима "ручного ответа"
-        #                 # bot_handler = await get_bot_handler(agent_id, waba_access_token, "whatsapp_business_account")
-        #                 # if await bot_handler.is_manual_response(from_number):
-        #                 #     continue
-                        
-        #                 try:
-        #                     audio, img_url, share_url, story_url, reply_id = await handler_whatsapp(
-        #                         from_number, attachments, msg.get("reply_to", {}))
-        #                 except Exception as e:
-        #                     logging.error(f"Handler error: {e}")
-        #                     return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
-                
-        #                 try:
-        #                     bot_h = await get_bot_handler(wa_account_id, data["object"], phone_id)
-        #                     await bot_h.add_message(
-        #                         from_number, text_body, audio, img_url,
-        #                         share_url, story_url, reply_id)
-        #                 except Exception as add_msg_err:
-        #                     logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
-        #                     return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
-        #             elif field == "statuses":
-        #                 for status in value.get("statuses", []):
-        #                     logging.info(
-        #                         f"Message {status.get('id')} status: {status.get('status')}"
-        #                         f"at {status.get('timestamp')}")
-        # except Exception as e:
-        #     logging.error(f"Error processing webhook: {e}")
-        #     return JSONResponse(content={"status": "error", "message": "Internal server error"}, status_code=500)
-
-        # return JSONResponse(content={"status": "success", "message": "Processed"}, status_code=200)

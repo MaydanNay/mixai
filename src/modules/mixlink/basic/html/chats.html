@@ -114,7 +114,7 @@
 {% block extra_js %}
     <script>
         const agentId = "{{ agent_id }}";
-        const chatsData = {{ chats|tojson }};
+        const chatsData = JSON.parse('{{ chats|tojson }}');
         console.log("chatsData:", chatsData);
 
     </script>
