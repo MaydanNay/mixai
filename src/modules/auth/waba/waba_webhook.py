@@ -229,6 +229,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     logging.error(f"[fetch_business_avatar] {e}")
                     business_avatar_url = ""
 
+                logging.info(f"business_avatar_url {business_avatar_url}")
+                
                 # Определяем канал связи 
                 service = data.get("object")
 
