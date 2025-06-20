@@ -242,7 +242,7 @@ def chat(mixs_router: APIRouter, templates):
                     
                     # Получаем данные о сервисе и токене
                     rows = await db_conn.execute_query('''
-                        SELECT service, access_token, phone_number_id
+                        SELECT service, access_token, phone_id
                         FROM bots.bot_customers
                         WHERE agent_id = $1 AND customer_id = $2
                     ''', params=(agent_id, customer_id), fetch=True)

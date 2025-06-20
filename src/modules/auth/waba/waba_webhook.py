@@ -73,17 +73,17 @@ async def cleanup_bot_handlers():
             del _bot_handlers[agent_id]
 
 async def insert_bot_customers( 
-    business_id: str, agent_id: str, service: str, access_token: str, 
+    business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
     customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
     try:
         customer_message_json = json.dumps({"role": "user", "content": customer_message}, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
-                business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message)
+                business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
             VALUES 
-                ($1, $2, $3, $4, $5, $6, $7, $8)
+                ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             ON CONFLICT (agent_id, customer_id) DO NOTHING;
-        ''', params=(business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
+        ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
 
@@ -117,13 +117,13 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
 
 async def save_db(
     business_id: str, agent_id: str, business_name: str, service: str,
-    access_token: str, customer_id: str, customer_name: str,
+    access_token: str, phone_id: str, customer_id: str, customer_name: str,
     customer_message: str, customer_avatar: str
 ):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
         await insert_bot_customers(
-            business_id, agent_id, service, access_token, 
+            business_id, agent_id, service, access_token, phone_id,
             customer_id, customer_name, customer_message, customer_avatar
         )
         await insert_bot_customer_messages(
@@ -227,7 +227,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(
                     business_id, agent_id, display_ph,
-                    service, enc_token, from_number, 
+                    service, enc_token, phone_id, from_number, 
                     customer_name, text_body, business_avatar_url
                 ))
 
@@ -268,8 +268,6 @@ def webhook_whatsapp(private_router: APIRouter):
         background_tasks: BackgroundTasks,
         x_hub_signature_256: str = Header(None, alias="X-Hub-Signature-256")
     ):
-        # Оптимизируй обновление webhook_whatsapp_id: Возможно, обновлять его только при подписке, а не при каждом эхо-сообщении.
-
         # Проверка подписи
         raw_body = await request.body()
         if not verify_signature(raw_body, x_hub_signature_256):

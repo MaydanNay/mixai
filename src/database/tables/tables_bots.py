@@ -96,6 +96,7 @@ CREATE_bot_customers_TABLE = '''
         agent_name text,
         service text,
         access_token text,
+        phone_id text,
         customer_id text NOT NULL,
         customer_name text,
         customer_avatar text,
