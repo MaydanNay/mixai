@@ -242,7 +242,7 @@ def chat(mixs_router: APIRouter, templates):
                     
                     # Получаем данные о сервисе и токене
                     rows = await db_conn.execute_query('''
-                        SELECT service, access_token
+                        SELECT service, access_token, phone_number_id
                         FROM bots.bot_customers
                         WHERE agent_id = $1 AND customer_id = $2
                     ''', params=(agent_id, customer_id), fetch=True)
@@ -250,23 +250,57 @@ def chat(mixs_router: APIRouter, templates):
                         logging.error(f"Клиент с customer_id {customer_id} не найден")
                         continue
 
-                    service, encrypted_token = rows[0]
+                    service, encrypted_token, phone_number_id = rows[0]
                     access_token = cipher.decrypt(encrypted_token.encode()).decode()
                     
                     # Определяем сервис и отправляем сообщение
                     if service == "instagram":
                         try:
-                            await send_message_user(access_token, customer_id, message_content, attachments)
+                            await send_message_user(
+                                access_token, customer_id, message_content, attachments
+                            )
                         except Exception as e:
                             await manager_chat.send_personal_message(json.dumps({"error": str(e)}), agent_id)
                             raise
                     elif service == "whatsapp_business_account":
-                        await send_whatsapp_message(access_token, customer_id, message_content, attachments)
-                        logging.info("Сообщение из wa")
+                        logging.info(f"phone_number_id: {phone_number_id} | customer_id: {customer_id}")
+                        # Отправляем текст, если он есть
+                        await send_whatsapp_message(
+                            access_token = access_token, 
+                            phone_number_id = phone_number_id,
+                            recipient=customer_id,
+                            text = message_content, 
+                        )
+                        # Отправляем каждое вложение как отдельное сообщение
+                        for attachment in attachments:
+                            if attachment.lower().endswith(('.jpg', '.jpeg', '.png')):
+                                await send_whatsapp_message(
+                                    access_token=access_token,
+                                    phone_number_id=phone_number_id,
+                                    recipient=customer_id,
+                                    image_url=attachment
+                                )
+                            elif attachment.lower().endswith(('.mp3', '.ogg')):
+                                await send_whatsapp_message(
+                                    access_token=access_token,
+                                    phone_number_id=phone_number_id,
+                                    recipient=customer_id,
+                                    audio_url=attachment
+                                )
+                            elif attachment.lower().endswith(('.mp4', '.3gp')):
+                                await send_whatsapp_message(
+                                    access_token=access_token,
+                                    phone_number_id=phone_number_id,
+                                    recipient=customer_id,
+                                    video_url=attachment
+                                )
+                            else:
+                                logging.warning(f"Неподдерживаемый тип вложения: {attachment}")
+                        logging.info("Сообщения отправлены через WhatsApp")
                     else:
                         logging.error(f"Неподдерживаемый сервис: {service}")
 
-                    # Уведомляем бизнес через WebSocket об отправленном сообщении
+                    # Уведомляем бизнес через WebSocket
                     message_data = {
                         "type": "sent_message",
                         "customer_id": customer_id,

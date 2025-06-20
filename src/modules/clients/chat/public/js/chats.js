@@ -368,9 +368,6 @@ function openMediaModal(gallery, currentIndex) {
 };
 
 document.getElementById("manual-response-btn").addEventListener("click", async () => {
-    console.log("Клик на кнопку 'Отвечу сам'");
-    console.log("currentChatId:", currentChatId);
-    console.log("agentId:", agentId);
     if (!currentChatId) {
         console.log("currentChatId не установлен, выход");
         return;
