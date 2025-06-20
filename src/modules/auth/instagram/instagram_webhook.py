@@ -107,6 +107,7 @@ async def save_db(
     business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar
 ) -> None:
     try:
+        # business_name должен быть именем агента
         await bot_db.insert_bots(agent_id, business_name, service)
         await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
         await insert_bot_customer_messages(business_id, agent_id, service, customer_id, customer_message)

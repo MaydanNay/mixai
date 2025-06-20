@@ -28,6 +28,32 @@ cipher = Fernet(ENCRYPTION_KEY)
 # Хранилище обработчиков
 _bot_handlers = {}
 
+import httpx
+
+GRAPH_API_URL = "https://graph.facebook.com/v22.0"
+
+
+
+async def fetch_business_avatar(phone_number_id: str, access_token: str) -> str:
+    """Возвращает profile_picture_url бизнес‑аккаунта"""
+    url = f"{GRAPH_API_URL}/{phone_number_id}/whatsapp_business_profile"
+    params = {
+        "fields": "profile_picture_url",
+        "access_token": access_token
+    }
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        r = await client.get(url, params=params)
+        r.raise_for_status()
+        data = r.json()
+        return data.get("profile_picture_url", "")
+
+
+
+
+
+
+
+
 def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     """Проверяет HMAC-SHA256 подпись"""
     if not sig_header:
@@ -146,11 +172,11 @@ async def save_db(
 async def process_whatsapp_event(data: dict[str, Any]):
     try:
         for entry in data.get("entry", []):
-            wa_account_id = entry.get("id")
             for change in entry.get("changes", []):
                 if change.get("field") != "messages":
                     continue
 
+                wa_account_id = entry.get("id")
                 value = change.get("value", {})
                 meta = value.get("metadata", {})
                 phone_id = meta.get("phone_number_id")
@@ -196,21 +222,21 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     logging.error(f"Invalid token for phone_id={phone_id}")
                     continue
                 
+                # Получаем URL аватарки бизнес‑аккаунта
+                try:
+                    business_avatar_url = await fetch_business_avatar(phone_id, waba_token)
+                except Exception as e:
+                    logging.error(f"[fetch_business_avatar] {e}")
+                    business_avatar_url = ""
+
                 # Определяем канал связи 
                 service = data.get("object")
-
-                # # Сохраняем в БД
-                # await save_db(
-                #     business_id, agent_id, display_ph,
-                #     service, enc_token,
-                #     from_number, customer_name, text_body, ""
-                # )
 
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(
                     business_id, agent_id, display_ph,
                     service, enc_token, from_number, 
-                    customer_name, text_body, ""
+                    customer_name, text_body, business_avatar_url
                 ))
 
                 # Вызываем хендлер и отправляем ответ
