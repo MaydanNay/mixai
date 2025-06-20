@@ -11,6 +11,7 @@ BASE_URL = "https://graph.facebook.com/v22.0"
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
 async def send_whatsapp_message(
+    access_token: str,
     phone_number_id: str,
     recipient: str,
     text: str = None,
@@ -23,7 +24,7 @@ async def send_whatsapp_message(
 ):
     url = f"{BASE_URL}/{phone_number_id}/messages"
     headers = {
-        "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}",
+        "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json"
     }
     message = {

@@ -37,12 +37,12 @@ def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     return hmac.compare_digest(received, expected)
 
 
-async def get_bot_handler(agent_id: str, channel: str, phone_number_id: str):
+async def get_bot_handler(agent_id: str, access_token: str, channel: str, phone_number_id: str):
     if agent_id not in _bot_handlers:
         handler = UserMessageHandler(
             agent_id,
             process_callback=process_callback,
-            access_token=WHATSAPP_ACCESS_TOKEN,
+            access_token=access_token,
             channel=channel,
             phone_number_id=phone_number_id
         )
@@ -223,7 +223,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     continue
 
                 try:
-                    bot_h = await get_bot_handler(agent_id, data.get("object", ""), phone_id)
+                    bot_h = await get_bot_handler(agent_id=agent_id, access_token=waba_token, channel=service, phone_number_id=phone_id)
                     await bot_h.add_message(
                         from_number, text_body, audio, img_url,
                         share_url, story_url, reply_id
