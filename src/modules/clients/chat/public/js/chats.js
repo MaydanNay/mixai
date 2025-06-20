@@ -22,8 +22,7 @@ function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, 
             timerCountdown.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
         }
     };
-    
-    updateTimer(); // Первоначальное обновление
+    updateTimer();
     timerInterval = setInterval(updateTimer, 1000);
 }
 
@@ -371,10 +370,22 @@ function openMediaModal(gallery, currentIndex) {
 };
 
 document.getElementById("manual-response-btn").addEventListener("click", async () => {
-    if (!currentChatId) return;
+    console.log("Клик на кнопку 'Отвечу сам'");
+    console.log("currentChatId:", currentChatId);
+    console.log("agentId:", agentId);
+    if (!currentChatId) {
+        console.log("currentChatId не установлен, выход");
+        return;
+    }
 
     // Обновляем интерфейс
     const chatInputContainer = document.querySelector(".chat-input-container");
+    console.log("chatInputContainer:", chatInputContainer);
+    if (!chatInputContainer) {
+        console.error("Элемент chat-input-container не найден");
+        return;
+    }
+    
     const manualResponseBtn = document.getElementById("manual-response-btn");
     const timerDiv = document.getElementById("manual-response-timer");
     const timerCountdown = document.getElementById("timer-countdown");
@@ -437,13 +448,6 @@ document.addEventListener("DOMContentLoaded", () => {
         let msg;
         try {
             msg = JSON.parse(event.data);
-            console.log("Распаршенное сообщение:", msg);
-            console.log("Тип сообщения:", msg.type);
-            console.log("msg.customer_id:", msg.customer_id);
-            console.log("currentChatId:", currentChatId);
-            console.log("Сравнение:", String(msg.customer_id) === String(currentChatId));
-            // if (msg.type === "new_message" && msg.customer_id === currentChatId) {
-            //     appendMessage(msg.message, "customer");
             if (msg.type === "new_message") {
                 if (String(msg.customer_id) === String(currentChatId)) {
                     console.log("Добавляем сообщение в текущий чат");

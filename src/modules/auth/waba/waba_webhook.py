@@ -1,9 +1,10 @@
-import asyncio
 import os
 import json
 import hmac
+import httpx
 import hashlib
 import logging
+import asyncio
 from typing import Any
 from cryptography.fernet import InvalidToken, Fernet
 from fastapi.responses import PlainTextResponse, JSONResponse
@@ -19,7 +20,7 @@ from src.modules.bots.handler.handler_user_message import UserMessageHandler, pr
 VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
-# WHATSAPP_ACCESS_TOKEN="EAAOID8ZBfnYUBOy1M1InidMFujrgZAjInXRHGpyngcm7DkQrqimOf2RL8RDm5WMo1CBGRUnMJ4qeN3rYsMXyJZA8VQkiXfJQBySsZAUIAnAVrMS1MNRAQUZCPVLl59XKyS6agRNm3nhoeWjTCO5ZAxHWZCbPUNwyVRDTxGMp4F69aaWgTSnMXRoVWuwrBoTSqj1"
+GRAPH_API_URL = "https://graph.facebook.com/v22.0"
 
 # Настройка шифрования
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
@@ -27,12 +28,6 @@ cipher = Fernet(ENCRYPTION_KEY)
 
 # Хранилище обработчиков
 _bot_handlers = {}
-
-import httpx
-
-GRAPH_API_URL = "https://graph.facebook.com/v22.0"
-
-
 
 async def fetch_business_avatar(phone_number_id: str, access_token: str) -> str:
     """Возвращает profile_picture_url бизнес‑аккаунта"""
@@ -46,11 +41,6 @@ async def fetch_business_avatar(phone_number_id: str, access_token: str) -> str:
         r.raise_for_status()
         data = r.json()
         return data.get("profile_picture_url", "")
-
-
-
-
-
 
 
 
@@ -139,7 +129,6 @@ async def save_db(
         await insert_bot_customer_messages(
             business_id, agent_id, service, customer_id, customer_message
         )
-        
         msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
         if msgs:
             created_at = msgs[0]["created_at"].isoformat()
