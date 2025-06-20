@@ -3,10 +3,6 @@ import httpx
 import asyncio
 import logging
 
-# Настройка логирования
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
 BASE_URL = "https://graph.facebook.com/v22.0"
 WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 
@@ -53,7 +49,7 @@ async def send_whatsapp_message(
         message["type"] = "video"
         message["video"] = {"link": video_url}
     else:
-        logger.error(f"Не указан тип сообщения для получателя: {recipient}")
+        logging.error(f"Не указан тип сообщения для получателя: {recipient}")
         return
 
     # Отправка с повторными попытками
@@ -63,11 +59,11 @@ async def send_whatsapp_message(
             async with httpx.AsyncClient() as client:
                 response = await client.post(url, headers=headers, json=message)
                 if response.status_code == 200:
-                    logger.info(f"Сообщение отправлено: {recipient}")
+                    logging.info(f"Сообщение отправлено: {recipient}")
                     return
                 else:
-                    logger.error(f"Ошибка отправки: {response.status_code} - {response.text}")
+                    logging.error(f"Ошибка отправки: {response.status_code} - {response.text}")
         except Exception as e:
-            logger.error(f"Исключение при отправке: {e}")
+            logging.error(f"Исключение при отправке: {e}")
         await asyncio.sleep(1)
-    logger.error(f"Не удалось отправить сообщение после {max_retries} попыток: {recipient}")
+    logging.error(f"Не удалось отправить сообщение после {max_retries} попыток: {recipient}")

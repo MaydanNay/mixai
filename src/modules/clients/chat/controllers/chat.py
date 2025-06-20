@@ -1,11 +1,14 @@
-import re
 import os
+import re
+import uuid
 import json
 import logging
 import asyncio
-from datetime import datetime, timezone
-from cryptography.fernet import Fernet
+from PIL import Image
+from io import BytesIO
 from fastapi import UploadFile, File
+from cryptography.fernet import Fernet
+from datetime import datetime, timezone
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
@@ -15,18 +18,9 @@ from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
-import uuid
-from PIL import Image
-from io import BytesIO
-
-# Настройка логирования
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
 cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
 if not os.getenv("ENCRYPTION_KEY"):
     raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
-
 
 # Функция очистки имени файла (адаптация из download_images_crm.py)
 def sanitize_filename(filename: str) -> str:
@@ -47,7 +41,6 @@ def chat(mixs_router: APIRouter, templates):
             FROM bots.bot_customers
             WHERE business_id = $1
         ''', params=(business_id,), fetch=True)
-
         logging.info(f"[chat_get] customers: {customers}")
 
         ready = []
@@ -56,8 +49,9 @@ def chat(mixs_router: APIRouter, templates):
             try:
                 cm = json.loads(cm) if isinstance(cm, str) else cm
             except json.JSONDecodeError:
-                logger.error(f"Некорректный JSON в customer_message: {cm}")
-                cm = {"content": cm}  # Фallback
+                logging.error(f"Некорректный JSON в customer_message: {cm}")
+                cm = {"content": cm}
+
             # Парсим assistant_response
             ar = customer.get("assistant_response")
             if isinstance(ar, str):
@@ -68,7 +62,7 @@ def chat(mixs_router: APIRouter, templates):
             if isinstance(br, str):
                 br = json.loads(br)
 
-            # Определяем последнее сообщение: сначала проверяем ответы, потом сообщение клиента
+            # Определяем последнее сообщение
             if br:
                 last_msg = br["content"]
             elif ar:
@@ -77,8 +71,6 @@ def chat(mixs_router: APIRouter, templates):
                 last_msg = cm["content"]
             else:
                 last_msg = "Нет сообщений"
-
-            # last_msg = cm["content"] if cm else (ar["content"] if ar else "Нет сообщений")
             last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
 
             ready.append({
@@ -90,7 +82,7 @@ def chat(mixs_router: APIRouter, templates):
                 "last_time": last_time
             })
 
-        return templates.TemplateResponse("chats.html", {
+        return templates.TemplateResponse("basic/html/chats.html", {
             "request": request, "chats": ready, "agent_id": agent_id
         })
 
@@ -105,7 +97,6 @@ def chat(mixs_router: APIRouter, templates):
             FROM bots.bot_customer_messages
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id), fetch=True)
-
         # logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
@@ -172,9 +163,9 @@ def chat(mixs_router: APIRouter, templates):
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id), fetch=True)
 
-        # expires_at = row[0]["manual_response_expires_at"].isoformat() if row else None
         expires_at = row[0]["manual_response_expires_at"]
         expires_at_timestamp = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
+
         return {"status": "ok", "expires_at": expires_at_timestamp}  
 
     
@@ -194,8 +185,8 @@ def chat(mixs_router: APIRouter, templates):
         # Сохраняем файл
         content = await file.read()
         if file.content_type.startswith("image"):
-            # Для изображений: конвертируем в JPEG (опционально)
             try:
+                # Для изображений: конвертируем в JPEG
                 image = Image.open(BytesIO(content))
                 image = image.convert("RGB")
                 file_path = os.path.join(upload_dir, f"{unique_id}_{sanitized_name}.jpg")
@@ -203,7 +194,6 @@ def chat(mixs_router: APIRouter, templates):
                 new_filename = f"{unique_id}_{sanitized_name}.jpg"
             except Exception as e:
                 logging.error(f"Ошибка обработки изображения: {e}")
-                # Если обработка не удалась, сохраняем оригинал
                 with open(file_path, "wb") as f:
                     f.write(content)
         else:
@@ -213,6 +203,7 @@ def chat(mixs_router: APIRouter, templates):
 
         # Формируем URL
         url = f"{request.base_url}{upload_dir}/{new_filename}"
+
         return {"url": url}
 
 
@@ -267,7 +258,7 @@ def chat(mixs_router: APIRouter, templates):
                             await manager_chat.send_personal_message(json.dumps({"error": str(e)}), agent_id)
                             raise
                     elif service == "whatsapp_business_account":
-                        # await send_whatsapp_message(access_token, customer_id, message_content, attachments)
+                        await send_whatsapp_message(access_token, customer_id, message_content, attachments)
                         logging.info("Сообщение из wa")
                     else:
                         logging.error(f"Неподдерживаемый сервис: {service}")
