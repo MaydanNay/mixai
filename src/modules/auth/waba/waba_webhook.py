@@ -91,7 +91,8 @@ async def insert_bot_customer_messages(
     business_id: str, agent_id: str, service: str, customer_id: str, customer_message: Any) -> None:
     """Добавляет данные в таблицу bot_customer_messages"""
     try:
-        customer_message_json: str = json.dumps({"role": "customer", "content": customer_message}, ensure_ascii=False)
+        # customer_message_json: str = json.dumps({"role": "customer", "content": customer_message}, ensure_ascii=False)
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customer_messages 
                 (business_id, agent_id, service, customer_id, customer_message)
@@ -118,13 +119,13 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
 async def save_db(
     business_id: str, agent_id: str, business_name: str, service: str,
     access_token: str, phone_id: str, customer_id: str, customer_name: str,
-    customer_message: str, customer_avatar: str
+    customer_message: dict, customer_avatar: str
 ):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
         await insert_bot_customers(
             business_id, agent_id, service, access_token, phone_id,
-            customer_id, customer_name, customer_message, customer_avatar
+            customer_id, customer_name, json.dumps(customer_message), customer_avatar
         )
         await insert_bot_customer_messages(
             business_id, agent_id, service, customer_id, customer_message
@@ -138,9 +139,14 @@ async def save_db(
             "type": "new_message",
             "business_id": business_id,
             "customer_id": customer_id,
+            # "message": {
+            #     "role": "customer",
+            #     "content": customer_message,
+            #     "created_at": created_at
+            # }
             "message": {
-                "role": "customer",
-                "content": customer_message,
+                "text_response": customer_message["content"],
+                "image_response": customer_message["attachments"][0] if customer_message["attachments"] else None,
                 "created_at": created_at
             }
         }
@@ -175,8 +181,25 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 customer_id = contact.get("wa_id")
                 customer_name = contact.get("profile", {}).get("name", "")
                 from_number = msg.get("from")
-                text_body = msg.get("text", {}).get("body", "")
-                attachments = msg.get("image") or msg.get("document") or []
+
+                # text_body = msg.get("text", {}).get("body", "")
+                # attachments = msg.get("image") or msg.get("document") or []
+
+                # Обработка текста и вложений
+                if msg["type"] == "image":
+                    media_id = msg["image"]["id"]
+                    text_body = msg["image"].get("caption", "")
+                    async with httpx.AsyncClient() as client:
+                        response = await client.get(
+                            f"{GRAPH_API_URL}/{media_id}",
+                            headers={"Authorization": f"Bearer {waba_token}"}
+                        )
+                        media_data = response.json()
+                        img_url = media_data.get("url")
+                    attachments = [img_url]
+                else:
+                    text_body = msg.get("text", {}).get("body", "")
+                    attachments = []
 
                 # Получаем токен из БД
                 rows = await db_conn.execute_query('''
@@ -208,16 +231,21 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 except Exception as e:
                     logging.error(f"[fetch_business_avatar] {e}")
                     business_avatar_url = ""
-                logging.info(f"business_avatar_url {business_avatar_url}")
                 
                 # Определяем канал связи 
                 service = data.get("object")
+
+                customer_message = {
+                    "role": "customer",
+                    "content": text_body,
+                    "attachments": attachments
+                }
 
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(
                     business_id, agent_id, display_ph,
                     service, enc_token, phone_id, from_number, 
-                    customer_name, text_body, business_avatar_url
+                    customer_name, customer_message, business_avatar_url
                 ))
 
                 # Вызываем хендлер и отправляем ответ
@@ -231,8 +259,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 try:
                     bot_h = await get_bot_handler(agent_id=agent_id, access_token=waba_token, channel=service, phone_number_id=phone_id)
                     await bot_h.add_message(
-                        from_number, text_body, audio, img_url,
-                        share_url, story_url, reply_id
+                        from_number, text_body, audio, img_url, share_url, story_url, reply_id
                     )
                 except Exception as e:
                     logging.error(f"[process] add_message error: {e}")

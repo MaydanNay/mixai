@@ -33,9 +33,8 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     const dialog = document.getElementById("chat-dialog");
     const container = document.getElementById("chat-messages");
 
-    currentChatId = String(customerId);
+    currentChatId = customerId;
     currentChatService = service;
-    console.log("Открыт чат с customerId:", currentChatId);
 
     container.innerHTML = "";
     listEl.style.display = "none";
@@ -51,27 +50,46 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
         data.history.forEach(msg => {
             const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const isImage = /\.(jpe?g|png|gif|webp)$/i.test(msg.content);
-            const roleClass = {
-                "customer": "customer",
-                "assistant": "assistant",
-                "business": "business"
-            }[msg.role] || "unknown";
+            // const roleClass = {
+            //     "customer": "customer",
+            //     "assistant": "assistant",
+            //     "business": "business"
+            // }[msg.role] || "unknown";
 
             const wrapper = document.createElement("div");
-            wrapper.className = `chat-message ${roleClass}` + (isImage ? " image" : "");
-            if (isImage) {
-                wrapper.innerHTML = `
-                    <img src="${msg.content}" class="message-img"/>
-                    <div class="image-time-container">
-                      <span class="message-time">${time}</span>
-                    </div>
-                `;
-            } else {
-                wrapper.innerHTML = `
-                    <span class="message-text">${msg.content}</span>
-                    <span class="message-time">${time}</span>
-                `;
+            wrapper.className = `chat-message ${msg.role}`;
+            // wrapper.className = `chat-message ${roleClass}` + (isImage ? " image" : "");
+            // if (isImage) {
+            //     wrapper.innerHTML = `
+            //         <img src="${msg.content}" class="message-img"/>
+            //         <div class="image-time-container">
+            //           <span class="message-time">${time}</span>
+            //         </div>
+            //     `;
+            // } else {
+            //     wrapper.innerHTML = `
+            //         <span class="message-text">${msg.content}</span>
+            //         <span class="message-time">${time}</span>
+            //     `;
+            // }
+            // container.appendChild(wrapper);
+            if (msg.message.text_response) {
+                const textSpan = document.createElement("span");
+                textSpan.className = "message-text";
+                textSpan.textContent = msg.message.text_response;
+                wrapper.appendChild(textSpan);
             }
+            if (msg.message.image_response) {
+                const img = document.createElement("img");
+                img.src = msg.message.image_response;
+                img.className = "message-img";
+                img.style.maxWidth = "200px";
+                wrapper.appendChild(img);
+            }
+            const timeSpan = document.createElement("span");
+            timeSpan.className = "message-time";
+            timeSpan.textContent = time;
+            wrapper.appendChild(timeSpan);
             container.appendChild(wrapper);
         });
         container.scrollTop = container.scrollHeight;
@@ -210,6 +228,7 @@ async function sendMessage() {
         if (attachedFiles.length > 0) {
             attachmentUrls = await uploadAttachments(attachedFiles);
         }
+        console.log("Uploaded URLs:", attachmentUrls);
 
         // Отправляем сообщение через WebSocket
         socket.send(JSON.stringify({
@@ -218,7 +237,7 @@ async function sendMessage() {
             // attachments: attachmentUrls
             message: {
                 text_response: text,
-                image_response: attachedFiles.length > 0 ? attachedFiles[0].url : null
+                image_response: attachmentUrls.length > 0 ? attachmentUrls[0] : null
             }
         }));
 
