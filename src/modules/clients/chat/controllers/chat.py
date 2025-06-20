@@ -112,14 +112,14 @@ def chat(mixs_router: APIRouter, templates):
             # Обработка ответа
             br = row["business_response"]
             ar = row["assistant_response"]
-            if br:
-                br_dict = json.loads(br)
-                content = br_dict.get("content", "") if isinstance(br_dict, dict) else br
-                history.append({"role": "business", "content": content, "created_at": created_at})
-            if ar:
+            if ar and json.loads(ar).get("content"):
                 ar_dict = json.loads(ar)
                 content = ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar
                 history.append({"role": "assistant", "content": content, "created_at": created_at})
+            if br and json.loads(br).get("content"):
+                br_dict = json.loads(br)
+                content = br_dict.get("content", "") if isinstance(br_dict, dict) else br
+                history.append({"role": "business", "content": content, "created_at": created_at})
 
         # Получаем manual_response и manual_response_expires_at
         manual_response_row = await db_conn.execute_query('''
@@ -164,15 +164,11 @@ def chat(mixs_router: APIRouter, templates):
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id), fetch=True)
 
-        logging.info(f"После обновления: manual_response={manual_response_row[0]['manual_response']}, expires_at={manual_response_row[0]['manual_response_expires_at']}")
-
         expires_at = manual_response_row[0]["manual_response_expires_at"]
         expires_at_timestamp = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
         
         return {"status": "ok", "expires_at": expires_at_timestamp}  
 
-
-    
 
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(request: Request, file: UploadFile = File(...)):
@@ -264,7 +260,6 @@ def chat(mixs_router: APIRouter, templates):
                             await manager_chat.send_personal_message(json.dumps({"error": str(e)}), agent_id)
                             raise
                     elif service == "whatsapp_business_account":
-                        logging.info(f"phone_number_id: {phone_number_id} | customer_id: {customer_id}")
                         # Отправляем текст, если он есть
                         await send_whatsapp_message(
                             access_token = access_token, 
@@ -301,7 +296,7 @@ def chat(mixs_router: APIRouter, templates):
                     else:
                         logging.error(f"Неподдерживаемый сервис: {service}")
 
-                    # Уведомляем бизнес через WebSocket
+                    # Отправляем в чат через WebSocket
                     message_data = {
                         "type": "sent_message",
                         "customer_id": customer_id,
