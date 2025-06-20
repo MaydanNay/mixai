@@ -36,6 +36,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     currentChatId = String(customerId);
     currentChatService = service;
     console.log("Открыт чат с customerId:", currentChatId);
+
     container.innerHTML = "";
     listEl.style.display = "none";
     dialog.style.display = "flex";
@@ -45,8 +46,8 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     try {
         const resp = await fetch(`/${customerId}/messages?agent_id=${agentId}`);
         if (!resp.ok) throw new Error();
-        const data = await resp.json();
 
+        const data = await resp.json();
         data.history.forEach(msg => {
             const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const isImage = /\.(jpe?g|png|gif|webp)$/i.test(msg.content);
@@ -83,7 +84,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
 
         // Управление видимостью
         if (data.manual_response && data.expires_at) {
-            const expiresAt = new Date(data.expires_at);
+            const expiresAt = new Date(data.expires_at * 1000);
             if (isNaN(expiresAt.getTime())) {
                 console.error("Некорректный формат expires_at:", data.expires_at);
                 showNotification("Ошибка: неверное время истечения.");
@@ -300,7 +301,6 @@ function renderAttachedPreviews() {
             attachedFiles = attachedFiles.filter((_, idx) => idx !== i);
             renderAttachedPreviews();
         };
-
         wr.appendChild(el);
         wr.appendChild(btn);
         container.appendChild(wr);
@@ -394,7 +394,7 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
         if (resp.ok) {
             const data = await resp.json();
             console.log("Ответ сервера:", data);
-            showNotification("Режим ручного ответа активирован.");
+            showNotification("Режим ручного ответа активирован");
 
             chatInputContainer.style.display = "flex";
             manualResponseBtn.style.display = "none";

@@ -84,6 +84,7 @@
                 <img src="/chat/images/back.png" alt="Back" class="back-icon">
             </button>
         </div>
+        
         <div class="chat-dialog-header">
             <img src="/chat/images/defaultavatar.png" alt="Avatar" class="dialog-avatar" id="dialog-avatar">
             <div class="chat-info">
@@ -91,13 +92,17 @@
                 <p class="chat-status">Был(а) недавно</p>
             </div>
         </div>
+
         <div class="chat-messages" id="chat-messages">
             <!-- Сообщения будут добавляться сюда -->
         </div>
+
         <div id="manual-response-timer" style="display: none; text-align: center; margin: 10px;">
             Осталось времени: <span id="timer-countdown"></span>
         </div>
+
         <button id="manual-response-btn">Отвечу сам</button>
+
         <div class="chat-input-container">
             <button class="attach-button">
                 <img src="/chat/images/pip.png" alt="Attach" class="attach-icon">
@@ -116,36 +121,6 @@
         const agentId = "{{ agent_id }}";
         const chatsData = JSON.parse('{{ chats|tojson }}');
         console.log("chatsData:", chatsData);
-
-    </script>
-    <script>
-        // Функция для отображения уведомления
-        function showNotification(message) {
-            const notificationContainer = document.querySelector(".notification-container") || createNotificationContainer();
-            const notification = document.createElement("div");
-            notification.classList.add("notification");
-            notification.innerHTML = `
-                ${message}
-                <button class="close-btn">×</button>
-            `;
-            notificationContainer.appendChild(notification);
-
-            notification.querySelector(".close-btn").addEventListener("click", function () {
-                notification.remove();
-            });
-
-            setTimeout(() => {
-                notification.remove();
-            }, 7000);
-        }
-
-        // Функция для создания контейнера уведомлений
-        function createNotificationContainer() {
-            const container = document.createElement("div");
-            container.classList.add("notification-container");
-            document.body.appendChild(container);
-            return container;
-        }
     </script>
     <script src="/chat/js/chats.js"></script>
     <script src="/chat/js/filter.js"></script>

@@ -132,7 +132,10 @@ def chat(mixs_router: APIRouter, templates):
         
         manual_response = manual_response_row[0]["manual_response"] if manual_response_row else False
         expires_at = manual_response_row[0]["manual_response_expires_at"]
-        expires_at = expires_at.isoformat() if expires_at else None
+        if expires_at:
+            expires_at = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
+        else:
+            expires_at = None
 
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
