@@ -45,10 +45,6 @@ def chat(mixs_router: APIRouter, templates):
 
         ready = []
         for customer in customers:
-            # cm = customer["customer_message"]  # Это уже dict из JSONB
-            # ar = customer["assistant_response"]  # dict или None
-            # br = customer["business_response"]  # dict или None
-
             cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
             try:
                 cm = json.loads(cm) if isinstance(cm, str) else cm
@@ -77,16 +73,6 @@ def chat(mixs_router: APIRouter, templates):
                 last_msg = "Нет сообщений"
             last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
 
-            # if br:
-            #     last_msg = br.get("content", "")
-            # elif ar:
-            #     last_msg = ar.get("content", "")
-            # elif cm:
-            #     last_msg = cm.get("content", "")
-            # else:
-            #     last_msg = "Нет сообщений"
-            # last_time = customer["updated_at"].isoformat() if customer["updated_at"] else ""
-
             ready.append({
                 "service": customer["service"],
                 "customer_id": str(customer["customer_id"]),
@@ -112,7 +98,7 @@ def chat(mixs_router: APIRouter, templates):
             FROM bots.bot_customer_messages
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id), fetch=True)
-        # logging.info(f"[get_history] rows: {rows}")
+        logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
             created_at = row["created_at"].isoformat()
@@ -123,7 +109,7 @@ def chat(mixs_router: APIRouter, templates):
                 cm_dict = json.loads(cm)
                 # content = cm_dict.get("content", "") if isinstance(cm_dict, dict) else cm
                 message = {
-                    "text_response": cm_dict.get("content", ""),
+                    "text_response": cm_dict.get("content", "") if isinstance(cm_dict, dict) else cm,
                     "image_response": cm_dict.get("attachments", [])[0] if cm_dict.get("attachments") else None
                 }
                 history.append({"role": "customer", "content": message, "created_at": created_at})
@@ -135,7 +121,7 @@ def chat(mixs_router: APIRouter, templates):
                 ar_dict = json.loads(ar)
                 # content = ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar
                 message = {
-                    "text_response": ar_dict.get("content", ""),
+                    "text_response": ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar,
                     "image_response": ar_dict.get("attachments", [])[0] if ar_dict.get("attachments") else None
                 }
                 history.append({"role": "assistant", "message": message, "created_at": created_at})
@@ -143,7 +129,7 @@ def chat(mixs_router: APIRouter, templates):
                 br_dict = json.loads(br)
                 # content = br_dict.get("content", "") if isinstance(br_dict, dict) else br
                 message = {
-                    "text_response": br_dict.get("content", ""),
+                    "text_response": br_dict.get("content", "") if isinstance(br_dict, dict) else br,
                     "image_response": br_dict.get("attachments", [])[0] if br_dict.get("attachments") else None
                 }
                 history.append({"role": "business", "message": message, "created_at": created_at})
