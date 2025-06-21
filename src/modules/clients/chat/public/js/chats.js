@@ -49,7 +49,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
         const data = await resp.json();
         data.history.forEach(msg => {
             const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            const isImage = /\.(jpe?g|png|gif|webp)$/i.test(msg.content);
+            // const isImage = /\.(jpe?g|png|gif|webp)$/i.test(msg.content);
             // const roleClass = {
             //     "customer": "customer",
             //     "assistant": "assistant",
@@ -83,13 +83,14 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                 const img = document.createElement("img");
                 img.src = msg.message.image_response;
                 img.className = "message-img";
-                img.style.maxWidth = "200px";
+                // img.style.maxWidth = "200px";
                 wrapper.appendChild(img);
             }
             const timeSpan = document.createElement("span");
             timeSpan.className = "message-time";
             timeSpan.textContent = time;
             wrapper.appendChild(timeSpan);
+            
             container.appendChild(wrapper);
         });
         container.scrollTop = container.scrollHeight;

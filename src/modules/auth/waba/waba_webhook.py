@@ -149,11 +149,6 @@ async def save_db(
             "type": "new_message",
             "business_id": business_id,
             "customer_id": customer_id,
-            # "message": {
-            #     "role": "customer",
-            #     "content": customer_message,
-            #     "created_at": created_at
-            # }
             "message": {
                 "role": "customer",
                 "text_response": customer_message["content"],
@@ -161,7 +156,8 @@ async def save_db(
                 "created_at": created_at
             }
         }
-        await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
+        # await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
+        await manager_chat.send_personal_message(message_data, agent_id)
     except Exception as bg_task_err:
         logging.error(f"[save_db] {bg_task_err}")
 
