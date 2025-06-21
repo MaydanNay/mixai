@@ -395,6 +395,35 @@ body {
     margin-right: 0;
 }
 
+/* Время для customer (слева) */
+.chat-message.customer.image .image-time-container .message-time {
+    position: absolute;
+    bottom: 10px;
+    right: 8px;
+    background-color: rgba(48,48,48,0.7);
+    color: #CFCFCF;
+    font-size: 10px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Время для assistant и business (справа) */
+.chat-message.assistant.image .image-time-container .message-time,
+.chat-message.business.image .image-time-container .message-time {
+    position: absolute;
+    bottom: 10px;
+    left: 8px;
+    background-color: rgba(48,48,48,0.7);
+    color: #CFCFCF;
+    font-size: 10px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 2;
+}
+
 @media (max-width: 768px) {
     html, body {
         margin: 0;
