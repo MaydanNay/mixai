@@ -72,20 +72,6 @@ async def cleanup_bot_handlers():
         if not _bot_handlers[agent_id].is_active():
             del _bot_handlers[agent_id]
 
-# async def insert_bot_customers( 
-#     business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
-#     customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
-#     try:
-#         customer_message_json = json.dumps({"role": "user", "content": customer_message}, ensure_ascii=False)
-#         await db_conn.execute_query('''
-#             INSERT INTO bots.bot_customers(
-#                 business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
-#             VALUES 
-#                 ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-#             ON CONFLICT (agent_id, customer_id) DO NOTHING;
-#         ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
-#     except Exception as e:
-#         logging.exception(f"[insert_bot_customers] {e}")
 
 async def insert_bot_customers(
     business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
@@ -106,7 +92,6 @@ async def insert_bot_customer_messages(
     business_id: str, agent_id: str, service: str, customer_id: str, customer_message: Any) -> None:
     """Добавляет данные в таблицу bot_customer_messages"""
     try:
-        # customer_message_json: str = json.dumps({"role": "customer", "content": customer_message}, ensure_ascii=False)
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customer_messages 
@@ -170,6 +155,7 @@ async def save_db(
             #     "created_at": created_at
             # }
             "message": {
+                "role": "customer",
                 "text_response": customer_message["content"],
                 "image_response": customer_message["attachments"][0] if customer_message["attachments"] else None,
                 "created_at": created_at
