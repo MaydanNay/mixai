@@ -45,47 +45,47 @@ def chat(mixs_router: APIRouter, templates):
 
         ready = []
         for customer in customers:
-            cm = customer["customer_message"]  # Это уже dict из JSONB
-            ar = customer["assistant_response"]  # dict или None
-            br = customer["business_response"]  # dict или None
+            # cm = customer["customer_message"]  # Это уже dict из JSONB
+            # ar = customer["assistant_response"]  # dict или None
+            # br = customer["business_response"]  # dict или None
 
-            # cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
-            # try:
-            #     cm = json.loads(cm) if isinstance(cm, str) else cm
-            # except json.JSONDecodeError:
-            #     logging.error(f"Некорректный JSON в customer_message: {cm}")
-            #     cm = {"content": cm}
+            cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
+            try:
+                cm = json.loads(cm) if isinstance(cm, str) else cm
+            except json.JSONDecodeError:
+                logging.error(f"Некорректный JSON в customer_message: {cm}")
+                cm = {"content": cm}
 
-            # # Парсим assistant_response
-            # ar = customer.get("assistant_response")
-            # if isinstance(ar, str):
-            #     ar = json.loads(ar)
+            # Парсим assistant_response
+            ar = customer.get("assistant_response")
+            if isinstance(ar, str):
+                ar = json.loads(ar)
 
-            # # Парсим business_response
-            # br = customer.get("business_response")
-            # if isinstance(br, str):
-            #     br = json.loads(br)
+            # Парсим business_response
+            br = customer.get("business_response")
+            if isinstance(br, str):
+                br = json.loads(br)
 
-            # # Определяем последнее сообщение
-            # if br:
-            #     last_msg = br["content"]
-            # elif ar:
-            #     last_msg = ar["content"]
-            # elif cm:
-            #     last_msg = cm["content"]
-            # else:
-            #     last_msg = "Нет сообщений"
-            # last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
-
+            # Определяем последнее сообщение
             if br:
-                last_msg = br.get("content", "")
+                last_msg = br["content"]
             elif ar:
-                last_msg = ar.get("content", "")
+                last_msg = ar["content"]
             elif cm:
-                last_msg = cm.get("content", "")
+                last_msg = cm["content"]
             else:
                 last_msg = "Нет сообщений"
-            last_time = customer["updated_at"].isoformat() if customer["updated_at"] else ""
+            last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
+
+            # if br:
+            #     last_msg = br.get("content", "")
+            # elif ar:
+            #     last_msg = ar.get("content", "")
+            # elif cm:
+            #     last_msg = cm.get("content", "")
+            # else:
+            #     last_msg = "Нет сообщений"
+            # last_time = customer["updated_at"].isoformat() if customer["updated_at"] else ""
 
             ready.append({
                 "service": customer["service"],
@@ -99,6 +99,7 @@ def chat(mixs_router: APIRouter, templates):
         return templates.TemplateResponse("basic/html/chats.html", {
             "request": request, "chats": ready, "agent_id": agent_id
         })
+
 
     @mixs_router.get("/{customer_id}/messages")
     async def get_history(customer_id: str, agent_id: str = Query(...), current_user: dict = Depends(get_current_user_optional)):
