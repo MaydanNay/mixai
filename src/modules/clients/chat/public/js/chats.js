@@ -27,12 +27,12 @@ function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, 
 
 // Переход в чат и загрузка истории
 async function navigateToChat(customerId, customerName, customerAvatar, service) {
+    currentChatId = customerId;
+    currentChatService = service;
+    
     const listEl = document.getElementById("main-chat-list");
     const dialog = document.getElementById("chat-dialog");
     const container = document.getElementById("chat-messages");
-
-    currentChatId = customerId;
-    currentChatService = service;
 
     container.innerHTML = "";
     listEl.style.display = "none";
@@ -43,31 +43,53 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     try {
         const resp = await fetch(`/${customerId}/messages?agent_id=${agentId}`);
         if (!resp.ok) throw new Error();
-
         const data = await resp.json();
+        
         data.history.forEach(msg => {
-            const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const wrapper = document.createElement("div");
-
             wrapper.className = `chat-message ${msg.role}`;
-            if (msg.message.text_response) {
+
+            // if (msg.message.text_response) {
+            //     const textSpan = document.createElement("span");
+            //     textSpan.className = "message-text";
+            //     textSpan.textContent = msg.message.text_response;
+            //     wrapper.appendChild(textSpan);
+            // }
+
+            if (msg.message.image_response) {
+                wrapper.classList.add("image");
+
+                const imgContainer = document.createElement("div");
+                imgContainer.className = "image-time-container"; 
+
+                const img = document.createElement("img");
+                img.src = msg.message.image_response;
+                img.className = "message-image";
+                img.onclick = () => openMediaModal([ msg.message.image_response ], 0);
+                // wrapper.appendChild(img);
+            // }
+                const timeSpan = document.createElement("span");
+                timeSpan.className = "message-time";
+                timeSpan.textContent = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            // wrapper.appendChild(timeSpan);
+            // container.appendChild(wrapper);
+
+                imgContainer.appendChild(img);
+                imgContainer.appendChild(timeSpan);
+                wrapper.appendChild(imgContainer);
+            } else {
+                // обычный текст
                 const textSpan = document.createElement("span");
                 textSpan.className = "message-text";
                 textSpan.textContent = msg.message.text_response;
                 wrapper.appendChild(textSpan);
-            }
-            if (msg.message.image_response) {
-                const img = document.createElement("img");
-                img.src = msg.message.image_response;
-                img.className = "message-img";
-                img.style.maxWidth = "300px";
-                wrapper.appendChild(img);
-            }
-            const timeSpan = document.createElement("span");
-            timeSpan.className = "message-time";
-            timeSpan.textContent = time;
-            wrapper.appendChild(timeSpan);
 
+                const timeSpan = document.createElement("span");
+                timeSpan.className = "message-time";
+                timeSpan.textContent = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                wrapper.appendChild(timeSpan);
+            }
             container.appendChild(wrapper);
         });
         container.scrollTop = container.scrollHeight;
