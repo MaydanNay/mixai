@@ -72,11 +72,26 @@ async def cleanup_bot_handlers():
         if not _bot_handlers[agent_id].is_active():
             del _bot_handlers[agent_id]
 
-async def insert_bot_customers( 
+# async def insert_bot_customers( 
+#     business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
+#     customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
+#     try:
+#         customer_message_json = json.dumps({"role": "user", "content": customer_message}, ensure_ascii=False)
+#         await db_conn.execute_query('''
+#             INSERT INTO bots.bot_customers(
+#                 business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
+#             VALUES 
+#                 ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+#             ON CONFLICT (agent_id, customer_id) DO NOTHING;
+#         ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
+#     except Exception as e:
+#         logging.exception(f"[insert_bot_customers] {e}")
+
+async def insert_bot_customers(
     business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
-    customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
+    customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str) -> None:
     try:
-        customer_message_json = json.dumps({"role": "user", "content": customer_message}, ensure_ascii=False)
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
                 business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
@@ -125,15 +140,25 @@ async def save_db(
         await bot_db.insert_bots(agent_id, business_name, service)
         await insert_bot_customers(
             business_id, agent_id, service, access_token, phone_id,
-            customer_id, customer_name, json.dumps(customer_message), customer_avatar
+            customer_id, customer_name, customer_message, customer_avatar
         )
         await insert_bot_customer_messages(
             business_id, agent_id, service, customer_id, customer_message
         )
+        
+        # Обновляем последнее сообщение в bots.bot_customers
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        await db_conn.execute_query('''
+            UPDATE bots.bot_customers
+            SET customer_message = $1,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE agent_id = $2 AND customer_id = $3
+        ''', params=(customer_message_json, agent_id, customer_id))
+
         msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
         if msgs:
             created_at = msgs[0]["created_at"].isoformat()
-        
+
         # Формируем данные для отправки websocket
         message_data = {
             "type": "new_message",

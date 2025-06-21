@@ -264,6 +264,13 @@ document.getElementById("message-input").addEventListener("input", e => {
     resizeInput(e.target);
 });
 
+
+
+
+
+
+
+
 // Работа с прикреплёнными файлами
 let attachedFiles = [];
 
@@ -315,10 +322,10 @@ function renderAttachedPreviews() {
         btn.textContent = "×";
         btn.classList.add("close-btn");
         Object.assign(btn.style, {
-          position:"absolute", top:"-5px", right:"-5px",
-          background:"rgba(0,0,0,0.6)", color:"#fff",
-          border:"none", cursor:"pointer",
-          borderRadius:"50%", width:"20px", height:"20px"
+            position:"absolute", top:"-5px", right:"-5px",
+            background:"rgba(0,0,0,0.6)", color:"#fff",
+            border:"none", cursor:"pointer",
+            borderRadius:"50%", width:"20px", height:"20px"
         });
         btn.onclick = () => {
             attachedFiles = attachedFiles.filter((_, idx) => idx !== i);

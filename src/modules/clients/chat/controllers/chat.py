@@ -45,33 +45,47 @@ def chat(mixs_router: APIRouter, templates):
 
         ready = []
         for customer in customers:
-            cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
-            try:
-                cm = json.loads(cm) if isinstance(cm, str) else cm
-            except json.JSONDecodeError:
-                logging.error(f"Некорректный JSON в customer_message: {cm}")
-                cm = {"content": cm}
+            cm = customer["customer_message"]  # Это уже dict из JSONB
+            ar = customer["assistant_response"]  # dict или None
+            br = customer["business_response"]  # dict или None
 
-            # Парсим assistant_response
-            ar = customer.get("assistant_response")
-            if isinstance(ar, str):
-                ar = json.loads(ar)
+            # cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
+            # try:
+            #     cm = json.loads(cm) if isinstance(cm, str) else cm
+            # except json.JSONDecodeError:
+            #     logging.error(f"Некорректный JSON в customer_message: {cm}")
+            #     cm = {"content": cm}
 
-            # Парсим business_response
-            br = customer.get("business_response")
-            if isinstance(br, str):
-                br = json.loads(br)
+            # # Парсим assistant_response
+            # ar = customer.get("assistant_response")
+            # if isinstance(ar, str):
+            #     ar = json.loads(ar)
 
-            # Определяем последнее сообщение
+            # # Парсим business_response
+            # br = customer.get("business_response")
+            # if isinstance(br, str):
+            #     br = json.loads(br)
+
+            # # Определяем последнее сообщение
+            # if br:
+            #     last_msg = br["content"]
+            # elif ar:
+            #     last_msg = ar["content"]
+            # elif cm:
+            #     last_msg = cm["content"]
+            # else:
+            #     last_msg = "Нет сообщений"
+            # last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
+
             if br:
-                last_msg = br["content"]
+                last_msg = br.get("content", "")
             elif ar:
-                last_msg = ar["content"]
+                last_msg = ar.get("content", "")
             elif cm:
-                last_msg = cm["content"]
+                last_msg = cm.get("content", "")
             else:
                 last_msg = "Нет сообщений"
-            last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
+            last_time = customer["updated_at"].isoformat() if customer["updated_at"] else ""
 
             ready.append({
                 "service": customer["service"],
