@@ -49,13 +49,6 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
             const wrapper = document.createElement("div");
             wrapper.className = `chat-message ${msg.role}`;
 
-            // if (msg.message.text_response) {
-            //     const textSpan = document.createElement("span");
-            //     textSpan.className = "message-text";
-            //     textSpan.textContent = msg.message.text_response;
-            //     wrapper.appendChild(textSpan);
-            // }
-
             if (msg.message.image_response) {
                 wrapper.classList.add("image");
 
@@ -66,14 +59,10 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                 img.src = msg.message.image_response;
                 img.className = "message-image";
                 img.onclick = () => openMediaModal([ { type: "image", url: msg.message.image_response } ], 0);
-                // wrapper.appendChild(img);
-            // }
+                
                 const timeSpan = document.createElement("span");
                 timeSpan.className = "message-time";
                 timeSpan.textContent = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-            // wrapper.appendChild(timeSpan);
-            // container.appendChild(wrapper);
 
                 imgContainer.appendChild(img);
                 imgContainer.appendChild(timeSpan);
@@ -170,12 +159,17 @@ async function uploadAttachments(files) {
     return uploadedUrls;
 }
 
+let isSending = false;
+
 // Отправка сообщения с текстом и файлами
 async function sendMessage() {
+    if (isSending) return;
     const inp = document.getElementById("message-input");
     const text = inp.value.trim();
-    if (!text && attachedFiles.length === 0) return;
-
+    if (!text && attachedFiles.length === 0) {
+        isSending = false;
+        return;
+    }
     console.log("[sendMessage] Отправка сообщения...");
 
     // Загружаем файлы и получаем их URL
@@ -202,6 +196,8 @@ async function sendMessage() {
         renderAttachedPreviews();
     } catch (err) {
         console.error("Ошибка при отправке сообщения:", err);
+    } finally {
+        isSending = false;
     }
 }
 
@@ -393,6 +389,7 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
 let socket;
 
 function appendMessage(message, role) {
+    console.log(`[appendMessage] role=${role}, message=${JSON.stringify(message)}`);
     const container = document.getElementById("chat-messages");
     if (!container) {
         console.error("Контейнер chat-messages не найден");
@@ -401,28 +398,53 @@ function appendMessage(message, role) {
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
 
-    // Добавляем текст, если есть
-    if (message.text_response) {
+    // // Добавляем текст, если есть
+    // if (message.text_response) {
+    //     const textSpan = document.createElement("span");
+    //     textSpan.className = "message-text";
+    //     textSpan.textContent = message.text_response;
+    //     wrapper.appendChild(textSpan);
+    // }
+
+    // // Добавляем изображение, если есть
+    // if (message.image_response) {
+    //     const img = document.createElement("img");
+    //     img.src = message.image_response;
+    //     img.className = "message-img";
+    //     img.style.maxWidth = "200px";
+    //     wrapper.appendChild(img);
+    // }
+
+    if (message.image_response) {
+        wrapper.classList.add("image");
+        const imgContainer = document.createElement("div");
+        imgContainer.className = "image-time-container";
+        const img = document.createElement("img");
+        img.src = message.image_response;
+        img.className = "message-image";
+        img.onclick = () => openMediaModal([{ type: "image", url: message.image_response }], 0);
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "message-time";
+        timeSpan.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        imgContainer.appendChild(img);
+        imgContainer.appendChild(timeSpan);
+        wrapper.appendChild(imgContainer);
+    } else if (message.text_response) {
         const textSpan = document.createElement("span");
         textSpan.className = "message-text";
         textSpan.textContent = message.text_response;
         wrapper.appendChild(textSpan);
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "message-time";
+        timeSpan.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        wrapper.appendChild(timeSpan);
     }
 
-    // Добавляем изображение, если есть
-    if (message.image_response) {
-        const img = document.createElement("img");
-        img.src = message.image_response;
-        img.className = "message-img";
-        img.style.maxWidth = "200px";
-        wrapper.appendChild(img);
-    }
-
-    // Добавляем время
-    const timeSpan = document.createElement("span");
-    timeSpan.className = "message-time";
-    timeSpan.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    wrapper.appendChild(timeSpan);
+    // // Добавляем время
+    // const timeSpan = document.createElement("span");
+    // timeSpan.className = "message-time";
+    // timeSpan.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    // wrapper.appendChild(timeSpan);
 
     container.appendChild(wrapper);
     // container.scrollTop = container.scrollHeight;

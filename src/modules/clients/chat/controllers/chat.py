@@ -350,13 +350,12 @@ def chat(mixs_router: APIRouter, templates):
                     message_data = {
                         "type": "sent_message",
                         "customer_id": customer_id,
-                        # "message": business_response
                         "message": {
                             "text_response": message_content,
                             "image_response": attachments[0] if attachments else None
                         }
                     }
-                    # await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
+                    logging.info(f"Отправка сообщения через WebSocket: {message_data}")
                     await manager_chat.send_personal_message(message_data, agent_id)
         except WebSocketDisconnect:
             manager_chat.disconnect(websocket, agent_id)
