@@ -60,7 +60,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                 const img = document.createElement("img");
                 img.src = msg.message.image_response;
                 img.className = "message-img";
-                img.style.maxWidth = "700px";
+                img.style.maxWidth = "300px";
                 wrapper.appendChild(img);
             }
             const timeSpan = document.createElement("span");
