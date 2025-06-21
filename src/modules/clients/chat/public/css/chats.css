@@ -80,7 +80,6 @@
     text-align: left;
 }
 
-
 .chat-time {
     color: #5D5D5D;
     font-size: 12px;
@@ -88,8 +87,6 @@
     white-space: nowrap;
     align-self: flex-start; /* Прижимаем время к верхнему краю */
 }
-
-
 
 /* Основной список чатов */
 .chat-list {

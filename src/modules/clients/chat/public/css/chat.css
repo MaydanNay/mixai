@@ -381,6 +381,19 @@ body {
   z-index: 2;
 }
 
+/* Уточняем выравнивание для изображений */
+.chat-message.customer.image {
+    margin-right: auto; /* customer — слева */
+    margin-left: 0;
+}
+.chat-message.assistant.image {
+    margin-left: auto; /* assistant — справа */
+    margin-right: 0;
+}
+.chat-message.business.image {
+    margin-left: auto; /* business — справа */
+    margin-right: 0;
+}
 
 @media (max-width: 768px) {
     html, body {
