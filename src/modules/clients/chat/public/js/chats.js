@@ -176,6 +176,8 @@ async function sendMessage() {
     const text = inp.value.trim();
     if (!text && attachedFiles.length === 0) return;
 
+    console.log("[sendMessage] Отправка сообщения...");
+
     // Загружаем файлы и получаем их URL
     let attachmentUrls = [];
     try {

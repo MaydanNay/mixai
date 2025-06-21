@@ -14,6 +14,7 @@ async def send_whatsapp_message(
     image_url: str = None,
     audio_url: str = None,
     video_url: str = None,
+    caption: str = None,
     template_name: str = None,
     template_language: str = "ru",
     template_components: list = None
@@ -36,12 +37,14 @@ async def send_whatsapp_message(
             "language": {"code": template_language},
             "components": template_components or []
         }
-    elif text:
+    elif text and not image_url:
         message["type"] = "text"
         message["text"] = {"preview_url": False, "body": text}
     elif image_url:
         message["type"] = "image"
         message["image"] = {"link": image_url}
+        if caption:
+            message["image"]["caption"] = caption
     elif audio_url:
         message["type"] = "audio"
         message["audio"] = {"link": audio_url}

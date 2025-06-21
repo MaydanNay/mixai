@@ -281,39 +281,68 @@ def chat(mixs_router: APIRouter, templates):
                             await manager_chat.send_personal_message({"error": str(e)}, agent_id)
                             raise
                     elif service == "whatsapp_business_account":
-                        # Отправляем текст, если он есть
-                        await send_whatsapp_message(
-                            access_token = access_token, 
-                            phone_number_id = phone_number_id,
-                            recipient=customer_id,
-                            text = message_content, 
-                        )
-                        # Отправляем каждое вложение как отдельное сообщение
-                        for attachment in attachments:
-                            if attachment.lower().endswith(('.jpg', '.jpeg', '.png')):
-                                await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    image_url=attachment
-                                )
-                            elif attachment.lower().endswith(('.mp3', '.ogg')):
-                                await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    audio_url=attachment
-                                )
-                            elif attachment.lower().endswith(('.mp4', '.3gp')):
-                                await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    video_url=attachment
-                                )
-                            else:
-                                logging.warning(f"Неподдерживаемый тип вложения: {attachment}")
+                        # # Отправляем текст, если он есть
+                        # await send_whatsapp_message(
+                        #     access_token = access_token, 
+                        #     phone_number_id = phone_number_id,
+                        #     recipient=customer_id,
+                        #     text = message_content, 
+                        # )
+                        # # Отправляем каждое вложение как отдельное сообщение
+                        # for attachment in attachments:
+                        #     if attachment.lower().endswith(('.jpg', '.jpeg', '.png')):
+                        #         await send_whatsapp_message(
+                        #             access_token=access_token,
+                        #             phone_number_id=phone_number_id,
+                        #             recipient=customer_id,
+                        #             image_url=attachment
+                        #         )
+
+                        if message_content and attachments:
+                            # Отправляем изображение с текстом как подписью
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                image_url=attachments[0],
+                                caption=message_content  # Добавляем текст как подпись
+                            )
+                        elif message_content:
+                            # Отправляем только текст
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                text=message_content
+                            )
+                        elif attachments:
+                            # Отправляем только изображение
+                            for attachment in attachments:
+                                if attachment.lower().endswith(('.jpg', '.jpeg', '.png')):
+                                    await send_whatsapp_message(
+                                        access_token=access_token,
+                                        phone_number_id=phone_number_id,
+                                        recipient=customer_id,
+                                        image_url=attachment
+                                    )
+                                elif attachment.lower().endswith(('.mp3', '.ogg')):
+                                    await send_whatsapp_message(
+                                        access_token=access_token,
+                                        phone_number_id=phone_number_id,
+                                        recipient=customer_id,
+                                        audio_url=attachment
+                                    )
+                                elif attachment.lower().endswith(('.mp4', '.3gp')):
+                                    await send_whatsapp_message(
+                                        access_token=access_token,
+                                        phone_number_id=phone_number_id,
+                                        recipient=customer_id,
+                                        video_url=attachment
+                                    )
+                        else:
+                            logging.warning(f"Неподдерживаемый тип вложения: {attachment}")
                         logging.info("Сообщения отправлены через WhatsApp")
+
                     else:
                         logging.error(f"Неподдерживаемый сервис: {service}")
 
