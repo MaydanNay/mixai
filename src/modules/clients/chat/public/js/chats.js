@@ -65,7 +65,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                 const img = document.createElement("img");
                 img.src = msg.message.image_response;
                 img.className = "message-image";
-                img.onclick = () => openMediaModal([ msg.message.image_response ], 0);
+                img.onclick = () => openMediaModal([ { type: "image", url: msg.message.image_response } ], 0);
                 // wrapper.appendChild(img);
             // }
                 const timeSpan = document.createElement("span");
@@ -79,7 +79,6 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                 imgContainer.appendChild(timeSpan);
                 wrapper.appendChild(imgContainer);
             } else {
-                // обычный текст
                 const textSpan = document.createElement("span");
                 textSpan.className = "message-text";
                 textSpan.textContent = msg.message.text_response;
