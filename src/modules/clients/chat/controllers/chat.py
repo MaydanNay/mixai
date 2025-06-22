@@ -404,6 +404,7 @@ def chat(mixs_router: APIRouter, templates):
                         for attachment in attachments:
                             file_ext = os.path.splitext(attachment)[1].lower()
                             filename = os.path.basename(attachment)
+                            logging.info(f"Отправляем запрос для документа: {json.dumps(message, ensure_ascii=False)}")
                             if file_ext in ['.jpg', '.jpeg', '.png']:
                                 await send_whatsapp_message(
                                     access_token=access_token,

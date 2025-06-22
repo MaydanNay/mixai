@@ -70,6 +70,7 @@ async def send_whatsapp_message(
         try:
             async with httpx.AsyncClient() as client:
                 response = await client.post(url, headers=headers, json=message)
+                logging.info(f"Ответ API: {response.text}")
                 if response.status_code == 200:
                     logging.info(f"Сообщение отправлено: {recipient}")
                     return
