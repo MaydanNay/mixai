@@ -303,12 +303,11 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
 def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/waba/mailing", response_class=HTMLResponse)
     async def get_waba_mailing(request: Request, waba_id: int | None = Cookie(default=None)):
-        query = """
-            SELECT business_name, waba_access_token, 
+        rows = await db_conn.execute_query("""
+            SELECT business_name, waba_access_token
             FROM services.whatsapp_business
             WHERE waba_id = $1
-        """
-        rows = await db_conn.execute_query(query, (waba_id,))
+        """, (waba_id,))
         if not rows:
             return HTMLResponse(content="WABA не найден", status_code=404)
 
