@@ -109,7 +109,6 @@ def chat(mixs_router: APIRouter, templates):
                 cm_dict = json.loads(cm)
                 message = {
                     "text_response": cm_dict.get("content", "") if isinstance(cm_dict, dict) else cm,
-                    # "image_response": cm_dict.get("attachments", [])[0] if cm_dict.get("attachments") else None
                     "attachments": cm_dict.get("attachments", []) if isinstance(cm_dict, dict) else []
                 }
                 history.append({"role": "customer", "message": message, "created_at": created_at})
@@ -121,7 +120,6 @@ def chat(mixs_router: APIRouter, templates):
                 ar_dict = json.loads(ar)
                 message = {
                     "text_response": ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar,
-                    # "image_response": ar_dict.get("attachments", [])[0] if ar_dict.get("attachments") else None
                     "attachments": ar_dict.get("attachments", []) if isinstance(ar_dict, dict) else []
                 }
                 history.append({"role": "assistant", "message": message, "created_at": created_at})
@@ -129,7 +127,6 @@ def chat(mixs_router: APIRouter, templates):
                 br_dict = json.loads(br)
                 message = {
                     "text_response": br_dict.get("content", "") if isinstance(br_dict, dict) else br,
-                    # "image_response": br_dict.get("attachments", [])[0] if br_dict.get("attachments") else None
                     "attachments": br_dict.get("attachments", []) if isinstance(br_dict, dict) else []
                 }
                 history.append({"role": "business", "message": message, "created_at": created_at})
@@ -252,122 +249,6 @@ def chat(mixs_router: APIRouter, templates):
         url = f"{request.base_url}uploads/{new_filename}"
 
         return {"url": url}
-
-
-    # @mixs_router.websocket("/ws/business")
-    # async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
-    #     if current_user is None:
-    #         return RedirectResponse(url=f"/business/login", status_code=303)
-        
-    #     agent_id = current_user["agent_id"]
-    #     await manager_chat.connect(websocket, agent_id)
-    #     try:
-    #         while True:
-    #             data = await websocket.receive_json()
-    #             customer_id = data.get("customer_id")
-    #             message = data.get("message", {})
-    #             message_content = message.get("text_response", "")
-    #             # attachments = [message.get("image_response")] if message.get("image_response") else []
-    #             attachments = message.get("attachments", [])
-
-    #             if customer_id:
-    #                 business_response = {
-    #                     "role": "business", 
-    #                     "content": message_content, 
-    #                     "attachments": attachments
-    #                 }
-    #                 business_response_json = json.dumps(business_response, ensure_ascii=False)
-                    
-    #                 # Сохраняем сообщения в БД
-    #                 await db_conn.execute_query('''
-    #                     INSERT INTO bots.bot_customer_messages 
-    #                         (agent_id, customer_id, business_response)
-    #                     VALUES 
-    #                         ($1, $2, $3::jsonb)
-    #                 ''', params=(agent_id, customer_id, business_response_json))
-                    
-    #                 # Получаем данные о сервисе и токене
-    #                 rows = await db_conn.execute_query('''
-    #                     SELECT service, access_token, phone_id
-    #                     FROM bots.bot_customers
-    #                     WHERE agent_id = $1 AND customer_id = $2
-    #                 ''', params=(agent_id, customer_id), fetch=True)
-    #                 if not rows:
-    #                     logging.error(f"Клиент с customer_id {customer_id} не найден")
-    #                     continue
-
-    #                 service, encrypted_token, phone_number_id = rows[0]
-    #                 access_token = cipher.decrypt(encrypted_token.encode()).decode()
-                    
-    #                 # Определяем сервис и отправляем сообщение
-    #                 if service == "instagram":
-    #                     try:
-    #                         await send_message_user(
-    #                             access_token, customer_id, message_content, attachments
-    #                         )
-    #                     except Exception as e:
-    #                         await manager_chat.send_personal_message({"error": str(e)}, agent_id)
-    #                         raise
-    #                 elif service == "whatsapp_business_account":
-    #                     if message_content and attachments:
-    #                     #     await send_whatsapp_message(
-    #                     #         access_token=access_token,
-    #                     #         phone_number_id=phone_number_id,
-    #                     #         recipient=customer_id,
-    #                     #         image_url=attachments[0],
-    #                     #         caption=message_content
-    #                     #     )
-    #                     # elif message_content:
-    #                         # Отправляем только текст
-    #                         await send_whatsapp_message(
-    #                             access_token=access_token,
-    #                             phone_number_id=phone_number_id,
-    #                             recipient=customer_id,
-    #                             text=message_content
-    #                         )
-    #                     # Отправляем только изображение
-    #                     for attachment in attachments:
-    #                         if attachment.lower().endswith(('.jpg', '.jpeg', '.png')):
-    #                             await send_whatsapp_message(
-    #                                 access_token=access_token,
-    #                                 phone_number_id=phone_number_id,
-    #                                 recipient=customer_id,
-    #                                 image_url=attachment
-    #                             )
-    #                         elif attachment.lower().endswith(('.mp3', '.ogg')):
-    #                             await send_whatsapp_message(
-    #                                 access_token=access_token,
-    #                                 phone_number_id=phone_number_id,
-    #                                 recipient=customer_id,
-    #                                 audio_url=attachment
-    #                             )
-    #                         elif attachment.lower().endswith(('.mp4', '.3gp')):
-    #                             await send_whatsapp_message(
-    #                                 access_token=access_token,
-    #                                 phone_number_id=phone_number_id,
-    #                                 recipient=customer_id,
-    #                                 video_url=attachment
-    #                             )
-    #                     else:
-    #                         logging.warning(f"Неподдерживаемый тип вложения: {attachment}")
-    #                     logging.info("Сообщения отправлены через WhatsApp")
-
-    #                 else:
-    #                     logging.error(f"Неподдерживаемый сервис: {service}")
-
-    #                 # Отправляем в чат через WebSocket
-    #                 message_data = {
-    #                     "type": "sent_message",
-    #                     "customer_id": customer_id,
-    #                     "message": {
-    #                         "text_response": message_content,
-    #                         "image_response": attachments[0] if attachments else None
-    #                     }
-    #                 }
-    #                 logging.info(f"Отправка сообщения через WebSocket: {message_data}")
-    #                 await manager_chat.send_personal_message(message_data, agent_id)
-    #     except WebSocketDisconnect:
-    #         manager_chat.disconnect(websocket, agent_id)
 
 
     @mixs_router.websocket("/ws/business")

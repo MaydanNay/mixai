@@ -152,11 +152,10 @@ async def save_db(
             "message": {
                 "role": "customer",
                 "text_response": customer_message["content"],
-                "image_response": customer_message["attachments"][0] if customer_message["attachments"] else None,
+                "attachments": customer_message["attachments"][0] if customer_message["attachments"] else None,
                 "created_at": created_at
             }
         }
-        # await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
         await manager_chat.send_personal_message(message_data, agent_id)
     except Exception as bg_task_err:
         logging.error(f"[save_db] {bg_task_err}")
@@ -189,25 +188,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 customer_name = contact.get("profile", {}).get("name", "")
                 from_number = msg.get("from")
 
-                # text_body = msg.get("text", {}).get("body", "")
-                # attachments = msg.get("image") or msg.get("document") or []
-
-                # Обработка текста и вложений
-                if msg["type"] == "image":
-                    media_id = msg["image"]["id"]
-                    text_body = msg["image"].get("caption", "")
-                    async with httpx.AsyncClient() as client:
-                        response = await client.get(
-                            f"{GRAPH_API_URL}/{media_id}",
-                            headers={"Authorization": f"Bearer {waba_token}"}
-                        )
-                        media_data = response.json()
-                        img_url = media_data.get("url")
-                    attachments = [img_url]
-                else:
-                    text_body = msg.get("text", {}).get("body", "")
-                    attachments = []
-
                 # Получаем токен из БД
                 rows = await db_conn.execute_query('''
                     SELECT business_id, agent_id, waba_access_token
@@ -231,6 +211,22 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     logging.error(f"Invalid token for phone_id={phone_id}")
                     continue
                 
+                # Обработка вложений
+                if msg["type"] == "image":
+                    media_id = msg["image"]["id"]
+                    text_body = msg["image"].get("caption", "")
+                    async with httpx.AsyncClient() as client:
+                        response = await client.get(
+                            f"{GRAPH_API_URL}/{media_id}",
+                            headers={"Authorization": f"Bearer {waba_token}"}
+                        )
+                        media_data = response.json()
+                        img_url = media_data.get("url")
+                    attachments = [img_url]
+                else:
+                    text_body = msg.get("text", {}).get("body", "")
+                    attachments = []
+                    
                 # Получаем URL аватарки бизнес‑аккаунта
                 try:
                     business_avatar_url = await fetch_business_avatar(phone_id, waba_token)
