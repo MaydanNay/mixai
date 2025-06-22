@@ -486,7 +486,23 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     #     db_time[0]["created_at"].isoformat()
                     #     if db_time else datetime.now(timezone.utc).isoformat()
                     # )
-                    msg = {
+
+                    # 1) Обновляем список чатов
+                    await manager_chat.send_personal_message({
+                        "type": "new_message",
+                        "customer_id": rcp,
+                        "customer_name": rcp,            # или реальное имя
+                        "customer_avatar": "/chat/images/defaultavatar.png",
+                        "message": {
+                            "role": "business",
+                            "text_response": template_text,
+                            "attachments": [],
+                            "created_at": created_at
+                        }
+                    }, agent_id)
+
+                    # 2) Если чат открыт — вставляем само сообщение
+                    await manager_chat.send_personal_message({
                         "type": "sent_message",
                         "customer_id": rcp,
                         "message": {
@@ -494,8 +510,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                             "attachments": [],
                             "created_at": created_at
                         }
-                    }
-                    await manager_chat.send_personal_message(msg, agent_id)
+                    }, agent_id)
                 else:
                     logging.error(f"Ошибка отправки {rcp}: {res.get('error')}")
             await asyncio.sleep(1)
