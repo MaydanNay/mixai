@@ -273,6 +273,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
 
 from src.database.db_connection import db_conn
+from src.database.db_queries_bot import bot_db
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.auth.waba.waba_message_templates import get_message_templates
@@ -283,9 +284,23 @@ if not key:
     raise ValueError("ENCRYPTION_KEY не задан")
 cipher = Fernet(key)
 
+async def insert_bot_customers(
+    business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
+    customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str) -> None:
+    try:
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
+            VALUES 
+                ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            ON CONFLICT (agent_id, customer_id) DO NOTHING;
+        ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
+    except Exception as e:
+        logging.exception(f"[insert_bot_customers] {e}")
+
 async def insert_bot_customer_messages(
-    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict
-) -> None:
+    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict) -> None:
     """Добавляет данные в таблицу bot_customer_messages"""
     try:
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
@@ -297,6 +312,19 @@ async def insert_bot_customer_messages(
         ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
     except Exception as e:
         logging.exception(f"[insert_bot_customer_messages] {e}")
+
+# async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
+#     """Извлекает данные из таблицы bot_customer_messages"""
+#     try:
+#         rows = await db_conn.execute_query('''
+#             SELECT agent_id, customer_id, customer_message, assistant_response, created_at
+#             FROM bots.bot_customer_messages
+#             WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
+#         ''', params=(business_id, agent_id, customer_id,), fetch=True)
+#         return [dict(row) for row in rows] or []
+#     except Exception as e:
+#         logging.exception(f"[get_bot_customer_messages] {e}")
+#         return []
 
 async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
     """Извлекает данные из таблицы bot_customer_messages"""
@@ -312,6 +340,53 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
     except Exception as e:
         logging.exception(f"[get_bot_customer_messages] {e}")
         return []
+
+async def save_db(
+    business_id: str, agent_id: str, business_name: str, service: str,
+    access_token: str, phone_id: str, customer_id: str = None, customer_name: str = None,
+    customer_message: dict = None, customer_avatar: str = ''
+):
+    try:
+        await bot_db.insert_bots(agent_id, business_name, service)
+        await insert_bot_customers(
+            business_id, agent_id, service, access_token, phone_id,
+            customer_id, customer_name, customer_message, customer_avatar
+        )
+        await insert_bot_customer_messages(
+            business_id, agent_id, service, customer_id, customer_message
+        )
+        
+        # Обновляем последнее сообщение в bots.bot_customers
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        await db_conn.execute_query('''
+            UPDATE bots.bot_customers
+            SET customer_message = $1,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE agent_id = $2 AND customer_id = $3
+        ''', params=(customer_message_json, agent_id, customer_id))
+
+        msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
+        if msgs:
+            created_at = msgs[0]["created_at"].isoformat()
+
+        # Формируем данные для отправки websocket
+        message_data = {
+            "type": "new_message",
+            "business_id": business_id,
+            "customer_id": customer_id,
+            "message": {
+                "role": "business",
+                "text_response": customer_message["content"],
+                "attachments": customer_message["attachments"],
+                "created_at": created_at
+            }
+        }
+        await manager_chat.send_personal_message(message_data, agent_id)
+    except Exception as bg_task_err:
+        logging.error(f"[save_db] {bg_task_err}")
+
+
+
 
 def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/waba/mailing", response_class=HTMLResponse)
@@ -345,26 +420,24 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         waba_id: int | None = Cookie(default=None)
     ):
         # 1) Достать из БД access_token и т.д.
-        query = """
+        rows = await db_conn.execute_query("""
             SELECT business_id, agent_id, waba_phone_number_id, waba_access_token
             FROM services.whatsapp_business
             WHERE waba_id = $1
-        """
-        rows = await db_conn.execute_query(query, (waba_id,))
+        """, (waba_id,))
         if not rows:
             return HTMLResponse(content="WABA не найден", status_code=404)
 
         phone_number_id = rows[0]["waba_phone_number_id"]
-        business_id     = rows[0]["business_id"]
-        agent_id        = rows[0]["agent_id"]
-        enc_token       = rows[0]["waba_access_token"]
-        access_token    = cipher.decrypt(enc_token.encode()).decode()
+        business_id = rows[0]["business_id"]
+        agent_id = rows[0]["agent_id"]
+        enc_token = rows[0]["waba_access_token"]
+        access_token = cipher.decrypt(enc_token.encode()).decode()
 
         # 2) Получить метаданные шаблона
         user_templates = await get_message_templates(str(waba_id), access_token)
         template_data = next(
-            (tpl for tpl in user_templates.get("data", []) if tpl["name"] == template_name),
-            None
+            (tpl for tpl in user_templates.get("data", []) if tpl["name"] == template_name), None
         )
         if not template_data:
             return HTMLResponse(content="Шаблон не найден", status_code=404)
@@ -397,7 +470,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
             elif t == "BODY":
                 template_components.append({
                     "type": "body",
-                    "parameters": []  # если нужны переменные — сюда их добавить
+                    "parameters": []
                 })
             elif t == "FOOTER":
                 template_components.append({
@@ -469,33 +542,29 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     logging.error(f"send_whatsapp_message вернул не dict для {rcp}: {res!r}")
                     continue
                 if res.get("success"):
-                    # сохраним бизнес-сообщение
                     biz = {
                         "role": "business",
                         "content": template_text,
                         "attachments": []
                     }
-                    # await insert_bot_customer_messages(
-                    #     business_id, agent_id, "whatsapp_business_account", rcp, biz
-                    # )
-                    await db_conn.execute_query('''
-                        INSERT INTO bots.bot_customer_messages 
-                            (business_id, agent_id, service, customer_id, business_response)
-                        VALUES ($1,$2,$3,$4,$5::jsonb)
-                    ''', params=(business_id, agent_id, "whatsapp_business_account", rcp, json.dumps(biz, ensure_ascii=False)))
 
-                    # Обновляем последнее сообщение в bot_customers
-                    business_message_json = json.dumps(biz, ensure_ascii=False)
-                    await db_conn.execute_query('''
-                        INSERT INTO bots.bot_customers
-                            (business_id, agent_id, service, customer_id, customer_name, customer_avatar, business_response, updated_at)
-                        VALUES
-                            ($1, $2, 'whatsapp_business_account', $3, $4, $5, $6, CURRENT_TIMESTAMP)
-                        ON CONFLICT (agent_id, customer_id)
-                        DO UPDATE SET
-                            business_response = EXCLUDED.business_response,
-                            updated_at = EXCLUDED.updated_at;
-                    ''', params=(business_message_json, agent_id, rcp))
+                    service = "whatsapp_business_account"
+                    
+                    logging.info(f"rcp: {rcp}")
+
+                    # Сохраняем данные в БД
+                    asyncio.create_task(save_db(
+                        business_id=business_id, 
+                        agent_id=agent_id, 
+                        business_name=None,
+                        service=service, 
+                        access_token=enc_token, 
+                        phone_id=rcp, 
+                        customer_id=rcp, 
+                        customer_name=rcp, 
+                        customer_message=biz, 
+                        customer_avatar=''
+                    ))
 
                     # обновим дату для WS
                     db_time = await get_bot_customer_messages(business_id, agent_id, rcp)
