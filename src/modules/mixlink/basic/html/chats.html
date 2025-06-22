@@ -1,7 +1,7 @@
 {% extends "basic/html/mixlink-base.html" %}
 
 {% block title %}
-    Чаты | MixNet
+    Диалоги | MixNet
 {% endblock %}
 
 {% block extra_css %}
@@ -99,12 +99,11 @@
 
         <button id="manual-response-btn">Отвечу сам</button>
 
-
+        <div id="manual-response-timer">
+            Осталось времени: <span id="timer-countdown"></span>
+        </div>
 
         <div class="chat-input-container">
-            <div id="manual-response-timer">
-                Осталось времени: <span id="timer-countdown"></span>
-            </div>
             <button class="attach-button">
                 <img src="/chat/images/pip.png" alt="Attach" class="attach-icon">
             </button>
