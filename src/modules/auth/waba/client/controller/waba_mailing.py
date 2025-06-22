@@ -487,10 +487,14 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     # Обновляем последнее сообщение в bot_customers
                     business_message_json = json.dumps(biz, ensure_ascii=False)
                     await db_conn.execute_query('''
-                        UPDATE bots.bot_customers
-                        SET business_response = $1,
-                            updated_at = CURRENT_TIMESTAMP
-                        WHERE agent_id = $2 AND customer_id = $3
+                        INSERT INTO bots.bot_customers
+                            (business_id, agent_id, service, customer_id, customer_name, customer_avatar, business_response, updated_at)
+                        VALUES
+                            ($1, $2, 'whatsapp_business_account', $3, $4, $5, $6, CURRENT_TIMESTAMP)
+                        ON CONFLICT (agent_id, customer_id)
+                        DO UPDATE SET
+                            business_response = EXCLUDED.business_response,
+                            updated_at = EXCLUDED.updated_at;
                     ''', params=(business_message_json, agent_id, rcp))
 
                     # обновим дату для WS

@@ -2,6 +2,23 @@ let currentChatId = null;
 let currentChatService = null;
 // let timerInterval = null;
 
+function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time }) {
+    const list = document.getElementById("main-chat-list");
+    const item = document.createElement("div");
+    item.className = "chat-item new-message";
+    item.dataset.customerId = customer_id;
+    item.innerHTML = `
+        <img src="${customer_avatar}" class="chat-avatar">
+        <div class="chat-info">
+            <p class="chat-name">${customer_name}</p>
+            <p class="chat-last-message">${last_message}</p>
+        </div>
+        <span class="chat-time">${new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+    `;
+    item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, /* service */);
+    list.prepend(item);
+}
+
 
 function appendMessage(message, role, created_at = null) {
     const container = document.getElementById("chat-messages");
