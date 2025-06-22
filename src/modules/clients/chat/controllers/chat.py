@@ -6,7 +6,7 @@ import logging
 import asyncio
 from PIL import Image
 from io import BytesIO
-from fastapi import HTTPException, UploadFile, File
+from fastapi import HTTPException, Response, UploadFile, File
 from cryptography.fernet import Fernet
 from datetime import datetime, timezone
 from fastapi.responses import RedirectResponse
@@ -180,6 +180,29 @@ def chat(mixs_router: APIRouter, templates):
         return {"status": "ok", "expires_at": expires_at_timestamp}  
 
 
+    @mixs_router.get("/uploads/{filename}")
+    async def serve_uploaded_file(filename: str):
+        file_path = os.path.join("uploads", filename)
+        if not os.path.exists(file_path):
+            raise HTTPException(status_code=404, detail="File not found")
+        
+        ext = os.path.splitext(filename)[1].lower()
+        content_type = {
+            ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".pdf": "application/pdf",
+            ".txt": "text/plain",
+            ".doc": "application/msword",
+            ".xls": "application/vnd.ms-excel",
+            ".ppt": "application/vnd.ms-powerpoint",
+            ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        }.get(ext, "application/octet-stream")
+        
+        with open(file_path, "rb") as f:
+            content = f.read()
+        
+        return Response(content=content, media_type=content_type)
+
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(request: Request, file: UploadFile = File(...)):
         upload_dir = "uploads"
@@ -222,7 +245,7 @@ def chat(mixs_router: APIRouter, templates):
                 f.write(content)
 
         # Формируем URL
-        url = f"{request.base_url}{upload_dir}/{new_filename}"
+        url = f"{request.base_url}uploads/{new_filename}"
 
         return {"url": url}
 
