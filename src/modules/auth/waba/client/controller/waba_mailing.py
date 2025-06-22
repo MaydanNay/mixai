@@ -509,13 +509,6 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     WHERE agent_id = $2 AND customer_id = $3
                 ''', params=(json.dumps(biz, ensure_ascii=False), agent_id, rcp_stripped))
 
-                    # # обновим дату для WS
-                    # db_time = await get_bot_customer_messages(business_id, agent_id, rcp)
-                    # created_at = (
-                    #     db_time[0]["created_at"].isoformat()
-                    #     if db_time else datetime.now(timezone.utc).isoformat()
-                    # )
-
                 # Обновляем список чатов
                 await manager_chat.send_personal_message({
                     "type": "new_message",
@@ -540,8 +533,6 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                         "created_at": created_at
                     }
                 }, agent_id)
-
-            # пауза между пачками
             await asyncio.sleep(1)
 
         return RedirectResponse("/business/waba", status_code=303)

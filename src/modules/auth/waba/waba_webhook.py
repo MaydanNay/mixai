@@ -102,8 +102,12 @@ async def insert_bot_customers(
             INSERT INTO bots.bot_customers(
                 business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
             VALUES 
-                ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-            ON CONFLICT (agent_id, customer_id) DO NOTHING;
+                ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+            ON CONFLICT (agent_id, customer_id) DO UPDATE
+            SET customer_name = EXCLUDED.customer_name,
+                customer_avatar = EXCLUDED.customer_avatar,
+                customer_message = EXCLUDED.customer_message,
+                updated_at = CURRENT_TIMESTAMP
         ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
