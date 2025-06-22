@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const timerButton = document.getElementById('timer-button');
     const timerOptions = document.getElementById('timer-options');
-    const replyButton = document.getElementById('manual-reply-button');
+    const replyButton = document.getElementById('manual-response-btn');
     const inputContainer = document.querySelector('.chat-input-container');
     const toggleContainer = document.querySelector('.ai-toggle-container');
 
