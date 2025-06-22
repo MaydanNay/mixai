@@ -267,13 +267,11 @@ import logging
 import asyncio
 import pandas as pd
 from cryptography.fernet import Fernet
-from datetime import datetime, timezone
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
 
 from src.database.db_connection import db_conn
-from src.database.db_queries_bot import bot_db
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.auth.waba.waba_message_templates import get_message_templates
@@ -304,7 +302,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/waba/mailing", response_class=HTMLResponse)
     async def get_waba_mailing(request: Request, waba_id: int | None = Cookie(default=None)):
         rows = await db_conn.execute_query("""
-            SELECT business_name, waba_access_token
+            SELECT waba_access_token
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """, (waba_id,))
@@ -319,8 +317,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         name_templates = [tpl["name"] for tpl in data]
 
         return templates.TemplateResponse(
-            "waba-mailing.html",
-            {"request": request, "name_templates": name_templates}
+            "waba-mailing.html", {"request": request, "name_templates": name_templates}
         )
 
     @business_router.post("/send_bulk_message", response_class=HTMLResponse)
@@ -332,20 +329,18 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     ):
         # 1) Достать из БД access_token и т.д.
         rows = await db_conn.execute_query("""
-            SELECT business_id, business_name, agent_id, waba_phone_number_id, waba_phone_number, waba_access_token
+            SELECT business_id, agent_id, waba_phone_number_id, waba_access_token
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """, (waba_id,))
         if not rows:
             return HTMLResponse(content="WABA не найден", status_code=404)
 
-        phone_number_id = rows[0]["waba_phone_number_id"]
         business_id = rows[0]["business_id"]
         agent_id = rows[0]["agent_id"]
+        phone_number_id = rows[0]["waba_phone_number_id"]
         enc_token = rows[0]["waba_access_token"]
         access_token = cipher.decrypt(enc_token.encode()).decode()
-        business_name = rows[0]["business_name"]
-        waba_phone_number = rows[0]["waba_phone_number"]
         
         # 2) Получить метаданные шаблона
         user_templates = await get_message_templates(str(waba_id), access_token)
@@ -370,14 +365,14 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                 template_components.append({
                     "type": "header",
                     "parameters": [
-                        { "type": "image", "image": { "link": handle } }
+                        {"type": "image", "image": { "link": handle }}
                     ]
                 })
             elif t == "HEADER" and comp.get("format") == "TEXT":
                 template_components.append({
                     "type": "header",
                     "parameters": [
-                        { "type": "text", "text": comp.get("text", "") }
+                        {"type": "text", "text": comp.get("text", "")}
                     ]
                 })
             elif t == "BODY":
@@ -445,8 +440,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     recipient=rcp,
                     template_name=template_name,
                     template_components=template_components
-                )
-                for rcp in batch
+                ) for rcp in batch
             ]
             results = await asyncio.gather(*tasks)
 
@@ -454,45 +448,66 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                 if not isinstance(res, dict):
                     logging.error(f"send_whatsapp_message вернул не dict для {rcp}: {res!r}")
                     continue
-                if res.get("success"):
-                    biz = {
-                        "role": "business",
-                        "content": template_text,
-                        "attachments": []
-                    }
-                    service = "whatsapp_business_account"
+                if not res.get("success"):
+                    logging.error(f"Ошибка отправки {rcp}: {res.get('error')}")
+                    continue
+
+                # убираем ведущий '+'
+                rcp_stripped = rcp.lstrip('+')
+
+                # попытаемся найти в bot_customers существующую запись
+                existing = await db_conn.execute_query('''
+                    SELECT customer_name, customer_avatar
+                    FROM bots.bot_customers
+                    WHERE agent_id = $1 AND customer_id = $2
+                ''', params=(agent_id, rcp_stripped), fetch=True)
+                if existing:
+                    customer_name = existing[0]["customer_name"]
+                    customer_avatar = existing[0]["customer_avatar"]
+                else:
+                    customer_name = rcp_stripped
+                    customer_avatar = "/chat/images/defaultavatar.png"
                     
-                    # 1) Upsert в bot_customers
-                    await db_conn.execute_query('''
-                        INSERT INTO bots.bot_customers
-                            (business_id, agent_id, service, access_token, phone_id,
-                            customer_id, customer_name, customer_avatar, customer_message)
-                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)
-                        ON CONFLICT (agent_id, customer_id) DO UPDATE
-                            SET customer_name   = EXCLUDED.customer_name,
-                                customer_avatar = EXCLUDED.customer_avatar
-                    ''', params=(
-                        business_id, agent_id, service, enc_token, phone_number_id,
-                        rcp, rcp, "", json.dumps(biz, ensure_ascii=False)
-                    ))
+                biz = {
+                    "role": "business",
+                    "content": template_text,
+                    "attachments": []
+                }
+                service = "whatsapp_business_account"
+                    
+                # 1) Upsert в bot_customers
+                await db_conn.execute_query('''
+                    INSERT INTO bots.bot_customers(
+                        business_id, agent_id, service, access_token, phone_id,
+                        customer_id, customer_name, customer_avatar, customer_message)
+                    VALUES 
+                        ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+                    ON CONFLICT (agent_id, customer_id) DO UPDATE
+                        SET customer_name = EXCLUDED.customer_name,
+                            customer_avatar = EXCLUDED.customer_avatar
+                ''', params=(
+                    business_id, agent_id, service, enc_token, phone_number_id,
+                    rcp_stripped, customer_name, customer_avatar, json.dumps(biz, ensure_ascii=False)
+                ))
 
-                    # вставляем бизнес-сообщение и сразу возвращаем created_at
-                    row = await db_conn.execute_query('''
-                        INSERT INTO bots.bot_customer_messages
-                            (business_id, agent_id, service, customer_id, business_response)
-                        VALUES 
-                            ($1,$2,$3,$4,$5::jsonb)
-                        RETURNING created_at
-                    ''', (business_id, agent_id, service, rcp, json.dumps(biz, ensure_ascii=False)),
-                    fetch=True)
-                    created_at = row[0]["created_at"].isoformat()
+                # вставляем бизнес-сообщение и сразу возвращаем created_at
+                row = await db_conn.execute_query('''
+                    INSERT INTO bots.bot_customer_messages
+                        (business_id, agent_id, service, customer_id, business_response)
+                    VALUES 
+                        ($1, $2, $3, $4, $5::jsonb)
+                    RETURNING created_at
+                ''', params=(
+                    business_id, agent_id, service, rcp_stripped, json.dumps(biz, ensure_ascii=False)
+                ), fetch=True)
+                created_at = row[0]["created_at"].isoformat()
 
-                    # обновляем updated_at и customer_message в главной таблице
-                    await db_conn.execute_query('''
-                        UPDATE bots.bot_customers
-                        SET customer_message = $1, updated_at = CURRENT_TIMESTAMP
-                        WHERE agent_id=$2 AND customer_id=$3
-                    ''', params=(json.dumps(biz, ensure_ascii=False), agent_id, rcp))
+                # обновляем updated_at и customer_message в главной таблице
+                await db_conn.execute_query('''
+                    UPDATE bots.bot_customers
+                    SET customer_message = $1, updated_at = CURRENT_TIMESTAMP
+                    WHERE agent_id = $2 AND customer_id = $3
+                ''', params=(json.dumps(biz, ensure_ascii=False), agent_id, rcp_stripped))
 
                     # # обновим дату для WS
                     # db_time = await get_bot_customer_messages(business_id, agent_id, rcp)
@@ -501,32 +516,32 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     #     if db_time else datetime.now(timezone.utc).isoformat()
                     # )
 
-                    # 1) Обновляем список чатов
-                    await manager_chat.send_personal_message({
-                        "type": "new_message",
-                        "customer_id": rcp,
-                        "customer_name": rcp,            # или реальное имя
-                        "customer_avatar": "/chat/images/defaultavatar.png",
-                        "message": {
-                            "role": "business",
-                            "text_response": template_text,
-                            "attachments": [],
-                            "created_at": created_at
-                        }
-                    }, agent_id)
+                # Обновляем список чатов
+                await manager_chat.send_personal_message({
+                    "type": "new_message",
+                    "customer_id": rcp_stripped,
+                    "customer_name": customer_name,
+                    "customer_avatar": customer_avatar,
+                    "message": {
+                        "role": "business",
+                        "text_response": template_text,
+                        "attachments": [],
+                        "created_at": created_at
+                    }
+                }, agent_id)
 
-                    # 2) Если чат открыт — вставляем само сообщение
-                    await manager_chat.send_personal_message({
-                        "type": "sent_message",
-                        "customer_id": rcp,
-                        "message": {
-                            "text_response": template_text,
-                            "attachments": [],
-                            "created_at": created_at
-                        }
-                    }, agent_id)
-                else:
-                    logging.error(f"Ошибка отправки {rcp}: {res.get('error')}")
+                # Если чат открыт - вставляем само сообщение
+                await manager_chat.send_personal_message({
+                    "type": "sent_message",
+                    "customer_id": rcp_stripped,
+                    "message": {
+                        "text_response": template_text,
+                        "attachments": [],
+                        "created_at": created_at
+                    }
+                }, agent_id)
+
+            # пауза между пачками
             await asyncio.sleep(1)
 
         return RedirectResponse("/business/waba", status_code=303)
