@@ -221,7 +221,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         )
                         media_data = response.json()
                         img_url = media_data.get("url")
-                    attachments = [{"type": "image", "payload": {"url": img_url}}]
+                    attachments = [img_url]
                 else:
                     text_body = msg.get("text", {}).get("body", "")
                     attachments = []
