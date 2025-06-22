@@ -238,6 +238,7 @@ def chat(mixs_router: APIRouter, templates):
                     new_filename = f"{unique_id}_{base_name}.jpg"
                     file_path = os.path.join(upload_dir, new_filename)
                     image.save(file_path, "JPEG")
+                    url = f"{request.base_url}{upload_dir}/{new_filename}"
                 except Exception as e:
                     logging.error(f"Ошибка обработки изображения: {e}")
                     with open(file_path, "wb") as f:
@@ -246,10 +247,8 @@ def chat(mixs_router: APIRouter, templates):
             # Для видео или других типов: сохраняем как есть
             with open(file_path, "wb") as f:
                 f.write(content)
-
-        # Формируем URL
-        url = f"{request.base_url}uploads/{new_filename}"
-
+                url = f"{request.base_url}uploads/{new_filename}"
+            
         return {"url": url}
 
 
