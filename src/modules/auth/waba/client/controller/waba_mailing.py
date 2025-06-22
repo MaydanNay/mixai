@@ -462,6 +462,20 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     }
                     service = "whatsapp_business_account"
                     
+                    # 1) Upsert в bot_customers
+                    await db_conn.execute_query('''
+                        INSERT INTO bots.bot_customers
+                            (business_id, agent_id, service, access_token, phone_id,
+                            customer_id, customer_name, customer_avatar, customer_message)
+                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)
+                        ON CONFLICT (agent_id, customer_id) DO UPDATE
+                            SET customer_name   = EXCLUDED.customer_name,
+                                customer_avatar = EXCLUDED.customer_avatar
+                    ''', params=(
+                        business_id, agent_id, service, enc_token, phone_number_id,
+                        rcp, rcp, "", json.dumps(biz, ensure_ascii=False)
+                    ))
+
                     # вставляем бизнес-сообщение и сразу возвращаем created_at
                     row = await db_conn.execute_query('''
                         INSERT INTO bots.bot_customer_messages
