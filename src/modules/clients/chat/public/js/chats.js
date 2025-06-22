@@ -523,6 +523,9 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
             if (isNaN(expiresAt.getTime())) {
                 console.error("Некорректный формат expires_at:", data.expires_at);
                 showNotification("Ошибка: неверное время истечения.");
+                chatInputContainer.style.display = "none";
+                manualResponseBtn.style.display = "block";
+                timerDiv.style.display = "none";
                 return;
             }
             const now = new Date();
@@ -543,6 +546,12 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
         }
     } catch (err) {
         console.error("Ошибка загрузки истории:", err);
+        const chatInputContainer = document.querySelector(".chat-input-container");
+        const manualResponseBtn = document.getElementById("manual-response-btn");
+        const timerDiv = document.getElementById("manual-response-timer");
+        chatInputContainer.style.display = "none";
+        manualResponseBtn.style.display = "block";
+        timerDiv.style.display = "none";
     }
 }
 

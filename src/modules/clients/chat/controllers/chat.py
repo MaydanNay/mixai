@@ -211,7 +211,7 @@ def chat(mixs_router: APIRouter, templates):
             "Content-Disposition": f"attachment; filename={filename}"
         }
 
-        return Response(content=content, media_type=content_type)
+        return Response(content=content, media_type=content_type, headers=headers)
 
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(request: Request, file: UploadFile = File(...)):
@@ -322,17 +322,7 @@ def chat(mixs_router: APIRouter, templates):
                             filename = os.path.basename(attachment)
                             logging.info(f"Отправляем запрос для документа: {json.dumps(message, ensure_ascii=False)}")
                             
-                            # Специальная обработка для TXT
-                            if file_ext == '.txt':
-                                await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    document_url=attachment,
-                                    filename=filename
-                                )
-                            
-                            elif file_ext in ['.jpg', '.jpeg', '.png']:
+                            if file_ext in ['.jpg', '.jpeg', '.png']:
                                 await send_whatsapp_message(
                                     access_token=access_token,
                                     phone_number_id=phone_number_id,

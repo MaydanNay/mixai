@@ -1,6 +1,7 @@
 import os
 import json
 import hmac
+import uuid
 import httpx
 import hashlib
 import logging
@@ -28,6 +29,23 @@ cipher = Fernet(ENCRYPTION_KEY)
 
 # Хранилище обработчиков
 _bot_handlers = {}
+
+async def download_and_save_image(img_url: str, access_token: str) -> str:
+    async with httpx.AsyncClient() as client:
+        response = await client.get(img_url, headers={"Authorization": f"Bearer {access_token}"})
+        if response.status_code == 200:
+            content = response.content
+            ext = ".jpg"  # Можно улучшить, определяя тип по mime-type
+            unique_id = uuid.uuid4().hex
+            new_filename = f"{unique_id}{ext}"
+            file_path = os.path.join("uploads", new_filename)
+            os.makedirs("uploads", exist_ok=True)
+            with open(file_path, "wb") as f:
+                f.write(content)
+            return f"/uploads_files/{new_filename}"  # Относительный путь для фронтенда
+        else:
+            logging.error(f"Не удалось скачать изображение: {response.status_code}")
+            return ""
 
 async def fetch_business_avatar(phone_number_id: str, access_token: str) -> str:
     """Возвращает profile_picture_url бизнес‑аккаунта"""
@@ -151,7 +169,8 @@ async def save_db(
             "message": {
                 "role": "customer",
                 "text_response": customer_message["content"],
-                "attachments": customer_message["attachments"][0] if customer_message["attachments"] else None,
+                # "attachments": customer_message["attachments"][0] if customer_message["attachments"] else None,
+                "attachments": customer_message["attachments"],
                 "created_at": created_at
             }
         }
@@ -221,7 +240,9 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         )
                         media_data = response.json()
                         img_url = media_data.get("url")
-                    attachments = [img_url]
+                    saved_url = await download_and_save_image(img_url, waba_token)
+                    attachments = [saved_url] if saved_url else []
+                    # attachments = [img_url]
                 else:
                     text_body = msg.get("text", {}).get("body", "")
                     attachments = []
