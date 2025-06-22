@@ -148,13 +148,13 @@ def chat(mixs_router: APIRouter, templates):
         else:
             expires_at = None
 
+        logging.info(f"manual_response: {manual_response}, expires_at: {expires_at}")
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
 
     @mixs_router.post("/api/set_manual_response")
     async def set_manual_response(
-        request: Request,
-        current_user: dict = Depends(get_current_user_optional)
+        request: Request, current_user: dict = Depends(get_current_user_optional)
     ):
         data = await request.json()
         customer_id = data.get("customer_id")
@@ -163,10 +163,17 @@ def chat(mixs_router: APIRouter, templates):
             return {"status": "error", "message": "Missing customer_id or agent_id"}
         
         # Обновляем запись в БД
+        # await db_conn.execute_query('''
+        #     UPDATE bots.bot_customers
+        #     SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
+        #     WHERE agent_id = $1 AND customer_id = $2
+        # ''', params=(agent_id, customer_id))
+
         await db_conn.execute_query('''
-            UPDATE bots.bot_customers
-            SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
-            WHERE agent_id = $1 AND customer_id = $2
+            INSERT INTO bots.bot_customers (agent_id, customer_id, manual_response, manual_response_expires_at)
+            VALUES ($1, $2, TRUE, NOW() + INTERVAL '30 minutes')
+            ON CONFLICT (agent_id, customer_id)
+            DO UPDATE SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
         ''', params=(agent_id, customer_id))
         
         # Получаем обновлённое значение manual_response_expires_at
