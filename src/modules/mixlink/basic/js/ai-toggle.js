@@ -12,7 +12,6 @@ document.addEventListener('DOMContentLoaded', () => {
     replyButton.addEventListener('click', () => {
         inputContainer.classList.remove('hidden');
         toggleContainer.classList.add('hidden');
-        console.log(`Владелец отвечает вручную. AI отключён на ${selectedMinutes} мин`);
     });
 
     // Показать/скрыть дропдаун

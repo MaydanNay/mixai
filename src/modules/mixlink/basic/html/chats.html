@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/chat/css/attach.css">
     <link rel="stylesheet" href="/chat/css/gallery.css">
     <link rel="stylesheet" href="/chat/css/filter.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <style>
         #manual-response-timer {
             text-align: center;
@@ -18,8 +19,11 @@
             font-size: 14px;
             color: #333;
         }
+        /* Скрываем bottom-nav, когда открыт чат-диалог */
+        #chat-dialog:not(.hidden) ~ #bottomNav {
+            display: none;
+        }
     </style>
-    <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
 {% endblock %}
 
@@ -111,12 +115,14 @@
                 </button>
                 <div class="timer-dropdown">
                     <button class="timer-button" id="timer-button">
-                        <img src="/mixlink/images/timer.svg"> на 30 мин 
+                        <img src="/mixlink/basic/images/timer.svg"> на 30 мин 
                     </button>
                     <ul class="timer-options hidden" id="timer-options">
-                        <li onclick="setTimer(10)">10 мин</li>
+                        <li onclick="setTimer(5)">5 мин</li>
+                        <li onclick="setTimer(15)">15 мин</li>
                         <li onclick="setTimer(30)">30 мин</li>
                         <li onclick="setTimer(60)">1 час</li>
+                        <li onclick="setTimer(180)">3 часа</li>
                     </ul>
                 </div>
             </div>
