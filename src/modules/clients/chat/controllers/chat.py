@@ -6,6 +6,7 @@ import logging
 import asyncio
 from PIL import Image
 from io import BytesIO
+from unidecode import unidecode
 from fastapi import HTTPException, Response, UploadFile, File
 from cryptography.fernet import Fernet
 from datetime import datetime, timezone
@@ -24,6 +25,7 @@ if not os.getenv("ENCRYPTION_KEY"):
 
 # Функция очистки имени файла (адаптация из download_images_crm.py)
 def sanitize_filename(filename: str) -> str:
+    filename = unidecode(filename)
     filename = re.sub(r'[^\w\.-]', '_', filename)
     return filename[:50]
     
