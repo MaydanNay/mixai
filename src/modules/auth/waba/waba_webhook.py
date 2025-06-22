@@ -43,7 +43,6 @@ async def fetch_business_avatar(phone_number_id: str, access_token: str) -> str:
         return data.get("profile_picture_url", "")
 
 
-
 def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     """Проверяет HMAC-SHA256 подпись"""
     if not sig_header:
@@ -222,7 +221,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         )
                         media_data = response.json()
                         img_url = media_data.get("url")
-                    attachments = [img_url]
+                    attachments = [{"type": "image", "payload": {"url": img_url}}]
                 else:
                     text_body = msg.get("text", {}).get("body", "")
                     attachments = []
@@ -244,6 +243,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     "attachments": attachments
                 }
                 logging.info(f"Тип customer_message: {type(customer_message)}, значение: {customer_message}")
+                
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(
                     business_id, agent_id, display_ph,
