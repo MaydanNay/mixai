@@ -14,6 +14,8 @@ async def send_whatsapp_message(
     image_url: str = None,
     audio_url: str = None,
     video_url: str = None,
+    document_url: str = None,
+    filename: str = None,
     caption: str = None,
     template_name: str = None,
     template_language: str = "ru",
@@ -45,12 +47,19 @@ async def send_whatsapp_message(
         message["image"] = {"link": image_url}
         if caption:
             message["image"]["caption"] = caption
+    elif document_url:
+        message["type"] = "document"
+        message["document"] = {"link": document_url}
+        if filename:
+            message["document"]["filename"] = filename
     elif audio_url:
         message["type"] = "audio"
         message["audio"] = {"link": audio_url}
     elif video_url:
         message["type"] = "video"
         message["video"] = {"link": video_url}
+        if caption:
+            message["video"]["caption"] = caption
     else:
         logging.error(f"Не указан тип сообщения для получателя: {recipient}")
         return
