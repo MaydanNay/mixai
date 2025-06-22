@@ -117,6 +117,7 @@ class Dispatch():
                     # if not isinstance(assistant_message["text_response"], str):
                     #     logging.error(f"Некорректный формат ответа: {assistant_message}")
                     #     raise ValueError("Ответ ассистента должен быть строкой")
+                    media_url = assistant_message.get("image_response") or image_request
 
                     if self.channel == "instagram":
                         await send_message_user(
@@ -125,13 +126,29 @@ class Dispatch():
                             assistant_message.get("image_response") or image_request
                         )
                     if self.channel == "whatsapp_business_account":
-                        await send_whatsapp_message(
-                            self.access_token,
-                            self.phone_number_id,
-                            customer_id,
-                            assistant_message["text_response"],
-                            assistant_message.get("image_response") or image_request,
-                        )
+                        if media_url:
+                            # отправляем картинку + подпись
+                            await send_whatsapp_message(
+                                access_token=self.access_token,
+                                phone_number_id=self.phone_number_id,
+                                recipient=customer_id,
+                                image_url=media_url,
+                                caption=assistant_message["text_response"]
+                            )
+                        else:
+                            # await send_whatsapp_message(
+                            #     self.access_token,
+                            #     self.phone_number_id,
+                            #     customer_id,
+                            #     assistant_message["text_response"],
+                            #     assistant_message.get("image_response") or image_request,
+                            # )
+                            await send_whatsapp_message(
+                                access_token=self.access_token,
+                                phone_number_id=self.phone_number_id,
+                                recipient=customer_id,
+                                text=assistant_message["text_response"]
+                            )
                     if self.channel == "ws":
                         await self.manager.send_personal_message(
                             access_token=self.access_token, 
@@ -140,13 +157,17 @@ class Dispatch():
                             assistant_image=assistant_message.get("image_response") or image_request
                         )
                     
+                    attachments = []
+                    if media_url:
+                        attachments.append(media_url)
+
                     # Отправляем в чат через WebSocket
                     message_data = {
                         "type": "ai_response",
                         "customer_id": customer_id,
                         "message": {
                             "text_response": assistant_message["text_response"],
-                            "image_response": assistant_message.get("image_response") or image_request
+                            "attachments": attachments
                         }
                     }
                     await manager_chat.send_personal_message(message_data, self.agent_id)
