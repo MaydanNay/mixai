@@ -475,9 +475,15 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                         "content": template_text,
                         "attachments": []
                     }
-                    await insert_bot_customer_messages(
-                        business_id, agent_id, "whatsapp_business_account", rcp, biz
-                    )
+                    # await insert_bot_customer_messages(
+                    #     business_id, agent_id, "whatsapp_business_account", rcp, biz
+                    # )
+                    await db_conn.execute_query('''
+                        INSERT INTO bots.bot_customer_messages 
+                            (business_id, agent_id, service, customer_id, business_response)
+                        VALUES ($1,$2,$3,$4,$5::jsonb)
+                    ''', params=(business_id, agent_id, "whatsapp_business_account", rcp, json.dumps(biz, ensure_ascii=False)))
+
                     # Обновляем последнее сообщение в bot_customers
                     business_message_json = json.dumps(biz, ensure_ascii=False)
                     await db_conn.execute_query('''
@@ -491,8 +497,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     db_time = await get_bot_customer_messages(business_id, agent_id, rcp)
                     created_at = (
                         db_time[0]["created_at"].isoformat()
-                        if db_time
-                        else datetime.now(timezone.utc).isoformat()
+                        if db_time else datetime.now(timezone.utc).isoformat()
                     )
 
                     # пушим в WS
