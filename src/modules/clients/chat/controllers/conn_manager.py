@@ -49,7 +49,6 @@ class ConnectionManager:
     async def send_personal_message(self, message: dict, agent_id: str):
         if agent_id in self.active_connections:
             for connection in self.active_connections[agent_id]:
-                # await connection.send_text(message)
                 await connection.send_json(message)
         else:
             logging.warning(f"Нет активных соединений для agent_id: {agent_id}")
