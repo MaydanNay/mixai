@@ -1,5 +1,4 @@
-/* Основные стили */
-body {
+/* body {
     margin: 0;
     padding: 0;
     background-color: #101010;
@@ -12,7 +11,6 @@ body {
     scrollbar-color: auto;
 }
 
-/* Мобильный контейнер – фиксированные размеры */
 .mobile-container {
   width: 420px;
   height: 850px;
@@ -27,7 +25,6 @@ body {
   flex-direction: column;
 }
 
-/* Общий стиль для полос прокрутки */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -40,7 +37,7 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #717171;
-}
+} */
 
 /* Фиксированный заголовок приложения */
 .chat-header {
