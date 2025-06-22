@@ -324,18 +324,13 @@ def chat(mixs_router: APIRouter, templates):
                             
                             # Специальная обработка для TXT
                             if file_ext == '.txt':
-                                async with httpx.AsyncClient() as client:
-                                    response = await client.get(attachment)
-                                    if response.status_code == 200:
-                                        text_content = response.text
-                                        await send_whatsapp_message(
-                                            access_token=access_token,
-                                            phone_number_id=phone_number_id,
-                                            recipient=customer_id,
-                                            text=text_content
-                                        )
-                                    else:
-                                        logging.error(f"Не удалось загрузить TXT-файл: {attachment}")
+                                await send_whatsapp_message(
+                                    access_token=access_token,
+                                    phone_number_id=phone_number_id,
+                                    recipient=customer_id,
+                                    document_url=attachment,
+                                    filename=filename
+                                )
                             
                             elif file_ext in ['.jpg', '.jpeg', '.png']:
                                 await send_whatsapp_message(
