@@ -104,13 +104,15 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     currentChatId = customerId;
     currentChatService = service;
     
-    const listEl = document.getElementById("main-chat-list");
-    const dialog = document.getElementById("chat-dialog");
+    openChat();
+
+    // const listEl = document.getElementById("main-chat-list");
+    // const dialog = document.getElementById("chat-dialog");
     const container = document.getElementById("chat-messages");
 
     container.innerHTML = "";
-    listEl.style.display = "none";
-    dialog.style.display = "flex";
+    // listEl.style.display = "none";
+    // dialog.style.display = "flex";
     document.getElementById("chat-title").textContent = customerName;
     document.getElementById("dialog-avatar").src = customerAvatar;
 

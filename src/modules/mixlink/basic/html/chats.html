@@ -19,8 +19,7 @@
             font-size: 14px;
             color: #333;
         }
-        /* Скрываем bottom-nav, когда открыт чат-диалог */
-        #chat-dialog:not(.hidden) ~ #bottomNav {
+        #bottomNav.hide {
             display: none;
         }
     </style>
@@ -198,5 +197,20 @@
 
             window.addEventListener('load', restartTimer);
         })();
+        function openChat() {
+            document.getElementById('main-chat-list').style.display = 'none';
+
+            const dialog = document.getElementById('chat-dialog');
+            dialog.classList.remove('hidden');
+            dialog.style.display = 'flex';
+            document.getElementById('bottomNav').classList.add('hide');
+        }
+        function backToChatList() {
+            document.getElementById('chat-dialog').classList.add('hidden');
+            document.getElementById('main-chat-list').style.display = 'block';
+            document.getElementById('bottomNav').classList.remove('hide');
+            document.getElementById('chat-messages').innerHTML = '';
+        }
     </script>
+    
 {% endblock %}
