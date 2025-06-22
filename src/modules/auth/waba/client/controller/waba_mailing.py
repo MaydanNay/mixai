@@ -1,3 +1,5 @@
+from datetime import datetime
+import json
 import os
 import re
 import io
@@ -12,15 +14,74 @@ from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
 from src.database.db_connection import db_conn
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.waba.waba_message_templates import create_message_templates, get_message_templates
+from src.database.db_queries_bot import bot_db
+from src.modules.clients.chat.controllers.conn_manager import manager_chat
 
-cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
-if not os.getenv("ENCRYPTION_KEY"):
-    raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
+# Настройка шифрования
+key = os.getenv("ENCRYPTION_KEY")
+if not key:
+    raise ValueError("ENCRYPTION_KEY не задан")
+cipher = Fernet(key)
+
+async def insert_bot_customers(
+    business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
+    customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str) -> None:
+    try:
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
+            VALUES 
+                ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            ON CONFLICT (agent_id, customer_id) DO NOTHING;
+        ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
+    except Exception as e:
+        logging.exception(f"[insert_bot_customers] {e}")
+
+async def insert_bot_customer_messages(
+    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict) -> None:
+    """Добавляет данные в таблицу bot_customer_messages"""
+    try:
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customer_messages 
+                (business_id, agent_id, service, customer_id, customer_message)
+            VALUES 
+                ($1, $2, $3, $4, $5::jsonb);
+        ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
+    except Exception as e:
+        logging.exception(f"[insert_bot_customer_messages] {e}")
+
+async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
+    """Извлекает данные из таблицы bot_customer_messages"""
+    try:
+        rows = await db_conn.execute_query('''
+            SELECT agent_id, customer_id, customer_message, assistant_response, created_at
+            FROM bots.bot_customer_messages
+            WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
+        ''', params=(business_id, agent_id, customer_id,), fetch=True)
+        return [dict(row) for row in rows] or []
+    except Exception as e:
+        logging.exception(f"[get_bot_customer_messages] {e}")
+        return []
+
 
 def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/waba/mailing", response_class=HTMLResponse)
     async def get_waba_mailing(request: Request, waba_id: int | None = Cookie(default=None)):
-        get_templates = await get_message_templates(str(waba_id))
+        # Получаем данные из БД
+        query = """
+            SELECT waba_access_token
+            FROM services.whatsapp_business
+            WHERE waba_id = $1
+        """
+        rows = await db_conn.execute_query(query, (waba_id,))
+        if not rows:
+            return HTMLResponse(content="WABA не найден", status_code=404)
+        enc_token = rows[0]["waba_access_token"]
+        access_token = cipher.decrypt(enc_token.encode()).decode()
+
+        get_templates = await get_message_templates(str(waba_id), access_token)
         data = get_templates.get("data", [])
         name_templates = [tpl.get("name") for tpl in data]
 
@@ -33,9 +94,9 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         template_name: str = Form(None),
         waba_id: int | None = Cookie(default=None)
     ):
-        # Получаем phone_number_id и access_token из БД
+        # Получаем данные из БД
         query = """
-            SELECT waba_phone_number_id, waba_access_token
+            SELECT business_id, agent_id, waba_phone_number_id, waba_access_token
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """
@@ -43,9 +104,23 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         if not rows:
             return HTMLResponse(content="WABA не найден", status_code=404)
         phone_number_id = rows[0]["waba_phone_number_id"]
-        
+        business_id = rows[0]["business_id"]
+        agent_id = rows[0]["agent_id"]
         enc_token = rows[0]["waba_access_token"]
         access_token = cipher.decrypt(enc_token.encode()).decode()
+
+        # Получаем шаблон сообщения
+        templates = await get_message_templates(str(waba_id), access_token)
+        template_data = next((tpl for tpl in templates.get("data", []) if tpl.get("name") == template_name), None)
+        if not template_data:
+            return HTMLResponse(content="Шаблон не найден", status_code=404)
+        
+        # Извлекаем текст шаблона из компонента BODY
+        body_component = next((comp for comp in template_data.get("components", []) if comp.get("type") == "BODY"), None)
+        if not body_component:
+            return HTMLResponse(content="Шаблон не содержит текстовой части", status_code=400)
+        template_text = body_component.get("text", "")
+        attachments = []
 
         # Список для всех получателей
         recipients_list = []
@@ -78,10 +153,6 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         # Если нет ни одного получателя
         if not recipients_list:
             return HTMLResponse(content="Не указаны получатели", status_code=400)
-
-        # Проверяем, что указан шаблон сообщения
-        if not template_name:
-            return HTMLResponse(content="Не указан тип сообщения", status_code=400)
 
         # Валидация и нормализация номеров
         valid_recipients = []
@@ -121,7 +192,54 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     template_components=template_components
                 ) for recipient in batch
             ]
-            await asyncio.gather(*tasks)
+            results = await asyncio.gather(*tasks)
+
+            # Сохраняем данные в БД
+            for recipient, result in zip(batch, results):
+                if result.get("success"):
+                    # Формируем сообщение для сохранения
+                    business_message = {
+                        "role": "business",
+                        "content": template_text,  # Текст шаблона
+                        "attachments": attachments  # Вложения, если есть
+                    }
+                    # Сохраняем в bot_customer_messages
+                    await insert_bot_customer_messages(
+                        business_id=business_id,
+                        agent_id=agent_id,
+                        service="whatsapp_business_account",
+                        customer_id=recipient,
+                        customer_message=business_message
+                    )
+                    # Обновляем последнее сообщение в bot_customers
+                    business_message_json = json.dumps(business_message, ensure_ascii=False)
+                    await db_conn.execute_query('''
+                        UPDATE bots.bot_customers
+                        SET business_response = $1,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE agent_id = $2 AND customer_id = $3
+                    ''', params=(business_message_json, agent_id, recipient))
+
+                    msgs = await get_bot_customer_messages(business_id, agent_id, recipient)
+                    if msgs:
+                        # created_at = msgs[0]["created_at"].isoformat()
+                        created_at = msgs[0]["created_at"].isoformat() if msgs else datetime.utcnow().isoformat()
+
+                    # Формируем данные для отправки websocket
+                    message_data = {
+                        "type": "new_message",
+                        "business_id": business_id,
+                        "customer_id": recipient,
+                        "message": {
+                            "role": "business",
+                            "text_response": template_text,
+                            "attachments": attachments,
+                            "created_at": created_at
+                        }
+                    }
+                    await manager_chat.send_personal_message(message_data, agent_id)
+                else:
+                    logging.error(f"Ошибка отправки сообщения для {recipient}: {result.get('error')}")
             await asyncio.sleep(1)
 
         return RedirectResponse("/business/waba", status_code=303)

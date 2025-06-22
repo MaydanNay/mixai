@@ -5,12 +5,10 @@ import aiohttp
 
 from src.modules.auth.utils.retry import make_api_call
 
-WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
-
-async def upload_media(waba_id: str, media_file: bytes, media_type: str) -> str:
+async def upload_media(waba_id: str, waba_token: str, media_file: bytes, media_type: str) -> str:
     """Загрузка медиа-файла и получение handle"""
     url = f"https://graph.facebook.com/v22.0/{waba_id}/media"
-    headers = {"Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"}
+    headers = {"Authorization": f"Bearer {waba_token}"}
     form_data = aiohttp.FormData()
     form_data.add_field("file", media_file, content_type=media_type)
     form_data.add_field("messaging_product", "whatsapp")
@@ -27,6 +25,7 @@ async def upload_media(waba_id: str, media_file: bytes, media_type: str) -> str:
 
 async def create_message_templates(
     waba_id: str,
+    waba_token: str,
     name_templates: str,
     language_templates: str,
     body_text: str,
@@ -41,7 +40,7 @@ async def create_message_templates(
     url = f"https://graph.facebook.com/v22.0/{waba_id}/message_templates"
     headers = {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"
+        "Authorization": f"Bearer {waba_token}"
     }
 
     # Обработка заголовка
@@ -60,7 +59,7 @@ async def create_message_templates(
             "DOCUMENT": ["application/pdf"]
         }.get(header_format)
         media_type = media_type_dict[0]
-        media_handle = await upload_media(waba_id, header_media, media_type)
+        media_handle = await upload_media(waba_id, waba_token, header_media, media_type)
         components.append({
             "type": "HEADER",
             "format": header_format,
@@ -121,23 +120,23 @@ async def create_message_templates(
                 return {"error": error}
 
 
-async def get_message_templates(waba_id):
+async def get_message_templates(waba_id, waba_token):
     """Получение шаблонов сообщений"""
     user_message_templates = await make_api_call(
         url=f"https://graph.facebook.com/v22.0/{waba_id}/message_templates",
         params={
             "fields": "language,name,rejected_reason,status,category,sub_category,last_updated_time,components,quality_score",
             "limit": 50,
-            "access_token": WHATSAPP_ACCESS_TOKEN
+            "access_token": waba_token
         })
     logging.info(f"\nПолучены шаблоны сообщений: {json.dumps(user_message_templates, indent=4, ensure_ascii=False)}\n")
     return user_message_templates
 
 
-async def delete_message_templates(waba_business_id: str, name_templates: str):
+async def delete_message_templates(waba_business_id: str, waba_token: str, name_templates: str):
     """Удаление шаблонов сообщений"""
     url = f"https://graph.facebook.com/v22.0/{waba_business_id}/message_templates?name={name_templates}"
-    headers = {"Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}"}
+    headers = {"Authorization": f"Bearer {waba_token}"}
     async with aiohttp.ClientSession() as session:
         async with session.delete(url, headers=headers) as response:
             if response.status == 200:

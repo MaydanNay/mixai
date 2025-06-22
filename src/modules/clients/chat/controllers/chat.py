@@ -20,9 +20,11 @@ from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
-cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
-if not os.getenv("ENCRYPTION_KEY"):
-    raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
+# Настройка шифрования
+key = os.getenv("ENCRYPTION_KEY")
+if not key:
+    raise ValueError("ENCRYPTION_KEY не задан")
+cipher = Fernet(key)
 
 # Функция очистки имени файла (адаптация из download_images_crm.py)
 def sanitize_filename(filename: str) -> str:

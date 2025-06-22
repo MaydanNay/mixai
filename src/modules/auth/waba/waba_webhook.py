@@ -24,8 +24,10 @@ WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
 GRAPH_API_URL = "https://graph.facebook.com/v22.0"
 
 # Настройка шифрования
-ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
-cipher = Fernet(ENCRYPTION_KEY)
+key = os.getenv("ENCRYPTION_KEY")
+if not key:
+    raise ValueError("ENCRYPTION_KEY не задан")
+cipher = Fernet(key)
 
 # Хранилище обработчиков
 _bot_handlers = {}
@@ -169,7 +171,6 @@ async def save_db(
             "message": {
                 "role": "customer",
                 "text_response": customer_message["content"],
-                # "attachments": customer_message["attachments"][0] if customer_message["attachments"] else None,
                 "attachments": customer_message["attachments"],
                 "created_at": created_at
             }
