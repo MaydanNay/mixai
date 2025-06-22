@@ -181,7 +181,7 @@ def chat(mixs_router: APIRouter, templates):
         return {"status": "ok", "expires_at": expires_at_timestamp}  
 
 
-    @mixs_router.get("/uploads/{filename}")
+    @mixs_router.get("/uploads_files/{filename}")
     async def serve_uploaded_file(filename: str):
         logging.info(f"Запрос на файл: {filename}")
         file_path = os.path.join("uploads", filename)
@@ -247,7 +247,7 @@ def chat(mixs_router: APIRouter, templates):
             # Для видео или других типов: сохраняем как есть
             with open(file_path, "wb") as f:
                 f.write(content)
-                url = f"{request.base_url}uploads/{new_filename}"
+                url = f"{request.base_url}uploads_files/{new_filename}"
             
         return {"url": url}
 
