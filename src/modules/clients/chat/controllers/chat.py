@@ -403,6 +403,7 @@ def chat(mixs_router: APIRouter, templates):
                             )
                         for attachment in attachments:
                             file_ext = os.path.splitext(attachment)[1].lower()
+                            filename = os.path.basename(attachment)
                             if file_ext in ['.jpg', '.jpeg', '.png']:
                                 await send_whatsapp_message(
                                     access_token=access_token,
@@ -427,7 +428,6 @@ def chat(mixs_router: APIRouter, templates):
                                     audio_url=attachment
                                 )
                             elif file_ext in ['.pdf', '.doc', '.docx', '.txt', '.xlsx', '.xls', '.ppt', '.pptx']:
-                                filename = os.path.basename(attachment)
                                 await send_whatsapp_message(
                                     access_token=access_token,
                                     phone_number_id=phone_number_id,

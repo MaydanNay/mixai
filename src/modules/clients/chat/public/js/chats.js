@@ -2,29 +2,6 @@
 // let currentChatService = null;
 // let timerInterval = null;
 
-// // Функция запуска таймера
-// function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown) {
-//     if (timerInterval) clearInterval(timerInterval);
-    
-//     const updateTimer = () => {
-//         const now = new Date();
-//         const timeLeft = expiresAt - now;
-//         if (timeLeft <= 0) {
-//             clearInterval(timerInterval);
-//             timerCountdown.textContent = "0:00";
-//             chatInputContainer.style.display = "none";
-//             manualResponseBtn.style.display = "block";
-//             timerDiv.style.display = "none";
-//         } else {
-//             const minutes = Math.floor(timeLeft / 60000);
-//             const seconds = Math.floor((timeLeft % 60000) / 1000);
-//             timerCountdown.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-//         }
-//     };
-//     updateTimer();
-//     timerInterval = setInterval(updateTimer, 1000);
-// }
-
 // // Переход в чат и загрузка истории
 // async function navigateToChat(customerId, customerName, customerAvatar, service) {
 //     currentChatId = customerId;
@@ -408,7 +385,6 @@
 // let socket;
 
 // function appendMessage(message, role) {
-//     console.log(`[appendMessage] role=${role}, message=${JSON.stringify(message)}`);
 //     const container = document.getElementById("chat-messages");
 //     if (!container) {
 //         console.error("Контейнер chat-messages не найден");
@@ -485,7 +461,6 @@
 // });
 
 // window.addEventListener("beforeunload", () => socket.close());
-
 
 let currentChatId = null;
 let currentChatService = null;
@@ -687,7 +662,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 showNotification("Нельзя прикрепить больше 10 файлов!");
                 return;
             }
-            
+
             files.forEach(file => {
                 const reader = new FileReader();
                 reader.onload = () => {
@@ -889,6 +864,7 @@ function appendMessage(message, role, created_at = null) {
 
             let mediaEl;
             if (['jpg', 'jpeg', 'png'].includes(ext)) {
+                wrapper.classList.add("image");
                 mediaEl = document.createElement("img");
                 mediaEl.src = attachment;
                 mediaEl.className = "message-image";
