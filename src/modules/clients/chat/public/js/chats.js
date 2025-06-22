@@ -290,20 +290,29 @@ function openMediaModal(gallery, currentIndex) {
         modal = document.createElement("div");
         modal.id = "media-modal";
         Object.assign(modal.style, {
-            position: "fixed", top: 0, left: 0,
-            width: "100%", height: "100%",
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
             backgroundColor: "rgba(0,0,0,0.8)",
-            display: "flex", alignItems: "center", justifyContent: "center",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             zIndex: 10000
         });
-        modal.onclick = () => modal.style.display = "none";
+        // modal.onclick = () => modal.style.display = "none";
         document.body.appendChild(modal);
     }
     modal.innerHTML = "";
     modal.style.display = "flex";
 
+    // Контейнер для медиа
     const mediaContainer = document.createElement("div");
     mediaContainer.style.position = "relative";
+    mediaContainer.style.display = "flex";
+    mediaContainer.style.alignItems = "center";
+    mediaContainer.style.justifyContent = "center";
 
     const fileData = gallery[currentIndex];
     let mediaEl;
@@ -312,12 +321,16 @@ function openMediaModal(gallery, currentIndex) {
         mediaEl.src = fileData.url;
         mediaEl.style.maxWidth = "80%";
         mediaEl.style.maxHeight = "80%";
+        mediaEl.style.margin = "auto";
+        mediaEl.style.display = "block";
     } else if (fileData.type.startsWith("video")) {
         mediaEl = document.createElement("video");
         mediaEl.src = fileData.url;
         mediaEl.controls = true;
         mediaEl.style.maxWidth = "90%";
         mediaEl.style.maxHeight = "90%";
+        mediaEl.style.margin = "auto";
+        mediaEl.style.display = "block";
     } else {
         mediaEl = document.createElement("a");
         mediaEl.href = fileData.url;
@@ -329,6 +342,21 @@ function openMediaModal(gallery, currentIndex) {
     mediaContainer.appendChild(mediaEl);
     modal.appendChild(mediaContainer);
 
+    // Кнопка закрытия (крестик)
+    const closeBtn = document.createElement("button");
+    closeBtn.textContent = "×";
+    closeBtn.style.position = "absolute";
+    closeBtn.style.top = "10px";
+    closeBtn.style.right = "10px";
+    closeBtn.style.background = "none";
+    closeBtn.style.border = "none";
+    closeBtn.style.color = "#fff";
+    closeBtn.style.fontSize = "2em";
+    closeBtn.style.cursor = "pointer";
+    closeBtn.onclick = () => modal.style.display = "none";
+    modal.appendChild(closeBtn);
+
+    // Стрелки для перелистывания
     if (gallery.length > 1) {
         const nav = (dir) => {
             let idx = currentIndex + dir;
@@ -338,16 +366,38 @@ function openMediaModal(gallery, currentIndex) {
         };
         const left = document.createElement("button");
         left.textContent = "<";
-        Object.assign(left.style, { position: "absolute", left: "10px", top: "50%", fontSize: "2em", background: "none", border: "none", color: "#fff", cursor: "pointer" });
+        Object.assign(left.style, { 
+            position: "absolute", 
+            left: "10px", 
+            top: "50%", 
+            fontSize: "2em",
+            background: "none",
+            border: "none",
+            color: "#fff",
+            cursor: "pointer"
+        });
         left.onclick = e => { e.stopPropagation(); nav(-1); };
         const right = document.createElement("button");
         right.textContent = ">";
-        Object.assign(right.style, { position: "absolute", right: "10px", top: "50%", fontSize: "2em", background: "none", border: "none", color: "#fff", cursor: "pointer" });
+        Object.assign(right.style, {
+            position: "absolute",
+            right: "10px",
+            top: "50%",
+            fontSize: "2em",
+            background: "none",
+            border: "none",
+            color: "#fff",
+            cursor: "pointer"
+        });
         right.onclick = e => { e.stopPropagation(); nav(1); };
         modal.appendChild(left);
         modal.appendChild(right);
     }
-    mediaContainer.onclick = e => e.stopPropagation();
+    // Предотвращаем закрытие при клике на медиа
+    mediaContainer.onclick = (e) => e.stopPropagation();
+
+    // Закрытие при клике на фон
+    modal.onclick = () => modal.style.display = "none";
 }
 
 document.getElementById("manual-response-btn").addEventListener("click", async () => {
@@ -384,61 +434,6 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
     }
 });
 
-// function appendMessage(message, role, created_at = null) {
-//     const container = document.getElementById("chat-messages");
-//     const wrapper = document.createElement("div");
-//     wrapper.className = `chat-message ${role}`;
-
-//     if (message.attachments && message.attachments.length > 0) {
-//         message.attachments.forEach(attachment => {
-//             const ext = attachment.split('.').pop().toLowerCase();
-//             const mediaContainer = document.createElement("div");
-//             mediaContainer.className = "image-time-container";
-
-//             let mediaEl;
-//             if (['jpg', 'jpeg', 'png'].includes(ext)) {
-//                 wrapper.classList.add("image");
-//                 mediaEl = document.createElement("img");
-//                 mediaEl.src = attachment;
-//                 mediaEl.className = "message-image";
-//                 mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment }], 0);
-//             } else if (['mp4', '3gp'].includes(ext)) {
-//                 mediaEl = document.createElement("video");
-//                 mediaEl.src = attachment;
-//                 mediaEl.className = "message-video";
-//                 mediaEl.controls = true;
-//             } else {
-//                 mediaEl = document.createElement("a");
-//                 mediaEl.href = attachment;
-//                 mediaEl.textContent = `Файл (${ext})`;
-//                 mediaEl.className = "message-document";
-//                 mediaEl.target = "_blank";
-//             }
-//             mediaContainer.appendChild(mediaEl);
-
-//             const timeSpan = document.createElement("span");
-//             timeSpan.className = "message-time";
-//             timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-//             mediaContainer.appendChild(timeSpan);
-
-//             wrapper.appendChild(mediaContainer);
-//         });
-//     }
-//     if (message.text_response) {
-//         const textSpan = document.createElement("span");
-//         textSpan.className = "message-text";
-//         textSpan.textContent = message.text_response;
-//         wrapper.appendChild(textSpan);
-
-//         const timeSpan = document.createElement("span");
-//         timeSpan.className = "message-time";
-//         timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-//         wrapper.appendChild(timeSpan);
-//     }
-
-//     container.appendChild(wrapper);
-//     wrapper.scrollIntoView({ behavior: "smooth" });
-// }
 
 function appendMessage(message, role, created_at = null) {
     const container = document.getElementById("chat-messages");
@@ -449,7 +444,7 @@ function appendMessage(message, role, created_at = null) {
         message.attachments.forEach(attachment => {
             if (typeof attachment !== 'string') {
                 console.error("Некорректный тип attachment:", attachment);
-                return; // Пропускаем некорректные вложения
+                return;
             }
             const ext = attachment.split('.').pop().toLowerCase();
             const mediaContainer = document.createElement("div");
@@ -468,11 +463,29 @@ function appendMessage(message, role, created_at = null) {
                 mediaEl.className = "message-video";
                 mediaEl.controls = true;
             } else {
-                mediaEl = document.createElement("a");
-                mediaEl.href = attachment;
-                mediaEl.textContent = `Файл (${ext})`;
-                mediaEl.className = "message-document";
-                mediaEl.target = "_blank";
+                // Блок для файла
+                mediaEl = document.createElement("div");
+                mediaEl.className = "file-block";
+                mediaEl.style.display = "flex";
+                mediaEl.style.alignItems = "center";
+                mediaEl.style.cursor = "pointer";
+                mediaEl.style.padding = "10px";
+                mediaEl.style.backgroundColor = "#1C1C1C";
+                mediaEl.style.borderRadius = "5px";
+                mediaEl.onclick = () => window.open(attachment, "_blank");
+
+                const icon = document.createElement("img");
+                icon.src = "/chat/images/pip.png";
+                icon.style.width = "30px";
+                icon.style.height = "30px";
+                icon.style.marginRight = "10px";
+
+                const fileName = document.createElement("span");
+                fileName.textContent = attachment.split('/').pop();
+                fileName.style.color = "#fff";
+
+                mediaEl.appendChild(icon);
+                mediaEl.appendChild(fileName);
             }
             mediaContainer.appendChild(mediaEl);
 
@@ -503,43 +516,43 @@ function appendMessage(message, role, created_at = null) {
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
 
-// Websocket
-let socket;
-document.addEventListener("DOMContentLoaded", () => {
-    socket = new WebSocket(
-        (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business'
-    );
-    socket.onopen = () => console.log("WebSocket для бизнеса открыт");
-    socket.onmessage = (event) => {
-        console.log("Необработанное сообщение:", event.data);
-        let msg;
-        try {
-            msg = JSON.parse(event.data);
-            if (msg.type === "new_message") {
-                if (String(msg.customer_id) === String(currentChatId)) {
-                    appendMessage(msg.message, "customer");
-                } else {
-                    showNotification(`Поступило новое сообщение от ${msg.customer_name}`);
-                    const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
-                    if (chatItem) chatItem.classList.add("new-message");
-                }
-            } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
-                appendMessage(msg.message, "business");
-            } else if (msg.type === "ai_response" && msg.customer_id === currentChatId) {
-                appendMessage(msg.message, "assistant");
-            }
-        } catch (e) {
-            console.error("Некорректный формат сообщения WebSocket:", event.data);
-            return;
-        }
-    };
-    socket.onclose = () => {
-        console.log("WebSocket закрыт, переподключаемся...");
-        setTimeout(() => {
-            socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business');
-        }, 1000);
-    }
-    socket.onerror = (err) => console.error("Ошибка WebSocket:", err);
-});
+// // Websocket
+// let socket;
+// document.addEventListener("DOMContentLoaded", () => {
+//     socket = new WebSocket(
+//         (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business'
+//     );
+//     socket.onopen = () => console.log("WebSocket для бизнеса открыт");
+//     socket.onmessage = (event) => {
+//         console.log("Необработанное сообщение:", event.data);
+//         let msg;
+//         try {
+//             msg = JSON.parse(event.data);
+//             if (msg.type === "new_message") {
+//                 if (String(msg.customer_id) === String(currentChatId)) {
+//                     appendMessage(msg.message, "customer");
+//                 } else {
+//                     showNotification(`Поступило новое сообщение от ${msg.customer_name}`);
+//                     const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
+//                     if (chatItem) chatItem.classList.add("new-message");
+//                 }
+//             } else if (msg.type === "sent_message" && msg.customer_id === currentChatId) {
+//                 appendMessage(msg.message, "business");
+//             } else if (msg.type === "ai_response" && msg.customer_id === currentChatId) {
+//                 appendMessage(msg.message, "assistant");
+//             }
+//         } catch (e) {
+//             console.error("Некорректный формат сообщения WebSocket:", event.data);
+//             return;
+//         }
+//     };
+//     socket.onclose = () => {
+//         console.log("WebSocket закрыт, переподключаемся...");
+//         setTimeout(() => {
+//             socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business');
+//         }, 1000);
+//     }
+//     socket.onerror = (err) => console.error("Ошибка WebSocket:", err);
+// });
 
-window.addEventListener("beforeunload", () => socket.close());
+// window.addEventListener("beforeunload", () => socket.close());
