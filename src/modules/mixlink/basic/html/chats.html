@@ -20,6 +20,7 @@
         }
     </style>
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
 {% endblock %}
 
 {% block content %}
@@ -104,6 +105,25 @@
             Осталось времени: <span id="timer-countdown"></span>
         </div>
 
+        <div class="ai-toggle-container">
+            <p class="ai-status-text">AI-агент сейчас отвечает</p>
+            <div class="ai-toggle-buttons">
+                <button class="manual-reply-button" id="manual-reply-button">
+                    Ответить самому
+                </button>
+                <div class="timer-dropdown">
+                    <button class="timer-button" id="timer-button">
+                        <img src="/mixlink/images/timer.svg"> на 30 мин 
+                    </button>
+                    <ul class="timer-options hidden" id="timer-options">
+                        <li onclick="setTimer(10)">10 мин</li>
+                        <li onclick="setTimer(30)">30 мин</li>
+                        <li onclick="setTimer(60)">1 час</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
         <div class="chat-input-container">
             <button class="attach-button">
                 <img src="/chat/images/pip.png" alt="Attach" class="attach-icon">
@@ -149,6 +169,7 @@
     <script src="/chat/js/manualResponse.js"></script>
     <script src="/chat/js/filter.js"></script>
     <script src="/chat/js/search.js"></script>
+    <script src="/chat/js/ai-toggle.js"></script>
     <script>
         (function() {
             const nav = document.getElementById('bottomNav');

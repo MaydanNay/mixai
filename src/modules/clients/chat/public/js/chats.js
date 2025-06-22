@@ -1,6 +1,5 @@
 let currentChatId = null;
 let currentChatService = null;
-// let timerInterval = null;
 
 function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service }) {
     const list = document.getElementById("main-chat-list");
@@ -257,19 +256,6 @@ async function sendMessage() {
         isSending = false;
     }
 }
-
-// // Обработчик Enter для отправки
-// document.getElementById("message-input").addEventListener("keydown", e => {
-//     if (e.key === "Enter" && !e.shiftKey) {
-//         e.preventDefault();
-//         sendMessage();
-//     }
-// });
-
-// Ресайз при вводе
-// document.getElementById("message-input").addEventListener("input", e => {
-//     resizeInput(e.target);
-// });
 
 document.addEventListener("DOMContentLoaded", () => {
     const inp = document.getElementById("message-input");

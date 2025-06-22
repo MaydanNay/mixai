@@ -1,0 +1,76 @@
+.ai-toggle-container {
+    border-top: 1px solid #1C1C1C;
+    /* padding: 12px; */
+    border-radius: 16px;
+    margin: 16px;
+    text-align: center;
+    font-family: 'Montserrat', sans-serif;
+}
+.ai-status-text {
+    color: #737373;
+    margin-bottom: 10px;
+    font-weight: 500;
+    font-size: 14px;
+}
+.ai-toggle-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.manual-reply-button,
+.timer-button {
+    padding: 12px 20px;
+    border-radius: 30px;
+    border: none;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.timer-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.manual-reply-button {
+    background-color: #CFCFCF;
+    color: #111;
+    font-size: 15px;
+    font-weight: 600;
+}
+.timer-button {
+    background-color: #333;
+    color: #CFCFCF;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;         
+    align-items: center;       
+    justify-content: center;    
+    gap: 8px;  
+}
+
+
+.timer-options {
+    background: #333;
+    bottom: 100%;
+    color: #CFCFCF;
+    list-style: none;
+    margin-bottom: 8px;
+    padding: 8px;
+    border-radius: 10px;
+    position: absolute;
+    z-index: 1000;
+}
+.timer-options li {
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.timer-options li:hover {
+    background: #444;
+}
+.hidden {
+    display: none;
+}

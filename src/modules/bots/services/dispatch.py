@@ -127,7 +127,6 @@ class Dispatch():
                         )
                     if self.channel == "whatsapp_business_account":
                         if media_url:
-                            # отправляем картинку + подпись
                             await send_whatsapp_message(
                                 access_token=self.access_token,
                                 phone_number_id=self.phone_number_id,
@@ -136,13 +135,6 @@ class Dispatch():
                                 caption=assistant_message["text_response"]
                             )
                         else:
-                            # await send_whatsapp_message(
-                            #     self.access_token,
-                            #     self.phone_number_id,
-                            #     customer_id,
-                            #     assistant_message["text_response"],
-                            #     assistant_message.get("image_response") or image_request,
-                            # )
                             await send_whatsapp_message(
                                 access_token=self.access_token,
                                 phone_number_id=self.phone_number_id,
@@ -166,6 +158,7 @@ class Dispatch():
                         "type": "ai_response",
                         "customer_id": customer_id,
                         "message": {
+                            "role": "assistant",
                             "text_response": assistant_message["text_response"],
                             "attachments": attachments
                         }
