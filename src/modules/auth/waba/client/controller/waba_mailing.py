@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -224,9 +224,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     ''', params=(business_message_json, agent_id, recipient))
 
                     msgs = await get_bot_customer_messages(business_id, agent_id, recipient)
-                    if msgs:
-                        # created_at = msgs[0]["created_at"].isoformat()
-                        created_at = msgs[0]["created_at"].isoformat() if msgs else datetime.utcnow().isoformat()
+                    created_at = msgs[0]["created_at"].isoformat() if msgs else datetime.now(timezone.utc).isoformat()
 
                     # Формируем данные для отправки websocket
                     message_data = {
