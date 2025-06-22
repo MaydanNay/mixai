@@ -57,7 +57,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
         console.log("Данные с сервера:", data);
         console.log("manual_response:", data.manual_response);
         console.log("expires_at:", data.expires_at);
-        
+
         if (data.manual_response && data.expires_at) {
             const expiresAt = new Date(data.expires_at * 1000);
             if (isNaN(expiresAt.getTime())) {
@@ -384,13 +384,73 @@ document.getElementById("manual-response-btn").addEventListener("click", async (
     }
 });
 
+// function appendMessage(message, role, created_at = null) {
+//     const container = document.getElementById("chat-messages");
+//     const wrapper = document.createElement("div");
+//     wrapper.className = `chat-message ${role}`;
+
+//     if (message.attachments && message.attachments.length > 0) {
+//         message.attachments.forEach(attachment => {
+//             const ext = attachment.split('.').pop().toLowerCase();
+//             const mediaContainer = document.createElement("div");
+//             mediaContainer.className = "image-time-container";
+
+//             let mediaEl;
+//             if (['jpg', 'jpeg', 'png'].includes(ext)) {
+//                 wrapper.classList.add("image");
+//                 mediaEl = document.createElement("img");
+//                 mediaEl.src = attachment;
+//                 mediaEl.className = "message-image";
+//                 mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment }], 0);
+//             } else if (['mp4', '3gp'].includes(ext)) {
+//                 mediaEl = document.createElement("video");
+//                 mediaEl.src = attachment;
+//                 mediaEl.className = "message-video";
+//                 mediaEl.controls = true;
+//             } else {
+//                 mediaEl = document.createElement("a");
+//                 mediaEl.href = attachment;
+//                 mediaEl.textContent = `Файл (${ext})`;
+//                 mediaEl.className = "message-document";
+//                 mediaEl.target = "_blank";
+//             }
+//             mediaContainer.appendChild(mediaEl);
+
+//             const timeSpan = document.createElement("span");
+//             timeSpan.className = "message-time";
+//             timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+//             mediaContainer.appendChild(timeSpan);
+
+//             wrapper.appendChild(mediaContainer);
+//         });
+//     }
+//     if (message.text_response) {
+//         const textSpan = document.createElement("span");
+//         textSpan.className = "message-text";
+//         textSpan.textContent = message.text_response;
+//         wrapper.appendChild(textSpan);
+
+//         const timeSpan = document.createElement("span");
+//         timeSpan.className = "message-time";
+//         timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+//         wrapper.appendChild(timeSpan);
+//     }
+
+//     container.appendChild(wrapper);
+//     wrapper.scrollIntoView({ behavior: "smooth" });
+// }
+
 function appendMessage(message, role, created_at = null) {
     const container = document.getElementById("chat-messages");
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
 
-    if (message.attachments && message.attachments.length > 0) {
+    if (message.attachments && Array.isArray(message.attachments)) {
         message.attachments.forEach(attachment => {
+            if (typeof attachment !== 'string') {
+                console.error("Некорректный тип attachment:", attachment);
+                return; // Пропускаем некорректные вложения
+            }
             const ext = attachment.split('.').pop().toLowerCase();
             const mediaContainer = document.createElement("div");
             mediaContainer.className = "image-time-container";
@@ -423,7 +483,10 @@ function appendMessage(message, role, created_at = null) {
 
             wrapper.appendChild(mediaContainer);
         });
+    } else if (message.attachments) {
+        console.error("attachments не является массивом:", message.attachments);
     }
+
     if (message.text_response) {
         const textSpan = document.createElement("span");
         textSpan.className = "message-text";
