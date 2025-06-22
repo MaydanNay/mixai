@@ -186,7 +186,7 @@ def chat(mixs_router: APIRouter, templates):
         os.makedirs(upload_dir, exist_ok=True)
 
         # Проверка размера файла
-        max_size = 100 * 1024 * 1024  # 100 МБ
+        max_size = 100 * 1024 * 1024
         content = await file.read()
         if len(content) > max_size:
             raise HTTPException(status_code=400, detail="Файл слишком большой, максимум 100 МБ")
@@ -194,24 +194,28 @@ def chat(mixs_router: APIRouter, templates):
         # Генерируем уникальное имя файла
         ext = os.path.splitext(file.filename)[1].lower()
         unique_id = uuid.uuid4().hex
-        sanitized_name = sanitize_filename(os.path.splitext(file.filename)[0])
-        new_filename = f"{unique_id}_{sanitized_name}{ext}"
+        base_name = sanitize_filename(os.path.splitext(file.filename)[0])
+
+        new_filename = f"{unique_id}_{base_name}{ext}"
         file_path = os.path.join(upload_dir, new_filename)
 
         # Сохраняем файл
-        # content = await file.read()
-        if file.content_type.startswith("image"):
-            try:
-                # Для изображений: конвертируем в JPEG
-                image = Image.open(BytesIO(content))
-                image = image.convert("RGB")
-                file_path = os.path.join(upload_dir, f"{unique_id}_{sanitized_name}.jpg")
-                image.save(file_path, "JPEG")
-                new_filename = f"{unique_id}_{sanitized_name}.jpg"
-            except Exception as e:
-                logging.error(f"Ошибка обработки изображения: {e}")
+        if file.content_type.startswith("image/"):
+            if ext in (".svg", ".svgz"):
                 with open(file_path, "wb") as f:
                     f.write(content)
+            else:
+                try:
+                    # Для изображений: конвертируем в JPEG
+                    image = Image.open(BytesIO(content))
+                    image = image.convert("RGB")
+                    new_filename = f"{unique_id}_{base_name}.jpg"
+                    file_path = os.path.join(upload_dir, new_filename)
+                    image.save(file_path, "JPEG")
+                except Exception as e:
+                    logging.error(f"Ошибка обработки изображения: {e}")
+                    with open(file_path, "wb") as f:
+                        f.write(content)
         else:
             # Для видео или других типов: сохраняем как есть
             with open(file_path, "wb") as f:
