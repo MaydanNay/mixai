@@ -1,3 +1,4 @@
+import json
 import os
 import httpx
 import asyncio
@@ -68,9 +69,10 @@ async def send_whatsapp_message(
     max_retries = 3
     for attempt in range(max_retries):
         try:
+            logging.info(f"Отправляем запрос WABA: {json.dumps(message, ensure_ascii=False)}")
             async with httpx.AsyncClient() as client:
                 response = await client.post(url, headers=headers, json=message)
-                logging.info(f"Ответ API: {response.text}")
+                logging.info(f"Ответ WABA: {response.status_code} - {response.text}")
                 if response.status_code == 200:
                     logging.info(f"Сообщение отправлено: {recipient}")
                     return
