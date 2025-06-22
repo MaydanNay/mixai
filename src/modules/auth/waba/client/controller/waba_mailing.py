@@ -1,8 +1,10 @@
+import os
 import re
 import io
 import logging
 import asyncio
 import pandas as pd
+from cryptography.fernet import Fernet
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
@@ -10,6 +12,10 @@ from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
 from src.database.db_connection import db_conn
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.waba.waba_message_templates import create_message_templates, get_message_templates
+
+cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
+if not os.getenv("ENCRYPTION_KEY"):
+    raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
 
 def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/waba/mailing", response_class=HTMLResponse)
@@ -37,6 +43,11 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         if not rows:
             return HTMLResponse(content="WABA не найден", status_code=404)
         phone_number_id = rows[0]["waba_phone_number_id"]
+        
+        business_id = rows[0]["business_id"]
+        agent_id = rows[0]["agent_id"]
+        enc_token = rows[0]["waba_access_token"]
+        access_token = cipher.decrypt(enc_token.encode()).decode()
 
         # Список для всех получателей
         recipients_list = []
@@ -105,6 +116,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
             batch = valid_recipients[i:i + batch_size]
             tasks = [
                 send_whatsapp_message(
+                    access_token=access_token,
                     phone_number_id=str(phone_number_id),
                     recipient=recipient,
                     template_name=template_name,
