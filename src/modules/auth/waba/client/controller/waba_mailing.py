@@ -44,8 +44,6 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
             return HTMLResponse(content="WABA не найден", status_code=404)
         phone_number_id = rows[0]["waba_phone_number_id"]
         
-        business_id = rows[0]["business_id"]
-        agent_id = rows[0]["agent_id"]
         enc_token = rows[0]["waba_access_token"]
         access_token = cipher.decrypt(enc_token.encode()).decode()
 
