@@ -89,7 +89,7 @@ async def insert_bot_customers(
         logging.exception(f"[insert_bot_customers] {e}")
 
 async def insert_bot_customer_messages(
-    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: Any) -> None:
+    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict) -> None:
     """Добавляет данные в таблицу bot_customer_messages"""
     try:
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
@@ -243,7 +243,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     "content": text_body,
                     "attachments": attachments
                 }
-
+                logging.info(f"Тип customer_message: {type(customer_message)}, значение: {customer_message}")
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(
                     business_id, agent_id, display_ph,
