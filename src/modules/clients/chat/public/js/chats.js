@@ -163,18 +163,22 @@ let isSending = false;
 
 // Отправка сообщения с текстом и файлами
 async function sendMessage() {
-    if (isSending) return;
-    const inp = document.getElementById("message-input");
-    const text = inp.value.trim();
-    if (!text && attachedFiles.length === 0) {
-        isSending = false;
-        return;
-    }
-    console.log("[sendMessage] Отправка сообщения...");
-
-    // Загружаем файлы и получаем их URL
-    let attachmentUrls = [];
+    if (isSending) {
+        console.log("Отправка уже в процессе, пропускаем");
+        return
+    };
+    isSending = true;
     try {
+        const inp = document.getElementById("message-input");
+        const text = inp.value.trim();
+        if (!text && attachedFiles.length === 0) {
+            isSending = false;
+            return;
+        }
+        console.log("[sendMessage] Отправка сообщения...");
+
+        // Загружаем файлы и получаем их URL
+        let attachmentUrls = [];
         if (attachedFiles.length > 0) {
             attachmentUrls = await uploadAttachments(attachedFiles);
         }
@@ -188,8 +192,6 @@ async function sendMessage() {
                 image_response: attachmentUrls.length > 0 ? attachmentUrls[0] : null
             }
         }));
-
-        // Очистка после успешной отправки
         inp.value = "";
         resetInputHeight(inp);
         attachedFiles = [];
