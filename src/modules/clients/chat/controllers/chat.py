@@ -113,8 +113,7 @@ def chat(mixs_router: APIRouter, templates):
                 }
                 history.append({"role": "customer", "message": message, "created_at": created_at})
 
-            # Обработка ответа
-            br = row["business_response"]
+            # Обработка ответа ассистента
             ar = row["assistant_response"]
             if ar:
                 ar_dict = json.loads(ar)
@@ -123,6 +122,9 @@ def chat(mixs_router: APIRouter, templates):
                     "attachments": ar_dict.get("attachments", []) if isinstance(ar_dict, dict) else []
                 }
                 history.append({"role": "assistant", "message": message, "created_at": created_at})
+            
+            # Обработка ответа бизнеса
+            br = row["business_response"]
             if br:
                 br_dict = json.loads(br)
                 message = {
