@@ -63,11 +63,12 @@ async def send_whatsapp_message(
             message["video"]["caption"] = caption
     else:
         logging.error(f"Не указан тип сообщения для получателя: {recipient}")
-        return
+        return {"success": False, "error": "No message type specified"}
 
     # Отправка с повторными попытками
     max_retries = 3
-    for attempt in range(max_retries):
+    # for attempt in range(max_retries):
+    for attempt in range(1, max_retries + 1):
         try:
             logging.info(f"Отправляем запрос WABA: {json.dumps(message, ensure_ascii=False)}")
             async with httpx.AsyncClient() as client:
@@ -75,10 +76,14 @@ async def send_whatsapp_message(
                 logging.info(f"Ответ WABA: {response.status_code} - {response.text}")
                 if response.status_code == 200:
                     logging.info(f"Сообщение отправлено: {recipient}")
-                    return
+                    # return
+                    return {"success": True, "response": response.json()}
                 else:
                     logging.error(f"Ошибка отправки: {response.status_code} - {response.text}")
         except Exception as e:
             logging.error(f"Исключение при отправке: {e}")
         await asyncio.sleep(1)
     logging.error(f"Не удалось отправить сообщение после {max_retries} попыток: {recipient}")
+    err = f"Не удалось отправить сообщение после {max_retries} попыток"
+    logging.error(f"{err}: {recipient}")
+    return {"success": False, "error": err}

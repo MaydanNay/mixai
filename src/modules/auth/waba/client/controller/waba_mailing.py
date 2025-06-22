@@ -196,12 +196,15 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
 
             # Сохраняем данные в БД
             for recipient, result in zip(batch, results):
+                if not isinstance(result, dict):
+                    logging.error(f"send_whatsapp_message вернуло не dict для {recipient}: {result!r}")
+                    continue
                 if result.get("success"):
                     # Формируем сообщение для сохранения
                     business_message = {
                         "role": "business",
-                        "content": template_text,  # Текст шаблона
-                        "attachments": attachments  # Вложения, если есть
+                        "content": template_text,
+                        "attachments": attachments
                     }
                     # Сохраняем в bot_customer_messages
                     await insert_bot_customer_messages(
