@@ -284,48 +284,6 @@ if not key:
     raise ValueError("ENCRYPTION_KEY не задан")
 cipher = Fernet(key)
 
-async def insert_bot_customers(
-    business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
-    customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str) -> None:
-    try:
-        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
-        await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers(
-                business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
-            VALUES 
-                ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-            ON CONFLICT (agent_id, customer_id) DO NOTHING;
-        ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
-    except Exception as e:
-        logging.exception(f"[insert_bot_customers] {e}")
-
-async def insert_bot_customer_messages(
-    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict) -> None:
-    """Добавляет данные в таблицу bot_customer_messages"""
-    try:
-        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
-        await db_conn.execute_query('''
-            INSERT INTO bots.bot_customer_messages 
-                (business_id, agent_id, service, customer_id, customer_message)
-            VALUES 
-                ($1, $2, $3, $4, $5::jsonb);
-        ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
-    except Exception as e:
-        logging.exception(f"[insert_bot_customer_messages] {e}")
-
-# async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
-#     """Извлекает данные из таблицы bot_customer_messages"""
-#     try:
-#         rows = await db_conn.execute_query('''
-#             SELECT agent_id, customer_id, customer_message, assistant_response, created_at
-#             FROM bots.bot_customer_messages
-#             WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
-#         ''', params=(business_id, agent_id, customer_id,), fetch=True)
-#         return [dict(row) for row in rows] or []
-#     except Exception as e:
-#         logging.exception(f"[get_bot_customer_messages] {e}")
-#         return []
-
 async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
     """Извлекает данные из таблицы bot_customer_messages"""
     try:
@@ -340,52 +298,6 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
     except Exception as e:
         logging.exception(f"[get_bot_customer_messages] {e}")
         return []
-
-async def save_db(
-    business_id: str, agent_id: str, business_name: str, service: str,
-    access_token: str, phone_id: str, customer_id: str = None, customer_name: str = None,
-    customer_message: dict = None, customer_avatar: str = ''
-):
-    try:
-        await bot_db.insert_bots(agent_id, business_name, service)
-        await insert_bot_customers(
-            business_id, agent_id, service, access_token, phone_id,
-            customer_id, customer_name, customer_message, customer_avatar
-        )
-        await insert_bot_customer_messages(
-            business_id, agent_id, service, customer_id, customer_message
-        )
-        
-        # Обновляем последнее сообщение в bots.bot_customers
-        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
-        await db_conn.execute_query('''
-            UPDATE bots.bot_customers
-            SET customer_message = $1,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE agent_id = $2 AND customer_id = $3
-        ''', params=(customer_message_json, agent_id, customer_id))
-
-        msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
-        if msgs:
-            created_at = msgs[0]["created_at"].isoformat()
-
-        # Формируем данные для отправки websocket
-        message_data = {
-            "type": "new_message",
-            "business_id": business_id,
-            "customer_id": customer_id,
-            "message": {
-                "role": "business",
-                "text_response": customer_message["content"],
-                "attachments": customer_message["attachments"],
-                "created_at": created_at
-            }
-        }
-        await manager_chat.send_personal_message(message_data, agent_id)
-    except Exception as bg_task_err:
-        logging.error(f"[save_db] {bg_task_err}")
-
-
 
 
 def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
@@ -482,7 +394,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
             elif t == "BUTTONS":
                 # для каждого btn нужно свой entry
                 for idx, btn in enumerate(comp.get("buttons", [])):
-                    sub = btn["type"].lower()  # quick_reply, url, phone_number
+                    sub = btn["type"].lower()
                     template_components.append({
                         "type": "button",
                         "sub_type": sub,
@@ -549,39 +461,36 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                         "content": template_text,
                         "attachments": []
                     }
-
                     service = "whatsapp_business_account"
                     
-                    logging.info(f"rcp: {rcp}")
+                    # вставляем бизнес-сообщение и сразу возвращаем created_at
+                    row = await db_conn.execute_query('''
+                        INSERT INTO bots.bot_customer_messages
+                            (business_id, agent_id, service, customer_id, business_response)
+                        VALUES 
+                            ($1,$2,$3,$4,$5::jsonb)
+                        RETURNING created_at
+                    ''', (business_id, agent_id, service, rcp, json.dumps(biz, ensure_ascii=False)),
+                    fetch=True)
+                    created_at = row[0]["created_at"].isoformat()
 
-                    # Сохраняем данные в БД
-                    asyncio.create_task(save_db(
-                        business_id=business_id, 
-                        agent_id=agent_id, 
-                        business_name=business_name,
-                        service=service, 
-                        access_token=enc_token, 
-                        phone_id=phone_number_id, 
-                        customer_id=rcp, 
-                        customer_name=rcp, 
-                        customer_message=biz, 
-                        customer_avatar=''
-                    ))
+                    # обновляем updated_at и customer_message в главной таблице
+                    await db_conn.execute_query('''
+                        UPDATE bots.bot_customers
+                        SET customer_message = $1, updated_at = CURRENT_TIMESTAMP
+                        WHERE agent_id=$2 AND customer_id=$3
+                    ''', params=(json.dumps(biz, ensure_ascii=False), agent_id, rcp))
 
-                    # обновим дату для WS
-                    db_time = await get_bot_customer_messages(business_id, agent_id, rcp)
-                    created_at = (
-                        db_time[0]["created_at"].isoformat()
-                        if db_time else datetime.now(timezone.utc).isoformat()
-                    )
-
-                    # пушим в WS
+                    # # обновим дату для WS
+                    # db_time = await get_bot_customer_messages(business_id, agent_id, rcp)
+                    # created_at = (
+                    #     db_time[0]["created_at"].isoformat()
+                    #     if db_time else datetime.now(timezone.utc).isoformat()
+                    # )
                     msg = {
-                        "type": "new_message",
-                        "business_id": business_id,
+                        "type": "sent_message",
                         "customer_id": rcp,
                         "message": {
-                            "role": "business",
                             "text_response": template_text,
                             "attachments": [],
                             "created_at": created_at
