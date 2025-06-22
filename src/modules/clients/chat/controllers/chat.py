@@ -182,8 +182,10 @@ def chat(mixs_router: APIRouter, templates):
 
     @mixs_router.get("/uploads/{filename}")
     async def serve_uploaded_file(filename: str):
+        logging.info(f"Запрос на файл: {filename}")
         file_path = os.path.join("uploads", filename)
         if not os.path.exists(file_path):
+            logging.error(f"Файл не найден: {file_path}")
             raise HTTPException(status_code=404, detail="File not found")
         
         ext = os.path.splitext(filename)[1].lower()
