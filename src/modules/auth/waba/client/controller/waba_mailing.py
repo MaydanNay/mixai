@@ -392,7 +392,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/waba/mailing", response_class=HTMLResponse)
     async def get_waba_mailing(request: Request, waba_id: int | None = Cookie(default=None)):
         query = """
-            SELECT waba_access_token
+            SELECT business_name, waba_access_token, 
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """
@@ -421,7 +421,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     ):
         # 1) Достать из БД access_token и т.д.
         rows = await db_conn.execute_query("""
-            SELECT business_id, agent_id, waba_phone_number_id, waba_access_token
+            SELECT business_id, business_name, agent_id, waba_phone_number_id, waba_phone_number, waba_access_token
             FROM services.whatsapp_business
             WHERE waba_id = $1
         """, (waba_id,))
@@ -433,7 +433,9 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         agent_id = rows[0]["agent_id"]
         enc_token = rows[0]["waba_access_token"]
         access_token = cipher.decrypt(enc_token.encode()).decode()
-
+        business_name = rows[0]["business_name"]
+        waba_phone_number = rows[0]["waba_phone_number"]
+        
         # 2) Получить метаданные шаблона
         user_templates = await get_message_templates(str(waba_id), access_token)
         template_data = next(
@@ -556,10 +558,10 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                     asyncio.create_task(save_db(
                         business_id=business_id, 
                         agent_id=agent_id, 
-                        business_name=None,
+                        business_name=business_name,
                         service=service, 
                         access_token=enc_token, 
-                        phone_id=rcp, 
+                        phone_id=phone_number_id, 
                         customer_id=rcp, 
                         customer_name=rcp, 
                         customer_message=biz, 

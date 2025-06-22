@@ -92,8 +92,8 @@ def chat(mixs_router: APIRouter, templates):
         })
 
 
-    @mixs_router.get("/{customer_id}/messages")
-    async def get_history(customer_id: str, agent_id: str = Query(...), current_user: dict = Depends(get_current_user_optional)):
+    @mixs_router.get("/{service}/{customer_id}/messages")
+    async def get_history(service: str, customer_id: str, agent_id: str = Query(...), current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
             return RedirectResponse(url=f"/business/login", status_code=303)
         
@@ -374,5 +374,7 @@ def chat(mixs_router: APIRouter, templates):
                         }
                     }
                     await manager_chat.send_personal_message(message_data, agent_id)
-        except WebSocketDisconnect:
+        except WebSocketDisconnect as e:
+            logging.info(f"WebSocketDisconnect: {e}")
+        finally:
             manager_chat.disconnect(websocket, agent_id)

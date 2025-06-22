@@ -93,7 +93,6 @@
 
 
 
-
 // Галерея модального просмотра
 function openMediaModal(gallery, currentIndex) {
     let modal = document.getElementById("media-modal");
@@ -210,8 +209,6 @@ function openMediaModal(gallery, currentIndex) {
     // Закрытие при клике на фон
     modal.onclick = () => modal.style.display = "none";
 }
-
-
 
 // Превью прикреплённых файлов
 function renderAttachedPreviews() {

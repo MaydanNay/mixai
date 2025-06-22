@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import os
 import json
 import hmac
@@ -160,8 +161,11 @@ async def save_db(
         ''', params=(customer_message_json, agent_id, customer_id))
 
         msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
+        created_at = datetime.now(timezone.utc).isoformat()
         if msgs:
-            created_at = msgs[0]["created_at"].isoformat()
+            # created_at = msgs[0]["created_at"].isoformat()
+            created_at = msgs[-1]["created_at"].isoformat()
+            
 
         # Формируем данные для отправки websocket
         message_data = {

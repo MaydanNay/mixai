@@ -2,7 +2,7 @@ let currentChatId = null;
 let currentChatService = null;
 // let timerInterval = null;
 
-function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time }) {
+function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service }) {
     const list = document.getElementById("main-chat-list");
     const item = document.createElement("div");
     item.className = "chat-item new-message";
@@ -15,10 +15,9 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
         </div>
         <span class="chat-time">${new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
     `;
-    item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, /* service */);
+    item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
     list.prepend(item);
 }
-
 
 function appendMessage(message, role, created_at = null) {
     const container = document.getElementById("chat-messages");
@@ -117,7 +116,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     document.getElementById("dialog-avatar").src = customerAvatar;
 
     try {
-        const resp = await fetch(`/${customerId}/messages?agent_id=${agentId}`);
+        const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
         if (!resp.ok) throw new Error();
         const data = await resp.json();
         
@@ -150,6 +149,14 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                 manualResponseBtn.style.display = "none";
                 timerDiv.style.display = "block";
                 startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
+                
+                // Обработчик Enter для отправки
+                document.getElementById("message-input").addEventListener("keydown", e => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                    }
+                });
             } else {
                 chatInputContainer.style.display = "none";
                 manualResponseBtn.style.display = "block";
@@ -251,18 +258,51 @@ async function sendMessage() {
     }
 }
 
-// Обработчик Enter для отправки
-document.getElementById("message-input").addEventListener("keydown", e => {
-    if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-    }
-});
+// // Обработчик Enter для отправки
+// document.getElementById("message-input").addEventListener("keydown", e => {
+//     if (e.key === "Enter" && !e.shiftKey) {
+//         e.preventDefault();
+//         sendMessage();
+//     }
+// });
 
 // Ресайз при вводе
-document.getElementById("message-input").addEventListener("input", e => {
-    resizeInput(e.target);
+// document.getElementById("message-input").addEventListener("input", e => {
+//     resizeInput(e.target);
+// });
+
+document.addEventListener("DOMContentLoaded", () => {
+    const inp = document.getElementById("message-input");
+    if (inp) inp.addEventListener("input", e => resizeInput(e.target));
 });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // // Работа с прикреплёнными файлами
 // let attachedFiles = [];
