@@ -41,6 +41,11 @@ def chat(mixs_router: APIRouter, templates):
         business_id = str(current_user.get("business_id"))
         agent_id = current_user.get("agent_id")
 
+        # Определяем, владеет ли этой страницей текущий пользователь
+        is_owner = False
+        if current_user:
+            is_owner = bool(current_user.get("mxr"))
+
         customers = await db_conn.execute_query('''
             SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, business_response, updated_at
             FROM bots.bot_customers
@@ -88,7 +93,7 @@ def chat(mixs_router: APIRouter, templates):
             })
 
         return templates.TemplateResponse("basic/html/chats.html", {
-            "request": request, "chats": ready, "agent_id": agent_id
+            "request": request, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
         })
 
 
@@ -164,16 +169,11 @@ def chat(mixs_router: APIRouter, templates):
         if not customer_id or not agent_id:
             return {"status": "error", "message": "Missing customer_id or agent_id"}
         
-        # Обновляем запись в БД
-        # await db_conn.execute_query('''
-        #     UPDATE bots.bot_customers
-        #     SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
-        #     WHERE agent_id = $1 AND customer_id = $2
-        # ''', params=(agent_id, customer_id))
-
         await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers (agent_id, customer_id, manual_response, manual_response_expires_at)
-            VALUES ($1, $2, TRUE, NOW() + INTERVAL '30 minutes')
+            INSERT INTO bots.bot_customers(
+                agent_id, customer_id, manual_response, manual_response_expires_at)
+            VALUES
+                ($1, $2, TRUE, NOW() + INTERVAL '30 minutes')
             ON CONFLICT (agent_id, customer_id)
             DO UPDATE SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
         ''', params=(agent_id, customer_id))
