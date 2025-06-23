@@ -20,6 +20,9 @@
             color: #333;
         }
         #bottomNav.hide {
+            display: none !important;
+        }
+        .hidden {
             display: none;
         }
     </style>
@@ -185,8 +188,10 @@
                 nav.classList.add('hide');
             }
             function showNav() {
-                nav.classList.remove('hide');
-                restartTimer();
+                if (document.getElementById('chat-dialog').classList.contains('hidden')) {
+                    nav.classList.remove('hide');
+                    restartTimer();
+                }
             }
             function restartTimer() {
                 clearTimeout(hideTimeout);
@@ -197,6 +202,7 @@
 
             window.addEventListener('load', restartTimer);
         })();
+
         function openChat() {
             document.getElementById('main-chat-list').style.display = 'none';
 

@@ -116,6 +116,12 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     document.getElementById("chat-title").textContent = customerName;
     document.getElementById("dialog-avatar").src = customerAvatar;
 
+    const chatInputContainer = document.querySelector(".chat-input-container");
+    const manualResponseBtn = document.getElementById("manual-response-btn");
+    const timerDiv = document.getElementById("manual-response-timer");
+    const toggleContainer = document.querySelector('.ai-toggle-container'); // Добавляем
+    const timerCountdown = document.getElementById("timer-countdown");
+
     try {
         const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
         if (!resp.ok) throw new Error();
@@ -125,14 +131,10 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
             appendMessage(msg.message, msg.role, msg.created_at);
         });
         
-        const chatInputContainer = document.querySelector(".chat-input-container");
-        const manualResponseBtn = document.getElementById("manual-response-btn");
-        const timerDiv = document.getElementById("manual-response-timer");
-        const timerCountdown = document.getElementById("timer-countdown");
-
-        console.log("Данные с сервера:", data);
-        console.log("manual_response:", data.manual_response);
-        console.log("expires_at:", data.expires_at);
+        // const chatInputContainer = document.querySelector(".chat-input-container");
+        // const manualResponseBtn = document.getElementById("manual-response-btn");
+        // const timerDiv = document.getElementById("manual-response-timer");
+        // const timerCountdown = document.getElementById("timer-countdown");
 
         if (data.manual_response && data.expires_at) {
             const expiresAt = new Date(data.expires_at * 1000);

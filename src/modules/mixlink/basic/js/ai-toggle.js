@@ -59,3 +59,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+replyButton.addEventListener('click', () => {
+    inputContainer.classList.remove('hidden');
+    toggleContainer.style.display = 'none'; // Полностью скрываем ai-toggle-container
+});
