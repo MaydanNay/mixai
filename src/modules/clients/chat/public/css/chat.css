@@ -1,7 +1,8 @@
 body #chat-messages {
-  scrollbar-width: none;        /* Убирает полосу прокрутки */
-  -ms-overflow-style: none;     /* IE 10+ */
-  scrollbar-color: 0;
+    scrollbar-width: thin; /* Тонкая полоса прокрутки (для Firefox) */
+    scrollbar-color: #3B3B3B #101010; /* Цвета полосы прокрутки */
+    scrollbar-color: none;
+    
 }
 
 /* Фиксированный заголовок приложения */
