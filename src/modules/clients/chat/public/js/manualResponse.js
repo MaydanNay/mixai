@@ -21,7 +21,6 @@ async function disableManualMode(updateServer = false) {
     clearInterval(timerInterval);
     timerInterval = null;
     
-    const timerCountdown = document.getElementById("timer-countdown");
     const chatInputContainer = document.querySelector(".chat-input-container");
     const manualResponseBtn = document.getElementById("manual-response-btn");
     const timerDiv = document.getElementById("manual-response-timer");
@@ -143,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const expiresAt = new Date(data.expires_at * 1000);
                 startTimer(expiresAt, inputContainer, replyButton, timerDiv, timerCountdown);
             } else {
-                timerCountdown.textContent = "AI-агент отключен навсегда";
+                timerCountdown.textContent = "навсегда";
                 if (timerInterval) {
                     clearInterval(timerInterval);
                     timerInterval = null;
