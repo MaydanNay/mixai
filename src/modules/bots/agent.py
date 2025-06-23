@@ -10,8 +10,6 @@ class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 
     async def initialize(self):
-        logging.info(f"Ищем agent_id={self.agent_id} в bots.agent_configs")
-
         # Извлекаем данные агента из БД
         config = await db_conn.execute_query("""
             SELECT * FROM bots.agent_configs WHERE agent_id = $1

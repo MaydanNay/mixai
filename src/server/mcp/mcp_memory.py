@@ -62,13 +62,22 @@ class MemoryServer(MCPServer):
                     isError=True
                 )
             # Получаем историю из БД
-            history = await bot_db.get_bot_customer_messages(agent_id, customer_id)
+            raw_history = await bot_db.get_bot_customer_messages(agent_id, customer_id)
 
-            logging.info(f"agent_id {agent_id}, customer_id {customer_id}\n\n\nhistory:\n{history}\n\n\n")
-
+            # Преобразуем datetime в строку ISO
+            safe_history = []
+            for rec in raw_history:
+                rec_copy = rec.copy()
+                iso = rec_copy.pop("created_at").isoformat()
+                ordered = {
+                    "created_at": iso,
+                    **rec_copy
+                }
+                safe_history.append(ordered)
+                
             # Возвращаем агенту JSON-строку
             return CallToolResult(
-                content=[TextContent(type="text", text=json.dumps(history))]
+                content=[TextContent(type="text", text=json.dumps(safe_history, ensure_ascii=False))]
             )
 
         if tool_name == "save_memory":
