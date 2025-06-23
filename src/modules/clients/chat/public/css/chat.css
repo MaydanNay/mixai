@@ -4,12 +4,6 @@ body #chat-messages{
   -ms-overflow-style: none;     /* IE 10+ */
 }
 
-/* Chrome, Safari, Opera */
-body::-webkit-scrollbar {
-  width: 0;                     /* Убирает вертикальную */
-  height: 0;                    /* Убирает горизонтальную */
-}
-
 /* Фиксированный заголовок приложения */
 .chat-header {
   display: flex;

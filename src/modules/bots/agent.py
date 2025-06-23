@@ -117,14 +117,19 @@ class AI_consultant(OpenAIAgents):
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
         )
-        
         # Преобразуем в список
+        logging.info(f"Загруженная история: {tool_result.content[0].text}")
+
         history = json.loads(tool_result.content[0].text)
         messages = []
         for record in history:
             customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
             assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
             messages.extend([customer_msg, assistant_msg])
+
+        for msg in messages:
+            if not isinstance(msg, dict) or "role" not in msg or "content" not in msg:
+                logging.error(f"Некорректный формат сообщения: {msg}")
 
         # Добавляем историю диалога и новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]

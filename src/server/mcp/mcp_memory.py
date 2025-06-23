@@ -83,7 +83,8 @@ class MemoryServer(MCPServer):
                     content=[TextContent(type="text", text=f"Ошибка: отсутствуют поля {missing}")],
                     isError=True
                 )
-
+            logging.info(f"Сохраняем: agent_id={agent_id}, customer_id={customer_id}, user_msg={user_msg}, assistant_msg={assistant_msg}")
+            
             # Сохраняем в БД
             # await bot_db.insert_bots(agent_id, agent_name, agent_service)
             # await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
