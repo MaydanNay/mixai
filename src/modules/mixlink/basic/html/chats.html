@@ -203,20 +203,33 @@
             window.addEventListener('load', restartTimer);
         })();
 
-        function openChat() {
-            document.getElementById('main-chat-list').style.display = 'none';
+        // function openChat() {
+        //     document.getElementById('main-chat-list').style.display = 'none';
 
+        //     const dialog = document.getElementById('chat-dialog');
+        //     dialog.classList.remove('hidden');
+        //     dialog.style.display = 'flex';
+        //     document.getElementById('bottomNav').classList.add('hide');
+        // }
+        function openChat() {
+            document.getElementById('main-chat-list').classList.add('hidden');
             const dialog = document.getElementById('chat-dialog');
             dialog.classList.remove('hidden');
-            dialog.style.display = 'flex';
             document.getElementById('bottomNav').classList.add('hide');
         }
         function backToChatList() {
+            console.log("backToChatList вызван");
             document.getElementById('chat-dialog').classList.add('hidden');
-            document.getElementById('main-chat-list').style.display = 'block';
+            document.getElementById('main-chat-list').classList.remove('hidden');
             document.getElementById('bottomNav').classList.remove('hide');
             document.getElementById('chat-messages').innerHTML = '';
         }
+        // function backToChatList() {
+        //     document.getElementById('chat-dialog').classList.add('hidden');
+        //     document.getElementById('main-chat-list').style.display = 'block';
+        //     document.getElementById('bottomNav').classList.remove('hide');
+        //     document.getElementById('chat-messages').innerHTML = '';
+        // }
     </script>
     
 {% endblock %}
