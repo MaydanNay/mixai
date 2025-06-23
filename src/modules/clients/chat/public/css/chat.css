@@ -1,8 +1,9 @@
 body #chat-messages {
+    flex: 1; /* Занимает оставшееся пространство в контейнере */
+    overflow-y: auto; /* Включаем скроллинг по вертикали */
+    max-height: calc(700px - 70px); /* Учитываем высоту хедера */
     scrollbar-width: thin; /* Тонкая полоса прокрутки (для Firefox) */
-    scrollbar-color: #3B3B3B #101010; /* Цвета полосы прокрутки */
-    scrollbar-color: none;
-    
+    scrollbar-color: #3B3B3B #101010; /* Цвета полосы прокрутки */   
 }
 
 /* Фиксированный заголовок приложения */
