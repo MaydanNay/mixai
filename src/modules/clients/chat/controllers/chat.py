@@ -8,8 +8,8 @@ from PIL import Image
 from io import BytesIO
 from unidecode import unidecode
 from cryptography.fernet import Fernet
+from datetime import datetime, timezone
 from fastapi.responses import RedirectResponse
-from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, Response, UploadFile, File
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 

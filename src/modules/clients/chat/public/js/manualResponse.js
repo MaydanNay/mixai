@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     timerOptions.querySelectorAll('li').forEach(option => {
         option.addEventListener('click', (e) => {
-            const rawText = e.target.innerText;
+            const rawText = option.innerText.trim();
             if (rawText === 'Навсегда') {
                 selectedMinutes = null;
                 timerButton.innerText = 'навсегда';
@@ -142,6 +142,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.expires_at) {
                 const expiresAt = new Date(data.expires_at * 1000);
                 startTimer(expiresAt, inputContainer, replyButton, timerDiv, timerCountdown);
+            } else {
+                timerCountdown.textContent = "AI-агент отключен навсегда";
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
             }
         } catch (err) {
             console.error("Ошибка:", err);
