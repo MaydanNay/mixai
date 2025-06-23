@@ -46,7 +46,6 @@ function appendMessage(message, role, created_at = null) {
                 mediaEl.className = "message-video";
                 mediaEl.controls = true;
             } else {
-                // Блок для файла
                 mediaEl = document.createElement("div");
                 mediaEl.className = "file-block";
                 mediaEl.style.display = "flex";
@@ -106,20 +105,15 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     
     openChat();
 
-    // const listEl = document.getElementById("main-chat-list");
-    // const dialog = document.getElementById("chat-dialog");
     const container = document.getElementById("chat-messages");
-
     container.innerHTML = "";
-    // listEl.style.display = "none";
-    // dialog.style.display = "flex";
     document.getElementById("chat-title").textContent = customerName;
     document.getElementById("dialog-avatar").src = customerAvatar;
 
     const chatInputContainer = document.querySelector(".chat-input-container");
     const manualResponseBtn = document.getElementById("manual-response-btn");
     const timerDiv = document.getElementById("manual-response-timer");
-    const toggleContainer = document.querySelector('.ai-toggle-container'); // Добавляем
+    const toggleContainer = document.querySelector('.ai-toggle-container');
     const timerCountdown = document.getElementById("timer-countdown");
 
     try {
@@ -138,43 +132,28 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                     chatInputContainer.style.display = "flex";
                     manualResponseBtn.style.display = "none";
                     timerDiv.style.display = "block";
-                    toggleContainer.style.display = "none"; // Скрываем при активном ручном режиме
+                    toggleContainer.style.display = "none";
                     startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
                 } else {
                     chatInputContainer.style.display = "none";
                     manualResponseBtn.style.display = "block";
                     timerDiv.style.display = "none";
-                    toggleContainer.style.display = "block"; // Показываем, если время истекло
+                    toggleContainer.style.display = "block";
                 }
             } else {
                 chatInputContainer.style.display = "none";
                 manualResponseBtn.style.display = "block";
                 timerDiv.style.display = "none";
-                toggleContainer.style.display = "block"; // Показываем по умолчанию
+                toggleContainer.style.display = "block";
             }
         } catch (err) {
             console.error("Ошибка загрузки истории:", err);
             chatInputContainer.style.display = "none";
             manualResponseBtn.style.display = "block";
             timerDiv.style.display = "none";
-            toggleContainer.style.display = "block"; // Показываем при ошибке
+            toggleContainer.style.display = "block";
         }
     }
-
-//     try {
-//         const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
-//         if (!resp.ok) throw new Error();
-//         const data = await resp.json();
-        
-//         data.history.forEach(msg => {
-//             appendMessage(msg.message, msg.role, msg.created_at);
-//         });
-        
-//         // const chatInputContainer = document.querySelector(".chat-input-container");
-//         // const manualResponseBtn = document.getElementById("manual-response-btn");
-//         // const timerDiv = document.getElementById("manual-response-timer");
-//         // const timerCountdown = document.getElementById("timer-countdown");
-
 //         if (data.manual_response && data.expires_at) {
 //             const expiresAt = new Date(data.expires_at * 1000);
 //             if (isNaN(expiresAt.getTime())) {
@@ -220,11 +199,6 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
 //     }
 // }
 
-// Возврат к списку чатов
-function backToChatList() {
-    document.getElementById("chat-dialog").style.display = "none";
-    document.getElementById("main-chat-list").style.display = "block";
-}
 
 // Авто-рост textarea
 function resizeInput(el) {
