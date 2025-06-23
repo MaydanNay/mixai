@@ -1,5 +1,5 @@
 /* Firefox */
-body {
+body #chat-messages{
   scrollbar-width: none;        /* Убирает полосу прокрутки */
   -ms-overflow-style: none;     /* IE 10+ */
 }
