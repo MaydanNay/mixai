@@ -146,7 +146,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                     toggleContainer.classList.add('hidden');
                     timerDiv.classList.add('hidden');
                     manualResponseBtn.classList.add('hidden');
-                    timerCountdown.textContent = "AI-агент отключен навсегда";
+                    timerCountdown.textContent = "навсегда";
                     // Убеждаемся, что таймер не запущен
                     if (timerInterval) {
                         clearInterval(timerInterval);
