@@ -1,6 +1,7 @@
 body #chat-messages {
   scrollbar-width: none;        /* Убирает полосу прокрутки */
   -ms-overflow-style: none;     /* IE 10+ */
+  scrollbar-color: 0;
 }
 
 /* Фиксированный заголовок приложения */
@@ -177,7 +178,6 @@ body #chat-messages {
     /* color: #C0C0C0; */
 
 }
-
 
 /* Фиксированная область ввода сообщения */
 .chat-input-container {
