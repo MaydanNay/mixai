@@ -1,34 +1,5 @@
 body {
-    overflow-x: hidden;
-}
-
-
-.mobile-container {
-  width: 420px;
-  height: 850px;
-  background-color: #101010;
-  border-radius: 20px;
-  box-shadow: -3px -3px 0 #000000, 2px 2px 0 #3B3B3B;
-  margin: 50px 0;
-  overflow: hidden;
-  position: relative;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #1C1C1C;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #717171;
+    scrollbar-color: none;
 }
 
 /* Фиксированный заголовок приложения */
