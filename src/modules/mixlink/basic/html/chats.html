@@ -25,6 +25,18 @@
         .hidden {
             display: none !important;
         }
+        #disable-manual-mode {
+            margin-left: 10px;
+            padding: 5px 10px;
+            background-color: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        #disable-manual-mode:hover {
+            background-color: #cc0000;
+        }
     </style>
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
 {% endblock %}
@@ -107,6 +119,7 @@
 
         <div id="manual-response-timer">
             Осталось времени: <span id="timer-countdown"></span>
+            <button id="disable-manual-mode">Отключить ручной режим</button>
         </div>
 
         <div class="ai-toggle-container">

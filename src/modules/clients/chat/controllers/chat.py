@@ -166,19 +166,28 @@ def chat(mixs_router: APIRouter, templates):
         customer_id = data.get("customer_id")
         agent_id = data.get("agent_id")
         manual_response = data.get("manual_response", True)
-        expires_at = data.get("expires_at")
+        # expires_at = data.get("expires_at")
         
         if not customer_id or not agent_id:
             return {"status": "error", "message": "Missing customer_id or agent_id"}
         
-        if expires_at:
-            expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc) \
-                .astimezone(timezone.utc) \
-                .replace(tzinfo=None)
+        # if expires_at:
+        #     expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc) \
+        #         .astimezone(timezone.utc) \
+        #         .replace(tzinfo=None)
+        # else:
+        #     expires_at_dt = (datetime.now(timezone.utc) + timedelta(minutes=30)) \
+        #         .astimezone(timezone.utc) \
+        #         .replace(tzinfo=None)
+            
+        if manual_response:
+            expires_at = data.get("expires_at")
+            if expires_at:
+                expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc).replace(tzinfo=None)
+            else:
+                expires_at_dt = datetime.now(timezone.utc) + timedelta(minutes=30)
         else:
-            expires_at_dt = (datetime.now(timezone.utc) + timedelta(minutes=30)) \
-                .astimezone(timezone.utc) \
-                .replace(tzinfo=None)
+            expires_at_dt = None
         
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
@@ -189,7 +198,7 @@ def chat(mixs_router: APIRouter, templates):
             DO UPDATE SET manual_response = $3, manual_response_expires_at = $4
         ''', params=(agent_id, customer_id, manual_response, expires_at_dt))
         
-        return {"status": "ok", "expires_at": int(expires_at_dt.timestamp())}
+        return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
 
 
     @mixs_router.get("/uploads_files/{filename}")
