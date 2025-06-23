@@ -2,7 +2,7 @@ body {
     overflow-x: hidden;
 }
 
-/*
+
 .mobile-container {
   width: 420px;
   height: 850px;
@@ -29,7 +29,7 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #717171;
-} */
+}
 
 /* Фиксированный заголовок приложения */
 .chat-header {

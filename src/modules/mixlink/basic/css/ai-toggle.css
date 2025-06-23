@@ -1,6 +1,5 @@
 .ai-toggle-container {
-    border-top: 1px solid #1C1C1C;
-    /* padding: 12px; */
+    border-top: 1px solid hsl(0, 0%, 11%);
     border-radius: 16px;
     margin: 16px;
     text-align: center;

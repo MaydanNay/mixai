@@ -6,12 +6,11 @@ import logging
 import asyncio
 from PIL import Image
 from io import BytesIO
-import httpx
 from unidecode import unidecode
-from fastapi import HTTPException, Response, UploadFile, File
 from cryptography.fernet import Fernet
-from datetime import datetime, timedelta, timezone
 from fastapi.responses import RedirectResponse
+from datetime import datetime, timedelta, timezone
+from fastapi import HTTPException, Response, UploadFile, File
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
