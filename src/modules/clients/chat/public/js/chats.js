@@ -144,7 +144,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
             } else {
                     chatInputContainer.classList.remove('hidden');
                     toggleContainer.classList.add('hidden');
-                    timerDiv.classList.add('hidden');
+                    timerDiv.classList.remove('hidden');
                     manualResponseBtn.classList.add('hidden');
                     timerCountdown.textContent = "навсегда";
                     // Убеждаемся, что таймер не запущен

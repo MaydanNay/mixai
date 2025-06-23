@@ -58,7 +58,7 @@ class QueriesBotDatabase:
         """Извлекает данные из таблицы bot_customer_messages"""
         try:
             rows = await self.db.execute_query('''
-                SELECT agent_id, customer_id, customer_message, assistant_response, created_at
+                SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
                 FROM bots.bot_customer_messages
                 WHERE agent_id = $1 AND customer_id = $2
             ''', params=(agent_id, customer_id,), fetch=True)

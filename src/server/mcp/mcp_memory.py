@@ -64,6 +64,8 @@ class MemoryServer(MCPServer):
             # Получаем историю из БД
             history = await bot_db.get_bot_customer_messages(agent_id, customer_id)
 
+            logging.info(f"agent_id {agent_id}, customer_id {customer_id}\n\n\nhistory:\n{history}\n\n\n")
+
             # Возвращаем агенту JSON-строку
             return CallToolResult(
                 content=[TextContent(type="text", text=json.dumps(history))]
@@ -84,7 +86,7 @@ class MemoryServer(MCPServer):
                     isError=True
                 )
             logging.info(f"Сохраняем: agent_id={agent_id}, customer_id={customer_id}, user_msg={user_msg}, assistant_msg={assistant_msg}")
-            
+
             # Сохраняем в БД
             # await bot_db.insert_bots(agent_id, agent_name, agent_service)
             # await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
