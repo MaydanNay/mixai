@@ -47,7 +47,7 @@ async function disableManualMode(updateServer = false) {
                 })
             });
             if (!resp.ok) throw new Error("Ошибка при отключении ручного режима");
-            showNotification("Ручной режим отключен");
+            showNotification("AI-агент активирован для этого чата");
         } catch (err) {
             console.error("Ошибка:", err);
             showNotification("Не удалось отключить ручной режим");
@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!resp.ok) throw new Error("Ошибка при переключении в ручной режим");
 
             const data = await resp.json();
-            showNotification("Режим ручного ответа активирован");
+            showNotification("AI-агент отключен для этого чата");
 
             console.log("Ответ сервера:", data);
             const expiresAt = new Date(data.expires_at * 1000);
