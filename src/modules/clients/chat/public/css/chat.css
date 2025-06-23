@@ -1,16 +1,8 @@
-/* body {
-    margin: 0;
-    padding: 0;
-    background-color: #101010;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    min-height: 100vh;
-    font-family: 'Montserrat', sans-serif;
+body {
     overflow-x: hidden;
-    scrollbar-color: auto;
 }
 
+/*
 .mobile-container {
   width: 420px;
   height: 850px;

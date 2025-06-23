@@ -10,7 +10,7 @@ import httpx
 from unidecode import unidecode
 from fastapi import HTTPException, Response, UploadFile, File
 from cryptography.fernet import Fernet
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
@@ -159,6 +159,37 @@ def chat(mixs_router: APIRouter, templates):
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
 
+    # @mixs_router.post("/api/set_manual_response")
+    # async def set_manual_response(
+    #     request: Request, current_user: dict = Depends(get_current_user_optional)
+    # ):
+    #     data = await request.json()
+    #     customer_id = data.get("customer_id")
+    #     agent_id = data.get("agent_id")
+    #     if not customer_id or not agent_id:
+    #         return {"status": "error", "message": "Missing customer_id or agent_id"}
+        
+    #     await db_conn.execute_query('''
+    #         INSERT INTO bots.bot_customers(
+    #             agent_id, customer_id, manual_response, manual_response_expires_at)
+    #         VALUES
+    #             ($1, $2, TRUE, NOW() + INTERVAL '30 minutes')
+    #         ON CONFLICT (agent_id, customer_id)
+    #         DO UPDATE SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
+    #     ''', params=(agent_id, customer_id))
+        
+    #     # Получаем обновлённое значение manual_response_expires_at
+    #     manual_response_row = await db_conn.execute_query('''
+    #         SELECT manual_response, manual_response_expires_at
+    #         FROM bots.bot_customers
+    #         WHERE agent_id = $1 AND customer_id = $2
+    #     ''', params=(agent_id, customer_id), fetch=True)
+
+    #     expires_at = manual_response_row[0]["manual_response_expires_at"]
+    #     expires_at_timestamp = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
+        
+    #     return {"status": "ok", "expires_at": expires_at_timestamp}  
+
     @mixs_router.post("/api/set_manual_response")
     async def set_manual_response(
         request: Request, current_user: dict = Depends(get_current_user_optional)
@@ -166,29 +197,27 @@ def chat(mixs_router: APIRouter, templates):
         data = await request.json()
         customer_id = data.get("customer_id")
         agent_id = data.get("agent_id")
+        manual_response = data.get("manual_response", True)
+        expires_at = data.get("expires_at")
+        
         if not customer_id or not agent_id:
             return {"status": "error", "message": "Missing customer_id or agent_id"}
+        
+        if expires_at:
+            expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc)
+        else:
+            expires_at_dt = datetime.now(timezone.utc) + timedelta(minutes=30)
         
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
                 agent_id, customer_id, manual_response, manual_response_expires_at)
             VALUES
-                ($1, $2, TRUE, NOW() + INTERVAL '30 minutes')
+                ($1, $2, $3, $4)
             ON CONFLICT (agent_id, customer_id)
-            DO UPDATE SET manual_response = TRUE, manual_response_expires_at = NOW() + INTERVAL '30 minutes'
-        ''', params=(agent_id, customer_id))
+            DO UPDATE SET manual_response = $3, manual_response_expires_at = $4
+        ''', params=(agent_id, customer_id, manual_response, expires_at_dt))
         
-        # Получаем обновлённое значение manual_response_expires_at
-        manual_response_row = await db_conn.execute_query('''
-            SELECT manual_response, manual_response_expires_at
-            FROM bots.bot_customers
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(agent_id, customer_id), fetch=True)
-
-        expires_at = manual_response_row[0]["manual_response_expires_at"]
-        expires_at_timestamp = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
-        
-        return {"status": "ok", "expires_at": expires_at_timestamp}  
+        return {"status": "ok", "expires_at": int(expires_at_dt.timestamp())}
 
 
     @mixs_router.get("/uploads_files/{filename}")

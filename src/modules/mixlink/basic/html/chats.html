@@ -120,11 +120,11 @@
                         <img src="/mixlink/basic/images/timer.svg"> на 30 мин 
                     </button>
                     <ul class="timer-options hidden" id="timer-options">
-                        <li onclick="setTimer(5)">5 мин</li>
-                        <li onclick="setTimer(15)">15 мин</li>
-                        <li onclick="setTimer(30)">30 мин</li>
-                        <li onclick="setTimer(60)">1 час</li>
-                        <li onclick="setTimer(180)">3 часа</li>
+                        <li>5 мин</li>
+                        <li>15 мин</li>
+                        <li>30 мин</li>
+                        <li>1 час</li>
+                        <li>3 часа</li>
                     </ul>
                 </div>
             </div>
@@ -175,7 +175,6 @@
     <script src="/chat/js/manualResponse.js"></script>
     <script src="/chat/js/filter.js"></script>
     <script src="/chat/js/search.js"></script>
-    <script src="/chat/js/ai-toggle.js"></script>
     <script>
         (function() {
             const nav = document.getElementById('bottomNav');
@@ -216,5 +215,4 @@
             document.getElementById('chat-messages').innerHTML = '';
         }
     </script>
-    
 {% endblock %}
