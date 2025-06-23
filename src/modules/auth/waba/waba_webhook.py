@@ -272,7 +272,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     "content": text_body,
                     "attachments": attachments
                 }
-                logging.info(f"Тип customer_message: {type(customer_message)}, значение: {customer_message}")
+                
+                logging.info(f"[waba_we] agent_id: {agent_id}")
                 
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(

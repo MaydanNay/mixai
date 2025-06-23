@@ -54,7 +54,7 @@ class MemoryServer(MCPServer):
 
     async def call_tool(self, tool_name: str, parameters: dict) -> CallToolResult:
         if tool_name == "get_memory":
-            agent_id = parameters.get("session_id")
+            agent_id = parameters.get("agent_id")
             customer_id = parameters.get("customer_id")
             if not customer_id:
                 return CallToolResult(
@@ -72,7 +72,7 @@ class MemoryServer(MCPServer):
             )
 
         if tool_name == "save_memory":
-            agent_id = parameters.get("session_id")
+            agent_id = parameters.get("agent_id")
             agent_service = parameters.get("agent_service")
             customer_id = parameters.get("customer_id")
             customer_name = parameters.get("customer_name")
@@ -96,7 +96,6 @@ class MemoryServer(MCPServer):
                 assistant_response={"role": "assistant", "content": assistant_msg},
                 business_response=None
             )
-            logging.info(f"Сохранено в БД история диалога")
 
             return CallToolResult(content=[TextContent(type="text", text="ok")])
         return CallToolResult(

@@ -32,6 +32,7 @@ class AI_consultant(OpenAIAgents):
             customer_name: str = None, 
         ):
         super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
+        self.agent_id
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name
@@ -106,16 +107,15 @@ class AI_consultant(OpenAIAgents):
         return self.AIconsultant
 
     
-    async def invoke_for_user(self, user_message: str, session_id: str) -> str:
-        """Вызов агента AI-консультанта для общения с пользователем.
-        """
+    async def invoke_for_user(self, user_message: str, agent_id: str, customer_id: str) -> str:
+        """Вызов агента AI-консультанта для общения с пользователем"""
         if not self._initialized:
             self.AIconsultant = await self.agents_setup()
             self._initialized = True
 
         # Загружаем историю диалога из MCP-памяти
         tool_result = await self.mcp_memory.call_tool(
-            "get_memory", {"session_id": session_id, "customer_id": self.customer_id}
+            "get_memory", {"agent_id": agent_id, "customer_id": customer_id}
         )
         # Преобразуем в список
         logging.info(f"Загруженная история: {tool_result.content[0].text}")
@@ -142,9 +142,9 @@ class AI_consultant(OpenAIAgents):
         # Сохраняем историю диалога
         await self.mcp_memory.call_tool(
             "save_memory", {
-                "session_id": session_id,
+                "agent_id": agent_id,
                 "agent_service": self.channel,
-                "customer_id": self.customer_id,
+                "customer_id": customer_id,
                 "customer_name": self.customer_name,
                 "user_message": user_message, 
                 "assistant_message": result.final_output
