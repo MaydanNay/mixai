@@ -125,26 +125,33 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
             appendMessage(msg.message, msg.role, msg.created_at);
         });
 
-        if (data.manual_response && data.expires_at) {
-            const expiresAt = new Date(data.expires_at * 1000);
-            const now = new Date();
-            if (expiresAt > now) {
-                chatInputContainer.classList.remove('hidden');
-                toggleContainer.classList.add('hidden');
-                timerDiv.classList.remove('hidden');
-                manualResponseBtn.classList.add('hidden');
-                startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
+        if (data.manual_response) {
+            if (data.expires_at) {
+                const expiresAt = new Date(data.expires_at * 1000);
+                const now = new Date();
+                if (expiresAt > now) {
+                    chatInputContainer.classList.remove('hidden');
+                    toggleContainer.classList.add('hidden');
+                    timerDiv.classList.remove('hidden');
+                    manualResponseBtn.classList.add('hidden');
+                    startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
+                } else {
+                    chatInputContainer.classList.add('hidden');
+                    toggleContainer.classList.remove('hidden');
+                    timerDiv.classList.add('hidden');
+                    manualResponseBtn.classList.remove('hidden');
+                }
             } else {
-                chatInputContainer.classList.add('hidden');
-                toggleContainer.classList.remove('hidden');
-                timerDiv.classList.add('hidden');
-                manualResponseBtn.classList.remove('hidden');
-            }
-        // } else {
-        //     chatInputContainer.classList.add('hidden');
-        //     manualResponseBtn.classList.remove('hidden');
-        //     timerDiv.classList.add('hidden');
-        //     toggleContainer.classList.remove('hidden');
+                    chatInputContainer.classList.remove('hidden');
+                    toggleContainer.classList.add('hidden');
+                    timerDiv.classList.add('hidden');
+                    manualResponseBtn.classList.add('hidden');
+                }
+        } else {
+            chatInputContainer.classList.add('hidden');
+            toggleContainer.classList.remove('hidden');
+            timerDiv.classList.add('hidden');
+            manualResponseBtn.classList.remove('hidden');
         }
     } catch (err) {
         console.error("Ошибка загрузки истории:", err);

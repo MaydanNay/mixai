@@ -166,18 +166,18 @@ def chat(mixs_router: APIRouter, templates):
         customer_id = data.get("customer_id")
         agent_id = data.get("agent_id")
         manual_response = data.get("manual_response", True)
+        expires_at = data.get("expires_at")
         
         if not customer_id or not agent_id:
             return {"status": "error", "message": "Missing customer_id or agent_id"}
         
         if manual_response:
-            expires_at = data.get("expires_at")
-            if not isinstance(expires_at, (int, float)):
-                raise HTTPException(status_code=400, detail="expires_at должен быть числом (Unix timestamp)")
-            if expires_at:
+            if expires_at is not None:
+                if not isinstance(expires_at, (int, float)):
+                    raise HTTPException(status_code=400, detail="expires_at должен быть числом (Unix timestamp)")
                 expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc).replace(tzinfo=None)
             else:
-                expires_at_dt = datetime.now(timezone.utc) + timedelta(minutes=30)
+                expires_at_dt = None
         else:
             expires_at_dt = None
         

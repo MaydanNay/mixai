@@ -28,7 +28,6 @@ async function disableManualMode(updateServer = false) {
     const toggleContainer = document.querySelector('.ai-toggle-container');
     
     // Обновляем интерфейс
-    // timerCountdown.textContent = "0:00";
     chatInputContainer.classList.add('hidden');
     toggleContainer.classList.remove('hidden');
     timerDiv.classList.add('hidden');
@@ -72,6 +71,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function formatTimeUnit(minutes) {
+        if (minutes === null) {
+            return 'навсегда';
+        }
         const mins = Number(minutes);
         if (mins < 60) {
             if (mins === 1) return '1 минута';
@@ -88,12 +90,16 @@ document.addEventListener('DOMContentLoaded', () => {
     timerOptions.querySelectorAll('li').forEach(option => {
         option.addEventListener('click', (e) => {
             const rawText = e.target.innerText;
-            let minutes = parseInt(rawText.replace(/\D/g, ''));
-            if (rawText.includes('час')) minutes *= 60;
-
-            selectedMinutes = minutes;
-            const displayText = formatTimeUnit(minutes);
-            timerButton.innerText = `на ${displayText}`;
+            if (rawText === 'Навсегда') {
+                selectedMinutes = null;
+                timerButton.innerText = 'навсегда';
+            } else {
+                let minutes = parseInt(rawText.replace(/\D/g, ''));
+                if (rawText.includes('час')) minutes *= 60;
+                selectedMinutes = minutes;
+                const displayText = formatTimeUnit(minutes);
+                timerButton.innerText = `на ${displayText}`;
+            }
             timerOptions.classList.add('hidden');
         });
     });
@@ -113,15 +119,19 @@ document.addEventListener('DOMContentLoaded', () => {
         replyButton.classList.add('hidden');
         
         try {
+            const body = {
+                customer_id: currentChatId,
+                agent_id: agentId,
+                manual_response: true
+            };
+            if (selectedMinutes !== null) {
+                body.expires_at = Math.floor((Date.now() + selectedMinutes * 60000) / 1000);
+            }
+
             const resp = await fetch(`/api/set_manual_response`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    customer_id: currentChatId, 
-                    agent_id: agentId,
-                    manual_response: true,
-                    expires_at: Math.floor((Date.now() + selectedMinutes * 60000) / 1000)
-                })
+                body: JSON.stringify(body)
             });
             if (!resp.ok) throw new Error("Ошибка при переключении в ручной режим");
 
@@ -129,8 +139,10 @@ document.addEventListener('DOMContentLoaded', () => {
             showNotification("AI-агент отключен для этого чата");
 
             console.log("Ответ сервера:", data);
-            const expiresAt = new Date(data.expires_at * 1000);
-            startTimer(expiresAt, inputContainer, replyButton, timerDiv, timerCountdown);
+            if (data.expires_at) {
+                const expiresAt = new Date(data.expires_at * 1000);
+                startTimer(expiresAt, inputContainer, replyButton, timerDiv, timerCountdown);
+            }
         } catch (err) {
             console.error("Ошибка:", err);
             inputContainer.classList.add('hidden');
