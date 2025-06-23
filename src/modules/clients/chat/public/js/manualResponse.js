@@ -76,7 +76,8 @@ document.addEventListener('DOMContentLoaded', () => {
     replyButton.addEventListener('click', async () => {
         console.log("Клик на 'Ответить самому'");
         console.log("currentChatId:", currentChatId, "agentId:", agentId);
-        inputContainer.classList.remove('hidden');
+        // inputContainer.classList.remove('hidden');
+        inputContainer.style.display = 'flex';
         toggleContainer.classList.add('hidden');
         timerDiv.style.display = 'block';
         replyButton.style.display = 'none';
@@ -105,7 +106,8 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error("Ошибка:", err);
             
             // Возврат интерфейса в исходное состояние при ошибке
-            inputContainer.classList.add('hidden');
+            // inputContainer.classList.add('hidden');
+            inputContainer.style.display = 'none';
             toggleContainer.classList.remove('hidden');
             timerDiv.style.display = 'none';
             replyButton.style.display = 'block';
