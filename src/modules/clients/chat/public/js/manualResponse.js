@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     timerOptions.querySelectorAll('li').forEach(option => {
         option.addEventListener('click', (e) => {
-            const rawText = option.innerText.trim();
+            const rawText = e.target.innerText;
             if (rawText === 'Навсегда') {
                 selectedMinutes = null;
                 timerButton.innerText = 'навсегда';
