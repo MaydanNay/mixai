@@ -129,29 +129,29 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
             const expiresAt = new Date(data.expires_at * 1000);
             const now = new Date();
             if (expiresAt > now) {
-                chatInputContainer.style.display = "flex";
-                manualResponseBtn.style.display = "none";
-                timerDiv.style.display = "block";
-                toggleContainer.style.display = "none";
+                chatInputContainer.classList.remove('hidden');
+                manualResponseBtn.classList.add('hidden');
+                timerDiv.classList.remove('hidden');
+                toggleContainer.classList.add('hidden');
                 startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
             } else {
-                chatInputContainer.style.display = "none";
-                manualResponseBtn.style.display = "block";
-                timerDiv.style.display = "none";
-                toggleContainer.style.display = "block";
+                chatInputContainer.classList.add('hidden');
+                manualResponseBtn.classList.remove('hidden');
+                timerDiv.classList.add('hidden');
+                toggleContainer.classList.remove('hidden');
             }
         } else {
-            chatInputContainer.style.display = "none";
-            manualResponseBtn.style.display = "block";
-            timerDiv.style.display = "none";
-            toggleContainer.style.display = "block";
+            chatInputContainer.classList.add('hidden');
+            manualResponseBtn.classList.remove('hidden');
+            timerDiv.classList.add('hidden');
+            toggleContainer.classList.remove('hidden');
         }
     } catch (err) {
         console.error("Ошибка загрузки истории:", err);
-        chatInputContainer.style.display = "none";
-        manualResponseBtn.style.display = "block";
-        timerDiv.style.display = "none";
-        toggleContainer.style.display = "block";
+        chatInputContainer.classList.add('hidden');
+        manualResponseBtn.classList.remove('hidden');
+        timerDiv.classList.add('hidden');
+        toggleContainer.classList.remove('hidden');
     }
     
     // Обработчик Enter для отправки

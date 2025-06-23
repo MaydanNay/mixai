@@ -25,7 +25,7 @@ function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, 
         const now = new Date();
         const timeLeft = expiresAt - now;
         if (timeLeft <= 0) {
-            disableManualMode();
+            disableManualMode(false);
         } else {
             const minutes = Math.floor(timeLeft / 60000);
             const seconds = Math.floor((timeLeft % 60000) / 1000);
@@ -48,10 +48,10 @@ async function disableManualMode(updateServer = false) {
     
     // Обновляем интерфейс
     timerCountdown.textContent = "0:00";
-    chatInputContainer.style.display = "none";
-    manualResponseBtn.style.display = "block";
-    timerDiv.style.display = "none";
-    toggleContainer.style.display = "block";
+    chatInputContainer.classList.add('hidden');
+    manualResponseBtn.classList.remove('hidden');
+    timerDiv.classList.add('hidden');
+    toggleContainer.classList.remove('hidden');
     
     // Если нужно уведомить сервер (при ручном отключении)
     if (updateServer) {
@@ -69,7 +69,7 @@ async function disableManualMode(updateServer = false) {
             showNotification("Ручной режим отключен");
         } catch (err) {
             console.error("Ошибка:", err);
-            alert("Не удалось отключить ручной режим");
+            showNotification("Не удалось отключить ручной режим");
         }
     }
 }
@@ -158,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
             toggleContainer.classList.remove('hidden');
             timerDiv.style.display = 'none';
             replyButton.style.display = 'block';
-            alert("Не удалось переключиться в ручной режим");
+            showNotification("Не удалось переключиться в ручной режим");
         }
     });
     // Добавляем обработчик для кнопки отключения

@@ -42,10 +42,10 @@
 {% endblock %}
 
 {% block content %}
-    <div class="chat-header">
+    <!-- <div class="chat-header">
         <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
         <h1>Чаты</h1>
-    </div>
+    </div> -->
 
     <!-- ФИЛЬТРНАЯ ШТОРКА -->
     <div class="filter-wrapper">
@@ -117,12 +117,12 @@
             <!-- Сообщения будут добавляться сюда -->
         </div>
 
-        <div id="manual-response-timer">
+        <div class="hidden" id="manual-response-timer">
             Осталось времени: <span id="timer-countdown"></span>
             <button id="disable-manual-mode">Отключить ручной режим</button>
         </div>
 
-        <div class="ai-toggle-container">
+        <div class="ai-toggle-container hidden">
             <p class="ai-status-text">AI-агент сейчас отвечает</p>
             <div class="ai-toggle-buttons">
                 <button class="manual-reply-button" id="manual-response-btn">
