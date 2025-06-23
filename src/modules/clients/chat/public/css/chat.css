@@ -1,5 +1,6 @@
 body {
     scrollbar-color: none;
+    scrollbar-width: none;  
 }
 
 /* Фиксированный заголовок приложения */
