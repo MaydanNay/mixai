@@ -130,28 +130,30 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
             const now = new Date();
             if (expiresAt > now) {
                 chatInputContainer.classList.remove('hidden');
-                manualResponseBtn.classList.add('hidden');
-                timerDiv.classList.remove('hidden');
                 toggleContainer.classList.add('hidden');
+                timerDiv.classList.remove('hidden');
+                manualResponseBtn.classList.add('hidden');
                 startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
             } else {
                 chatInputContainer.classList.add('hidden');
-                manualResponseBtn.classList.remove('hidden');
-                timerDiv.classList.add('hidden');
                 toggleContainer.classList.remove('hidden');
+                timerDiv.classList.add('hidden');
+                manualResponseBtn.classList.remove('hidden');
             }
-        } else {
-            chatInputContainer.classList.add('hidden');
-            manualResponseBtn.classList.remove('hidden');
-            timerDiv.classList.add('hidden');
-            toggleContainer.classList.remove('hidden');
+        // } else {
+        //     chatInputContainer.classList.add('hidden');
+        //     manualResponseBtn.classList.remove('hidden');
+        //     timerDiv.classList.add('hidden');
+        //     toggleContainer.classList.remove('hidden');
         }
     } catch (err) {
         console.error("Ошибка загрузки истории:", err);
+        showNotification("Не удалось загрузить файлы");
         chatInputContainer.classList.add('hidden');
         manualResponseBtn.classList.remove('hidden');
         timerDiv.classList.add('hidden');
         toggleContainer.classList.remove('hidden');
+        throw err;
     }
     
     // Обработчик Enter для отправки

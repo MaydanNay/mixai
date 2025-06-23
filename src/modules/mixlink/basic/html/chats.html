@@ -22,9 +22,9 @@
         #bottomNav.hide {
             display: none !important;
         }
-        /* .hidden {
+        .hidden {
             display: none !important;
-        } */
+        }
         #disable-manual-mode {
             margin-left: 10px;
             padding: 5px 10px;
@@ -42,12 +42,6 @@
 {% endblock %}
 
 {% block content %}
-    <!-- <div class="chat-header">
-        <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
-        <h1>Чаты</h1>
-    </div> -->
-
-    <!-- ФИЛЬТРНАЯ ШТОРКА -->
     <div class="filter-wrapper">
         <div class="filter-toggle" id="filterToggle">
             <div class="filter-header" onclick="toggleFilter()">
@@ -117,16 +111,16 @@
             <!-- Сообщения будут добавляться сюда -->
         </div>
 
-        <div class="hidden" id="manual-response-timer">
+        <div id="manual-response-timer" class="hidden">
             Осталось времени: <span id="timer-countdown"></span>
             <button id="disable-manual-mode">Отключить ручной режим</button>
         </div>
 
-        <div class="ai-toggle-container hidden">
-            <p class="ai-status-text">AI-агент сейчас отвечает</p>
+        <div class="ai-toggle-container">
+            <p class="ai-status-text">AI-агент активен</p>
             <div class="ai-toggle-buttons">
                 <button class="manual-reply-button" id="manual-response-btn">
-                    Ответить самому
+                    Отвечу сам
                 </button>
                 <div class="timer-dropdown">
                     <button class="timer-button" id="timer-button">
@@ -143,7 +137,7 @@
             </div>
         </div>
 
-        <div class="chat-input-container">
+        <div class="chat-input-container hidden">
             <button class="attach-button">
                 <img src="/chat/images/pip.png" alt="Attach" class="attach-icon">
             </button>

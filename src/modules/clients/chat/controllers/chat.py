@@ -166,22 +166,14 @@ def chat(mixs_router: APIRouter, templates):
         customer_id = data.get("customer_id")
         agent_id = data.get("agent_id")
         manual_response = data.get("manual_response", True)
-        # expires_at = data.get("expires_at")
         
         if not customer_id or not agent_id:
             return {"status": "error", "message": "Missing customer_id or agent_id"}
         
-        # if expires_at:
-        #     expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc) \
-        #         .astimezone(timezone.utc) \
-        #         .replace(tzinfo=None)
-        # else:
-        #     expires_at_dt = (datetime.now(timezone.utc) + timedelta(minutes=30)) \
-        #         .astimezone(timezone.utc) \
-        #         .replace(tzinfo=None)
-            
         if manual_response:
             expires_at = data.get("expires_at")
+            if not isinstance(expires_at, (int, float)):
+                raise HTTPException(status_code=400, detail="expires_at должен быть числом (Unix timestamp)")
             if expires_at:
                 expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc).replace(tzinfo=None)
             else:
@@ -320,6 +312,10 @@ def chat(mixs_router: APIRouter, templates):
                     service, encrypted_token, phone_number_id = rows[0]
                     access_token = cipher.decrypt(encrypted_token.encode()).decode()
                     
+                    if not all(isinstance(att, str) for att in attachments):
+                        await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, agent_id)
+                        continue
+
                     if service == "instagram":
                         try:
                             await send_message_user(

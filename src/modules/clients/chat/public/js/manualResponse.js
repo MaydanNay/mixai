@@ -1,5 +1,4 @@
 let timerInterval = null;
-
 function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown) {
     if (timerInterval) clearInterval(timerInterval);
     
@@ -29,11 +28,11 @@ async function disableManualMode(updateServer = false) {
     const toggleContainer = document.querySelector('.ai-toggle-container');
     
     // Обновляем интерфейс
-    timerCountdown.textContent = "0:00";
+    // timerCountdown.textContent = "0:00";
     chatInputContainer.classList.add('hidden');
-    manualResponseBtn.classList.remove('hidden');
-    timerDiv.classList.add('hidden');
     toggleContainer.classList.remove('hidden');
+    timerDiv.classList.add('hidden');
+    manualResponseBtn.classList.remove('hidden');
     
     // Если нужно уведомить сервер (при ручном отключении)
     if (updateServer) {
@@ -108,10 +107,10 @@ document.addEventListener('DOMContentLoaded', () => {
     replyButton.addEventListener('click', async () => {
         console.log("Клик на 'Ответить самому'");
         console.log("currentChatId:", currentChatId, "agentId:", agentId);
-        inputContainer.style.display = 'flex';
+        inputContainer.classList.remove('hidden');
         toggleContainer.classList.add('hidden');
-        timerDiv.style.display = 'block';
-        replyButton.style.display = 'none';
+        timerDiv.classList.remove('hidden');
+        replyButton.classList.add('hidden');
         
         try {
             const resp = await fetch(`/api/set_manual_response`, {
@@ -134,12 +133,10 @@ document.addEventListener('DOMContentLoaded', () => {
             startTimer(expiresAt, inputContainer, replyButton, timerDiv, timerCountdown);
         } catch (err) {
             console.error("Ошибка:", err);
-            
-            // Возврат интерфейса в исходное состояние при ошибке
-            inputContainer.style.display = 'none';
+            inputContainer.classList.add('hidden');
             toggleContainer.classList.remove('hidden');
-            timerDiv.style.display = 'none';
-            replyButton.style.display = 'block';
+            timerDiv.classList.add('hidden');
+            replyButton.classList.remove('hidden');
             showNotification("Не удалось переключиться в ручной режим");
         }
     });
@@ -147,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const disableButton = document.getElementById('disable-manual-mode');
     if (disableButton) {
         disableButton.addEventListener('click', () => {
-            disableManualMode(true); // Отключаем с уведомлением сервера
+            disableManualMode(true);
         });
     }
 });
