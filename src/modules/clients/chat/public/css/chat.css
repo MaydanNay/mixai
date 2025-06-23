@@ -1,14 +1,3 @@
-body {
-  scrollbar-width: none;        /* Убирает полосу прокрутки */
-  -ms-overflow-style: none;     /* IE 10+ */
-}
-
-/* Chrome, Safari, Opera */
-body::-webkit-scrollbar {
-  width: 0;                     /* Убирает вертикальную */
-  height: 0;                    /* Убирает горизонтальную */
-}
-
 /* Фиксированный заголовок приложения */
 .chat-header {
   display: flex;
@@ -28,13 +17,6 @@ body::-webkit-scrollbar {
   height: 30px;
   margin-right: 10px;
 }
-
-/* .chat-icon {
-    width: 25px;
-    height: 25px;
-    margin-right: 8px;
-    margin-left: 12px;
-} */
 
 .chat-header h1 {
   font-size: 14px;
@@ -103,13 +85,14 @@ body::-webkit-scrollbar {
 
 /* Область сообщений – прокручивается */
 .chat-messages {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  padding: 15px;
-  background-color: #101010;
-  border-top: 1px solid #1C1C1C;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 15px;
+    background-color: #101010;
+    border-top: 1px solid #1C1C1C;
+    scrollbar-color: none;
   }
 
   /* Псевдоэлемент, занимающий всё свободное пространство сверху */
