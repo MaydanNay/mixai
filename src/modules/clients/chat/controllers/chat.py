@@ -204,9 +204,13 @@ def chat(mixs_router: APIRouter, templates):
             return {"status": "error", "message": "Missing customer_id or agent_id"}
         
         if expires_at:
-            expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc)
+            expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc) \
+                .astimezone(timezone.utc) \
+                .replace(tzinfo=None)
         else:
-            expires_at_dt = datetime.now(timezone.utc) + timedelta(minutes=30)
+            expires_at_dt = (datetime.now(timezone.utc) + timedelta(minutes=30)) \
+                .astimezone(timezone.utc) \
+                .replace(tzinfo=None)
         
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
