@@ -123,63 +123,102 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     const timerCountdown = document.getElementById("timer-countdown");
 
     try {
-        const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
-        if (!resp.ok) throw new Error();
-        const data = await resp.json();
-        
-        data.history.forEach(msg => {
-            appendMessage(msg.message, msg.role, msg.created_at);
-        });
-        
-        // const chatInputContainer = document.querySelector(".chat-input-container");
-        // const manualResponseBtn = document.getElementById("manual-response-btn");
-        // const timerDiv = document.getElementById("manual-response-timer");
-        // const timerCountdown = document.getElementById("timer-countdown");
+            const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
+            if (!resp.ok) throw new Error();
+            const data = await resp.json();
+            
+            data.history.forEach(msg => {
+                appendMessage(msg.message, msg.role, msg.created_at);
+            });
 
-        if (data.manual_response && data.expires_at) {
-            const expiresAt = new Date(data.expires_at * 1000);
-            if (isNaN(expiresAt.getTime())) {
-                console.error("Некорректный формат expires_at:", data.expires_at);
-                showNotification("Ошибка: неверное время истечения.");
-                chatInputContainer.style.display = "none";
-                manualResponseBtn.style.display = "block";
-                timerDiv.style.display = "none";
-                return;
-            }
-            const now = new Date();
-            if (expiresAt > now) {
-                chatInputContainer.style.display = "flex";
-                manualResponseBtn.style.display = "none";
-                timerDiv.style.display = "block";
-                startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
-                
-                // Обработчик Enter для отправки
-                document.getElementById("message-input").addEventListener("keydown", e => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        sendMessage();
-                    }
-                });
+            if (data.manual_response && data.expires_at) {
+                const expiresAt = new Date(data.expires_at * 1000);
+                const now = new Date();
+                if (expiresAt > now) {
+                    chatInputContainer.style.display = "flex";
+                    manualResponseBtn.style.display = "none";
+                    timerDiv.style.display = "block";
+                    toggleContainer.style.display = "none"; // Скрываем при активном ручном режиме
+                    startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
+                } else {
+                    chatInputContainer.style.display = "none";
+                    manualResponseBtn.style.display = "block";
+                    timerDiv.style.display = "none";
+                    toggleContainer.style.display = "block"; // Показываем, если время истекло
+                }
             } else {
                 chatInputContainer.style.display = "none";
                 manualResponseBtn.style.display = "block";
                 timerDiv.style.display = "none";
+                toggleContainer.style.display = "block"; // Показываем по умолчанию
             }
-        } else {
+        } catch (err) {
+            console.error("Ошибка загрузки истории:", err);
             chatInputContainer.style.display = "none";
             manualResponseBtn.style.display = "block";
             timerDiv.style.display = "none";
+            toggleContainer.style.display = "block"; // Показываем при ошибке
         }
-    } catch (err) {
-        console.error("Ошибка загрузки истории:", err);
-        const chatInputContainer = document.querySelector(".chat-input-container");
-        const manualResponseBtn = document.getElementById("manual-response-btn");
-        const timerDiv = document.getElementById("manual-response-timer");
-        chatInputContainer.style.display = "none";
-        manualResponseBtn.style.display = "block";
-        timerDiv.style.display = "none";
     }
-}
+
+//     try {
+//         const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
+//         if (!resp.ok) throw new Error();
+//         const data = await resp.json();
+        
+//         data.history.forEach(msg => {
+//             appendMessage(msg.message, msg.role, msg.created_at);
+//         });
+        
+//         // const chatInputContainer = document.querySelector(".chat-input-container");
+//         // const manualResponseBtn = document.getElementById("manual-response-btn");
+//         // const timerDiv = document.getElementById("manual-response-timer");
+//         // const timerCountdown = document.getElementById("timer-countdown");
+
+//         if (data.manual_response && data.expires_at) {
+//             const expiresAt = new Date(data.expires_at * 1000);
+//             if (isNaN(expiresAt.getTime())) {
+//                 console.error("Некорректный формат expires_at:", data.expires_at);
+//                 showNotification("Ошибка: неверное время истечения.");
+//                 chatInputContainer.style.display = "none";
+//                 manualResponseBtn.style.display = "block";
+//                 timerDiv.style.display = "none";
+//                 return;
+//             }
+//             const now = new Date();
+//             if (expiresAt > now) {
+//                 chatInputContainer.style.display = "flex";
+//                 manualResponseBtn.style.display = "none";
+//                 timerDiv.style.display = "block";
+//                 startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
+                
+//                 // Обработчик Enter для отправки
+//                 document.getElementById("message-input").addEventListener("keydown", e => {
+//                     if (e.key === "Enter" && !e.shiftKey) {
+//                         e.preventDefault();
+//                         sendMessage();
+//                     }
+//                 });
+//             } else {
+//                 chatInputContainer.style.display = "none";
+//                 manualResponseBtn.style.display = "block";
+//                 timerDiv.style.display = "none";
+//             }
+//         } else {
+//             chatInputContainer.style.display = "none";
+//             manualResponseBtn.style.display = "block";
+//             timerDiv.style.display = "none";
+//         }
+//     } catch (err) {
+//         console.error("Ошибка загрузки истории:", err);
+//         const chatInputContainer = document.querySelector(".chat-input-container");
+//         const manualResponseBtn = document.getElementById("manual-response-btn");
+//         const timerDiv = document.getElementById("manual-response-timer");
+//         chatInputContainer.style.display = "none";
+//         manualResponseBtn.style.display = "block";
+//         timerDiv.style.display = "none";
+//     }
+// }
 
 // Возврат к списку чатов
 function backToChatList() {
