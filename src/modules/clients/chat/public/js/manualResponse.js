@@ -74,11 +74,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     replyButton.addEventListener('click', async () => {
+        console.log("Клик на 'Ответить самому'");
+        console.log("currentChatId:", currentChatId, "agentId:", agentId);
         inputContainer.classList.remove('hidden');
         toggleContainer.classList.add('hidden');
         timerDiv.style.display = 'block';
         replyButton.style.display = 'none';
-
+        console.log("toggleContainer классы:", toggleContainer.className);
+        
         try {
             const resp = await fetch(`/api/set_manual_response?customer_id=${currentChatId}&agent_id=${agentId}`, {
                 method: 'POST',
@@ -91,6 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!resp.ok) throw new Error("Ошибка при переключении в ручной режим");
 
             const data = await resp.json();
+            console.log("Ответ сервера:", data);
             const expiresAt = new Date(data.expires_at * 1000);
             startTimer(expiresAt, inputContainer, replyButton, timerDiv, timerCountdown);
         } catch (err) {
