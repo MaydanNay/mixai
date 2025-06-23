@@ -3,24 +3,6 @@ let timerInterval = null;
 function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown) {
     if (timerInterval) clearInterval(timerInterval);
     
-    // const updateTimer = () => {
-    //     const now = new Date();
-    //     const timeLeft = expiresAt - now;
-    //     if (timeLeft <= 0) {
-    //         clearInterval(timerInterval);
-    //         timerCountdown.textContent = "0:00";
-    //         chatInputContainer.style.display = "none";
-    //         manualResponseBtn.style.display = "block";
-    //         timerDiv.style.display = "none";
-    //         const toggleContainer = document.querySelector('.ai-toggle-container');
-    //         toggleContainer.style.display = "block";
-    //     } else {
-    //         const minutes = Math.floor(timeLeft / 60000);
-    //         const seconds = Math.floor((timeLeft % 60000) / 1000);
-    //         timerCountdown.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-    //     }
-    // };
-
     const updateTimer = () => {
         const now = new Date();
         const timeLeft = expiresAt - now;
