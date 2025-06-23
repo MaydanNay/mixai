@@ -9,7 +9,7 @@ body {
     overflow-x: hidden; /* Убираем горизонтальный скролл */
     font-family: 'Montserrat', sans-serif;
     scrollbar-width: thin; /* Для Firefox — тонкий скролл */
-    scrollbar-color: #3B3B3B #101010; /* Цвет ползунка и фона */
+    /* scrollbar-color: #3B3B3B #101010; */
 }
 
 ::-webkit-scrollbar {

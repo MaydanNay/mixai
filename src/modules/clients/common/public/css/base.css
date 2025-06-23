@@ -13,7 +13,7 @@ body {
     font-weight: 600;
     overflow-x: hidden;
     scrollbar-width: thin; 
-    /* scrollbar-color: #3B3B3B #101010;  */
+    scrollbar-color: #3B3B3B #101010; 
 
     background-color: #101010;
     background-repeat: no-repeat;
