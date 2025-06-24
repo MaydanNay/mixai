@@ -1,11 +1,12 @@
 let currentChatId = null;
 let currentChatService = null;
 
-function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service }) {
+function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
     const list = document.getElementById("main-chat-list");
     const item = document.createElement("div");
-    item.className = "chat-item new-message";
+    item.className = `chat-item${unread ? " unread" : ""}`;
     item.dataset.customerId = customer_id;
+
     const socialIconSrc = iconMap[service] || '';
     item.innerHTML = `
         <img src="${customer_avatar}" class="chat-avatar">

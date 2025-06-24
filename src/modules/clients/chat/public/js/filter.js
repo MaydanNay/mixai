@@ -30,7 +30,8 @@ function renderChats() {
                 .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             : "";
         const el = document.createElement("div");
-        el.classList.add("chat-item");
+        el.className = `chat-item${chat.unread ? " unread" : ""}`;
+        // el.classList.add("chat-item");
         el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
         const socialIconSrc = iconMap[chat.service] || '';
         el.innerHTML = `

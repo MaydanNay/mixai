@@ -71,32 +71,26 @@ def chat(mixs_router: APIRouter, templates):
             if isinstance(br, str):
                 br = json.loads(br)
 
-            # # Определяем последнее сообщение
-            last_content = None
-            last_attachments = []
-
-            if br and br.get("content") is not None:
-                last_content = br["content"]
-                last_attachments = br.get("attachments", [])
-            elif ar and ar.get("content") is not None:
-                last_content = ar["content"]
-                last_attachments = ar.get("attachments", [])
-            elif cm and cm.get("content") is not None:
-                last_content = cm["content"]
-                last_attachments = cm.get("attachments", [])
+            # логику выбора источника однократно
+            if br and br.get("content"):
+                source = br
+                has_reply = True
+            elif ar and ar.get("content"):
+                source = ar
+                has_reply = True
             else:
-                last_content = ""
-                last_attachments = []
+                source = cm
+                has_reply = False
 
-            # вычисляем «превью»
-            if last_attachments:
-                ext = last_attachments[0].split('.')[-1].lower()
-                if ext in ("jpg", "jpeg", "png", "gif"):
-                    preview = "Изображение"
-                else:
-                    preview = "Файл"
-            elif last_content.strip():
-                preview = last_content
+            # теперь из source["content"] и source["attachments"] считаем превью
+            text = source.get("content", "") or ""
+            attachments = source.get("attachments", []) or []
+
+            if attachments:
+                ext = attachments[0].split('.')[-1].lower()
+                preview = "Изображение" if ext in ("jpg","jpeg","png","gif") else "Файл"
+            elif text.strip():
+                preview = text
             else:
                 preview = "Нет сообщений"
 
@@ -108,7 +102,8 @@ def chat(mixs_router: APIRouter, templates):
                 "customer_name": customer["customer_name"],
                 "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
                 "last_message": preview,
-                "last_time": last_time
+                "last_time": last_time,
+                "unread": not has_reply
             })
 
         return templates.TemplateResponse("basic/html/chats.html", {
