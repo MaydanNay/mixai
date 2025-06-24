@@ -167,8 +167,8 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
 
 async def save_db(
     business_id: str, agent_id: str, business_name: str, service: str,
-    access_token: str, phone_id: str, customer_id: str, customer_name: str,
-    customer_message: dict, customer_avatar: str
+    access_token: str, phone_id: str=None, customer_id: str=None, customer_name: str=None,
+    customer_message: dict=None, customer_avatar: str=None
 ):
     try:
         await bot_db.insert_bots(agent_id, business_name, service)
@@ -275,9 +275,15 @@ async def process_insta_event(data: dict[str, Any]):
 
                     # Сохраняем данные в БД
                     asyncio.create_task(save_db(
-                        business_id, agent_id, customer_username,
-                        service, encrypted_token, sender_id, 
-                        customer_name, customer_message, customer_avatar
+                        business_id=business_id, 
+                        agent_id=agent_id, 
+                        business_name=customer_username,
+                        service=service, 
+                        access_token=encrypted_token, 
+                        customer_id=sender_id, 
+                        customer_name=customer_name, 
+                        customer_message=customer_message, 
+                        customer_avatar=customer_avatar
                     ))
 
                     # Проверка режима "ручного ответа"
