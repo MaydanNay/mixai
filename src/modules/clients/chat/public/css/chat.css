@@ -86,10 +86,6 @@ body #chat-messages{
   max-width: 245px;
 }
 
-.chat-name #chat-title {
-  max-width: 300px;
-}
-
 .chat-status {
   font-size: 11px;
   color: #5D5D5D;

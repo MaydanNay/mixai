@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import os
 import json
 import hmac
@@ -7,7 +8,7 @@ import logging
 from typing import Any
 from cryptography.fernet import Fernet
 from fastapi.responses import JSONResponse, PlainTextResponse
-from fastapi import APIRouter, Request, BackgroundTasks, Query, Header, websockets
+from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
 from src.database.db_queries_bot import bot_db
 from src.database.db_connection import db_conn
@@ -22,8 +23,10 @@ INSTAGRAM_APP_SECRET = os.getenv('INSTAGRAM_APP_SECRET')
 INSTAGRAM_ACCESS_TOKEN = os.getenv('INSTAGRAM_ACCESS_TOKEN') 
 
 # Настройка шифрования
-ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
-cipher = Fernet(ENCRYPTION_KEY)
+key = os.getenv("ENCRYPTION_KEY")
+if not key:
+    raise ValueError("ENCRYPTION_KEY не задан")
+cipher = Fernet(key)
 
 # Глобальный словарь для хранения экземпляров обработчиков по agent_id
 _bot_handlers = {}
@@ -55,29 +58,30 @@ async def cleanup_bot_handlers():
         if not _bot_handlers[agent_id].is_active():
             del _bot_handlers[agent_id]
 
-
-
-async def insert_bot_customers( 
-    business_id: str, agent_id: str, service: str, access_token: str, 
-    customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
+async def insert_bot_customers(
+    business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
+    customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str) -> None:
     try:
-        customer_message_json = json.dumps({"role": "user", "content": customer_message})
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
-                business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message)
+                business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
             VALUES 
-                ($1, $2, $3, $4, $5, $6, $7, $8)
-            ON CONFLICT (agent_id, customer_id) DO NOTHING;
-        ''', params=(business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
+                ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+            ON CONFLICT (agent_id, customer_id) DO UPDATE
+            SET customer_name = EXCLUDED.customer_name,
+                customer_avatar = EXCLUDED.customer_avatar,
+                customer_message = EXCLUDED.customer_message,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
     except Exception as e:
-        logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
+        logging.exception(f"[insert_bot_customers] {e}")
 
 async def insert_bot_customer_messages(
-    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: Any) -> None:
+    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict) -> None:
     """Добавляет данные в таблицу bot_customer_messages"""
     try:
-        customer_message_obj = {"role": "customer", "content": customer_message}
-        customer_message_json: str = json.dumps(customer_message_obj, ensure_ascii=False)
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customer_messages 
                 (business_id, agent_id, service, customer_id, customer_message)
@@ -85,7 +89,37 @@ async def insert_bot_customer_messages(
                 ($1, $2, $3, $4, $5::jsonb);
         ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
     except Exception as e:
-        logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
+        logging.exception(f"[insert_bot_customer_messages] {e}")
+
+# async def insert_bot_customers( 
+#     business_id: str, agent_id: str, service: str, access_token: str, 
+#     customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
+#     try:
+#         customer_message_json = json.dumps({"role": "user", "content": customer_message})
+#         await db_conn.execute_query('''
+#             INSERT INTO bots.bot_customers(
+#                 business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message)
+#             VALUES 
+#                 ($1, $2, $3, $4, $5, $6, $7, $8)
+#             ON CONFLICT (agent_id, customer_id) DO NOTHING;
+#         ''', params=(business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
+#     except Exception as e:
+#         logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
+
+# async def insert_bot_customer_messages(
+#     business_id: str, agent_id: str, service: str, customer_id: str, customer_message: Any) -> None:
+#     """Добавляет данные в таблицу bot_customer_messages"""
+#     try:
+#         customer_message_obj = {"role": "customer", "content": customer_message}
+#         customer_message_json: str = json.dumps(customer_message_obj, ensure_ascii=False)
+#         await db_conn.execute_query('''
+#             INSERT INTO bots.bot_customer_messages 
+#                 (business_id, agent_id, service, customer_id, customer_message)
+#             VALUES 
+#                 ($1, $2, $3, $4, $5::jsonb);
+#         ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
+#     except Exception as e:
+#         logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
 async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
     """Извлекает данные из таблицы bot_customer_messages"""
@@ -95,71 +129,91 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
             FROM bots.bot_customer_messages
             WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
         ''', params=(business_id, agent_id, customer_id,), fetch=True)
-        
-        # Преобразуем asyncpg.Record в словари
         return [dict(row) for row in rows] or []
     except Exception as e:
         logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
 
 
-async def save_db(
-    business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar
-) -> None:
-    try:
-        # business_name должен быть именем агента
-        await bot_db.insert_bots(agent_id, business_name, service)
-        await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
-        await insert_bot_customer_messages(business_id, agent_id, service, customer_id, customer_message)
-        rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
-        row = rows[0]
-        created_at = row["created_at"]
+# async def save_db(
+#     business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar
+# ) -> None:
+#     try:
+#         # business_name должен быть именем агента
+#         await bot_db.insert_bots(agent_id, business_name, service)
+#         await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
+#         await insert_bot_customer_messages(business_id, agent_id, service, customer_id, customer_message)
+#         rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
+#         row = rows[0]
+#         created_at = row["created_at"]
         
-        # Формируем данные для отправки
+#         # Формируем данные для отправки websocket
+#         message_data = {
+#             "type": "new_message",
+#             "business_id": business_id,
+#             "customer_id": customer_id,
+#             "message": {
+#                 "role": "customer",
+#                 "text_response": customer_message["content"],
+#                 "attachments": customer_message["attachments"],
+#                 "created_at": created_at
+#             }
+#         }
+#         # Отправляем сообщение в чат через WebSocket
+#         await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
+#     except Exception as bg_task_err:
+#         logging.error(f"[save_db] {bg_task_err}")
+
+
+async def save_db(
+    business_id: str, agent_id: str, business_name: str, service: str,
+    access_token: str, phone_id: str, customer_id: str, customer_name: str,
+    customer_message: dict, customer_avatar: str
+):
+    try:
+        await bot_db.insert_bots(agent_id, business_name, service)
+        await insert_bot_customers(
+            business_id, agent_id, service, access_token, phone_id,
+            customer_id, customer_name, customer_message, customer_avatar
+        )
+        await insert_bot_customer_messages(
+            business_id, agent_id, service, customer_id, customer_message
+        )
+        
+        # Обновляем последнее сообщение в bots.bot_customers
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        await db_conn.execute_query('''
+            UPDATE bots.bot_customers
+            SET customer_message = $1,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE agent_id = $2 AND customer_id = $3
+        ''', params=(customer_message_json, agent_id, customer_id))
+
+        msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
+        created_at = datetime.now(timezone.utc).isoformat()
+        if msgs:
+            # created_at = msgs[0]["created_at"].isoformat()
+            created_at = msgs[-1]["created_at"].isoformat()
+            
+
+        # Формируем данные для отправки websocket
         message_data = {
             "type": "new_message",
             "business_id": business_id,
             "customer_id": customer_id,
             "message": {
                 "role": "customer",
-                "content": customer_message,
-                "created_at": created_at.isoformat()
+                "text_response": customer_message["content"],
+                "attachments": customer_message["attachments"],
+                "created_at": created_at
             }
         }
-        # Отправляем сообщение в чат через WebSocket
-        await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
+        await manager_chat.send_personal_message(message_data, agent_id)
     except Exception as bg_task_err:
-        logging.error(f"Ошибка сохранения данных пользователя: {bg_task_err}")
+        logging.error(f"[save_db] {bg_task_err}")
 
-
-
-def webhook_instagram(private_router: APIRouter):
-    @private_router.get('/instagram/webhook')
-    async def verify_webhook(
-        hub_mode: str  = Query(..., alias='hub.mode'),
-        hub_challenge: str = Query(..., alias='hub.challenge'),
-        hub_token: str = Query(..., alias='hub.verify_token')
-    ):
-        if hub_mode == 'subscribe' and hub_token == VERIFY_TOKEN:
-            return PlainTextResponse(hub_challenge, status_code=200)
-        return PlainTextResponse('Verification token mismatch', status_code=403)
-
-
-    @private_router.post('/instagram/webhook')
-    async def handle_webhook(
-        request: Request,
-        background_tasks: BackgroundTasks,
-        x_hub_signature_256: str = Header(None)
-    ):
-        # Проверяем подпись
-        raw_body = await request.body()
-        if not verify_signature(raw_body, x_hub_signature_256):
-            logging.warning('Неверная подпись X-Hub-Signature-256')
-            return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
-
-        # Разбор JSON
-        data = json.loads(raw_body)
-
+async def process_insta_event(data: dict[str, Any]):
+    try:
         # Определяем канал связи 
         service = data.get("object")
 
@@ -213,11 +267,17 @@ def webhook_instagram(private_router: APIRouter):
                     customer_follower_count = profile_customer.get('follower_count')
                     logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
+                    customer_message = {
+                        "role": "customer",
+                        "content": text_body,
+                        "attachments": attachments
+                    }
+
                     # Сохраняем данные в БД
                     asyncio.create_task(save_db(
                         business_id, agent_id, customer_username,
                         service, encrypted_token, sender_id, 
-                        customer_name, text_body, customer_avatar
+                        customer_name, customer_message, customer_avatar
                     ))
 
                     # Проверка режима "ручного ответа"
@@ -255,4 +315,39 @@ def webhook_instagram(private_router: APIRouter):
                     except Exception as add_msg_err:
                         logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
-        return JSONResponse(status_code=200, content={"status": "success", "message": "Сообщение добавлено в пакет"})
+    except Exception as e:
+        logging.error(f"[process_insta_event] unexpected error: {e}")
+
+def webhook_instagram(private_router: APIRouter):
+    @private_router.get('/instagram/webhook')
+    async def verify_webhook(
+        hub_mode: str  = Query(..., alias='hub.mode'),
+        hub_challenge: str = Query(..., alias='hub.challenge'),
+        hub_token: str = Query(..., alias='hub.verify_token')
+    ):
+        if hub_mode == 'subscribe' and hub_token == VERIFY_TOKEN:
+            return PlainTextResponse(hub_challenge, status_code=200)
+        return PlainTextResponse('Verification token mismatch', status_code=403)
+
+    @private_router.post('/instagram/webhook')
+    async def handle_webhook(
+        request: Request,
+        background_tasks: BackgroundTasks,
+        x_hub_signature_256: str = Header(None)
+    ):
+        # Проверяем подпись
+        raw_body = await request.body()
+        if not verify_signature(raw_body, x_hub_signature_256):
+            logging.warning('Неверная подпись X-Hub-Signature-256')
+            return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid signature"})
+
+        # Разбор JSON
+        data = json.loads(raw_body)
+
+        # Валидация структуры
+        if data.get("object") != "instagram" or not data.get("entry"):
+            return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
+
+        # Уносим всю логику в фон
+        background_tasks.add_task(process_insta_event, data)
+        return JSONResponse({"status":"success"}, status_code=200)
