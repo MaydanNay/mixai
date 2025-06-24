@@ -147,7 +147,15 @@ class AI_consultant(OpenAIAgents):
             role = msg.get("role")
             if role == "customer":
                 role = "user"
-
+            content = msg.get("content")
+            if content is None:
+                content = ""
+            elif isinstance(content, list):
+                # Обрабатываем список объектов, если это изображения
+                pass  # Предполагается, что формат уже корректен
+            else:
+                content = str(content)
+                
             input_messages.append({
                 "role": role,
                 "content": msg["content"]
