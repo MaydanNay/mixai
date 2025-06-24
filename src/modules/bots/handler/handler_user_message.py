@@ -56,7 +56,23 @@ class UserMessageHandler:
         self.batch_timeout = 5
         self.process_callback = process_callback
         self.processor_task: Optional[asyncio.Task] = None
+        self.semaphore = asyncio.Semaphore(10)  # Ограничение на 10 задач
 
+    async def process_batch(self, user_id, batch):
+        async with self.semaphore:
+            start_time = time.time()
+            try:
+                content = self.get_combined_content(batch)
+                if self.process_callback:
+                    asyncio.create_task(self.process_callback(self.dispatcher, self.access_token, self.agent_id, user_id, content, self.channel, self.manager, self.customer_name, self.agent_name, self.phone_number_id))
+                else:
+                    logging.info(f"[{user_id}] Нет callback для обработки пакета.")
+            except Exception as e:
+                logging.error(f"[{user_id}] Ошибка обработки пакета: {e}")
+            finally:
+                end_time = time.time()
+                logging.info(f"Обработка пакета для {user_id} заняла {end_time - start_time:.2f} секунд")
+                
     async def start(self) -> None:
         self.processor_task = asyncio.create_task(self._process_batches())
 
@@ -218,7 +234,6 @@ class UserMessageHandler:
             while True:
                 current_time = time.time()
                 batches_to_process: List[tuple[str, UserBatch]] = []
-                semaphore = asyncio.Semaphore(10)  # Ограничение на 10 задач
 
                 async with self.lock:
                     for user_id, user_data in list(self.user_batches.items()):
@@ -237,23 +252,8 @@ class UserMessageHandler:
                                 del self.last_activity[user_id]
                                 logging.info(f"[{user_id}] Данные очищены из памяти (неактивность).")
 
-                async def process_batch(user_id, batch):
-                # for user_id, batch in batches_to_process:
-                    async with semaphore:
-                        start_time = time.time()
-                        try:
-                            content = self.get_combined_content(batch)
-                            if self.process_callback:
-                                asyncio.create_task(self.process_callback(self.dispatcher, self.access_token, self.agent_id, user_id, content, self.channel, self.manager, self.customer_name, self.agent_name, self.phone_number_id))
-                            else:
-                                logging.info(f"[{user_id}] Нет callback для обработки пакета.")
-                        except Exception as e:
-                            logging.error(f"[{user_id}] Ошибка обработки пакета: {e}")
-                        finally:
-                            end_time = time.time()
-                            logging.info(f"Обработка пакета для {user_id} заняла {end_time - start_time:.2f} секунд")
                 await asyncio.sleep(1)
-                tasks = [process_batch(user_id, batch) for user_id, batch in batches_to_process]
+                tasks = [self.process_batch(user_id, batch) for user_id, batch in batches_to_process]
                 await asyncio.gather(*tasks)
         except asyncio.CancelledError:
             logging.info("Фоновая задача _process_batches отменена.")
