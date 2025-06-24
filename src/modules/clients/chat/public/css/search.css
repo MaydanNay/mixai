@@ -86,6 +86,10 @@
     z-index: 9; /* Ниже окна поиска */
 }
 
+.search-overlay:not(.hidden) {
+    display: flex; /* Показываем как flex, когда нет класса hidden */
+}
+
 .search-results {
     width: 100%;
     color: #CFCFCF;
