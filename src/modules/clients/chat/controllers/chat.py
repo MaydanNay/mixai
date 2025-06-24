@@ -71,15 +71,45 @@ def chat(mixs_router: APIRouter, templates):
             if isinstance(br, str):
                 br = json.loads(br)
 
-            # Определяем последнее сообщение
-            if br:
-                last_msg = br["content"]
-            elif ar:
-                last_msg = ar["content"]
-            elif cm:
-                last_msg = cm["content"]
+            # # Определяем последнее сообщение
+            # if br:
+            #     last_msg = br["content"]
+            # elif ar:
+            #     last_msg = ar["content"]
+            # elif cm:
+            #     last_msg = cm["content"]
+            # else:
+            #     last_msg = "Нет сообщений"
+
+            last_content = None
+            last_attachments = []
+
+            if br and br.get("content") is not None:
+                last_content = br["content"]
+                last_attachments = br.get("attachments", [])
+            elif ar and ar.get("content") is not None:
+                last_content = ar["content"]
+                last_attachments = ar.get("attachments", [])
+            elif cm and cm.get("content") is not None:
+                last_content = cm["content"]
+                last_attachments = cm.get("attachments", [])
             else:
-                last_msg = "Нет сообщений"
+                last_content = ""
+                last_attachments = []
+
+            # теперь вычисляем «превью»
+            if last_attachments:
+                # берем первый файл
+                ext = last_attachments[0].split('.')[-1].lower()
+                if ext.match(r'^(jpg|jpeg|png|gif)$'):
+                    preview = "Изображение"
+                else:
+                    preview = "Файл"
+            elif last_content.strip():
+                preview = last_content
+            else:
+                preview = "Нет сообщений"
+
             last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
 
             ready.append({
@@ -87,7 +117,7 @@ def chat(mixs_router: APIRouter, templates):
                 "customer_id": str(customer["customer_id"]),
                 "customer_name": customer["customer_name"],
                 "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
-                "last_message": last_msg,
+                "last_message": preview,
                 "last_time": last_time
             })
 

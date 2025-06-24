@@ -14,7 +14,6 @@ document.addEventListener("DOMContentLoaded", () => {
             if (msg.type === "new_message") {
                 if (String(msg.customer_id) === String(currentChatId)) {
                     appendMessage(msg.message, msg.message.role, msg.message.created_at);
-                    // appendMessage(msg.message, "customer");
                 } else {
                     showNotification(`Поступило новое сообщение от ${msg.customer_name}`);
                     const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
@@ -32,7 +31,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             } else if (msg.type === "sent_message" && String(msg.customer_id) === String(currentChatId)) {
                 appendMessage(msg.message, "business", msg.message.created_at);
-                // appendMessage(msg.message, "business");
             } else if (msg.type === "ai_response" && String(msg.customer_id) === String(currentChatId)) {
                 appendMessage(msg.message, "assistant");
             }
@@ -47,7 +45,6 @@ document.addEventListener("DOMContentLoaded", () => {
             socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business');
         }, 1000);
     };
-
     socket.onerror = (err) => {
         console.error("Ошибка WebSocket:", err);  
         socket.close();
