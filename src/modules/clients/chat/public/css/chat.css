@@ -87,8 +87,7 @@ body #chat-messages{
 }
 
 .chat-name #chat-title {
-  overflow: none;
-  max-width: none;
+  max-width: 300px;
 }
 
 .chat-status {
