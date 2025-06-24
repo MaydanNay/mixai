@@ -157,8 +157,8 @@ class AI_consultant(OpenAIAgents):
         input_messages.append({"role": "user", "content": user_message})
 
         # Обрезаем историю диалога
-        if len(input_messages) > 200:
-            input_messages = input_messages[-200:]
+        if len(input_messages) > 300:
+            input_messages = input_messages[-300:]
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)

@@ -1,6 +1,7 @@
 import json
 import logging
 import asyncio
+import time
 
 from src.modules.bots.agent import AI_consultant
 from src.modules.bots.assistant.agent import AI_assistant
@@ -33,12 +34,28 @@ class Dispatch():
         self.phone_number_id = phone_number_id
 
         # Кэш агентов по customer_id
-        self._agents: dict[str, object] = {}
+        self._agents = {}  # Кэш агентов
+        self._last_used = {}  # Время последнего использования
+        self.cleanup_interval = 1800  # 30 минут в секундах
+
+    async def cleanup_agents(self):
+        while True:
+            await asyncio.sleep(60)  # Проверять каждую минуту
+            current_time = time.time()
+            to_remove = [
+                cid for cid, last in self._last_used.items()
+                if current_time - last > self.cleanup_interval
+            ]
+            for cid in to_remove:
+                del self._agents[cid]
+                del self._last_used[cid]
+                logging.info(f"Удалён агент для {cid} из-за неактивности")
 
     def _get_agent(self, customer_id: str):
         """Возвращает существующего агента из кэша 
         или создаёт новый для customer_id.
         """
+        self._last_used[customer_id] = time.time()
         if customer_id not in self._agents:
             if self.agent_name == "AI_assistant":
                 self._agents[customer_id] = AI_assistant(

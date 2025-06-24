@@ -7,6 +7,7 @@ import httpx
 import hashlib
 import logging
 import asyncio
+import aiofiles
 from typing import Any
 from cryptography.fernet import InvalidToken, Fernet
 from fastapi.responses import PlainTextResponse, JSONResponse
@@ -38,14 +39,14 @@ async def download_and_save_image(img_url: str, access_token: str) -> str:
         response = await client.get(img_url, headers={"Authorization": f"Bearer {access_token}"})
         if response.status_code == 200:
             content = response.content
-            ext = ".jpg"  # Можно улучшить, определяя тип по mime-type
+            ext = ".jpg"
             unique_id = uuid.uuid4().hex
             new_filename = f"{unique_id}{ext}"
             file_path = os.path.join("uploads", new_filename)
             os.makedirs("uploads", exist_ok=True)
-            with open(file_path, "wb") as f:
-                f.write(content)
-            return f"/uploads_files/{new_filename}"  # Относительный путь для фронтенда
+            async with aiofiles.open(file_path, "wb") as f:
+                await f.write(content)
+            return f"/uploads_files/{new_filename}"
         else:
             logging.error(f"Не удалось скачать изображение: {response.status_code}")
             return ""
