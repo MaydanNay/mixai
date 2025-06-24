@@ -1,0 +1,14 @@
+.avatar-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.social-icon {
+  position: absolute;
+  bottom: 4px;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: white;
+}

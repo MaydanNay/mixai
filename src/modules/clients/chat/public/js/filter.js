@@ -32,8 +32,12 @@ function renderChats() {
         const el = document.createElement("div");
         el.classList.add("chat-item");
         el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
+        const socialIconSrc = iconMap[chat.service] || '';
         el.innerHTML = `
-            <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
+            <div class="avatar-wrapper">
+                <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
+                <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
+            </div>
             <div class="chat-details">
                 <p class="chat-name">${chat.customer_name}</p>
                 <p class="chat-message">${lastMsg}</p>

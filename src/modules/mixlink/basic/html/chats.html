@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/chat/css/attach.css">
     <link rel="stylesheet" href="/chat/css/gallery.css">
     <link rel="stylesheet" href="/chat/css/filter.css">
+    <link rel="stylesheet" href="/chat/css/social-icon.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <style>
         #manual-response-timer {
@@ -104,7 +105,10 @@
         </div>
         
         <div class="chat-dialog-header">
-            <img src="/chat/images/defaultavatar.png" alt="Avatar" class="dialog-avatar" id="dialog-avatar">
+            <div class="avatar-wrapper">
+                <img src="/chat/images/defaultavatar.png" alt="Avatar" class="dialog-avatar" id="dialog-avatar">
+                <img id="social-icon" class="social-icon" src="" alt="Social Icon">
+            </div>
             <div class="chat-info">
                 <p class="chat-name" id="chat-title"></p>
                 <p class="chat-status">Был(а) недавно</p>
@@ -187,6 +191,7 @@
     <script src="/chat/js/manualResponse.js"></script>
     <script src="/chat/js/filter.js"></script>
     <script src="/chat/js/search.js"></script>
+    <script src="/chat/js/social-icon.js"></script>
     <script>
         (function() {
             const nav = document.getElementById('bottomNav');

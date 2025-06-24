@@ -6,8 +6,10 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     const item = document.createElement("div");
     item.className = "chat-item new-message";
     item.dataset.customerId = customer_id;
+    const socialIconSrc = iconMap[service] || '';
     item.innerHTML = `
         <img src="${customer_avatar}" class="chat-avatar">
+        <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
         <div class="chat-info">
             <p class="chat-name">${customer_name}</p>
             <p class="chat-last-message">${last_message}</p>
@@ -109,7 +111,14 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     container.innerHTML = "";
     document.getElementById("chat-title").textContent = customerName;
     document.getElementById("dialog-avatar").src = customerAvatar;
-
+    const socialIcon = document.getElementById("social-icon");
+        if (iconMap[service]) {
+            socialIcon.src = iconMap[service];
+            socialIcon.style.display = 'block';
+        } else {
+            socialIcon.src = '';
+            socialIcon.style.display = 'none';
+        }
     const chatInputContainer = document.querySelector(".chat-input-container");
     const manualResponseBtn = document.getElementById("manual-response-btn");
     const timerDiv = document.getElementById("manual-response-timer");
