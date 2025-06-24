@@ -4,8 +4,26 @@ from mcp import Tool
 from mcp.types import TextContent
 from agents.mcp.server import MCPServer, CallToolResult
 
+from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
 
+async def insert_bot_customers(
+    business_id: str, agent_id: str, customer_id: str, assistant_response: dict
+) -> None:
+    try:
+        assistant_response_json = json.dumps(assistant_response, ensure_ascii=False)
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                business_id, agent_id, customer_id, assistant_response)
+            VALUES 
+                ($1, $2, $3, $4::jsonb)
+            ON CONFLICT (agent_id, customer_id) DO UPDATE
+            SET assistant_response = EXCLUDED.assistant_response,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(business_id, agent_id, customer_id, assistant_response_json))
+    except Exception as e:
+        logging.exception(f"[insert_bot_customers] {e}")
+        
 class MemoryServer(MCPServer):
     """MCP-сервер для хранения и выдачи истории диалога"""
     def __init__(self, agent_id: str, customer_id: str):
@@ -98,7 +116,7 @@ class MemoryServer(MCPServer):
 
             # Сохраняем в БД
             # await bot_db.insert_bots(agent_id, agent_name, agent_service)
-            # await bot_db.insert_bot_customers(agent_id, customer_id, customer_name)
+            await insert_bot_customers(agent_id, customer_id, assistant_msg)
             await bot_db.insert_bot_customer_messages(
                 agent_id=agent_id,
                 customer_id=customer_id,
