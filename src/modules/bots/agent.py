@@ -144,10 +144,12 @@ class AI_consultant(OpenAIAgents):
 
         input_messages = []
         for msg in messages:
-            # msg может быть dict с ключами 'role','content','attachments' и т.п.
-            # Поэтому строим новый словарь только из нужного:
+            role = msg.get("role")
+            if role == "customer":
+                role = "user"
+
             input_messages.append({
-                "role": msg["role"],
+                "role": role,
                 "content": msg["content"]
             })
 
