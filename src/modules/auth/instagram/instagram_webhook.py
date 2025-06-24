@@ -210,6 +210,25 @@ async def process_insta_event(data: dict[str, Any]):
                         "attachments": attachments
                     }
 
+                    try:
+                        audio_transcription, image_url, share_url, story_url, reply_id = await handler_instagram(
+                            sender_id, attachments, message.get('reply_to', {}))
+                    except Exception as e:
+                        logging.error(f"Handler error: {e}")
+                        return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
+                    
+                    # Обновляем 'content' в зависимости от типа сообщения
+                    if audio_transcription:
+                        customer_message['content'] = audio_transcription
+                    elif image_url:
+                        customer_message['content'] = [{"type": "image_url", "image_url": {"url": image_url}}]
+                    elif share_url:
+                        customer_message['content'] = f"Поделился постом: {share_url}"
+                    elif story_url:
+                        customer_message['content'] = f"Поделился историей: {story_url}"
+                    else:
+                        customer_message['content'] = text_body if text_body else "Вложение"
+
                     # Сохраняем данные в БД
                     asyncio.create_task(save_db(
                         business_id=business_id, 
@@ -227,13 +246,6 @@ async def process_insta_event(data: dict[str, Any]):
                     bot_handler = await get_bot_handler(agent_id, instagram_access_token, "instagram")
                     if await bot_handler.is_manual_response(sender_id):
                         continue
-
-                    try:
-                        audio, img_url, share_url, story_url, reply_id = await handler_instagram(
-                            sender_id, attachments, message.get('reply_to', {}))
-                    except Exception as e:
-                        logging.error(f"Handler error: {e}")
-                        return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
 
                     encrypted_token = cipher.encrypt(instagram_access_token.encode()).decode()
 
@@ -254,7 +266,7 @@ async def process_insta_event(data: dict[str, Any]):
                         bot_handler = await get_bot_handler(
                             agent_id=agent_id, access_token=instagram_access_token, channel=service)
                         await bot_handler.add_message(
-                            sender_id, text_body, audio, img_url, share_url, story_url, reply_id)
+                            sender_id, text_body, audio_transcription, image_url, share_url, story_url, reply_id)
                     except Exception as add_msg_err:
                         logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
