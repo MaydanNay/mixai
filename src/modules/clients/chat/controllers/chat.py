@@ -97,11 +97,10 @@ def chat(mixs_router: APIRouter, templates):
                 last_content = ""
                 last_attachments = []
 
-            # теперь вычисляем «превью»
+            # вычисляем «превью»
             if last_attachments:
-                # берем первый файл
                 ext = last_attachments[0].split('.')[-1].lower()
-                if ext.match(r'^(jpg|jpeg|png|gif)$'):
+                if ext in ("jpg", "jpeg", "png", "gif"):
                     preview = "Изображение"
                 else:
                     preview = "Файл"
