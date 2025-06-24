@@ -161,21 +161,24 @@
     </div>
     
     {% if is_owner %}
-    <div class="bottom-nav" id="bottomNav">
-        <a class="nav-btn" href="/mxr">
-            <img src="/mixlink/basic/images/home-logo.svg" alt="Главная">
-        </a>
-        <a class="nav-btn" href="/chats">
-            <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
-        </a>
-        <a class="nav-btn">
-            <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
-        </a>
-        <a class="nav-btn" href="/business-profile">
-            <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
-        </a>
-    </div>
-{% endif %}
+        <div class="bottom-nav" id="bottomNav">
+            <a class="nav-btn" href="/mxr">
+                <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
+            </a>
+            <a class="nav-btn" href="/chats">
+                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+            </a>
+            <a class="nav-btn" href="/business/agent">
+                <img src="/mixlink/basic/images/brain.svg" alt="Агент">
+            </a>
+            <a class="nav-btn">
+                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+            </a>
+            <a class="nav-btn" href="/business-profile">
+                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+            </a>
+        </div>
+    {% endif %}
 {% endblock %}
 
 {% block extra_js %}
