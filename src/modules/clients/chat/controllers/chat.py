@@ -53,25 +53,68 @@ def chat(mixs_router: APIRouter, templates):
         logging.info(f"[chat_get] customers: {customers}")
 
         ready = []
+        # for customer in customers:
+        #     cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
+        #     try:
+        #         cm = json.loads(cm) if isinstance(cm, str) else cm
+        #     except json.JSONDecodeError:
+        #         logging.error(f"Некорректный JSON в customer_message: {cm}")
+        #         cm = {"content": cm}
+        
+
+        #     # Парсим assistant_response
+        #     ar = customer.get("assistant_response")
+        #     if isinstance(ar, str):
+        #         ar = json.loads(ar)
+
+        #     # Парсим business_response
+        #     br = customer.get("business_response")
+        #     if isinstance(br, str):
+        #         br = json.loads(br)
+
+        #     # логику выбора источника однократно
+        #     if br and br.get("content"):
+        #         source = br
+        #         has_reply = True
+        #     elif ar and ar.get("content"):
+        #         source = ar
+        #         has_reply = True
+        #     else:
+        #         source = cm
+        #         has_reply = False
+        
         for customer in customers:
-            cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
-            try:
-                cm = json.loads(cm) if isinstance(cm, str) else cm
-            except json.JSONDecodeError:
-                logging.error(f"Некорректный JSON в customer_message: {cm}")
-                cm = {"content": cm}
+            # customer_message
+            cm = customer["customer_message"]
+            if isinstance(cm, str):
+                try:
+                    cm = json.loads(cm)
+                except json.JSONDecodeError:
+                    cm = {"content": cm}
+            # assistant_response
+            raw_ar = customer["assistant_response"]
+            if raw_ar is None:
+                ar = None
+            else:
+                # пытаемся распарсить
+                try:
+                    parsed = json.loads(raw_ar) if isinstance(raw_ar, str) else raw_ar
+                except json.JSONDecodeError:
+                    parsed = raw_ar
+                # если это не dict — оборачиваем
+                ar = parsed if isinstance(parsed, dict) else {"content": parsed}
+            # business_response
+            raw_br = customer["business_response"]
+            if raw_br is None:
+                br = None
+            else:
+                try:
+                    parsed = json.loads(raw_br) if isinstance(raw_br, str) else raw_br
+                except json.JSONDecodeError:
+                    parsed = raw_br
+                br = parsed if isinstance(parsed, dict) else {"content": parsed}
 
-            # Парсим assistant_response
-            ar = customer.get("assistant_response")
-            if isinstance(ar, str):
-                ar = json.loads(ar)
-
-            # Парсим business_response
-            br = customer.get("business_response")
-            if isinstance(br, str):
-                br = json.loads(br)
-
-            # логику выбора источника однократно
+            # выбираем источник
             if br and br.get("content"):
                 source = br
                 has_reply = True
