@@ -54,7 +54,7 @@ body {
     box-sizing: border-box; /* Для корректных расчётов размеров */
     min-height: 100vh;
     margin: 50px auto 0;
-
+    padding-bottom: 30px;
 }
 
 .profile-cover-image {
