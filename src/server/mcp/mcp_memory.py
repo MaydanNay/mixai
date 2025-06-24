@@ -16,7 +16,7 @@ async def insert_bot_customers(
             INSERT INTO bots.bot_customers(
                 agent_id, customer_id, assistant_response)
             VALUES 
-                ($1, $2, $3, $4::jsonb)
+                ($1, $2, $3::jsonb)
             ON CONFLICT (agent_id, customer_id) DO UPDATE
             SET assistant_response = EXCLUDED.assistant_response,
                 updated_at = CURRENT_TIMESTAMP
