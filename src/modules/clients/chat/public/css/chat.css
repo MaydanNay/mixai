@@ -83,7 +83,12 @@ body #chat-messages{
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 200px;
+  max-width: 245px;
+}
+
+.chat-name #chat-title {
+  overflow: none;
+  max-width: none;
 }
 
 .chat-status {
