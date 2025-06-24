@@ -42,6 +42,10 @@
             background-color: #333;
             color: #cfcfcf
         }
+        .chat-item {
+            display: flex; /* или другой подходящий стиль */
+            /* Убедись, что нет display: none или visibility: hidden */
+        }
     </style>
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
 {% endblock %}
@@ -182,11 +186,11 @@
         const chatsData = JSON.parse('{{ chats|tojson }}');
         console.log("chatsData:", chatsData);
     </script>
+    <script src="/chat/js/social-icon.js"></script>
     <script src="/chat/js/chats.js"></script>
     <script>
         chatsData.forEach(chat => addChatListItem(chat));
     </script>
-    <script src="/chat/js/social-icon.js"></script>
     <script src="/chat/js/socket.js"></script>
     <script src="/chat/js/media.js"></script>
     <script src="/chat/js/manualResponse.js"></script>
