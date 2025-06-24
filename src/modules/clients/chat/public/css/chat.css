@@ -80,6 +80,10 @@ body #chat-messages{
   color: #C0C0C0;
   margin: 0;
   padding-left: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
 }
 
 .chat-status {
