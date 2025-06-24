@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 import os
 import json
 import hmac
@@ -7,6 +6,7 @@ import hashlib
 import logging
 from typing import Any
 from cryptography.fernet import Fernet
+from datetime import datetime, timezone
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
@@ -91,36 +91,6 @@ async def insert_bot_customer_messages(
     except Exception as e:
         logging.exception(f"[insert_bot_customer_messages] {e}")
 
-# async def insert_bot_customers( 
-#     business_id: str, agent_id: str, service: str, access_token: str, 
-#     customer_id: str, customer_name: str, customer_message: str, customer_avatar: str) -> None:
-#     try:
-#         customer_message_json = json.dumps({"role": "user", "content": customer_message})
-#         await db_conn.execute_query('''
-#             INSERT INTO bots.bot_customers(
-#                 business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message)
-#             VALUES 
-#                 ($1, $2, $3, $4, $5, $6, $7, $8)
-#             ON CONFLICT (agent_id, customer_id) DO NOTHING;
-#         ''', params=(business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
-#     except Exception as e:
-#         logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
-
-# async def insert_bot_customer_messages(
-#     business_id: str, agent_id: str, service: str, customer_id: str, customer_message: Any) -> None:
-#     """Добавляет данные в таблицу bot_customer_messages"""
-#     try:
-#         customer_message_obj = {"role": "customer", "content": customer_message}
-#         customer_message_json: str = json.dumps(customer_message_obj, ensure_ascii=False)
-#         await db_conn.execute_query('''
-#             INSERT INTO bots.bot_customer_messages 
-#                 (business_id, agent_id, service, customer_id, customer_message)
-#             VALUES 
-#                 ($1, $2, $3, $4, $5::jsonb);
-#         ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
-#     except Exception as e:
-#         logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
-
 async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
     """Извлекает данные из таблицы bot_customer_messages"""
     try:
@@ -132,37 +102,6 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
         return [dict(row) for row in rows] or []
     except Exception as e:
         logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
-
-
-
-# async def save_db(
-#     business_id, agent_id, business_name, service, access_token, customer_id, customer_name, customer_message, customer_avatar
-# ) -> None:
-#     try:
-#         # business_name должен быть именем агента
-#         await bot_db.insert_bots(agent_id, business_name, service)
-#         await insert_bot_customers(business_id, agent_id, service, access_token, customer_id, customer_name, customer_message, customer_avatar)
-#         await insert_bot_customer_messages(business_id, agent_id, service, customer_id, customer_message)
-#         rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
-#         row = rows[0]
-#         created_at = row["created_at"]
-        
-#         # Формируем данные для отправки websocket
-#         message_data = {
-#             "type": "new_message",
-#             "business_id": business_id,
-#             "customer_id": customer_id,
-#             "message": {
-#                 "role": "customer",
-#                 "text_response": customer_message["content"],
-#                 "attachments": customer_message["attachments"],
-#                 "created_at": created_at
-#             }
-#         }
-#         # Отправляем сообщение в чат через WebSocket
-#         await manager_chat.send_personal_message(json.dumps(message_data), agent_id)
-#     except Exception as bg_task_err:
-#         logging.error(f"[save_db] {bg_task_err}")
 
 
 async def save_db(
@@ -192,10 +131,8 @@ async def save_db(
         msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
         created_at = datetime.now(timezone.utc).isoformat()
         if msgs:
-            # created_at = msgs[0]["created_at"].isoformat()
             created_at = msgs[-1]["created_at"].isoformat()
             
-
         # Формируем данные для отправки websocket
         message_data = {
             "type": "new_message",
@@ -324,6 +261,7 @@ async def process_insta_event(data: dict[str, Any]):
     except Exception as e:
         logging.error(f"[process_insta_event] unexpected error: {e}")
 
+
 def webhook_instagram(private_router: APIRouter):
     @private_router.get('/instagram/webhook')
     async def verify_webhook(
@@ -355,5 +293,5 @@ def webhook_instagram(private_router: APIRouter):
             return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
 
         # Уносим всю логику в фон
-        background_tasks.add_task(process_insta_event, data)
+        asyncio.create_task(process_insta_event(data))
         return JSONResponse({"status":"success"}, status_code=200)

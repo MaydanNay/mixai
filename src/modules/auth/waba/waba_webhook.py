@@ -93,7 +93,6 @@ async def cleanup_bot_handlers():
         if not _bot_handlers[agent_id].is_active():
             del _bot_handlers[agent_id]
 
-
 async def insert_bot_customers(
     business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
     customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str) -> None:
@@ -168,10 +167,8 @@ async def save_db(
         msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
         created_at = datetime.now(timezone.utc).isoformat()
         if msgs:
-            # created_at = msgs[0]["created_at"].isoformat()
             created_at = msgs[-1]["created_at"].isoformat()
             
-
         # Формируем данные для отправки websocket
         message_data = {
             "type": "new_message",
@@ -252,7 +249,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         img_url = media_data.get("url")
                     saved_url = await download_and_save_image(img_url, waba_token)
                     attachments = [saved_url] if saved_url else []
-                    # attachments = [img_url]
                 else:
                     text_body = msg.get("text", {}).get("body", "")
                     attachments = []
@@ -273,8 +269,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     "content": text_body,
                     "attachments": attachments
                 }
-                
-                logging.info(f"[waba_we] agent_id: {agent_id}")
                 
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(
@@ -334,5 +328,6 @@ def webhook_whatsapp(private_router: APIRouter):
             return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
 
         # Уносим всю логику в фон
-        background_tasks.add_task(process_whatsapp_event, data)
+        asyncio.create_task(process_whatsapp_event(data))
+
         return JSONResponse({"status":"success"}, status_code=200)

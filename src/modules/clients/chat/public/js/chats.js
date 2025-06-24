@@ -157,7 +157,6 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
                     timerDiv.classList.remove('hidden');
                     manualResponseBtn.classList.add('hidden');
                     timerCountdown.textContent = "навсегда";
-                    // Убеждаемся, что таймер не запущен
                     if (timerInterval) {
                         clearInterval(timerInterval);
                         timerInterval = null;

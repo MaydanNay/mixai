@@ -19,6 +19,22 @@ from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
+async def insert_bot_customers(
+    agent_id: str, customer_id: str, business_response: dict
+) -> None:
+    try:
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                agent_id, customer_id, business_response)
+            VALUES 
+                ($1, $2, $3::jsonb)
+            ON CONFLICT (agent_id, customer_id) DO UPDATE
+            SET business_response = EXCLUDED.business_response,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(agent_id, customer_id, business_response))
+    except Exception as e:
+        logging.exception(f"[insert_bot_customers] {e}")
+
 # Настройка шифрования
 key = os.getenv("ENCRYPTION_KEY")
 if not key:
@@ -53,36 +69,6 @@ def chat(mixs_router: APIRouter, templates):
         logging.info(f"[chat_get] customers: {customers}")
 
         ready = []
-        # for customer in customers:
-        #     cm = json.loads(customer["customer_message"]) if isinstance(customer["customer_message"], str) else customer["customer_message"]
-        #     try:
-        #         cm = json.loads(cm) if isinstance(cm, str) else cm
-        #     except json.JSONDecodeError:
-        #         logging.error(f"Некорректный JSON в customer_message: {cm}")
-        #         cm = {"content": cm}
-        
-
-        #     # Парсим assistant_response
-        #     ar = customer.get("assistant_response")
-        #     if isinstance(ar, str):
-        #         ar = json.loads(ar)
-
-        #     # Парсим business_response
-        #     br = customer.get("business_response")
-        #     if isinstance(br, str):
-        #         br = json.loads(br)
-
-        #     # логику выбора источника однократно
-        #     if br and br.get("content"):
-        #         source = br
-        #         has_reply = True
-        #     elif ar and ar.get("content"):
-        #         source = ar
-        #         has_reply = True
-        #     else:
-        #         source = cm
-        #         has_reply = False
-        
         for customer in customers:
             # customer_message
             cm = customer["customer_message"]
@@ -91,18 +77,19 @@ def chat(mixs_router: APIRouter, templates):
                     cm = json.loads(cm)
                 except json.JSONDecodeError:
                     cm = {"content": cm}
+
             # assistant_response
             raw_ar = customer["assistant_response"]
             if raw_ar is None:
                 ar = None
             else:
-                # пытаемся распарсить
                 try:
                     parsed = json.loads(raw_ar) if isinstance(raw_ar, str) else raw_ar
                 except json.JSONDecodeError:
                     parsed = raw_ar
                 # если это не dict — оборачиваем
                 ar = parsed if isinstance(parsed, dict) else {"content": parsed}
+
             # business_response
             raw_br = customer["business_response"]
             if raw_br is None:
@@ -125,7 +112,6 @@ def chat(mixs_router: APIRouter, templates):
                 source = cm
                 has_reply = False
 
-            # теперь из source["content"] и source["attachments"] считаем превью
             text = source.get("content", "") or ""
             attachments = source.get("attachments", []) or []
 
@@ -351,6 +337,7 @@ def chat(mixs_router: APIRouter, templates):
                     }
                     business_response_json = json.dumps(business_response, ensure_ascii=False)
                     
+                    await insert_bot_customers(agent_id, customer_id, business_response_json)
                     await db_conn.execute_query('''
                         INSERT INTO bots.bot_customer_messages 
                             (agent_id, customer_id, business_response)

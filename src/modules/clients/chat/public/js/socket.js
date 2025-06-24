@@ -1,4 +1,3 @@
-// Websocket
 let socket;
 document.addEventListener("DOMContentLoaded", () => {
     socket = new WebSocket(
