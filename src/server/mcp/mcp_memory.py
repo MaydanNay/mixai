@@ -8,19 +8,19 @@ from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
 
 async def insert_bot_customers(
-    business_id: str, agent_id: str, customer_id: str, assistant_response: dict
+    agent_id: str, customer_id: str, assistant_response: dict
 ) -> None:
     try:
         assistant_response_json = json.dumps(assistant_response, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
-                business_id, agent_id, customer_id, assistant_response)
+                agent_id, customer_id, assistant_response)
             VALUES 
                 ($1, $2, $3, $4::jsonb)
             ON CONFLICT (agent_id, customer_id) DO UPDATE
             SET assistant_response = EXCLUDED.assistant_response,
                 updated_at = CURRENT_TIMESTAMP
-        ''', params=(business_id, agent_id, customer_id, assistant_response_json))
+        ''', params=(agent_id, customer_id, assistant_response_json))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
         
