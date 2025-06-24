@@ -427,6 +427,7 @@ body #chat-messages{
         flex-direction: column;
         border-radius: 0px;
         margin: 0 auto;
+        
     }
 
     /* Скрываем скроллбар в Firefox и IE/Edge */
