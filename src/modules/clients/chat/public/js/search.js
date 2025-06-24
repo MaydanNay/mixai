@@ -1,15 +1,27 @@
 // Показывает оверлей поиска
+// function showSearchOverlay() {
+//     document.getElementById("main-chat-list").style.display = "none";
+//     document.getElementById("search-overlay").style.display = "flex";
+// }
 function showSearchOverlay() {
-    document.getElementById("main-chat-list").style.display = "none";
-    document.getElementById("search-overlay").style.display = "flex";
+    document.getElementById("main-chat-list").classList.add("hidden");
+    document.getElementById("search-overlay").classList.remove("hidden");
 }
 
 // Скрывает оверлей поиска, если нет текста
+// function hideSearchOverlayIfEmpty() {
+//     const val = document.getElementById("search-input").value.trim();
+//     if (!val) {
+//         document.getElementById("search-overlay").style.display = "none";
+//         document.getElementById("main-chat-list").style.display = "block";
+//     }
+// }
+
 function hideSearchOverlayIfEmpty() {
     const val = document.getElementById("search-input").value.trim();
     if (!val) {
-        document.getElementById("search-overlay").style.display = "none";
-        document.getElementById("main-chat-list").style.display = "block";
+        document.getElementById("search-overlay").classList.add("hidden");
+        document.getElementById("main-chat-list").classList.remove("hidden");
     }
 }
 
