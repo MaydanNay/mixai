@@ -15,11 +15,14 @@ function hideSearchOverlayIfEmpty() {
 
 // Фильтр чатов по имени
 function handleSearchInput() {
+    console.log("handleSearchInput вызван");
     const searchInput = document.getElementById("search-input").value.toLowerCase();
     const searchResults = document.getElementById("search-results");
+    console.log("searchInput:", searchInput);
     searchResults.innerHTML = "";
 
     const matches = chatsData.filter(c => c.customer_name.toLowerCase().includes(searchInput));
+    console.log("matches:", matches);
     if (matches.length) {
         matches.forEach(chat => {
             const el = document.createElement("div");
