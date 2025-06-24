@@ -142,8 +142,20 @@ class AI_consultant(OpenAIAgents):
                 br_obj["role"] = "assistant"
                 messages.append(br_obj)
 
+        input_messages = []
+        for msg in messages:
+            # msg может быть dict с ключами 'role','content','attachments' и т.п.
+            # Поэтому строим новый словарь только из нужного:
+            input_messages.append({
+                "role": msg["role"],
+                "content": msg["content"]
+            })
+
+        # Добавляем сообщение пользователя
+        input_messages.append({"role": "user", "content": user_message})
+
         # Добавляем новое сообщение пользователя
-        input_messages = messages + [{"role": "user", "content": user_message}]
+        # input_messages = messages + [{"role": "user", "content": user_message}]
 
         # Если слишком длинно, обрезаем
         if len(input_messages) > 200:
