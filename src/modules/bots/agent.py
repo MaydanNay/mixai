@@ -115,24 +115,54 @@ class AI_consultant(OpenAIAgents):
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"agent_id": agent_id, "customer_id": customer_id}
         )
-        # Преобразуем в список
         logging.info(f"Загруженная история: {tool_result.content[0].text}")
 
+        # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
+
+        # Собираем только валидные сообщения
         messages = []
         for record in history:
-            customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
-            assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
-            messages.extend([customer_msg, assistant_msg])
+            # customer_message
+            cm = record.get("customer_message")
+            if cm:
+                cm_obj = json.loads(cm) if isinstance(cm, str) else cm
+                messages.append(cm_obj)
 
-        for msg in messages:
-            if not isinstance(msg, dict) or "role" not in msg or "content" not in msg:
-                logging.error(f"Некорректный формат сообщения: {msg}")
+            # assistant_response
+            ar = record.get("assistant_response")
+            if ar:
+                ar_obj = json.loads(ar) if isinstance(ar, str) else ar
+                messages.append(ar_obj)
 
-        # Добавляем историю диалога и новое сообщение пользователя
+            # business_response
+            br = record.get("business_response")
+            if br:
+                br_obj = json.loads(br) if isinstance(br, str) else br
+                br_obj["role"] = "assistant"
+                messages.append(br_obj)
+
+        # Добавляем новое сообщение пользователя
         input_messages = messages + [{"role": "user", "content": user_message}]
+
+        # Если слишком длинно, обрезаем
         if len(input_messages) > 200:
             input_messages = input_messages[-200:]
+
+        # messages = []
+        # for record in history:
+        #     customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
+        #     assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
+        #     messages.extend([customer_msg, assistant_msg])
+
+        # for msg in messages:
+        #     if not isinstance(msg, dict) or "role" not in msg or "content" not in msg:
+        #         logging.error(f"Некорректный формат сообщения: {msg}")
+
+        # # Добавляем историю диалога и новое сообщение пользователя
+        # input_messages = messages + [{"role": "user", "content": user_message}]
+        # if len(input_messages) > 200:
+        #     input_messages = input_messages[-200:]
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
