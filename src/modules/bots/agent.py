@@ -156,27 +156,9 @@ class AI_consultant(OpenAIAgents):
         # Добавляем сообщение пользователя
         input_messages.append({"role": "user", "content": user_message})
 
-        # Добавляем новое сообщение пользователя
-        # input_messages = messages + [{"role": "user", "content": user_message}]
-
-        # Если слишком длинно, обрезаем
+        # Обрезаем историю диалога
         if len(input_messages) > 200:
             input_messages = input_messages[-200:]
-
-        # messages = []
-        # for record in history:
-        #     customer_msg = json.loads(record.get("customer_message")) if isinstance(record.get("customer_message"), str) else record.get("customer_message")
-        #     assistant_msg = json.loads(record.get("assistant_response")) if isinstance(record.get("assistant_response"), str) else record.get("assistant_response")
-        #     messages.extend([customer_msg, assistant_msg])
-
-        # for msg in messages:
-        #     if not isinstance(msg, dict) or "role" not in msg or "content" not in msg:
-        #         logging.error(f"Некорректный формат сообщения: {msg}")
-
-        # # Добавляем историю диалога и новое сообщение пользователя
-        # input_messages = messages + [{"role": "user", "content": user_message}]
-        # if len(input_messages) > 200:
-        #     input_messages = input_messages[-200:]
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
