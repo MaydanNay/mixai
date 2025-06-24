@@ -1,7 +1,7 @@
 const iconMap = {
     instagram: '/mixlink/basic/images/instagram-color-icon.svg',
     telegram: '/mixlink/basic/images/telegram-color-icon.svg',
-    whatsapp: '/mixlink/basic/images/whatsapp-color-icon.svg'
+    whatsapp_business_account: '/mixlink/basic/images/whatsapp-color-icon.svg'
 };
 
 // const socialIcon = document.getElementById('social-icon');
