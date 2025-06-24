@@ -50,7 +50,7 @@ def chat(mixs_router: APIRouter, templates):
             FROM bots.bot_customers
             WHERE business_id = $1
         ''', params=(business_id,), fetch=True)
-        # logging.info(f"[chat_get] customers: {customers}")
+        logging.info(f"[chat_get] customers: {customers}")
 
         ready = []
         for customer in customers:
@@ -72,15 +72,6 @@ def chat(mixs_router: APIRouter, templates):
                 br = json.loads(br)
 
             # # Определяем последнее сообщение
-            # if br:
-            #     last_msg = br["content"]
-            # elif ar:
-            #     last_msg = ar["content"]
-            # elif cm:
-            #     last_msg = cm["content"]
-            # else:
-            #     last_msg = "Нет сообщений"
-
             last_content = None
             last_attachments = []
 
