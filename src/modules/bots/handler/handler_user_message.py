@@ -179,7 +179,7 @@ class UserMessageHandler:
                 try:
                     if user_url_image:
                         for image in user_url_image:
-                            image_url = await get_image_url_with_retry(user_id, user_url_image, user_url_share, user_url_story)
+                            image_url = await get_image_url_with_retry(user_id, image, user_url_share, user_url_story)
                             if image_url:
                                 current_batch["images"].append(image_url)
                                 logging.info(f"[{user_id}] Добавлено изображение: {image_url}")
