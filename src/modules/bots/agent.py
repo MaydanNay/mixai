@@ -115,50 +115,71 @@ class AI_consultant(OpenAIAgents):
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {"agent_id": agent_id, "customer_id": customer_id}
         )
-        logging.info(f"\n\n\nЗагруженная история: {json.dumps(tool_result.content[0].text, indent=4, ensure_ascii=False)}\n\n\n")
 
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
 
         # Собираем только валидные сообщения
+        # messages = []
+        # for record in history:
+        #     # customer_message
+        #     cm = record.get("customer_message")
+        #     if cm:
+        #         cm_obj = json.loads(cm) if isinstance(cm, str) else cm
+        #         messages.append(cm_obj)
+
+        #     # assistant_response
+        #     ar = record.get("assistant_response")
+        #     if ar:
+        #         ar_obj = json.loads(ar) if isinstance(ar, str) else ar
+        #         messages.append(ar_obj)
+
+        #     # business_response
+        #     br = record.get("business_response")
+        #     if br:
+        #         br_obj = json.loads(br) if isinstance(br, str) else br
+        #         br_obj["role"] = "assistant"
+        #         messages.append(br_obj)
+
+        # Собираем только валидные сообщения
         messages = []
         for record in history:
-            # customer_message
-            cm = record.get("customer_message")
-            if cm:
-                cm_obj = json.loads(cm) if isinstance(cm, str) else cm
-                messages.append(cm_obj)
-
-            # assistant_response
-            ar = record.get("assistant_response")
-            if ar:
-                ar_obj = json.loads(ar) if isinstance(ar, str) else ar
-                messages.append(ar_obj)
-
-            # business_response
-            br = record.get("business_response")
-            if br:
-                br_obj = json.loads(br) if isinstance(br, str) else br
-                br_obj["role"] = "assistant"
-                messages.append(br_obj)
+            for field in ("customer_message", "assistant_response", "business_response"):
+                raw = record.get(field)
+                if not raw:
+                    continue
+                obj = json.loads(raw) if isinstance(raw, str) else raw
+                if field == "business_response":
+                    obj["role"] = "assistant"
+                messages.append(obj)
 
         input_messages = []
         for msg in messages:
             role = msg.get("role")
             if role == "customer":
                 role = "user"
+
+            # Заменяем None
             content = msg.get("content")
             if content is None:
                 content = ""
             elif isinstance(content, list):
-                # Обрабатываем список объектов, если это изображения
-                pass  # Предполагается, что формат уже корректен
+                new_content = []
+                for item in content:
+                    if item.get("type") == "image_url":
+                        new_content.append({
+                            "type": "input_image",
+                            "image_url": item["image_url"]["url"]
+                        })
+                    else:
+                        new_content.append(item)
+                content = new_content
             else:
                 content = str(content)
                 
             input_messages.append({
                 "role": role,
-                "content": msg["content"]
+                "content": content
             })
 
         # Добавляем сообщение пользователя
