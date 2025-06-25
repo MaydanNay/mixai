@@ -27,5 +27,5 @@ async def get_processed_message_with_retry(access_token: str, user_id: str, mess
 
 # Вспомогательная функция для повторного запроса к url_image
 @retry(wait=wait_exponential(multiplier=1, min=2, max=10), stop=stop_after_attempt(3))
-async def get_image_url_with_retry(user_id: str, user_image: Optional[str], user_share: Optional[str], user_story: Optional[str]) -> Optional[str]:
-    return await url_image(user_id, user_image, user_share, user_story)
+async def get_image_url_with_retry(user_id: str, user_image: Optional[str], user_share: Optional[str], user_story: Optional[str], access_token: str = None) -> Optional[str]:
+    return await url_image(user_id, user_image, user_share, user_story, access_token)

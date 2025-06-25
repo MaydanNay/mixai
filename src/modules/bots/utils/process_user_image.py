@@ -42,13 +42,14 @@ def compress_image(image, quality=30, format="JPEG"):
         return None
 
 # Загружает и обрабатывает изображение по URL
-async def download_image(user_id, image_url, image_type):
+async def download_image(user_id, image_url, image_type, access_token=None):
     if not image_url:
         logging.info(f"Ссылка {image_type} отсутствует.")
         return None
     try:
+        headers = {"Authorization": f"Bearer {access_token}"} if access_token else {}
         async with aiohttp.ClientSession() as session:
-            async with session.get(image_url) as response:
+            async with session.get(image_url, headers=headers) as response:
                 if response.status == 200:
                     content = await response.read()
                     image = Image.open(BytesIO(content))
@@ -76,16 +77,16 @@ async def download_image(user_id, image_url, image_type):
         return None
 
 # Обрабатывает данные пользователя и загружает изображения
-async def process_user_data(user_id, user_image, user_share, user_story):
+async def process_user_data(user_id, user_image, user_share, user_story, access_token=None):
     results = {}
     tasks = []
     
     if user_image:
-        tasks.append(asyncio.create_task(download_image(user_id, user_image, "user_image")))
+        tasks.append(asyncio.create_task(download_image(user_id, user_image, "user_image", access_token)))
     if user_share:
-        tasks.append(asyncio.create_task(download_image(user_id, user_share, "user_share")))
+        tasks.append(asyncio.create_task(download_image(user_id, user_share, "user_share", access_token)))
     if user_story:
-        tasks.append(asyncio.create_task(download_image(user_id, user_story, "user_story")))
+        tasks.append(asyncio.create_task(download_image(user_id, user_story, "user_story", access_token)))
     
     downloaded = await asyncio.gather(*tasks)
     idx = 0
@@ -102,13 +103,13 @@ async def process_user_data(user_id, user_image, user_share, user_story):
     return results
 
 # Конвертирует изображение в JPEG, сжимает его, сохраняет в папку и возвращает публичный URL в виде строки
-async def url_image(user_id, user_image, user_share=None, user_story=None):
+async def url_image(user_id, user_image, user_share=None, user_story=None, access_token=None):
     UPLOAD_FOLDER = os.path.join(os.getcwd(), '.download', 'images', 'user_images')
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     url_images = os.getenv('URL_IMAGES')
     
     try:
-        results = await process_user_data(user_id, user_image, user_share, user_story)
+        results = await process_user_data(user_id, user_image, user_share, user_story, access_token)
         public_url = None  # переменная для URL
 
         # Проходим по результатам и берем первый найденный URL

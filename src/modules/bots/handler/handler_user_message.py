@@ -139,7 +139,8 @@ class UserMessageHandler:
         user_url_image: Optional[List[str]] = None, 
         user_url_share: Optional[str] = None, 
         user_url_story: Optional[str] = None, 
-        user_message_id: Optional[str] = None
+        user_message_id: Optional[str] = None,
+        access_token: str = None
     ) -> None:
         if not user_id:
             logging.error("add_message: получили пустой user_id!")
@@ -179,7 +180,7 @@ class UserMessageHandler:
                 try:
                     if user_url_image:
                         for image in user_url_image:
-                            image_url = await get_image_url_with_retry(user_id, image, user_url_share, user_url_story)
+                            image_url = await get_image_url_with_retry(user_id, image, user_url_share, user_url_story, access_token)
                             if image_url:
                                 current_batch["images"].append(image_url)
                                 logging.info(f"[{user_id}] Добавлено изображение: {image_url}")
