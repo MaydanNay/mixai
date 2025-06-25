@@ -268,6 +268,8 @@ async def process_insta_event(data: dict[str, Any]):
 
                     ws_attachments = [ att["payload"]["url"] for att in attachments_out if att["type"] == "audio" ]
 
+                    logging.info(ws_attachments)
+
                     # Формируем данные для отправки websocket
                     message_data = {
                         "type": "new_message",

@@ -230,6 +230,17 @@
     <script src="/chat/js/manualResponse.js"></script>
     <script src="/chat/js/filter.js"></script>
     <script src="/chat/js/search.js"></script>
+
+    <script>
+        document.querySelectorAll('audio').forEach(audio => {
+            audio.addEventListener('play', () => {
+                document.querySelectorAll('audio').forEach(otherAudio => {
+                    if (otherAudio !== audio) otherAudio.pause();
+                });
+            });
+        });
+    </script>
+    
     <script>
         (function() {
             const nav = document.getElementById('bottomNav');
