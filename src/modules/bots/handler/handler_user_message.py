@@ -136,7 +136,7 @@ class UserMessageHandler:
     async def add_message(self, user_id: str, 
         user_text_message: Optional[str] = None, 
         user_audio_transcription: Optional[str] = None,
-        user_url_image: Optional[str] = None, 
+        user_url_image: Optional[List[str]] = None, 
         user_url_share: Optional[str] = None, 
         user_url_story: Optional[str] = None, 
         user_message_id: Optional[str] = None
@@ -177,14 +177,21 @@ class UserMessageHandler:
 
             if user_url_image or user_url_share or user_url_story:
                 try:
-                    image_url = await get_image_url_with_retry(user_id, user_url_image, user_url_share, user_url_story)
-                    if image_url:
-                        current_batch["images"].append(image_url)
-                        logging.info(f"[{user_id}] Добавлено изображение: {image_url} "
-                                     f"(Параметры: image={user_url_image}, share={user_url_share}, story={user_url_story})")
+                    if user_url_image:
+                        for image in user_url_image:
+                            image_url = await get_image_url_with_retry(user_id, user_url_image, user_url_share, user_url_story)
+                            if image_url:
+                                current_batch["images"].append(image_url)
+                                logging.info(f"[{user_id}] Добавлено изображение: {image_url}")
+                            else:
+                                logging.warning(f"[{user_id}] Не удалось получить URL изображения для {image}")
                     else:
-                        logging.warning(f"[{user_id}] Не удалось получить URL изображения "
-                                        f"(Параметры: image={user_url_image}, share={user_url_share}, story={user_url_story})")
+                        image_url = await get_image_url_with_retry(user_id, None, user_url_share, user_url_story)
+                        if image_url:
+                            current_batch["images"].append(image_url)
+                            logging.info(f"[{user_id}] Добавлено изображение: {image_url}")
+                        else:
+                            logging.warning(f"[{user_id}] Не удалось получить URL изображения")
                 except RetryError as e:
                     logging.error(f"[{user_id}] Повторные попытки получения URL изображения исчерпаны: {e}")
                 except Exception as e:

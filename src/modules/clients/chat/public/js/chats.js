@@ -32,7 +32,6 @@ function appendMessage(message, role, created_at = null) {
     if (message.attachments && Array.isArray(message.attachments)) {
         message.attachments.forEach(attachment => {
             let mediaEl;
-            // Проверка объекта с type и url (новая структура)
             if (typeof attachment === 'object' && attachment.type && attachment.url) {
                 if (attachment.type === 'image') {
                     wrapper.classList.add("image");
