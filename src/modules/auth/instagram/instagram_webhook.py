@@ -225,8 +225,13 @@ async def process_insta_event(data: dict[str, Any]):
                     # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
-                        audio_url, audio_transcription, image_url, share_url, story_url, reply_id = await handler_instagram(
-                            sender_id, attachments, message.get('reply_to', {}))
+                        result = await handler_instagram(sender_id, attachments, message.get('reply_to', {}))
+                        audio_url = result["audio_url"]
+                        audio_transcription = result["audio_transcription"]
+                        image_url = result["image_url"]
+                        share_url = result["share_url"]
+                        story_url = result["story_url"]
+                        reply_id = result["reply_id"]
                     except Exception as e:
                         logging.error(f"Handler error: {e}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
