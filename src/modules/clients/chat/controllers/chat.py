@@ -178,7 +178,7 @@ def chat(mixs_router: APIRouter, templates):
                 ar_dict = json.loads(ar)
                 attachments = [
                     {"type": att["type"], "url": att["payload"]["url"]}
-                    for att in cm_dict.get("attachments", [])
+                    for att in ar_dict.get("attachments", [])
                     if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
                 ]
                 message = {

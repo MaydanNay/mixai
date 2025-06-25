@@ -140,6 +140,13 @@ function openMediaModal(gallery, currentIndex) {
         mediaEl.style.maxHeight = "90%";
         mediaEl.style.margin = "auto";
         mediaEl.style.display = "block";
+    } else if (fileData.type.startsWith("audio")) {
+        mediaEl = document.createElement("audio");
+        mediaEl.src = fileData.url;
+        mediaEl.controls = true;
+        mediaEl.style.maxWidth = "90%";
+        mediaEl.style.margin = "auto";
+        mediaEl.style.display = "block";
     } else {
         mediaEl = document.createElement("a");
         mediaEl.href = fileData.url;
@@ -232,6 +239,19 @@ function renderAttachedPreviews() {
             el.style.maxHeight = "50px";
             el.style.borderRadius = "10px";
             el.controls = true;
+            el.style.cursor = "pointer";
+            el.onclick = () => openMediaModal(attachedFiles, i);
+        } else if (f.type.startsWith("audio")) {
+            el = document.createElement("div");
+            el.textContent = f.name || "Аудио";
+            el.style.maxWidth = "50px";
+            el.style.maxHeight = "50px";
+            el.style.borderRadius = "10px";
+            el.style.background = "#ddd";
+            el.style.display = "flex";
+            el.style.alignItems = "center";
+            el.style.justifyContent = "center";
+            el.style.fontSize = "12px";
             el.style.cursor = "pointer";
             el.onclick = () => openMediaModal(attachedFiles, i);
         } else {
