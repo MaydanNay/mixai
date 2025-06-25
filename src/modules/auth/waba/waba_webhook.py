@@ -35,6 +35,60 @@ cipher = Fernet(key)
 # Хранилище обработчиков
 _bot_handlers = {}
 
+import os
+import uuid
+import aiofiles
+import httpx
+import logging
+
+async def download_and_save_media(media_url: str, mime_type: str, access_token: str) -> str:
+    """
+    Скачивает медиафайл по URL и сохраняет его локально, возвращая локальный URL.
+    
+    Args:
+        media_url (str): URL медиафайла от WhatsApp API.
+        mime_type (str): MIME-тип файла (например, "audio/ogg").
+        access_token (str): Токен доступа для аутентификации запроса.
+    
+    Returns:
+        str: Локальный URL сохраненного файла или пустая строка в случае ошибки.
+    """
+    async with httpx.AsyncClient() as client:
+        response = await client.get(media_url, headers={"Authorization": f"Bearer {access_token}"})
+        if response.status_code == 200:
+            content = response.content
+            ext = get_extension_from_mime(mime_type)
+            unique_id = uuid.uuid4().hex
+            new_filename = f"{unique_id}{ext}"
+            file_path = os.path.join("uploads", new_filename)
+            os.makedirs("uploads", exist_ok=True)
+            async with aiofiles.open(file_path, "wb") as f:
+                await f.write(content)
+            return f"/uploads_files/{new_filename}"
+        else:
+            logging.error(f"Не удалось скачать медиа: {response.status_code}")
+            return ""
+
+def get_extension_from_mime(mime_type: str) -> str:
+    """
+    Определяет расширение файла на основе MIME-типа.
+    
+    Args:
+        mime_type (str): MIME-тип файла.
+    
+    Returns:
+        str: Расширение файла (например, ".ogg").
+    """
+    mime_to_ext = {
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "audio/ogg": ".ogg",
+        "audio/mpeg": ".mp3",
+        "audio/wav": ".wav",
+        "video/mp4": ".mp4",
+    }
+    return mime_to_ext.get(mime_type, ".bin")
+
 async def download_and_save_image(img_url: str, access_token: str) -> str:
     async with httpx.AsyncClient() as client:
         response = await client.get(img_url, headers={"Authorization": f"Bearer {access_token}"})
@@ -250,6 +304,19 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         img_url = media_data.get("url")
                     saved_url = await download_and_save_image(img_url, waba_token)
                     attachments = [saved_url] if saved_url else []
+                # elif msg["type"] == "audio":
+                #     media_id = msg["audio"]["id"]
+                #     async with httpx.AsyncClient() as client:
+                #         response = await client.get(
+                #             f"{GRAPH_API_URL}/{media_id}",
+                #             headers={"Authorization": f"Bearer {waba_token}"}
+                #         )
+                #         media_data = response.json()
+                #         audio_url = media_data.get("url")
+                #     # saved_audio = await download_and_save_audio(audio_url, waba_token)
+                #     # text_body = await transcribe_audio_url(saved_audio)  # Предполагается, что функция реализована
+                #     attachments = [audio_url] if audio_url else []
+                #     logging.info(f"attachments {attachments}")
                 elif msg["type"] == "audio":
                     media_id = msg["audio"]["id"]
                     async with httpx.AsyncClient() as client:
@@ -259,10 +326,10 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         )
                         media_data = response.json()
                         audio_url = media_data.get("url")
-                    # saved_audio = await download_and_save_audio(audio_url, waba_token)
-                    # text_body = await transcribe_audio_url(saved_audio)  # Предполагается, что функция реализована
-                    attachments = [audio_url] if audio_url else []
-                    logging.info(f"attachments {attachments}")
+                        mime_type = media_data.get("mime_type", "audio/ogg")
+                    saved_url = await download_and_save_media(audio_url, mime_type, waba_token)
+                    attachments = [saved_url] if saved_url else []
+                    text_body = "Аудиосообщение"  # Можно оставить или убрать в зависимости от требований
                 else:
                     text_body = msg.get("text", {}).get("body", "")
                     attachments = []
@@ -275,7 +342,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     logging.error(f"[process] handler_whatsapp error: {e}")
                     continue
                 if msg["type"] == "audio":
-                    text_body = audio if audio else "Аудиосообщение (транскрипция недоступна)"
+                    text_body = audio
 
                 # Получаем URL аватарки бизнес‑аккаунта
                 try:

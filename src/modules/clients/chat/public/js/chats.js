@@ -26,6 +26,9 @@ function appendMessage(message, role, created_at = null) {
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
 
+    const contentDiv = document.createElement("div");
+    contentDiv.className = "message-content";
+
     if (message.attachments && Array.isArray(message.attachments)) {
         message.attachments.forEach(attachment => {
             if (typeof attachment !== 'string') {
@@ -33,8 +36,8 @@ function appendMessage(message, role, created_at = null) {
                 return;
             }
             const ext = attachment.split('.').pop().toLowerCase();
-            const mediaContainer = document.createElement("div");
-            mediaContainer.className = "image-time-container";
+            // const mediaContainer = document.createElement("div");
+            // mediaContainer.className = "image-time-container";
 
             let mediaEl;
             if (['jpg', 'jpeg', 'png'].includes(ext)) {
@@ -77,13 +80,14 @@ function appendMessage(message, role, created_at = null) {
                 mediaEl.appendChild(icon);
                 mediaEl.appendChild(fileName);
             }
-            mediaContainer.appendChild(mediaEl);
-            const timeSpan = document.createElement("span");
-            timeSpan.className = "message-time";
-            timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            mediaContainer.appendChild(timeSpan);
+            contentDiv.appendChild(mediaEl);
+            // mediaContainer.appendChild(mediaEl);
+            // const timeSpan = document.createElement("span");
+            // timeSpan.className = "message-time";
+            // timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            // mediaContainer.appendChild(timeSpan);
 
-            wrapper.appendChild(mediaContainer);
+            // wrapper.appendChild(mediaContainer);
         });
     } else if (message.attachments) {
         console.error("attachments не является массивом:", message.attachments);
@@ -93,13 +97,15 @@ function appendMessage(message, role, created_at = null) {
         const textSpan = document.createElement("span");
         textSpan.className = "message-text";
         textSpan.textContent = message.text_response;
-        wrapper.appendChild(textSpan);
-
-        const timeSpan = document.createElement("span");
-        timeSpan.className = "message-time";
-        timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        wrapper.appendChild(timeSpan);
+        contentDiv.appendChild(textSpan);
     }
+    wrapper.appendChild(textSpan);
+
+    // Добавление единой временной метки
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "message-time";
+    timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    wrapper.appendChild(timeSpan);
 
     container.appendChild(wrapper);
     wrapper.scrollIntoView({ behavior: "smooth" });
