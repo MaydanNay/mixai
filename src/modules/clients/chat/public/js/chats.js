@@ -48,6 +48,11 @@ function appendMessage(message, role, created_at = null) {
                 mediaEl.src = attachment;
                 mediaEl.className = "message-video";
                 mediaEl.controls = true;
+            } else if (['mp3', 'ogg', 'wav', 'm4a'].includes(ext)) {
+                mediaEl = document.createElement("audio");
+                mediaEl.src = attachment;
+                mediaEl.controls = true;
+                mediaEl.className = "message-audio";
             } else {
                 mediaEl = document.createElement("div");
                 mediaEl.className = "file-block";
@@ -73,7 +78,6 @@ function appendMessage(message, role, created_at = null) {
                 mediaEl.appendChild(fileName);
             }
             mediaContainer.appendChild(mediaEl);
-
             const timeSpan = document.createElement("span");
             timeSpan.className = "message-time";
             timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

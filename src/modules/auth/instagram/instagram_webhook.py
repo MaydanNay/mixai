@@ -202,7 +202,7 @@ async def process_insta_event(data: dict[str, Any]):
                     customer_username = profile_customer.get('username')
                     customer_avatar = profile_customer.get('profile_pic')
                     customer_follower_count = profile_customer.get('follower_count')
-                    logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
+                    # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
                     customer_message = {
                         "role": "customer",

@@ -270,10 +270,12 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 # Вызываем хендлер и отправляем ответ
                 try:
                     audio, img_url, share_url, story_url, reply_id = await handler_whatsapp(
-                        from_number, attachments, msg.get("reply_to", {}), msg["type"])
+                        from_number, attachments, msg.get("reply_to", {}), msg["type"], waba_token)
                 except Exception as e:
                     logging.error(f"[process] handler_whatsapp error: {e}")
                     continue
+                if msg["type"] == "audio":
+                    text_body = audio if audio else "Аудиосообщение (транскрипция недоступна)"
 
                 # Получаем URL аватарки бизнес‑аккаунта
                 try:

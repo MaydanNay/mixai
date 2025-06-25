@@ -11,12 +11,16 @@ from src.modules.bots.services.whisper_openai import whisper_openai
 DELETION_DELAY = 12 * 60 * 60
 
 # Загружает аудиофайл по URL и сохраняет его во временную папку
-async def download_audio(user_id: str, audio_url: str, audio_type: str) -> dict:
+async def download_audio(user_id: str, audio_url: str, audio_type: str, access_token: str = None) -> dict:
     if not audio_url:
         logging.info(f"Ссылка {audio_type} отсутствует.")
         return None
+    if access_token:
+        headers = {"Authorization": f"Bearer {access_token}"}
+    else:
+        headers = None
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(headers) as session:
             async with session.get(audio_url) as response:
                 if response.status == 200:
                     content = await response.read()
@@ -44,14 +48,14 @@ async def download_audio(user_id: str, audio_url: str, audio_type: str) -> dict:
         return None
 
 # Обрабатывает аудио: загружает его по URL
-async def process_user_audio(user_id: str, user_audio: str, audio_type: str) -> dict:
-    result = await download_audio(user_id, user_audio, audio_type)
+async def process_user_audio(user_id: str, user_audio: str, audio_type: str, access_token: str = None) -> dict:
+    result = await download_audio(user_id, user_audio, audio_type, access_token)
     return result
 
 # Конвертирует аудио URL в транскрипцию с использованием метода transcribe_audio
-async def transcribe_audio_url(user_id: str, user_audio: str, audio_type: str) -> str:
+async def transcribe_audio_url(user_id: str, user_audio: str, audio_type: str, access_token: str = None) -> str:
     try:
-        result = await process_user_audio(user_id, user_audio, audio_type)
+        result = await process_user_audio(user_id, user_audio, audio_type, access_token)
         if not result:
             logging.error(f"Обработка аудио {audio_type} завершилась неудачно.")
             return None

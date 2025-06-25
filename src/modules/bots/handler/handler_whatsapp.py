@@ -54,7 +54,7 @@ import logging
 
 from src.modules.bots.utils.process_user_audio import transcribe_audio_url
 
-async def handler_whatsapp(user_id, user_attachment, user_reply_to, message_type=None):
+async def handler_whatsapp(user_id, user_attachment, user_reply_to, message_type=None, access_token=None):
     try:
         # Инициализация переменных
         user_audio_transcription = user_image = user_share = user_story = user_reply_to_message_id = None
@@ -66,7 +66,7 @@ async def handler_whatsapp(user_id, user_attachment, user_reply_to, message_type
                 user_image = url
                 logging.info(f"Изображение: {user_image if user_image else 'Отсутствует'}")
             elif message_type == "audio":
-                user_audio_transcription = await transcribe_audio_url(user_id, url, message_type)
+                user_audio_transcription = await transcribe_audio_url(user_id, url, message_type, access_token)
                 logging.info(f"Транскрибация: {user_audio_transcription if user_audio_transcription else 'Отсутствует'}")
             elif message_type == "share":
                 user_share = url
