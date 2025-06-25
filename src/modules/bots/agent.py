@@ -118,6 +118,7 @@ class AI_consultant(OpenAIAgents):
 
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
+        logging.info(f"history {history}")
 
         # Собираем только валидные сообщения
         messages = []
@@ -158,7 +159,7 @@ class AI_consultant(OpenAIAgents):
             input_messages.append({"role": role, "content": content})
 
         # Добавляем сообщение пользователя
-        input_messages = str(history) + ({"role": "user", "content": user_message})
+        input_messages = history + ({"role": "user", "content": user_message})
 
         # Обрезаем историю диалога
         if len(input_messages) > 300:
