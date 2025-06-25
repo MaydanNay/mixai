@@ -212,30 +212,6 @@ async def save_db(
                 updated_at = CURRENT_TIMESTAMP
             WHERE agent_id = $2 AND customer_id = $3
         ''', params=(customer_message_json, agent_id, customer_id))
-
-        msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
-        created_at = datetime.now(timezone.utc).isoformat()
-        if msgs:
-            created_at = msgs[-1]["created_at"].isoformat()
-        
-        ws_attachments = [
-            {"type": "audio" if "audio" in att else "image", "url": att}
-            for att in customer_message["attachments"]
-        ]
-
-        # Формируем данные для отправки websocket
-        message_data = {
-            "type": "new_message",
-            "business_id": business_id,
-            "customer_id": customer_id,
-            "message": {
-                "role": "customer",
-                "text_response": customer_message["content"],
-                "attachments": ws_attachments,
-                "created_at": created_at
-            }
-        }
-        await manager_chat.send_personal_message(message_data, agent_id)
     except Exception as bg_task_err:
         logging.error(f"[save_db] {bg_task_err}")
 
@@ -329,8 +305,23 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     
                 # Вызываем хендлер и отправляем ответ
                 result = await handler_whatsapp(from_number, attachments_out, msg.get("reply_to", {}), msg["type"], waba_token)
-                audio_transcription, image_url, share_url, story_url, reply_id = result
-                
+                audio_urls = result["audio_url"]
+                audio_transcripts= result["audio_transcription"]
+                image_url = result["image_url"]
+                share_url = result["share_url"]
+                story_url = result["story_url"]
+                reply_id = result["reply_id"]
+
+                # если в исходных attachments был аудио-пойнтер — берем URL напрямую
+                for att in attachments:
+                    if audio_urls:
+                        for url in audio_urls:
+                            attachments_out.append({"type": "audio", "payload": {"url": url}})
+                    # образец для картинки
+                    if image_url:
+                        for url in image_url:
+                            attachments_out.append({"type": "image", "payload": { "url": url }})
+
                 customer_message = {
                     "role": "customer",
                     "content": text_body,
@@ -340,8 +331,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 # Временная заглушка
                 business_avatar_url = ""
 
-                if audio_transcription:
-                    customer_message["content"] = audio_transcription
+                if audio_transcripts:
+                    customer_message["content"] = audio_transcripts
                 elif image_url:
                     customer_message["content"] = [{"type": "image_url", "image_url": {"url": image_url}}]
                 elif share_url:
@@ -363,10 +354,40 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     customer_avatar=business_avatar_url
                 ))
 
+                msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
+                created_at = datetime.now(timezone.utc).isoformat()
+                if msgs:
+                    created_at = msgs[-1]["created_at"].isoformat()
+                
+                # ws_attachments = [
+                #     {"type": "audio" if "audio" in att else "image", "url": att}
+                #     for att in customer_message["attachments"]
+                # ]
+
+                ws_attachments = [
+                    {"type": att["type"], "url": att["payload"]["url"]}
+                    for att in attachments_out
+                    if att["type"] in ["audio", "image", "video"]
+                ]
+
+                # Формируем данные для отправки websocket
+                message_data = {
+                    "type": "new_message",
+                    "business_id": business_id,
+                    "customer_id": customer_id,
+                    "message": {
+                        "role": "customer",
+                        "text_response": customer_message["content"],
+                        "attachments": ws_attachments,
+                        "created_at": created_at
+                    }
+                }
+                await manager_chat.send_personal_message(message_data, agent_id)
+
                 bot_handler = await get_bot_handler(agent_id=agent_id, access_token=waba_token, channel=service, phone_number_id=phone_id)
                 if not await bot_handler.is_manual_response(from_number):
                     await bot_handler.add_message(
-                        from_number, text_body, audio_transcription, img_url, share_url, story_url, reply_id
+                        from_number, text_body, audio_transcripts, img_url, share_url, story_url, reply_id
                     )
             except Exception as e:
                 logging.error(f"[process_whatsapp_event] unexpected error: {e}")
