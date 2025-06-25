@@ -99,7 +99,7 @@ function appendMessage(message, role, created_at = null) {
         textSpan.textContent = message.text_response;
         contentDiv.appendChild(textSpan);
     }
-    wrapper.appendChild(textSpan);
+    wrapper.appendChild(contentDiv);
 
     // Добавление единой временной метки
     const timeSpan = document.createElement("span");
