@@ -165,29 +165,32 @@ class AI_consultant(OpenAIAgents):
             # 2) если строка — напрямую
             elif isinstance(raw, str):
                 content = raw
-            # 3) если список — приводим каждый элемент
-            elif isinstance(raw, list):
-                content = []
-                for item in raw:
-                    # если пришёл просто URL-аудио/картинки
-                    if isinstance(item, str):
-                        ext = item.split('.')[-1].lower()
-                        if ext in ("jpg","jpeg","png"):
-                            content.append({"type":"input_image", "image_url": item})
-                        elif ext in ("ogg","mp3","wav","m4a"):
-                            content.append({"type":"input_audio", "audio_url": item})
-                        else:
-                            content.append(f"[Транскрибация аудиосообщения] {item}")
 
-                    # если уже был словарь вида {"type":"image_url",...}
-                    elif isinstance(item, dict) and item.get("type") == "image_url":
-                        content.append({
-                            "type": "input_image",
-                            "image_url": item["image_url"]["url"]
-                        })
-                    else:
-                        # прочие случаи — просто копируем
-                        content.append(item)
+            elif isinstance(raw, list):
+                # 1) весь список — транскрипция (только строки) → сразу строка
+                if all(isinstance(item, str) for item in raw):
+                    content = "\n".join(raw)
+                else:
+                    # 3) если список — приводим каждый элемент
+                    content = []
+                    for item in raw:
+                        # если пришёл просто URL-аудио/картинки
+                        if isinstance(item, str):
+                            ext = item.split('.')[-1].lower()
+                            if ext in ("jpg","jpeg","png"):
+                                content.append({"type":"input_image", "image_url": item})
+                            elif ext in ("ogg","mp3","wav","m4a"):
+                                content.append({"type":"input_audio", "audio_url": item})
+
+                        # если уже был словарь вида {"type":"image_url",...}
+                        elif isinstance(item, dict) and item.get("type") == "image_url":
+                            content.append({
+                                "type": "input_image",
+                                "image_url": item["image_url"]["url"]
+                            })
+                        else:
+                            # прочие случаи — просто копируем
+                            content.append(item)
             else:
                 # любой другой тип приводим к строке
                 content = str(raw)

@@ -303,7 +303,7 @@ async def process_callback(
     for item in content:
         if item.get("type") == "text":
             original_text = item.get("text", "")
-            item["text"] = f"[Дата и время: {current_date} - {current_time}]\n\n Сообщение от пользователя: {original_text}"
+            item["text"] = f"[Дата и время: {current_date} - {current_time}] Сообщение от пользователя: {original_text}"
             modified = True
             break
     if not modified:
