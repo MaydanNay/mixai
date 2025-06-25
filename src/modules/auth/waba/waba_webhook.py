@@ -325,6 +325,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     if att["type"] in ["audio", "image", "video"]
                 ]
 
+                logging.info(ws_attachments)
+                
                 # Формируем данные для отправки websocket
                 message_data = {
                     "type": "new_message",
