@@ -282,28 +282,28 @@ async def process_whatsapp_event(data: dict[str, Any]):
                             headers={"Authorization": f"Bearer {waba_token}"}
                         )
                         media_data = response.json()
-                        img_url = media_data.get("url")
-                    saved_url = await download_and_save_image(img_url, waba_token)
-                    if saved_url:
-                        attachments.append({"type": "image", "payload": {"url": saved_url}})
+                        # img_url = media_data.get("url")
+                    # saved_url = await download_and_save_image(img_url, waba_token)
+                    # if saved_url:
+                    #     attachments.append({"type": "image", "payload": {"url": saved_url}})
 
-                # # Обработка аудиосообщений
-                # elif msg["type"] == "audio":
-                #     media_id = msg["audio"]["id"]
-                #     async with httpx.AsyncClient() as client:
-                #         response = await client.get(
-                #             f"{GRAPH_API_URL}/{media_id}",
-                #             headers={"Authorization": f"Bearer {waba_token}"}
-                #         )
-                #         media_data = response.json()
-                #         audio_url = media_data.get("url")
-                #         mime_type = media_data.get("mime_type", "audio/ogg")
-                #     saved_url = await download_and_save_media(audio_url, mime_type, waba_token)
-                #     if saved_url:
-                #         attachments.append({"type": "audio", "payload": {"url": saved_url}})
+                # Обработка аудиосообщений
+                elif msg["type"] == "audio":
+                    media_id = msg["audio"]["id"]
+                    async with httpx.AsyncClient() as client:
+                        response = await client.get(
+                            f"{GRAPH_API_URL}/{media_id}",
+                            headers={"Authorization": f"Bearer {waba_token}"}
+                        )
+                        media_data = response.json()
+                    #     audio_url = media_data.get("url")
+                    #     mime_type = media_data.get("mime_type", "audio/ogg")
+                    # saved_url = await download_and_save_media(audio_url, mime_type, waba_token)
+                    # if saved_url:
+                    #     attachments.append({"type": "audio", "payload": {"url": saved_url}})
 
                 try:
-                    result = await handler_whatsapp(from_number, attachments, msg.get("reply_to", {}), waba_token)
+                    result = await handler_whatsapp(from_number, media_data, msg.get("reply_to", {}), waba_token)
                     audio_urls = result["audio_url"]
                     audio_transcripts = result["audio_transcription"]
                     image_url = result["image_url"]
