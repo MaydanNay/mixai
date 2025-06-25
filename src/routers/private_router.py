@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from src.routers.private.images import images
+from routers.private.files import files
 from src.routers.private.poster_webhook import poster_webhook
 from src.modules.auth.waba.waba_webhook import webhook_whatsapp
 from src.modules.auth.instagram.instagram_webhook import webhook_instagram
@@ -15,7 +15,7 @@ from src.modules.auth.instagram.auth_instagram.deauth_insta import deauth_insta
 private_router = APIRouter()
 
 # Подключаем маршруты private
-images(private_router)
+files(private_router)
 poster_webhook(private_router)
 webhook_whatsapp(private_router)
 webhook_instagram(private_router)

@@ -19,7 +19,7 @@ async def handler_instagram(user_id, user_attachment, user_reply_to):
 
             # Получаем транскрибацию
             if user_message_type == "audio":
-                user_audio_url, user_audio_transcription = await transcribe_audio_url(user_id, user_message_payload, user_message_type)
+                user_audio_url, user_audio_transcription = await transcribe_audio_url(user_id, user_message_payload, user_message_type, "instagram")
                 logging.info(f"Транскрибация: {user_audio_transcription if user_audio_transcription else 'Отсутствует'}")
 
             # Получаем пост

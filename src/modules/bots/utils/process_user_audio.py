@@ -52,14 +52,14 @@ async def download_audio(user_id: str, audio_url: str, audio_type: str, save_fol
         return None
 
 # Обрабатывает аудио: загружает его по URL
-async def process_user_audio(user_id: str, user_audio: str, audio_type: str, access_token: str = None) -> dict:
-    result = await download_audio(user_id, user_audio, audio_type, access_token)
+async def process_user_audio(user_id: str, user_audio: str, audio_type: str, save_folder: str, access_token: str = None) -> dict:
+    result = await download_audio(user_id, user_audio, audio_type, save_folder, access_token)
     return result
 
 # Конвертирует аудио URL в транскрипцию с использованием метода transcribe_audio
-async def transcribe_audio_url(user_id: str, user_audio: str, audio_type: str, access_token: str = None) -> str:
+async def transcribe_audio_url(user_id: str, user_audio: str, audio_type: str, save_folder: str, access_token: str = None) -> str:
     try:
-        result = await process_user_audio(user_id, user_audio, audio_type, access_token)
+        result = await process_user_audio(user_id, user_audio, audio_type, save_folder, access_token)
         if not result:
             logging.error(f"Обработка аудио {audio_type} завершилась неудачно.")
             return None

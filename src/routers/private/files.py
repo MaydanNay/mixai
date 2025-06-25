@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse
 from fastapi import APIRouter, HTTPException
 
 # Маршрут для обработки запросов на получение изображений
-def images(router: APIRouter):
+def files(router: APIRouter):
     IMAGE_FOLDERS = {
         'user_images': os.path.join(os.getcwd(), '.download', 'images', 'user_images'),
         'bouquets_recipes_images': os.path.join(os.getcwd(), '.download', 'images', 'bouquets_recipes_images'),
