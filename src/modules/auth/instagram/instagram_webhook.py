@@ -31,6 +31,9 @@ cipher = Fernet(key)
 # Глобальный словарь для хранения экземпляров обработчиков по agent_id
 _bot_handlers = {}
 
+from contextvars import ContextVar
+bot_handlers: ContextVar[dict] = ContextVar('bot_handlers', default={})
+
 def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     """Проверяет HMAC-SHA256 подпись"""
     if not sig_header:
@@ -57,6 +60,12 @@ async def cleanup_bot_handlers():
     for agent_id in list(_bot_handlers.keys()):
         if not _bot_handlers[agent_id].is_active():
             del _bot_handlers[agent_id]
+
+async def periodic_cleanup():
+    while True:
+        await cleanup_bot_handlers()
+        await asyncio.sleep(3600)  # Каждые 60 минут
+asyncio.create_task(periodic_cleanup())
 
 async def insert_bot_customers(
     business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
@@ -110,15 +119,24 @@ async def save_db(
     customer_message: dict=None, customer_avatar: str=None
 ):
     try:
-        await bot_db.insert_bots(agent_id, business_name, service)
-        await insert_bot_customers(
-            business_id, agent_id, service, access_token, phone_id,
-            customer_id, customer_name, customer_message, customer_avatar
+        # await bot_db.insert_bots(agent_id, business_name, service)
+        # await insert_bot_customers(
+        #     business_id, agent_id, service, access_token, phone_id,
+        #     customer_id, customer_name, customer_message, customer_avatar
+        # )
+        # await insert_bot_customer_messages(
+        #     business_id, agent_id, service, customer_id, customer_message
+        # )
+        await asyncio.gather(
+            bot_db.insert_bots(agent_id, business_name, service),
+            insert_bot_customers(
+                business_id, agent_id, service, access_token, phone_id,
+                customer_id, customer_name, customer_message, customer_avatar
+            ),
+            insert_bot_customer_messages(
+                business_id, agent_id, service, customer_id, customer_message
+            )
         )
-        await insert_bot_customer_messages(
-            business_id, agent_id, service, customer_id, customer_message
-        )
-        
         # Обновляем последнее сообщение в bots.bot_customers
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''

@@ -49,7 +49,6 @@ def files(router: APIRouter):
         if not os.path.exists(file_path):
             logging.error(f"Файл не найден: {file_path}")
             raise HTTPException(status_code=404, detail="Файл не найден")
-        
         try:
             return FileResponse(file_path)
         except Exception as e:
