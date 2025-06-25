@@ -12,8 +12,8 @@ async def handler_whatsapp(user_id, user_attachment, user_reply_to, access_token
             user_audio_urls = []
             user_audio_transcriptions = []
             for attachment in user_attachment:
-                message_type = attachment.get("type")
-                user_message_payload = attachment.get("payload", {}).get("url")
+                message_type = attachment.get("mime_type")
+                user_message_payload = attachment.get("url")
 
                 # Получаем изображение
                 if message_type == "image":
@@ -21,7 +21,7 @@ async def handler_whatsapp(user_id, user_attachment, user_reply_to, access_token
                     logging.info(f"Изображение: {user_images}")
 
                 # Получаем транскрибацию
-                if message_type == "audio":
+                if message_type == "audio/ogg":
                     url, transcription = await transcribe_audio_url(user_id, user_message_payload, message_type, "waba", access_token)
                     user_audio_urls.append(url)
                     user_audio_transcriptions.append(transcription)
