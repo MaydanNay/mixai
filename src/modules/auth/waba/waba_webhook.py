@@ -282,10 +282,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                             headers={"Authorization": f"Bearer {waba_token}"}
                         )
                         media_data = response.json()
-                        # img_url = media_data.get("url")
-                    # saved_url = await download_and_save_image(img_url, waba_token)
-                    # if saved_url:
-                    #     attachments.append({"type": "image", "payload": {"url": saved_url}})
 
                 # Обработка аудиосообщений
                 elif msg["type"] == "audio":
@@ -296,16 +292,9 @@ async def process_whatsapp_event(data: dict[str, Any]):
                             headers={"Authorization": f"Bearer {waba_token}"}
                         )
                         media_data = response.json()
-                    #     audio_url = media_data.get("url")
-                    #     mime_type = media_data.get("mime_type", "audio/ogg")
-                    # saved_url = await download_and_save_media(audio_url, mime_type, waba_token)
-                    # if saved_url:
-                    #     attachments.append({"type": "audio", "payload": {"url": saved_url}})
-
-                logging.info(media_data)
 
                 try:
-                    result = await handler_whatsapp(from_number, media_data, msg.get("reply_to", {}), waba_token)
+                    result = await handler_whatsapp(from_number, [media_data], msg.get("reply_to", {}), waba_token)
                     audio_urls = result["audio_url"]
                     audio_transcripts = result["audio_transcription"]
                     image_url = result["image_url"]
@@ -316,11 +305,9 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     logging.error(f"Handler error: {e}")
                     return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
 
-                # если в исходных attachments был аудио-пойнтер — берем URL напрямую
                 if audio_urls:
                     for url in audio_urls:
                         attachments_out.append({"type": "audio", "payload": {"url": url}})
-                # образец для картинки
                 if image_url:
                     for url in image_url:
                         attachments_out.append({"type": "image", "payload": { "url": url }})
