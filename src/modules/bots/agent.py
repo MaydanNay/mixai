@@ -147,11 +147,12 @@ class AI_consultant(OpenAIAgents):
                 content = []
                 for item in raw:
                     if isinstance(item, str) and item.lower().endswith(("jpg","jpeg","png")):
-                        content.append({"type":"input_image", "image_url": item})
-                    # elif isinstance(item, str) and item.lower().endswith(("ogg","mp3","wav","m4a")):
-                        # content.append({"type":"input_audio", "audio_url": item})
+                        content.append({
+                            "type": "image_url",
+                            "image_url": {"url": item}
+                        })
                     elif isinstance(item, dict) and item.get("type") == "image_url":
-                        content.append({"type": "input_image", "image_url": item["image_url"]["url"]})
+                        content.append(item)
                     else:
                         content.append(item)
             else:
@@ -161,24 +162,25 @@ class AI_consultant(OpenAIAgents):
 
         # добавляем само новое сообщение
         if isinstance(user_message, list) and all(isinstance(u, str) for u in user_message):
-            imgs = [{"type": "input_image", "image_url": u} for u in user_message]
+            imgs = [{
+                "type": "image_url",
+                "image_url": {"url": u}
+            } for u in user_message]
             input_messages.append({"role": "user", "content": imgs})
-        else:
-            input_messages.append({"role": "user", "content": user_message})
 
-        for msg in input_messages:
-            cnt = msg["content"]
-            if isinstance(cnt, list):
-                new_cnt = []
-                for elem in cnt:
-                    if isinstance(elem, dict) and elem.get("type") == "input_image":
-                        url = elem.get("image_url")
-                        if isinstance(url, (list, tuple)) and url:
-                            url = url[0]
-                        new_cnt.append({"type": "input_image", "image_url": url})
-                    else:
-                        new_cnt.append(elem)
-                msg["content"] = new_cnt
+        # for msg in input_messages:
+        #     cnt = msg["content"]
+        #     if isinstance(cnt, list):
+        #         new_cnt = []
+        #         for elem in cnt:
+        #             if isinstance(elem, dict) and elem.get("type") == "input_image":
+        #                 url = elem.get("image_url")
+        #                 if isinstance(url, (list, tuple)) and url:
+        #                     url = url[0]
+        #                 new_cnt.append({"type": "input_image", "image_url": {"url": url}})
+        #             else:
+        #                 new_cnt.append(elem)
+        #         msg["content"] = new_cnt
 
         # Обрезаем историю диалога
         if len(input_messages) > 300:
