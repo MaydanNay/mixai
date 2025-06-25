@@ -15,12 +15,9 @@ async def download_audio(user_id: str, audio_url: str, audio_type: str, access_t
     if not audio_url:
         logging.info(f"Ссылка {audio_type} отсутствует.")
         return None
-    if access_token:
-        headers = {"Authorization": f"Bearer {access_token}"}
-    else:
-        headers = None
+    headers = {"Authorization": f"Bearer {access_token}"} if access_token else None
     try:
-        async with aiohttp.ClientSession(headers) as session:
+        async with aiohttp.ClientSession(headers=headers) as session:
             async with session.get(audio_url) as response:
                 if response.status == 200:
                     content = await response.read()
@@ -41,7 +38,8 @@ async def download_audio(user_id: str, audio_url: str, audio_type: str, access_t
                     logging.info(f"Аудио {audio_type} загружено и сохранено как {file_name}")
                     return {"file_path": save_path, "file_name": file_name}
                 else:
-                    logging.error(f"Ошибка загрузки аудио {audio_type}: HTTP {response.status}")
+                    error_text = await response.text()
+                    logging.error(f"Ошибка загрузки аудио {audio_type}: HTTP {response.status}, {error_text}")
                     return None
     except Exception as e:
         logging.error(f"Ошибка обработки аудио {audio_type}: {e}")

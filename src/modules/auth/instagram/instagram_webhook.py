@@ -132,7 +132,7 @@ async def save_db(
         created_at = datetime.now(timezone.utc).isoformat()
         if msgs:
             created_at = msgs[-1]["created_at"].isoformat()
-            
+
         # Формируем данные для отправки websocket
         message_data = {
             "type": "new_message",
@@ -227,7 +227,7 @@ async def process_insta_event(data: dict[str, Any]):
                     elif story_url:
                         customer_message['content'] = f"Поделился историей: {story_url}"
                     else:
-                        customer_message['content'] = text_body if text_body else "Вложение"
+                        customer_message['content'] = text_body or ""
 
                     # Сохраняем данные в БД
                     asyncio.create_task(save_db(
