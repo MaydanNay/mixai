@@ -18,29 +18,29 @@ async def handler_instagram(user_id, user_attachment, user_reply_to):
                 # Получаем изображение
                 if message_type == "image":
                     user_images.append(user_message_payload)
-                    logging.info(f"Изображение: {user_images if user_images else 'Отсутствует'}")
+                    logging.info(f"Изображение: {user_images}")
 
                 # Получаем транскрибацию
                 if message_type == "audio":
                     url, transcription = await transcribe_audio_url(user_id, user_message_payload, message_type, "instagram")
                     user_audio_urls.append(url)
                     user_audio_transcriptions.append(transcription)
-                    logging.info(f"Транскрибация: {user_audio_transcriptions if user_audio_transcriptions else 'Отсутствует'}")
+                    logging.info(f"Транскрибация: {user_audio_transcriptions}")
 
                 # Получаем пост
                 if message_type == "share":
                     user_share = user_message_payload
-                    logging.info(f"Пост: {user_share if user_share else 'Отсутствует'}")
+                    logging.info(f"Пост: {user_share}")
 
                 # Получаем видео
                 if message_type == "video":
                     video = user_message_payload
-                    logging.info(f"Видео: {video if video else 'Отсутствует'}")
+                    logging.info(f"Видео: {video}")
 
         # Получаем историю
         if user_reply_to.get("story"):
             user_story = user_reply_to.get("story", {}).get("url")
-            logging.info(f"История: {user_story if user_story else 'Отсутствует'}")
+            logging.info(f"История: {user_story}")
         
         # Получаем ID сообщения
         if user_reply_to.get("mid"):

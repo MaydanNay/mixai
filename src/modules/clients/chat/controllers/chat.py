@@ -151,6 +151,9 @@ def chat(mixs_router: APIRouter, templates):
             FROM bots.bot_customer_messages
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id), fetch=True)
+        if not rows:
+            return {"history": [], "manual_response": False, "expires_at": None}
+        
         # logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
@@ -256,7 +259,7 @@ def chat(mixs_router: APIRouter, templates):
 
 
     @mixs_router.get("/uploads_files/{filename}")
-    async def serve_uploaded_file(filename: str):
+    async def server_uploaded_file(filename: str):
         logging.info(f"Запрос на файл: {filename}")
         file_path = os.path.join("uploads", filename)
         if not os.path.exists(file_path):
@@ -341,6 +344,10 @@ def chat(mixs_router: APIRouter, templates):
         await manager_chat.connect(websocket, agent_id)
         try:
             while True:
+                if not customer_id or not isinstance(message, dict):
+                    await manager_chat.send_personal_message({"error": "Invalid data"}, agent_id)
+                    continue
+
                 data = await websocket.receive_json()
                 customer_id = data.get("customer_id")
                 message = data.get("message", {})

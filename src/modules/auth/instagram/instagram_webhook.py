@@ -83,8 +83,8 @@ async def insert_bot_customers(
                 customer_message = EXCLUDED.customer_message,
                 updated_at = CURRENT_TIMESTAMP
         ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
-    except Exception as e:
-        logging.exception(f"[insert_bot_customers] {e}")
+    except json.JSONDecodeError as e:
+        logging.error(f"JSON parsing error: {e}")
 
 async def insert_bot_customer_messages(
     business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict) -> None:
@@ -119,23 +119,13 @@ async def save_db(
     customer_message: dict=None, customer_avatar: str=None
 ):
     try:
-        # await bot_db.insert_bots(agent_id, business_name, service)
-        # await insert_bot_customers(
-        #     business_id, agent_id, service, access_token, phone_id,
-        #     customer_id, customer_name, customer_message, customer_avatar
-        # )
-        # await insert_bot_customer_messages(
-        #     business_id, agent_id, service, customer_id, customer_message
-        # )
-        await asyncio.gather(
-            bot_db.insert_bots(agent_id, business_name, service),
-            insert_bot_customers(
-                business_id, agent_id, service, access_token, phone_id,
-                customer_id, customer_name, customer_message, customer_avatar
-            ),
-            insert_bot_customer_messages(
-                business_id, agent_id, service, customer_id, customer_message
-            )
+        await bot_db.insert_bots(agent_id, business_name, service)
+        await insert_bot_customers(
+            business_id, agent_id, service, access_token, phone_id,
+            customer_id, customer_name, customer_message, customer_avatar
+        )
+        await insert_bot_customer_messages(
+            business_id, agent_id, service, customer_id, customer_message
         )
         # Обновляем последнее сообщение в bots.bot_customers
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
@@ -170,13 +160,14 @@ async def save_db(
         logging.error(f"[save_db] {bg_task_err}")
 
 async def process_insta_event(data: dict[str, Any]):
-    try:
-        # Определяем канал связи 
-        service = data.get("object")
+    # Определяем канал связи 
+    service = data.get("object")
 
-        # Обрабатываем каждую запись
-        for entry in data['entry']:
-            for msg_event in entry.get('messaging', []):
+    # Обрабатываем каждую запись
+    for entry in data['entry']:
+        errors = []
+        for msg_event in entry.get('messaging', []):
+            try:
                 message = msg_event.get('message')
                 if message:
                     # Глушим эхо-сообщение
@@ -242,16 +233,12 @@ async def process_insta_event(data: dict[str, Any]):
                     # если в исходных attachments был аудио-пойнтер — берем URL напрямую
                     for att in attachments:
                         if audio_url:
-                            attachments_out.append({
-                                "type": "audio",
-                                "payload": { "url": audio_url }
-                            })
+                            for url in audio_url:
+                                attachments_out.append({"type": "audio", "payload": {"url": url}})
                         # образец для картинки
                         if image_url:
-                            attachments_out.append({
-                                "type": "image",
-                                "payload": { "url": image_url }
-                            })
+                            for url in image_url:
+                                attachments_out.append({"type": "image", "payload": { "url": url }})
 
                     customer_message = {
                         "role": "customer",
@@ -261,7 +248,7 @@ async def process_insta_event(data: dict[str, Any]):
                         
                     # Обновляем 'content' в зависимости от типа сообщения
                     if audio_transcription:
-                        customer_message['content'] = audio_transcription
+                        customer_message['content'] = " ".join(audio_transcription)
                     elif image_url:
                         customer_message['content'] = [{"type": "image_url", "image_url": {"url": image_url}}]
                     elif share_url:
@@ -339,8 +326,10 @@ async def process_insta_event(data: dict[str, Any]):
                     except Exception as add_msg_err:
                         logging.error(f"Ошибка при добавлении сообщения: {add_msg_err}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Ошибка добавления сообщения"})
-    except Exception as e:
-        logging.error(f"[process_insta_event] unexpected error: {e}")
+            except Exception as e:
+                    errors.append(f"Error processing message: {e}")
+        if errors:
+            logging.error(f"Errors occurred: {errors}")
 
 
 def webhook_instagram(private_router: APIRouter):
