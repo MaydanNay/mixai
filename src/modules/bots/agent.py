@@ -178,7 +178,11 @@ class AI_consultant(OpenAIAgents):
             })
 
         # добавляем само новое сообщение
-        input_messages.append({"role": "user", "content": user_message})
+        if isinstance(user_message, list) and all(isinstance(u, str) for u in user_message):
+            imgs = [{"type": "input_image", "image_url": u} for u in user_message]
+            input_messages.append({"role": "user", "content": imgs})
+        else:
+            input_messages.append({"role": "user", "content": user_message})
 
         # Обрезаем историю диалога
         if len(input_messages) > 300:
