@@ -16,6 +16,7 @@ from fastapi import APIRouter, Query, Request, BackgroundTasks, Header, HTTPExce
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
 from src.modules.bots.handler.handler_whatsapp import handler_whatsapp
+from src.modules.bots.utils.process_user_audio import transcribe_audio_url
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 
@@ -249,10 +250,31 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         img_url = media_data.get("url")
                     saved_url = await download_and_save_image(img_url, waba_token)
                     attachments = [saved_url] if saved_url else []
+                elif msg["type"] == "audio":
+                    media_id = msg["audio"]["id"]
+                    async with httpx.AsyncClient() as client:
+                        response = await client.get(
+                            f"{GRAPH_API_URL}/{media_id}",
+                            headers={"Authorization": f"Bearer {waba_token}"}
+                        )
+                        media_data = response.json()
+                        audio_url = media_data.get("url")
+                    # saved_audio = await download_and_save_audio(audio_url, waba_token)
+                    # text_body = await transcribe_audio_url(saved_audio)  # Предполагается, что функция реализована
+                    attachments = [audio_url] if audio_url else []
+                    logging.info(f"attachments {attachments}")
                 else:
                     text_body = msg.get("text", {}).get("body", "")
                     attachments = []
                     
+                # Вызываем хендлер и отправляем ответ
+                try:
+                    audio, img_url, share_url, story_url, reply_id = await handler_whatsapp(
+                        from_number, attachments, msg.get("reply_to", {}), msg["type"])
+                except Exception as e:
+                    logging.error(f"[process] handler_whatsapp error: {e}")
+                    continue
+
                 # Получаем URL аватарки бизнес‑аккаунта
                 try:
                     business_avatar_url = await fetch_business_avatar(phone_id, waba_token)
@@ -276,14 +298,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     service, enc_token, phone_id, from_number, 
                     customer_name, customer_message, business_avatar_url
                 ))
-
-                # Вызываем хендлер и отправляем ответ
-                try:
-                    audio, img_url, share_url, story_url, reply_id = await handler_whatsapp(
-                        from_number, attachments, msg.get("reply_to", {}))
-                except Exception as e:
-                    logging.error(f"[process] handler_whatsapp error: {e}")
-                    continue
 
                 try:
                     bot_h = await get_bot_handler(agent_id=agent_id, access_token=waba_token, channel=service, phone_number_id=phone_id)

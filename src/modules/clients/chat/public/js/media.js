@@ -111,7 +111,6 @@ function openMediaModal(gallery, currentIndex) {
             justifyContent: "center",
             zIndex: 10000
         });
-        // modal.onclick = () => modal.style.display = "none";
         document.body.appendChild(modal);
     }
     modal.innerHTML = "";

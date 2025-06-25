@@ -159,7 +159,7 @@ class AI_consultant(OpenAIAgents):
             if role == "customer":
                 role = "user"
 
-            # Заменяем None
+            # Формируем content
             content = msg.get("content")
             if content is None:
                 content = ""
