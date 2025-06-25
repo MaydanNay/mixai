@@ -162,9 +162,9 @@ def chat(mixs_router: APIRouter, templates):
                 cm_dict = json.loads(cm)
                 # Извлекаем URL из вложений
                 attachments = [
-                    att["payload"]["url"] 
-                    for att in cm_dict.get("attachments", []) 
-                    if isinstance(att, dict) and "payload" in att and "url" in att["payload"]
+                    {"type": att["type"], "url": att["payload"]["url"]}
+                    for att in cm_dict.get("attachments", [])
+                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
                 ]
                 message = {
                     "text_response": cm_dict.get("content", "") if isinstance(cm_dict, dict) else cm,
@@ -177,9 +177,9 @@ def chat(mixs_router: APIRouter, templates):
             if ar:
                 ar_dict = json.loads(ar)
                 attachments = [
-                    att["payload"]["url"] 
-                    for att in ar_dict.get("attachments", []) 
-                    if isinstance(att, dict) and "payload" in att and "url" in att["payload"]
+                    {"type": att["type"], "url": att["payload"]["url"]}
+                    for att in cm_dict.get("attachments", [])
+                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
                 ]
                 message = {
                     "text_response": ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar,
@@ -191,7 +191,11 @@ def chat(mixs_router: APIRouter, templates):
             br = row["business_response"]
             if br:
                 br_dict = json.loads(br)
-                attachments = br_dict.get("attachments", [])
+                attachments = [
+                    {"type": att["type"], "url": att["payload"]["url"]}
+                    for att in br_dict.get("attachments", [])
+                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
+                ]
                 message = {
                     "text_response": br_dict.get("content", "") if isinstance(br_dict, dict) else br,
                     "attachments": attachments

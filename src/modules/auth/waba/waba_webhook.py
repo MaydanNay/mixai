@@ -41,15 +41,29 @@ import aiofiles
 import httpx
 import logging
 
-async def download_and_save_media(media_url: str, mime_type: str, access_token: str) -> str:
+def get_extension_from_mime(mime_type: str) -> str:
+    """Определяет расширение файла на основе MIME-типа.
+    Args:
+        mime_type (str): MIME-тип файла.
+    Returns:
+        str: Расширение файла (например, ".ogg").
     """
-    Скачивает медиафайл по URL и сохраняет его локально, возвращая локальный URL.
-    
+    mime_to_ext = {
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "audio/ogg": ".ogg",
+        "audio/mpeg": ".mp3",
+        "audio/wav": ".wav",
+        "video/mp4": ".mp4",
+    }
+    return mime_to_ext.get(mime_type, ".bin")
+
+async def download_and_save_media(media_url: str, mime_type: str, access_token: str) -> str:
+    """Скачивает медиафайл по URL и сохраняет его локально, возвращая локальный URL.
     Args:
         media_url (str): URL медиафайла от WhatsApp API.
         mime_type (str): MIME-тип файла (например, "audio/ogg").
         access_token (str): Токен доступа для аутентификации запроса.
-    
     Returns:
         str: Локальный URL сохраненного файла или пустая строка в случае ошибки.
     """
@@ -68,26 +82,6 @@ async def download_and_save_media(media_url: str, mime_type: str, access_token: 
         else:
             logging.error(f"Не удалось скачать медиа: {response.status_code}")
             return ""
-
-def get_extension_from_mime(mime_type: str) -> str:
-    """
-    Определяет расширение файла на основе MIME-типа.
-    
-    Args:
-        mime_type (str): MIME-тип файла.
-    
-    Returns:
-        str: Расширение файла (например, ".ogg").
-    """
-    mime_to_ext = {
-        "image/jpeg": ".jpg",
-        "image/png": ".png",
-        "audio/ogg": ".ogg",
-        "audio/mpeg": ".mp3",
-        "audio/wav": ".wav",
-        "video/mp4": ".mp4",
-    }
-    return mime_to_ext.get(mime_type, ".bin")
 
 async def download_and_save_image(img_url: str, access_token: str) -> str:
     async with httpx.AsyncClient() as client:
@@ -329,7 +323,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         mime_type = media_data.get("mime_type", "audio/ogg")
                     saved_url = await download_and_save_media(audio_url, mime_type, waba_token)
                     attachments = [saved_url] if saved_url else []
-                    text_body = "Аудиосообщение"  # Можно оставить или убрать в зависимости от требований
+                    text_body = "Аудиосообщение"
                 else:
                     text_body = msg.get("text", {}).get("body", "")
                     attachments = []

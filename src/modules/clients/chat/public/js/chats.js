@@ -51,11 +51,13 @@ function appendMessage(message, role, created_at = null) {
                 mediaEl.src = attachment;
                 mediaEl.className = "message-video";
                 mediaEl.controls = true;
-            } else if (['mp3', 'ogg', 'wav', 'm4a'].includes(ext)) {
-                mediaEl = document.createElement("audio");
-                mediaEl.src = attachment;
-                mediaEl.controls = true;
-                mediaEl.className = "message-audio";
+            } else if (typeof attachment === 'object' && attachment.type && attachment.url) {
+                if (attachment.type === 'audio') {
+                    mediaEl = document.createElement("audio");
+                    mediaEl.src = attachment;
+                    mediaEl.controls = true;
+                    mediaEl.className = "message-audio";
+                }
             } else {
                 mediaEl = document.createElement("div");
                 mediaEl.className = "file-block";

@@ -266,8 +266,12 @@ async def process_insta_event(data: dict[str, Any]):
                     if msgs:
                         created_at = msgs[-1]["created_at"].isoformat()
 
-                    ws_attachments = [ att["payload"]["url"] for att in attachments_out if att["type"] == "audio" ]
-
+                    # ws_attachments = [ att["payload"]["url"] for att in attachments_out if att["type"] == "audio" ]
+                    ws_attachments = [
+                        {"type": att["type"], "url": att["payload"]["url"]}
+                        for att in attachments_out
+                        if att["type"] in ["audio", "image", "video"]
+                    ]
                     logging.info(ws_attachments)
 
                     # Формируем данные для отправки websocket
