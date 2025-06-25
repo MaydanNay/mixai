@@ -77,37 +77,6 @@ async def download_and_save_media(media_url: str, mime_type: str, access_token: 
             logging.error(f"Не удалось скачать медиа: {response.status_code}")
             return ""
 
-async def download_and_save_image(img_url: str, access_token: str) -> str:
-    async with httpx.AsyncClient() as client:
-        response = await client.get(img_url, headers={"Authorization": f"Bearer {access_token}"})
-        if response.status_code == 200:
-            content = response.content
-            ext = ".jpg"
-            unique_id = uuid.uuid4().hex
-            new_filename = f"{unique_id}{ext}"
-            file_path = os.path.join("uploads", new_filename)
-            os.makedirs("uploads", exist_ok=True)
-            async with aiofiles.open(file_path, "wb") as f:
-                await f.write(content)
-            return f"/uploads_files/{new_filename}"
-        else:
-            logging.error(f"Не удалось скачать изображение: {response.status_code}")
-            return ""
-
-async def fetch_business_avatar(phone_number_id: str, access_token: str) -> str:
-    """Возвращает profile_picture_url бизнес‑аккаунта"""
-    url = f"{GRAPH_API_URL}/{phone_number_id}/whatsapp_business_profile"
-    params = {
-        "fields": "profile_picture_url",
-        "access_token": access_token
-    }
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        r = await client.get(url, params=params)
-        r.raise_for_status()
-        data = r.json()
-        return data.get("profile_picture_url", "")
-
-
 def verify_signature(raw_body: bytes, sig_header: str) -> bool:
     """Проверяет HMAC-SHA256 подпись"""
     if not sig_header:
@@ -139,7 +108,7 @@ async def cleanup_bot_handlers():
 async def periodic_cleanup():
     while True:
         await cleanup_bot_handlers()
-        await asyncio.sleep(3600)  # Каждые 60 минут
+        await asyncio.sleep(3600)
 asyncio.create_task(periodic_cleanup())
 
 async def insert_bot_customers(
@@ -265,7 +234,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 waba_token = cipher.decrypt(token_bytes).decode()
 
                 text_body = ""
-                attachments = []
                 attachments_out: list[dict] = []
 
                 # Обработка текстового сообщения

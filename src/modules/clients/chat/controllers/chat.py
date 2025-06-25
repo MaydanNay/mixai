@@ -344,16 +344,17 @@ def chat(mixs_router: APIRouter, templates):
         await manager_chat.connect(websocket, agent_id)
         try:
             while True:
+                data = await websocket.receive_json()
+                customer_id = data.get("customer_id")
+                message = data.get("message", {})
+
                 if not customer_id or not isinstance(message, dict):
                     await manager_chat.send_personal_message({"error": "Invalid data"}, agent_id)
                     continue
 
-                data = await websocket.receive_json()
-                customer_id = data.get("customer_id")
-                message = data.get("message", {})
                 message_content = message.get("text_response", "")
                 attachments = message.get("attachments", [])
-                
+
                 if customer_id:
                     business_response = {
                         "role": "business",
