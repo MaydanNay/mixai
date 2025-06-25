@@ -339,7 +339,7 @@ def chat(mixs_router: APIRouter, templates):
     async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
             return RedirectResponse(url=f"/business/login", status_code=303)
-        
+        customer_id = None
         agent_id = current_user["agent_id"]
         await manager_chat.connect(websocket, agent_id)
         try:
