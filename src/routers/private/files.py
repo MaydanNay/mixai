@@ -16,8 +16,8 @@ def files(router: APIRouter):
     }
 
     AUDIO_FOLDERS = {
-        'audio_instagram': os.path.join(os.getcwd(), '.download', 'audio', 'instagram'),
-        'audio_waba': os.path.join(os.getcwd(), '.download', 'audio', 'whatsapp'),
+        'audio_instagram': os.path.join(os.getcwd(), '.download', 'audios', 'instagram'),
+        'audio_waba': os.path.join(os.getcwd(), '.download', 'audios', 'whatsapp'),
     }
 
     # Публикуем изображения из указанных директорий в IMAGE_FOLDERS
