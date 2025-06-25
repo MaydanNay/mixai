@@ -22,7 +22,7 @@ async def handler_whatsapp(user_id, user_attachment, user_reply_to, access_token
 
                 # Получаем транскрибацию
                 if message_type == "audio/ogg":
-                    url, transcription = await transcribe_audio_url(user_id, user_message_payload, message_type, "whatsapp", access_token)
+                    url, transcription = await transcribe_audio_url(user_id, user_message_payload, "audio", "whatsapp", access_token)
                     user_audio_urls.append(url)
                     user_audio_transcriptions.append(transcription)
                     logging.info(f"Транскрибация: {user_audio_transcriptions}")
