@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from routers.private.files import files
+from src.routers.private.files import files
 from src.routers.private.poster_webhook import poster_webhook
 from src.modules.auth.waba.waba_webhook import webhook_whatsapp
 from src.modules.auth.instagram.instagram_webhook import webhook_instagram
