@@ -303,7 +303,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         attachments.append({"type": "audio", "payload": {"url": saved_url}})
 
                 try:
-                    result = await handler_whatsapp(from_number, attachments, msg.get("reply_to", {}), msg["type"], waba_token)
+                    result = await handler_whatsapp(from_number, attachments, msg.get("reply_to", {}), waba_token)
                     audio_urls = result["audio_url"]
                     audio_transcripts = result["audio_transcription"]
                     image_url = result["image_url"]
