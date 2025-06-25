@@ -128,24 +128,26 @@ async def save_db(
             WHERE agent_id = $2 AND customer_id = $3
         ''', params=(customer_message_json, agent_id, customer_id))
 
-        msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
-        created_at = datetime.now(timezone.utc).isoformat()
-        if msgs:
-            created_at = msgs[-1]["created_at"].isoformat()
+        # msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
+        # created_at = datetime.now(timezone.utc).isoformat()
+        # if msgs:
+        #     created_at = msgs[-1]["created_at"].isoformat()
 
-        # Формируем данные для отправки websocket
-        message_data = {
-            "type": "new_message",
-            "business_id": business_id,
-            "customer_id": customer_id,
-            "message": {
-                "role": "customer",
-                "text_response": customer_message["content"],
-                "attachments": customer_message["attachments"],
-                "created_at": created_at
-            }
-        }
-        await manager_chat.send_personal_message(message_data, agent_id)
+        # ws_attachments = [ att["payload"]["url"] for att in attachments_out if att["type"] == "audio" ]
+
+        # # Формируем данные для отправки websocket
+        # message_data = {
+        #     "type": "new_message",
+        #     "business_id": business_id,
+        #     "customer_id": customer_id,
+        #     "message": {
+        #         "role": "customer",
+        #         "text_response": customer_message["content"],
+        #         "attachments": ws_attachments,
+        #         "created_at": created_at
+        #     }
+        # }
+        # await manager_chat.send_personal_message(message_data, agent_id)
     except Exception as bg_task_err:
         logging.error(f"[save_db] {bg_task_err}")
 
@@ -204,12 +206,6 @@ async def process_insta_event(data: dict[str, Any]):
                     customer_follower_count = profile_customer.get('follower_count')
                     # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
-                    customer_message = {
-                        "role": "customer",
-                        "content": text_body,
-                        "attachments": attachments
-                    }
-
                     try:
                         audio_transcription, image_url, share_url, story_url, reply_id = await handler_instagram(
                             sender_id, attachments, message.get('reply_to', {}))
@@ -217,6 +213,29 @@ async def process_insta_event(data: dict[str, Any]):
                         logging.error(f"Handler error: {e}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
                     
+                    # всегда заводим новое поле attachments_out
+                    attachments_out: list[dict] = []
+
+                    # если в исходных attachments был аудио-пойнтер — берем URL напрямую
+                    for att in attachments:
+                        if att.get("type") == "audio" and att.get("payload", {}).get("url"):
+                            attachments_out.append({
+                                "type": "audio",
+                                "payload": { "url": att["payload"]["url"] }
+                            })
+                        # образец для картинки
+                        if image_url:
+                            attachments_out.append({
+                                "type": "image",
+                                "payload": { "url": image_url }
+                            })
+
+                    customer_message = {
+                        "role": "customer",
+                        "content": text_body,
+                        "attachments": attachments_out
+                    }
+                        
                     # Обновляем 'content' в зависимости от типа сообщения
                     if audio_transcription:
                         customer_message['content'] = audio_transcription
@@ -241,6 +260,27 @@ async def process_insta_event(data: dict[str, Any]):
                         customer_message=customer_message, 
                         customer_avatar=customer_avatar
                     ))
+
+                    msgs = await get_bot_customer_messages(business_id, agent_id, sender_id)
+                    created_at = datetime.now(timezone.utc).isoformat()
+                    if msgs:
+                        created_at = msgs[-1]["created_at"].isoformat()
+
+                    ws_attachments = [ att["payload"]["url"] for att in attachments_out if att["type"] == "audio" ]
+
+                    # Формируем данные для отправки websocket
+                    message_data = {
+                        "type": "new_message",
+                        "business_id": business_id,
+                        "customer_id": sender_id,
+                        "message": {
+                            "role": "customer",
+                            "text_response": customer_message["content"],
+                            "attachments": ws_attachments,
+                            "created_at": created_at
+                        }
+                    }
+                    await manager_chat.send_personal_message(message_data, agent_id)
 
                     # Проверка режима "ручного ответа"
                     bot_handler = await get_bot_handler(agent_id, instagram_access_token, "instagram")
