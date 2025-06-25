@@ -168,7 +168,7 @@ class UserMessageHandler:
                     processed_message = await get_processed_message_with_retry(self.access_token, user_id, user_message_id)
                     if processed_message is not None:
                         current_batch["messages"].append(
-                            f"Предыдущее сообщение ассистента, на которое ответил пользователь: {processed_message}\n\n"
+                            f"[Предыдущее сообщение ассистента, на которое ответил пользователь: {processed_message}]\n\n"
                         )
                 except RetryError as e:
                     logging.error(f"[{user_id}] Повторные попытки получения сообщения по ID {user_message_id} исчерпаны: {e}")
@@ -303,7 +303,7 @@ async def process_callback(
     for item in content:
         if item.get("type") == "text":
             original_text = item.get("text", "")
-            item["text"] = f"Дата и время: {current_date} - {current_time}.\n\n Сообщение от пользователя: {original_text}"
+            item["text"] = f"[Дата и время: {current_date} - {current_time}]\n\n Сообщение от пользователя: {original_text}"
             modified = True
             break
     if not modified:

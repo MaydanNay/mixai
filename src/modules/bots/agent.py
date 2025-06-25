@@ -30,7 +30,6 @@ class AI_consultant(OpenAIAgents):
             customer_name: str = None, 
         ):
         super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
-        self.agent_id
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name
@@ -178,7 +177,8 @@ class AI_consultant(OpenAIAgents):
                         elif ext in ("ogg","mp3","wav","m4a"):
                             content.append({"type":"input_audio", "audio_url": item})
                         else:
-                            content.append({"type":"input_file", "file_url": item})
+                            content.append(f"[Транскрибация аудиосообщения] {item}")
+
                     # если уже был словарь вида {"type":"image_url",...}
                     elif isinstance(item, dict) and item.get("type") == "image_url":
                         content.append({
