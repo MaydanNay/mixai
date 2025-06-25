@@ -155,12 +155,20 @@ def chat(mixs_router: APIRouter, templates):
 
         for row in rows:
             created_at = row["created_at"].isoformat()
+
+            # Обработка customer_message
             cm = row["customer_message"]
             if cm:
                 cm_dict = json.loads(cm)
+                # Извлекаем URL из вложений
+                attachments = [
+                    att["payload"]["url"] 
+                    for att in cm_dict.get("attachments", []) 
+                    if isinstance(att, dict) and "payload" in att and "url" in att["payload"]
+                ]
                 message = {
                     "text_response": cm_dict.get("content", "") if isinstance(cm_dict, dict) else cm,
-                    "attachments": cm_dict.get("attachments", []) if isinstance(cm_dict, dict) else []
+                    "attachments": attachments
                 }
                 history.append({"role": "customer", "message": message, "created_at": created_at})
 
@@ -168,9 +176,14 @@ def chat(mixs_router: APIRouter, templates):
             ar = row["assistant_response"]
             if ar:
                 ar_dict = json.loads(ar)
+                attachments = [
+                    att["payload"]["url"] 
+                    for att in ar_dict.get("attachments", []) 
+                    if isinstance(att, dict) and "payload" in att and "url" in att["payload"]
+                ]
                 message = {
                     "text_response": ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar,
-                    "attachments": ar_dict.get("attachments", []) if isinstance(ar_dict, dict) else []
+                    "attachments": attachments
                 }
                 history.append({"role": "assistant", "message": message, "created_at": created_at})
             
@@ -178,9 +191,10 @@ def chat(mixs_router: APIRouter, templates):
             br = row["business_response"]
             if br:
                 br_dict = json.loads(br)
+                attachments = br_dict.get("attachments", [])
                 message = {
                     "text_response": br_dict.get("content", "") if isinstance(br_dict, dict) else br,
-                    "attachments": br_dict.get("attachments", []) if isinstance(br_dict, dict) else []
+                    "attachments": attachments
                 }
                 history.append({"role": "business", "message": message, "created_at": created_at})
 
