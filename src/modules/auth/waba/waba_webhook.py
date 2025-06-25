@@ -261,6 +261,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         )
                         media_data = response.json()
 
+                logging.info(media_data)
+
                 try:
                     result = await handler_whatsapp(from_number, [media_data], msg.get("reply_to", {}), waba_token)
                     audio_urls = result["audio_url"]

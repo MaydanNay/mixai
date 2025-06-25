@@ -16,7 +16,7 @@ async def handler_whatsapp(user_id, user_attachment, user_reply_to, access_token
                 user_message_payload = attachment.get("url")
 
                 # Получаем изображение
-                if message_type == "image":
+                if message_type == "image/jpeg":
                     user_images.append(user_message_payload)
                     logging.info(f"Изображение: {user_images}")
 
