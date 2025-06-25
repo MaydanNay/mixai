@@ -99,7 +99,6 @@ class AI_consultant(OpenAIAgents):
             instructions = agent_inst or [],
             model = "gpt-4o-mini",
             mcp_servers = [self.mcp_memory],
-            # tools=[t for t in cfg['agent_tools'] or []],
         )
         return self.AIconsultant
 
@@ -117,28 +116,6 @@ class AI_consultant(OpenAIAgents):
 
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
-
-        # Собираем только валидные сообщения
-        # messages = []
-        # for record in history:
-        #     # customer_message
-        #     cm = record.get("customer_message")
-        #     if cm:
-        #         cm_obj = json.loads(cm) if isinstance(cm, str) else cm
-        #         messages.append(cm_obj)
-
-        #     # assistant_response
-        #     ar = record.get("assistant_response")
-        #     if ar:
-        #         ar_obj = json.loads(ar) if isinstance(ar, str) else ar
-        #         messages.append(ar_obj)
-
-        #     # business_response
-        #     br = record.get("business_response")
-        #     if br:
-        #         br_obj = json.loads(br) if isinstance(br, str) else br
-        #         br_obj["role"] = "assistant"
-        #         messages.append(br_obj)
 
         # Собираем только валидные сообщения
         messages = []

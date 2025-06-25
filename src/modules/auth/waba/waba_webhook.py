@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 import os
 import json
 import hmac
@@ -9,6 +8,7 @@ import logging
 import asyncio
 import aiofiles
 from typing import Any
+from datetime import datetime, timezone
 from cryptography.fernet import InvalidToken, Fernet
 from fastapi.responses import PlainTextResponse, JSONResponse
 from fastapi import APIRouter, Query, Request, BackgroundTasks, Header, HTTPException
@@ -34,12 +34,6 @@ cipher = Fernet(key)
 
 # Хранилище обработчиков
 _bot_handlers = {}
-
-import os
-import uuid
-import aiofiles
-import httpx
-import logging
 
 def get_extension_from_mime(mime_type: str) -> str:
     """Определяет расширение файла на основе MIME-типа.
@@ -142,6 +136,12 @@ async def cleanup_bot_handlers():
         if not _bot_handlers[agent_id].is_active():
             del _bot_handlers[agent_id]
 
+async def periodic_cleanup():
+    while True:
+        await cleanup_bot_handlers()
+        await asyncio.sleep(3600)  # Каждые 60 минут
+asyncio.create_task(periodic_cleanup())
+
 async def insert_bot_customers(
     business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
     customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str) -> None:
@@ -217,7 +217,12 @@ async def save_db(
         created_at = datetime.now(timezone.utc).isoformat()
         if msgs:
             created_at = msgs[-1]["created_at"].isoformat()
-            
+        
+        ws_attachments = [
+            {"type": "audio" if "audio" in att else "image", "url": att}
+            for att in customer_message["attachments"]
+        ]
+
         # Формируем данные для отправки websocket
         message_data = {
             "type": "new_message",
@@ -226,7 +231,7 @@ async def save_db(
             "message": {
                 "role": "customer",
                 "text_response": customer_message["content"],
-                "attachments": customer_message["attachments"],
+                "attachments": ws_attachments,
                 "created_at": created_at
             }
         }
@@ -235,9 +240,11 @@ async def save_db(
         logging.error(f"[save_db] {bg_task_err}")
 
 async def process_whatsapp_event(data: dict[str, Any]):
-    try:
-        for entry in data.get("entry", []):
-            for change in entry.get("changes", []):
+    service = data.get("object")
+    for entry in data.get("entry", []):
+        errors = []
+        for change in entry.get("changes", []):
+            try:
                 if change.get("field") != "messages":
                     continue
 
@@ -270,7 +277,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 ''', params=(phone_id,))
                 if not rows:
                     logging.error(f"[process] no record for phone_id={phone_id}")
-                    continue
+                    return JSONResponse(status_code=404, content={"status": "error", "message": "No token found"})
 
                 rec = rows[0]
                 business_id = rec["business_id"]
@@ -278,15 +285,18 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 enc_token = rec["waba_access_token"]
 
                 # Декодируем токен
-                try:
-                    token_bytes = enc_token.encode()
-                    waba_token = cipher.decrypt(token_bytes).decode()
-                except InvalidToken:
-                    logging.error(f"Invalid token for phone_id={phone_id}")
-                    continue
+                token_bytes = enc_token.encode()
+                waba_token = cipher.decrypt(token_bytes).decode()
+
+                text_body = ""
+                attachments_out = []
+
+                # Обработка текстового сообщения
+                if msg["type"] == "text":
+                    text_body = msg.get("text", {}).get("body", "")
                 
-                # Обработка вложений
-                if msg["type"] == "image":
+                # Обработка изображений
+                elif msg["type"] == "image":
                     media_id = msg["image"]["id"]
                     text_body = msg["image"].get("caption", "")
                     async with httpx.AsyncClient() as client:
@@ -297,20 +307,10 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         media_data = response.json()
                         img_url = media_data.get("url")
                     saved_url = await download_and_save_image(img_url, waba_token)
-                    attachments = [saved_url] if saved_url else []
-                # elif msg["type"] == "audio":
-                #     media_id = msg["audio"]["id"]
-                #     async with httpx.AsyncClient() as client:
-                #         response = await client.get(
-                #             f"{GRAPH_API_URL}/{media_id}",
-                #             headers={"Authorization": f"Bearer {waba_token}"}
-                #         )
-                #         media_data = response.json()
-                #         audio_url = media_data.get("url")
-                #     # saved_audio = await download_and_save_audio(audio_url, waba_token)
-                #     # text_body = await transcribe_audio_url(saved_audio)  # Предполагается, что функция реализована
-                #     attachments = [audio_url] if audio_url else []
-                #     logging.info(f"attachments {attachments}")
+                    if saved_url:
+                        attachments_out.append({"type": "image", "payload": {"url": saved_url}})
+
+                # Обработка аудиосообщений
                 elif msg["type"] == "audio":
                     media_id = msg["audio"]["id"]
                     async with httpx.AsyncClient() as client:
@@ -322,55 +322,56 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         audio_url = media_data.get("url")
                         mime_type = media_data.get("mime_type", "audio/ogg")
                     saved_url = await download_and_save_media(audio_url, mime_type, waba_token)
+                    if saved_url:
+                        attachments_out.append({"type": "audio", "payload": {"url": saved_url}})
                     attachments = [saved_url] if saved_url else []
                     text_body = "Аудиосообщение"
-                else:
-                    text_body = msg.get("text", {}).get("body", "")
-                    attachments = []
                     
                 # Вызываем хендлер и отправляем ответ
-                try:
-                    audio, img_url, share_url, story_url, reply_id = await handler_whatsapp(
-                        from_number, attachments, msg.get("reply_to", {}), msg["type"], waba_token)
-                except Exception as e:
-                    logging.error(f"[process] handler_whatsapp error: {e}")
-                    continue
-                if msg["type"] == "audio":
-                    text_body = audio
-
-                # Получаем URL аватарки бизнес‑аккаунта
-                try:
-                    business_avatar_url = await fetch_business_avatar(phone_id, waba_token)
-                    logging.info(f"business_avatar_url {business_avatar_url}")
-                except Exception as e:
-                    logging.error(f"[fetch_business_avatar] {e}")
-                    business_avatar_url = ""
+                result = await handler_whatsapp(from_number, attachments_out, msg.get("reply_to", {}), msg["type"], waba_token)
+                audio_transcription, image_url, share_url, story_url, reply_id = result
                 
-                # Определяем канал связи 
-                service = data.get("object")
-
                 customer_message = {
                     "role": "customer",
                     "content": text_body,
                     "attachments": attachments
                 }
                 
+                # Временная заглушка
+                business_avatar_url = ""
+
+                if audio_transcription:
+                    customer_message["content"] = audio_transcription
+                elif image_url:
+                    customer_message["content"] = [{"type": "image_url", "image_url": {"url": image_url}}]
+                elif share_url:
+                    customer_message["content"] = f"Поделился постом: {share_url}"
+                elif story_url:
+                    customer_message["content"] = f"Поделился историей: {story_url}"
+
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(
-                    business_id, agent_id, display_ph,
-                    service, enc_token, phone_id, from_number, 
-                    customer_name, customer_message, business_avatar_url
+                    business_id=business_id,
+                    agent_id=agent_id,
+                    business_name=display_ph,
+                    service=service,
+                    access_token=enc_token,
+                    phone_id=phone_id,
+                    customer_id=from_number,
+                    customer_name=customer_name,
+                    customer_message=customer_message,
+                    customer_avatar=business_avatar_url
                 ))
 
-                try:
-                    bot_h = await get_bot_handler(agent_id=agent_id, access_token=waba_token, channel=service, phone_number_id=phone_id)
-                    await bot_h.add_message(
-                        from_number, text_body, audio, img_url, share_url, story_url, reply_id
+                bot_handler = await get_bot_handler(agent_id=agent_id, access_token=waba_token, channel=service, phone_number_id=phone_id)
+                if not await bot_handler.is_manual_response(from_number):
+                    await bot_handler.add_message(
+                        from_number, text_body, audio_transcription, img_url, share_url, story_url, reply_id
                     )
-                except Exception as e:
-                    logging.error(f"[process] add_message error: {e}")
-    except Exception as e:
-        logging.error(f"[process_whatsapp_event] unexpected error: {e}")
+            except Exception as e:
+                logging.error(f"[process_whatsapp_event] unexpected error: {e}")
+        if errors:
+            logging.error(f"Errors occurred: {errors}")
 
 def webhook_whatsapp(private_router: APIRouter):
     @private_router.get("/whatsapp/business/webhook")
@@ -379,7 +380,6 @@ def webhook_whatsapp(private_router: APIRouter):
         hub_challenge: str = Query(..., alias="hub.challenge"),
         hub_token: str = Query(..., alias="hub.verify_token")
     ):
-        logging.info(f"[verify] mode={hub_mode}, token={hub_token}")
         if hub_mode == "subscribe" and hub_token == VERIFY_TOKEN:
             return PlainTextResponse(hub_challenge, status_code=200)
         raise HTTPException(status_code=403, detail="Verification token mismatch")
@@ -398,13 +398,10 @@ def webhook_whatsapp(private_router: APIRouter):
 
         # Разбор JSON
         data = json.loads(raw_body)
-        logging.info(f"Данные из WABA: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
-
-        # Валидация структуры
         if data.get("object") != "whatsapp_business_account" or not data.get("entry"):
             return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
 
-        # Уносим всю логику в фон
+        logging.info(f"Данные из WABA: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
         asyncio.create_task(process_whatsapp_event(data))
 
         return JSONResponse({"status":"success"}, status_code=200)
