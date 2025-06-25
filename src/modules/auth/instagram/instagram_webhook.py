@@ -135,46 +135,19 @@ async def save_db(
                 updated_at = CURRENT_TIMESTAMP
             WHERE agent_id = $2 AND customer_id = $3
         ''', params=(customer_message_json, agent_id, customer_id))
-
-        # msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
-        # created_at = datetime.now(timezone.utc).isoformat()
-        # if msgs:
-        #     created_at = msgs[-1]["created_at"].isoformat()
-
-        # ws_attachments = [ att["payload"]["url"] for att in attachments_out if att["type"] == "audio" ]
-
-        # # Формируем данные для отправки websocket
-        # message_data = {
-        #     "type": "new_message",
-        #     "business_id": business_id,
-        #     "customer_id": customer_id,
-        #     "message": {
-        #         "role": "customer",
-        #         "text_response": customer_message["content"],
-        #         "attachments": ws_attachments,
-        #         "created_at": created_at
-        #     }
-        # }
-        # await manager_chat.send_personal_message(message_data, agent_id)
     except Exception as bg_task_err:
         logging.error(f"[save_db] {bg_task_err}")
 
 async def process_insta_event(data: dict[str, Any]):
-    # Определяем канал связи 
     service = data.get("object")
-
-    # Обрабатываем каждую запись
     for entry in data['entry']:
         errors = []
         for msg_event in entry.get('messaging', []):
             try:
                 message = msg_event.get('message')
                 if message:
-                    # Глушим эхо-сообщение
                     if message.get('is_echo'):
                         continue
-
-                    logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
 
                     business_account_id = entry.get('id')
                     sender_id = msg_event.get('sender', {}).get('id')
@@ -194,7 +167,7 @@ async def process_insta_event(data: dict[str, Any]):
                         SELECT business_id, agent_id, instagram_access_token 
                         FROM services.instagram_business 
                         WHERE auth_instagram_id = $1
-                    """, (user_agent_id,))
+                    """, params=(user_agent_id,))
                     if not rows:
                         logging.error(f"No record for auth_instagram_id={user_agent_id}")
                         return JSONResponse(status_code=404, content={"status":"error","message":"No token found"})
@@ -227,18 +200,15 @@ async def process_insta_event(data: dict[str, Any]):
                         logging.error(f"Handler error: {e}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
                     
-                    # всегда заводим новое поле attachments_out
                     attachments_out: list[dict] = []
 
-                    # если в исходных attachments был аудио-пойнтер — берем URL напрямую
-                    for att in attachments:
-                        if audio_url:
-                            for url in audio_url:
-                                attachments_out.append({"type": "audio", "payload": {"url": url}})
-                        # образец для картинки
-                        if image_url:
-                            for url in image_url:
-                                attachments_out.append({"type": "image", "payload": { "url": url }})
+                    if audio_url:
+                        for url in audio_url:
+                            attachments_out.append({"type": "audio", "payload": {"url": url}})
+                    # образец для картинки
+                    if image_url:
+                        for url in image_url:
+                            attachments_out.append({"type": "image", "payload": { "url": url }})
 
                     customer_message = {
                         "role": "customer",
@@ -356,11 +326,10 @@ def webhook_instagram(private_router: APIRouter):
 
         # Разбор JSON
         data = json.loads(raw_body)
-
-        # Валидация структуры
         if data.get("object") != "instagram" or not data.get("entry"):
             return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
 
-        # Уносим всю логику в фон
+        logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
         asyncio.create_task(process_insta_event(data))
+
         return JSONResponse({"status":"success"}, status_code=200)

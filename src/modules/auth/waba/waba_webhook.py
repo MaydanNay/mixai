@@ -265,7 +265,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 waba_token = cipher.decrypt(token_bytes).decode()
 
                 text_body = ""
-                attachments_out = []
+                attachments = []
+                attachments_out: list[dict] = []
 
                 # Обработка текстового сообщения
                 if msg["type"] == "text":
@@ -284,7 +285,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         img_url = media_data.get("url")
                     saved_url = await download_and_save_image(img_url, waba_token)
                     if saved_url:
-                        attachments_out.append({"type": "image", "payload": {"url": saved_url}})
+                        attachments.append({"type": "image", "payload": {"url": saved_url}})
 
                 # Обработка аудиосообщений
                 elif msg["type"] == "audio":
@@ -299,33 +300,33 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         mime_type = media_data.get("mime_type", "audio/ogg")
                     saved_url = await download_and_save_media(audio_url, mime_type, waba_token)
                     if saved_url:
-                        attachments_out.append({"type": "audio", "payload": {"url": saved_url}})
-                    attachments = [saved_url] if saved_url else []
-                    text_body = "Аудиосообщение"
-                    
-                # Вызываем хендлер и отправляем ответ
-                result = await handler_whatsapp(from_number, attachments_out, msg.get("reply_to", {}), msg["type"], waba_token)
-                audio_urls = result["audio_url"]
-                audio_transcripts= result["audio_transcription"]
-                image_url = result["image_url"]
-                share_url = result["share_url"]
-                story_url = result["story_url"]
-                reply_id = result["reply_id"]
+                        attachments.append({"type": "audio", "payload": {"url": saved_url}})
+
+                try:
+                    result = await handler_whatsapp(from_number, attachments, msg.get("reply_to", {}), msg["type"], waba_token)
+                    audio_urls = result["audio_url"]
+                    audio_transcripts = result["audio_transcription"]
+                    image_url = result["image_url"]
+                    share_url = result["share_url"]
+                    story_url = result["story_url"]
+                    reply_id = result["reply_id"]
+                except Exception as e:
+                    logging.error(f"Handler error: {e}")
+                    return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
 
                 # если в исходных attachments был аудио-пойнтер — берем URL напрямую
-                for att in attachments:
-                    if audio_urls:
-                        for url in audio_urls:
-                            attachments_out.append({"type": "audio", "payload": {"url": url}})
-                    # образец для картинки
-                    if image_url:
-                        for url in image_url:
-                            attachments_out.append({"type": "image", "payload": { "url": url }})
+                if audio_urls:
+                    for url in audio_urls:
+                        attachments_out.append({"type": "audio", "payload": {"url": url}})
+                # образец для картинки
+                if image_url:
+                    for url in image_url:
+                        attachments_out.append({"type": "image", "payload": { "url": url }})
 
                 customer_message = {
                     "role": "customer",
                     "content": text_body,
-                    "attachments": attachments
+                    "attachments": attachments_out
                 }
                 
                 # Временная заглушка
@@ -359,11 +360,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 if msgs:
                     created_at = msgs[-1]["created_at"].isoformat()
                 
-                # ws_attachments = [
-                #     {"type": "audio" if "audio" in att else "image", "url": att}
-                #     for att in customer_message["attachments"]
-                # ]
-
                 ws_attachments = [
                     {"type": att["type"], "url": att["payload"]["url"]}
                     for att in attachments_out
