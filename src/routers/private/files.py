@@ -16,8 +16,8 @@ def files(router: APIRouter):
     }
 
     AUDIO_FOLDERS = {
-        'audio_instagram': os.path.join(os.getcwd(), '.download', 'audios', 'instagram'),
-        'audio_waba': os.path.join(os.getcwd(), '.download', 'audios', 'whatsapp'),
+        'instagram': os.path.join(os.getcwd(), '.download', 'audios', 'instagram'),
+        'waba': os.path.join(os.getcwd(), '.download', 'audios', 'whatsapp'),
     }
 
     # Публикуем изображения из указанных директорий в IMAGE_FOLDERS
@@ -39,8 +39,8 @@ def files(router: APIRouter):
             raise HTTPException(status_code=404, detail=str(e))
         
     # Публикуем изображения из указанных директорий в AUDIO_FOLDERS
-    @router.get("/audio/{folder}/{file_name:path}")
-    async def audio(folder: str, file_name: str):
+    @router.get("/audios/{folder}/{file_name:path}")
+    async def audios(folder: str, file_name: str):
         if folder not in AUDIO_FOLDERS:
             raise HTTPException(status_code=404, detail="Неверная категория аудио")
         
