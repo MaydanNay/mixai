@@ -159,30 +159,45 @@ class AI_consultant(OpenAIAgents):
             if role == "customer":
                 role = "user"
 
-            # Формируем content
-            content = msg.get("content")
-            if content is None:
+            raw = msg.get("content")
+            # 1) если None → пустая строка
+            if raw is None:
                 content = ""
-            elif isinstance(content, list):
-                new_content = []
-                for item in content:
-                    if item.get("type") == "image_url":
-                        new_content.append({
+            # 2) если строка — напрямую
+            elif isinstance(raw, str):
+                content = raw
+            # 3) если список — приводим каждый элемент
+            elif isinstance(raw, list):
+                content = []
+                for item in raw:
+                    # если пришёл просто URL-аудио/картинки
+                    if isinstance(item, str):
+                        ext = item.split('.')[-1].lower()
+                        if ext in ("jpg","jpeg","png"):
+                            content.append({"type":"input_image", "image_url": item})
+                        elif ext in ("ogg","mp3","wav","m4a"):
+                            content.append({"type":"input_audio", "audio_url": item})
+                        else:
+                            content.append({"type":"input_file", "file_url": item})
+                    # если уже был словарь вида {"type":"image_url",...}
+                    elif isinstance(item, dict) and item.get("type") == "image_url":
+                        content.append({
                             "type": "input_image",
                             "image_url": item["image_url"]["url"]
                         })
                     else:
-                        new_content.append(item)
-                content = new_content
+                        # прочие случаи — просто копируем
+                        content.append(item)
             else:
-                content = str(content)
-                
+                # любой другой тип приводим к строке
+                content = str(raw)
+
             input_messages.append({
                 "role": role,
                 "content": content
             })
 
-        # Добавляем сообщение пользователя
+        # добавляем само новое сообщение
         input_messages.append({"role": "user", "content": user_message})
 
         # Обрезаем историю диалога
