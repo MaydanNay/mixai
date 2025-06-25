@@ -15,6 +15,11 @@ def images(router: APIRouter):
         'product': os.path.join(os.getcwd(), '.uploads', 'business_profile')
     }
 
+    AUDIO_FOLDERS = {
+        'audio_instagram': os.path.join(os.getcwd(), '.download', 'audio', 'instagram'),
+        'audio_waba': os.path.join(os.getcwd(), '.download', 'audio', 'whatsapp'),
+    }
+
     # Публикуем изображения из указанных директорий в IMAGE_FOLDERS
     @router.get("/images/{folder}/{file_name:path}")
     async def images(folder: str, file_name: str):
@@ -22,6 +27,24 @@ def images(router: APIRouter):
             raise HTTPException(status_code=404, detail="Неверная категория изображений")
         
         directory = IMAGE_FOLDERS[folder]
+        file_path = os.path.join(directory, file_name)
+        if not os.path.exists(file_path):
+            logging.error(f"Файл не найден: {file_path}")
+            raise HTTPException(status_code=404, detail="Файл не найден")
+        
+        try:
+            return FileResponse(file_path)
+        except Exception as e:
+            logging.error(f"Ошибка при отправке файла: {e}")
+            raise HTTPException(status_code=404, detail=str(e))
+        
+    # Публикуем изображения из указанных директорий в AUDIO_FOLDERS
+    @router.get("/audio/{folder}/{file_name:path}")
+    async def audio(folder: str, file_name: str):
+        if folder not in AUDIO_FOLDERS:
+            raise HTTPException(status_code=404, detail="Неверная категория аудио")
+        
+        directory = AUDIO_FOLDERS[folder]
         file_path = os.path.join(directory, file_name)
         if not os.path.exists(file_path):
             logging.error(f"Файл не найден: {file_path}")

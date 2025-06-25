@@ -19,7 +19,7 @@ async def handler_instagram(user_id, user_attachment, user_reply_to):
 
             # Получаем транскрибацию
             if user_message_type == "audio":
-                user_audio_transcription = await transcribe_audio_url(user_id, user_message_payload, user_message_type)
+                user_audio_url, user_audio_transcription = await transcribe_audio_url(user_id, user_message_payload, user_message_type)
                 logging.info(f"Транскрибация: {user_audio_transcription if user_audio_transcription else 'Отсутствует'}")
 
             # Получаем пост
@@ -42,7 +42,7 @@ async def handler_instagram(user_id, user_attachment, user_reply_to):
             user_reply_to_message_id = user_reply_to.get("mid")
             logging.info(f"ID сообщения на которое поступил ответ: {user_reply_to_message_id}")
 
-        return user_audio_transcription, user_image, user_share, user_story, user_reply_to_message_id
+        return user_audio_url, user_audio_transcription, user_image, user_share, user_story, user_reply_to_message_id
     except Exception as e:
         logging.error(f"Ошибка при извлечении данных: {e}")
         raise e

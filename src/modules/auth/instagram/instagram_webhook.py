@@ -207,7 +207,7 @@ async def process_insta_event(data: dict[str, Any]):
                     # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
-                        audio_transcription, image_url, share_url, story_url, reply_id = await handler_instagram(
+                        audio_url, audio_transcription, image_url, share_url, story_url, reply_id = await handler_instagram(
                             sender_id, attachments, message.get('reply_to', {}))
                     except Exception as e:
                         logging.error(f"Handler error: {e}")
@@ -218,10 +218,10 @@ async def process_insta_event(data: dict[str, Any]):
 
                     # если в исходных attachments был аудио-пойнтер — берем URL напрямую
                     for att in attachments:
-                        if att.get("type") == "audio" and att.get("payload", {}).get("url"):
+                        if audio_url:
                             attachments_out.append({
                                 "type": "audio",
-                                "payload": { "url": att["payload"]["url"] }
+                                "payload": { "url": audio_url }
                             })
                         # образец для картинки
                         if image_url:
