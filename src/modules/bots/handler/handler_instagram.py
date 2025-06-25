@@ -45,15 +45,15 @@ async def handler_instagram(user_id, user_attachment, user_reply_to):
             user_reply_to_message_id = user_reply_to.get("mid")
             logging.info(f"ID сообщения на которое поступил ответ: {user_reply_to_message_id}")
 
-        # return user_audio_url, user_audio_transcription, user_image, user_share, user_story, user_reply_to_message_id
-        return {
-            "audio_url": user_audio_url,
-            "audio_transcription": user_audio_transcription,
-            "image_url": user_image,
-            "share_url": user_share,
-            "story_url": user_story,
-            "reply_id": user_reply_to_message_id
-        }
+        return user_audio_url, user_audio_transcription, user_image, user_share, user_story, user_reply_to_message_id
+        # return {
+        #     "audio_url": user_audio_url,
+        #     "audio_transcription": user_audio_transcription,
+        #     "image_url": user_image,
+        #     "share_url": user_share,
+        #     "story_url": user_story,
+        #     "reply_id": user_reply_to_message_id
+        # }
     except Exception as e:
         logging.error(f"Ошибка при извлечении данных: {e}")
         raise e
