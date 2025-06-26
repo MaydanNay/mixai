@@ -121,9 +121,20 @@ class AI_consultant(OpenAIAgents):
         )
 
         # Преобразуем в список
-        history = json.loads(tool_result.content[0].text or [])
+
+        raw = tool_result.content[0].text or '[]'
+        try:
+            history_all = json.loads(raw)
+        except json.JSONDecodeError:
+            history_all = []
+        history = [
+            rec for rec in history_all
+            if rec.get("customer_message") or rec.get("assistant_response") or rec.get("business_response")
+        ]
+
         logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\n user_message: {user_message}\n\n\n")
 
+        # Обработка истории
         input_messages: List[Dict] = []
         for rec in history:
             if rec.get("customer_message"):
@@ -144,18 +155,11 @@ class AI_consultant(OpenAIAgents):
                                 })
                             except Exception as e:
                                 logging.error(f'Не удалось получить или закодировать {att["payload"]["url"]}: {e}')
-                    
-
             if rec.get("assistant_response") or rec.get("business_response"):
                 msg = json.loads(rec["assistant_response"] or rec.get("business_response"))
                 input_messages.append({"role": "assistant", "content": msg["content"]})
 
-
-        # 2) Текущие картинки из webhook-а
-        # if attachments:
-        #     imgs = [{"type": "input_image", "image_url": url} for url in attachments]
-        #     input_messages.append({"role": "user", "content": imgs})
-
+        # Текущие изображения
         if attachments:
             imgs = []
             async with httpx.AsyncClient() as client:
@@ -171,8 +175,9 @@ class AI_consultant(OpenAIAgents):
             if imgs:
                 input_messages.append({"role": "user", "content": imgs})
 
-        # 3) Текущий текст
-        input_messages.append({"role": "user", "content": user_message})
+        # Текущее сообщение
+        if user_message and user_message.strip():
+            input_messages.append({"role": "user", "content": user_message})
 
         # Обрезаем историю диалога
         if len(input_messages) > 300:
