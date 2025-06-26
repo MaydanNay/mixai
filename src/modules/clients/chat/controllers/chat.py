@@ -155,14 +155,6 @@ def chat(mixs_router: APIRouter, templates):
                 "unread": not has_reply
             })
 
-            # # В функции chat_get, перед return
-            # try:
-            #     json_str = json.dumps(ready, ensure_ascii=False)
-            #     logging.info(f"Сериализованный JSON chats: {json_str}")
-            # except Exception as e:
-            #     logging.error(f"Ошибка сериализации chats: {e}")
-            #     ready = []
-
         return templates.TemplateResponse("basic/html/chats.html", {
             "request": request, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
         })
@@ -420,7 +412,7 @@ def chat(mixs_router: APIRouter, templates):
                 ''', params=(agent_id, customer_id, business_response_json))
                 
                 rows = await db_conn.execute_query('''
-                    SELECT service, access_token, phone_id
+                    SELECT customer_name, service, access_token, phone_id
                     FROM bots.bot_customers
                     WHERE agent_id = $1 AND customer_id = $2
                 ''', params=(agent_id, customer_id), fetch=True)
@@ -428,7 +420,7 @@ def chat(mixs_router: APIRouter, templates):
                     logging.error(f"Клиент с customer_id {customer_id} не найден")
                     continue
 
-                service, encrypted_token, phone_number_id = rows[0]
+                customer_name, service, encrypted_token, phone_number_id = rows[0]
                 access_token = cipher.decrypt(encrypted_token.encode()).decode()
             
                 if service == "instagram":
@@ -495,6 +487,7 @@ def chat(mixs_router: APIRouter, templates):
                 message_data = {
                     "type": "sent_message",
                     "customer_id": customer_id,
+                    "customer_name": customer_name,
                     "message": {
                         "text_response": message_content,
                         "attachments": attachments
