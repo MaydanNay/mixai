@@ -10,7 +10,7 @@ async def handler_whatsapp(user_id, user_attachment, user_reply_to, access_token
     story_urls = []
     user_images = []
     user_audio_urls = []
-    user_audio_transcriptions = []
+    user_audio_transcriptions = None
     user_share = None
     user_story = None
     user_reply_to_message_id = None
@@ -25,7 +25,7 @@ async def handler_whatsapp(user_id, user_attachment, user_reply_to, access_token
                     user_id, url, "audio", "whatsapp", access_token
                 )
                 user_audio_urls.append(audio_url)
-                user_audio_transcriptions.append(transcription)
+                user_audio_transcriptions = transcription
                 logging.info(f"[{user_id}] Транскрибация аудио: {transcription}")
 
             elif mime == "image/jpeg":
