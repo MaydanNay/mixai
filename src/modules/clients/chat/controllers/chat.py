@@ -432,8 +432,12 @@ def chat(mixs_router: APIRouter, templates):
             
                 if service == "instagram":
                     try:
+                        if attachments and len(attachments) == 1 and attachments[0]['type'] == 'image':
+                            business_image = attachments[0]['url']
+                        else:
+                            business_image = None
                         await send_message_user(
-                            access_token, customer_id, message_content, attachments
+                            access_token=access_token, user_id=customer_id, assistant_text=message_content, assistant_image=business_image
                         )
                     except Exception as e:
                         await manager_chat.send_personal_message({"error": str(e)}, agent_id)
