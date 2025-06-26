@@ -82,11 +82,12 @@ class AI_consultant(OpenAIAgents):
         
             **Твоя задача:**
             - Анализировать запросы клиентов, определять язык (русский/казахский) и тему (продукция, заказ, общие вопросы).
-            - Просматривать изображения и отвечать на них
             - Следить за контекстом беседы, избегая повторов.
             - Придерживаться стилю общения: {agent_style}
             - Отвечать на вопросы о продукции: типы фасадов, 3D-панели, изделия из фанеры, материалы, цены, сроки.
             - Предлагать варианты на основе запросов клиента.
+
+            Если пользователь отправил изображение, ты должен проанализировать его и предоставить ответ
 
             {cfg['agent_instructions']}
 
@@ -98,10 +99,9 @@ class AI_consultant(OpenAIAgents):
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name = f"AI-консультант {agent_name}",
-            instructions = agent_inst or [],
+            instructions = agent_inst,
             model = "gpt-4o-mini",
             mcp_servers = [self.mcp_memory],
-            # tools=[t for t in cfg['agent_tools'] or []],
         )
         return self.AIconsultant
 
