@@ -362,104 +362,119 @@ def chat(mixs_router: APIRouter, templates):
                     continue
 
                 message_content = message.get("text_response", "")
-                attachments = message.get("attachments", [])
+                raw_atts  = message.get("attachments", [])
 
-                if customer_id:
-                    business_response = {
-                        "role": "business",
-                        "content": message_content,
-                        "attachments": attachments
-                    }
-                    business_response_json = json.dumps(business_response, ensure_ascii=False)
-                    
-                    await insert_bot_customers(agent_id, customer_id, business_response_json)
-                    await db_conn.execute_query('''
-                        INSERT INTO bots.bot_customer_messages 
-                            (agent_id, customer_id, business_response)
-                        VALUES 
-                            ($1, $2, $3::jsonb)
-                    ''', params=(agent_id, customer_id, business_response_json))
-                    
-                    rows = await db_conn.execute_query('''
-                        SELECT service, access_token, phone_id
-                        FROM bots.bot_customers
-                        WHERE agent_id = $1 AND customer_id = $2
-                    ''', params=(agent_id, customer_id), fetch=True)
-                    if not rows:
-                        logging.error(f"Клиент с customer_id {customer_id} не найден")
-                        continue
+                attachments = []
+                for att in raw_atts:
+                    if isinstance(att, dict) and "type" in att and "url" in att:
+                        attachments.append(att)
+                    elif isinstance(att, str):
+                        ext = os.path.splitext(att)[1].lower()
+                        mime = ("image" if ext in (".jpg",".jpeg",".png",".gif")
+                            else "video" if ext in (".mp4",".webm")
+                            else "audio" if ext in (".mp3",".ogg",".wav",".m4a")
+                            else "file")
+                        attachments.append({"type": mime, "url": att})
+                    else:
+                        logging.warning(f"Unknown attachment format: {att!r}")
+                
+                if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
+                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, agent_id)
+                    continue
 
-                    service, encrypted_token, phone_number_id = rows[0]
-                    access_token = cipher.decrypt(encrypted_token.encode()).decode()
+                business_response = {
+                    "role": "business",
+                    "content": message_content,
+                    "attachments": attachments
+                }
+                business_response_json = json.dumps(business_response, ensure_ascii=False)
                     
-                    if not all(isinstance(att, str) for att in attachments):
-                        await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, agent_id)
-                        continue
+                await insert_bot_customers(agent_id, customer_id, business_response_json)
+                await db_conn.execute_query('''
+                    INSERT INTO bots.bot_customer_messages 
+                        (agent_id, customer_id, business_response)
+                    VALUES 
+                        ($1, $2, $3::jsonb)
+                ''', params=(agent_id, customer_id, business_response_json))
+                
+                rows = await db_conn.execute_query('''
+                    SELECT service, access_token, phone_id
+                    FROM bots.bot_customers
+                    WHERE agent_id = $1 AND customer_id = $2
+                ''', params=(agent_id, customer_id), fetch=True)
+                if not rows:
+                    logging.error(f"Клиент с customer_id {customer_id} не найден")
+                    continue
 
-                    if service == "instagram":
-                        try:
-                            await send_message_user(
-                                access_token, customer_id, message_content, attachments
-                            )
-                        except Exception as e:
-                            await manager_chat.send_personal_message({"error": str(e)}, agent_id)
-                            raise
-                    elif service == "whatsapp_business_account":
-                        if message_content and not attachments:
+                service, encrypted_token, phone_number_id = rows[0]
+                access_token = cipher.decrypt(encrypted_token.encode()).decode()
+            
+                if service == "instagram":
+                    try:
+                        await send_message_user(
+                            access_token, customer_id, message_content, attachments
+                        )
+                    except Exception as e:
+                        await manager_chat.send_personal_message({"error": str(e)}, agent_id)
+                        raise
+
+                elif service == "whatsapp_business_account":
+                    if message_content and not attachments:
+                        await send_whatsapp_message(
+                            access_token=access_token,
+                            phone_number_id=phone_number_id,
+                            recipient=customer_id,
+                            text=message_content
+                        )
+                    for attachment in attachments:
+                        url = attachment["url"]
+                        file_ext = os.path.splitext(url)[1].lower()
+                        filename = os.path.basename(url)
+                        logging.info(f"Отправляем запрос для документа: {json.dumps(message, ensure_ascii=False)}")
+                        
+                        if file_ext in ['.jpg', '.jpeg', '.png']:
                             await send_whatsapp_message(
                                 access_token=access_token,
                                 phone_number_id=phone_number_id,
                                 recipient=customer_id,
-                                text=message_content
+                                image_url=url,
+                                caption=message_content if message_content else None
                             )
-                        for attachment in attachments:
-                            file_ext = os.path.splitext(attachment)[1].lower()
-                            filename = os.path.basename(attachment)
-                            logging.info(f"Отправляем запрос для документа: {json.dumps(message, ensure_ascii=False)}")
-                            
-                            if file_ext in ['.jpg', '.jpeg', '.png']:
-                                await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    image_url=attachment,
-                                    caption=message_content if message_content else None
-                                )
-                            elif file_ext in ['.mp4', '.3gp']:
-                                await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    video_url=attachment,
-                                    caption=message_content if message_content else None
-                                )
-                            elif file_ext in ['.mp3', '.ogg', '.aac', '.m4a', '.amr', '.opus']:
-                                await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    audio_url=attachment
-                                )
-                            elif file_ext in ['.pdf', '.doc', '.docx', '.txt', '.xlsx', '.xls', '.ppt', '.pptx']:
-                                await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    document_url=attachment,
-                                    filename=filename
-                                )
-                            else:
-                                logging.warning(f"Неподдерживаемый тип файла: {file_ext}")
+                        elif file_ext in ['.mp4', '.3gp']:
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                video_url=url,
+                                caption=message_content if message_content else None
+                            )
+                        elif file_ext in ['.mp3', '.ogg', '.aac', '.m4a', '.amr', '.opus']:
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                audio_url=url
+                            )
+                        elif file_ext in ['.pdf', '.doc', '.docx', '.txt', '.xlsx', '.xls', '.ppt', '.pptx']:
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                document_url=url,
+                                filename=filename
+                            )
+                        else:
+                            logging.warning(f"Неподдерживаемый тип файла: {file_ext}")
 
-                    message_data = {
-                        "type": "sent_message",
-                        "customer_id": customer_id,
-                        "message": {
-                            "text_response": message_content,
-                            "attachments": attachments
-                        }
+                message_data = {
+                    "type": "sent_message",
+                    "customer_id": customer_id,
+                    "message": {
+                        "text_response": message_content,
+                        "attachments": attachments
                     }
-                    await manager_chat.send_personal_message(message_data, agent_id)
+                }
+                await manager_chat.send_personal_message(message_data, agent_id)
         except WebSocketDisconnect as e:
             logging.info(f"WebSocketDisconnect: {e}")
         finally:
