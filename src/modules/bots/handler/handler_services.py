@@ -2,7 +2,7 @@ import logging
 from tenacity import RetryError
 
 from src.modules.bots.utils.retry import get_image_url_with_retry
-from src.modules.bots.utils.process_user_audio import transcribe_audio_url
+from src.modules.bots.utils.process_user_audio import transcribe_audio_url, get_duration_from_url
 
 async def handler_services(user_id, user_attachment, user_reply_to, access_token=None):
     image_urls = []
@@ -23,6 +23,9 @@ async def handler_services(user_id, user_attachment, user_reply_to, access_token
                 audio_url, transcription = await transcribe_audio_url(
                     user_id, url, "audio", "whatsapp" if mime == "audio/ogg" else "instagram", access_token
                 )
+                data_audio = get_duration_from_url(audio_url)
+                logging.info(f"data_audio: {data_audio}")
+                
                 user_audio_urls.append(audio_url)
                 user_audio_transcriptions = transcription
                 logging.info(f"[{user_id}] Транскрибация аудио: {transcription}")

@@ -4,6 +4,8 @@ import logging
 import asyncio
 import aiohttp
 import aiofiles
+from io import BytesIO
+from mutagen.mp3 import MP3
 
 from src.modules.bots.services.whisper_openai import whisper_openai
 
@@ -13,6 +15,23 @@ DELETION_DELAY = 12 * 60 * 60
 url_audio = os.getenv('URL_AUDIO')
 if not url_audio:
     raise ValueError("URL_AUDIO не задан в переменных окружения")
+
+
+async def get_duration_from_url(audio_url: str, max_header_bytes: int = 100_000) -> float:
+    """Скачать первые max_header_bytes байт из потока и определить длительность.
+    Возвращает длительность в секундах.
+    """
+    async with aiohttp.ClientSession() as session:
+        async with session.get(audio_url) as resp:
+            if resp.status != 200:
+                raise RuntimeError(f"Ошибка HTTP {resp.status}")
+            # читаем «хвост» заголовка MP3
+            header = await resp.content.read(max_header_bytes)
+
+    audio = MP3(BytesIO(header))
+    return audio.info.length
+
+
 
 # Загружает аудиофайл по URL и сохраняет его во временную папку
 async def download_audio(user_id: str, audio_url: str, audio_type: str, save_folder: str, access_token: str = None) -> dict:
