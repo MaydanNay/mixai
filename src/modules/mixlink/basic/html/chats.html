@@ -245,7 +245,7 @@
             document.getElementById('main-chat-list').classList.remove('hidden');
             document.getElementById('bottomNav').classList.remove('hide');
             document.getElementById('chat-messages').innerHTML = '';
-            loadChats();
+            window.location.reload();
         }
     </script>
 {% endblock %}

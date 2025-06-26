@@ -26,30 +26,7 @@ async function loadChats() {
     }
 }
 
-// function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
-//     const list = document.getElementById("main-chat-list");
-//     const item = document.createElement("div");
-//     item.className = "chat-item";
-//     item.dataset.customerId = chat.customer_id;
-
-//     const avatarWrapper = document.createElement("div");
-//     avatarWrapper.className = "avatar-wrapper-chat";
-
-//     const socialIconSrc = iconMap[service] || '';
-//     item.innerHTML = `
-//         <img src="${customer_avatar}" class="chat-avatar">
-//         <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
-//         <div class="chat-info">
-//             <p class="chat-name">${customer_name}</p>
-//             <p class="chat-last-message">${last_message}</p>
-//         </div>
-//         <span class="chat-time">${new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-//     `;
-//     item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
-//     list.prepend(item);
-// }
-
-function addChatListItem(chat) {
+function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
     const list = document.getElementById("main-chat-list");
     const item = document.createElement("div");
     item.className = "chat-item";
@@ -57,47 +34,18 @@ function addChatListItem(chat) {
 
     const avatarWrapper = document.createElement("div");
     avatarWrapper.className = "avatar-wrapper-chat";
-
-    const avatar = document.createElement("img");
-    avatar.src = chat.customer_avatar || "/chat/images/defaultavatar.png";
-    avatar.className = "chat-avatar";
-    avatar.alt = "Avatar";
-
-    const socialIcon = document.createElement("img");
-    socialIcon.src = chat.service === "whatsapp" ? "/mixlink/basic/images/whatsapp-color-icon.svg" : "/mixlink/basic/images/instagram-color-icon.svg";
-    socialIcon.className = "social-icon";
-    socialIcon.alt = "Social Icon";
-    socialIcon.style.display = "block";
-
-    avatarWrapper.appendChild(avatar);
-    avatarWrapper.appendChild(socialIcon);
-
-    const details = document.createElement("div");
-    details.className = "chat-details";
-
-    const name = document.createElement("p");
-    name.className = "chat-name";
-    name.textContent = chat.customer_name;
-
-    const message = document.createElement("p");
-    message.className = "chat-message";
-    message.textContent = chat.last_message;
-
-    details.appendChild(name);
-    details.appendChild(message);
-
-    const time = document.createElement("div");
-    time.className = "chat-time";
-    time.textContent = chat.last_time;
-
-    if (chat.unread) {
-        item.classList.add("unread");
-    }
-
-    item.appendChild(avatarWrapper);
-    item.appendChild(details);
-    item.appendChild(time);
-
+    
+    const socialIconSrc = iconMap[service] || '';
+    item.innerHTML = `
+        <img src="${customer_avatar}" class="chat-avatar">
+        <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
+        <div class="chat-info">
+            <p class="chat-name">${customer_name}</p>
+            <p class="chat-last-message">${last_message}</p>
+        </div>
+        <span class="chat-time">${new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+    `;
+    item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
     list.prepend(item);
 }
 
