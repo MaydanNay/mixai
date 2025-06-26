@@ -165,15 +165,12 @@ class AI_consultant(OpenAIAgents):
         # Собираем историю и маппим роли: customer→user, business→assistant
         messages = []
         for record in history:
-            # customer_message
             if record.get("customer_message"):
                 msg = json.loads(record["customer_message"])
                 messages.append({"role": "customer", "content": msg.get("content"), **({"attachments": msg.get("attachments")} if msg.get("attachments") else {})})
-            # assistant_response (то, что вернул агент)
             if record.get("assistant_response"):
                 msg = json.loads(record["assistant_response"])
                 messages.append({"role": msg.get("role", "assistant"), "content": msg.get("content")})
-            # business_response (ответ бизнес-логики) → assistant
             if record.get("business_response"):
                 msg = json.loads(record["business_response"])
                 messages.append({"role": "assistant", "content": msg.get("content")})
@@ -190,17 +187,17 @@ class AI_consultant(OpenAIAgents):
 
             # контент
             content = msg.get("content", "")
-            # если в attachments есть image_url — перекладываем в input_image
-            if msg.get("attachments"):
-                imgs = []
-                for a in msg["attachments"]:
-                    if a.get("type") == "image":
-                        imgs.append({
-                            "type": "input_image",
-                            "image_url": a["payload"]["url"]
-                        })
-                if imgs:
-                    content = imgs
+            # # если в attachments есть image_url — перекладываем в input_image
+            # if msg.get("attachments"):
+            #     imgs = []
+            #     for a in msg["attachments"]:
+            #         if a.get("type") == "image":
+            #             imgs.append({
+            #                 "type": "input_image",
+            #                 "image_url": a["payload"]["url"]
+            #             })
+            #     if imgs:
+            #         content = imgs
 
             input_messages.append({"role": role, "content": content})
 
