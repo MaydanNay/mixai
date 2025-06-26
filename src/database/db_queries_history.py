@@ -91,7 +91,7 @@ async def db_history(
 
         ws_attachments = [
             {"type": att["type"], "url": att["payload"]["url"]}
-            for att in customer_message["attachments", []]
+            for att in customer_message.get("attachments", [])
             if att["type"] in ["audio", "image", "video", "share", "story"]
         ]
 
