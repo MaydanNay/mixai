@@ -106,9 +106,37 @@
 
 
 
+.chat-message.customer .audio-message .message-time {
+    font-size: 10px;
+    color: inherit;
+    align-self: flex-end;
+    margin-top: -10px;
+}
+.chat-message.assistant .audio-message .message-time {
+    font-size: 10px;
+    color: inherit;
+    align-self: flex-end;
+    margin-top: -10px;
+}
+.chat-message.business .audio-message .message-time {
+    font-size: 10px;
+    color: inherit;
+    align-self: flex-end;
+    margin-top: -10px;
+}
 
-
-
+.chat-message.customer .play-button img {
+    width: 35px;
+    height: 35px;
+}
+.chat-message.assistant .play-button img {
+    width: 35px;
+    height: 35px;
+}
+.chat-message.business .play-button img {
+    width: 35px;
+    height: 35px;
+}
 
 
 .fake-waveform {
