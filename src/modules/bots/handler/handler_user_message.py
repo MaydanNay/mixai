@@ -161,8 +161,8 @@ class UserMessageHandler:
                 current_batch["messages"].append(user_text_message)
 
             if user_audio_transcription:
-                transcription_text = " ".join(user_audio_transcription)
-                current_batch["messages"].append(transcription_text)
+                # transcription_text = " ".join(user_audio_transcription)
+                current_batch["messages"].append(user_audio_transcription)
 
             if user_message_id is not None:
                 try:
