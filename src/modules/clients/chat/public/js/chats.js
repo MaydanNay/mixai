@@ -1,32 +1,6 @@
 let currentChatId = null;
 let currentChatService = null;
 
-async function loadChats() {
-    try {
-        const response = await fetch('/api/chats');
-        if (!response.ok) throw new Error("Не удалось загрузить чаты");
-        const chats = await response.json();
-        
-        const list = document.getElementById("main-chat-list");
-        list.innerHTML = "";
-        
-        chats.forEach(chat => {
-            addChatListItem({
-                customer_id: chat.customer_id,
-                customer_name: chat.customer_name,
-                customer_avatar: chat.customer_avatar,
-                last_message: chat.last_message,
-                last_time: chat.last_time,
-                service: chat.service,
-                unread: chat.unread || false
-            });
-        });
-    } catch (error) {
-        console.error("Ошибка загрузки чатов:", error);
-        showNotification("Не удалось загрузить чаты");
-    }
-}
-
 function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
     const list = document.getElementById("main-chat-list");
     const item = document.createElement("div");
@@ -410,7 +384,6 @@ async function sendMessage() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    loadChats();
     const inp = document.getElementById("message-input");
     if (inp) inp.addEventListener("input", e => resizeInput(e.target));
 });
