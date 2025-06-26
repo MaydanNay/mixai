@@ -90,7 +90,7 @@ async def process_insta_event(data: dict[str, Any]):
                     
                     customer_message = {
                         "role": "customer",
-                        "content": text_body,
+                        "content": text_body or "",
                         "attachments": attachments_out
                     }
 

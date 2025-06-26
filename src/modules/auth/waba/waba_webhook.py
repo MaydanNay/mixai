@@ -76,7 +76,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 token_bytes = enc_token.encode()
                 waba_token = cipher.decrypt(token_bytes).decode()
 
-                text_body = ""
                 attachments_out: list[dict] = []
                 media_data = {}
 
@@ -120,7 +119,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 
                 customer_message = {
                     "role": "customer",
-                    "content": text_body,
+                    "content": text_body or "",
                     "attachments": attachments_out
                 }
 
