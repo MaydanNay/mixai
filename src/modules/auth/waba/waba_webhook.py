@@ -235,7 +235,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 text_body = ""
                 attachments_out: list[dict] = []
-                media_data = None
+                media_data = {}
 
                 # Обработка текстового сообщения
                 if msg["type"] == "text":
