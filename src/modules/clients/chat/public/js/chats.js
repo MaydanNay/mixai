@@ -7,21 +7,19 @@ async function loadChats() {
         if (!response.ok) throw new Error("Не удалось загрузить чаты");
         const chats = await response.json();
         const list = document.getElementById("main-chat-list");
+        list.innerHTML = "";
         
-        // Удаляем элементы по одному
-        while (list.firstChild) {
-            list.removeChild(list.firstChild);
-        }
-        
-        chats.forEach(chat => {
-            addChatListItem({
-                customer_id: chat.customer_id,
-                customer_name: chat.customer_name,
-                customer_avatar: chat.customer_avatar,
-                last_message: chat.last_message,
-                last_time: chat.last_time,
-                service: chat.service,
-                unread: chat.unread || false
+        requestAnimationFrame(() => {
+            chats.forEach(chat => {
+                addChatListItem({
+                    customer_id: chat.customer_id,
+                    customer_name: chat.customer_name,
+                    customer_avatar: chat.customer_avatar,
+                    last_message: chat.last_message,
+                    last_time: chat.last_time,
+                    service: chat.service,
+                    unread: chat.unread || false
+                });
             });
         });
     } catch (error) {
