@@ -281,20 +281,20 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 }
 
                 if audio_urls and audio_transcripts:
+                    customer_message["content"] = audio_transcripts
                     for url in audio_urls:
-                        customer_message["content"] = audio_transcripts
                         attachments_out.append({"type": "audio", "payload": {"url": url}})
                 if image_url:
+                    customer_message["content"] = f"Поделился изображением"
                     for url in image_url:
-                        customer_message["content"] = f"Поделился изображением"
                         attachments_out.append({"type": "image", "payload": { "url": url }})
                 if share_url:
+                    customer_message["content"] = f"Поделился постом"
                     for url in share_url:
-                        customer_message["content"] = f"Поделился постом"
                         attachments_out.append({"type": "image", "payload": { "url": url }})
                 if story_url:
+                    customer_message["content"] = f"Поделился историей"
                     for url in story_url:
-                        customer_message["content"] = f"Поделился историей"
                         attachments_out.append({"type": "image", "payload": { "url": url }})
 
                 # Временная заглушка
