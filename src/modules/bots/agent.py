@@ -143,12 +143,12 @@ class AI_consultant(OpenAIAgents):
                                     "content": [{"type":"input_image", "image_url": data_uri}]
                                 })
                             except Exception as e:
-                                logging.error(f"Не удалось получить или закодировать {att["payload"]["url"]}: {e}")
+                                logging.error(f'Не удалось получить или закодировать {att["payload"]["url"]}: {e}')
                     
 
             if rec.get("assistant_response") or rec.get("business_response"):
                 msg = json.loads(rec["assistant_response"] or rec.get("business_response"))
-                input_messages.append({"role":"assistant","content": msg["content"]})
+                input_messages.append({"role": "assistant", "content": msg["content"]})
 
 
         # 2) Текущие картинки из webhook-а
