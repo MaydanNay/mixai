@@ -302,7 +302,7 @@ async def process_callback(
     # Если не было ни одного текстового элемента — выходим, ничего не шлём
     if not modified:
         logging.debug(f"[agent_id={agent_id} user_id={user_id}] Текст не найден, вставляем пустую строку.")
-        content.insert(0, {"type": "text", "text": ""})
+        content.insert(0, {"type": "text", "text": f"[Дата и время: {current_date} - {current_time}]"})
     
     texts = [item["text"] for item in content if item.get("type") == "text"]
     images = [item["image_url"]["url"] for item in content if item.get("type") == "image_url"]
