@@ -121,7 +121,6 @@ class AI_consultant(OpenAIAgents):
         )
 
         # Преобразуем в список
-
         raw = tool_result.content[0].text or '[]'
         try:
             history_all = json.loads(raw)
@@ -155,9 +154,12 @@ class AI_consultant(OpenAIAgents):
                                 })
                             except Exception as e:
                                 logging.error(f'Не удалось получить или закодировать {att["payload"]["url"]}: {e}')
-            if rec.get("assistant_response") or rec.get("business_response"):
-                msg = json.loads(rec["assistant_response"] or rec.get("business_response"))
-                input_messages.append({"role": "assistant", "content": msg["content"]})
+            val = rec.get("assistant_response") or rec.get("business_response")
+            if val:
+                msg = json.loads(val)
+                text = msg.get("content")
+                if text:
+                    input_messages.append({"role": "assistant", "content": text})
 
         # Текущие изображения
         if attachments:
