@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/chat/css/gallery.css">
     <link rel="stylesheet" href="/chat/css/filter.css">
     <link rel="stylesheet" href="/chat/css/social-icon.css">
+    <link rel="stylesheet" href="/chat/css/audio.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <style>
         #manual-response-timer {
@@ -43,21 +44,6 @@
             font-weight: bold;
             background-color: #2b2b2b;
             border-radius: 10px;
-        }
-    </style>
-    <style>
-        .message-audio {
-            display: block;
-            margin: 5px 0;
-            max-width: 300px; /* Увеличим ширину для удобства */
-            width: 100%;
-        }
-        audio {
-            width: 100%;
-            outline: none;
-            border-radius: 10px;
-            background-color: #2b2b2b;
-            height: 40px;
         }
     </style>
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
@@ -201,18 +187,12 @@
         const agentId = "{{ agent_id }}";
         const chatsData = {{ chats|tojson }};
         console.log("chatsData:", chatsData);
-
-        if (Array.isArray(chatsData)) {
-            chatsData.forEach(chat => addChatListItem(chat));
-        } else {
-            console.error("chatsData не является массивом:", chatsData);
-        }
     </script>
     <script src="/chat/js/social-icon.js"></script>
     <script src="/chat/js/chats.js"></script>
-    <!-- <script>
+    <script>
         chatsData.forEach(chat => addChatListItem(chat));
-    </script> -->
+    </script>
     <script src="/chat/js/socket.js"></script>
     <script src="/chat/js/media.js"></script>
     <script src="/chat/js/manualResponse.js"></script>
@@ -225,58 +205,6 @@
                 document.querySelectorAll('audio').forEach(otherAudio => {
                     if (otherAudio !== audio) otherAudio.pause();
                 });
-            });
-        });
-    </script>
-    <script>
-        function addAudioMessage({ sender, duration, time, progress = 0 }) {
-            const container = document.getElementById('chat-messages');
-
-            const playIcon = sender === 'user' ? 'gray-play.svg' : 'white-play.svg';
-
-            const audioHTML = `
-                <div class="chat-message ${sender} audio-message">
-                <div class="audio-container">
-                    <div class="audio-top">
-                    <button class="play-button">
-                        <img src="/chat/images/${playIcon}" alt="Play">
-                    </button>
-                    <div class="waveform-container">
-                        <div class="waveform">
-                        <div class="waveform-progress" style="width: ${progress}%"></div>
-                        </div>
-                        <span class="audio-duration">${duration}</span>
-                    </div>
-                    </div>
-                    <span class="message-time">${time}</span>
-                </div>
-                </div>
-            `;
-            container.insertAdjacentHTML('beforeend', audioHTML);
-        }
-        document.querySelectorAll('.play-button').forEach(button => {
-            button.addEventListener('click', () => {
-                const img = button.querySelector('img');
-                const isUser = button.closest('.chat-message').classList.contains('user');
-                const isPlaying = button.classList.toggle('playing');
-
-                button.classList.add('rotating');
-
-                setTimeout(() => {
-                    if (isPlaying) {
-                    img.src = isUser 
-                        ? '/chat/images/gray-pause.svg' 
-                        : '/chat/images/white-pause.svg';
-                    } else {
-                    img.src = isUser 
-                        ? '/chat/images/gray-play.svg' 
-                        : '/chat/images/white-play.svg';
-                    }
-                }, 100);
-
-                setTimeout(() => {
-                    button.classList.remove('rotating');
-                }, 100);    
             });
         });
     </script>

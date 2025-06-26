@@ -21,6 +21,7 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     list.prepend(item);
 }
 
+
 function appendMessage(message, role, created_at = null) {
     const container = document.getElementById("chat-messages");
     const wrapper = document.createElement("div");
@@ -61,13 +62,66 @@ function appendMessage(message, role, created_at = null) {
                     mediaEl.className = "message-video";
                     mediaEl.controls = true;
                 } 
-                else if (attachment.type === 'audio') {
-                    mediaEl = document.createElement("audio");
-                    mediaEl.src = attachment.url;
-                    mediaEl.setAttribute("type", "audio/mpeg");
-                    mediaEl.controls = true;
-                    mediaEl.className = "message-audio";
-                } 
+                // else if (attachment.type === 'audio') {
+                //     mediaEl = document.createElement("audio");
+                //     mediaEl.src = attachment.url;
+                //     mediaEl.setAttribute("type", "audio/mpeg");
+                //     mediaEl.controls = true;
+                //     mediaEl.className = "message-audio";
+                // } 
+                else if (attachment.type === 'audio' || (typeof attachment === 'string' && ['mp3', 'ogg', 'wav', 'm4a'].includes(attachment.split('.').pop().toLowerCase()))) {
+                    const audioUrl = typeof attachment === 'object' ? attachment.url : attachment;
+                    const sender = role; // Например, 'customer', 'assistant', 'business'
+                    const duration = '0:00'; // Пока статично, можно добавить логику для получения длительности
+                    const time = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    const progress = 0; // Можно обновлять при воспроизведении
+
+                    // Создаём контейнер для аудио
+                    const audioContainer = document.createElement('div');
+                    audioContainer.className = `chat-message ${sender} audio-message`;
+
+                    // Выбираем иконку Play в зависимости от отправителя
+                    const playIcon = sender === 'customer' ? 'gray-play.svg' : 'white-play.svg';
+
+                    // Вставляем HTML-структуру, соответствующую audio.css
+                    audioContainer.innerHTML = `
+                        <div class="audio-container">
+                            <div class="audio-top">
+                                <button class="play-button" data-audio="${audioUrl}">
+                                    <img src="/mixlink/basic/images/${playIcon}" alt="Play">
+                                </button>
+                                <div class="waveform-container">
+                                    <div class="waveform">
+                                        <div class="waveform-progress" style="width: ${progress}%"></div>
+                                    </div>
+                                    <span class="audio-duration">${duration}</span>
+                                </div>
+                            </div>
+                            <span class="message-time">${time}</span>
+                        </div>
+                    `;
+
+                    // Добавляем в контейнер сообщений
+                    container.appendChild(audioContainer);
+                    audioContainer.scrollIntoView({ behavior: "smooth" });
+
+                    // Обработчик для кнопки воспроизведения
+                    const playButton = audioContainer.querySelector('.play-button');
+                    playButton.addEventListener('click', () => {
+                        const audio = new Audio(audioUrl);
+                        const isPlaying = playButton.classList.toggle('playing');
+                        const img = playButton.querySelector('img');
+                        const isUser = sender === 'customer';
+
+                        if (isPlaying) {
+                            audio.play();
+                            img.src = isUser ? '/mixlink/basic/images/gray-pause.svg' : '/mixlink/basic/images/white-pause.svg';
+                        } else {
+                            audio.pause();
+                            img.src = isUser ? '/mixlink/basic/images/gray-play.svg' : '/mixlink/basic/images/white-play.svg';
+                        }
+                    });
+                }
                 else {
                     mediaEl = document.createElement("div");
                     mediaEl.className = "file-block";
@@ -108,12 +162,12 @@ function appendMessage(message, role, created_at = null) {
                     mediaEl.className = "message-video";
                     mediaEl.controls = true;
                 } 
-                else if (['mp3', 'ogg', 'wav', 'm4a'].includes(ext)) {
-                    mediaEl = document.createElement("audio");
-                    mediaEl.src = attachment;
-                    mediaEl.controls = true;
-                    mediaEl.className = "message-audio";
-                } 
+                // else if (['mp3', 'ogg', 'wav', 'm4a'].includes(ext)) {
+                //     mediaEl = document.createElement("audio");
+                //     mediaEl.src = attachment;
+                //     mediaEl.controls = true;
+                //     mediaEl.className = "message-audio";
+                // } 
                 else {
                     mediaEl = document.createElement("div");
                     mediaEl.className = "file-block";
