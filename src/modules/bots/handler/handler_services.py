@@ -23,7 +23,7 @@ async def handler_services(user_id, user_attachment, user_reply_to, access_token
                 audio_url, transcription = await transcribe_audio_url(
                     user_id, url, "audio", "whatsapp" if mime == "audio/ogg" else "instagram", access_token
                 )
-                data_audio = get_duration_from_url(audio_url)
+                data_audio = await get_duration_from_url(audio_url)
                 logging.info(f"data_audio: {data_audio}")
                 
                 user_audio_urls.append(audio_url)
