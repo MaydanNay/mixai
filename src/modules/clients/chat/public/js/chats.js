@@ -410,7 +410,6 @@ async function sendMessage() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    loadChats();
     const inp = document.getElementById("message-input");
     if (inp) inp.addEventListener("input", e => resizeInput(e.target));
 });
