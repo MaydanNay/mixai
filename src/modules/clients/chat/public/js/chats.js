@@ -70,14 +70,14 @@ function appendMessage(message, role, created_at = null) {
                     const progress = 0; // Можно обновлять при воспроизведении
 
                     // Создаём контейнер для аудио
-                    const audioContainer = document.createElement('div');
-                    audioContainer.className = `audio-message`;
+                    mediaEl = document.createElement('div');
+                    mediaEl.className = `audio-message`;
 
                     // Выбираем иконку Play в зависимости от отправителя
                     const playIcon = sender === 'customer' ? 'gray-play.svg' : 'white-play.svg';
 
                     // Вставляем HTML-структуру, соответствующую audio.css
-                    audioContainer.innerHTML = `
+                    mediaEl.innerHTML = `
                         <div class="audio-container">
                             <div class="audio-top">
                                 <button class="play-button" data-audio="${audioUrl}">
@@ -93,13 +93,8 @@ function appendMessage(message, role, created_at = null) {
                             <span class="message-time">${time}</span>
                         </div>
                     `;
-
-                    // Добавляем в контейнер сообщений
-                    container.appendChild(audioContainer);
-                    // audioContainer.scrollIntoView({ behavior: "smooth" });
-
                     // Обработчик для кнопки воспроизведения
-                    const playButton = audioContainer.querySelector('.play-button');
+                    const playButton = mediaEl.querySelector('.play-button');
                     playButton.addEventListener('click', () => {
                         const audio = new Audio(audioUrl);
                         const isPlaying = playButton.classList.toggle('playing');
@@ -114,6 +109,7 @@ function appendMessage(message, role, created_at = null) {
                             img.src = isUser ? '/mixlink/basic/images/gray-play.svg' : '/mixlink/basic/images/white-play.svg';
                         }
                     });
+                    contentDiv.appendChild(mediaEl);
                 }
                 else {
                     mediaEl = document.createElement("div");
