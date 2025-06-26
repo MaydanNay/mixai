@@ -150,7 +150,7 @@ class AI_consultant(OpenAIAgents):
                         if data_uri not in seen_imgs:
                             input_messages.append({
                                 "role": "user",
-                                "content": [{"type":"input_image", "image_url": data_uri}]
+                                "content": [{"type":"input_image", "image": data_uri}]
                             })
                             seen_imgs.add(data_uri)
             if rec.get("assistant_response") or rec.get("business_response"):
@@ -172,7 +172,7 @@ class AI_consultant(OpenAIAgents):
                 if data_uri not in seen_imgs:
                     input_messages.append({
                         "role": "user",
-                        "content": [{"type": "input_image", "image_url": data_uri}]
+                        "content": [{"type": "input_image", "image": data_uri}]
                     })
                     seen_imgs.add(data_uri)
 
