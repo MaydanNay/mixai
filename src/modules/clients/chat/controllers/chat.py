@@ -135,6 +135,14 @@ def chat(mixs_router: APIRouter, templates):
                 "unread": not has_reply
             })
 
+            # В функции chat_get, перед return
+            try:
+                json_str = json.dumps(ready, ensure_ascii=False)
+                logging.info(f"Сериализованный JSON chats: {json_str}")
+            except Exception as e:
+                logging.error(f"Ошибка сериализации chats: {e}")
+                ready = []
+
         return templates.TemplateResponse("basic/html/chats.html", {
             "request": request, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
         })
