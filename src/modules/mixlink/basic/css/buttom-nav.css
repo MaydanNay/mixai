@@ -37,6 +37,7 @@
 .nav-btn.active img,
 .nav-btn:hover img {
     opacity: 1;
+    filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.956)) brightness(1.1);
 }
 
 /* класс для скрытия */
