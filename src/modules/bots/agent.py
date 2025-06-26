@@ -187,17 +187,17 @@ class AI_consultant(OpenAIAgents):
 
             # контент
             content = msg.get("content", "")
-            # # если в attachments есть image_url — перекладываем в input_image
-            # if msg.get("attachments"):
-            #     imgs = []
-            #     for a in msg["attachments"]:
-            #         if a.get("type") == "image":
-            #             imgs.append({
-            #                 "type": "input_image",
-            #                 "image_url": a["payload"]["url"]
-            #             })
-            #     if imgs:
-            #         content = imgs
+            # если в attachments есть image_url — перекладываем в input_image
+            if msg.get("attachments"):
+                imgs = []
+                for a in msg["attachments"]:
+                    if a.get("type") == "image":
+                        imgs.append({
+                            "type": "image_url",
+                            "image_url": a["payload"]["url"]
+                        })
+                if imgs:
+                    content = imgs
 
             input_messages.append({"role": role, "content": content})
 
