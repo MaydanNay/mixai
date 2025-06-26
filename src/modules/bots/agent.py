@@ -159,7 +159,7 @@ class AI_consultant(OpenAIAgents):
             input_messages.append({"role": role, "content": content})
 
         # Добавляем сообщение пользователя
-        input_messages = history + ({"role": "user", "content": user_message})
+        input_messages = history + [{"role": "user", "content": user_message}]
 
         # Обрезаем историю диалога
         if len(input_messages) > 300:
