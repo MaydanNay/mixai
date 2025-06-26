@@ -135,31 +135,41 @@ class AI_consultant(OpenAIAgents):
 
         # Обработка истории
         input_messages: List[Dict] = []
-        for rec in history:
-            if rec.get("customer_message"):
-                msg = json.loads(rec["customer_message"])
-                input_messages.append({"role": "user", "content": msg["content"]})
-                
-                async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient() as client:
+            for rec in history:
+                # — прошлые сообщения клиента
+                if rec.get("customer_message"):
+                    msg = json.loads(rec["customer_message"])
+                    text = msg.get("content")
+                    if text:  # только непустой текст
+                        input_messages.append({
+                            "role": "user",
+                            "content": text
+                        })
                     for att in msg.get("attachments", []):
-                        if att["type"] == "image":
+                        url = att.get("payload", {}).get("url")
+                        if att.get("type") == "image" and url:
                             try:
-                                resp = await client.get(att["payload"]["url"])
+                                resp = await client.get(url)
                                 resp.raise_for_status()
-                                b64 = base64.b64encode(resp.content).decode("ascii")
-                                data_uri = f"data:image/jpeg;base64,{b64}"
+                                b64 = base64.b64encode(resp.content).decode()
                                 input_messages.append({
                                     "role": "user",
-                                    "content": [{"type":"input_image", "image_url": data_uri}]
+                                    "content": [{"type": "input_image", "image_url": f"data:image/jpeg;base64,{b64}"}]
                                 })
                             except Exception as e:
-                                logging.error(f'Не удалось получить или закодировать {att["payload"]["url"]}: {e}')
-            val = rec.get("assistant_response") or rec.get("business_response")
-            if val:
-                msg = json.loads(val)
-                text = msg.get("content")
-                if text:
-                    input_messages.append({"role": "assistant", "content": text})
+                                logging.error(f"Ошибка при загрузке {url}: {e}")
+
+                # — прошлые ответы ассистента/бизнеса
+                val = rec.get("assistant_response") or rec.get("business_response")
+                if val:
+                    msg = json.loads(val)
+                    text = msg.get("content")
+                    if text:
+                        input_messages.append({
+                            "role": "assistant",
+                            "content": text
+                        })
 
         # Текущие изображения
         if attachments:
