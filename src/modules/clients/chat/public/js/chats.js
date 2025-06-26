@@ -6,9 +6,12 @@ async function loadChats() {
         const response = await fetch('/api/chats');
         if (!response.ok) throw new Error("Не удалось загрузить чаты");
         const chats = await response.json();
-        
         const list = document.getElementById("main-chat-list");
-        list.innerHTML = "";
+        
+        // Удаляем элементы по одному
+        while (list.firstChild) {
+            list.removeChild(list.firstChild);
+        }
         
         chats.forEach(chat => {
             addChatListItem({
