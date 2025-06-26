@@ -176,27 +176,12 @@ class UserMessageHandler:
                 except Exception as e:
                     logging.error(f"[{user_id}] Ошибка при получении сообщения по ID {user_message_id}: {e}")
 
-            if user_url_image or user_url_share or user_url_story:
-                try:
-                    if user_url_image:
-                        for image in user_url_image:
-                            image_url = await get_image_url_with_retry(user_id, image, user_url_share, user_url_story, access_token)
-                            if image_url:
-                                current_batch["images"].append(image_url)
-                                logging.info(f"[{user_id}] Добавлено изображение: {image_url}")
-                            else:
-                                logging.warning(f"[{user_id}] Не удалось получить URL изображения для {image}")
-                    else:
-                        image_url = await get_image_url_with_retry(user_id, None, user_url_share, user_url_story)
-                        if image_url:
-                            current_batch["images"].append(image_url)
-                            logging.info(f"[{user_id}] Добавлено изображение: {image_url}")
-                        else:
-                            logging.warning(f"[{user_id}] Не удалось получить URL изображения")
-                except RetryError as e:
-                    logging.error(f"[{user_id}] Повторные попытки получения URL изображения исчерпаны: {e}")
-                except Exception as e:
-                    logging.error(f"[{user_id}] Ошибка при обработке изображения: {e}")
+            if user_url_image:
+                current_batch["images"].extend(user_url_image)
+            if user_url_share:
+                current_batch["images"].extend(user_url_share)
+            if user_url_story:
+                current_batch["images"].extend(user_url_story)
 
     def get_combined_content(self, batch: UserBatch) -> List[Dict[str, Any]]:
         combined_text = " | ".join(batch["messages"])

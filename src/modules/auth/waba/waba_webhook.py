@@ -261,8 +261,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         )
                         media_data = response.json()
 
-                logging.info(media_data)
-
                 try:
                     result = await handler_whatsapp(from_number, [media_data], msg.get("reply_to", {}), waba_token)
                     audio_urls = result["audio_url"]
@@ -275,30 +273,31 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     logging.error(f"Handler error: {e}")
                     return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
 
-                if audio_urls:
-                    for url in audio_urls:
-                        attachments_out.append({"type": "audio", "payload": {"url": url}})
-                if image_url:
-                    for url in image_url:
-                        attachments_out.append({"type": "image", "payload": { "url": url }})
-
                 customer_message = {
                     "role": "customer",
                     "content": text_body,
                     "attachments": attachments_out
                 }
-                
+
+                if audio_urls and audio_transcripts:
+                    for url in audio_urls:
+                        customer_message["content"] = audio_transcripts
+                        attachments_out.append({"type": "audio", "payload": {"url": url}})
+                if image_url:
+                    for url in image_url:
+                        customer_message["content"] = f"Поделился изображением"
+                        attachments_out.append({"type": "image", "payload": { "url": url }})
+                if share_url:
+                    for url in share_url:
+                        customer_message["content"] = f"Поделился постом"
+                        attachments_out.append({"type": "image", "payload": { "url": url }})
+                if story_url:
+                    for url in story_url:
+                        customer_message["content"] = f"Поделился историей"
+                        attachments_out.append({"type": "image", "payload": { "url": url }})
+
                 # Временная заглушка
                 business_avatar_url = ""
-
-                if audio_transcripts:
-                    customer_message["content"] = audio_transcripts
-                elif image_url:
-                    customer_message["content"] = [{"type": "image_url", "image_url": {"url": image_url}}]
-                elif share_url:
-                    customer_message["content"] = f"Поделился постом: {share_url}"
-                elif story_url:
-                    customer_message["content"] = f"Поделился историей: {story_url}"
 
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(
@@ -322,7 +321,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 ws_attachments = [
                     {"type": att["type"], "url": att["payload"]["url"]}
                     for att in attachments_out
-                    if att["type"] in ["audio", "image", "video"]
+                    if att["type"] in ["audio", "image", "video", "share", "story"]
                 ]
 
                 logging.info(ws_attachments)
@@ -350,6 +349,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 logging.error(f"[process_whatsapp_event] unexpected error: {e}")
         if errors:
             logging.error(f"Errors occurred: {errors}")
+
+
 
 def webhook_whatsapp(private_router: APIRouter):
     @private_router.get("/whatsapp/business/webhook")

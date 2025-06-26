@@ -360,7 +360,8 @@ class AI_consultant(OpenAIAgents):
 
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text)
-        logging.info(f"history {history}")
+        logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\nuser_message {user_message}\n\n\n")
+
 
         # Собираем только валидные сообщения
         input_messages = []
