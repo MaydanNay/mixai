@@ -132,37 +132,7 @@ class AI_consultant(OpenAIAgents):
                     obj["role"] = "assistant"
                 messages.append(obj)
 
-        # input_messages = []
-        # for msg in messages:
-        #     role = msg.get("role")
-        #     if role == "customer":
-        #         role = "user"
-
-        #     # Формируем content
-        #     content = msg.get("content")
-        #     if content is None:
-        #         content = ""
-        #     elif isinstance(content, list):
-        #         new_content = []
-        #         for item in content:
-        #             if item.get("type") == "image_url":
-        #                 new_content.append({
-        #                     "type": "input_image",
-        #                     "image_url": item["image_url"]["url"]
-        #                 })
-        #             else:
-        #                 new_content.append(item)
-        #         content = new_content
-        #     else:
-        #         content = str(content)
-                
-        #     input_messages.append({"role": role, "content": content})
-        #     input_messages = history + [{"role": "user", "content": user_message}]
-
-        # # Добавляем сообщение пользователя
-        # input_messages = history + [{"role": "user", "content": user_message}]
-
-        # Собираем историю и маппим роли: customer→user, business→assistant
+        # Собираем историю и маппим роли
         messages = []
         for record in history:
             if record.get("customer_message"):
@@ -187,7 +157,6 @@ class AI_consultant(OpenAIAgents):
 
             # контент
             content = msg.get("content", "")
-            # если в attachments есть image_url — перекладываем в input_image
             if msg.get("attachments"):
                 imgs = []
                 for a in msg["attachments"]:
