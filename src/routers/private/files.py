@@ -33,7 +33,7 @@ def files(router: APIRouter):
             raise HTTPException(status_code=404, detail="Файл не найден")
         
         try:
-            return FileResponse(file_path)
+            return FileResponse(file_path, media_type="image/jpeg")
         except Exception as e:
             logging.error(f"Ошибка при отправке файла: {e}")
             raise HTTPException(status_code=404, detail=str(e))

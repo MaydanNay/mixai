@@ -157,7 +157,7 @@ class AI_consultant(OpenAIAgents):
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
 
         # Сохраняем историю диалога
-        await self.mcp_memory.call_tool(
+        await self.mcp_memory. call_tool(
             "save_memory", {
                 "agent_id": agent_id,
                 "agent_service": self.channel,
