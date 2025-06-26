@@ -187,11 +187,19 @@ def chat(mixs_router: APIRouter, templates):
             ar = row["assistant_response"]
             if ar:
                 ar_dict = json.loads(ar)
-                attachments = [
-                    {"type": att["type"], "url": att["payload"]["url"]}
-                    for att in ar_dict.get("attachments", [])
-                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
-                ]
+                # attachments = [
+                #     {"type": att["type"], "url": att["payload"]["url"]}
+                #     for att in ar_dict.get("attachments", [])
+                #     if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
+                # ]
+                attachments = []
+                for att in ar_dict.get("attachments", []):
+                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]:
+                        attachments.append({"type": att["type"], "url": att["payload"]["url"]})
+                    elif isinstance(att, str):
+                        ext = att.split(".")[-1].lower()
+                        mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
+                        attachments.append({"type": mime, "url": att})
                 message = {
                     "text_response": ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar,
                     "attachments": attachments
@@ -202,11 +210,19 @@ def chat(mixs_router: APIRouter, templates):
             br = row["business_response"]
             if br:
                 br_dict = json.loads(br)
-                attachments = [
-                    {"type": att["type"], "url": att["payload"]["url"]}
-                    for att in br_dict.get("attachments", [])
-                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
-                ]
+                # attachments = [
+                #     {"type": att["type"], "url": att["payload"]["url"]}
+                #     for att in br_dict.get("attachments", [])
+                #     if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
+                # ]
+                attachments = []
+                for att in br_dict.get("attachments", []):
+                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]:
+                        attachments.append({"type": att["type"], "url": att["payload"]["url"]})
+                    elif isinstance(att, str):
+                        ext = att.split(".")[-1].lower()
+                        mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
+                        attachments.append({"type": mime, "url": att})
                 message = {
                     "text_response": br_dict.get("content", "") if isinstance(br_dict, dict) else br,
                     "attachments": attachments
