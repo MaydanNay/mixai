@@ -84,6 +84,7 @@ def chat(mixs_router: APIRouter, templates):
             SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, business_response, updated_at
             FROM bots.bot_customers
             WHERE business_id = $1
+            ORDER BY updated_at DESC
         ''', params=(business_id,), fetch=True)
         logging.info(f"[chat_get] customers: {customers}")
 
