@@ -302,13 +302,13 @@ async def process_callback(
         
     # Если не было ни одного текстового элемента — выходим, ничего не шлём
     if not modified:
-        logging.info(f"[agent_id={agent_id} user_id={user_id}] Нет текстового сообщения — пропуск отправки.")
-        return None
+        logging.debug(f"[agent_id={agent_id} user_id={user_id}] Текст не найден, вставляем пустую строку.")
+        content.insert(0, {"type": "text", "text": ""})
     
     texts = [item["text"] for item in content if item.get("type") == "text"]
     images = [item["image_url"]["url"] for item in content if item.get("type") == "image_url"]
     prompt = "\n".join(texts).strip()
     logging.info(f"[agent_id={agent_id} user_id={user_id}] Callback: получен пакет: {content}")
     
-    response = asyncio.create_task(dispatcher.dispatch_user_message(user_id, prompt, images))
-    return response
+    # response = asyncio.create_task(dispatcher.dispatch_user_message(user_id, prompt, images))
+    return await dispatcher.dispatch_user_message(user_id, prompt, images)
