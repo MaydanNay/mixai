@@ -113,12 +113,12 @@ function appendMessage(message, role, created_at = null) {
                         if (isPlaying) {
                             audio.play();
                             img.src = `/mixlink/basic/images/${pauseIcon}`;
-                            isPlaying = true;
+                            isPlaying = false;
                             playButton.classList.add('playing');
                         } else {
                             audio.pause();
                             img.src = `/mixlink/basic/images/${playIcon}`;
-                            isPlaying = false;
+                            isPlaying = true;
                             playButton.classList.remove('playing');
                         }
                     });

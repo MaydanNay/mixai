@@ -55,7 +55,7 @@ def files(router: APIRouter):
             logging.error(f"Файл не найден: {file_path}")
             raise HTTPException(status_code=404, detail="Файл не найден")
         try:
-            return FileResponse(file_path)
+            return FileResponse(file_path, media_type="audio/mpeg")
         except Exception as e:
             logging.error(f"Ошибка при отправке файла: {e}")
             raise HTTPException(status_code=404, detail=str(e))
