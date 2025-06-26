@@ -132,7 +132,7 @@ class AI_consultant(OpenAIAgents):
                     if att["type"] == "image":
                         input_messages.append({
                             "role":"user",
-                            "content":[{"type":"input_image","image_url":att["payload"]["url"]}]
+                            "content":[{"type":"image_url", "image_url": att["payload"]["url"]}]
                         })
             if rec.get("assistant_response") or rec.get("business_response"):
                 msg = json.loads(rec["assistant_response"] or rec.get("business_response"))
@@ -141,61 +141,11 @@ class AI_consultant(OpenAIAgents):
 
         # 2) Текущие картинки из webhook-а
         if attachments:
-            imgs = [{"type": "input_image", "image_url": url} for url in attachments]
+            imgs = [{"type": "image_url", "image_url": url} for url in attachments]
             input_messages.append({"role":"user","content": imgs})
 
         # 3) Текущий текст
         input_messages.append({"role":"user","content": user_message})
-
-        # # Собираем историю и маппим роли
-        # messages = []
-        # for record in history:
-        #     if record.get("customer_message"):
-        #         msg = json.loads(record["customer_message"])
-        #         messages.append({"role": "customer", "content": msg.get("content"), **({"attachments": msg.get("attachments")} if msg.get("attachments") else {})})
-        #     if record.get("assistant_response"):
-        #         msg = json.loads(record["assistant_response"])
-        #         messages.append({"role": msg.get("role", "assistant"), "content": msg.get("content")})
-        #     if record.get("business_response"):
-        #         msg = json.loads(record["business_response"])
-        #         messages.append({"role": "assistant", "content": msg.get("content")})
-
-        # # Формируем список для Runner, переводим роли и конвертим картинки
-        # input_messages = []
-        # for msg in messages:
-        #     # маппинг ролей
-        #     role = msg["role"]
-        #     if role == "customer":
-        #         role = "user"
-        #     elif role == "business":
-        #         role = "assistant"
-
-        #     # контент
-        #     content = msg.get("content", "")
-        #     if msg.get("attachments"):
-        #         imgs = []
-        #         for a in msg["attachments"]:
-        #             if a.get("type") == "image":
-        #                 imgs.append({
-        #                     "type": "input_image",
-        #                     "image_url": a["payload"]["url"]
-        #                 })
-        #         if imgs:
-        #             content = imgs
-        #     input_messages.append({"role": "user", "content": content})
-
-        # if attachments:
-        #     image_items = []
-        #     for url in attachments: 
-        #         imgs.append({
-        #             "type": "input_image",
-        #             "image_url": {"url": url}
-        #         })
-        #     if image_items:
-        #         input_messages.append({"role": "user", "content": image_items})
-                    
-        # # наконец, добавляем текущее сообщение пользователя
-        # input_messages.append({"role": "user", "content": user_message})
 
         # Обрезаем историю диалога
         if len(input_messages) > 300:
