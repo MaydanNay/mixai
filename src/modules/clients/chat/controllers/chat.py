@@ -19,6 +19,25 @@ from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
+def normalize_attachments(raw_atts):
+    atts = []
+    for att in raw_atts or []:
+        # 1) старый формат из Instagram / AI API
+        if isinstance(att, dict) and "type" in att and isinstance(att.get("payload"), dict) and "url" in att["payload"]:
+            atts.append({"type": att["type"], "url": att["payload"]["url"]})
+        # 2) новый формат из вашего WebSocket: { type, url }
+        elif isinstance(att, dict) and "type" in att and "url" in att:
+            atts.append({"type": att["type"], "url": att["url"]})
+        # 3) чистый URL-строка
+        elif isinstance(att, str):
+            ext = att.rsplit(".", 1)[-1].lower()
+            mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
+            atts.append({"type": mime, "url": att})
+        else:
+            logging.warning(f"Unknown attachment format in history: {att!r}")
+    return atts
+
+
 async def insert_bot_customers(
     agent_id: str, customer_id: str, business_response: dict
 ) -> None:
@@ -171,63 +190,49 @@ def chat(mixs_router: APIRouter, templates):
             cm = row["customer_message"]
             if cm:
                 cm_dict = json.loads(cm)
-                # Извлекаем URL из вложений
-                attachments = [
-                    {"type": att["type"], "url": att["payload"]["url"]}
-                    for att in cm_dict.get("attachments", [])
-                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
-                ]
-                message = {
-                    "text_response": cm_dict.get("content", "") if isinstance(cm_dict, dict) else cm,
-                    "attachments": attachments
-                }
-                history.append({"role": "customer", "message": message, "created_at": created_at})
+                # # Извлекаем URL из вложений
+                # attachments = [
+                #     {"type": att["type"], "url": att["payload"]["url"]}
+                #     for att in cm_dict.get("attachments", [])
+                #     if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
+                # ]
+                customer_atts = normalize_attachments(cm_dict.get("attachments"))
+                history.append({
+                    "role": "customer", 
+                    "message": {
+                        "text_response": cm_dict.get("content", ""),
+                        "attachments": customer_atts
+                    }, 
+                    "created_at": created_at
+                })
 
             # Обработка ответа ассистента
             ar = row["assistant_response"]
             if ar:
                 ar_dict = json.loads(ar)
-                # attachments = [
-                #     {"type": att["type"], "url": att["payload"]["url"]}
-                #     for att in ar_dict.get("attachments", [])
-                #     if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
-                # ]
-                attachments = []
-                for att in ar_dict.get("attachments", []):
-                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]:
-                        attachments.append({"type": att["type"], "url": att["payload"]["url"]})
-                    elif isinstance(att, str):
-                        ext = att.split(".")[-1].lower()
-                        mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
-                        attachments.append({"type": mime, "url": att})
-                message = {
-                    "text_response": ar_dict.get("content", "") if isinstance(ar_dict, dict) else ar,
-                    "attachments": attachments
-                }
-                history.append({"role": "assistant", "message": message, "created_at": created_at})
+                assistant_atts = normalize_attachments(ar_dict.get("attachments"))
+                history.append({
+                    "role": "assistant", 
+                    "message": {
+                        "text_response": ar_dict.get("content", ""),
+                        "attachments": assistant_atts
+                    }, 
+                    "created_at": created_at
+                })
             
             # Обработка ответа бизнеса
             br = row["business_response"]
             if br:
                 br_dict = json.loads(br)
-                # attachments = [
-                #     {"type": att["type"], "url": att["payload"]["url"]}
-                #     for att in br_dict.get("attachments", [])
-                #     if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
-                # ]
-                attachments = []
-                for att in br_dict.get("attachments", []):
-                    if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]:
-                        attachments.append({"type": att["type"], "url": att["payload"]["url"]})
-                    elif isinstance(att, str):
-                        ext = att.split(".")[-1].lower()
-                        mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
-                        attachments.append({"type": mime, "url": att})
-                message = {
-                    "text_response": br_dict.get("content", "") if isinstance(br_dict, dict) else br,
-                    "attachments": attachments
-                }
-                history.append({"role": "business", "message": message, "created_at": created_at})
+                business_atts = normalize_attachments(br_dict.get("attachments"))
+                history.append({
+                    "role": "business", 
+                    "message": {
+                        "text_response": br_dict.get("content", ""),
+                        "attachments": business_atts
+                    }, 
+                    "created_at": created_at
+                })
 
         # Получаем manual_response и manual_response_expires_at
         manual_response_row = await db_conn.execute_query('''
