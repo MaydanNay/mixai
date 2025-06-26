@@ -122,18 +122,6 @@ class AI_consultant(OpenAIAgents):
         history = json.loads(tool_result.content[0].text or [])
         logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\nuser_message {user_message}\n\n\n")
 
-        # # Собираем только валидные сообщения
-        # messages = []
-        # for record in history:
-        #     for field in ("customer_message", "assistant_response", "business_response"):
-        #         raw = record.get(field)
-        #         if not raw:
-        #             continue
-        #         obj = json.loads(raw) if isinstance(raw, str) else raw
-        #         if field == "business_response":
-        #             obj["role"] = "assistant"
-        #         messages.append(obj)
-
         input_messages: List[Dict] = []
         for rec in history:
             if rec.get("customer_message"):
@@ -144,7 +132,7 @@ class AI_consultant(OpenAIAgents):
                     if att["type"] == "image":
                         input_messages.append({
                             "role":"user",
-                            "content":[{"type":"input_image","image_url":{"url": att["payload"]["url"]}}]
+                            "content":[{"type":"input_image","image_url":att["payload"]["url"]}]
                         })
             if rec.get("assistant_response") or rec.get("business_response"):
                 msg = json.loads(rec["assistant_response"] or rec.get("business_response"))
@@ -153,7 +141,7 @@ class AI_consultant(OpenAIAgents):
 
         # 2) Текущие картинки из webhook-а
         if attachments:
-            imgs = [{"type": "input_image", "image_url":{"url": url}} for url in attachments]
+            imgs = [{"type": "input_image", "image_url": url} for url in attachments]
             input_messages.append({"role":"user","content": imgs})
 
         # 3) Текущий текст
