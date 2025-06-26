@@ -70,19 +70,27 @@ def chat(mixs_router: APIRouter, templates):
     @mixs_router.get("/api/chats")
     async def get_chats(current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
-            raise HTTPException(status_code=401, detail="Unauthorized")
-        
+            return RedirectResponse(url=f"/business/login", status_code=303)
+
         business_id = str(current_user.get("business_id"))
+        agent_id = current_user.get("agent_id")
+
+        # Определяем, владеет ли этой страницей текущий пользователь
+        is_owner = False
+        if current_user:
+            is_owner = bool(current_user.get("mxr"))
+
         customers = await db_conn.execute_query('''
             SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, business_response, updated_at
             FROM bots.bot_customers
             WHERE business_id = $1
             ORDER BY updated_at DESC
         ''', params=(business_id,), fetch=True)
-        
+        logging.info(f"[chat_get] customers: {customers}")
+
         ready = []
         for customer in customers:
-            # Обработка customer_message
+            # customer_message
             cm = customer["customer_message"]
             if isinstance(cm, str):
                 try:
@@ -90,7 +98,7 @@ def chat(mixs_router: APIRouter, templates):
                 except json.JSONDecodeError:
                     cm = {"content": cm}
 
-            # Обработка assistant_response
+            # assistant_response
             raw_ar = customer["assistant_response"]
             if raw_ar is None:
                 ar = None
@@ -99,9 +107,10 @@ def chat(mixs_router: APIRouter, templates):
                     parsed = json.loads(raw_ar) if isinstance(raw_ar, str) else raw_ar
                 except json.JSONDecodeError:
                     parsed = raw_ar
+                # если это не dict — оборачиваем
                 ar = parsed if isinstance(parsed, dict) else {"content": parsed}
 
-            # Обработка business_response
+            # business_response
             raw_br = customer["business_response"]
             if raw_br is None:
                 br = None
@@ -112,7 +121,7 @@ def chat(mixs_router: APIRouter, templates):
                     parsed = raw_br
                 br = parsed if isinstance(parsed, dict) else {"content": parsed}
 
-            # Выбираем источник последнего сообщения
+            # выбираем источник
             if br and br.get("content"):
                 source = br
                 has_reply = True
@@ -128,7 +137,7 @@ def chat(mixs_router: APIRouter, templates):
 
             if attachments:
                 ext = attachments[0].split('.')[-1].lower()
-                preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
+                preview = "Изображение" if ext in ("jpg","jpeg","png","gif") else "Файл"
             elif text.strip():
                 preview = text
             else:
@@ -145,6 +154,14 @@ def chat(mixs_router: APIRouter, templates):
                 "last_time": last_time,
                 "unread": not has_reply
             })
+
+            # # В функции chat_get, перед return
+            # try:
+            #     json_str = json.dumps(ready, ensure_ascii=False)
+            #     logging.info(f"Сериализованный JSON chats: {json_str}")
+            # except Exception as e:
+            #     logging.error(f"Ошибка сериализации chats: {e}")
+            #     ready = []
         
         return ready
 
@@ -236,13 +253,13 @@ def chat(mixs_router: APIRouter, templates):
                 "unread": not has_reply
             })
 
-            # В функции chat_get, перед return
-            try:
-                json_str = json.dumps(ready, ensure_ascii=False)
-                logging.info(f"Сериализованный JSON chats: {json_str}")
-            except Exception as e:
-                logging.error(f"Ошибка сериализации chats: {e}")
-                ready = []
+            # # В функции chat_get, перед return
+            # try:
+            #     json_str = json.dumps(ready, ensure_ascii=False)
+            #     logging.info(f"Сериализованный JSON chats: {json_str}")
+            # except Exception as e:
+            #     logging.error(f"Ошибка сериализации chats: {e}")
+            #     ready = []
 
         return templates.TemplateResponse("basic/html/chats.html", {
             "request": request, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
