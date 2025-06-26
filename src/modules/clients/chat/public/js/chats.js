@@ -33,10 +33,16 @@ function appendMessage(message, role, created_at = null) {
     let hasOnlyOneImage = false;
 
     if (message.attachments && Array.isArray(message.attachments)) {
-        if (message.attachments.length === 1 && 
-            (message.attachments[0].type === 'image' || ['jpg', 'jpeg', 'png'].includes(message.attachments[0].split('.').pop().toLowerCase())) && 
-            !message.text_response) {
-            hasOnlyOneImage = true;
+        if (message.attachments.length === 1 && !message.text_response) {
+            const attachment = message.attachments[0];
+            if (typeof attachment === 'string') {
+                const ext = attachment.split('.').pop().toLowerCase();
+                if (['jpg', 'jpeg', 'png'].includes(ext)) {
+                    hasOnlyOneImage = true;
+                }
+            } else if (typeof attachment === 'object' && attachment.type === 'image') {
+                hasOnlyOneImage = true;
+            }
         }
         message.attachments.forEach(attachment => {
             let mediaEl;
