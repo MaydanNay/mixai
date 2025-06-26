@@ -123,6 +123,7 @@ async def url_image(user_id, user_image, user_share=None, user_story=None, acces
                 async with aiofiles.open(save_path, 'wb') as f:
                     await f.write(image_io.getvalue())
                 public_url = f"{url_images}/user_images/{file_name}"
+                logging.info(f"[url_image] public_url {public_url}")
 
                 # Удаляем файл через 24 часа
                 asyncio.create_task(delayed_delete(save_path))
