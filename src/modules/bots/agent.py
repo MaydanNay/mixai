@@ -193,7 +193,7 @@ class AI_consultant(OpenAIAgents):
                 for a in msg["attachments"]:
                     if a.get("type") == "image":
                         imgs.append({
-                            "type": "image_url",
+                            "type": "input_image",
                             "image_url": a["payload"]["url"]
                         })
                 if imgs:
