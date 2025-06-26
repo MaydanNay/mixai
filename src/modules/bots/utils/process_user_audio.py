@@ -4,6 +4,7 @@ import logging
 import asyncio
 import aiohttp
 import aiofiles
+from fastapi import File
 from mutagen.mp3 import MP3
 
 from src.modules.bots.services.whisper_openai import whisper_openai
@@ -66,15 +67,21 @@ async def transcribe_audio_url(user_id: str, user_audio: str, audio_type: str, s
         file_url = result["file_url"]
         
         # Получаем длительность прямо из локального файла
-        audio = MP3(file_path)
-        duration_sec = audio.info.length
-        minutes = int(duration_sec // 60)
-        seconds = int(duration_sec % 60)
-        duration_human = f"{minutes}:{seconds:02d}"
+        audio = File(file_path)
+        if not audio or not audio.info:
+            logging.error(f"mutagen не распознал аудио-контейнер: {file_path}")
+            duration_human = None
+        else:
+            duration_sec = audio.info.length
+            m, s = divmod(int(duration_sec), 60)
+            duration_human = f"{m}:{s:02d}"
 
         # Вызываем метод транскрибации
-        transcript = await whisper_openai.transcribe_audio(file_path)
-        logging.info(f"Транскрипция для аудио {audio_type} успешно выполнена.")
+        try:
+            transcript = await whisper_openai.transcribe_audio(file_path)
+        except Exception as e:
+            logging.error(f"Whisper упал на {file_path}: {e}")
+            return None
         
         # Запускаем отложенное удаление файла
         asyncio.create_task(delayed_delete(file_path))
