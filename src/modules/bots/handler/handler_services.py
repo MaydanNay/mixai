@@ -13,7 +13,7 @@ async def handler_services(user_id, user_attachment, user_reply_to, access_token
     user_share = None
     user_story = None
     user_reply_to_message_id = None
-
+    logging.info(f"user_attachment {user_attachment}")
     try:
         for attachment in user_attachment or []:
             mime = attachment.get("mime_type") or attachment.get("type")
