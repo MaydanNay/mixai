@@ -7,7 +7,7 @@ from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 
 class AI_consultant(OpenAIAgents):
-    SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "image_url"]
+    SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
 
     async def initialize(self):
         # Извлекаем данные агента из БД
