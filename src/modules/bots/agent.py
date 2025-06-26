@@ -247,11 +247,9 @@
 
 
 
-
 import json
 import logging
 from agents import Agent, Runner
-
 from src.modules.connections.pasiflora.cache.db_cache import join_images
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
@@ -268,27 +266,25 @@ class AI_consultant(OpenAIAgents):
             logging.error(f"Агент с ID {self.agent_id} не найден в bots.agent_configs")
             raise ValueError(f"Агент с ID {self.agent_id} не найден")
         self.cfg = config[0]
-
         return self.cfg
-    
+
     def __init__(self, 
-            agent_id: str = None, 
-            access_token: str = None, 
-            customer_id: str = None, 
-            crm: str = None, 
-            channel: str = None, 
-            customer_name: str = None, 
-        ):
+                 agent_id: str = None, 
+                 access_token: str = None, 
+                 customer_id: str = None, 
+                 crm: str = None, 
+                 channel: str = None, 
+                 customer_name: str = None, 
+                ):
         super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
         self.agent_id = agent_id
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name
         self._initialized = False
-        
+
     async def agents_setup(self):
         cfg = await self.initialize()
-
         products_list = []
         row = await db_conn.execute_query("""
             SELECT business_products
@@ -306,8 +302,6 @@ class AI_consultant(OpenAIAgents):
                 products_list = raw
             else:
                 products_list = []
-
-        # Форматируем для передачи в промт
         formatted_products = {}
         for prod in products_list:
             title = prod.get("name", "Без названия")
@@ -319,9 +313,7 @@ class AI_consultant(OpenAIAgents):
                 "Изображение": join_images([prod.get("image_url")]) if prod.get("image_url") else "Фотография отсутствует",
                 "Описание": prod.get("description", "").strip() or "Описание отсутствует"
             }
-
         products_list_str = json.dumps(formatted_products, ensure_ascii=False, indent=4)
-
         agent_name = cfg['agent_name']
         agent_style = cfg['agent_style']
         agent_inst = f"""
@@ -339,7 +331,6 @@ class AI_consultant(OpenAIAgents):
             Товары / услуга бизнеса:
             {products_list_str}
         """
-
         self.AIconsultant = Agent(
             name=f"AI-консультант {agent_name}",
             instructions=agent_inst or [],
@@ -347,6 +338,14 @@ class AI_consultant(OpenAIAgents):
             mcp_servers=[self.mcp_memory],
         )
         return self.AIconsultant
+
+    async def get_public_image_url(self, original_url: str) -> str:
+        """Placeholder function to retrieve or generate public URL for an image."""
+        # This should be implemented based on your existing image processing logic
+        # For now, returning a dummy public URL based on logs
+        logging.info(f"Processing image URL: {original_url}")
+        # Replace with actual logic to download and upload to your server
+        return f"https://mxr.kz/images/user_images/{self.customer_id}_{original_url.split('mid=')[1].split('&')[0]}_user_image.jpg"
 
     async def invoke_for_user(self, user_message: str, agent_id: str, customer_id: str) -> str:
         """Вызов агента AI-консультанта для общения с пользователем"""
@@ -391,7 +390,8 @@ class AI_consultant(OpenAIAgents):
                                 url = item["image_url"]["url"]
                                 if isinstance(url, list):
                                     url = url[0]
-                                new_content.append({"type": "input_image", "image_url": url})
+                                public_url = await self.get_public_image_url(url)
+                                new_content.append({"type": "input_image", "image_url": public_url})
                             elif item_type == "text":
                                 new_content.append({"type": "input_text" if role == "user" else "output_text", "text": item["text"]})
                             else:
@@ -412,7 +412,8 @@ class AI_consultant(OpenAIAgents):
                     url = item["image_url"]["url"]
                     if isinstance(url, list):
                         url = url[0]
-                    new_content.append({"type": "input_image", "image_url": url})
+                    public_url = await self.get_public_image_url(url)
+                    new_content.append({"type": "input_image", "image_url": public_url})
                 else:
                     new_content.append({"type": "input_text", "text": str(item)})
             input_messages.append({"role": "user", "content": new_content})
@@ -440,7 +441,6 @@ class AI_consultant(OpenAIAgents):
             }
         )
         return result.final_output
-
 
 
 
