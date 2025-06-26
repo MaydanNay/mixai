@@ -46,11 +46,6 @@
         }
     </style>
     <style>
-        .message-content {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
         .message-audio {
             display: block;
             margin: 5px 0;
@@ -63,19 +58,6 @@
             border-radius: 10px;
             background-color: #2b2b2b;
             height: 40px;
-        }
-        .chat-message {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start; /* Для сообщений от клиента */
-        }
-        .chat-message.business {
-            align-items: flex-end; /* Для сообщений от бизнеса */
-        }
-        .message-time {
-            font-size: 12px;
-            color: #737373;
-            margin-top: 2px;
         }
     </style>
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
@@ -240,7 +222,58 @@
             });
         });
     </script>
-    
+    <script>
+        function addAudioMessage({ sender, duration, time, progress = 0 }) {
+            const container = document.getElementById('chat-messages');
+
+            const playIcon = sender === 'user' ? 'gray-play.svg' : 'white-play.svg';
+
+            const audioHTML = `
+                <div class="chat-message ${sender} audio-message">
+                <div class="audio-container">
+                    <div class="audio-top">
+                    <button class="play-button">
+                        <img src="/chat/images/${playIcon}" alt="Play">
+                    </button>
+                    <div class="waveform-container">
+                        <div class="waveform">
+                        <div class="waveform-progress" style="width: ${progress}%"></div>
+                        </div>
+                        <span class="audio-duration">${duration}</span>
+                    </div>
+                    </div>
+                    <span class="message-time">${time}</span>
+                </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', audioHTML);
+        }
+        document.querySelectorAll('.play-button').forEach(button => {
+            button.addEventListener('click', () => {
+                const img = button.querySelector('img');
+                const isUser = button.closest('.chat-message').classList.contains('user');
+                const isPlaying = button.classList.toggle('playing');
+
+                button.classList.add('rotating');
+
+                setTimeout(() => {
+                    if (isPlaying) {
+                    img.src = isUser 
+                        ? '/chat/images/gray-pause.svg' 
+                        : '/chat/images/white-pause.svg';
+                    } else {
+                    img.src = isUser 
+                        ? '/chat/images/gray-play.svg' 
+                        : '/chat/images/white-play.svg';
+                    }
+                }, 100);
+
+                setTimeout(() => {
+                    button.classList.remove('rotating');
+                }, 100);    
+            });
+        });
+    </script>
     <script>
         (function() {
             const nav = document.getElementById('bottomNav');

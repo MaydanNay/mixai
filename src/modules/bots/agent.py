@@ -1,13 +1,13 @@
-import base64
 import json
-import logging
-from typing import Dict, List, Optional
-from agents import Agent, Runner
 import httpx
+import base64
+import logging
+from agents import Agent, Runner
+from typing import Dict, List, Optional
 
-from src.modules.connections.pasiflora.cache.db_cache import join_images
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
+from src.modules.connections.pasiflora.cache.db_cache import join_images
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
@@ -137,15 +137,12 @@ class AI_consultant(OpenAIAgents):
         input_messages: List[Dict] = []
         async with httpx.AsyncClient() as client:
             for rec in history:
-                # — прошлые сообщения клиента
+                # Прошлые сообщения клиента из истории диалога
                 if rec.get("customer_message"):
                     msg = json.loads(rec["customer_message"])
                     text = msg.get("content")
-                    if text:  # только непустой текст
-                        input_messages.append({
-                            "role": "user",
-                            "content": text
-                        })
+                    if text:
+                        input_messages.append({"role": "user", "content": text})
                     for att in msg.get("attachments", []):
                         url = att.get("payload", {}).get("url")
                         if att.get("type") == "image" and url:
@@ -160,16 +157,13 @@ class AI_consultant(OpenAIAgents):
                             except Exception as e:
                                 logging.error(f"Ошибка при загрузке {url}: {e}")
 
-                # — прошлые ответы ассистента/бизнеса
+                # Прошлые ответы ассистента / бизнеса из истории диалога
                 val = rec.get("assistant_response") or rec.get("business_response")
                 if val:
                     msg = json.loads(val)
                     text = msg.get("content")
                     if text:
-                        input_messages.append({
-                            "role": "assistant",
-                            "content": text
-                        })
+                        input_messages.append({"role": "assistant", "content": text})
 
         # Текущие изображения
         if attachments:
