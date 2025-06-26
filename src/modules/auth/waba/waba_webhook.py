@@ -285,15 +285,12 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     for url in audio_urls:
                         attachments_out.append({"type": "audio", "payload": {"url": url}})
                 if image_url:
-                    customer_message["content"] = f"Поделился изображением"
                     for url in image_url:
                         attachments_out.append({"type": "image", "payload": { "url": url }})
                 if share_url:
-                    customer_message["content"] = f"Поделился постом"
                     for url in share_url:
                         attachments_out.append({"type": "image", "payload": { "url": url }})
                 if story_url:
-                    customer_message["content"] = f"Поделился историей"
                     for url in story_url:
                         attachments_out.append({"type": "image", "payload": { "url": url }})
 

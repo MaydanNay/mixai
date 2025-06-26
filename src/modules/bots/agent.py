@@ -102,7 +102,6 @@ class AI_consultant(OpenAIAgents):
             name = f"AI-консультант {agent_name}",
             instructions = agent_inst,
             model = "gpt-4o-mini",
-            input_types=["text", "input_image"],
             mcp_servers = [self.mcp_memory],
         )
         return self.AIconsultant
@@ -121,7 +120,7 @@ class AI_consultant(OpenAIAgents):
 
         # Преобразуем в список
         history = json.loads(tool_result.content[0].text or [])
-        logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\nuser_message {user_message}\n\n\n")
+        logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\n user_message: {user_message}\n\n\n")
 
         input_messages: List[Dict] = []
         for rec in history:
@@ -143,7 +142,7 @@ class AI_consultant(OpenAIAgents):
         # 2) Текущие картинки из webhook-а
         if attachments:
             imgs = [{"type": "input_image", "image_url": url} for url in attachments]
-            input_messages.append({"role": "user","content": imgs})
+            input_messages.append({"role": "user", "content": imgs})
 
         # 3) Текущий текст
         input_messages.append({"role": "user", "content": user_message})
