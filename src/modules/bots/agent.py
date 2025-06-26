@@ -1,4 +1,6 @@
 import json
+import httpx
+import base64
 import logging
 from typing import Dict, List, Optional
 from agents import Agent, Runner
@@ -6,6 +8,13 @@ from agents import Agent, Runner
 from src.modules.connections.pasiflora.cache.db_cache import join_images
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
+
+async def fetch_data_uri(url: str) -> str:
+    resp = await httpx.get(url)
+    resp.raise_for_status()
+    content_type = resp.headers.get("Content-Type", "application/octet-stream")
+    b64 = base64.b64encode(resp.content).decode("utf-8")
+    return f"data:{content_type};base64,{b64}"
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
@@ -123,6 +132,8 @@ class AI_consultant(OpenAIAgents):
         logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\nuser_message {user_message}\n\n\n")
 
         input_messages: List[Dict] = []
+        seen_imgs = set()
+
         for rec in history:
             if rec.get("customer_message"):
                 msg = json.loads(rec["customer_message"])
@@ -130,10 +141,13 @@ class AI_consultant(OpenAIAgents):
 
                 for att in msg.get("attachments", []):
                     if att["type"] == "image":
-                        input_messages.append({
-                            "role": "user",
-                            "content": [{"type":"input_image", "image_url": att["payload"]["url"]}]
-                        })
+                        data_uri = await fetch_data_uri(att["payload"]["url"])
+                        if data_uri not in seen_imgs:
+                            input_messages.append({
+                                "role": "user",
+                                "content": [{"type":"input_image", "image_url": data_uri}]
+                            })
+                            seen_imgs.add(data_uri)
             if rec.get("assistant_response") or rec.get("business_response"):
                 msg = json.loads(rec["assistant_response"] or rec.get("business_response"))
                 input_messages.append({"role":"assistant","content": msg["content"]})
@@ -141,8 +155,16 @@ class AI_consultant(OpenAIAgents):
 
         # 2) Текущие картинки из webhook-а
         if attachments:
-            imgs = [{"type": "input_image", "image_url": url} for url in attachments]
-            input_messages.append({"role":"user","content": imgs})
+            # imgs = [{"type": "input_image", "image_url": url} for url in attachments]
+            imgs = []
+            for url in attachments:
+                data_uri = await fetch_data_uri(url)
+                if data_uri not in seen_imgs:
+                    input_messages.append({
+                        "role": "user",
+                        "content": [{"type": "input_image", "image_url": data_uri}]
+                    })
+                    seen_imgs.add(data_uri)
 
         # 3) Текущий текст
         input_messages.append({"role": "user", "content": user_message})
