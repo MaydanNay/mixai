@@ -342,7 +342,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 bot_handler = await get_bot_handler(agent_id=agent_id, access_token=waba_token, channel=service, phone_number_id=phone_id)
                 if not await bot_handler.is_manual_response(from_number):
                     await bot_handler.add_message(
-                        from_number, text_body, audio_transcripts, base_url, share_url, story_url, reply_id, waba_token
+                        from_number, text_body, audio_transcripts, image_url, share_url, story_url, reply_id, waba_token
                     )
             except Exception as e:
                 logging.error(f"[process_whatsapp_event] unexpected error: {e}")
