@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (String(msg.customer_id) === String(currentChatId)) {
                     appendMessage(msg.message, msg.message.role, msg.message.created_at);
                 } else {
-                    showNotification(`Поступило новое сообщение от ${msg.customer_name}`);
+                    showNotification(`Поступило новое сообщение от ${chat.customer_name}`);
                     const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
                     if (chatItem) {
                         chatItem.classList.add("new-message");
