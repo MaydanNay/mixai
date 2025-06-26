@@ -9,14 +9,13 @@ import asyncio
 import aiofiles
 from typing import Any
 from datetime import datetime, timezone
-from cryptography.fernet import InvalidToken, Fernet
+from cryptography.fernet import Fernet
 from fastapi.responses import PlainTextResponse, JSONResponse
 from fastapi import APIRouter, Query, Request, BackgroundTasks, Header, HTTPException
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
-from src.modules.bots.handler.handler_whatsapp import handler_whatsapp
-from src.modules.bots.utils.process_user_audio import transcribe_audio_url
+from src.modules.bots.handler.handler_services import handler_services
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 
@@ -263,8 +262,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                         media_data = response.json()
 
                 try:
-                    result = await handler_whatsapp(from_number, [media_data], msg.get("reply_to", {}), waba_token)
-                    base_url = result["base_url"]
+                    result = await handler_services(from_number, [media_data], msg.get("reply_to", {}), waba_token)
                     audio_urls = result["audio_url"]
                     audio_transcripts = result["audio_transcription"]
                     image_url = result["image_url"]

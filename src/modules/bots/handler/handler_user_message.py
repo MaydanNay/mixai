@@ -8,7 +8,7 @@ from datetime import datetime, timezone, timedelta
 
 from src.database.db_connection import db_conn
 from src.modules.bots.services.dispatch import Dispatch
-from src.modules.bots.utils.retry import get_image_url_with_retry, get_processed_message_with_retry
+from src.modules.bots.utils.retry import get_processed_message_with_retry
 
 # Тип для пакета пользователя
 UserBatch = Dict[str, Any]
@@ -56,7 +56,7 @@ class UserMessageHandler:
         self.batch_timeout = 5
         self.process_callback = process_callback
         self.processor_task: Optional[asyncio.Task] = None
-        self.semaphore = asyncio.Semaphore(10)  # Ограничение на 10 задач
+        self.semaphore = asyncio.Semaphore(10)
 
     async def process_batch(self, user_id, batch):
         async with self.semaphore:
@@ -135,7 +135,7 @@ class UserMessageHandler:
 
     async def add_message(self, user_id: str, 
         user_text_message: Optional[str] = None, 
-        user_audio_transcription: Optional[str] = None,
+        user_audio_transcription: str = None,
         user_url_image: Optional[List[str]] = None, 
         user_url_share: Optional[str] = None, 
         user_url_story: Optional[str] = None, 
@@ -161,14 +161,15 @@ class UserMessageHandler:
                 current_batch["messages"].append(user_text_message)
 
             if user_audio_transcription:
-                current_batch["messages"].append(user_audio_transcription)
+                current_batch["messages"].append(f"Транскрипция аудиосообщения: {user_audio_transcription}")
+                # current_batch["messages"].append(user_audio_transcription)
 
             if user_message_id is not None:
                 try:
                     processed_message = await get_processed_message_with_retry(self.access_token, user_id, user_message_id)
                     if processed_message is not None:
                         current_batch["messages"].append(
-                            f"[Предыдущее сообщение ассистента, на которое ответил пользователь: {processed_message}]\n\n"
+                            f"[Предыдущее сообщение ассистента, на которое ответил пользователь: {processed_message}]"
                         )
                 except RetryError as e:
                     logging.error(f"[{user_id}] Повторные попытки получения сообщения по ID {user_message_id} исчерпаны: {e}")
@@ -274,9 +275,10 @@ class UserMessageHandler:
             await asyncio.sleep(1)
         logging.info("Ожидание завершения пакетов завершено по таймауту.")
 
+
 async def process_callback(
     dispatcher: object,
-    access_token: str, 
+    access_token: str,
     agent_id: str, 
     user_id: str, 
     content: List[Dict[str, Any]], 
