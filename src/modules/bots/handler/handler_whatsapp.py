@@ -67,6 +67,7 @@ async def handler_whatsapp(user_id, user_attachment, user_reply_to, access_token
             logging.info(f"[{user_id}] Ответ на сообщение ID: {user_reply_to_message_id}")
 
         return {
+            "base_url": {"type": "image", "payload": { "url": url }},
             "audio_url": user_audio_urls,
             "audio_transcription": user_audio_transcriptions,
             "image_url": image_urls,
