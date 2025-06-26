@@ -9,8 +9,9 @@ from src.modules.connections.pasiflora.cache.db_cache import join_images
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 
+client = httpx.AsyncClient(timeout=10.0)
 async def fetch_data_uri(url: str) -> str:
-    resp = await httpx.get(url)
+    resp = await client.get(url)
     resp.raise_for_status()
     content_type = resp.headers.get("Content-Type", "application/octet-stream")
     b64 = base64.b64encode(resp.content).decode("utf-8")
@@ -141,7 +142,11 @@ class AI_consultant(OpenAIAgents):
 
                 for att in msg.get("attachments", []):
                     if att["type"] == "image":
-                        data_uri = await fetch_data_uri(att["payload"]["url"])
+                        try:
+                            data_uri = await fetch_data_uri(att["payload"]["url"])
+                        except httpx.HTTPError as e:
+                            logging.warning(f"Не удалось скачать изображение {url}: {e}")
+                            continue
                         if data_uri not in seen_imgs:
                             input_messages.append({
                                 "role": "user",
@@ -158,7 +163,12 @@ class AI_consultant(OpenAIAgents):
             # imgs = [{"type": "input_image", "image_url": url} for url in attachments]
             imgs = []
             for url in attachments:
-                data_uri = await fetch_data_uri(url)
+                try:
+                    data_uri = await fetch_data_uri(url)
+                except httpx.HTTPError as e:
+                    logging.warning(f"Не удалось скачать изображение {url}: {e}")
+                    continue
+
                 if data_uri not in seen_imgs:
                     input_messages.append({
                         "role": "user",
