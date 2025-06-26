@@ -425,7 +425,7 @@ body #chat-messages{
 
 .chat-message.single-image .message-time {
     position: absolute;
-    bottom: 10px;
+    bottom: 7px;
     right: 10px;
     background-color: rgba(48,48,48,0.7);
     color: #CFCFCF;
