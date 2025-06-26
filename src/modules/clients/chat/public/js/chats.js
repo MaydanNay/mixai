@@ -62,13 +62,6 @@ function appendMessage(message, role, created_at = null) {
                     mediaEl.className = "message-video";
                     mediaEl.controls = true;
                 } 
-                // else if (attachment.type === 'audio') {
-                //     mediaEl = document.createElement("audio");
-                //     mediaEl.src = attachment.url;
-                //     mediaEl.setAttribute("type", "audio/mpeg");
-                //     mediaEl.controls = true;
-                //     mediaEl.className = "message-audio";
-                // } 
                 else if (attachment.type === 'audio' || (typeof attachment === 'string' && ['mp3', 'ogg', 'wav', 'm4a'].includes(attachment.split('.').pop().toLowerCase()))) {
                     const audioUrl = typeof attachment === 'object' ? attachment.url : attachment;
                     const sender = role; // Например, 'customer', 'assistant', 'business'
@@ -78,7 +71,7 @@ function appendMessage(message, role, created_at = null) {
 
                     // Создаём контейнер для аудио
                     const audioContainer = document.createElement('div');
-                    audioContainer.className = `chat-message ${sender} audio-message`;
+                    audioContainer.className = `audio-message`;
 
                     // Выбираем иконку Play в зависимости от отправителя
                     const playIcon = sender === 'customer' ? 'gray-play.svg' : 'white-play.svg';
@@ -103,7 +96,7 @@ function appendMessage(message, role, created_at = null) {
 
                     // Добавляем в контейнер сообщений
                     container.appendChild(audioContainer);
-                    audioContainer.scrollIntoView({ behavior: "smooth" });
+                    // audioContainer.scrollIntoView({ behavior: "smooth" });
 
                     // Обработчик для кнопки воспроизведения
                     const playButton = audioContainer.querySelector('.play-button');
@@ -162,12 +155,6 @@ function appendMessage(message, role, created_at = null) {
                     mediaEl.className = "message-video";
                     mediaEl.controls = true;
                 } 
-                // else if (['mp3', 'ogg', 'wav', 'm4a'].includes(ext)) {
-                //     mediaEl = document.createElement("audio");
-                //     mediaEl.src = attachment;
-                //     mediaEl.controls = true;
-                //     mediaEl.className = "message-audio";
-                // } 
                 else {
                     mediaEl = document.createElement("div");
                     mediaEl.className = "file-block";
