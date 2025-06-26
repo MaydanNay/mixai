@@ -29,28 +29,40 @@ function appendMessage(message, role, created_at = null) {
     const contentDiv = document.createElement("div");
     contentDiv.className = "message-content";
 
+    let hasImage = false;
+    let hasOnlyOneImage = false;
+
     if (message.attachments && Array.isArray(message.attachments)) {
+        if (message.attachments.length === 1 && 
+            (message.attachments[0].type === 'image' || ['jpg', 'jpeg', 'png'].includes(message.attachments[0].split('.').pop().toLowerCase())) && 
+            !message.text_response) {
+            hasOnlyOneImage = true;
+        }
         message.attachments.forEach(attachment => {
             let mediaEl;
             if (typeof attachment === 'object' && attachment.type && attachment.url) {
                 if (attachment.type === 'image') {
+                    hasImage = true;
                     wrapper.classList.add("image");
                     mediaEl = document.createElement("img");
                     mediaEl.src = attachment.url;
                     mediaEl.className = "message-image";
                     mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment.url }], 0);
-                } else if (attachment.type === 'video') {
+                } 
+                else if (attachment.type === 'video') {
                     mediaEl = document.createElement("video");
                     mediaEl.src = attachment.url;
                     mediaEl.className = "message-video";
                     mediaEl.controls = true;
-                } else if (attachment.type === 'audio') {
+                } 
+                else if (attachment.type === 'audio') {
                     mediaEl = document.createElement("audio");
                     mediaEl.src = attachment.url;
                     mediaEl.setAttribute("type", "audio/mpeg");
                     mediaEl.controls = true;
                     mediaEl.className = "message-audio";
-                } else {
+                } 
+                else {
                     mediaEl = document.createElement("div");
                     mediaEl.className = "file-block";
                     mediaEl.style.display = "flex";
@@ -75,25 +87,28 @@ function appendMessage(message, role, created_at = null) {
                     mediaEl.appendChild(fileName);
                 }
             } else if (typeof attachment === 'string') {
-                // Обратная совместимость для старых данных
                 const ext = attachment.split('.').pop().toLowerCase();
                 if (['jpg', 'jpeg', 'png'].includes(ext)) {
+                    hasImage = true;
                     wrapper.classList.add("image");
                     mediaEl = document.createElement("img");
                     mediaEl.src = attachment;
                     mediaEl.className = "message-image";
                     mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment }], 0);
-                } else if (['mp4', '3gp'].includes(ext)) {
+                } 
+                else if (['mp4', '3gp'].includes(ext)) {
                     mediaEl = document.createElement("video");
                     mediaEl.src = attachment;
                     mediaEl.className = "message-video";
                     mediaEl.controls = true;
-                } else if (['mp3', 'ogg', 'wav', 'm4a'].includes(ext)) {
+                } 
+                else if (['mp3', 'ogg', 'wav', 'm4a'].includes(ext)) {
                     mediaEl = document.createElement("audio");
                     mediaEl.src = attachment;
                     mediaEl.controls = true;
                     mediaEl.className = "message-audio";
-                } else {
+                } 
+                else {
                     mediaEl = document.createElement("div");
                     mediaEl.className = "file-block";
                     mediaEl.style.display = "flex";
@@ -127,6 +142,12 @@ function appendMessage(message, role, created_at = null) {
         console.error("attachments не является массивом:", message.attachments);
     }
 
+    if (hasOnlyOneImage) {
+        wrapper.classList.add('single-image');
+    } else if (hasImage) {
+        wrapper.classList.add('has-image');
+    }
+
     if (message.text_response) {
         const textSpan = document.createElement("span");
         textSpan.className = "message-text";
@@ -144,6 +165,7 @@ function appendMessage(message, role, created_at = null) {
     container.appendChild(wrapper);
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
+
 
 // Переход в чат и загрузка истории
 async function navigateToChat(customerId, customerName, customerAvatar, service) {
