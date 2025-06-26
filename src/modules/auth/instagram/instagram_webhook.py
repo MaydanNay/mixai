@@ -79,7 +79,6 @@ async def process_insta_event(data: dict[str, Any]):
                     try:
                         result = await handler_services(sender_id, attachments, message.get('reply_to', {}))
                         audio_urls = result["audio_url"]
-                        audio_duration = result["audio_duration"]
                         audio_transcripts = result["audio_transcription"]
                         image_url = result["image_url"]
                         share_url = result["share_url"]
