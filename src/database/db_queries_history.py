@@ -1,0 +1,114 @@
+import json
+import logging
+from datetime import datetime, timezone
+from typing import Optional
+
+from src.database.db_connection import db_conn
+from src.database.db_queries_bot import bot_db
+from src.modules.clients.chat.controllers.conn_manager import manager_chat
+
+async def insert_bot_customers(
+    business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
+    customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str) -> None:
+    try:
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
+            VALUES 
+                ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            ON CONFLICT (agent_id, customer_id) DO UPDATE
+            SET customer_name = EXCLUDED.customer_name,
+                customer_avatar = EXCLUDED.customer_avatar,
+                customer_message = EXCLUDED.customer_message,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
+    except (TypeError, ValueError) as e:
+        logging.error(f"[insert_bot_customers] Ошибка сериализации JSON: {e}")
+
+
+
+async def insert_bot_customer_messages(
+    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict) -> None:
+    try:
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customer_messages 
+                (business_id, agent_id, service, customer_id, customer_message)
+            VALUES 
+                ($1, $2, $3, $4, $5);
+        ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
+    except (TypeError, ValueError) as e:
+        logging.error(f"[insert_bot_customer_messages] Ошибка сериализации JSON: {e}")
+
+
+
+async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
+    """Извлекает данные из таблицы bot_customer_messages"""
+    try:
+        rows = await db_conn.execute_query('''
+            SELECT agent_id, customer_id, customer_message, assistant_response, created_at
+            FROM bots.bot_customer_messages
+            WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
+        ''', params=(business_id, agent_id, customer_id,), fetch=True)
+        return [dict(row) for row in rows] or []
+    except Exception as e:
+        logging.error(f"[get_bot_customer_messages] Ошибка при чтении из БД: {e}")
+        return []
+
+
+
+async def db_history(
+    business_id: str, agent_id: str, business_name: str = None, service: str = None,
+    access_token: str = None, phone_id: str = None, customer_id: str = None, 
+    customer_name: str = None, customer_message: Optional[dict] = None, customer_avatar: str = None):
+    if customer_message is None:
+        customer_message = {}
+
+    try:
+        await bot_db.insert_bots(agent_id, business_name, service)
+        await insert_bot_customers(
+            business_id, agent_id, service, access_token, phone_id,
+            customer_id, customer_name, customer_message, customer_avatar
+        )
+        await insert_bot_customer_messages(
+            business_id, agent_id, service, customer_id, customer_message
+        )
+        
+        # Обновляем последнее сообщение в bots.bot_customers
+        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        await db_conn.execute_query('''
+            UPDATE bots.bot_customers
+            SET customer_message = $1,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE agent_id = $2 AND customer_id = $3
+        ''', params=(customer_message_json, agent_id, customer_id))
+
+        msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
+        created_at = datetime.now(timezone.utc).isoformat()
+        if msgs:
+            created_at = msgs[-1]["created_at"].isoformat()
+
+        ws_attachments = [
+            {"type": att["type"], "url": att["payload"]["url"]}
+            for att in customer_message["attachments", []]
+            if att["type"] in ["audio", "image", "video", "share", "story"]
+        ]
+
+        logging.info(ws_attachments)
+
+        # Формируем данные для отправки websocket
+        message_data = {
+            "type": "new_message",
+            "business_id": business_id,
+            "customer_id": customer_id,
+            "message": {
+                "role": "customer",
+                "text_response": customer_message["content"],
+                "attachments": ws_attachments,
+                "created_at": created_at
+            }
+        }
+        await manager_chat.send_personal_message(message_data, agent_id)
+    except Exception as bg_task_err:
+        logging.error(f"[db_history] {bg_task_err}")

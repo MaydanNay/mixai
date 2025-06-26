@@ -1,23 +1,18 @@
 import os
 import json
-import hmac
-import uuid
 import httpx
-import hashlib
 import logging
 import asyncio
-import aiofiles
 from typing import Any
-from datetime import datetime, timezone
 from cryptography.fernet import Fernet
 from fastapi.responses import PlainTextResponse, JSONResponse
 from fastapi import APIRouter, Query, Request, BackgroundTasks, Header, HTTPException
 
 from src.database.db_connection import db_conn
-from src.database.db_queries_bot import bot_db
+from src.database.db_queries_history import db_history
+from src.modules.bots.handler.handler_bot import get_bot_handler
+from src.modules.auth.utils.verify_signature import verify_signature
 from src.modules.bots.handler.handler_services import handler_services
-from src.modules.clients.chat.controllers.conn_manager import manager_chat
-from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 
 # Глобальные переменные
 VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
@@ -31,157 +26,6 @@ if not key:
     raise ValueError("ENCRYPTION_KEY не задан")
 cipher = Fernet(key)
 
-# Хранилище обработчиков
-_bot_handlers = {}
-
-def get_extension_from_mime(mime_type: str) -> str:
-    """Определяет расширение файла на основе MIME-типа.
-    Args:
-        mime_type (str): MIME-тип файла.
-    Returns:
-        str: Расширение файла (например, ".ogg").
-    """
-    mime_to_ext = {
-        "image/jpeg": ".jpg",
-        "image/png": ".png",
-        "audio/ogg": ".ogg",
-        "audio/mpeg": ".mp3",
-        "audio/wav": ".wav",
-        "video/mp4": ".mp4",
-    }
-    return mime_to_ext.get(mime_type, ".bin")
-
-async def download_and_save_media(media_url: str, mime_type: str, access_token: str) -> str:
-    """Скачивает медиафайл по URL и сохраняет его локально, возвращая локальный URL.
-    Args:
-        media_url (str): URL медиафайла от WhatsApp API.
-        mime_type (str): MIME-тип файла (например, "audio/ogg").
-        access_token (str): Токен доступа для аутентификации запроса.
-    Returns:
-        str: Локальный URL сохраненного файла или пустая строка в случае ошибки.
-    """
-    async with httpx.AsyncClient() as client:
-        response = await client.get(media_url, headers={"Authorization": f"Bearer {access_token}"})
-        if response.status_code == 200:
-            content = response.content
-            ext = get_extension_from_mime(mime_type)
-            unique_id = uuid.uuid4().hex
-            new_filename = f"{unique_id}{ext}"
-            file_path = os.path.join("uploads", new_filename)
-            os.makedirs("uploads", exist_ok=True)
-            async with aiofiles.open(file_path, "wb") as f:
-                await f.write(content)
-            return f"/uploads_files/{new_filename}"
-        else:
-            logging.error(f"Не удалось скачать медиа: {response.status_code}")
-            return ""
-
-def verify_signature(raw_body: bytes, sig_header: str) -> bool:
-    """Проверяет HMAC-SHA256 подпись"""
-    if not sig_header:
-        return False
-    received = sig_header.split("=", 1)[-1]
-    expected = hmac.new(META_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(received, expected)
-
-
-async def get_bot_handler(agent_id: str, access_token: str, channel: str, phone_number_id: str):
-    if agent_id not in _bot_handlers:
-        handler = UserMessageHandler(
-            agent_id,
-            process_callback=process_callback,
-            access_token=access_token,
-            channel=channel,
-            phone_number_id=phone_number_id
-        )
-        await handler.start()
-        _bot_handlers[agent_id] = handler
-    return _bot_handlers[agent_id]
-
-async def cleanup_bot_handlers():
-    global _bot_handlers
-    for agent_id in list(_bot_handlers.keys()):
-        if not _bot_handlers[agent_id].is_active():
-            del _bot_handlers[agent_id]
-
-async def periodic_cleanup():
-    while True:
-        await cleanup_bot_handlers()
-        await asyncio.sleep(3600)
-asyncio.create_task(periodic_cleanup())
-
-async def insert_bot_customers(
-    business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
-    customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str) -> None:
-    try:
-        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
-        await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers(
-                business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
-            VALUES 
-                ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
-            ON CONFLICT (agent_id, customer_id) DO UPDATE
-            SET customer_name = EXCLUDED.customer_name,
-                customer_avatar = EXCLUDED.customer_avatar,
-                customer_message = EXCLUDED.customer_message,
-                updated_at = CURRENT_TIMESTAMP
-        ''', params=(business_id, agent_id, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
-    except Exception as e:
-        logging.exception(f"[insert_bot_customers] {e}")
-
-async def insert_bot_customer_messages(
-    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict) -> None:
-    """Добавляет данные в таблицу bot_customer_messages"""
-    try:
-        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
-        await db_conn.execute_query('''
-            INSERT INTO bots.bot_customer_messages 
-                (business_id, agent_id, service, customer_id, customer_message)
-            VALUES 
-                ($1, $2, $3, $4, $5::jsonb);
-        ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
-    except Exception as e:
-        logging.exception(f"[insert_bot_customer_messages] {e}")
-
-async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
-    """Извлекает данные из таблицы bot_customer_messages"""
-    try:
-        rows = await db_conn.execute_query('''
-            SELECT agent_id, customer_id, customer_message, assistant_response, created_at
-            FROM bots.bot_customer_messages
-            WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
-        ''', params=(business_id, agent_id, customer_id,), fetch=True)
-        return [dict(row) for row in rows] or []
-    except Exception as e:
-        logging.exception(f"[get_bot_customer_messages] {e}")
-        return []
-
-
-async def save_db(
-    business_id: str, agent_id: str, business_name: str, service: str,
-    access_token: str, phone_id: str, customer_id: str, customer_name: str,
-    customer_message: dict, customer_avatar: str
-):
-    try:
-        await bot_db.insert_bots(agent_id, business_name, service)
-        await insert_bot_customers(
-            business_id, agent_id, service, access_token, phone_id,
-            customer_id, customer_name, customer_message, customer_avatar
-        )
-        await insert_bot_customer_messages(
-            business_id, agent_id, service, customer_id, customer_message
-        )
-        
-        # Обновляем последнее сообщение в bots.bot_customers
-        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
-        await db_conn.execute_query('''
-            UPDATE bots.bot_customers
-            SET customer_message = $1,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE agent_id = $2 AND customer_id = $3
-        ''', params=(customer_message_json, agent_id, customer_id))
-    except Exception as bg_task_err:
-        logging.error(f"[save_db] {bg_task_err}")
 
 async def process_whatsapp_event(data: dict[str, Any]):
     service = data.get("object")
@@ -271,10 +115,9 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     reply_id = result["reply_id"]
                 except Exception as e:
                     logging.error(f"Handler error: {e}")
+                    errors.append(f"Handler error: {e}")
                     return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
                 
-                logging.info(f"audio_transcripts {audio_transcripts}")
-
                 customer_message = {
                     "role": "customer",
                     "content": text_body,
@@ -298,10 +141,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 # Временная заглушка
                 business_avatar_url = ""
 
-                logging.info(f"audio_transcripts {audio_transcripts}")
-
                 # Сохраняем данные в БД
-                asyncio.create_task(save_db(
+                asyncio.create_task(db_history(
                     business_id=business_id,
                     agent_id=agent_id,
                     business_name=display_ph,
@@ -314,33 +155,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     customer_avatar=business_avatar_url
                 ))
 
-                msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
-                created_at = datetime.now(timezone.utc).isoformat()
-                if msgs:
-                    created_at = msgs[-1]["created_at"].isoformat()
-                
-                ws_attachments = [
-                    {"type": att["type"], "url": att["payload"]["url"]}
-                    for att in attachments_out
-                    if att["type"] in ["audio", "image", "video", "share", "story"]
-                ]
-
-                logging.info(ws_attachments)
-                
-                # Формируем данные для отправки websocket
-                message_data = {
-                    "type": "new_message",
-                    "business_id": business_id,
-                    "customer_id": customer_id,
-                    "message": {
-                        "role": "customer",
-                        "text_response": customer_message["content"],
-                        "attachments": ws_attachments,
-                        "created_at": created_at
-                    }
-                }
-                await manager_chat.send_personal_message(message_data, agent_id)
-
+                # Проверка режима "ручного ответа"
                 bot_handler = await get_bot_handler(agent_id=agent_id, access_token=waba_token, channel=service, phone_number_id=phone_id)
                 if not await bot_handler.is_manual_response(from_number):
                     await bot_handler.add_message(
@@ -348,6 +163,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                     )
             except Exception as e:
                 logging.error(f"[process_whatsapp_event] unexpected error: {e}")
+                errors.append(f"Error processing message: {e}")
         if errors:
             logging.error(f"Errors occurred: {errors}")
 
@@ -372,7 +188,7 @@ def webhook_whatsapp(private_router: APIRouter):
     ):
         # Проверка подписи
         raw_body = await request.body()
-        if not verify_signature(raw_body, x_hub_signature_256):
+        if not verify_signature(raw_body, x_hub_signature_256, META_APP_SECRET):
             logging.warning("[handle_webhook] Invalid signature")
             raise HTTPException(status_code=403, detail="Invalid signature")
 
