@@ -274,6 +274,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 except Exception as e:
                     logging.error(f"Handler error: {e}")
                     return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
+                
+                logging.info(f"audio_transcripts {audio_transcripts}")
 
                 customer_message = {
                     "role": "customer",
@@ -297,6 +299,8 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 # Временная заглушка
                 business_avatar_url = ""
+
+                logging.info(f"audio_transcripts {audio_transcripts}")
 
                 # Сохраняем данные в БД
                 asyncio.create_task(save_db(

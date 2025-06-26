@@ -178,7 +178,7 @@ class AI_consultant(OpenAIAgents):
         if len(input_messages) > 300:
             input_messages = input_messages[-300:]
 
-        logging.info(f"\n\n\n[agent] Итоговое сообщение input_messages: {json.dumps(input_messages, indent=4, ensure_ascii=False)}\n\n\n")
+        # logging.info(f"\n\n\n[agent] Итоговое сообщение input_messages: {json.dumps(input_messages, indent=4, ensure_ascii=False)}\n\n\n")
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
