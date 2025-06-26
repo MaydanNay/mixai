@@ -13,8 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (msg.type === "new_message") {
                 if (String(msg.customer_id) === String(currentChatId)) {
                     appendMessage(msg.message, msg.message.role, msg.message.created_at);
-                } 
-                else {
+                } else {
                     showNotification(`Поступило новое сообщение от ${msg.customer_name}`);
                     const chatItem = document.querySelector(`.chat-item[data-customer-id="${msg.customer_id}"]`);
                     if (chatItem) {
@@ -27,9 +26,6 @@ document.addEventListener("DOMContentLoaded", () => {
                             last_message: msg.message.text_response,
                             last_time: msg.message.created_at
                         });
-                    }
-                    if (document.getElementById('main-chat-list').classList.contains('hidden')) {
-                        loadChats();
                     }
                 }
             } else if (msg.type === "sent_message" && String(msg.customer_id) === String(currentChatId)) {
