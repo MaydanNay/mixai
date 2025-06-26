@@ -134,13 +134,13 @@ class AI_consultant(OpenAIAgents):
                     for att in msg.get("attachments", []):
                         if att["type"] == "image":
                             try:
-                                # resp = await client.get(att["payload"]["url"])
-                                # resp.raise_for_status()
-                                # b64 = base64.b64encode(resp.content).decode("ascii")
-                                # data_uri = f"data:image/jpeg;base64,{b64}"
+                                resp = await client.get(att["payload"]["url"])
+                                resp.raise_for_status()
+                                b64 = base64.b64encode(resp.content).decode("ascii")
+                                data_uri = f"data:image/jpeg;base64,{b64}"
                                 input_messages.append({
                                     "role": "user",
-                                    "content": [{"type":"input_image", "image_url": att["payload"]["url"]}]
+                                    "content": [{"type":"input_image", "image_url": data_uri}]
                                 })
                             except Exception as e:
                                 logging.error(f'Не удалось получить или закодировать {att["payload"]["url"]}: {e}')
@@ -152,24 +152,24 @@ class AI_consultant(OpenAIAgents):
 
 
         # 2) Текущие картинки из webhook-а
-        if attachments:
-            imgs = [{"type": "input_image", "image_url": url} for url in attachments]
-            input_messages.append({"role": "user", "content": imgs})
-
         # if attachments:
-        #     imgs = []
-        #     async with httpx.AsyncClient() as client:
-        #         for url in attachments:
-        #             try:
-        #                 resp = await client.get(url)
-        #                 resp.raise_for_status()
-        #                 b64 = base64.b64encode(resp.content).decode("ascii")
-        #                 data_uri = f"data:image/jpeg;base64,{b64}"
-        #                 imgs.append({"type": "input_image", "image_url": data_uri})
-        #             except Exception as e:
-        #                 logging.error(f"Не удалось получить или закодировать {url}: {e}")
-        #     if imgs:
-        #         input_messages.append({"role": "user", "content": imgs})
+        #     imgs = [{"type": "input_image", "image_url": url} for url in attachments]
+        #     input_messages.append({"role": "user", "content": imgs})
+
+        if attachments:
+            imgs = []
+            async with httpx.AsyncClient() as client:
+                for url in attachments:
+                    try:
+                        resp = await client.get(url)
+                        resp.raise_for_status()
+                        b64 = base64.b64encode(resp.content).decode("ascii")
+                        data_uri = f"data:image/jpeg;base64,{b64}"
+                        imgs.append({"type": "input_image", "image_url": data_uri})
+                    except Exception as e:
+                        logging.error(f"Не удалось получить или закодировать {url}: {e}")
+            if imgs:
+                input_messages.append({"role": "user", "content": imgs})
 
         # 3) Текущий текст
         input_messages.append({"role": "user", "content": user_message})
