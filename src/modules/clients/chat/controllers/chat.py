@@ -227,6 +227,7 @@ def chat(mixs_router: APIRouter, templates):
         else:
             expires_at = None
 
+        logging.info(f"history: {history}\n\n\n")
         logging.info(f"manual_response: {manual_response}, expires_at: {expires_at}")
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
