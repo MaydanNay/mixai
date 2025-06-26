@@ -64,7 +64,7 @@ function appendMessage(message, role, created_at = null) {
                 } 
                 else if (attachment.type === 'audio' || (typeof attachment === 'string' && ['mp3', 'ogg', 'wav', 'm4a'].includes(attachment.split('.').pop().toLowerCase()))) {
                     const audioUrl = typeof attachment === 'object' ? attachment.url : attachment;
-                    const sender = role; // Например, 'customer', 'assistant', 'business'
+                    const sender = role;
                     const duration = '0:00'; // Пока статично, можно добавить логику для получения длительности
                     const time = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                     const progress = 0; // Можно обновлять при воспроизведении
@@ -75,6 +75,7 @@ function appendMessage(message, role, created_at = null) {
 
                     // Выбираем иконку Play в зависимости от отправителя
                     const playIcon = sender === 'customer' ? 'gray-play.svg' : 'white-play.svg';
+                    const pauseIcon = sender === 'customer' ? 'gray-pause.svg' : 'white-pause.svg';
 
                     // Вставляем HTML-структуру, соответствующую audio.css
                     mediaEl.innerHTML = `
@@ -93,20 +94,32 @@ function appendMessage(message, role, created_at = null) {
                             <span class="message-time">${time}</span>
                         </div>
                     `;
-                    // Обработчик для кнопки воспроизведения
                     const playButton = mediaEl.querySelector('.play-button');
+                    const img = playButton.querySelector('img');
+                    let audio = null;
+                    let isPlaying = false;
+
+                    // Обработчик для кнопки воспроизведения
                     playButton.addEventListener('click', () => {
-                        const audio = new Audio(audioUrl);
-                        const isPlaying = playButton.classList.toggle('playing');
-                        const img = playButton.querySelector('img');
-                        const isUser = sender === 'customer';
+                        if (!audio) {
+                            audio = new Audio(audioUrl);
+                            audio.addEventListener('ended', () => {
+                                isPlaying = false;
+                                img.src = `/mixlink/basic/images/${playIcon}`;
+                                playButton.classList.remove('playing');
+                            });
+                        }
 
                         if (isPlaying) {
                             audio.play();
-                            img.src = isUser ? '/mixlink/basic/images/gray-pause.svg' : '/mixlink/basic/images/white-pause.svg';
+                            img.src = `/mixlink/basic/images/${pauseIcon}`;
+                            isPlaying = true;
+                            playButton.classList.add('playing');
                         } else {
                             audio.pause();
-                            img.src = isUser ? '/mixlink/basic/images/gray-play.svg' : '/mixlink/basic/images/white-play.svg';
+                            img.src = `/mixlink/basic/images/${playIcon}`;
+                            isPlaying = false;
+                            playButton.classList.remove('playing');
                         }
                     });
                     contentDiv.appendChild(mediaEl);
