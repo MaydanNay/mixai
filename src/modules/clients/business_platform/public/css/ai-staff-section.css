@@ -244,3 +244,7 @@
         height: 50px;
         object-fit: cover;
 }
+
+.mobile-container {
+    padding-top: 0px;
+}
