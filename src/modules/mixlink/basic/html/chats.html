@@ -199,28 +199,20 @@
 {% block extra_js %}
     <script>
         const agentId = "{{ agent_id }}";
-        let chatsData;
-        try {
-            chatsData = "{{ chats|tojson|safe }}";
-        } catch (e) {
-            console.error("Ошибка парсинга JSON:", e);
-            chatsData = [];
-        }
+        const chatsData = {{ chats|tojson }};
         console.log("chatsData:", chatsData);
 
-        // Проверка перед использованием
         if (Array.isArray(chatsData)) {
             chatsData.forEach(chat => addChatListItem(chat));
         } else {
             console.error("chatsData не является массивом:", chatsData);
         }
-        console.log("chatsData:", chatsData);
     </script>
     <script src="/chat/js/social-icon.js"></script>
     <script src="/chat/js/chats.js"></script>
-    <script>
+    <!-- <script>
         chatsData.forEach(chat => addChatListItem(chat));
-    </script>
+    </script> -->
     <script src="/chat/js/socket.js"></script>
     <script src="/chat/js/media.js"></script>
     <script src="/chat/js/manualResponse.js"></script>
