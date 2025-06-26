@@ -20,12 +20,11 @@ async def handler_services(user_id, user_attachment, user_reply_to, access_token
             url = attachment.get("url") or attachment.get("payload", {}).get("url")
 
             if mime in ("audio/ogg", "audio/mpeg", "audio"):
-                audio_url, transcription = await transcribe_audio_url(
+                audio_url, transcription, duration = await transcribe_audio_url(
                     user_id, url, "audio", "whatsapp" if mime == "audio/ogg" else "instagram", access_token
                 )
-                data_audio = await get_duration_from_url(audio_url)
-                logging.info(f"data_audio: {data_audio}")
-                
+                logging.info(f"[{user_id}] Длительность аудио: {duration}")
+
                 user_audio_urls.append(audio_url)
                 user_audio_transcriptions = transcription
                 logging.info(f"[{user_id}] Транскрибация аудио: {transcription}")
@@ -66,6 +65,7 @@ async def handler_services(user_id, user_attachment, user_reply_to, access_token
 
         return {
             "audio_url": user_audio_urls,
+            "audio_duration": duration,
             "audio_transcription": user_audio_transcriptions,
             "image_url": image_urls,
             "share_url": share_urls,

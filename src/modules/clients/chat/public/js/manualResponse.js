@@ -110,8 +110,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     replyButton.addEventListener('click', async () => {
-        console.log("Клик на 'Ответить самому'");
-        console.log("currentChatId:", currentChatId, "agentId:", agentId);
         inputContainer.classList.remove('hidden');
         toggleContainer.classList.add('hidden');
         timerDiv.classList.remove('hidden');

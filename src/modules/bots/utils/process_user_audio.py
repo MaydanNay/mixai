@@ -4,7 +4,6 @@ import logging
 import asyncio
 import aiohttp
 import aiofiles
-from io import BytesIO
 from mutagen.mp3 import MP3
 
 from src.modules.bots.services.whisper_openai import whisper_openai
@@ -15,22 +14,6 @@ DELETION_DELAY = 12 * 60 * 60
 url_audio = os.getenv('URL_AUDIO')
 if not url_audio:
     raise ValueError("URL_AUDIO не задан в переменных окружения")
-
-
-async def get_duration_from_url(audio_url: str, max_header_bytes: int = 100_000) -> float:
-    """Скачать первые max_header_bytes байт из потока и определить длительность.
-    Возвращает длительность в секундах.
-    """
-    async with aiohttp.ClientSession() as session:
-        async with session.get(audio_url) as resp:
-            if resp.status != 200:
-                raise RuntimeError(f"Ошибка HTTP {resp.status}")
-            # читаем «хвост» заголовка MP3
-            header = await resp.content.read(max_header_bytes)
-
-    audio = MP3(BytesIO(header))
-    return audio.info.length
-
 
 
 # Загружает аудиофайл по URL и сохраняет его во временную папку
@@ -82,13 +65,20 @@ async def transcribe_audio_url(user_id: str, user_audio: str, audio_type: str, s
         file_path = result["file_path"]
         file_url = result["file_url"]
         
+        # Получаем длительность прямо из локального файла
+        audio = MP3(file_path)
+        duration_sec = audio.info.length
+        minutes = int(duration_sec // 60)
+        seconds = int(duration_sec % 60)
+        duration_human = f"{minutes}:{seconds:02d}"
+
         # Вызываем метод транскрибации
         transcript = await whisper_openai.transcribe_audio(file_path)
         logging.info(f"Транскрипция для аудио {audio_type} успешно выполнена.")
         
         # Запускаем отложенное удаление файла
         asyncio.create_task(delayed_delete(file_path))
-        return file_url, transcript
+        return file_url, transcript, duration_human
     except Exception as e:
         logging.error(f"Ошибка транскрибации аудио {audio_type} из {user_audio}: {e}")
         return None
