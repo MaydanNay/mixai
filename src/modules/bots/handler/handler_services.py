@@ -2,7 +2,7 @@ import logging
 from tenacity import RetryError
 
 from src.modules.bots.utils.retry import get_image_url_with_retry
-from src.modules.bots.utils.process_user_audio import transcribe_audio_url, get_duration_from_url
+from src.modules.bots.utils.process_user_audio import transcribe_audio_url
 
 async def handler_services(user_id, user_attachment, user_reply_to, access_token=None):
     image_urls = []
