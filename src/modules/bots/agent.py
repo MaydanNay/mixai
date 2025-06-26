@@ -131,8 +131,8 @@ class AI_consultant(OpenAIAgents):
                 for att in msg.get("attachments", []):
                     if att["type"] == "image":
                         input_messages.append({
-                            "role":"user",
-                            "content":[{"type":"image_url", "image_url": att["payload"]["url"]}]
+                            "role": "user",
+                            "content": [{"type":"input_image", "image_url": att["payload"]["url"]}]
                         })
             if rec.get("assistant_response") or rec.get("business_response"):
                 msg = json.loads(rec["assistant_response"] or rec.get("business_response"))
@@ -141,11 +141,11 @@ class AI_consultant(OpenAIAgents):
 
         # 2) Текущие картинки из webhook-а
         if attachments:
-            imgs = [{"type": "image_url", "image_url": url} for url in attachments]
+            imgs = [{"type": "input_image", "image_url": url} for url in attachments]
             input_messages.append({"role":"user","content": imgs})
 
         # 3) Текущий текст
-        input_messages.append({"role":"user","content": user_message})
+        input_messages.append({"role": "user", "content": user_message})
 
         # Обрезаем историю диалога
         if len(input_messages) > 300:
