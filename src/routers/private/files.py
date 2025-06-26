@@ -21,7 +21,7 @@ def files(router: APIRouter):
     }
 
     # Публикуем изображения из указанных директорий в IMAGE_FOLDERS
-    @router.get("/images/{folder}/{file_name:path}")
+    @router.get("/images/{folder}/{file_name:path}", methods=["GET", "HEAD"])
     async def images(folder: str, file_name: str):
         if folder not in IMAGE_FOLDERS:
             raise HTTPException(status_code=404, detail="Неверная категория изображений")
