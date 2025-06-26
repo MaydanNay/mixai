@@ -185,14 +185,14 @@
 {% block extra_js %}
     <script>
         const agentId = "{{ agent_id }}";
-        const chatsData = {{ chats|tojson }};
-        console.log("chatsData:", chatsData);
+        // const chatsData = {{ chats|tojson }};
+        // console.log("chatsData:", chatsData);
     </script>
     <script src="/chat/js/social-icon.js"></script>
     <script src="/chat/js/chats.js"></script>
-    <script>
+    <!-- <script>
         chatsData.forEach(chat => addChatListItem(chat));
-    </script>
+    </script> -->
     <script src="/chat/js/socket.js"></script>
     <script src="/chat/js/media.js"></script>
     <script src="/chat/js/manualResponse.js"></script>
@@ -241,11 +241,11 @@
             document.getElementById('bottomNav').classList.add('hide');
         }
         function backToChatList() {
-            console.log("backToChatList вызван");
             document.getElementById('chat-dialog').classList.add('hidden');
             document.getElementById('main-chat-list').classList.remove('hidden');
             document.getElementById('bottomNav').classList.remove('hide');
             document.getElementById('chat-messages').innerHTML = '';
+            loadChats();
         }
     </script>
 {% endblock %}

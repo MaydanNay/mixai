@@ -67,6 +67,87 @@ def sanitize_filename(filename: str) -> str:
     return filename[:50]
     
 def chat(mixs_router: APIRouter, templates):
+    @mixs_router.get("/api/chats")
+    async def get_chats(current_user: dict = Depends(get_current_user_optional)):
+        if current_user is None:
+            raise HTTPException(status_code=401, detail="Unauthorized")
+        
+        business_id = str(current_user.get("business_id"))
+        customers = await db_conn.execute_query('''
+            SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, business_response, updated_at
+            FROM bots.bot_customers
+            WHERE business_id = $1
+            ORDER BY updated_at DESC
+        ''', params=(business_id,), fetch=True)
+        
+        ready = []
+        for customer in customers:
+            # Обработка customer_message
+            cm = customer["customer_message"]
+            if isinstance(cm, str):
+                try:
+                    cm = json.loads(cm)
+                except json.JSONDecodeError:
+                    cm = {"content": cm}
+
+            # Обработка assistant_response
+            raw_ar = customer["assistant_response"]
+            if raw_ar is None:
+                ar = None
+            else:
+                try:
+                    parsed = json.loads(raw_ar) if isinstance(raw_ar, str) else raw_ar
+                except json.JSONDecodeError:
+                    parsed = raw_ar
+                ar = parsed if isinstance(parsed, dict) else {"content": parsed}
+
+            # Обработка business_response
+            raw_br = customer["business_response"]
+            if raw_br is None:
+                br = None
+            else:
+                try:
+                    parsed = json.loads(raw_br) if isinstance(raw_br, str) else raw_br
+                except json.JSONDecodeError:
+                    parsed = raw_br
+                br = parsed if isinstance(parsed, dict) else {"content": parsed}
+
+            # Выбираем источник последнего сообщения
+            if br and br.get("content"):
+                source = br
+                has_reply = True
+            elif ar and ar.get("content"):
+                source = ar
+                has_reply = True
+            else:
+                source = cm
+                has_reply = False
+
+            text = source.get("content", "") or ""
+            attachments = source.get("attachments", []) or []
+
+            if attachments:
+                ext = attachments[0].split('.')[-1].lower()
+                preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
+            elif text.strip():
+                preview = text
+            else:
+                preview = "Нет сообщений"
+
+            last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
+
+            ready.append({
+                "service": customer["service"],
+                "customer_id": str(customer["customer_id"]),
+                "customer_name": customer["customer_name"],
+                "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
+                "last_message": preview,
+                "last_time": last_time,
+                "unread": not has_reply
+            })
+        
+        return ready
+
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
