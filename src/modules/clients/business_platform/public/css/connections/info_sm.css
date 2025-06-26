@@ -96,3 +96,7 @@
         border-color: #5a1e1e;
         color: #5a1e1e;
 }
+
+.mobile-container {
+    padding-top: 0px;
+}

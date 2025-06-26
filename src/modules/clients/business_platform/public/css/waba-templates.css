@@ -132,3 +132,7 @@ button[type="button"]:hover {
     flex-direction: column;
     gap: 8px; /* Расстояние между полями в одной кнопке */
 }
+
+.mobile-container {
+    padding-top: 0px;
+}

@@ -197,7 +197,7 @@ button[type="submit"]:hover {
 }
 
 .action-button .right-icon img {
-    width: 16px;
-    height: 16px;
+    width: 45px;
+    height: 45px;
     object-fit: contain;
 }
