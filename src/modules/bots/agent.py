@@ -391,7 +391,7 @@ class AI_consultant(OpenAIAgents):
                                 url = item["image_url"]["url"]
                                 if isinstance(url, list):
                                     url = url[0]
-                                new_content.append({"type": "input_image", "image_url": {"url": url}})
+                                new_content.append({"type": "input_image", "image_url": url})
                             elif item_type == "text":
                                 new_content.append({"type": "input_text" if role == "user" else "output_text", "text": item["text"]})
                             else:
@@ -412,7 +412,7 @@ class AI_consultant(OpenAIAgents):
                     url = item["image_url"]["url"]
                     if isinstance(url, list):
                         url = url[0]
-                    new_content.append({"type": "input_image", "image_url": {"url": url}})
+                    new_content.append({"type": "input_image", "image_url": url})
                 else:
                     new_content.append({"type": "input_text", "text": str(item)})
             input_messages.append({"role": "user", "content": new_content})
@@ -440,12 +440,11 @@ class AI_consultant(OpenAIAgents):
             }
         )
         return result.final_output
-    
 
 
 
 
-    
+
 
     async def invoke(self, user_message: str, session_id: str) -> str:
         """Вызов агента AI-консультанта для общения с другими агентами по A2A"""
