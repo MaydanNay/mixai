@@ -248,8 +248,6 @@
 
 
 
-
-
 import json
 import logging
 from agents import Agent, Runner
@@ -282,7 +280,7 @@ class AI_consultant(OpenAIAgents):
             customer_name: str = None, 
         ):
         super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
-        self.agent_id = agent_id  # Исправлено: self.agent_id вместо self.agent_id без присваивания
+        self.agent_id = agent_id
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name
@@ -366,50 +364,60 @@ class AI_consultant(OpenAIAgents):
         logging.info(f"history {history}")
 
         # Собираем только валидные сообщения
-        messages = []
+        input_messages = []
         for record in history:
-            for field in ("customer_message", "assistant_response", "business_response"):
+            for field in ("customer_message", "assistant_response"):
                 raw = record.get(field)
                 if not raw:
                     continue
                 obj = json.loads(raw) if isinstance(raw, str) else raw
-                if field == "business_response":
-                    obj["role"] = "assistant"
-                messages.append(obj)
+                role = "user" if field == "customer_message" else "assistant"
+                content = obj.get("content", "")
 
-        input_messages = []
-        for msg in messages:
-            role = msg.get("role")
-            if role == "customer":
-                role = "user"
-
-            # Формируем content
-            content = msg.get("content")
-            if content is None:
-                content = ""
-            elif isinstance(content, list):
-                new_content = []
-                for item in content:
-                    if isinstance(item, dict) and item.get("type") == "image_url":
-                        url = item["image_url"]["url"]
-                        if isinstance(url, list):
-                            url = url[0]  # Берем первый URL, если это список
-                        new_content.append({
-                            "type": "image_url",
-                            "image_url": {"url": url}
-                        })
-                    elif isinstance(item, str):
-                        new_content.append({"type": "text", "text": item})
+                # Обрабатываем контент
+                if not content:
+                    if field == "customer_message" and "attachments" in obj:
+                        content = obj["attachments"]
                     else:
-                        new_content.append({"type": "text", "text": str(item)})
-                content = new_content
-            else:
-                content = [{"type": "text", "text": str(content)}]
+                        content = [{"type": "input_text", "text": ""}]
+                elif isinstance(content, str):
+                    content = [{"type": "input_text" if role == "user" else "output_text", "text": content}]
+                elif isinstance(content, list):
+                    new_content = []
+                    for item in content:
+                        if isinstance(item, dict):
+                            item_type = item.get("type")
+                            if item_type == "image_url":
+                                url = item["image_url"]["url"]
+                                if isinstance(url, list):
+                                    url = url[0]
+                                new_content.append({"type": "input_image", "image_url": {"url": url}})
+                            elif item_type == "text":
+                                new_content.append({"type": "input_text" if role == "user" else "output_text", "text": item["text"]})
+                            else:
+                                new_content.append({"type": "input_text", "text": str(item)})
+                        else:
+                            new_content.append({"type": "input_text" if role == "user" else "output_text", "text": str(item)})
+                    content = new_content
 
-            input_messages.append({"role": role, "content": content})
+                input_messages.append({"role": role, "content": content})
 
-        # Добавляем сообщение пользователя
-        input_messages.append({"role": "user", "content": user_message if isinstance(user_message, list) else [{"type": "text", "text": user_message}]})
+        # Добавляем текущее сообщение пользователя
+        if isinstance(user_message, list):
+            new_content = []
+            for item in user_message:
+                if item.get("type") == "text":
+                    new_content.append({"type": "input_text", "text": item["text"]})
+                elif item.get("type") == "image_url":
+                    url = item["image_url"]["url"]
+                    if isinstance(url, list):
+                        url = url[0]
+                    new_content.append({"type": "input_image", "image_url": {"url": url}})
+                else:
+                    new_content.append({"type": "input_text", "text": str(item)})
+            input_messages.append({"role": "user", "content": new_content})
+        else:
+            input_messages.append({"role": "user", "content": [{"type": "input_text", "text": user_message}]})
 
         # Обрезаем историю диалога
         if len(input_messages) > 300:
@@ -432,6 +440,12 @@ class AI_consultant(OpenAIAgents):
             }
         )
         return result.final_output
+    
+
+
+
+
+    
 
     async def invoke(self, user_message: str, session_id: str) -> str:
         """Вызов агента AI-консультанта для общения с другими агентами по A2A"""
