@@ -102,6 +102,7 @@ async def db_history(
             "type": "new_message",
             "business_id": business_id,
             "customer_id": customer_id,
+            "customer_name": customer_name,
             "message": {
                 "role": "customer",
                 "text_response": customer_message["content"],

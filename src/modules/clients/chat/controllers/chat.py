@@ -487,7 +487,6 @@ def chat(mixs_router: APIRouter, templates):
                 message_data = {
                     "type": "sent_message",
                     "customer_id": customer_id,
-                    "customer_name": customer_name,
                     "message": {
                         "text_response": message_content,
                         "attachments": attachments
