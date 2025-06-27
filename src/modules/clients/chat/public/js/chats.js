@@ -26,6 +26,11 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
         <p class="chat-last-message">${last_message}</p>
     `;
 
+    // Создаём chat-time
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "chat-time";
+    timeSpan.textContent = new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
     // Добавляем все части в item
     item.appendChild(avatarWrapper);
     item.appendChild(chatInfo);
@@ -144,15 +149,15 @@ function appendMessage(message, role, created_at = null) {
                         }
 
                         if (isPlaying) {
-                            audio.play();
+                            audio.pause();
                             img.src = `/mixlink/basic/images/${pauseIcon}`;
                             isPlaying = false;
-                            playButton.classList.add('playing');
+                            playButton.classList.remove('playing');
                         } else {
-                            audio.pause();
+                            audio.play();
                             img.src = `/mixlink/basic/images/${playIcon}`;
                             isPlaying = true;
-                            playButton.classList.remove('playing');
+                            playButton.classList.add('playing');
                         }
                     });
                     contentDiv.appendChild(mediaEl);
