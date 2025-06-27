@@ -96,6 +96,10 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         if not agent_id:
             return RedirectResponse(url="/business/login", status_code=303)
 
+        logging.info(f"Raw phones: {phones}")
+        logging.info(f"Raw link_types: {link_types}")
+        logging.info(f"Raw link_urls: {link_urls}")
+
         # Фильтрация телефонов
         phones = [phone for phone in phones if phone.strip()]
         

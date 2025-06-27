@@ -85,179 +85,140 @@
             </div>
             
             <button type="button" class="accordion-btn">График работы</button>
-            <div class="accordion-content"> 
-                <div class="modal-content">        
-                    <div class="schedule-container" id="schedule-container">
-                        <div class="schedule-labels">
-                            <span class="day-label">Рабочие дни</span>
-                            <span class="time-label">Рабочие часы</span>
-                        </div>
-                        {% for schedule in agent_data.business_schedule %}
-                            <div class="schedule-row">
-                                <div class="day-range">
-                                    <select name="schedule[{{ loop.index0 }}].day_start" class="day-start">
-                                        {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
-                                        <option value="{{ day }}" {% if day == schedule.day_start %}selected{% endif %}>{{ day }}</option>
-                                        {% endfor %}
-                                    </select>
-                                    <span>-</span>
-                                    <select name="schedule[{{ loop.index0 }}].day_end" class="day-end">
-                                        {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
-                                        <option value="{{ day }}" {% if day == schedule.day_end %}selected{% endif %}>{{ day }}</option>
-                                        {% endfor %}
-                                    </select>
-                                </div>
-                                <span>:</span>
-                                <div class="time-range">
-                                    <input type="time" name="schedule[{{ loop.index0 }}].time_start" class="time-start" value="{{ schedule.time_start }}">
-                                    <span>-</span>
-                                    <input type="time" name="schedule[{{ loop.index0 }}].time_end" class="time-end" value="{{ schedule.time_end }}">
-                                </div>
-                                <button type="button" class="delete-schedule-btn">✕</button>
+                <div class="accordion-content"> 
+                    <div class="modal-content">        
+                        <div class="schedule-container" id="schedule-container">
+                            <div class="schedule-labels">
+                                <span class="day-label">Рабочие дни</span>
+                                <span class="time-label">Рабочие часы</span>
                             </div>
-                        {% endfor %}
-                        <button type="button" id="add-schedule" class="add-schedule-btn">Добавить график
+                            {% for schedule in agent_data.business_schedule %}
+                                <div class="schedule-row">
+                                    <div class="day-range">
+                                        <select name="schedule[{{ loop.index0 }}].day_start" class="day-start">
+                                            {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
+                                            <option value="{{ day }}" {% if day == schedule.day_start %}selected{% endif %}>{{ day }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <span>-</span>
+                                        <select name="schedule[{{ loop.index0 }}].day_end" class="day-end">
+                                            {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
+                                            <option value="{{ day }}" {% if day == schedule.day_end %}selected{% endif %}>{{ day }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <span>:</span>
+                                    <div class="time-range">
+                                        <input type="time" name="schedule[{{ loop.index0 }}].time_start" class="time-start" value="{{ schedule.time_start }}">
+                                        <span>-</span>
+                                        <input type="time" name="schedule[{{ loop.index0 }}].time_end" class="time-end" value="{{ schedule.time_end }}">
+                                    </div>
+                                    <button type="button" class="delete-schedule-btn">✕</button>
+                                </div>
+                            {% endfor %}
+                            <button type="button" id="add-schedule" class="add-schedule-btn">Добавить график
+                                <span class="plus">
+                                    <img src="/common/images/plus.svg" alt="plus" />
+                                </span>
+                            </button>
+                        </div>
+                    </div>     
+                </div>
+            
+            <button type="button" class="accordion-btn">Оплата</button>
+                <div class="accordion-content">
+                    <div class="modal-content">
+                        <div class="options-group payment-options">
+                            {% for option in ['Наличными', 'Перевод', 'Kaspi RED', 'Рассрочка', 'Halyk Bank', 'Bereke Bank'] %}
+                                <label class="option">
+                                    <input type="checkbox" name="payment" value="{{ option }}" {% if option in agent_data.business_payment %}checked{% endif %}>
+                                    <span class="circle">
+                                        <img src="/common/images/tick.svg" alt="check" />
+                                    </span>
+                                    <span class="option-text">{{ option }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            
+            <button type="button" class="accordion-btn">Доставка</button>
+                <div class="accordion-content">
+                    <div class="modal-content">
+                        <div class="options-group delivery-options">
+                            {% for option in ['Самовывоз', 'Курьерская', 'Бесплатная', 'Платная'] %}
+                                <label class="option">
+                                    <input type="checkbox" name="delivery" value="{{ option }}" {% if option in agent_data.business_delivery %}checked{% endif %}>
+                                    <span class="circle">
+                                        <img src="/common/images/tick.svg" alt="check" />
+                                    </span>
+                                    <span class="option-text">{{ option }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+            <button type="button" class="accordion-btn">Контактные данные</button>
+                <div class="accordion-content">
+                    <div class="modal-content">
+                        <label for="business_phone" class="visible-label">Номер телефона</label>
+                        <div id="phone-container">
+                            {% if agent_data.business_phones %}
+                                {% for phone in agent_data.business_phones %}
+                                    <div class="phone-row initial">
+                                        <input type="text" name="phones[]" value="{{ phone }}" placeholder="Введите номер телефона" class="phone-input">
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="phone-row initial">
+                                    <input type="text" name="phones[]" placeholder="Введите номер телефона" class="phone-input">
+                                </div>
+                            {% endif %}
+                        </div>
+                        <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
+                            Добавить номер
+                            <span class="plus">
+                                <img src="/common/images/plus.svg" alt="plus" />
+                            </span>
+                        </button>
+
+                        <label class="visible-label">Ссылки:</label>
+                        <div id="links-container">
+                            {% if agent_data.business_links %}
+                                {% for link in agent_data.business_links %}
+                                    <div class="link-row initial">
+                                        <select name="link_types[]" class="link-type">
+                                            <option value="website" {% if link.type == 'website' %}selected{% endif %}>Сайт</option>
+                                            <option value="instagram" {% if link.type == 'instagram' %}selected{% endif %}>Instagram</option>
+                                            <option value="whatsapp" {% if link.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
+                                            <option value="telegram" {% if link.type == 'telegram' %}selected{% endif %}>Telegram</option>
+                                            <option value="other" {% if link.type == 'other' %}selected{% endif %}>Другое</option>
+                                        </select>
+                                        <input type="url" name="link_urls[]" value="{{ link.url }}" placeholder="Введите ссылку" class="link-input">
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="link-row initial">
+                                    <select name="link_types[]" class="link-type">
+                                        <option value="website">Сайт</option>
+                                        <option value="instagram">Instagram</option>
+                                        <option value="whatsapp">WhatsApp</option>
+                                        <option value="telegram">Telegram</option>
+                                        <option value="other">Другое</option>
+                                    </select>
+                                    <input type="url" name="link_urls[]" placeholder="Введите ссылку" class="link-input">
+                                </div>
+                            {% endif %}
+                        </div>
+                        <button type="button" id="add-link" class="add-input-btn add-phone-btn">
+                            Добавить ссылку
                             <span class="plus">
                                 <img src="/common/images/plus.svg" alt="plus" />
                             </span>
                         </button>
                     </div>
-                </div>     
-            </div>
-            
-            <button type="button" class="accordion-btn">Оплата</button>
-            <div class="accordion-content">
-                <div class="modal-content">
-                    <div class="options-group payment-options">
-                        {% for option in ['Наличными', 'Перевод', 'Kaspi RED', 'Рассрочка', 'Halyk Bank', 'Bereke Bank'] %}
-                            <label class="option">
-                                <input type="checkbox" name="payment" value="{{ option }}" {% if option in agent_data.business_payment %}checked{% endif %}>
-                                <span class="circle">
-                                    <img src="/common/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">{{ option }}</span>
-                            </label>
-                        {% endfor %}
-                    </div>
                 </div>
-            </div>
-            
-            <button type="button" class="accordion-btn">Доставка</button>
-            <div class="accordion-content">
-                <div class="modal-content">
-                    <div class="options-group delivery-options">
-                        {% for option in ['Самовывоз', 'Курьерская', 'Бесплатная', 'Платная'] %}
-                            <label class="option">
-                                <input type="checkbox" name="delivery" value="{{ option }}" {% if option in agent_data.business_delivery %}checked{% endif %}>
-                                <span class="circle">
-                                    <img src="/common/images/tick.svg" alt="check" />
-                                </span>
-                                <span class="option-text">{{ option }}</span>
-                            </label>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-
-            <button type="button" class="accordion-btn">Контактные данные</button>
-            <div class="accordion-content">
-                <div class="modal-content">
-                    <label for="business_phone" class="visible-label">Номер телефона</label>
-                    <div id="phone-container">
-                        <!-- {% for phone in agent_data.business_phones %}
-                            <div class="phone-row">
-                                <input type="text" name="phones[]" value="{{ phone }}" placeholder="Введите номер телефона" class="phone-input">
-                                <button type="button" class="delete-phone-btn">✕</button>
-                            </div>
-                        {% else %}
-                            <div class="phone-row">
-                                <input type="text" name="phones[]" placeholder="Введите номер телефона" class="phone-input">
-                                <button type="button" class="delete-phone-btn">✕</button>
-                            </div>
-                        {% endfor %} -->
-
-                        {% if agent_data.business_phones %}
-                            {% for phone in agent_data.business_phones %}
-                                <div class="phone-row initial">
-                                    <input type="text" name="phones[]" value="{{ phone }}" placeholder="Введите номер телефона" class="phone-input">
-                                </div>
-                            {% endfor %}
-                        {% else %}
-                            <div class="phone-row initial">
-                                <input type="text" name="phones[]" placeholder="Введите номер телефона" class="phone-input">
-                            </div>
-                        {% endif %}
-                    </div>
-                    <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
-                        Добавить номер
-                        <span class="plus">
-                            <img src="/common/images/plus.svg" alt="plus" />
-                        </span>
-                    </button>
-
-                    <label class="visible-label">Ссылки:</label>
-                    <div id="links-container">
-                        <!-- {% for link in agent_data.business_links %}
-                            <div class="link-row">
-                                <select name="link_types[]" class="link-type">
-                                    <option value="website" {% if link.type == 'website' %}selected{% endif %}>Сайт</option>
-                                    <option value="instagram" {% if link.type == 'instagram' %}selected{% endif %}>Instagram</option>
-                                    <option value="whatsapp" {% if link.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
-                                    <option value="telegram" {% if link.type == 'telegram' %}selected{% endif %}>Telegram</option>
-                                    <option value="other" {% if link.type == 'other' %}selected{% endif %}>Другое</option>
-                                </select>
-                                <input type="url" name="link_urls[]" value="{{ link.url }}" placeholder="Введите ссылку" class="link-input">
-                                <button type="button" class="delete-link-btn">✕</button>
-                            </div>
-                        {% else %}
-                            <div class="link-row">
-                                <select name="link_types[]" class="link-type">
-                                    <option value="website">Сайт</option>
-                                    <option value="instagram">Instagram</option>
-                                    <option value="whatsapp">WhatsApp</option>
-                                    <option value="telegram">Telegram</option>
-                                    <option value="other">Другое</option>
-                                </select>
-                                <input type="url" name="link_urls[]" placeholder="Введите ссылку" class="link-input">
-                                <button type="button" class="delete-link-btn">✕</button>
-                            </div>
-                        {% endfor %} -->
-                        {% if agent_data.business_links %}
-                            {% for link in agent_data.business_links %}
-                                <div class="link-row initial">
-                                    <select name="link_types[]" class="link-type">
-                                        <option value="website" {% if link.type == 'website' %}selected{% endif %}>Сайт</option>
-                                        <option value="instagram" {% if link.type == 'instagram' %}selected{% endif %}>Instagram</option>
-                                        <option value="whatsapp" {% if link.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
-                                        <option value="telegram" {% if link.type == 'telegram' %}selected{% endif %}>Telegram</option>
-                                        <option value="other" {% if link.type == 'other' %}selected{% endif %}>Другое</option>
-                                    </select>
-                                    <input type="url" name="link_urls[]" value="{{ link.url }}" placeholder="Введите ссылку" class="link-input">
-                                    <!-- Кнопка удаления убрана -->
-                                </div>
-                            {% endfor %}
-                        {% else %}
-                            <div class="link-row initial">
-                                <select name="link_types[]" class="link-type">
-                                    <option value="website">Сайт</option>
-                                    <option value="instagram">Instagram</option>
-                                    <option value="whatsapp">WhatsApp</option>
-                                    <option value="telegram">Telegram</option>
-                                    <option value="other">Другое</option>
-                                </select>
-                                <input type="url" name="link_urls[]" placeholder="Введите ссылку" class="link-input">
-                                <!-- Кнопка удаления убрана -->
-                            </div>
-                        {% endif %}
-                    </div>
-                    <button type="button" id="add-link" class="add-input-btn add-phone-btn">
-                        Добавить ссылку
-                        <span class="plus">
-                            <img src="/common/images/plus.svg" alt="plus" />
-                        </span>
-                    </button>
-                </div>
-            </div>
             <button type="submit" class="submit-btn">Сохранить</button>
         </div>
     </form>
