@@ -76,8 +76,9 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 token_bytes = enc_token.encode()
                 waba_token = cipher.decrypt(token_bytes).decode()
 
-                attachments_out: list[dict] = []
+                text_body = ""
                 media_data = {}
+                attachments_out: list[dict] = []
 
                 # Обработка текстового сообщения
                 if msg["type"] == "text":

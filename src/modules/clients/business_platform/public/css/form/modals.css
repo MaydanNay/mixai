@@ -70,7 +70,7 @@
     .modal-content input,
     .modal-content textarea {
         background-color: #1C1C1C;
-        width: calc(100% - 40px);
+        width: calc(50% - 40px);
         padding: 18px 20px;
         font-family: 'Montserrat', sans-serif;
         font-size: 15px;
