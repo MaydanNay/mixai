@@ -77,8 +77,8 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
 
     // Добавляем все части в item
     item.appendChild(avatarWrapper);
-    item.appendChild(chatInfo);
-    item.appendChild(timeSpan);
+    item.appendChild(chatDetails);
+    item.appendChild(timeDiv);
 
     // // Создаём chat-time
     // const timeSpan = document.createElement("span");
