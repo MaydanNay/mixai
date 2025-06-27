@@ -180,7 +180,6 @@
 .delete-phone-btn,
 .delete-link-btn {
         position: absolute;
-        top: 5px;      /* Расположить чуть выше строки — настройте при необходимости */
         right: -5px;    /* Расположить чуть правее строки */
         width: 20px;
         height: 20px;
