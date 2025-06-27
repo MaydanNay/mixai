@@ -43,16 +43,10 @@ document.addEventListener("DOMContentLoaded", () => {
         let msg;
         try {
             msg = JSON.parse(event.data);
-
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
                 const customerId = String(msg.customer_id);
                 console.log(`Обработка сообщения для customerId: ${customerId}`);
 
-                setTimeout(() => {
-                    const allChatIds = Array.from(document.querySelectorAll('.chat-item')).map(item => item.dataset.customerId);
-                    console.log("Initial chat IDs after load:", allChatIds);
-                }, 100);
-                
                 const allChatIds = Array.from(document.querySelectorAll('.chat-item')).map(item => item.getAttribute('data-customer-id'));
                 console.log("Все customerId в DOM:", allChatIds);
 

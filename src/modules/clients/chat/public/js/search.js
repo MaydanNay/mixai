@@ -39,7 +39,8 @@ function handleSearchInput() {
         matches.forEach(chat => {
             const el = document.createElement("div");
             el.classList.add("chat-item");
-            el.setAttribute("data-customer-id", chat.customer_id);
+            el.dataset.customerId = chat.customer_id;
+            // el.setAttribute("data-customer-id", chat.customer_id);
             el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
             const socialIconSrc = iconMap[chat.service] || '';
             el.innerHTML = `
