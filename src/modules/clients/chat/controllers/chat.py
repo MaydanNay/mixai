@@ -80,70 +80,132 @@ def chat(mixs_router: APIRouter, templates):
         if current_user:
             is_owner = bool(current_user.get("mxr"))
 
+        # customers = await db_conn.execute_query('''
+        #     SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, business_response, updated_at
+        #     FROM bots.bot_customers
+        #     WHERE business_id = $1
+        #     ORDER BY updated_at DESC
+        # ''', params=(business_id,), fetch=True)
+
         customers = await db_conn.execute_query('''
-            SELECT business_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message, assistant_response, business_response, updated_at
-            FROM bots.bot_customers
-            WHERE business_id = $1
-            ORDER BY updated_at DESC
+            SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, lm.role, lm.message, lm.created_at
+            FROM bots.bot_customers bc
+            LEFT JOIN LATERAL (
+                SELECT role, message, created_at
+                FROM (
+                    SELECT 'customer' as role, customer_message as message, created_at
+                    FROM bots.bot_customer_messages bcm
+                    WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.customer_message IS NOT NULL
+                    UNION ALL
+                    SELECT 'assistant' as role, assistant_response as message, created_at
+                    FROM bots.bot_customer_messages bcm
+                    WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.assistant_response IS NOT NULL
+                    UNION ALL
+                    SELECT 'business' as role, business_response as message, created_at
+                    FROM bots.bot_customer_messages bcm
+                    WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.business_response IS NOT NULL
+                ) all_messages
+                ORDER BY created_at DESC
+                LIMIT 1
+            ) lm ON TRUE
+            WHERE bc.business_id = $1
+            ORDER BY lm.created_at DESC
         ''', params=(business_id,), fetch=True)
         logging.info(f"[chat_get] customers: {customers}")
 
         ready = []
+        # for customer in customers:
+        #     # customer_message
+        #     cm = customer["customer_message"]
+        #     if isinstance(cm, str):
+        #         try:
+        #             cm = json.loads(cm)
+        #         except json.JSONDecodeError:
+        #             cm = {"content": cm}
+
+        #     # assistant_response
+        #     raw_ar = customer["assistant_response"]
+        #     if raw_ar is None:
+        #         ar = None
+        #     else:
+        #         try:
+        #             parsed = json.loads(raw_ar) if isinstance(raw_ar, str) else raw_ar
+        #         except json.JSONDecodeError:
+        #             parsed = raw_ar
+        #         # если это не dict — оборачиваем
+        #         ar = parsed if isinstance(parsed, dict) else {"content": parsed}
+
+        #     # business_response
+        #     raw_br = customer["business_response"]
+        #     if raw_br is None:
+        #         br = None
+        #     else:
+        #         try:
+        #             parsed = json.loads(raw_br) if isinstance(raw_br, str) else raw_br
+        #         except json.JSONDecodeError:
+        #             parsed = raw_br
+        #         br = parsed if isinstance(parsed, dict) else {"content": parsed}
+
+        #     # выбираем источник
+        #     if br and br.get("content"):
+        #         source = br
+        #         has_reply = True
+        #     elif ar and ar.get("content"):
+        #         source = ar
+        #         has_reply = True
+        #     else:
+        #         source = cm
+        #         has_reply = False
+
+        #     text = source.get("content", "") or ""
+        #     attachments = source.get("attachments", []) or []
+
+        #     if attachments:
+        #         ext = attachments[0].split('.')[-1].lower()
+        #         preview = "Изображение" if ext in ("jpg","jpeg","png","gif") else "Файл"
+        #     elif text.strip():
+        #         preview = text
+        #     else:
+        #         preview = "Нет сообщений"
+
+        #     last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
+
+        #     ready.append({
+        #         "service": customer["service"],
+        #         "customer_id": str(customer["customer_id"]),
+        #         "customer_name": customer["customer_name"],
+        #         "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
+        #         "last_message": preview,
+        #         "last_time": last_time,
+        #         "unread": not has_reply
+        #     })
+
         for customer in customers:
-            # customer_message
-            cm = customer["customer_message"]
-            if isinstance(cm, str):
+            # Парсим сообщение (предполагается, что оно хранится как JSON-строка)
+            if customer["message"]:
                 try:
-                    cm = json.loads(cm)
+                    msg = json.loads(customer["message"])
                 except json.JSONDecodeError:
-                    cm = {"content": cm}
-
-            # assistant_response
-            raw_ar = customer["assistant_response"]
-            if raw_ar is None:
-                ar = None
+                    msg = {"content": customer["message"]}
             else:
-                try:
-                    parsed = json.loads(raw_ar) if isinstance(raw_ar, str) else raw_ar
-                except json.JSONDecodeError:
-                    parsed = raw_ar
-                # если это не dict — оборачиваем
-                ar = parsed if isinstance(parsed, dict) else {"content": parsed}
+                msg = {"content": ""}
 
-            # business_response
-            raw_br = customer["business_response"]
-            if raw_br is None:
-                br = None
-            else:
-                try:
-                    parsed = json.loads(raw_br) if isinstance(raw_br, str) else raw_br
-                except json.JSONDecodeError:
-                    parsed = raw_br
-                br = parsed if isinstance(parsed, dict) else {"content": parsed}
+            text = msg.get("content", "") or ""
+            attachments = msg.get("attachments", []) or []
 
-            # выбираем источник
-            if br and br.get("content"):
-                source = br
-                has_reply = True
-            elif ar and ar.get("content"):
-                source = ar
-                has_reply = True
-            else:
-                source = cm
-                has_reply = False
-
-            text = source.get("content", "") or ""
-            attachments = source.get("attachments", []) or []
-
+            # Формируем превью сообщения
             if attachments:
                 ext = attachments[0].split('.')[-1].lower()
-                preview = "Изображение" if ext in ("jpg","jpeg","png","gif") else "Файл"
+                preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
             elif text.strip():
                 preview = text
             else:
                 preview = "Нет сообщений"
 
-            last_time = customer["updated_at"].isoformat() if isinstance(customer["updated_at"], datetime) else customer["updated_at"]
+            last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
+
+            # Определяем статус "непрочитано" — если последнее сообщение от клиента
+            unread = customer["role"] == "customer"
 
             ready.append({
                 "service": customer["service"],
@@ -152,7 +214,7 @@ def chat(mixs_router: APIRouter, templates):
                 "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
                 "last_message": preview,
                 "last_time": last_time,
-                "unread": not has_reply
+                "unread": unread
             })
 
         return templates.TemplateResponse("basic/html/chats.html", {
