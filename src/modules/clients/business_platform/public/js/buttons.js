@@ -41,6 +41,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (rows.length > 1) {
                 const row = e.target.closest(".phone-row");
                 row.remove();
+                updateDeleteButtons(phoneContainer, "delete-phone-btn");
             } else {
                 alert("Нельзя удалить последний номер телефона.");
             }
@@ -59,6 +60,17 @@ document.addEventListener("DOMContentLoaded", function () {
         phoneContainer.appendChild(row);
         phoneIndex++;
     });
+
+    // Функция для обновления видимости кнопок удаления
+    function updateDeleteButtons(container, btnClass) {
+        const rows = container.querySelectorAll(".phone-row");
+        const deleteBtns = container.querySelectorAll(`.${btnClass}`);
+        if (rows.length === 1) {
+            deleteBtns[0].classList.add("hidden");
+        } else {
+            deleteBtns.forEach(btn => btn.classList.remove("hidden"));
+        }
+    }
 
     // Удаление ссылки
     const linksContainer = document.getElementById("links-container");
