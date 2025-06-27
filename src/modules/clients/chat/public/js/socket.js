@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
             msg = JSON.parse(event.data);
 
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
-                const customerId = String(msg.customer_id); // Приводим к строке для единообразия
+                const customerId = String(msg.customer_id);
                 console.log(`Обработка сообщения для customerId: ${customerId}`);
 
                 // Ищем существующий чат
