@@ -107,17 +107,21 @@ class UserMessageHandler:
 
     async def is_manual_response(self, customer_id: str) -> bool:
         # Получаем manual_response из БД
-        row = await db_conn.execute_query('''
+        rows = await db_conn.execute_query('''
             SELECT manual_response, manual_response_expires_at
             FROM bots.bot_customers
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(self.agent_id, customer_id), fetch=True)
-        if not row or not row[0].get("manual_response"):
+        if not rows:
             return False
 
-        expires_at = row[0].get("manual_response_expires_at")
-        if not expires_at:
+        row = rows[0]
+        if not row.get("manual_response"):
             return False
+    
+        expires_at = row.get("manual_response_expires_at")
+        if expires_at is None:
+            return True
 
         # Если пришёл naive datetime — сделаем его aware UTC
         if expires_at.tzinfo is None:
