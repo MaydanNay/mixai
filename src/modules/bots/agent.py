@@ -12,6 +12,14 @@ from src.modules.connections.pasiflora.cache.db_cache import join_images
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
 
+    def __init__(self, agent_id: str = None, access_token: str = None, customer_id: str = None, 
+            crm: str = None, channel: str = None, customer_name: str = None):
+        super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
+        self.crm = crm
+        self.channel = channel
+        self.customer_name = customer_name
+        self._initialized = False
+        
     async def initialize(self):
         # Извлекаем данные агента из БД
         config = await db_conn.execute_query("""
@@ -24,25 +32,9 @@ class AI_consultant(OpenAIAgents):
 
         return self.cfg
     
-    def __init__(self, 
-            agent_id: str = None, 
-            access_token: str = None, 
-            customer_id: str = None, 
-            crm: str = None, 
-            channel: str = None, 
-            customer_name: str = None, 
-        ):
-        super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
-        self.agent_id
-        self.crm = crm
-        self.channel = channel
-        self.customer_name = customer_name
-        self._initialized = False
-        
     async def agents_setup(self):
-        cfg = await self.initialize()
-
         products_list = []
+        cfg = await self.initialize()
         row = await db_conn.execute_query("""
             SELECT business_products
             FROM managers_and_businesses.businesses
@@ -59,7 +51,6 @@ class AI_consultant(OpenAIAgents):
                 products_list = raw
             else:
                 products_list = []
-
         # logging.info(f"[products_list] {products_list}")
 
         # Форматируем для передачи в промт
@@ -81,16 +72,15 @@ class AI_consultant(OpenAIAgents):
         agent_name = cfg['agent_name']
         agent_style = cfg['agent_style']
         agent_inst = f"""
-            Ты AI-консультант, тебя зовут {agent_name}
-        
+            **Твоя роль:**
+            - Ты AI-консультант, тебя зовут {agent_name}
+            - Придерживайся стилю общения: {agent_style}
+
             **Твоя задача:**
             - Анализировать запросы клиентов, определять язык (русский/казахский) и тему (продукция, заказ, общие вопросы).
             - Следить за контекстом беседы, избегая повторов.
-            - Придерживаться стилю общения: {agent_style}
-            - Отвечать на вопросы о продукции: типы фасадов, 3D-панели, изделия из фанеры, материалы, цены, сроки.
             - Предлагать варианты на основе запросов клиента.
-
-            Если пользователь отправил изображение, ты должен описать что указано на изображении
+            - Анализировать изображения и использовать в контексте беседы
 
             {cfg['agent_instructions']}
 
@@ -102,14 +92,15 @@ class AI_consultant(OpenAIAgents):
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name = f"AI-консультант {agent_name}",
-            instructions = "Если пользователь отправил изображение, ты должен описать что указано на изображении",
+            instructions = agent_inst,
             model = "gpt-4o-mini",
             mcp_servers = [self.mcp_memory],
         )
         return self.AIconsultant
 
     
-    async def invoke_for_user(self, user_message: str, agent_id: str, customer_id: str, attachments: Optional[List[str]] = None) -> str:
+    async def invoke_for_user(self, 
+        user_message: str, agent_id: str, customer_id: str, attachments: Optional[List[str]] = None) -> str:
         """Вызов агента AI-консультанта для общения с пользователем"""
         if not self._initialized:
             self.AIconsultant = await self.agents_setup()
@@ -130,8 +121,7 @@ class AI_consultant(OpenAIAgents):
             rec for rec in history_all
             if rec.get("customer_message") or rec.get("assistant_response") or rec.get("business_response")
         ]
-
-        logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\n user_message: {user_message}\n\n\n")
+        # logging.info(f"history {json.dumps(history, indent=4, ensure_ascii=False)}\n\n\n user_message: {user_message}\n\n\n")
 
         # Обработка истории
         input_messages: List[Dict] = []
@@ -188,8 +178,6 @@ class AI_consultant(OpenAIAgents):
         # Обрезаем историю диалога
         if len(input_messages) > 300:
             input_messages = input_messages[-300:]
-
-        # logging.info(f"\n\n\n[agent] Итоговое сообщение input_messages: {json.dumps(input_messages, indent=4, ensure_ascii=False)}\n\n\n")
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
