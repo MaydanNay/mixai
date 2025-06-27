@@ -27,6 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             last_time: msg.message.created_at
                         });
                     }
+                    window.location.reload();
                 }
             } else if (msg.type === "sent_message" && String(msg.customer_id) === String(currentChatId)) {
                 appendMessage(msg.message, "business", msg.message.created_at);
