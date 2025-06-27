@@ -183,12 +183,7 @@ def chat(mixs_router: APIRouter, templates):
             cm = row["customer_message"]
             if cm:
                 cm_dict = json.loads(cm)
-                # # Извлекаем URL из вложений
-                # attachments = [
-                #     {"type": att["type"], "url": att["payload"]["url"]}
-                #     for att in cm_dict.get("attachments", [])
-                #     if isinstance(att, dict) and "type" in att and "payload" in att and "url" in att["payload"]
-                # ]
+                # Извлекаем URL из вложений
                 customer_atts = normalize_attachments(cm_dict.get("attachments"))
                 history.append({
                     "role": "customer", 
