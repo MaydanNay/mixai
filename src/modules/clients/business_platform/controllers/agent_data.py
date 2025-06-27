@@ -11,10 +11,6 @@ from src.database.db_connection import db_conn
 from src.modules.bots.agent_instructions import agent_config
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
-# Настройка логирования
-logging.basicConfig(level=logging.INFO, encoding="utf-8")
-logger = logging.getLogger(__name__)
-
 # Модель для данных агента
 class ScheduleItem(BaseModel):
     day_start: str
@@ -127,12 +123,25 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 schedule_dict[index][field] = form_data[key]
 
         business_payment = json.dumps(payment, ensure_ascii=False)
+        logging.info(business_payment)
+        
         business_delivery = json.dumps(delivery, ensure_ascii=False)
-        business_phones = json.dumps(phones, ensure_ascii=False)
-        business_links = json.dumps(links, ensure_ascii=False)
-        schedule = [ScheduleItem(**item) for item in schedule_dict.values()]
-        business_schedule = json.dumps([item.model_dump() for item in schedule], ensure_ascii=False)
+        logging.info(business_delivery)
 
+        business_phones = json.dumps(phones, ensure_ascii=False)
+        logging.info(business_phones)
+
+        business_links = json.dumps(links, ensure_ascii=False)
+        logging.info(business_links)
+
+        schedule = [ScheduleItem(**item) for item in schedule_dict.values()]
+        logging.info(schedule)
+
+        business_schedule = json.dumps([item.model_dump() for item in schedule], ensure_ascii=False)
+        logging.info(business_schedule)
+
+        logging.info(f"Loaded business_phones: {business_phones}")
+        
         await db_conn.execute_query("""
             INSERT INTO bots.agent_instructions(
                 agent_id, business_id, business_name, business_niche, business_description,
@@ -156,10 +165,19 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         ), fetch=False)
 
         business_payment_str = ", ".join(payment) or ""
+        logging.info(business_payment_str)
+
         business_delivery_str = ", ".join(delivery) or ""
+        logging.info(business_delivery_str)
+
         business_phones_str = ", ".join(phones)   or ""
+        logging.info(business_phones_str)
+
         business_links_str = ", ".join(f"{l['type']}: {l['url']}" for l in links) or ""
+        logging.info(business_links_str)
+
         business_schedule_list = [item.model_dump() for item in schedule]
+        logging.info(business_schedule_list)
 
         agent_instructions = await agent_config(
             business_name, 
@@ -172,7 +190,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             business_phones_str,
             business_links_str
         )
-        logging.info(agent_instructions)
+        # logging.info(agent_instructions)
+
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (business_id, agent_id, agent_instructions)
             VALUES ($1, $2, $3)

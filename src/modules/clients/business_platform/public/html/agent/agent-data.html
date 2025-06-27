@@ -162,7 +162,7 @@
             <button type="button" class="accordion-btn">Контактные данные</button>
             <div class="accordion-content">
                 <div class="modal-content">
-                    <label for="business_phone" class="visible-label">Номер телефона бизнеса:</label>
+                    <label for="business_phone" class="visible-label">Номер телефона</label>
                     <div id="phone-container">
                         {% for phone in agent_data.business_phones %}
                             <div class="phone-row">
@@ -211,38 +211,4 @@
     <script src="/business/js/buttons.js"></script>
     <script src="/business/js/form/dropdown.js"></script>
     <script src="/business/js/form/scheduleContainer.js"></script>
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-        const linksContainer = document.getElementById("links-container");
-        const addLinkBtn    = document.getElementById("add-link");
-
-        // Удаление строки по клику на ✕
-        linksContainer.addEventListener("click", e => {
-            if (e.target.classList.contains("delete-link-btn")) {
-            const rows = linksContainer.querySelectorAll(".link-row");
-            if (rows.length > 1) {
-                e.target.closest(".link-row").remove();
-            }
-            }
-        });
-
-        // Добавление новой строки
-        addLinkBtn.addEventListener("click", () => {
-            const row = document.createElement("div");
-            row.className = "link-row";
-            row.innerHTML = `
-            <select name="link_types[]" class="link-type">
-                <option value="website">Сайт</option>
-                <option value="instagram">Instagram</option>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="telegram">Telegram</option>
-                <option value="other">Другое</option>
-            </select>
-            <input type="url" name="link_urls[]" placeholder="Введите ссылку" class="link-input" />
-            <button type="button" class="delete-link-btn">✕</button>
-            `;
-            linksContainer.appendChild(row);
-        });
-        });
-    </script>
 {% endblock %}

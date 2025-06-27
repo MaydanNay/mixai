@@ -44,6 +44,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Добавление номера телефона
     addPhoneBtn.addEventListener("click", () => {
+        console.log("Adding phone row");
         const row = document.createElement("div");
         row.className = "phone-row";
         row.innerHTML = `
