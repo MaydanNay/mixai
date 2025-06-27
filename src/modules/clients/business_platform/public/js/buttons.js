@@ -66,20 +66,20 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Добавление ссылки
     addLinkBtn.addEventListener("click", () => {
-    const row = document.createElement("div");
-    row.className = "link-row";
-    row.innerHTML = `
-        <select name="link_types[]" class="link-type">
-            <option value="website">Сайт</option>
-            <option value="instagram">Instagram</option>
-            <option value="whatsapp">WhatsApp</option>
-            <option value="telegram">Telegram</option>
-            <option value="other">Другое</option>
-        </select>
-        <input type="url" name="link_urls[]" placeholder="Введите ссылку" class="link-input" />
-        <button type="button" class="delete-link-btn">✕</button>
-    `;
-    linksContainer.appendChild(row);
-    linkIndex++;
-});
+        const row = document.createElement("div");
+        row.className = "link-row";
+        row.innerHTML = `
+            <select name="link_types[]" class="link-type">
+                <option value="website">Сайт</option>
+                <option value="instagram">Instagram</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="telegram">Telegram</option>
+                <option value="other">Другое</option>
+            </select>
+            <input type="url" name="link_urls[]" placeholder="Введите ссылку" class="link-input" />
+            <button type="button" class="delete-link-btn">✕</button>
+        `;
+        linksContainer.appendChild(row);
+        linkIndex++;
+    });
 });
