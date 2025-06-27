@@ -11,6 +11,20 @@
     <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
     <link rel="stylesheet" href="/business/css/form/schedule-container.css">
     <link rel="stylesheet" href="/business/css/form/options.css">
+    <style>
+        /* делаем контейнер ссылок flex-ом */
+        .modal-content #links-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px; /* например, промежуток между строками */
+        }
+
+        /* ширина каждой строки ссылки */
+        .modal-content #links-container .link-row {
+        flex: 0 0 calc(50% - 40px);
+        /* или width: calc(50% - 40px); */
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
