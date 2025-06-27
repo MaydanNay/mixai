@@ -5,7 +5,7 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     const list = document.getElementById("main-chat-list");
     const item = document.createElement("div");
     item.className = "chat-item";
-    item.dataset.customerId = chat.customer_id;
+    item.dataset.customerId = customer_id;
 
     const avatarWrapper = document.createElement("div");
     avatarWrapper.className = "avatar-wrapper-chat";
@@ -21,6 +21,11 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
         <span class="chat-time">${new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
     `;
     item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
+    
+    if (unread) {
+        item.classList.add("unread");
+    }
+
     list.prepend(item);
 }
 
@@ -238,13 +243,20 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     document.getElementById("chat-title").textContent = customerName;
     document.getElementById("dialog-avatar").src = customerAvatar;
     const socialIcon = document.getElementById("social-icon");
-        if (iconMap[service]) {
-            socialIcon.src = iconMap[service];
-            socialIcon.style.display = 'block';
-        } else {
-            socialIcon.src = '';
-            socialIcon.style.display = 'none';
-        }
+    if (iconMap[service]) {
+        socialIcon.src = iconMap[service];
+        socialIcon.style.display = 'block';
+    } else {
+        socialIcon.src = '';
+        socialIcon.style.display = 'none';
+    }
+
+    // Снимаем статус "непрочитано"
+    const chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
+    if (chatItem) {
+        chatItem.classList.remove("unread");
+    }
+
     const chatInputContainer = document.querySelector(".chat-input-container");
     const manualResponseBtn = document.getElementById("manual-response-btn");
     const timerDiv = document.getElementById("manual-response-timer");
