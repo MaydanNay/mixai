@@ -57,8 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 console.log("Все customerId в DOM:", allChatIds);
 
                 // Ищем существующий чат
-                let chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
-                console.log("customerId в DOM:", chatItem);
+                let chatItem = document.querySelector(`.chat-item[data-customer-id=${customerId}]`);
 
                 const list = document.getElementById("main-chat-list");
                 const lastMessage = msg.message.text_response || (msg.message.attachments ? 'Вложение' : '');
