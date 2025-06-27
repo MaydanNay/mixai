@@ -7,7 +7,6 @@ from src.modules.clients.business_platform.controllers.agent_data import agent_d
 from src.modules.clients.business_platform.controllers.connect_crm import connect_crm
 from src.modules.clients.business_platform.controllers.social_media import social_media
 from src.modules.clients.business_platform.controllers.business_profile import business_profile
-from src.modules.clients.business_platform.controllers.business_dashboard import business_dashboard
 from src.modules.clients.business_platform.controllers.bussiness_notifications import bussiness_notifications
 from src.modules.clients.business_platform.controllers.business_update_profile import business_update_profile
 from src.modules.auth.waba.client.controller.waba_mailing import waba_mailing
@@ -32,7 +31,6 @@ agent_data(business_router, templates)
 connect_crm(business_router, templates)
 social_media(business_router, templates)
 business_profile(business_router, templates)
-business_dashboard(business_router, templates)
 bussiness_notifications(business_router, templates)
 business_update_profile(business_router, templates)
 
