@@ -37,9 +37,12 @@ document.addEventListener("DOMContentLoaded", function () {
     // Делегированное удаление
     phoneContainer.addEventListener("click", e => {
         if (e.target.classList.contains("delete-phone-btn")) {
-            const row = e.target.closest(".phone-row");
-            if (!row.classList.contains("initial")) {
+            const rows = phoneContainer.querySelectorAll(".phone-row");
+            if (rows.length > 1) {
+                const row = e.target.closest(".phone-row");
                 row.remove();
+            } else {
+                alert("Нельзя удалить последний номер телефона.");
             }
         }
     });
@@ -64,9 +67,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     linksContainer.addEventListener("click", e => {
         if (e.target.classList.contains("delete-link-btn")) {
-            const row = e.target.closest(".link-row");
-            if (!row.classList.contains("initial")) {
+            const rows = linksContainer.querySelectorAll(".link-row");
+            if (rows.length > 1) {
+                const row = e.target.closest(".link-row");
                 row.remove();
+            } else {
+                alert("Нельзя удалить последнюю ссылку.");
             }
         }
     });
