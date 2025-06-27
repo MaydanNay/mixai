@@ -37,39 +37,53 @@ document.addEventListener("DOMContentLoaded", () => {
     //         console.error("Некорректный формат сообщения WebSocket:", event.data);
     //     }
     // };
-    
+
     socket.onmessage = (event) => {
         console.log("Необработанное сообщение:", event.data);
         let msg;
         try {
             msg = JSON.parse(event.data);
-            
-            // Обработка всех типов сообщений
+
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
-                const customerId = String(msg.customer_id);
-                const chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
+                const customerId = String(msg.customer_id); // Приводим к строке для единообразия
+                console.log(`Обработка сообщения для customerId: ${customerId}`);
+
+                // Ищем существующий чат
+                let chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
+                const list = document.getElementById("main-chat-list");
                 const lastMessage = msg.message.text_response || (msg.message.attachments ? 'Вложение' : '');
                 const lastTime = msg.message.created_at ? new Date(msg.message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
                 if (chatItem) {
-                    // Обновляем существующий элемент
+                    // Обновляем существующий чат
+                    console.log(`Обновляем чат для ${customerId}`);
                     const lastMessageEl = chatItem.querySelector('.chat-last-message');
-                    lastMessageEl.textContent = lastMessage;
                     const timeEl = chatItem.querySelector('.chat-time');
+                    lastMessageEl.textContent = lastMessage;
                     timeEl.textContent = lastTime;
 
-                    // Перемещаем чат в начало списка
-                    const list = document.getElementById("main-chat-list");
+                    // Обновляем имя и аватар, если они есть в сообщении
+                    const nameEl = chatItem.querySelector('.chat-name');
+                    if (msg.customer_name && nameEl.textContent !== msg.customer_name) {
+                        nameEl.textContent = msg.customer_name;
+                    }
+                    const avatarEl = chatItem.querySelector('.chat-avatar');
+                    if (msg.customer_avatar && avatarEl.src !== msg.customer_avatar) {
+                        avatarEl.src = msg.customer_avatar;
+                    }
+
+                    // Перемещаем в начало списка
                     list.prepend(chatItem);
 
                     // Управление статусом "непрочитано"
                     if (msg.type === "new_message" && customerId !== String(currentChatId)) {
-                        chatItem.classList.add("unread"); // Новое сообщение от клиента, чат не открыт
+                        chatItem.classList.add("unread");
                     } else {
-                        chatItem.classList.remove("unread"); // Чат открыт или сообщение от бизнеса/AI
+                        chatItem.classList.remove("unread");
                     }
                 } else if (msg.type === "new_message") {
-                    // Добавляем новый чат, только для новых сообщений от клиента
+                    // Добавляем новый чат только для новых сообщений
+                    console.log(`Чат для ${customerId} не найден, добавляем новый`);
                     addChatListItem({
                         customer_id: customerId,
                         customer_name: msg.customer_name || 'Неизвестный клиент',
@@ -77,23 +91,25 @@ document.addEventListener("DOMContentLoaded", () => {
                         last_message: lastMessage,
                         last_time: msg.message.created_at,
                         service: msg.service || 'unknown',
-                        unread: true // Новое сообщение всегда непрочитано
+                        unread: true
                     });
+                } else {
+                    console.warn(`Чат для ${customerId} не найден и не является новым сообщением`);
                 }
 
-                // Если сообщение для текущего чата, добавляем его в диалог
+                // Добавляем сообщение в текущий чат
                 if (customerId === String(currentChatId)) {
                     const role = msg.type === "sent_message" ? "business" : (msg.type === "ai_response" ? "assistant" : msg.message.role);
                     appendMessage(msg.message, role, msg.message.created_at);
                 }
 
-                // Показываем уведомление для новых сообщений, если чат не открыт
+                // Показываем уведомление для новых сообщений
                 if (msg.type === "new_message" && customerId !== String(currentChatId)) {
                     showNotification(`Поступило новое сообщение от ${msg.customer_name || 'Неизвестного клиента'}`);
                 }
             }
         } catch (e) {
-            console.error("Некорректный формат сообщения WebSocket:", e);
+            console.error("Ошибка обработки сообщения WebSocket:", e);
         }
     };
 
