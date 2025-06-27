@@ -29,8 +29,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-
-
     const phoneContainer = document.getElementById("phone-container");
     const addPhoneBtn = document.getElementById("add-phone");
     let phoneIndex = document.querySelectorAll(".phone-row").length + 1;
