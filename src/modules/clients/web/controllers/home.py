@@ -24,7 +24,7 @@ def home(web_router: APIRouter, templates: Jinja2Templates):
             if role == "manager":
                 return RedirectResponse(url="/manager/dashboard", status_code=303)
             elif role == "business":
-                return RedirectResponse(url="/business/dashboard", status_code=303)
+                return RedirectResponse(url="/business/agent", status_code=303)
             else:
                 logging.info(f"Неизвестная роль: {role}")
                 return RedirectResponse(url="/select-role", status_code=303)
@@ -37,7 +37,7 @@ def home(web_router: APIRouter, templates: Jinja2Templates):
                     if role == "manager":
                         return RedirectResponse(url="/manager/dashboard", status_code=303)
                     elif role == "business":
-                        return RedirectResponse(url="/business/dashboard", status_code=303)
+                        return RedirectResponse(url="/business/agent", status_code=303)
                 except JWTError:
                     logging.info("Ошибка декодирования JWT")
             return RedirectResponse(url="/select-role", status_code=303)

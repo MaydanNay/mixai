@@ -1,40 +1,42 @@
 import logging
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, Cookie, Form, Request
+from fastapi import APIRouter, Depends, Cookie, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.waba.waba_phone import waba_phone_register
+from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/social-media", response_class=HTMLResponse)
     async def get_social_media(
         request: Request,
-        instagram_auth_id: str | None = Cookie(default=None),
-        waba_id: int | None = Cookie(default=None),
+        current_user: dict = Depends(get_current_user_optional)
     ):
+        if not current_user:
+            return RedirectResponse(url="/business/login", status_code=303)
+        business_id = str(current_user.get("business_id"))
+        if not business_id:
+            return RedirectResponse(url="/business/login", status_code=303)
+    
         instagram_connected = False
         waba_connected = False
     
         # Проверяем наличие Instagram в БД
-        if instagram_auth_id:
-            query_inst = """
-                SELECT instagram_access_token 
-                FROM services.instagram_business
-                WHERE auth_instagram_id = $1;
-            """
-            instagram_token_result = await db_conn.execute_query(query_inst, (instagram_auth_id,))
-            instagram_connected = True if instagram_token_result else False
+        instagram_token_result = await db_conn.execute_query("""
+            SELECT instagram_access_token 
+            FROM services.instagram_business
+            WHERE business_id = $1;
+        """, (business_id,))
+        instagram_connected = True if instagram_token_result else False
 
         # Проверяем наличие WABA в БД
-        if waba_id:
-            query_waba = """
-                SELECT waba_phone_number_id 
-                FROM services.whatsapp_business
-                WHERE waba_id = $1
-            """
-            waba_token_result = await db_conn.execute_query(query_waba, (waba_id,))
-            waba_connected = True if waba_token_result else False
+        waba_token_result = await db_conn.execute_query("""
+            SELECT waba_phone_number_id 
+            FROM services.whatsapp_business
+            WHERE business_id = $1
+        """, (business_id,))
+        waba_connected = True if waba_token_result else False
 
         return templates.TemplateResponse("social-media.html", {
                 "request": request, 
@@ -44,12 +46,11 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.get("/business/instagram", response_class=HTMLResponse)
     async def get_instagram(request: Request, instagram_auth_id: str | None = Cookie(default=None)):
-        query = """
+        rows = await db_conn.execute_query("""
             SELECT business_name
             FROM services.instagram_business
             WHERE auth_instagram_id = $1
-        """
-        rows = await db_conn.execute_query(query, (instagram_auth_id,))
+        """, (instagram_auth_id,))
         if rows:
             first = rows[0]
             business_name = first["business_name"]
@@ -66,12 +67,11 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.get("/business/waba", response_class=HTMLResponse)
     async def get_whatsapp(request: Request, waba_id: str = Cookie(None)):        
-        query = """
+        rows = await db_conn.execute_query("""
             SELECT waba_phone_number, waba_access_token
             FROM services.whatsapp_business
             WHERE waba_id = $1
-        """
-        rows = await db_conn.execute_query(query, (int(waba_id),))
+        """, (int(waba_id),))
         if rows:
             first = rows[0]
             waba_phone_number = first["waba_phone_number"]
@@ -95,12 +95,11 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.post("/business/waba/phone/register", response_class=HTMLResponse)
     async def post_whatsapp_register(waba_id: int | None = Cookie(default=None), code: int = Form(...)):
         # Проверяем наличие WABA в БД
-        query_waba = """
+        rows = await db_conn.execute_query("""
             SELECT waba_phone_number_id 
             FROM services.whatsapp_business
             WHERE waba_id = $1
-        """
-        rows = await db_conn.execute_query(query_waba, (waba_id,))
+        """, (waba_id,))
         if rows:
             first = rows[0]
             waba_phone_number_id = first["waba_phone_number_id"]
@@ -115,10 +114,10 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         if result.startswith("Ошибка"):
             content = f"""
                 <html>
-                <body>
-                    <h1>Ошибка при регистрации номера</h1>
-                    <p>{result}</p>
-                </body>
+                    <body>
+                        <h1>Ошибка при регистрации номера</h1>
+                        <p>{result}</p>
+                    </body>
                 </html>
             """
             return HTMLResponse(content=content, status_code=400)

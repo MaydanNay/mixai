@@ -92,5 +92,5 @@ def auth_pasiflora(auth_router: APIRouter, templates: Jinja2Templates):
         # Успешная авторизация Pasiflora
         result = data.get("result")
         logging.info(f"Интеграция Pasiflora прошла успешно: {result}")
-        return RedirectResponse(url="/business/dashboard", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse(url="/business/connect-crm", status_code=status.HTTP_303_SEE_OTHER)
 
