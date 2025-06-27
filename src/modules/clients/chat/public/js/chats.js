@@ -2,13 +2,57 @@ let currentChatId = null;
 let currentChatService = null;
 let currentCustomerAvatar = null;
 
+function renderChats() {
+    const list = document.getElementById("main-chat-list");
+    list.innerHTML = "";
+
+    // отфильтруем chatsData по socialFilter
+    const filtered = chatsData.filter(chat => {
+        switch (socialFilter) {
+            case "whatsapp":
+                return chat.service === "whatsapp_business_account";
+            case "instagram":
+                return chat.service === "instagram";
+            case "telegram":
+                return chat.service === "telegram";
+            case "all":
+            default:
+                return true;
+        }
+    });
+
+    // рендерим отфильтрованный массив
+    filtered.forEach(chat => {
+        const lastMsg = chat.last_message || "Нет сообщений";
+        const lastTime = chat.last_time 
+            ? new Date(chat.last_time)
+                .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : "";
+        const el = document.createElement("div");
+        el.className = `chat-item${chat.unread ? " unread" : ""}`;
+        el.dataset.customerId = chat.customer_id;
+        el.onclick = () => navigateToChat(chat.customer_id, chat.customer_name, chat.customer_avatar, chat.service);
+        const socialIconSrc = iconMap[chat.service] || '';
+        el.innerHTML = `
+            <div class="avatar-wrapper-chat">
+                <img src="${chat.customer_avatar}" alt="Avatar" class="chat-avatar">
+                <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
+            </div>
+            <div class="chat-details">
+                <p class="chat-name">${chat.customer_name}</p>
+                <p class="chat-message">${lastMsg}</p>
+            </div>
+            <div class="chat-time">${lastTime}</div>
+        `;
+        list.appendChild(el);
+    });
+}
+
 function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
-    console.log("Adding chat item with customer_id:", customer_id);
     const list = document.getElementById("main-chat-list");
     const item = document.createElement("div");
     item.className = "chat-item";
     item.dataset.customerId = customer_id;
-    console.log("Set dataset.customerId to:", item.dataset.customerId);
     
     const socialIconSrc = iconMap[service] || '';
     const avatarWrapper = document.createElement("div");
@@ -18,18 +62,18 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
         <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
     `;
 
-    // Создаём chat-info
-    const chatInfo = document.createElement("div");
-    chatInfo.className = "chat-info";
-    chatInfo.innerHTML = `
+    // Создаём chat-details (вместо chat-info)
+    const chatDetails = document.createElement("div");
+    chatDetails.className = "chat-details";
+    chatDetails.innerHTML = `
         <p class="chat-name">${customer_name}</p>
         <p class="chat-last-message">${last_message}</p>
     `;
 
-    // Создаём chat-time
-    const timeSpan = document.createElement("span");
-    timeSpan.className = "chat-time";
-    timeSpan.textContent = new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    // Создаём chat-time как div (вместо span)
+    const timeDiv = document.createElement("div");
+    timeDiv.className = "chat-time";
+    timeDiv.textContent = new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     // Добавляем все части в item
     item.appendChild(avatarWrapper);

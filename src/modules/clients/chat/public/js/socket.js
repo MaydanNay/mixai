@@ -60,7 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (chatItem) {
                     // Обновляем существующий чат
                     console.log(`Обновляем чат для ${customerId}`);
-                    const lastMessageEl = chatItem.querySelector('.chat-last-message');
+                    const lastMessageEl = chatItem.querySelector('.chat-message');
                     const timeEl = chatItem.querySelector('.chat-time');
                     lastMessageEl.textContent = lastMessage;
                     timeEl.textContent = lastTime;
