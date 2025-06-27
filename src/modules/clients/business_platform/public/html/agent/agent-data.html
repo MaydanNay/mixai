@@ -166,7 +166,7 @@
                     <div id="phone-container">
                         {% for phone in agent_data.business_phones %}
                             <div class="phone-row">
-                                <input type="text" name="phones" value="{{ phone }}" placeholder="Введите номер телефона" class="phone-input">
+                                <input type="text" name="phones[]" value="{{ phone }}" placeholder="Введите номер телефона" class="phone-input">
                                 <button type="button" class="delete-phone-btn">✕</button>
                             </div>
                         {% endfor %}
@@ -182,14 +182,14 @@
                     <div id="links-container">
                         {% for link in agent_data.business_links %}
                             <div class="link-row">
-                                <select name="link_types" class="link-type">
+                                <select name="link_types[]" class="link-type">
                                     <option value="website" {% if link.type == 'website' %}selected{% endif %}>Сайт</option>
                                     <option value="instagram" {% if link.type == 'instagram' %}selected{% endif %}>Instagram</option>
                                     <option value="whatsapp" {% if link.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
                                     <option value="telegram" {% if link.type == 'telegram' %}selected{% endif %}>Telegram</option>
                                     <option value="other" {% if link.type == 'other' %}selected{% endif %}>Другое</option>
                                 </select>
-                                <input type="url" name="link_urls" value="{{ link.url }}" placeholder="Введите ссылку" class="link-input">
+                                <input type="url" name="link_urls[]" value="{{ link.url }}" placeholder="Введите ссылку" class="link-input">
                                 <button type="button" class="delete-link-btn">✕</button>
                             </div>
                         {% endfor %}
