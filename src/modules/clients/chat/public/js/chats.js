@@ -3,14 +3,14 @@ let currentChatService = null;
 let currentCustomerAvatar = null;
 
 function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
+    console.log("Adding chat item with customer_id:", customer_id);
     const list = document.getElementById("main-chat-list");
     const item = document.createElement("div");
     item.className = "chat-item";
     item.dataset.customerId = customer_id;
-
+    console.log("Set dataset.customerId to:", item.dataset.customerId);
+    
     const socialIconSrc = iconMap[service] || '';
-
-    // Создаём avatarWrapper и добавляем в него аватар и иконку
     const avatarWrapper = document.createElement("div");
     avatarWrapper.className = "avatar-wrapper-chat";
     avatarWrapper.innerHTML = `
