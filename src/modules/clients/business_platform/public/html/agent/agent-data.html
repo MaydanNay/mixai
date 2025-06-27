@@ -182,7 +182,7 @@
                     <div id="links-container">
                         {% for link in agent_data.business_links %}
                             <div class="link-row">
-                                <select name="link_types[]" class="link-type">
+                                <select name="link_types" class="link-type">
                                     <option value="website" {% if link.type == 'website' %}selected{% endif %}>Сайт</option>
                                     <option value="instagram" {% if link.type == 'instagram' %}selected{% endif %}>Instagram</option>
                                     <option value="whatsapp" {% if link.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
