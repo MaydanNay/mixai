@@ -123,6 +123,7 @@ async def get_current_user_optional(response: Response, access_token: str = Cook
             if not refresh_token:
                 return None
             try:
+                logging.info(f"access_token истек, генерируем refresh")
                 old = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
             except JWTError:
                 return None
