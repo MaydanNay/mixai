@@ -80,20 +80,6 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     item.appendChild(chatDetails);
     item.appendChild(timeDiv);
 
-    // // Создаём chat-time
-    // const timeSpan = document.createElement("span");
-    // timeSpan.className = "chat-time";
-    // timeSpan.textContent = new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    // item.innerHTML = `
-    //     <img src="${customer_avatar}" class="chat-avatar">
-    //     <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
-    //     <div class="chat-info">
-    //         <p class="chat-name">${customer_name}</p>
-    //         <p class="chat-last-message">${last_message}</p>
-    //     </div>
-    //     <span class="chat-time">${new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-    // `;
     item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
     
     if (unread) {

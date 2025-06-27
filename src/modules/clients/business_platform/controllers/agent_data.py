@@ -203,7 +203,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             DO UPDATE SET agent_instructions = EXCLUDED.agent_instructions;
         """, params=(business_id, agent_id, agent_instructions), fetch=False)
 
-        return RedirectResponse(url="/business/agent/edit", status_code=303)
+        return RedirectResponse(url="/business/agent", status_code=303)
 
 
     @business_router.get("/business/agent/skills", response_class=HTMLResponse)
