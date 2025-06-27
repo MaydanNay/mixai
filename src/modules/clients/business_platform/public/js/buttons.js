@@ -16,9 +16,10 @@ document.addEventListener("DOMContentLoaded", function () {
             window.location.href = "/business/ai-staff/connect-crm/connect-crm.html";
         });
     }
+});
 
+document.addEventListener("DOMContentLoaded", function () {
     const buttons = document.querySelectorAll('.accordion-btn');
-
     buttons.forEach(btn => {
         btn.addEventListener('click', () => {
             const content = btn.nextElementSibling;
@@ -36,7 +37,10 @@ document.addEventListener("DOMContentLoaded", function () {
     // Делегированное удаление
     phoneContainer.addEventListener("click", e => {
         if (e.target.classList.contains("delete-phone-btn")) {
-            e.target.closest(".phone-row").remove();
+            const row = e.target.closest(".phone-row");
+            if (!row.classList.contains("initial")) {
+                row.remove();
+            }
         }
     });
 
@@ -60,7 +64,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     linksContainer.addEventListener("click", e => {
         if (e.target.classList.contains("delete-link-btn")) {
-            e.target.closest(".link-row").remove();
+            const row = e.target.closest(".link-row");
+            if (!row.classList.contains("initial")) {
+                row.remove();
+            }
         }
     });
 

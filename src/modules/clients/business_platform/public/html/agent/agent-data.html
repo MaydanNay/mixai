@@ -164,7 +164,7 @@
                 <div class="modal-content">
                     <label for="business_phone" class="visible-label">Номер телефона</label>
                     <div id="phone-container">
-                        {% for phone in agent_data.business_phones %}
+                        <!-- {% for phone in agent_data.business_phones %}
                             <div class="phone-row">
                                 <input type="text" name="phones[]" value="{{ phone }}" placeholder="Введите номер телефона" class="phone-input">
                                 <button type="button" class="delete-phone-btn">✕</button>
@@ -174,7 +174,19 @@
                                 <input type="text" name="phones[]" placeholder="Введите номер телефона" class="phone-input">
                                 <button type="button" class="delete-phone-btn">✕</button>
                             </div>
-                        {% endfor %}
+                        {% endfor %} -->
+
+                        {% if agent_data.business_phones %}
+                            {% for phone in agent_data.business_phones %}
+                                <div class="phone-row initial">
+                                    <input type="text" name="phones[]" value="{{ phone }}" placeholder="Введите номер телефона" class="phone-input">
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="phone-row initial">
+                                <input type="text" name="phones[]" placeholder="Введите номер телефона" class="phone-input">
+                            </div>
+                        {% endif %}
                     </div>
                     <button type="button" id="add-phone" class="add-input-btn add-phone-btn">
                         Добавить номер
@@ -185,7 +197,7 @@
 
                     <label class="visible-label">Ссылки:</label>
                     <div id="links-container">
-                        {% for link in agent_data.business_links %}
+                        <!-- {% for link in agent_data.business_links %}
                             <div class="link-row">
                                 <select name="link_types[]" class="link-type">
                                     <option value="website" {% if link.type == 'website' %}selected{% endif %}>Сайт</option>
@@ -209,7 +221,34 @@
                                 <input type="url" name="link_urls[]" placeholder="Введите ссылку" class="link-input">
                                 <button type="button" class="delete-link-btn">✕</button>
                             </div>
-                        {% endfor %}
+                        {% endfor %} -->
+                        {% if agent_data.business_links %}
+                            {% for link in agent_data.business_links %}
+                                <div class="link-row initial">
+                                    <select name="link_types[]" class="link-type">
+                                        <option value="website" {% if link.type == 'website' %}selected{% endif %}>Сайт</option>
+                                        <option value="instagram" {% if link.type == 'instagram' %}selected{% endif %}>Instagram</option>
+                                        <option value="whatsapp" {% if link.type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
+                                        <option value="telegram" {% if link.type == 'telegram' %}selected{% endif %}>Telegram</option>
+                                        <option value="other" {% if link.type == 'other' %}selected{% endif %}>Другое</option>
+                                    </select>
+                                    <input type="url" name="link_urls[]" value="{{ link.url }}" placeholder="Введите ссылку" class="link-input">
+                                    <!-- Кнопка удаления убрана -->
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="link-row initial">
+                                <select name="link_types[]" class="link-type">
+                                    <option value="website">Сайт</option>
+                                    <option value="instagram">Instagram</option>
+                                    <option value="whatsapp">WhatsApp</option>
+                                    <option value="telegram">Telegram</option>
+                                    <option value="other">Другое</option>
+                                </select>
+                                <input type="url" name="link_urls[]" placeholder="Введите ссылку" class="link-input">
+                                <!-- Кнопка удаления убрана -->
+                            </div>
+                        {% endif %}
                     </div>
                     <button type="button" id="add-link" class="add-input-btn add-phone-btn">
                         Добавить ссылку
