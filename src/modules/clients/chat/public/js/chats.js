@@ -1,5 +1,6 @@
 let currentChatId = null;
 let currentChatService = null;
+let currentCustomerAvatar = null;
 
 function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
     const list = document.getElementById("main-chat-list");
@@ -34,6 +35,18 @@ function appendMessage(message, role, created_at = null) {
     const container = document.getElementById("chat-messages");
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
+
+    // Добавляем аватар и иконку соцсети для сообщений от customer
+    if (role === 'customer' && currentCustomerAvatar) {
+        const avatarWrapper = document.createElement("div");
+        avatarWrapper.className = "avatar-wrapper-chat";
+        const socialIconSrc = iconMap[currentChatService] || '';
+        avatarWrapper.innerHTML = `
+            <img src="${currentCustomerAvatar}" class="chat-avatar">
+            <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
+        `;
+        wrapper.appendChild(avatarWrapper);
+    }
 
     const contentDiv = document.createElement("div");
     contentDiv.className = "message-content";
@@ -235,6 +248,7 @@ function appendMessage(message, role, created_at = null) {
 async function navigateToChat(customerId, customerName, customerAvatar, service) {
     currentChatId = customerId;
     currentChatService = service;
+    currentCustomerAvatar = customerAvatar;
     
     openChat();
 
