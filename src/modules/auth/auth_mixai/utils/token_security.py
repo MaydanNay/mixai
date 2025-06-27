@@ -15,6 +15,8 @@ ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS"))
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))
+if not ACCESS_TOKEN_EXPIRE_MINUTES:
+    logging.info(f"ACCESS_TOKEN_EXPIRE_MINUTES нет доступа {ACCESS_TOKEN_EXPIRE_MINUTES}")
 
 def serialize_data(data: dict) -> dict:
     serialized = {}
@@ -24,7 +26,6 @@ def serialize_data(data: dict) -> dict:
         else:
             serialized[key] = value
     return serialized
-
 
 def create_access_token(data: dict):
     """Создаем access-токен с коротким сроком действия"""
@@ -67,12 +68,11 @@ async def store_refresh_token(token_data: dict):
     role = token_data.get("role")
 
     # Сохраняем в БД
-    insert_query = """
-        INSERT INTO auth.refresh_tokens (jti, user_id, role, expires_at)
-        VALUES ($1, $2, $3, $4);
-    """
     try:
-        await db_conn.execute_query(insert_query, params=(jti, user_id, role, expires_at), fetch=False)
+        await db_conn.execute_query("""
+            INSERT INTO auth.refresh_tokens (jti, user_id, role, expires_at)
+            VALUES ($1, $2, $3, $4);
+        """, params=(jti, user_id, role, expires_at), fetch=False)
     except Exception as e:
         logging.error(f"Ошибка сохранения refresh token: {e}")
         raise
