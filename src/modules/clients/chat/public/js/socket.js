@@ -48,8 +48,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 const customerId = String(msg.customer_id);
                 console.log(`Обработка сообщения для customerId: ${customerId}`);
 
-                const allChatIds = Array.from(document.querySelectorAll('.chat-item')).map(item => item.dataset.customerId);
-                console.log(`Все customerId в DOM:`, allChatIds);
+                setTimeout(() => {
+                    const allChatIds = Array.from(document.querySelectorAll('.chat-item')).map(item => item.dataset.customerId);
+                    console.log("Initial chat IDs after load:", allChatIds);
+                }, 100);
+                
+                const allChatIds = Array.from(document.querySelectorAll('.chat-item')).map(item => item.getAttribute('data-customer-id'));
+                console.log("Все customerId в DOM:", allChatIds);
 
                 // Ищем существующий чат
                 let chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
