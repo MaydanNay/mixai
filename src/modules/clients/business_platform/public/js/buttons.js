@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Добавление номера телефона
     addPhoneBtn.addEventListener("click", () => {
-        console.log("Adding phone row");
+        console.log("Добавлено поле для ввода номера телефона");
         const row = document.createElement("div");
         row.className = "phone-row";
         row.innerHTML = `
@@ -66,6 +66,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Добавление ссылки
     addLinkBtn.addEventListener("click", () => {
+        console.log("Добавлено поле для ввода ссылки");
         const row = document.createElement("div");
         row.className = "link-row";
         row.innerHTML = `
