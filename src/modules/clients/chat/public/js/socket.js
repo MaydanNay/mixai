@@ -12,10 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
             msg = JSON.parse(event.data);
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
                 const customerId = String(msg.customer_id);
-                console.log(`Обработка сообщения для customerId: ${customerId}`);
-
-                const allChatIds = Array.from(document.querySelectorAll('.chat-item')).map(item => item.getAttribute('data-customer-id'));
-                console.log("Все customerId в DOM:", allChatIds);
 
                 // Ищем существующий чат
                 let chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
@@ -25,8 +21,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 const lastTime = msg.message.created_at ? new Date(msg.message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
                 if (chatItem) {
-                    // Обновляем существующий чат
-                    console.log(`Обновляем чат для ${customerId}`);
                     const lastMessageEl = chatItem.querySelector('.chat-message');
                     const timeEl = chatItem.querySelector('.chat-time');
                     lastMessageEl.textContent = lastMessage;
@@ -52,7 +46,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         chatItem.classList.remove("unread");
                     }
                 } else if (msg.type === "new_message") {
-                    // Добавляем новый чат только для новых сообщений
                     console.log(`Чат для ${customerId} не найден, добавляем новый`);
                     addChatListItem({
                         customer_id: customerId,

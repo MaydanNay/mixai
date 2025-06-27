@@ -117,7 +117,7 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
 
         # Устанавливаем куки и редирект
         response = RedirectResponse(url=f"/mxr", status_code=303)
-        await set_cookies(response, {f"access_token": access_token, "refresh_token": refresh_token})
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
         return response
     
     return auth_router
