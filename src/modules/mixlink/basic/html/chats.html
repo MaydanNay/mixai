@@ -102,7 +102,7 @@
 
     <div class="chat-dialog hidden" id="chat-dialog">
         <div class="chat2-header">
-            <button class="back-button" onclick="backToChatList()">
+            <button class="back-button" id="backButton">
                 <img src="/chat/images/back.png" alt="Back" class="back-icon">
             </button>
         </div>
@@ -184,17 +184,17 @@
 
 {% block extra_js %}
     <script>
-        const agentId = "{{ agent_id }}";
-        const chatsData = {{ chats|tojson }};
-        console.log("chatsData:", chatsData);
+        window.initialChats = {{ chats|tojson }};
+        window.agentId = "{{ agent_id }}";
+        console.log("initialChats:", window.initialChats);
     </script>
     <script src="/chat/js/social-icon.js"></script>
     <script src="/chat/js/chats.js"></script>
-    <script>
+    <!-- <script>
         chatsData.forEach(chat => addChatListItem(chat));
         const allChatIds = Array.from(document.querySelectorAll('.chat-item')).map(item => item.dataset.customerId);
         console.log("Initial chat IDs after load:", allChatIds);
-    </script>
+    </script> -->
     <script src="/chat/js/socket.js"></script>
     <script src="/chat/js/media.js"></script>
     <script src="/chat/js/manualResponse.js"></script>
@@ -242,12 +242,11 @@
             dialog.classList.remove('hidden');
             document.getElementById('bottomNav').classList.add('hide');
         }
-        function backToChatList() {
-            document.getElementById('chat-dialog').classList.add('hidden');
-            document.getElementById('main-chat-list').classList.remove('hidden');
-            document.getElementById('bottomNav').classList.remove('hide');
-            document.getElementById('chat-messages').innerHTML = '';
-            window.location.reload();
-        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            renderChats();
+            document.getElementById('backButton').addEventListener('click', backToChatList);
+        });
     </script>
 {% endblock %}

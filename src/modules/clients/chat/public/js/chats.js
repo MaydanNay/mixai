@@ -1,6 +1,23 @@
 let currentChatId = null;
 let currentChatService = null;
 let currentCustomerAvatar = null;
+let chatsData = window.initialChats || [];
+
+// функция для загрузки свежих данных
+async function fetchChats() {
+  try {
+    const resp = await fetch(`/api/chats`);
+    if (!resp.ok) throw new Error("Не удалось получить чаты");
+    const data = await resp.json();
+    // перезаписываем chatsData
+    chatsData.length = 0;
+    chatsData.push(...data);
+    renderChats();
+  } catch (err) {
+    console.error(err);
+    showNotification("Ошибка обновления списка чатов");
+  }
+}
 
 function renderChats() {
     const list = document.getElementById("main-chat-list");
@@ -89,6 +106,13 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     list.prepend(item);
 }
 
+async function backToChatList() {
+    document.getElementById('chat-dialog').classList.add('hidden');
+    document.getElementById('main-chat-list').classList.remove('hidden');
+    document.getElementById('bottomNav').classList.remove('hide');
+    document.getElementById('chat-messages').innerHTML = '';
+    await fetchChats();
+}
 
 function appendMessage(message, role, created_at = null) {
     const container = document.getElementById("chat-messages");

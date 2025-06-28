@@ -19,6 +19,72 @@ from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
+async def a(business_id):
+    customers = await db_conn.execute_query('''
+        SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, lm.role, lm.message, lm.created_at
+        FROM bots.bot_customers bc
+        LEFT JOIN LATERAL (
+            SELECT role, message, created_at
+            FROM (
+                SELECT 'customer' as role, customer_message as message, created_at
+                FROM bots.bot_customer_messages bcm
+                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.customer_message IS NOT NULL
+                UNION ALL
+                SELECT 'assistant' as role, assistant_response as message, created_at
+                FROM bots.bot_customer_messages bcm
+                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.assistant_response IS NOT NULL
+                UNION ALL
+                SELECT 'business' as role, business_response as message, created_at
+                FROM bots.bot_customer_messages bcm
+                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.business_response IS NOT NULL
+            ) all_messages
+            ORDER BY created_at DESC
+            LIMIT 1
+        ) lm ON TRUE
+        WHERE bc.business_id = $1
+        ORDER BY lm.created_at DESC
+    ''', params=(business_id,), fetch=True)
+    logging.info(f"[chat_get] customers: {customers}")
+
+    ready = []
+    for customer in customers:
+        # Парсим сообщение (предполагается, что оно хранится как JSON-строка)
+        if customer["message"]:
+            try:
+                msg = json.loads(customer["message"])
+            except json.JSONDecodeError:
+                msg = {"content": customer["message"]}
+        else:
+            msg = {"content": ""}
+
+        text = msg.get("content", "") or ""
+        attachments = msg.get("attachments", []) or []
+
+        # Формируем превью сообщения
+        if attachments:
+            ext = attachments[0].split('.')[-1].lower()
+            preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
+        elif text.strip():
+            preview = text
+        else:
+            preview = "Нет сообщений"
+
+        last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
+
+        # Определяем статус "непрочитано" — если последнее сообщение от клиента
+        unread = customer["role"] == "customer"
+
+        ready.append({
+            "service": customer["service"],
+            "customer_id": str(customer["customer_id"]),
+            "customer_name": customer["customer_name"],
+            "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
+            "last_message": preview,
+            "last_time": last_time,
+            "unread": unread
+        })
+    return ready
+
 def normalize_attachments(raw_atts):
     atts = []
     for att in raw_atts or []:
@@ -67,6 +133,23 @@ def sanitize_filename(filename: str) -> str:
     return filename[:50]
     
 def chat(mixs_router: APIRouter, templates):
+
+    @mixs_router.get("/api/chats")
+    async def chat_get(current_user: dict = Depends(get_current_user_optional)):
+        if current_user is None:
+            return RedirectResponse(url=f"/business/login", status_code=303)
+
+        business_id = str(current_user.get("business_id"))
+
+        # Определяем, владеет ли этой страницей текущий пользователь
+        is_owner = False
+        if current_user:
+            is_owner = bool(current_user.get("mxr"))
+
+        ready = await a(business_id)
+
+        return ready
+
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
@@ -80,69 +163,71 @@ def chat(mixs_router: APIRouter, templates):
         if current_user:
             is_owner = bool(current_user.get("mxr"))
 
-        customers = await db_conn.execute_query('''
-            SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, lm.role, lm.message, lm.created_at
-            FROM bots.bot_customers bc
-            LEFT JOIN LATERAL (
-                SELECT role, message, created_at
-                FROM (
-                    SELECT 'customer' as role, customer_message as message, created_at
-                    FROM bots.bot_customer_messages bcm
-                    WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.customer_message IS NOT NULL
-                    UNION ALL
-                    SELECT 'assistant' as role, assistant_response as message, created_at
-                    FROM bots.bot_customer_messages bcm
-                    WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.assistant_response IS NOT NULL
-                    UNION ALL
-                    SELECT 'business' as role, business_response as message, created_at
-                    FROM bots.bot_customer_messages bcm
-                    WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.business_response IS NOT NULL
-                ) all_messages
-                ORDER BY created_at DESC
-                LIMIT 1
-            ) lm ON TRUE
-            WHERE bc.business_id = $1
-            ORDER BY lm.created_at DESC
-        ''', params=(business_id,), fetch=True)
-        logging.info(f"[chat_get] customers: {customers}")
+        # customers = await db_conn.execute_query('''
+        #     SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, lm.role, lm.message, lm.created_at
+        #     FROM bots.bot_customers bc
+        #     LEFT JOIN LATERAL (
+        #         SELECT role, message, created_at
+        #         FROM (
+        #             SELECT 'customer' as role, customer_message as message, created_at
+        #             FROM bots.bot_customer_messages bcm
+        #             WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.customer_message IS NOT NULL
+        #             UNION ALL
+        #             SELECT 'assistant' as role, assistant_response as message, created_at
+        #             FROM bots.bot_customer_messages bcm
+        #             WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.assistant_response IS NOT NULL
+        #             UNION ALL
+        #             SELECT 'business' as role, business_response as message, created_at
+        #             FROM bots.bot_customer_messages bcm
+        #             WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.business_response IS NOT NULL
+        #         ) all_messages
+        #         ORDER BY created_at DESC
+        #         LIMIT 1
+        #     ) lm ON TRUE
+        #     WHERE bc.business_id = $1
+        #     ORDER BY lm.created_at DESC
+        # ''', params=(business_id,), fetch=True)
+        # logging.info(f"[chat_get] customers: {customers}")
 
-        ready = []
-        for customer in customers:
-            # Парсим сообщение (предполагается, что оно хранится как JSON-строка)
-            if customer["message"]:
-                try:
-                    msg = json.loads(customer["message"])
-                except json.JSONDecodeError:
-                    msg = {"content": customer["message"]}
-            else:
-                msg = {"content": ""}
+        # ready = []
+        # for customer in customers:
+        #     # Парсим сообщение (предполагается, что оно хранится как JSON-строка)
+        #     if customer["message"]:
+        #         try:
+        #             msg = json.loads(customer["message"])
+        #         except json.JSONDecodeError:
+        #             msg = {"content": customer["message"]}
+        #     else:
+        #         msg = {"content": ""}
 
-            text = msg.get("content", "") or ""
-            attachments = msg.get("attachments", []) or []
+        #     text = msg.get("content", "") or ""
+        #     attachments = msg.get("attachments", []) or []
 
-            # Формируем превью сообщения
-            if attachments:
-                ext = attachments[0].split('.')[-1].lower()
-                preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
-            elif text.strip():
-                preview = text
-            else:
-                preview = "Нет сообщений"
+        #     # Формируем превью сообщения
+        #     if attachments:
+        #         ext = attachments[0].split('.')[-1].lower()
+        #         preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
+        #     elif text.strip():
+        #         preview = text
+        #     else:
+        #         preview = "Нет сообщений"
 
-            last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
+        #     last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
 
-            # Определяем статус "непрочитано" — если последнее сообщение от клиента
-            unread = customer["role"] == "customer"
+        #     # Определяем статус "непрочитано" — если последнее сообщение от клиента
+        #     unread = customer["role"] == "customer"
 
-            ready.append({
-                "service": customer["service"],
-                "customer_id": str(customer["customer_id"]),
-                "customer_name": customer["customer_name"],
-                "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
-                "last_message": preview,
-                "last_time": last_time,
-                "unread": unread
-            })
+        #     ready.append({
+        #         "service": customer["service"],
+        #         "customer_id": str(customer["customer_id"]),
+        #         "customer_name": customer["customer_name"],
+        #         "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
+        #         "last_message": preview,
+        #         "last_time": last_time,
+        #         "unread": unread
+        #     })
+
+        ready = await a(business_id)
 
         return templates.TemplateResponse("basic/html/chats.html", {
             "request": request, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
