@@ -6,25 +6,13 @@ from dotenv import load_dotenv
 from typing import Optional, Tuple, Any
 
 # Загрузка переменных окружения
-# load_dotenv('src/config/.env', override=True)
-
-# 1) Подхватываем "дефолтный" (разработческий) файл без перезаписи
 load_dotenv("src/config/.env.development", override=False)
-
-# 2) Накрываем его ENV-файлом (production или development), с перезаписью
 ENV = os.getenv("ENV", "development")
 load_dotenv(f"src/config/.env.{ENV}", override=True)
 
 class Database:
     def __init__(self, prefix: str = ""):
         get = lambda k: os.getenv(f"{prefix}{k}")
-        # self.db_settings = {
-        #     'database': os.getenv('DB_NAME'),
-        #     'user': os.getenv('DB_USER'),
-        #     'password': os.getenv('DB_PASSWORD'),
-        #     'host': os.getenv('DB_HOST'),
-        #     'port': int(os.getenv('DB_PORT', 5432)),
-        # }
         self.db_settings = {
             'database': get("DB_NAME"),
             'user': get("DB_USER"),

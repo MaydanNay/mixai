@@ -19,5 +19,11 @@ RUN chmod +x wait-for-pg.sh \
 COPY src/ src/
 COPY .uploads/ uploads/
 
+ARG SSL_CERTFILE
+ARG SSL_KEYFILE
+
 # 6) Запуск приложения
-CMD ["./wait-for-pg.sh", "db", "5432", "maydan", "30", "--", "uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8080", "--ssl-certfile", "/app/ssl/localhost.pem", "--ssl-keyfile", "/app/ssl/localhost.key.pem"]
+CMD ["bash", "-lc", "./wait-for-pg.sh db 5432 30 -- \
+    uvicorn src.app:app --host 0.0.0.0 --port 8080 \
+    ${SSL_CERTFILE:+--ssl-certfile $SSL_CERTFILE} \
+    ${SSL_KEYFILE:+--ssl-keyfile $SSL_KEYFILE}"]

@@ -13,3 +13,8 @@ docker-compose -f docker/docker-compose.yml logs -f app
 git add .
 git commit -m "m"
 git push -u origin main
+
+# Сервер
+git pull origin main
+pm2 restart 0
+pm2 logs 0

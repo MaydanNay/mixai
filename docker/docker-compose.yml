@@ -1,3 +1,4 @@
+version: '3.8'
 services:
     db:
         image: postgres:16
@@ -28,17 +29,24 @@ services:
         build:
             context: ..
             dockerfile: docker/Dockerfile
-        ports:
+            args:
+                SSL_CERTFILE: /app/ssl/fullchain.pem
+                SSL_KEYFILE: /app/ssl/localhost-key.pem
+        ports: 
             - "8000:8080"
-        depends_on:
-            - db
-            - qdrant
         env_file:
             - ../src/config/.env.docker
         environment:
             - ENV=docker
+        #     - DATABASE_URL=postgresql://maydan:maydan2000223@db:5432/central_db
+        #     - PGUSER=maydan
+        #     - PGPASSWORD=maydan2000223
+        #     - PGDATABASE=central_db
         volumes:
-            - ../localhost.pem:/app/ssl/localhost.pem:ro
+            - ../fullchain.pem:/app/ssl/fullchain.pem:ro
             - ../localhost-key.pem:/app/ssl/localhost.key.pem:ro
+        depends_on:
+            - db
+            - qdrant
 volumes:
     postgres_data:
