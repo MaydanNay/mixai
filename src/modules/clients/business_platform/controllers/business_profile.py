@@ -1,6 +1,7 @@
 import os
 import logging
-from jose import jwt, JWTError
+import jwt
+from jwt import PyJWTError
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
@@ -57,7 +58,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                 jti = payload.get("jti")
                 if jti:
                     await revoke_refresh_token(jti)
-            except JWTError:
+            except PyJWTError:
                 pass
         redirect_response = RedirectResponse(url="/business/login", status_code=302)
         redirect_response.delete_cookie("access_token")

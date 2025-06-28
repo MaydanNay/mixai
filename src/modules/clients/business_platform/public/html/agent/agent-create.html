@@ -8,17 +8,20 @@
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
     <link rel="stylesheet" href="/business/css/form/edit-agent.css">
     <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
 {% endblock %}
 
 {% block content %}  
-    <div class="header">
+    <!-- <div class="header">
         <div class="header-title">Создание AI-сотрудника</div>
         <div class="header-right">
             <button class="close-button" id="close-button" onclick="window.location.href='/business/agent'">
                 <img src="/common/images/close_button.svg" alt="Закрыть" />
             </button>
         </div>
-    </div>
+    </div> -->
+
+    <h1 class="welcome-title">Создай себе AI-сотрудника совершенно бесплатно</h1>
     <div id="ai-modal-step4" class="modal">
         <div id="agent-create" class="modal-content">
             <form id="ai-style-form" action="/business/agent/create" method="post">
@@ -51,42 +54,61 @@
             </form>
         </div>
     </div>
+    {% if is_owner %}
+        <div class="bottom-nav" id="bottomNav">
+            <a class="nav-btn" href="/mxr">
+                <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
+            </a>
+            <a class="nav-btn" href="/chats">
+                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+            </a>
+            <a class="nav-btn active" href="/business/agent">
+                <img src="/mixlink/basic/images/brain.svg" alt="Агент">
+            </a>
+            <a class="nav-btn">
+                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+            </a>
+            <a class="nav-btn" href="/business-profile">
+                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+            </a>
+        </div>
+    {% endif %}
 {% endblock %}
 
 <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
   <script src="/business/js/openAuthPopup.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const btn = document.getElementById('bot_style_btn');
-      const list = document.getElementById('bot_style_list');
-      const hidden = document.getElementById('bot_style');
-      const btnText = btn.querySelector('.btn-text');
-      const container = document.querySelector('.input-dropdown');
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('bot_style_btn');
+            const list = document.getElementById('bot_style_list');
+            const hidden = document.getElementById('bot_style');
+            const btnText = btn.querySelector('.btn-text');
+            const container = document.querySelector('.input-dropdown');
 
-      // 1) Переключаем видимость списка ПО КЛИКУ на кнопку
-      btn.addEventListener('click', () => {
-        container.classList.toggle('open');
-      });
+            // 1) Переключаем видимость списка ПО КЛИКУ на кнопку
+            btn.addEventListener('click', () => {
+                container.classList.toggle('open');
+            });
 
-      // 2) При выборе <li>…
-      list.querySelectorAll('li').forEach(li => {
-        li.addEventListener('click', () => {
-          const value = li.dataset.value;
-          const text = li.textContent.trim();
+            // 2) При выборе <li>…
+            list.querySelectorAll('li').forEach(li => {
+                li.addEventListener('click', () => {
+                const value = li.dataset.value;
+                const text = li.textContent.trim();
 
-          hidden.value = value;       // скрытый input
-          btnText.textContent = text;     // текст кнопки
-          container.classList.remove('open');
+                hidden.value = value;       // скрытый input
+                btnText.textContent = text;     // текст кнопки
+                container.classList.remove('open');
+                });
+            });
+
+            // 3) Закрываем список кликом вне дропдауна
+            document.addEventListener('click', (e) => {
+                if (!container.contains(e.target)) {
+                    container.classList.remove('open');
+                }
+            });
         });
-      });
-
-      // 3) Закрываем список кликом вне дропдауна
-      document.addEventListener('click', (e) => {
-        if (!container.contains(e.target)) {
-          container.classList.remove('open');
-        }
-      });
-    });
   </script>
 {% endblock %}

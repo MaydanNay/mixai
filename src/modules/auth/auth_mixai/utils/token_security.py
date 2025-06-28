@@ -5,7 +5,9 @@ from uuid import UUID, uuid4
 from typing import Optional, Dict
 from fastapi import Cookie, Response
 from datetime import datetime, timedelta, timezone
-from jose import jwt, JWTError, ExpiredSignatureError
+import jwt
+from jwt import PyJWTError, ExpiredSignatureError
+
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
@@ -125,7 +127,7 @@ async def get_current_user_optional(response: Response, access_token: str = Cook
             try:
                 logging.info(f"access_token истек, генерируем refresh")
                 old = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-            except JWTError:
+            except PyJWTError:
                 return None
             
             old_jti = old.get("jti")
@@ -160,7 +162,7 @@ async def get_current_user_optional(response: Response, access_token: str = Cook
 
             # берём payload уже из нового токена
             payload = jwt.decode(new_access, SECRET_KEY, algorithms=[ALGORITHM])
-        except JWTError:
+        except PyJWTError:
             return None
     else:
         # нет access_token совсем

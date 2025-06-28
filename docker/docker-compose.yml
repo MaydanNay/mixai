@@ -1,32 +1,44 @@
-version: '3'
 services:
-  app:
-    build:
-      context: .  # Контекст сборки — корень проекта
-      dockerfile: docker/Dockerfile  # Путь к Dockerfile в поддиректории
-    ports:
-      - "8080:8080"  # Порт приложения из app.py
-    depends_on:
-      - db  # Зависимость от сервиса базы данных
-    environment:
-      - DB_NAME=central_db
-      - DB_USER=maydan
-      - DB_PASSWORD=maydan2000223
-      - DB_HOST=db  # Имя сервиса базы данных в Docker Compose
-      - DB_PORT=5432
-    volumes:
-      - ./config/.env:/app/config/.env  # Монтируем .env файл для app.py
+    db:
+        image: postgres:16
+        ports:
+            - "5432:5432"
+        environment:
+            POSTGRES_USER: maydan
+            POSTGRES_PASSWORD: maydan2000223
+            POSTGRES_DB: central_db
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+            - ./postgres-init/:/docker-entrypoint-initdb.d/
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+            interval: 5s
+            retries: 5
 
-  db:
-    image: postgres:16  # Используем PostgreSQL 14 (можно изменить версию)
-    environment:
-      POSTGRES_USER: maydan
-      POSTGRES_PASSWORD: maydan2000223
-      POSTGRES_DB: central_db
-    ports:
-      - "5432:5432"  # Открываем порт для доступа к базе снаружи
-    volumes:
-      - postgres_data:/var/lib/postgresql/data  # Том для сохранения данных
+    qdrant:
+        image: qdrant/qdrant:latest
+        ports:
+            - "6333:6333"
+        volumes:
+            - ../src/qdrant/storage:/qdrant/storage
+            - ../src/qdrant/qdrant.yaml:/qdrant/config.yaml
+        restart: unless-stopped
 
+    app:
+        build:
+            context: ..
+            dockerfile: docker/Dockerfile
+        ports:
+            - "8000:8080"
+        depends_on:
+            - db
+            - qdrant
+        env_file:
+            - ../src/config/.env.docker
+        environment:
+            - ENV=docker
+        volumes:
+            - ../localhost.pem:/app/ssl/localhost.pem:ro
+            - ../localhost-key.pem:/app/ssl/localhost.key.pem:ro
 volumes:
-  postgres_data:  # Определяем том для базы данных
+    postgres_data:

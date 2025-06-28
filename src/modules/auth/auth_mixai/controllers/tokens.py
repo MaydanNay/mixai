@@ -1,10 +1,9 @@
 import os
+import jwt
 import uuid
-from jose import jwt, JWTError
-from datetime import datetime, timezone, timedelta
+from jwt import PyJWTError
 from fastapi import APIRouter, Cookie, HTTPException, Response
 
-from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token, revoke_refresh_token, verify_refresh_token_db
 
@@ -32,7 +31,7 @@ def refresh_tokens(private_router: APIRouter):
             user_id = payload.get("user_id")
             if None in (old_jti, phone, role, mxr, user_id):
                 raise HTTPException(status_code=401, detail="Неверный payload токена")
-        except JWTError:
+        except PyJWTError:
             raise HTTPException(status_code=401, detail="Неверный refresh токен")
         
         # Проверка refresh токена в БД

@@ -44,7 +44,7 @@ class Database:
         pool = self._pools.get(loop)
         if pool is None or pool._closed:
             max_retries = 5
-            delay = 1
+            delay = 3
             for attempt in range(max_retries):
                 try:
                     new_pool = await asyncpg.create_pool(

@@ -1,6 +1,7 @@
 import os
 import logging
-from jose import jwt, JWTError
+import jwt
+from jwt import PyJWTError
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -38,7 +39,7 @@ def home(web_router: APIRouter, templates: Jinja2Templates):
                         return RedirectResponse(url="/manager/dashboard", status_code=303)
                     elif role == "business":
                         return RedirectResponse(url="/business/agent", status_code=303)
-                except JWTError:
+                except PyJWTError:
                     logging.info("Ошибка декодирования JWT")
             return RedirectResponse(url="/select-role", status_code=303)
 
