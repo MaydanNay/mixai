@@ -8,9 +8,10 @@ import datetime
 from PIL import Image
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
+from qdrant_client.models import Filter, FieldCondition, MatchValue
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
-from src.modules.bots.ingest import insert_qdrant
+from src.qdrant.ingest import insert_qdrant, qdrant
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
@@ -215,6 +216,24 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"[delete_product] Ошибка при обновлении business_products: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при удалении товара")
+
+        # --- 3. Удаляем все векторные фрагменты в Qdrant по фильтру doc_id ---
+        try:
+            qdrant.delete(
+                collection_name="test",
+                filter=Filter(
+                    must=[
+                        FieldCondition(
+                            key="doc_id",
+                            match=MatchValue(value=product_id)
+                        )
+                    ]
+                )
+            )
+            logging.info(f"Deleted vectors for doc_id={product_id} from Qdrant")
+        except Exception as e:
+            logging.error(f"[delete_product] Ошибка при удалении из Qdrant: {e}")
+            raise HTTPException(status_code=500, detail="Не удалось удалить из векторной БД")
 
         # 4. Возвращаем новый список
         return {"products": existing_products}
