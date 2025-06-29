@@ -23,7 +23,18 @@ ENV SSL_CERTFILE=/app/ssl/fullchain.pem
 ENV SSL_KEYFILE=/app/ssl/localhost-key.pem
 
 # 6) Запуск приложения
-CMD ["bash", "-lc", "./wait-for-pg.sh db 5432 30 -- \
-    uvicorn src.app:app --host 0.0.0.0 --port 8080 \
-    ${SSL_CERTFILE:+--ssl-certfile $SSL_CERTFILE} \
-    ${SSL_KEYFILE:+--ssl-keyfile $SSL_KEYFILE}"]
+# CMD ["bash", "-lc", "./wait-for-pg.sh db 5432 30 -- \
+#     uvicorn src.app:app --host 0.0.0.0 --port 8080 \
+#     ${SSL_CERTFILE:+--ssl-certfile $SSL_CERTFILE} \
+#     ${SSL_KEYFILE:+--ssl-keyfile $SSL_KEYFILE}"]
+
+
+CMD ["bash","-lc", "\
+    ./wait-for-pg.sh db 5432 30 -- \
+    if [ -f \"$SSL_CERTFILE\" ] && [ -f \"$SSL_KEYFILE\" ]; then \
+        SSL_ARGS=\"--ssl-certfile $SSL_CERTFILE --ssl-keyfile $SSL_KEYFILE\"; \
+    else \
+        SSL_ARGS=\"\"; \
+    fi; \
+    uvicorn src.app:app --host 0.0.0.0 --port 8080 $SSL_ARGS \
+"]
