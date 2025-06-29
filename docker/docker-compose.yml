@@ -26,25 +26,21 @@ services:
         restart: unless-stopped
 
     app:
+        image: mix_dev_app:latest 
         build:
             context: ..
             dockerfile: docker/Dockerfile
-            args:
-                SSL_CERTFILE: /app/ssl/fullchain.pem
-                SSL_KEYFILE: /app/ssl/localhost-key.pem
         ports: 
-            - "8000:8080"
+            - "8080:8080"
         env_file:
             - ../src/config/.env.docker
         environment:
             - ENV=docker
-        #     - DATABASE_URL=postgresql://maydan:maydan2000223@db:5432/central_db
-        #     - PGUSER=maydan
-        #     - PGPASSWORD=maydan2000223
-        #     - PGDATABASE=central_db
+            - SSL_CERTFILE=/app/ssl/fullchain.pem
+            - SSL_KEYFILE=/app/ssl/localhost-key.pem
         volumes:
             - ../fullchain.pem:/app/ssl/fullchain.pem:ro
-            - ../localhost-key.pem:/app/ssl/localhost.key.pem:ro
+            - ../localhost-key.pem:/app/ssl/localhost-key.pem:ro
         depends_on:
             - db
             - qdrant

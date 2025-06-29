@@ -14,6 +14,9 @@ from agents import (
 # Загрузка окружения
 load_dotenv('src/config/.env', override=True)
 openai_key = os.getenv('OPENAI_KEY')
+if not openai_key:
+    raise ValueError("[__init__.py] OPENAI_KEY не найден в .env файле!")
+
 client = AsyncOpenAI(api_key=openai_key)
 
 # Конфиг OpenAI SDK

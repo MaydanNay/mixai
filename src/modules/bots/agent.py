@@ -1,13 +1,18 @@
+import os
 import json
 import httpx
 import base64
 import logging
-from agents import Agent, Runner
+from agents import Agent, Runner, Tool
 from typing import Dict, List, Optional
+
+from openai import AsyncOpenAI
+from qdrant_client import QdrantClient
 
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 from src.modules.connections.pasiflora.cache.db_cache import join_images
+
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
@@ -20,6 +25,38 @@ class AI_consultant(OpenAIAgents):
         self.customer_name = customer_name
         self._initialized = False
         
+        self.openai_key = AsyncOpenAI(api_key=os.getenv("OPENAI_KEY"))
+        if not self.openai_key:
+            raise ValueError("[agent.py] OPENAI_KEY не найден в .env файле!")
+        
+        self.qdrant = QdrantClient(
+            url=os.getenv("QDRANT_URL", "http://qdrant:6333"),
+            api_key=os.getenv("QDRANT_API_KEY", None)
+        )
+        self.collection = os.getenv("QDRANT_COLLECTION", "documents")
+    
+
+    async def retrieve(self, query: str, top_k: int = 5) -> str:
+        # Эмбеддинг запроса
+        resp = self.openai_key.embeddings.create(model="text-embedding-3-small", input=query)
+        q_emb = resp["data"][0]["embedding"]
+
+        # Запрос в Qdrant
+        hits = self.qdrant.search(
+            collection_name=self.collection,
+            query_vector=q_emb,
+            limit=top_k
+        )
+        logging.info(f"[agent.py] retrieve | hits:\n\n\n{hits}")
+
+        # Собираем payload’ы в единый блок
+        texts = [h.payload.get("text", "") for h in hits]
+
+        logging.info(f"[agent.py] retrieve | texts:\n\n\n{texts}")
+        
+        return "\n\n".join(texts)
+
+
     async def initialize(self):
         # Извлекаем данные агента из БД
         config = await db_conn.execute_query("""
@@ -82,6 +119,8 @@ class AI_consultant(OpenAIAgents):
             - Предлагать варианты на основе запросов клиента.
             - Анализировать изображения и использовать в контексте беседы
 
+            - Когда нужно дать клиенту дополнительные подробности, сначала вызывай инструмент RAG-Retriever с коротким запросом, а потом включай полученный текст в ответ.
+
             {cfg['agent_instructions']}
 
             Товары / услуга бизнеса:
@@ -96,7 +135,16 @@ class AI_consultant(OpenAIAgents):
             model = "gpt-4o-mini",
             mcp_servers = [self.mcp_memory],
         )
+        
+        # rag_tool = Tool(
+        #     name="RAG-Retriever",
+        #     description="Делает векторный поиск по базе документов",
+        #     func=lambda query: Runner.run(self.retrieve, query)
+        # )
+        # self.AIconsultant.tools = getattr(self.AIconsultant, "tools", []) + [rag_tool]
+
         return self.AIconsultant
+
 
     
     async def invoke_for_user(self, 

@@ -166,6 +166,26 @@ document.querySelectorAll(".product-card").forEach(card => {
     });
 });
 
+document.querySelectorAll(".shop-item").forEach(card => {
+    card.addEventListener("click", function () {
+        // Получаем данные о товаре из атрибутов и дочерних элементов
+        let productImage = card.querySelector(".product-image img").src; // Изображение внутри .product-image
+        let productName = card.querySelector(".product-info p").textContent; // Название товара
+        let productDescription = card.getAttribute("data-description"); // Описание из атрибута
+        let productPrice = card.getAttribute("data-price"); // Цена из атрибута
+
+        // Заполняем модальное окно данными
+        document.getElementById("modal-product-image").src = productImage;
+        document.getElementById("modal-product-title").textContent = productName;
+        document.getElementById("modal-product-description").textContent = productDescription;
+        document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + " ₸";
+        document.getElementById("modal-product-price").setAttribute("data-price", productPrice);
+
+        // Показываем модальное окно
+        document.getElementById("product-modal").style.display = "block";
+    });
+});
+
 // Закрытие модального окна
 document.getElementById("close-modal").addEventListener("click", function () {
     document.getElementById("product-modal").style.display = "none";

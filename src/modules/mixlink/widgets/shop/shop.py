@@ -10,6 +10,7 @@ from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
+from src.modules.bots.ingest import insert_qdrant
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
@@ -98,7 +99,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 output_io = io.BytesIO()
                 img.save(output_io, format="JPEG", quality=50)
 
-                # 1) Генерим имя и сохраняем в локальную папку
+                # Генерим имя и сохраняем в локальную папку
                 filename = f"product_{business_id}_{uuid.uuid4().hex}.jpg"
                 fullpath = os.path.join(UPLOAD_DIR, filename)
                 with open(fullpath, "wb") as f:
@@ -110,11 +111,11 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 logging.error(f"Ошибка при сохранении изображения товара: {e}")
                 raise HTTPException(status_code=500, detail="Ошибка при обработке изображения товара")
 
-        # 3. Проверка на наличие изображения для нового товара
+        # Проверка на наличие изображения для нового товара
         if not product_id and image_path is None:
             raise HTTPException(status_code=400, detail="Изображение товара обязательно для нового товара")
 
-        # 4. Обновление или создание товара
+        # Обновление или создание товара
         if product_id:
             product = next((p for p in existing_products if p.get("id") == product_id), None)
             if not product:
@@ -142,7 +143,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
         logging.info(f"{existing_products}")
 
-        # 5. Сохранение в БД
+        # Сохранение в БД
         try:
             await db_conn.execute_query("""
                 UPDATE managers_and_businesses.businesses
@@ -152,6 +153,14 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"[save_products] Ошибка при обновлении business_products: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при сохранении товара в базе")
+
+        # Сохраняем в векторную БД
+        records_for_ingest = [{
+                "id": p["id"],
+                "text": f"{p['name']} {p.get('description','')}"
+            } for p in existing_products
+        ]
+        await insert_qdrant(records_for_ingest)
 
         return {"products": existing_products}
 

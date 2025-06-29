@@ -19,8 +19,8 @@ RUN chmod +x wait-for-pg.sh \
 COPY src/ src/
 COPY .uploads/ uploads/
 
-ARG SSL_CERTFILE
-ARG SSL_KEYFILE
+ENV SSL_CERTFILE=/app/ssl/fullchain.pem
+ENV SSL_KEYFILE=/app/ssl/localhost-key.pem
 
 # 6) Запуск приложения
 CMD ["bash", "-lc", "./wait-for-pg.sh db 5432 30 -- \

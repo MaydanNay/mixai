@@ -9,6 +9,13 @@ docker-compose -f docker/docker-compose.yml down
 docker-compose -f docker/docker-compose.yml up --build -d
 docker-compose -f docker/docker-compose.yml logs -f app
 
+docker-compose -f docker/docker-compose.yml up -d --build --force-recreate app
+
+# Docker - продакшн
+git pull origin main
+docker compose -f docker/docker-compose.prod.yml up -d --build --force-recreate app
+docker compose -f docker/docker-compose.prod.yml logs -f app
+
 # GitHub
 git add .
 git commit -m "m"
