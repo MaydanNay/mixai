@@ -208,6 +208,7 @@ function openModal(modal) {
 }
 
 function closeModal(modal) {
+    if (!modal) return;  
     modal.classList.remove("active");
     setTimeout(() => {
         if (document.querySelectorAll(".modal-wrapper.active").length === 0) {

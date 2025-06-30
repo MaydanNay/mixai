@@ -12,10 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Инициалная видимость кнопок «удалить»
     function updateDeleteButtons() {
-        removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") 
-        ? "none" : "flex";
-        removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none"
-        ? "flex" : "none";
+        removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
+        removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none" ? "flex" : "none";
     }
     updateDeleteButtons();
 

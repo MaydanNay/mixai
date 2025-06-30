@@ -1,61 +1,54 @@
-// Скрипт для загрузки аватара
-const avatarInput = document.getElementById('avatar-upload');
-const avatarImage = document.querySelector('.avatar');
-const widgets = document.querySelectorAll('.widget-body');
-
-// Скрипт для редактирования обложки
-const saveButton = document.getElementById('save-button');
-const zoomSlider = document.getElementById('zoom-slider');
-
 // Переменные для перетаскивания и масштабирования
 let isDragging = false;
 let startX = 0;
 let startY = 0;
 let endX = 0;
-let backgroundPosX = 50; // В процентах
-let backgroundPosY = 50; // В процентах
-let backgroundSize = 100; // В процентах
+let backgroundPosX = 50;
+let backgroundPosY = 50;
+let backgroundSize = 100;
 
-// Элементы для управления названием и описанием страницы
-const pageTitle = document.getElementById('page-title');
-const pageDescription = document.getElementById('page-description');
-const charCounter = document.getElementById('char-counter');
+// Скрипт для редактирования обложки
+const saveButton = document.getElementById('save-button');
+if (saveButton) {
+    saveButton.style.display = "none";
+}
 
-// Обновление счетчика символов в реальном времени и блокировка ввода при превышении лимита
-pageDescription.addEventListener('input', function () {
-    if (pageDescription.value.length > 300) {
-        pageDescription.value = pageDescription.value.slice(0, 300);
-    }
-    charCounter.textContent = `${pageDescription.value.length}/300`;
-});
-
-pageTitle.addEventListener('input', function () {
-    titleValue = pageTitle.value.trim(); // Сохраняем название
-});
-pageDescription.addEventListener('input', function () {
-    descriptionValue = pageDescription.value.trim(); // Сохраняем описание
-});
+// const zoomSlider = document.getElementById('zoom-slider');
+// const widgets = document.querySelectorAll('.widget-body');
 
 // Функция для автоматического изменения высоты textarea
 function autoResizeTextarea(textarea) {
-    textarea.style.height = 'auto'; // Сбрасываем высоту
-    textarea.style.height = `${textarea.scrollHeight}px`; // Устанавливаем высоту равной содержимому
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight}px`;
 }
 
-// Привязываем обработчик к вашему `textarea`
-pageDescription.addEventListener('input', function () {
-    autoResizeTextarea(this);
+const pageTitle = document.getElementById('page-title');
+if (pageTitle) {
+    pageTitle.addEventListener('input', function () {
+        titleValue = pageTitle.value.trim(); 
+    });
+}
+
+const pageDescription = document.getElementById('page-description');
+if (pageDescription) {
+    const charCounter = document.getElementById('char-counter');
+    pageDescription.addEventListener('input', function () {
+        if (this.value.length > 300) this.value = this.value.slice(0, 300);
+        if (charCounter) charCounter.textContent = `${this.value.length}/300`;
+        descriptionValue = this.value.trim(); 
+        autoResizeTextarea(this);
+    });
+}
+
+// Устанавливаем высоту при загрузке страницы
+window.addEventListener('load', () => {
+  if (pageDescription) autoResizeTextarea(pageDescription);
 });
 
-// Устанавливаем высоту при загрузке страницы (если есть начальный текст)
-window.addEventListener('load', function () {
-    autoResizeTextarea(pageDescription);
-});
 
 // Скрипт для открытия модальных окон при клике на виджеты
 document.addEventListener("DOMContentLoaded", function () {
     const widgets = document.querySelectorAll(".widget");
-
     widgets.forEach(widget => {
         widget.addEventListener("click", function () {
             const widgetType = this.getAttribute("data-type");
@@ -94,13 +87,13 @@ document.addEventListener("DOMContentLoaded", function () {
 function changeTab(tabName) {
     const widgetsTab = document.getElementById("tab-widgets");
     const shopTab = document.getElementById("tab-shop");
-
     const widgetsIcon = document.getElementById("widgets-icon");
     const shopIcon = document.getElementById("shop-icon");
-
     const widgetsPanel = document.querySelector(".widgets-panel");
     const shopPanel = document.querySelector(".shop-panel");
 
+    if (!wTab || !sTab || !wIcon || !sIcon || !wPanel || !sPanel) return;
+    
     // Сбрасываем активные классы у вкладок
     widgetsTab.classList.remove("active");
     shopTab.classList.remove("active");
@@ -124,36 +117,37 @@ function changeTab(tabName) {
 }
 
 // Назначаем обработчики кликов
-document.getElementById("tab-widgets").addEventListener("click", function () {
+document.addEventListener("DOMContentLoaded", () => {
+    const tabW = document.getElementById("tab-widgets");
+    if (tabW) tabW.addEventListener("click", function () {
+        changeTab("widgets");
+    });
+    const tabS = document.getElementById("tab-shop");
+    if (tabS) tabS.addEventListener("click", function () {
+        changeTab("shop");
+    });
     changeTab("widgets");
 });
-
-document.getElementById("tab-shop").addEventListener("click", function () {
-    changeTab("shop");
-});
-
-// Устанавливаем вкладку "Виджеты" по умолчанию
-changeTab("widgets");
-
-
 
 
 
 // === Добавляем свайп-переключение ===
 const tabsContainer = document.querySelector(".tabs-content");
-tabsContainer.addEventListener("touchstart", function (event) {
-    startX = event.touches[0].clientX; // Запоминаем начальное касание
-});
+if (tabsContainer) {
+    tabsContainer.addEventListener("touchstart", function (event) {
+        startX = event.touches[0].clientX; // Запоминаем начальное касание
+    });
 
-tabsContainer.addEventListener("touchend", function (event) {
-    endX = event.changedTouches[0].clientX; // Запоминаем конечное касание
+    tabsContainer.addEventListener("touchend", function (event) {
+        endX = event.changedTouches[0].clientX; // Запоминаем конечное касание
 
-    let diffX = startX - endX;
-    if (Math.abs(diffX) > 200) { // Минимальная длина свайпа (50px)
-        if (diffX > 0) {
-            changeTab("shop"); // Свайп влево → переключаем на магазин
-        } else {
-            changeTab("widgets"); // Свайп вправо → переключаем на виджеты
+        let diffX = startX - endX;
+        if (Math.abs(diffX) > 200) { // Минимальная длина свайпа (50px)
+            if (diffX > 0) {
+                changeTab("shop"); // Свайп влево → переключаем на магазин
+            } else {
+                changeTab("widgets"); // Свайп вправо → переключаем на виджеты
+            }
         }
-    }
-});
+    });
+}

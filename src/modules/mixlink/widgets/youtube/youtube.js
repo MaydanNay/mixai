@@ -170,6 +170,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function closeModal(modal) {
+          if (!modal) return; // <<< просто выходим, если нет модалки
         modal.classList.remove("active");
         setTimeout(() => {
             if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
