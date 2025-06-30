@@ -13,7 +13,6 @@ function resetEditForm() {
 }
 
 // Функция для проверки состояния пустого магазина
-const emptyShopMessage = document.getElementById("empty-shop-message");
 function checkEmptyState() {
     if (emptyShopMessage) {
         emptyShopMessage.style.display = products.length === 0 ? "block" : "none";
