@@ -18,6 +18,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
                 const data = await response.json();
+                console.log("Response status:", response.status);
+                console.log("Received data:", data);
+                
                 products = data.products || [];
                 updateProductList();
                 return;

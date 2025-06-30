@@ -34,6 +34,10 @@ function createProductCard(product, isPreview = false) {
 
 // Функция для обновления списка товаров
 function updateProductList() {
+    console.log("shopItemsContainer:", shopItemsContainer);
+    console.log("shopContentContainer:", shopContentContainer);
+    console.log("Products:", products);
+    
     if (!shopItemsContainer || !shopContentContainer) {
         console.error("shopItemsContainer или shopContentContainer не найден!");
         return;
