@@ -1,5 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
     let cart = [];
+    let products = [];
 
     // Функция для получения продуктов с backend
     async function fetchProducts(retries = 3) {
@@ -112,7 +113,6 @@ document.addEventListener("DOMContentLoaded", function () {
             const quantity = parseInt(productQuantityInput.value.trim(), 10) || 1;
             const description = productDescInput.value.trim();
             const productId = editProductModal.dataset.productId || null;
-            // const productImageFile = productImageInput.files[0];
 
             if (!name) {
                 showNotification("Введите название товара / услуги");
