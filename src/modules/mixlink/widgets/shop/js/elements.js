@@ -2,9 +2,9 @@ document.addEventListener("DOMContentLoaded", () => {
     // Элементы для магазина
     const shopModal = document.getElementById("modal-shop-modal");
     if (!shopModal) console.error("Элемент #modal-shop-modal не найден");
+    const closeShopButton = shopModal ? shopModal.querySelector('.close-modal-button') : null;
 
     const shopWidget = document.querySelector('.widget[data-type="shop"]');
-    const closeShopButton = shopModal ? shopModal.querySelector('.close-modal-button') : null;
     const shopItemsContainer = document.getElementById("shop-items");
     const shopContentContainer = document.querySelector(".shop-content");
     const emptyShopMessage = document.getElementById("empty-shop-message");

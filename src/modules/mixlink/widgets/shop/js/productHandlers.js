@@ -33,41 +33,46 @@ function createProductCard(product, isPreview = false) {
 }
 
 // Функция для обновления списка товаров
-function updateProductList() {
-    if (!shopItemsContainer) {
-        console.error("shopItemsContainer не найден!");
-        return;
+document.addEventListener("DOMContentLoaded", function () {
+    function updateProductList() {
+        if (!shopItemsContainer) {
+            console.error("shopItemsContainer не найден!");
+            return;
+        }
+        if (!shopContentContainer) {
+            console.error("shopContentContainer не найден!");
+            return;
+        }
+        products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        shopItemsContainer.innerHTML = "";
+        shopContentContainer.innerHTML = "";
+
+        const addBtn = document.createElement("button");
+        addBtn.classList.add("add_product");
+        addBtn.id = "add-new-product";
+        addBtn.innerHTML = `<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">`;
+        addBtn.addEventListener("click", function () {
+            resetEditForm();
+            currentEditIndex = null;
+            editProductModal.style.display = "block";
+            delete editProductModal.dataset.productId;
+        });
+        shopContentContainer.appendChild(addBtn);
+
+        checkEmptyState();
+
+        products.forEach((product) => {
+            const catalogCard = createProductCard(product);
+            shopItemsContainer.appendChild(catalogCard);
+
+            const previewCard = createProductCard(product, true);
+            shopContentContainer.appendChild(previewCard);
+        });
     }
-    if (!shopContentContainer) {
-        console.error("shopContentContainer не найден!");
-        return;
-    }
-    products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    shopItemsContainer.innerHTML = "";
-    shopContentContainer.innerHTML = "";
-
-    const addBtn = document.createElement("button");
-    addBtn.classList.add("add_product");
-    addBtn.id = "add-new-product";
-    addBtn.innerHTML = `<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">`;
-    addBtn.addEventListener("click", function () {
-        resetEditForm();
-        currentEditIndex = null;
-        editProductModal.style.display = "block";
-        delete editProductModal.dataset.productId;
+    productImageInput.addEventListener("change", function () {
+        console.log("Изображение выбрано:", this.files[0]);
     });
-    shopContentContainer.appendChild(addBtn);
-
-    checkEmptyState();
-
-    products.forEach((product) => {
-        const catalogCard = createProductCard(product);
-        shopItemsContainer.appendChild(catalogCard);
-
-        const previewCard = createProductCard(product, true);
-        shopContentContainer.appendChild(previewCard);
-    });
-}
+});
 
 document.addEventListener("DOMContentLoaded", function () {
     productImageInput.addEventListener("change", function () {
