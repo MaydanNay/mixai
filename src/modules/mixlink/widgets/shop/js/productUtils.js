@@ -7,6 +7,7 @@ function resetEditForm() {
     if (productImageInput) productImageInput.value = "";
     if (productIdInput) productIdInput.value = "";
     if (imagesPreview) imagesPreview.innerHTML = "";
+    if (previewImg) previewImg.src = "/mixlink/widgets/images/defult_product.svg";
 }
 
 // Функция для проверки состояния пустого магазина
