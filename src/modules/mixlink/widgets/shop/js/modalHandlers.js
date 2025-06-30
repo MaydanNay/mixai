@@ -30,16 +30,15 @@ function openProductModal(product) {
     }
     
     const imageGallery = document.getElementById("image-gallery");
-    imageGallery.innerHTML = ""; // Очищаем галерею
+    imageGallery.innerHTML = "";
     product.images.forEach(image => {
         const img = document.createElement("img");
         img.src = image.url;
         img.alt = product.name;
-        img.style.maxWidth = "200px"; // Средний размер по умолчанию
+        img.style.maxWidth = "200px";
         imageGallery.appendChild(img);
     });
 
-    // document.getElementById("modal-product-image").src = product.image || "";
     document.getElementById("modal-product-title").textContent = product.name || "Название не указано";
     document.getElementById("modal-product-description").textContent = product.description || "Нет описания";
     
