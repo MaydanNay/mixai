@@ -7,7 +7,10 @@ function resetEditForm() {
     if (productImageInput) productImageInput.value = "";
     if (productIdInput) productIdInput.value = "";
     if (imagesPreview) imagesPreview.innerHTML = "";
-    if (previewImg) previewImg.src = "/mixlink/widgets/images/defult_product.svg";
+    if (previewImg) {
+        previewImg.src = "/mixlink/widgets/images/defult_product.svg";
+        previewImg.style.display = "block"; // Показываем дефолтное изображение при сбросе
+    }
 }
 
 // Функция для проверки состояния пустого магазина

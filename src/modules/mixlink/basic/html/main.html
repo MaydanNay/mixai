@@ -101,8 +101,9 @@
         }
         .images-preview-container {
             display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
+            flex-wrap: nowrap; /* Изображения в одну строку */
+            overflow-x: auto;  /* Горизонтальная прокрутка */
+            gap: 10px;         /* Расстояние между изображениями */
             margin-top: 10px;
         }
     </style>

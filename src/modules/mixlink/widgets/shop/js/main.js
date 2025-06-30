@@ -174,6 +174,7 @@ document.addEventListener("DOMContentLoaded", function () {
             } else {
                 saveProduct(formData);
             }
+            showNotification(productId ? "Товар обновлен!" : "Товар добавлен!");
         });
     }
 
@@ -198,7 +199,6 @@ document.addEventListener("DOMContentLoaded", function () {
             const data = await response.json();
             products = data.products || [];
             updateProductList();
-            showNotification(productId ? "Товар обновлен!" : "Товар добавлен!");
             editProductModal.style.display = "none";
             resetEditForm();
             if (cropper) {

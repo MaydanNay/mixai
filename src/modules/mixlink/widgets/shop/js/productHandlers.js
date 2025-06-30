@@ -11,10 +11,8 @@ function createProductCard(product, isPreview = false) {
     card.dataset.name = product.name;
     card.dataset.price = product.price;
     card.dataset.description = product.description;
-    // card.dataset.images = JSON.stringify(product.images);
 
     const imgs = Array.isArray(product.images) ? product.images : (product.images ? [product.images] : []);
-
     if (imgs.length > 1) {
         card.dataset.images = JSON.stringify(imgs);
     } else if (imgs.length === 1) {
@@ -22,16 +20,6 @@ function createProductCard(product, isPreview = false) {
     }
 
     const firstUrl = imgs[0]?.url || '/mixlink/widgets/images/defult_product.svg';
-
-    // card.innerHTML = `
-    //     <div class="product-image">
-    //         <img src="${product.images[0]?.url || '/mixlink/widgets/images/defult_product.svg'}" alt="${product.name}">
-    //     </div>
-    //     <div class="product-info">
-    //         <p>${product.name}</p>
-    //         <span>${parseFloat(product.price).toLocaleString()} ₸</span>
-    //     </div>
-    // `;
 
     card.innerHTML = `
         <div class="product-image">
@@ -91,11 +79,6 @@ function updateProductList() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-    // Подписка на изменение картинки
-    productImageInput.addEventListener("change", function () {
-        console.log("Изображение выбрано:", this.files[0]);
-    });
-
     productImageInput.addEventListener("change", function () {
         imagesPreview.innerHTML = "";
         Array.from(productImageInput.files).forEach(file => {
@@ -109,6 +92,15 @@ document.addEventListener("DOMContentLoaded", function () {
             };
             reader.readAsDataURL(file);
         });
+        // Скрываем дефолтное изображение
+        if (previewImg) {
+            previewImg.style.display = "none";
+        }
     });
-    updateProductList();
+    // updateProductList();
+    
+    // Добавляем обработчик для кнопки
+    document.getElementById("add-more-images").addEventListener("click", function () {
+        productImageInput.click(); // Триггерим клик на input для выбора файлов
+    });
 });
