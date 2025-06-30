@@ -3,14 +3,14 @@
         <div class="background">
             <div class="cover-container">
                 <div class="cover-image-shop" style="background-image: url(/mixlink/widgets/images/shop_cover.svg);">
-                    <button class="close-modal-button">
+                    <button class="close-modal-button" aria-label="Закрыть модальное окно магазина">
                         <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
                     </button>
                 </div>
 
                 <!-- Кнопка «Добавить товар» -->
                 <div class="shop-content">
-                    <button class="add_product" id="add-new-product">
+                    <button class="add_product" id="add-new-product" aria-label="Добавить новый товар">
                         <img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">
                     </button>
                 </div>
@@ -20,7 +20,7 @@
 
     <div id="edit-product-modal" class="modal" style="display: none;" data-productId="">
         <div class="modal-content">
-            <button class="close-modal">
+            <button class="close-modal" aria-label="Закрыть модальное окно редактирования">
                 <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
             </button>
 
@@ -32,11 +32,17 @@
 
                 <!-- Превью картинки -->
                 <label for="product-image-input" class="image-preview" id="image-preview">
-                    <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="preview-img">
+                    <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка изображения товара" id="preview-img">
                 </label>
 
                 <!-- Поле загрузки файла -->
-                <input type="file" name="product_image" id="product-image-input" accept="image/*" style="display: none;">
+                <!-- <input type="file" name="product_image" id="product-image-input" accept="image/*" multiple style="display: none;"> -->
+                <input type="file" name="product_images" id="product-image-input" accept="image/*" multiple style="display: none;">
+
+                <!-- Добавляем контейнер для превью нескольких изображений -->
+                <div id="images-preview" class="images-preview-container">
+                    <!-- Превью будут добавляться сюда через JS -->
+                </div>
 
                 <!-- Поля для названия, цены, количества и описания -->
                 <p>Название</p>
@@ -53,8 +59,8 @@
 
                 <!-- Кнопки Сохранить и Удалить -->
                 <div class="modal-buttons">
-                    <button type="button" class = "delete-button" id="delete-button" style="display: none;">Удалить</button>
-                    <button type="button" id="save-product">Сохранить</button>
+                    <button type="button" class = "delete-button" id="delete-button" style="display: none;" aria-label="Удалить товар">Удалить</button>
+                    <button type="button" id="save-product" aria-label="Сохранить товар">Сохранить</button>
                 </div>
             </form>
         </div>
@@ -77,21 +83,33 @@
 
         <div class="product-modal" id="product-modal" style="display: none;">
             <div class="product-modal-content">
-                <button class="close-modal" id="close-modal">
+                <button class="close-modal" id="close-modal" aria-label="Закрыть модальное окно товара">
                     <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
                 </button>
 
-                <img id="modal-product-image" src="" alt="Фото товара">
+                <!-- Галерея изображений -->
+                <div class="image-gallery" id="image-gallery">
+                    <!-- Изображения будут добавляться через JS -->
+                </div>
+
+                <!-- Кнопки управления размером -->
+                <div class="size-controls">
+                    <button id="size-small" aria-label="Установить маленький размер изображений">Маленький</button>
+                    <button id="size-medium" aria-label="Установить средний размер изображений">Средний</button>
+                    <button id="size-large" aria-label="Установить большой размер изображений">Большой</button>
+                </div>
+
+                <!-- <img id="modal-product-image" src="" alt="Фото товара"> -->
                 <h2 id="modal-product-title"></h2>
                 <p id="modal-product-description"></p>
                 <div class="price-section">
-                    <button class="quantity-btn" id="decrease">−</button>
+                    <button class="quantity-btn" id="decrease" aria-label="Уменьшить количество">−</button>
                     <span id="quantity">1</span>
-                    <button class="quantity-btn" id="increase">+</button>
-                    <span id="modal-product-price" data-price="1">1 тг.</span>
+                    <button class="quantity-btn" id="increase" aria-label="Увеличить количество">+</button>
+                    <span id="modal-product-price" data-price="1">1 ₸</span>
                 </div>
 
-                <button class="add-to-cart">Добавить в корзину</button>
+                <button class="add-to-cart" aria-label="Добавить товар в корзину">Добавить в корзину</button>
             </div>
         </div>
     </div>

@@ -9,11 +9,11 @@ function createProductCard(product, isPreview = false) {
     card.dataset.id = product.id;
     card.dataset.name = product.name;
     card.dataset.price = product.price;
-    card.dataset.image = product.image;
+    card.dataset.images = JSON.stringify(product.images);
     card.dataset.description = product.description;
     card.innerHTML = `
         <div class="product-image">
-            <img src="${product.image}" alt="${product.name}">
+            <img src="${product.images[0]?.url || '/mixlink/widgets/images/defult_product.svg'}" alt="${product.name}">
         </div>
         <div class="product-info">
             <p>${product.name}</p>
@@ -33,35 +33,6 @@ function createProductCard(product, isPreview = false) {
 }
 
 // Функция для обновления списка товаров
-// function updateProductList() {
-//     products.sort((a, b) => Number(b.id) - Number(a.id));
-//     shopItemsContainer.innerHTML = "";
-//     shopContentContainer.innerHTML = "";
-
-//     const addBtn = document.createElement("button");
-//     addBtn.classList.add("add_product");
-//     addBtn.id = "add-new-product";
-//     addBtn.innerHTML = `<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">`;
-//     addBtn.addEventListener("click", function () {
-//         resetEditForm();
-//         currentEditIndex = null;
-//         editProductModal.style.display = "block";
-//         delete editProductModal.dataset.productId;
-//     });
-//     shopContentContainer.appendChild(addBtn);
-
-//     checkEmptyState();
-
-//     products.forEach((product) => {
-//         const price = parseFloat(product.price);
-//         const catalogCard = createProductCard(product);
-//         shopItemsContainer.appendChild(catalogCard);
-
-//         const previewCard = createProductCard(product, true);
-//         shopContentContainer.appendChild(previewCard);
-//     });
-// }
-
 function updateProductList() {
     products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     shopItemsContainer.innerHTML = "";
@@ -92,12 +63,18 @@ function updateProductList() {
 }
 
 productImageInput.addEventListener("change", function () {
-  const file = productImageInput.files[0];
-  if (file) {
-    const reader = new FileReader();
-    reader.onload = function (event) {
-      previewImg.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
+    const files = productImageInput.files;
+    const imagesPreview = document.getElementById("images-preview");
+    imagesPreview.innerHTML = "";
+    Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = function (event) {
+            const img = document.createElement("img");
+            img.src = event.target.result;
+            img.alt = "Превью товара";
+            img.style.maxWidth = "100px";
+            imagesPreview.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+    });
 });

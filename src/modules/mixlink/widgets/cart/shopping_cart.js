@@ -45,8 +45,5 @@ function truncateTitles() {
 
 // Запускаем при обновлении корзины
 function updateCartUI() {
-    // Твой существующий код обновления корзины...
-    
-    // Ограничение количества строк в названиях товаров
-    setTimeout(truncateTitles, 50);
+    truncateTitles();
 }

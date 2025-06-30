@@ -1,25 +1,29 @@
 document.addEventListener("DOMContentLoaded", function () {
+    let cart = [];
+
     // Функция для получения продуктов с backend
-    async function fetchProducts() {
-        try {
-            const response = await fetch('/mixlink/products', {
-                method: 'GET',
-                headers: {'Content-Type': 'application/json'},
-            });
-            if (!response.ok) {
-                if (response.status === 401) {
-                } else {
-                    throw new Error('Ошибка при загрузке продуктов');
+    async function fetchProducts(retries = 3) {
+        for (let i = 0; i < retries; i++) {
+            try {
+                const response = await fetch('/mixlink/products', {
+                    method: 'GET',
+                    headers: {'Content-Type': 'application/json'},
+                });
+                if (!response.ok) throw new Error('Ошибка загрузки');
+                const data = await response.json();
+                products = data.products || [];
+                updateProductList();
+                return;
+            } catch (error) {
+                if (i === retries - 1) {
+                    console.error('Ошибка:', error);
+                    showNotification('Не удалось загрузить товары');
                 }
+                await new Promise(resolve => setTimeout(resolve, 1000));
             }
-            const data = await response.json();
-            products = data.products || [];
-            updateProductList();
-        } catch (error) {
-            console.error('Ошибка:', error);
         }
     }
-
+    
     // Вызываем загрузку продуктов при старте
     fetchProducts();
 
@@ -40,7 +44,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Обработчики для модального окна товара
     if (closeProductModalButton) {
-            closeProductModalButton.addEventListener("click", function () {
+        closeProductModalButton.addEventListener("click", function () {
             productModal.style.display = "none";
         });
     }
@@ -65,6 +69,31 @@ document.addEventListener("DOMContentLoaded", function () {
                 updateModalPrice();
             });
     }
+    // if (addToCartBtn) {
+    //     addToCartBtn.addEventListener("click", function () {
+    //         if (currentProduct) {
+    //             cart.push({ ...currentProduct, quantity: currentQuantity });
+    //             showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
+    //             productModal.style.display = "none";
+    //         }
+    //     });
+    // }
+    if (addToCartBtn) {
+        addToCartBtn.addEventListener("click", function () {
+            if (currentProduct) {
+                const existingProduct = cart.find(item => item.name === currentProduct.name);
+                if (existingProduct) {
+                    existingProduct.quantity += currentQuantity;
+                } else {
+                    cart.push({ ...currentProduct, quantity: currentQuantity });
+                }
+                localStorage.setItem("cart", JSON.stringify(cart));
+                showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
+                productModal.style.display = "none";
+                updateCartUI(); // Вызов из icon_cart.js
+            }
+        });
+    }
 
     // Обработчики для редактирования товаров
     if (closeEditModalButton) {
@@ -74,25 +103,16 @@ document.addEventListener("DOMContentLoaded", function () {
             currentEditIndex = null;
         });
     }
-    productImageInput.addEventListener("change", function () {
-        const file = productImageInput.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = function (event) {
-                previewImg.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-    });
 
     if (saveProductButton) {
         saveProductButton.addEventListener("click", async function () {
             const name = productNameInput.value.trim();
             const price = parseFloat(productPriceInput.value.trim()) || 0;
-            const quantity = parseInt(document.getElementById("product-quantity").value.trim()) || 1;
+            // const quantity = parseInt(document.getElementById("product-quantity").value.trim()) || 1;
+            const quantity = parseInt(productQuantityInput.value.trim(), 10) || 1;
             const description = productDescInput.value.trim();
             const productId = editProductModal.dataset.productId || null;
-            const productImageFile = productImageInput.files[0];
+            // const productImageFile = productImageInput.files[0];
 
             if (!name) {
                 showNotification("Введите название товара / услуги");
@@ -106,6 +126,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 showNotification("Количество должно быть не меньше 1"); 
                 return; 
             }
+            if (!productImageInput.files.length && !productId) {
+                showNotification("Загрузите хотя бы одно изображение");
+                return;
+            }
 
             const formData = new FormData();
             formData.append('product_name', name);
@@ -113,7 +137,10 @@ document.addEventListener("DOMContentLoaded", function () {
             formData.append('product_quantity', quantity);
             formData.append('product_description', description);
             if (productId) formData.append('product_id', productId);
-            if (productImageFile) formData.append('product_image', productImageFile);
+            const productImageFiles = productImageInput.files;
+            for (let file of productImageFiles) {
+                formData.append('product_images', file);
+            }
 
             try {
                 const response = await fetch('/mixlink/products/save', {
@@ -124,9 +151,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!response.ok) {
                     if (response.status === 401) {
                         showNotification('Пожалуйста, войдите в систему');
+                    } else if (response.status === 400) {
+                        showNotification('Неверные данные. Проверьте поля');
                     } else {
-                        throw new Error('Ошибка при сохранении продукта');
+                        showNotification('Ошибка сервера. Попробуйте позже');
                     }
+                    return;
                 }
                 const data = await response.json();
                 products = data.products || [];
@@ -136,7 +166,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 resetEditForm();
                 currentEditIndex = null;
 
-                // ПЕРЕКЛЮЧАЕМСЯ на таб “shop”
                 if (typeof changeTab === "function") {
                     changeTab("shop");
                 }
@@ -162,7 +191,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     body: JSON.stringify({ product_id: productId }),
                 });
                 if (!response.ok) {
-                    throw new Error('Ошибка при удалении продукта');
+                    showNotification(`Ошибка ${response.status} при удалении`);
+                    return;
                 }
                 const data = await response.json();
                 products = data.products || [];
@@ -177,6 +207,5 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-    // Обновление списка товаров при загрузке страницы
     updateProductList();
 });

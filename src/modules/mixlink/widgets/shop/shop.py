@@ -16,16 +16,12 @@ from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 url_images = os.getenv("URL_IMAGES")
-
-# Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business_profile"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink/products")
-    async def get_products(
-        current_user: dict = Depends(get_current_user_optional)
-    ):
+    async def get_products(current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
         business_id = current_user.get("business_id")
@@ -49,7 +45,6 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             else:
                 products_list = []
         
-        # Сортируем товары по дате создания (от новых к старым)
         products_list.sort(key=lambda p: p.get("created_at", ""), reverse=True)
 
         return {"products": products_list}
@@ -58,7 +53,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/products/save")
     async def save_products(
         request: Request,
-        product_image: UploadFile = File(None),
+        product_images: List[UploadFile] = File(None),
         product_id: Optional[str] = Form(None),
         product_name: str = Form(...),
         product_price: float = Form(...),
@@ -88,32 +83,32 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 existing_products = raw
             else:
                 existing_products = []
-        else:
-            existing_products = []
 
         # 2. Обработка изображения
-        image_path = None
-        if product_image and product_image.filename:
-            try:
-                raw = await product_image.read()
-                img = Image.open(io.BytesIO(raw)).convert("RGB")
-                output_io = io.BytesIO()
-                img.save(output_io, format="JPEG", quality=50)
-
-                # Генерим имя и сохраняем в локальную папку
-                filename = f"product_{business_id}_{uuid.uuid4().hex}.jpg"
-                fullpath = os.path.join(UPLOAD_DIR, filename)
-                with open(fullpath, "wb") as f:
-                    f.write(output_io.getvalue())
-
-                image_path = f"/uploads_business/{filename}"
-                image_url = f"{url_images}/product/{filename}"
-            except Exception as e:
-                logging.error(f"Ошибка при сохранении изображения товара: {e}")
-                raise HTTPException(status_code=500, detail="Ошибка при обработке изображения товара")
+        allowed_extensions = ['jpg', 'jpeg', 'png']
+        images_paths = []
+        if product_images:
+            for img_file in product_images:
+                if not img_file.filename.lower().endswith(tuple(allowed_extensions)):
+                    raise HTTPException(status_code=400, detail="Недопустимый формат изображения, можно jpg', 'jpeg' или 'png'")
+                try:
+                    raw = await img_file.read()
+                    img = Image.open(io.BytesIO(raw)).convert("RGB")
+                    output_io = io.BytesIO()
+                    img.save(output_io, format="JPEG", quality=50)
+                    filename = f"product_{business_id}_{uuid.uuid4().hex}.jpg"
+                    fullpath = os.path.join(UPLOAD_DIR, filename)
+                    with open(fullpath, "wb") as f:
+                        f.write(output_io.getvalue())
+                    image_path = f"/uploads_business/{filename}"
+                    image_url = f"{url_images}/product/{filename}"
+                    images_paths.append({"path": image_path, "url": image_url})
+                except Exception as e:
+                    logging.error(f"Ошибка при сохранении изображения товара: {e}")
+                    raise HTTPException(status_code=500, detail="Ошибка при обработке изображения товара")
 
         # Проверка на наличие изображения для нового товара
-        if not product_id and image_path is None:
+        if not product_id and not images_paths:
             raise HTTPException(status_code=400, detail="Изображение товара обязательно для нового товара")
 
         # Обновление или создание товара
@@ -121,8 +116,13 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             product = next((p for p in existing_products if p.get("id") == product_id), None)
             if not product:
                 raise HTTPException(status_code=404, detail="Товар не найден")
-            if image_path:
-                product["image"] = image_path
+            if images_paths:
+                old_images = product.get("images", [])
+                for old_img in old_images:
+                    old_path = os.path.join(UPLOAD_DIR, old_img["path"].split('/')[-1])
+                    if os.path.exists(old_path):
+                        os.remove(old_path)
+                product["images"] = images_paths
             product["name"] = product_name
             product["price"] = product_price
             product["quantity"] = product_quantity
@@ -136,13 +136,12 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 "price": product_price,
                 "quantity": product_quantity,
                 "description": product_description or "",
-                "image": image_path,
-                "image_url": image_url,
+                "images": images_paths,
                 "created_at": created_at
             }
             existing_products.append(new_product)
 
-        logging.info(f"{existing_products}")
+        # logging.info(f"{existing_products}")
 
         # Сохранение в БД
         try:
@@ -157,10 +156,9 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Сохраняем в векторную БД
         records_for_ingest = [{
-                "id": p["id"],
-                "text": f"{p['name']} {p.get('description','')}"
-            } for p in existing_products
-        ]
+            "id": p["id"],
+            "text": f"{p['name']} {p.get('description','')}"
+        } for p in existing_products]
         await insert_qdrant(records_for_ingest)
 
         return {"products": existing_products}
@@ -197,13 +195,17 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 existing_products = raw
             else:
                 existing_products = []
-        else:
-            existing_products = []
 
         # 2. Найти и удалить товар по id
         product_to_delete = next((p for p in existing_products if p.get("id") == product_id), None)
         if not product_to_delete:
             raise HTTPException(status_code=404, detail="Товар не найден")
+
+        # Удаление изображений при удалении товара
+        for img in product_to_delete.get("images", []):
+            img_path = os.path.join(UPLOAD_DIR, img["path"].split('/')[-1])
+            if os.path.exists(img_path):
+                os.remove(img_path)
         existing_products.remove(product_to_delete)
 
         # 3. Обновляем БД, записываем новый JSON
@@ -221,13 +223,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         try:
             qdrant.delete(
                 collection_name="test",
-                filter=Filter(
-                    must=[
-                        FieldCondition(
-                            key="doc_id",
-                            match=MatchValue(value=product_id)
-                        )
-                    ]
+                filter=Filter(must=[FieldCondition(key="doc_id", match=MatchValue(value=product_id))]
                 )
             )
             logging.info(f"Deleted vectors for doc_id={product_id} from Qdrant")

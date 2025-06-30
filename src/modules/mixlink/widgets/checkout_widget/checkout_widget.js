@@ -37,14 +37,14 @@ function renderReceiptItems(cart) {
       li.innerHTML = `
           <div class="receipt-item-name">${item.name}</div>
           <div>
-              <span class="receipt-item-quantity">${item.quantity} x ${item.price.toLocaleString()} тг.</span>
-              <span class="receipt-item-subtotal">= ${subtotal.toLocaleString()} тг.</span>
+              <span class="receipt-item-quantity">${item.quantity} x ${item.price.toLocaleString()} ₸</span>
+              <span class="receipt-item-subtotal">= ${subtotal.toLocaleString()} ₸</span>
           </div>
       `;
       receiptItemsContainer.appendChild(li);
   });
 
-  receiptTotal.textContent = total.toLocaleString() + " тг.";
+  receiptTotal.textContent = total.toLocaleString() + " ₸";
 }
 
 
@@ -65,14 +65,14 @@ function renderReceiptItems(cart) {
 //     li.innerHTML = `
 //       <div class="receipt-item-name">${item.name}</div>
 //       <div>
-//         <span class="receipt-item-quantity">${item.quantity} x ${item.price.toLocaleString()} тг.</span>
-//         <span class="receipt-item-subtotal">= ${subtotal.toLocaleString()} тг.</span>
+//         <span class="receipt-item-quantity">${item.quantity} x ${item.price.toLocaleString()} ₸</span>
+//         <span class="receipt-item-subtotal">= ${subtotal.toLocaleString()} ₸</span>
 //       </div>
 //     `;
 //     receiptItemsContainer.appendChild(li);
 //   });
 
-//   receiptTotal.textContent = total.toLocaleString() + " тг.";
+//   receiptTotal.textContent = total.toLocaleString() + " ₸";
 // }
 
 
@@ -95,7 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (cart.length === 0) {
           receiptItems.innerHTML = `<li class="receipt-item">Корзина пуста</li>`;
-          receiptTotal.textContent = "0 тг.";
+          receiptTotal.textContent = "0 ₸";
           return;
       }
 
@@ -109,13 +109,13 @@ document.addEventListener("DOMContentLoaded", () => {
           li.classList.add("receipt-item");
           li.innerHTML = `
               <div class="receipt-item-name">${item.name}</div>
-              <div class="receipt-item-quantity">${item.quantity} x ${unitPrice.toLocaleString()} тг.</div>
-              <div class="receipt-item-subtotal">= ${itemSubtotal.toLocaleString()} тг.</div>
+              <div class="receipt-item-quantity">${item.quantity} x ${unitPrice.toLocaleString()} ₸</div>
+              <div class="receipt-item-subtotal">= ${itemSubtotal.toLocaleString()} ₸</div>
           `;
           receiptItems.appendChild(li);
       });
 
-      receiptTotal.textContent = total.toLocaleString() + " тг.";
+      receiptTotal.textContent = total.toLocaleString() + " ₸";
   }
 
   // Функция для открытия виджета оформления заказа

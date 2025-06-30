@@ -64,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
     
         const productModal = button.closest(".product-modal-content");
         const name = productModal.querySelector("#modal-product-title").textContent;
-        const image = productModal.querySelector("#modal-product-image").src;
+        const image = productModal.querySelector("#image-gallery img")?.src || "/mixlink/widgets/images/defult_product.svg";
         const quantity = parseInt(productModal.querySelector("#quantity").textContent);
     
         let priceElement = productModal.querySelector("#modal-product-price");
@@ -118,7 +118,6 @@ function decreaseQuantity(event) {
         updateCartUI();
     }
 }
-
 
     // Открытие и закрытие корзины
     cartButton.addEventListener("click", () => {

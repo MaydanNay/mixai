@@ -51,7 +51,6 @@ class AI_consultant(OpenAIAgents):
 
         # Собираем payload’ы в единый блок
         texts = [h.payload.get("text", "") for h in hits]
-
         logging.info(f"[agent.py] retrieve | texts:\n\n\n{texts}")
         
         return "\n\n".join(texts)
