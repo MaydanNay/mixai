@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", function () {
     let cart = [];
     let products = [];
+
     async function fetchProducts(retries = 3) {
         for (let i = 0; i < retries; i++) {
             try {
@@ -30,10 +31,13 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
     }
+    
     // Вызываем загрузку продуктов при старте
     fetchProducts();
     console.log(shopWidget); // Проверка доступности
+});
 
+document.addEventListener("DOMContentLoaded", function () {
     // Инициализация обработчиков событий для магазина
     if (shopWidget) {
         shopWidget.addEventListener("click", openShopModal);

@@ -135,6 +135,10 @@ document.getElementById("tab-shop").addEventListener("click", function () {
 // Устанавливаем вкладку "Виджеты" по умолчанию
 changeTab("widgets");
 
+
+
+
+
 // === Добавляем свайп-переключение ===
 const tabsContainer = document.querySelector(".tabs-content");
 tabsContainer.addEventListener("touchstart", function (event) {

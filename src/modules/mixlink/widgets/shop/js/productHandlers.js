@@ -3,34 +3,35 @@ let currentEditIndex = null;
 let currentProduct = null;
 let currentQuantity = 1;
 
-function createProductCard(product, isPreview = false) {
-    const card = document.createElement("div");
-    card.classList.add("shop-item");
-    card.dataset.id = product.id;
-    card.dataset.name = product.name;
-    card.dataset.price = product.price;
-    card.dataset.images = JSON.stringify(product.images);
-    card.dataset.description = product.description;
-    card.innerHTML = `
-        <div class="product-image">
-            <img src="${product.images[0]?.url || '/mixlink/widgets/images/defult_product.svg'}" alt="${product.name}">
-        </div>
-        <div class="product-info">
-            <p>${product.name}</p>
-            <span>${parseFloat(product.price).toLocaleString()} ₸</span>
-        </div>
-    `;
+document.addEventListener("DOMContentLoaded", function () {
+    function createProductCard(product, isPreview = false) {
+        const card = document.createElement("div");
+        card.classList.add("shop-item");
+        card.dataset.id = product.id;
+        card.dataset.name = product.name;
+        card.dataset.price = product.price;
+        card.dataset.images = JSON.stringify(product.images);
+        card.dataset.description = product.description;
+        card.innerHTML = `
+            <div class="product-image">
+                <img src="${product.images[0]?.url || '/mixlink/widgets/images/defult_product.svg'}" alt="${product.name}">
+            </div>
+            <div class="product-info">
+                <p>${product.name}</p>
+                <span>${parseFloat(product.price).toLocaleString()} ₸</span>
+            </div>
+        `;
 
-    card.addEventListener("click", function () {
-        if (isPreview) {
-            openEditModal(product, products.findIndex(p => p.id === product.id));
-        } else {
-            openProductModal(product);
-        }
-    });
-
-    return card;
-}
+        card.addEventListener("click", function () {
+            if (isPreview) {
+                openEditModal(product, products.findIndex(p => p.id === product.id));
+            } else {
+                openProductModal(product);
+            }
+        });
+        return card;
+    }
+});
 
 // Функция для обновления списка товаров
 document.addEventListener("DOMContentLoaded", function () {
