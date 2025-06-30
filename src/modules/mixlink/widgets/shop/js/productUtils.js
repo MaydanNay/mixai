@@ -8,7 +8,6 @@ function resetEditForm() {
     if (productImageInput) productImageInput.value = "";
     if (productIdInput) productIdInput.value = "";
 
-    const imagesPreview = document.getElementById("images-preview");
     if (imagesPreview) imagesPreview.innerHTML = "";
 }
 

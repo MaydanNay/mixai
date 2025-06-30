@@ -1,4 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
+    initModalHandlers();
+    
     async function fetchProducts(retries = 3) {
         for (let i = 0; i < retries; i++) {
             try {
@@ -31,9 +33,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
     fetchProducts();
-});
 
-document.addEventListener("DOMContentLoaded", function () {
+
     if (shopWidget) {
         shopWidget.addEventListener("click", openShopModal);
     }
@@ -131,10 +132,10 @@ document.addEventListener("DOMContentLoaded", function () {
             formData.append('product_quantity', quantity);
             formData.append('product_description', description);
             if (productId) formData.append('product_id', productId);
-            const productImageFiles = productImageInput.files;
-            for (let file of productImageFiles) {
-                formData.append('product_images', file);
-            }
+            
+            Array.from(productImageInput.files).forEach(file => {
+                formData.append("product_images", file);
+            });
 
             try {
                 const response = await fetch('/mixlink/products/save', {
@@ -206,5 +207,5 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-    updateProductList();
+    // updateProductList();
 });

@@ -28,5 +28,6 @@ const quantityElem = document.getElementById("quantity");
 const addToCartBtn = productModal ? productModal.querySelector(".add-to-cart") : null;
 const deleteButton = editProductModal ? editProductModal.querySelector(".delete-button") : null;
 
+const imagesPreview = document.getElementById("images-preview");
 const priceElem = document.getElementById("modal-product-price");
 const deleteBtn = editProductModal.querySelector("#delete-button");

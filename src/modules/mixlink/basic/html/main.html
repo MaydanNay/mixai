@@ -48,14 +48,27 @@
             opacity: 1 !important;
             pointer-events: auto;
         }
-
         .save-button-main:active {
             background-color: #888888;
             transform: scale(0.95);
         }
-    </style>
 
-    
+        /* В ваш CSS */
+        .image-gallery {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch; /* плавный скролл на iOS */
+        gap: 8px;
+        }
+
+        .image-gallery img {
+        flex: 0 0 auto;
+        scroll-snap-align: center;
+        max-width: 100%;
+        border-radius: 8px;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}

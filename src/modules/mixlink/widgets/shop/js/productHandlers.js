@@ -97,7 +97,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     productImageInput.addEventListener("change", function () {
-        const imagesPreview = document.getElementById("images-preview");
         imagesPreview.innerHTML = "";
         Array.from(productImageInput.files).forEach(file => {
             const reader = new FileReader();
