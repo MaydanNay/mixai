@@ -9,9 +9,9 @@ let backgroundSize = 100;
 
 // Скрипт для редактирования обложки
 const saveButton = document.getElementById('save-button');
-if (saveButton) {
-    saveButton.style.display = "none";
-}
+// if (saveButton) {
+//     saveButton.style.display = "none";
+// }
 
 // const zoomSlider = document.getElementById('zoom-slider');
 // const widgets = document.querySelectorAll('.widget-body');
@@ -127,7 +127,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     changeTab("widgets");
 });
-
 
 
 // === Добавляем свайп-переключение ===
