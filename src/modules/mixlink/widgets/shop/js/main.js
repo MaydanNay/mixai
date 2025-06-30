@@ -10,7 +10,15 @@ document.addEventListener("DOMContentLoaded", function () {
                     method: 'GET',
                     headers: {'Content-Type': 'application/json'},
                 });
-                if (!response.ok) throw new Error('Ошибка загрузки');
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        window.location.href = "/business/login";
+                        showNotification('Пожалуйста, войдите в систему');
+                    } else {
+                        showNotification('Ошибка загрузки');
+                    }
+                    return;
+                }
                 const data = await response.json();
                 products = data.products || [];
                 updateProductList();
@@ -70,15 +78,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 updateModalPrice();
             });
     }
-    // if (addToCartBtn) {
-    //     addToCartBtn.addEventListener("click", function () {
-    //         if (currentProduct) {
-    //             cart.push({ ...currentProduct, quantity: currentQuantity });
-    //             showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
-    //             productModal.style.display = "none";
-    //         }
-    //     });
-    // }
     if (addToCartBtn) {
         addToCartBtn.addEventListener("click", function () {
             if (currentProduct) {
@@ -91,7 +90,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 localStorage.setItem("cart", JSON.stringify(cart));
                 showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
                 productModal.style.display = "none";
-                updateCartUI(); // Вызов из icon_cart.js
+                updateCartUI();
             }
         });
     }
@@ -109,7 +108,6 @@ document.addEventListener("DOMContentLoaded", function () {
         saveProductButton.addEventListener("click", async function () {
             const name = productNameInput.value.trim();
             const price = parseFloat(productPriceInput.value.trim()) || 0;
-            // const quantity = parseInt(document.getElementById("product-quantity").value.trim()) || 1;
             const quantity = parseInt(productQuantityInput.value.trim(), 10) || 1;
             const description = productDescInput.value.trim();
             const productId = editProductModal.dataset.productId || null;
@@ -150,6 +148,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
                 if (!response.ok) {
                     if (response.status === 401) {
+                        window.location.href = "/business/login";
                         showNotification('Пожалуйста, войдите в систему');
                     } else if (response.status === 400) {
                         showNotification('Неверные данные. Проверьте поля');
@@ -193,6 +192,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!response.ok) {
                     showNotification(`Ошибка ${response.status} при удалении`);
                     return;
+                }
+                if (response.status === 401) {
+                    window.location.href = "/business/login";
+                    showNotification('Пожалуйста, войдите в систему');
                 }
                 const data = await response.json();
                 products = data.products || [];
