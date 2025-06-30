@@ -4,10 +4,8 @@ function resetEditForm() {
     if (productPriceInput) productPriceInput.value = "";
     if (productQuantityInput) productQuantityInput.value = 1;
     if (productDescInput) productDescInput.value = "";
-    if (previewImg) previewImg.src = "/mixlink/widgets/images/defult_product.svg";
     if (productImageInput) productImageInput.value = "";
     if (productIdInput) productIdInput.value = "";
-
     if (imagesPreview) imagesPreview.innerHTML = "";
 }
 

@@ -1,3 +1,5 @@
+// const previewImg = document.getElementById("preview-img");
+
 // Элементы для магазина
 const shopModal = document.getElementById("modal-shop-modal");
 const closeShopButton = shopModal ? shopModal.querySelector('.close-modal-button') : null;

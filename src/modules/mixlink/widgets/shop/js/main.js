@@ -95,7 +95,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Обработчики для редактирования товаров
     if (closeEditModalButton) {
         closeEditModalButton.addEventListener("click", function () {
-            editProductModal.style.display = "none";
+            if (editProductModal) editProductModal.style.display = "none";
             resetEditForm();
             if (cropper) {
                 cropper.destroy();
