@@ -54,4 +54,5 @@ async def init_routes(app: FastAPI):
     app.mount("/uploads_business", StaticFiles(directory=".uploads/business_profile"), name="uploads_business")
     app.mount("/uploads_manager", StaticFiles(directory=".uploads/manager_profile"), name="uploads_manager")
 
-    app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+    app.mount("/uploads", StaticFiles(directory=".uploads"), name="uploads")
+    app.mount("/download", StaticFiles(directory=".download"), name="download") 

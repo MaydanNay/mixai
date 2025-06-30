@@ -37,5 +37,12 @@ services:
         depends_on:
             - db
             - qdrant
+        volumes:
+            # Храним все .uploads на хосте:
+            - ./uploads_business:/app/.uploads/business_profile
+            - ./uploads_manager:/app/.uploads/manager_profile
+
+            # Храним всё из .download (можете изменить путь на нужный)
+            - ./download:/app/.download
 volumes:
     prod_pgdata:
