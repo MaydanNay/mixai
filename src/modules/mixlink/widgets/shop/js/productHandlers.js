@@ -10,7 +10,14 @@ function createProductCard(product, isPreview = false) {
     card.dataset.id = product.id;
     card.dataset.name = product.name;
     card.dataset.price = product.price;
-    card.dataset.images = JSON.stringify(product.images);
+    // card.dataset.images = JSON.stringify(product.images);
+
+    if (Array.isArray(product.images)) {
+        card.dataset.images = JSON.stringify(product.images);
+    } else if (product.images) {
+        card.dataset.image = JSON.stringify(product.images);
+    }
+
     card.dataset.description = product.description;
     card.innerHTML = `
         <div class="product-image">
