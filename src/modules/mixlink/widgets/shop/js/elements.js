@@ -31,3 +31,7 @@ const deleteButton = editProductModal ? editProductModal.querySelector(".delete-
 const imagesPreview = document.getElementById("images-preview");
 const priceElem = document.getElementById("modal-product-price");
 const deleteBtn = editProductModal.querySelector("#delete-button");
+
+const sizeSmallBtn = document.getElementById("size-small");
+const sizeMediumBtn = document.getElementById("size-medium");
+const sizeLargeBtn = document.getElementById("size-large");

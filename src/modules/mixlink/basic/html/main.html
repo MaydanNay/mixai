@@ -55,18 +55,48 @@
 
         /* В ваш CSS */
         .image-gallery {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        -webkit-overflow-scrolling: touch; /* плавный скролл на iOS */
-        gap: 8px;
+            position: relative;
+            width: 100%;
+            max-width: 300px; /* Ограничьте ширину по вашему дизайну */
+            margin: 0 auto;
         }
 
-        .image-gallery img {
-        flex: 0 0 auto;
-        scroll-snap-align: center;
-        max-width: 100%;
-        border-radius: 8px;
+        .carousel-container {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .carousel-images {
+            display: flex;
+            transition: transform 0.3s ease;
+        }
+
+        .carousel-images img {
+            flex: 0 0 100%;
+            width: 100%;
+            height: auto;
+            max-width: 300px; /* Начальный размер */
+            object-fit: contain;
+        }
+
+        .carousel-prev, .carousel-next {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            padding: 10px;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .carousel-prev {
+            left: 10px;
+        }
+
+        .carousel-next {
+            right: 10px;
         }
     </style>
 {% endblock %}

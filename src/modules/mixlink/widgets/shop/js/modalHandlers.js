@@ -54,27 +54,52 @@ function openProductModal(product) {
         quantityElem.textContent = currentQuantity;
     }
     
-    const imageGallery = document.getElementById("image-gallery");
-    imageGallery.innerHTML = "";
-    (product.images || []).forEach(image => {
+    const carouselImages = document.getElementById("carousel-images");
+    carouselImages.innerHTML = "";
+    const images = product.images || [];
+
+    if (images.length === 0) {
         const img = document.createElement('img');
-        img.src = image.url;
-        img.alt = product.name;
+        img.src = '/mixlink/widgets/images/defult_product.svg';
+        img.alt = product.name || "Товар";
         img.style.maxWidth = '200px';
-        enablePinchZoom(img);
-        imageGallery.appendChild(img);
-    });
+        carouselImages.appendChild(img);
+    } else {
+        images.forEach((image, index) => {
+            const img = document.createElement('img');
+            img.src = image.url;
+            img.alt = product.name || "Товар";
+            img.style.maxWidth = '200px';
+            img.dataset.index = index;
+            enablePinchZoom(img);
+            carouselImages.appendChild(img);
+        });
+    }
     
-    // if (product.images && product.images.length > 0) {
-    //     product.images.forEach(image => {
-    //         const img = document.createElement("img");
-    //         img.src = image.url;
-    //         img.alt = product.name;
-    //         img.style.maxWidth = "200px";
-    //         enablePinchZoom(img);
-    //         imageGallery.appendChild(img);
-    //     });
-    // }
+    let currentIndex = 0;
+    const totalImages = images.length || 1;
+    function updateCarousel() {
+        const offset = -currentIndex * 100; // Смещение в процентах
+        carouselImages.style.transform = `translateX(${offset}%)`;
+    }
+
+    const prevBtn = document.getElementById("carousel-prev");
+    const nextBtn = document.getElementById("carousel-next");
+    prevBtn.addEventListener('click', () => {
+        if (currentIndex > 0) {
+            currentIndex--;
+            updateCarousel();
+        }
+    });
+    nextBtn.addEventListener('click', () => {
+        if (currentIndex < totalImages - 1) {
+            currentIndex++;
+            updateCarousel();
+        }
+    });
+
+    updateCarousel();
+
     document.getElementById("modal-product-title").textContent = product.name || "Название не указано";
     document.getElementById("modal-product-description").textContent = product.description || "Нет описания";
     priceElem.textContent = parseFloat(product.price).toLocaleString() + "₸";
@@ -111,9 +136,24 @@ function initProductModalHandlers() {
     });
 
     // Размеры картинок
-    sizeSmallBtn.addEventListener('click', () => document.querySelectorAll('#image-gallery img').forEach(img => img.style.maxWidth = '100px'));
-    sizeMediumBtn.addEventListener('click', () => document.querySelectorAll('#image-gallery img').forEach(img => img.style.maxWidth = '200px'));
-    sizeLargeBtn.addEventListener('click', () => document.querySelectorAll('#image-gallery img').forEach(img => img.style.maxWidth = '300px'));
+    if (sizeSmallBtn) {
+        sizeSmallBtn.addEventListener('click', () => {
+            console.log("Маленький размер выбран");
+            document.querySelectorAll('#carousel-images img').forEach(img => img.style.maxWidth = '100px');
+        });
+    }
+    if (sizeMediumBtn) {
+        sizeMediumBtn.addEventListener('click', () => {
+            console.log("Средний размер выбран");
+            document.querySelectorAll('#carousel-images img').forEach(img => img.style.maxWidth = '200px');
+        });
+    }
+    if (sizeLargeBtn) {
+        sizeLargeBtn.addEventListener('click', () => {
+            console.log("Большой размер выбран");
+            document.querySelectorAll('#carousel-images img').forEach(img => img.style.maxWidth = '300px');
+        });
+    }
 }
 
 // Функция для открытия модального окна редактирования товара

@@ -65,6 +65,9 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=401, detail="Неавторизованный")
         business_id = current_user.get("business_id")
 
+        # Логирование количества полученных изображений
+        logging.info(f"Получено изображений: {len(product_images) if product_images else 0}")
+
         # 1. Считываем текущее значение business_products из БД
         existing_products: List[Dict] = []
         row = await db_conn.execute_query("""
@@ -89,6 +92,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         images_paths = []
         if product_images:
             for img_file in product_images:
+                logging.info(f"Сохранение изображения: {img_file.filename}")
                 if not img_file.filename.lower().endswith(tuple(allowed_extensions)):
                     raise HTTPException(status_code=400, detail="Недопустимый формат изображения, можно jpg', 'jpeg' или 'png'")
                 try:

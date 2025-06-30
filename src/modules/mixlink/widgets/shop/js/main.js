@@ -34,7 +34,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     fetchProducts();
 
-
     if (shopWidget) {
         shopWidget.addEventListener("click", openShopModal);
     }
@@ -133,6 +132,7 @@ document.addEventListener("DOMContentLoaded", function () {
             formData.append('product_description', description);
             if (productId) formData.append('product_id', productId);
             
+            console.log("Отправляемые файлы:", productImageInput.files);
             Array.from(productImageInput.files).forEach(file => {
                 formData.append("product_images", file);
             });
