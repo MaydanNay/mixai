@@ -128,7 +128,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 showNotification("Загрузите хотя бы одно изображение");
                 return;
             }
-
             const formData = new FormData();
             formData.append('product_name', name);
             formData.append('product_price', price);

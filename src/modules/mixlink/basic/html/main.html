@@ -234,51 +234,49 @@
             {% include "widgets/text/text.html" %}
             {% include "widgets/youtube/youtube.html" %}
 
-            {% if mixboost or mixsinergy %}
-                {% include "widgets/shop/shop.html" %}
-            {% endif %}
+            {% include "widgets/shop/shop.html" %}
         </div>
     </div>
 {% endblock %}
 
 {% block extra_js %}
-<script>
-    window.isEditMode = true;
-</script>
-<script src="/mixlink/widgets/youtube/youtube.js"></script>
+    <script>
+        window.isEditMode = true;
+    </script>
+    <script src="/mixlink/widgets/youtube/youtube.js"></script>
 
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-  const btn = document.getElementById("save-button");
-  let inactivityTimer;
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const btn = document.getElementById("save-button");
+            let inactivityTimer;
 
-  const showBtn = () => {
-    btn.classList.remove("hidden");
-    resetTimer();
-  };
-  const hideBtn = () => btn.classList.add("hidden");
-  const resetTimer = () => {
-    clearTimeout(inactivityTimer);
-    inactivityTimer = setTimeout(hideBtn, 2500);
-  };
+            const showBtn = () => {
+                btn.classList.remove("hidden");
+                resetTimer();
+            };
+            const hideBtn = () => btn.classList.add("hidden");
+            const resetTimer = () => {
+                clearTimeout(inactivityTimer);
+                inactivityTimer = setTimeout(hideBtn, 2500);
+            };
 
-  // Любая активность по странице — показываем кнопку и перезапускаем таймер
-  ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt =>
-    document.addEventListener(evt, showBtn, { passive: true })
-  );
-  window.addEventListener("blur", () => resetTimer());
-  window.addEventListener("focus", showBtn);
+            // Любая активность по странице — показываем кнопку и перезапускаем таймер
+            ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt =>
+                document.addEventListener(evt, showBtn, { passive: true })
+            );
+            window.addEventListener("blur", () => resetTimer());
+            window.addEventListener("focus", showBtn);
 
-  // Остановим таймер, если пользователь навёл курсор или держит кнопку нажатой
-  btn.addEventListener("mouseenter", () => clearTimeout(inactivityTimer));
-  btn.addEventListener("mouseleave", () => resetTimer());
-  btn.addEventListener("mousedown", () => clearTimeout(inactivityTimer));
-  btn.addEventListener("mouseup", () => resetTimer());
+            // Остановим таймер, если пользователь навёл курсор или держит кнопку нажатой
+            btn.addEventListener("mouseenter", () => clearTimeout(inactivityTimer));
+            btn.addEventListener("mouseleave", () => resetTimer());
+            btn.addEventListener("mousedown", () => clearTimeout(inactivityTimer));
+            btn.addEventListener("mouseup", () => resetTimer());
 
-  // Запускаем первый таймер при загрузке
-  resetTimer();
-});
-</script>
+            // Запускаем первый таймер при загрузке
+            resetTimer();
+        });
+    </script>
 
 <script>
     document.addEventListener("DOMContentLoaded", () => {

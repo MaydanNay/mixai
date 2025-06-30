@@ -94,19 +94,8 @@ document.addEventListener("DOMContentLoaded", () => {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        // // 1. Получаем текущее значение поля
-        // const pageInput = document.getElementById('page-mxr');
-        // const prefix = 'https://mxr.kz/';
-        // let mxrValue = pageInput.value.trim();
-
-        // // 2. Если значение начинается с префикса — убираем его
-        // if (mxrValue.startsWith(prefix)) {
-        //     mxrValue = mxrValue.slice(prefix.length);
-        // }
-
-        // 3. Собираем FormData и **перезаписываем** ключ 'mxr'
+        // Собираем FormData и **перезаписываем** ключ 'mxr'
         const formData = new FormData(form);
-        // formData.set('mxr', mxrValue);
 
         try {
             const response = await fetch('/mixlink/save', {

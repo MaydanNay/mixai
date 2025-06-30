@@ -34,6 +34,14 @@ function createProductCard(product, isPreview = false) {
 
 // Функция для обновления списка товаров
 function updateProductList() {
+    if (!shopItemsContainer) {
+        console.error("shopItemsContainer не найден!");
+        return;
+    }
+    if (!shopContentContainer) {
+        console.error("shopContentContainer не найден!");
+        return;
+    }
     products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     shopItemsContainer.innerHTML = "";
     shopContentContainer.innerHTML = "";
@@ -53,7 +61,6 @@ function updateProductList() {
     checkEmptyState();
 
     products.forEach((product) => {
-        const price = parseFloat(product.price);
         const catalogCard = createProductCard(product);
         shopItemsContainer.appendChild(catalogCard);
 
@@ -62,19 +69,21 @@ function updateProductList() {
     });
 }
 
-productImageInput.addEventListener("change", function () {
-    const files = productImageInput.files;
-    const imagesPreview = document.getElementById("images-preview");
-    imagesPreview.innerHTML = "";
-    Array.from(files).forEach(file => {
-        const reader = new FileReader();
-        reader.onload = function (event) {
-            const img = document.createElement("img");
-            img.src = event.target.result;
-            img.alt = "Превью товара";
-            img.style.maxWidth = "100px";
-            imagesPreview.appendChild(img);
-        };
-        reader.readAsDataURL(file);
+document.addEventListener("DOMContentLoaded", function () {
+    productImageInput.addEventListener("change", function () {
+        const files = productImageInput.files;
+        const imagesPreview = document.getElementById("images-preview");
+        imagesPreview.innerHTML = "";
+        Array.from(files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                const img = document.createElement("img");
+                img.src = event.target.result;
+                img.alt = "Превью товара";
+                img.style.maxWidth = "100px";
+                imagesPreview.appendChild(img);
+            };
+            reader.readAsDataURL(file);
+        });
     });
 });
