@@ -30,10 +30,15 @@
                 <!-- Скрытое поле для product_id -->
                 <input type="hidden" name="product_id" id="product-id" value="">
 
+                <!-- Контейнер для обрезки изображения -->
+                <div id="cropper-container" style="display: none; max-width: 100%;">
+                    <img id="cropper-image" src="" alt="Изображение для обрезки" style="max-width: 100%;">
+                </div>
+
                 <!-- Превью картинки -->
-                <label for="product-image-input" class="image-preview" id="image-preview">
+                <!-- <label for="product-image-input" class="image-preview" id="image-preview">
                     <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка изображения товара" id="preview-img">
-                </label>
+                </label> -->
 
                 <!-- Поле загрузки файла -->
                 <input type="file" name="product_images" id="product-image-input" accept="image/*" multiple style="display: none;">
@@ -97,14 +102,6 @@
                     </div>
                 </div>
 
-                <!-- Кнопки управления размером -->
-                <div class="size-controls">
-                    <button id="size-small" aria-label="Установить маленький размер изображений">Маленький</button>
-                    <button id="size-medium" aria-label="Установить средний размер изображений">Средний</button>
-                    <button id="size-large" aria-label="Установить большой размер изображений">Большой</button>
-                </div>
-
-                <!-- <img id="modal-product-image" src="" alt="Фото товара"> -->
                 <h2 id="modal-product-title"></h2>
                 <p id="modal-product-description"></p>
                 <div class="price-section">

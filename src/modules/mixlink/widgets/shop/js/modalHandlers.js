@@ -79,7 +79,7 @@ function openProductModal(product) {
     let currentIndex = 0;
     const totalImages = images.length || 1;
     function updateCarousel() {
-        const offset = -currentIndex * 100; // Смещение в процентах
+        const offset = -currentIndex * 100;
         carouselImages.style.transform = `translateX(${offset}%)`;
     }
 
@@ -134,26 +134,6 @@ function initProductModalHandlers() {
         productModal.style.display = 'none';
         updateCartUI();
     });
-
-    // Размеры картинок
-    if (sizeSmallBtn) {
-        sizeSmallBtn.addEventListener('click', () => {
-            console.log("Маленький размер выбран");
-            document.querySelectorAll('#carousel-images img').forEach(img => img.style.maxWidth = '100px');
-        });
-    }
-    if (sizeMediumBtn) {
-        sizeMediumBtn.addEventListener('click', () => {
-            console.log("Средний размер выбран");
-            document.querySelectorAll('#carousel-images img').forEach(img => img.style.maxWidth = '200px');
-        });
-    }
-    if (sizeLargeBtn) {
-        sizeLargeBtn.addEventListener('click', () => {
-            console.log("Большой размер выбран");
-            document.querySelectorAll('#carousel-images img').forEach(img => img.style.maxWidth = '300px');
-        });
-    }
 }
 
 // Функция для открытия модального окна редактирования товара

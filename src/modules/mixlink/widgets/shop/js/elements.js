@@ -17,7 +17,10 @@ const productPriceInput = document.getElementById("product-price");
 const productQuantityInput = document.getElementById("product-quantity");
 const productDescInput = document.getElementById("product-description");
 const productImageInput = document.getElementById("product-image-input");
-const previewImg = document.getElementById("preview-img");
+
+// Элементы для обрезки изображения
+const cropperContainer = document.getElementById("cropper-container");
+const cropperImage = document.getElementById("cropper-image");
 
 // Элементы для просмотра товара (модальное окно товара)
 const productModal = document.getElementById("product-modal");
@@ -31,7 +34,3 @@ const deleteButton = editProductModal ? editProductModal.querySelector(".delete-
 const imagesPreview = document.getElementById("images-preview");
 const priceElem = document.getElementById("modal-product-price");
 const deleteBtn = editProductModal.querySelector("#delete-button");
-
-const sizeSmallBtn = document.getElementById("size-small");
-const sizeMediumBtn = document.getElementById("size-medium");
-const sizeLargeBtn = document.getElementById("size-large");

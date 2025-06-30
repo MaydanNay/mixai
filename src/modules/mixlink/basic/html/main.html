@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block extra_css %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css">
     <style>
         .youtube-container iframe {
             margin-bottom: 16px;
@@ -97,6 +98,12 @@
 
         .carousel-next {
             right: 10px;
+        }
+        .images-preview-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
         }
     </style>
 {% endblock %}
@@ -283,6 +290,7 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
     <script>
         window.isEditMode = true;
     </script>

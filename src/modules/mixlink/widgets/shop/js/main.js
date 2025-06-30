@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", function () {
     initModalHandlers();
-    
+    let cropper;
+
     async function fetchProducts(retries = 3) {
         for (let i = 0; i < retries; i++) {
             try {
@@ -91,13 +92,39 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-
     // Обработчики для редактирования товаров
     if (closeEditModalButton) {
         closeEditModalButton.addEventListener("click", function () {
             editProductModal.style.display = "none";
             resetEditForm();
+            if (cropper) {
+                cropper.destroy();
+                cropper = null;
+            }
             currentEditIndex = null;
+        });
+    }
+
+    if (productImageInput) {
+        productImageInput.addEventListener("change", function () {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    cropperContainer.style.display = "block";
+                    cropperImage.src = e.target.result;
+                    if (cropper) cropper.destroy();
+                    cropper = new Cropper(cropperImage, {
+                        aspectRatio: 1,
+                        viewMode: 1,
+                        movable: true,
+                        scalable: true,
+                        zoomable: true,
+                        rotatable: false,
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
         });
     }
 
@@ -132,44 +159,61 @@ document.addEventListener("DOMContentLoaded", function () {
             formData.append('product_description', description);
             if (productId) formData.append('product_id', productId);
             
-            console.log("Отправляемые файлы:", productImageInput.files);
-            Array.from(productImageInput.files).forEach(file => {
-                formData.append("product_images", file);
-            });
-
-            try {
-                const response = await fetch('/mixlink/products/save', {
-                    method: 'POST',
-                    body: formData,
-                    credentials: 'include'
+            if (cropper) {
+                const canvas = cropper.getCroppedCanvas();
+                canvas.toBlob(blob => {
+                    formData.append("product_images", blob, "cropped_image.png");
+                    saveProduct(formData);
+                }, 'image/png');
+            } else if (productImageInput.files.length) {
+                console.log("Отправляемые файлы:", productImageInput.files);
+                Array.from(productImageInput.files).forEach(file => {
+                    formData.append("product_images", file);
                 });
-                if (!response.ok) {
-                    if (response.status === 401) {
-                        window.location.href = "/business/login";
-                        showNotification('Пожалуйста, войдите в систему');
-                    } else if (response.status === 400) {
-                        showNotification('Неверные данные. Проверьте поля');
-                    } else {
-                        showNotification('Ошибка сервера. Попробуйте позже');
-                    }
-                    return;
-                }
-                const data = await response.json();
-                products = data.products || [];
-                updateProductList();
-                showNotification(productId ? "Товар обновлен!" : "Товар добавлен!");
-                editProductModal.style.display = "none";
-                resetEditForm();
-                currentEditIndex = null;
-
-                if (typeof changeTab === "function") {
-                    changeTab("shop");
-                }
-            } catch (error) {
-                console.error('Ошибка:', error);
-                showNotification('Не удалось сохранить продукт');
+                saveProduct(formData);
+            } else {
+                saveProduct(formData);
             }
         });
+    }
+
+    async function saveProduct(formData) {
+        try {
+            const response = await fetch('/mixlink/products/save', {
+                method: 'POST',
+                body: formData,
+                credentials: 'include'
+            });
+            if (!response.ok) {
+                if (response.status === 401) {
+                    window.location.href = "/business/login";
+                    showNotification('Пожалуйста, войдите в систему');
+                } else if (response.status === 400) {
+                    showNotification('Неверные данные. Проверьте поля');
+                } else {
+                    showNotification('Ошибка сервера. Попробуйте позже');
+                }
+                return;
+            }
+            const data = await response.json();
+            products = data.products || [];
+            updateProductList();
+            showNotification(productId ? "Товар обновлен!" : "Товар добавлен!");
+            editProductModal.style.display = "none";
+            resetEditForm();
+            if (cropper) {
+                cropper.destroy();
+                cropper = null;
+            }
+            currentEditIndex = null;
+
+            if (typeof changeTab === "function") {
+                changeTab("shop");
+            }
+        } catch (error) {
+            console.error('Ошибка:', error);
+            showNotification('Не удалось сохранить продукт');
+        }
     }
 
     if (deleteButton) {
@@ -200,6 +244,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 showNotification("Товар удалён!");
                 editProductModal.style.display = "none";
                 resetEditForm();
+                if (cropper) {
+                    cropper.destroy();
+                    cropper = null;
+                }
                 currentEditIndex = null;
             } catch (error) {
                 console.error('Ошибка:', error);
@@ -207,5 +255,4 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-    // updateProductList();
 });
