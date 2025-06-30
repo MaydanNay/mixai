@@ -91,9 +91,8 @@ function changeTab(tabName) {
     const shopIcon = document.getElementById("shop-icon");
     const widgetsPanel = document.querySelector(".widgets-panel");
     const shopPanel = document.querySelector(".shop-panel");
+    if (!widgetsTab || !shopTab || !widgetsIcon || !shopIcon || !widgetsPanel || !shopPanel) return;
 
-    if (!wTab || !sTab || !wIcon || !sIcon || !wPanel || !sPanel) return;
-    
     // Сбрасываем активные классы у вкладок
     widgetsTab.classList.remove("active");
     shopTab.classList.remove("active");
