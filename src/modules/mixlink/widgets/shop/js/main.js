@@ -1,7 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
     let cart = [];
     let products = [];
-
     async function fetchProducts(retries = 3) {
         for (let i = 0; i < retries; i++) {
             try {
