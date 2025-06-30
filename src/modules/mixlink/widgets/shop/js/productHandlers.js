@@ -10,18 +10,32 @@ function createProductCard(product, isPreview = false) {
     card.dataset.id = product.id;
     card.dataset.name = product.name;
     card.dataset.price = product.price;
+    card.dataset.description = product.description;
     // card.dataset.images = JSON.stringify(product.images);
 
-    if (Array.isArray(product.images)) {
-        card.dataset.images = JSON.stringify(product.images);
-    } else if (product.images) {
-        card.dataset.image = JSON.stringify(product.images);
+    const imgs = Array.isArray(product.images) ? product.images : (product.images ? [product.images] : []);
+
+    if (imgs.length > 1) {
+        card.dataset.images = JSON.stringify(imgs);
+    } else if (imgs.length === 1) {
+        card.dataset.image = JSON.stringify(imgs[0]);
     }
 
-    card.dataset.description = product.description;
+    const firstUrl = imgs[0]?.url || '/mixlink/widgets/images/defult_product.svg';
+
+    // card.innerHTML = `
+    //     <div class="product-image">
+    //         <img src="${product.images[0]?.url || '/mixlink/widgets/images/defult_product.svg'}" alt="${product.name}">
+    //     </div>
+    //     <div class="product-info">
+    //         <p>${product.name}</p>
+    //         <span>${parseFloat(product.price).toLocaleString()} ₸</span>
+    //     </div>
+    // `;
+
     card.innerHTML = `
         <div class="product-image">
-            <img src="${product.images[0]?.url || '/mixlink/widgets/images/defult_product.svg'}" alt="${product.name}">
+            <img src="${firstUrl}" alt="${product.name}">
         </div>
         <div class="product-info">
             <p>${product.name}</p>

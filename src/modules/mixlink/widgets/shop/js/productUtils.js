@@ -9,7 +9,7 @@ function resetEditForm() {
     if (productIdInput) productIdInput.value = "";
 
     const imagesPreview = document.getElementById("images-preview");
-    if (imagesPreview) imagesPreview.innerHTML = ""; // Очищаем превью
+    if (imagesPreview) imagesPreview.innerHTML = "";
 }
 
 // Функция для проверки состояния пустого магазина

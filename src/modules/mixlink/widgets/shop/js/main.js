@@ -16,7 +16,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
                 const data = await response.json();
-                console.log("Response status:", response.status);
                 console.log("Received data:", data);
 
                 products = data.products || [];
@@ -31,13 +30,10 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
     }
-    
-    // Вызываем загрузку продуктов при старте
     fetchProducts();
 });
 
 document.addEventListener("DOMContentLoaded", function () {
-    // Инициализация обработчиков событий для магазина
     if (shopWidget) {
         shopWidget.addEventListener("click", openShopModal);
     }
