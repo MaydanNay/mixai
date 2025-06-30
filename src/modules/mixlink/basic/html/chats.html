@@ -183,6 +183,7 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>
         window.initialChats = {{ chats|tojson }};
         window.agentId = "{{ agent_id }}";
@@ -209,39 +210,6 @@
                 });
             });
         });
-    </script>
-    <script>
-        (function() {
-            const nav = document.getElementById('bottomNav');
-            if (!nav) return;
-
-            const HIDE_DELAY = 1500;
-            let hideTimeout;
-
-            function hideNav() {
-                nav.classList.add('hide');
-            }
-            function showNav() {
-                if (document.getElementById('chat-dialog').classList.contains('hidden')) {
-                    nav.classList.remove('hide');
-                    restartTimer();
-                }
-            }
-            function restartTimer() {
-                clearTimeout(hideTimeout);
-                hideTimeout = setTimeout(hideNav, HIDE_DELAY);
-            }
-            ['mousemove','keydown','scroll','touchstart','touchmove']
-                .forEach(evt => document.addEventListener(evt, showNav, { passive: true }));
-
-            window.addEventListener('load', restartTimer);
-        })();
-        function openChat() {
-            document.getElementById('main-chat-list').classList.add('hidden');
-            const dialog = document.getElementById('chat-dialog');
-            dialog.classList.remove('hidden');
-            document.getElementById('bottomNav').classList.add('hide');
-        }
     </script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

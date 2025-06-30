@@ -126,3 +126,32 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 });
+
+document.addEventListener("DOMContentLoaded", () => {
+    const desc = document.getElementById('page-description');
+    const counter = document.getElementById('char-counter');
+
+    if (desc && counter) { // Проверяем, что элементы существуют
+        // Счетчик символов для описания
+        counter.textContent = `${desc.value.length}/300`;
+        desc.addEventListener('input', () => {
+            const len = desc.value.length;
+            counter.textContent = `${len}/300`;
+            counter.style.color = len > 300 ? 'red' : '';
+        });
+
+        // Функция для автоматической подстройки высоты
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto'; // Сбрасываем высоту
+            textarea.style.height = `${textarea.scrollHeight}px`; // Устанавливаем высоту по содержимому
+        }
+
+        // Привязываем обработчик к textarea
+        desc.addEventListener('input', function () {
+            autoResizeTextarea(this);
+        });
+
+        // Устанавливаем высоту при загрузке
+        autoResizeTextarea(desc);
+    }
+});

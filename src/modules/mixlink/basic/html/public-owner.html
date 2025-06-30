@@ -41,12 +41,11 @@
             </div>
         </div>
 
-        <div class="input-container">
+        <div class="input-container-public">
             <div id="page-title">{{ business_name }}</div>
             {% if description %}
-                <div id="page-description-public">{{ description }}</div>
+                <textarea id="page-description-public" readonly>{{ description }}</textarea>
             {% endif %}
-
         </div>
 
         {% if links %}
@@ -208,7 +207,7 @@
                     </div>
                 </div>
 
-                <div class="shop-content-2">
+                <!-- <div class="shop-content-2">
                     <div class="shop-items" id="shop-items"></div>
 
                     <div class="product-modal" id="product-modal" style="display: none;">
@@ -230,7 +229,7 @@
                             <button class="add-to-cart">Добавить в корзину</button>
                         </div>
                     </div>
-                </div>
+                </div> -->
             </div>
         </div>
     </div>
@@ -258,34 +257,22 @@
 
 {% block extra_js %}
     <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const descPublic = document.getElementById('page-description-public');
+            if (descPublic) {
+                function autoResizeTextarea(textarea) {
+                    textarea.style.height = 'auto';
+                    textarea.style.height = `${textarea.scrollHeight}px`;
+                }
+                autoResizeTextarea(descPublic);
+            }
+        });
+    </script>
+    <script>
         window.isEditMode = false;
     </script>
     <script src="/mixlink/widgets/youtube/youtube.js"></script>
     <script src="/mixlink/widgets/cart/icon_cart.js"></script>
     <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
-    <script>
-        (function() {
-            const nav = document.getElementById('bottomNav');
-            if (!nav) return;
-
-            const HIDE_DELAY = 1500;
-            let hideTimeout;
-
-            function hideNav() {
-                nav.classList.add('hide');
-            }
-            function showNav() {
-                nav.classList.remove('hide');
-                restartTimer();
-            }
-            function restartTimer() {
-                clearTimeout(hideTimeout);
-                hideTimeout = setTimeout(hideNav, HIDE_DELAY);
-            }
-            ['mousemove','keydown','scroll','touchstart','touchmove']
-                .forEach(evt => document.addEventListener(evt, showNav, { passive: true }));
-
-            window.addEventListener('load', restartTimer);
-        })();
-    </script>
+    <script src="/mixlink/basic/js/buttom-nav.js"></script>
 {% endblock %}

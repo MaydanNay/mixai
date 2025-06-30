@@ -46,8 +46,12 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         """Форма создания нового агента"""
         if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
-    
-        return templates.TemplateResponse("agent/agent-create.html", {"request": request})
+
+        is_owner = False
+        if current_user:
+            is_owner = bool(current_user.get("mxr"))
+
+        return templates.TemplateResponse("agent/agent-create.html", {"request": request, "is_owner": is_owner})
 
 
     @business_router.post("/business/agent/create")

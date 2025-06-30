@@ -34,6 +34,14 @@
     margin-bottom: 20px;
 }
 
+.input-container-public {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    margin-top: 50px;
+}
+
 #page-title {
     color: #C0C0C0; /* Цвет текста как на скрине */
     background: none; /* Убираем фон */

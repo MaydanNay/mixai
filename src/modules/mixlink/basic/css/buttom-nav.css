@@ -4,7 +4,7 @@
     left: 50%;
     transform: translateX(-50%) translateY(0);
     transition: transform 0.4s ease, opacity 0.4s ease;
-    width: 100%;
+    width: 95%;
     max-width: 390px;
     margin-bottom: 20px;
     height: 55px;
