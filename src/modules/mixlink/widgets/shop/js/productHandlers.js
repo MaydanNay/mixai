@@ -79,25 +79,66 @@ function updateProductList() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+    // productImageInput.addEventListener("change", function () {
+    //     imagesPreview.innerHTML = "";
+    //     Array.from(productImageInput.files).forEach(file => {
+    //         const reader = new FileReader();
+    //         reader.onload = e => {
+    //             const img = document.createElement("img");
+    //             img.src = e.target.result;
+    //             img.alt = "Превью товара";
+    //             img.style.maxWidth = "100px";
+    //             imagesPreview.appendChild(img);
+    //         };
+
     productImageInput.addEventListener("change", function () {
-        imagesPreview.innerHTML = "";
-        Array.from(productImageInput.files).forEach(file => {
+        const file = this.files[0];
+        if (file) {
             const reader = new FileReader();
-            reader.onload = e => {
-                const img = document.createElement("img");
-                img.src = e.target.result;
-                img.alt = "Превью товара";
-                img.style.maxWidth = "100px";
-                imagesPreview.appendChild(img);
+            reader.onload = function (e) {
+                previewImg.src = e.target.result;
+                previewImg.style.display = "block";
+                cropImageBtn.style.display = "block";
             };
             reader.readAsDataURL(file);
-        });
-        // Скрываем дефолтное изображение
-        if (previewImg) {
-            previewImg.style.display = "none";
         }
+        // // Скрываем дефолтное изображение
+        // if (previewImg) {
+        //     previewImg.style.display = "none";
+        // }
     });
     // updateProductList();
+
+    // Обработчик кнопки "Настроить"
+    cropImageBtn.addEventListener("click", function () {
+        if (cropper) cropper.destroy(); // Уничтожаем предыдущий экземпляр Cropper.js
+        cropper = new Cropper(previewImg, {
+            aspectRatio: 1, // Соотношение сторон 1:1 (можно изменить)
+            viewMode: 1,    // Ограничение области обрезки
+            movable: true,
+            scalable: true,
+            zoomable: true,
+            rotatable: false,
+            crop: function (event) {
+                // Здесь можно добавить дополнительную логику при обрезке
+            }
+        });
+    });
+
+    // Обработчик сохранения товара
+    saveProductButton.addEventListener("click", async function () {
+        const formData = new FormData(document.getElementById("product-form"));
+        if (cropper) {
+            const canvas = cropper.getCroppedCanvas();
+            canvas.toBlob(blob => {
+                formData.append("product_images", blob, "cropped_image.png");
+                saveProduct(formData); // Функция saveProduct уже есть в main.js
+            }, "image/png");
+        } else if (productImageInput.files.length) {
+            formData.append("product_images", productImageInput.files[0]);
+            saveProduct(formData);
+        }
+    });
     
     // Добавляем обработчик для кнопки
     document.getElementById("add-more-images").addEventListener("click", function () {

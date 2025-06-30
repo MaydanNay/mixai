@@ -200,6 +200,44 @@
     gap: 10px;
 }
 
+.image-preview {
+    width: 200px;
+    height: 200px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #f0f0f0;
+    border: 1px solid #ccc;
+    margin-bottom: 10px;
+    overflow: hidden; /* Чтобы изображение не выходило за пределы */
+}
+
+#preview-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain; /* Сохраняет пропорции изображения */
+}
+
+#crop-image-btn {
+    padding: 8px 16px;
+    background-color: #3B3B3B;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background-color 0.3s ease;
+}
+
+#crop-image-btn:hover {
+    background-color: #5B5B5B;
+}
+
+/* Стили для контейнера Cropper.js */
+.cropper-container {
+    max-width: 100%;
+    margin-bottom: 10px;
+}
 
 @media (max-width: 768px) {
 
