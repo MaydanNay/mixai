@@ -1,12 +1,3 @@
-// let products = [];
-// let currentEditIndex = null;
-// let currentProduct = null;
-// let currentQuantity = 1;
-// let cropper = null;
-// let isCropping = false;
-// let mainImageBlob = null;
-// let originalImageURL = null;
-
 // Функция для создания товаров
 function createProductCard(product, isPreview = false) {
     const card = document.createElement("div");

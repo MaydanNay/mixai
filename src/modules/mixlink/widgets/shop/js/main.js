@@ -1,5 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
     initModalHandlers();
+    updateProductList();
     let cropper;
 
     async function fetchProducts(retries = 3) {
