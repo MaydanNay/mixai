@@ -52,10 +52,18 @@ function openProductModal(product) {
     currentQuantity = 1;
     if (quantityElem) quantityElem.textContent = currentQuantity;
     
+    let currentIndex = 0;
+    const images = product.images || [];
+    const totalImages = images.length || 1;
     const carouselImages = document.getElementById("carousel-images");
+
+    function updateCarousel() {
+        const offset = -currentIndex * 100;
+        if (carouselImages) carouselImages.style.transform = `translateX(${offset}%)`;
+    }
+
     if (carouselImages) {
         carouselImages.innerHTML = "";
-        const images = product.images || [];
         if (images.length === 0) {
             const img = document.createElement('img');
             img.src = '/mixlink/widgets/images/defult_product.svg';
@@ -73,13 +81,8 @@ function openProductModal(product) {
                 carouselImages.appendChild(img);
             });
         }
-        let currentIndex = 0;
-        const totalImages = images.length || 1;
-        function updateCarousel() {
-            const offset = -currentIndex * 100;
-            if (carouselImages) carouselImages.style.transform = `translateX(${offset}%)`;
-        }
     }
+
     const prevBtn = document.getElementById("carousel-prev");
     const nextBtn = document.getElementById("carousel-next");
     prevBtn.addEventListener('click', () => {
@@ -94,7 +97,6 @@ function openProductModal(product) {
             updateCarousel();
         }
     });
-
     updateCarousel();
 
     document.getElementById("modal-product-title").textContent = product.name || "Название не указано";
@@ -135,6 +137,17 @@ function initProductModalHandlers() {
 
 // Функция для открытия модального окна редактирования товара
 function openEditModal(product, index) {
+    // Сбросить старый cropper и состояние
+    if (cropper) {
+        cropper.destroy();
+        cropper = null;
+    }
+    isCropping = false;
+    mainImageBlob = null;
+    originalImageURL = null;
+    cropImageBtn.textContent = "Настроить";
+    cropImageBtn.style.display = "none";
+
     productNameInput.value = product.name || "";
     productPriceInput.value = isNaN(Number(product.price)) ? "" : product.price;
     productDescInput.value = product.description || "";
@@ -150,7 +163,6 @@ function openEditModal(product, index) {
             imagesPreview.appendChild(img);
         });
     }
-
     currentEditIndex = index;
     editProductModal.style.display = "block";
     editProductModal.dataset.productId = product.id;
@@ -159,8 +171,20 @@ function openEditModal(product, index) {
 
 // Инициализация обработчиков при старте страницы
 function initModalHandlers() {
+    // Открыть магазины при клике на виджет
     shopWidget?.addEventListener('click', openShopModal);
     closeShopButton?.addEventListener('click', closeShopModal);
     shopModal?.addEventListener('click', e => { if (e.target === shopModal) closeShopModal(); });
+    
+    // Обработчики внутри «товарного» модала
     initProductModalHandlers();
+
+    // Кнопка «Добавить товар» в шапке магазина
+    if (addBtn) {
+        addBtn.addEventListener("click", () => {
+            resetEditForm();
+            currentEditIndex = null;
+            editProductModal.style.display = "block";
+        });
+    }
 }

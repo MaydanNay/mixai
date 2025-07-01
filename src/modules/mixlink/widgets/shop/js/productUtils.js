@@ -10,9 +10,9 @@ function resetEditForm() {
         previewImg.src = "/mixlink/widgets/images/defult_product.svg";
         previewImg.style.display = "block";
     }
-    document.getElementById("crop-image-btn").style.display = "none";
-    document.getElementById("crop-image-btn").textContent = "Настроить";
-    document.getElementById("add-more-images").style.display = "none";
+    cropImageBtn.style.display = "none";
+    cropImageBtn.textContent = "Настроить";
+    cropImageBtn.style.display = "none";
     if (cropper) {
         cropper.destroy();
         cropper = null;
@@ -30,7 +30,6 @@ function checkEmptyState() {
 
 // Функция для обновления итоговой цены в модальном окне товара
 function updateModalPrice() {
-    const priceElem = document.getElementById("modal-product-price");
     if (currentProduct && priceElem) {
         const price = isNaN(Number(currentProduct.price)) ? 0 : Number(currentProduct.price);
         const finalPrice = price * currentQuantity;

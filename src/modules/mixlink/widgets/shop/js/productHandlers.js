@@ -13,9 +13,8 @@ function createProductCard(product, isPreview = false) {
     } else if (imgs.length === 1) {
         card.dataset.image = JSON.stringify(imgs[0]);
     }
-
+    
     const firstUrl = imgs[0]?.url || '/mixlink/widgets/images/defult_product.svg';
-
     card.innerHTML = `
         <div class="product-image">
             <img src="${firstUrl}" alt="${product.name}">
@@ -48,19 +47,6 @@ function updateProductList() {
     shopItemsContainer.innerHTML = "";
     shopContentContainer.innerHTML = "";
 
-    // Кнопка «Добавить товар»
-    const addBtn = document.createElement("button");
-    addBtn.classList.add("add_product");
-    addBtn.id = "add-new-product";
-    addBtn.innerHTML = `<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">`;
-    addBtn.addEventListener("click", function () {
-        resetEditForm();
-        currentEditIndex = null;
-        editProductModal.style.display = "block";
-        delete editProductModal.dataset.productId;
-    });
-    shopContentContainer.appendChild(addBtn);
-
     checkEmptyState();
 
     products.forEach((product) => {
@@ -69,18 +55,79 @@ function updateProductList() {
     });
 }
 
+async function fetchProducts(retries = 3) {
+    for (let i = 0; i < retries; i++) {
+        try {
+            const response = await fetch('/mixlink/products', {
+                method: 'GET',
+                headers: {'Content-Type': 'application/json'},
+            });
+            if (!response.ok) {
+                if (response.status === 401) {
+                    window.location.href = "/business/login";
+                    showNotification('Пожалуйста, войдите в систему');
+                } else {
+                    showNotification('Ошибка загрузки');
+                }
+                return;
+            }
+            const data = await response.json();
+            console.log("Received data:", data);
+
+            products = data.products || [];
+            updateProductList();
+            return;
+        } catch (error) {
+            if (i === retries - 1) {
+                console.error('Ошибка:', error);
+                showNotification('Не удалось загрузить товары');
+            }
+            await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+    }
+}
+
+async function saveProduct(formData) {
+    try {
+        const response = await fetch('/mixlink/products/save', {
+            method: 'POST',
+            body: formData,
+            credentials: 'include'
+        });
+        if (!response.ok) {
+            if (response.status === 401) {
+                window.location.href = "/business/login";
+                showNotification('Пожалуйста, войдите в систему');
+            } else if (response.status === 400) {
+                showNotification('Неверные данные. Проверьте поля');
+            } else {
+                showNotification('Ошибка сервера. Попробуйте позже');
+            }
+            return;
+        }
+        const data = await response.json();
+        products = data.products || [];
+        updateProductList();
+
+        productImageInput.value = "";
+        editProductModal.style.display = "none";
+        resetEditForm();
+        if (cropper) {
+            cropper.destroy();
+            cropper = null;
+        }
+        currentEditIndex = null;
+
+        if (typeof changeTab === "function") {
+            changeTab("shop");
+        }
+    } catch (error) {
+        console.error('Ошибка:', error);
+        showNotification('Не удалось сохранить продукт');
+    }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
-    const productImageInput = document.getElementById("product-image-input");
-    const previewImg = document.getElementById("preview-img");
-    const cropImageBtn = document.getElementById("crop-image-btn");
-    const saveProductButton = document.getElementById("save-product");
-    const imagesPreview = document.getElementById("images-preview");
-
-    let originalImageURL = null;
-    let cropper          = null;
-    let isCropping       = false;
-    let mainImageBlob    = null;
-
     // Загрузка изображения
     productImageInput.addEventListener("change", function () {
         imagesPreview.innerHTML = "";
@@ -134,11 +181,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 zoomable: false,        // зум отключён
                 rotatable: false,
                 cropBoxMovable: true,   // рамку можно двигать
-                cropBoxResizable: false,// размер рамки фиксирован
+                cropBoxResizable: false, // размер рамки фиксирован
                 toggleDragModeOnDblclick: false,
-                ready() {
-                    this.setCropBoxData({ width: 300, height: 300 }); 
-                }
+                ready() { this.setCropBoxData({ width: 300, height: 300 }) }
             });
             cropImageBtn.textContent = "Сохранить";
             isCropping = true;
@@ -174,7 +219,6 @@ document.addEventListener("DOMContentLoaded", function () {
         for (let i = 1; i < productImageInput.files.length; i++) {
             formData.append("product_images", productImageInput.files[i]);
         }
-        
         saveProduct(formData);
     });
 

@@ -1,15 +1,22 @@
-const previewImg = document.getElementById("preview-img");
+let products = []
+let currentProduct = null;
+let currentEditIndex = null;
+let currentQuantity = 1;
+let cropper = null;
+let isCropping = false;
+let mainImageBlob = null;
+let originalImageURL = null;
 
 // Элементы для магазина
 const shopModal = document.getElementById("modal-shop-modal");
 const closeShopButton = shopModal ? shopModal.querySelector('.close-modal-button') : null;
-
 const shopWidget = document.querySelector('.widget[data-type="shop"]');
 const shopItemsContainer = document.getElementById("shop-items");
 const shopContentContainer = document.querySelector(".shop-content");
 const emptyShopMessage = document.getElementById("empty-shop-message");
 
-// Элементы для редактирования/добавления товара
+// Элементы для редактирования и добавления товара
+const addBtn = document.getElementById("add-new-product");
 const editProductModal = document.getElementById("edit-product-modal");
 const closeEditModalButton = editProductModal ? editProductModal.querySelector(".close-modal") : null;
 const saveProductButton = editProductModal ? editProductModal.querySelector("#save-product") : null;
@@ -19,10 +26,10 @@ const productPriceInput = document.getElementById("product-price");
 const productQuantityInput = document.getElementById("product-quantity");
 const productDescInput = document.getElementById("product-description");
 const productImageInput = document.getElementById("product-image-input");
+const previewImg = document.getElementById("preview-img");
 
-// Элементы для обрезки изображения
-const cropperContainer = document.getElementById("cropper-container");
-const cropperImage = document.getElementById("cropper-image");
+// Элементы для настройки изображения
+const cropImageBtn = document.getElementById("crop-image-btn");
 
 // Элементы для просмотра товара (модальное окно товара)
 const productModal = document.getElementById("product-modal");

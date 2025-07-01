@@ -1,39 +1,5 @@
 document.addEventListener("DOMContentLoaded", function () {
     initModalHandlers();
-    updateProductList();
-    let cropper;
-
-    async function fetchProducts(retries = 3) {
-        for (let i = 0; i < retries; i++) {
-            try {
-                const response = await fetch('/mixlink/products', {
-                    method: 'GET',
-                    headers: {'Content-Type': 'application/json'},
-                });
-                if (!response.ok) {
-                    if (response.status === 401) {
-                        window.location.href = "/business/login";
-                        showNotification('Пожалуйста, войдите в систему');
-                    } else {
-                        showNotification('Ошибка загрузки');
-                    }
-                    return;
-                }
-                const data = await response.json();
-                console.log("Received data:", data);
-
-                products = data.products || [];
-                updateProductList();
-                return;
-            } catch (error) {
-                if (i === retries - 1) {
-                    console.error('Ошибка:', error);
-                    showNotification('Не удалось загрузить товары');
-                }
-                await new Promise(resolve => setTimeout(resolve, 1000));
-            }
-        }
-    }
     fetchProducts();
 
     if (shopWidget) {
@@ -156,44 +122,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             showNotification(productId ? "Товар обновлен!" : "Товар добавлен!");
         });
-    }
-
-    async function saveProduct(formData) {
-        try {
-            const response = await fetch('/mixlink/products/save', {
-                method: 'POST',
-                body: formData,
-                credentials: 'include'
-            });
-            if (!response.ok) {
-                if (response.status === 401) {
-                    window.location.href = "/business/login";
-                    showNotification('Пожалуйста, войдите в систему');
-                } else if (response.status === 400) {
-                    showNotification('Неверные данные. Проверьте поля');
-                } else {
-                    showNotification('Ошибка сервера. Попробуйте позже');
-                }
-                return;
-            }
-            const data = await response.json();
-            products = data.products || [];
-            updateProductList();
-            editProductModal.style.display = "none";
-            resetEditForm();
-            if (cropper) {
-                cropper.destroy();
-                cropper = null;
-            }
-            currentEditIndex = null;
-
-            if (typeof changeTab === "function") {
-                changeTab("shop");
-            }
-        } catch (error) {
-            console.error('Ошибка:', error);
-            showNotification('Не удалось сохранить продукт');
-        }
     }
 
     if (deleteButton) {
