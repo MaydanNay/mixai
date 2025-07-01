@@ -53,59 +53,6 @@
             background-color: #888888;
             transform: scale(0.95);
         }
-
-        /* В ваш CSS */
-        .image-gallery {
-            position: relative;
-            width: 100%;
-            max-width: 300px; /* Ограничьте ширину по вашему дизайну */
-            margin: 0 auto;
-        }
-
-        .carousel-container {
-            position: relative;
-            overflow: hidden;
-        }
-
-        .carousel-images {
-            display: flex;
-            transition: transform 0.3s ease;
-        }
-
-        .carousel-images img {
-            flex: 0 0 100%;
-            width: 100%;
-            height: auto;
-            max-width: 300px; /* Начальный размер */
-            object-fit: contain;
-        }
-
-        .carousel-prev, .carousel-next {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            background: rgba(0, 0, 0, 0.5);
-            color: white;
-            border: none;
-            padding: 10px;
-            cursor: pointer;
-            z-index: 10;
-        }
-
-        .carousel-prev {
-            left: 10px;
-        }
-
-        .carousel-next {
-            right: 10px;
-        }
-        .images-preview-container {
-            display: flex;
-            flex-wrap: nowrap; /* Изображения в одну строку */
-            overflow-x: auto;  /* Горизонтальная прокрутка */
-            gap: 10px;         /* Расстояние между изображениями */
-            margin-top: 10px;
-        }
     </style>
 {% endblock %}
 

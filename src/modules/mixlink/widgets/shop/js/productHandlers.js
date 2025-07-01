@@ -84,66 +84,81 @@ document.addEventListener("DOMContentLoaded", function () {
     const cropImageBtn = document.getElementById("crop-image-btn");
     const saveProductButton = document.getElementById("save-product");
     let cropper;
-    // productImageInput.addEventListener("change", function () {
-    //     imagesPreview.innerHTML = "";
-    //     Array.from(productImageInput.files).forEach(file => {
-    //         const reader = new FileReader();
-    //         reader.onload = e => {
-    //             const img = document.createElement("img");
-    //             img.src = e.target.result;
-    //             img.alt = "Превью товара";
-    //             img.style.maxWidth = "100px";
-    //             imagesPreview.appendChild(img);
-    //         };
 
     // Обработчик загрузки изображения
     productImageInput.addEventListener("change", function () {
-        const file = this.files[0];
-        if (file) {
+        imagesPreview.innerHTML = "";
+        const files = this.files;
+
+        if (files.length > 0) {
+            // Отображаем первое изображение в image-preview
             const reader = new FileReader();
             reader.onload = function (e) {
                 previewImg.src = e.target.result;
                 previewImg.style.display = "block";
                 cropImageBtn.style.display = "block";
-                if (cropper) cropper.destroy();
-                cropper = new Cropper(previewImg, { aspectRatio: 1, viewMode: 1 });
             };
-            reader.readAsDataURL(file);
+            reader.readAsDataURL(files[0]);
+
+            // Отображаем остальные изображения в images-preview
+            for (let i = 1; i < files.length; i++) {
+                const imgReader = new FileReader();
+                imgReader.onload = function (e) {
+                    const img = document.createElement("img");
+                    img.src = e.target.result;
+                    img.alt = "Превью товара";
+                    img.style.maxWidth = "100px"; // Ограничиваем размер превью
+                    imagesPreview.appendChild(img);
+                };
+                imgReader.readAsDataURL(files[i]);
+            }
         }
-        // // Скрываем дефолтное изображение
-        // if (previewImg) {
-        //     previewImg.style.display = "none";
-        // }
     });
-    // updateProductList();
 
     // Обработчик кнопки "Настроить"
     cropImageBtn.addEventListener("click", function () {
+        cropperContainer.style.display = "block"; // Показываем контейнер для обрезки
         if (cropper) cropper.destroy(); // Уничтожаем предыдущий экземпляр Cropper.js
         cropper = new Cropper(previewImg, {
-            aspectRatio: 1, // Соотношение сторон 1:1 (можно изменить)
-            viewMode: 1,    // Ограничение области обрезки
-            movable: true,
-            scalable: true,
-            zoomable: true,
-            rotatable: false,
-            crop: function (event) {
-                // Здесь можно добавить дополнительную логику при обрезке
-            }
+            aspectRatio: 1,  // Квадратное соотношение сторон
+            viewMode: 1,     // Ограничение области обрезки
+            movable: true,   // Можно двигать изображение
+            scalable: true,  // Можно масштабировать
+            zoomable: true,  // Можно зумить
+            rotatable: false // Отключаем вращение
         });
     });
 
     // Обработчик сохранения товара
     saveProductButton.addEventListener("click", async function () {
-        const formData = new FormData(document.getElementById("product-form"));
+        const formData = new FormData();
+        formData.append('product_name', productNameInput.value.trim());
+        formData.append('product_price', parseFloat(productPriceInput.value.trim()) || 0);
+        formData.append('product_quantity', parseInt(productQuantityInput.value.trim(), 10) || 1);
+        formData.append('product_description', productDescInput.value.trim());
+        if (productIdInput.value) formData.append('product_id', productIdInput.value);
+        
+        // Если есть обрезанное изображение
         if (cropper) {
             const canvas = cropper.getCroppedCanvas();
             canvas.toBlob(blob => {
                 formData.append("product_images", blob, "cropped_image.png");
-                saveProduct(formData); // Функция saveProduct уже есть в main.js
+                
+                // Добавляем остальные загруженные изображения
+                Array.from(productImageInput.files).forEach(file => {
+                    formData.append("product_images", file);
+                });
+
+                saveProduct(formData);
             }, "image/png");
         } else if (productImageInput.files.length) {
-            formData.append("product_images", productImageInput.files[0]);
+            // Если нет обрезки, отправляем все загруженные изображения
+            Array.from(productImageInput.files).forEach(file => {
+                formData.append("product_images", file);
+            });
+            saveProduct(formData);
+        } else {
+            // Если нет изображений, отправляем только данные
             saveProduct(formData);
         }
     });
