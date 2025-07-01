@@ -1,10 +1,11 @@
-let products = [];
-let currentEditIndex = null;
-let currentProduct = null;
-let currentQuantity = 1;
-let cropper = null;
-let isCropping = false;
-let mainImageBlob = null;
+// let products = [];
+// let currentEditIndex = null;
+// let currentProduct = null;
+// let currentQuantity = 1;
+// let cropper = null;
+// let isCropping = false;
+// let mainImageBlob = null;
+// let originalImageURL = null;
 
 // Функция для создания товаров
 function createProductCard(product, isPreview = false) {
@@ -82,64 +83,70 @@ document.addEventListener("DOMContentLoaded", function () {
     const previewImg = document.getElementById("preview-img");
     const cropImageBtn = document.getElementById("crop-image-btn");
     const saveProductButton = document.getElementById("save-product");
-    // let cropper;
+    const imagesPreview = document.getElementById("images-preview");
 
-    // Обработчик загрузки изображения
+    let originalImageURL = null;
+    let cropper          = null;
+    let isCropping       = false;
+    let mainImageBlob    = null;
+
+    // Загрузка изображения
     productImageInput.addEventListener("change", function () {
         imagesPreview.innerHTML = "";
         const files = this.files;
+        if (!files.length) return;
 
-        if (files.length > 0) {
+        // Сохраняем оригинал и показываем превью
+        const reader = new FileReader();
+        reader.onload = e => {
+            originalImageURL = e.target.result;
+            previewImg.src = originalImageURL;
+            previewImg.style.display = "block";
+            cropImageBtn.style.display = "inline-block";
+            document.getElementById("add-more-images").style.display = "inline-block";
+        
             // Сбрасываем состояние обрезки
             if (cropper) {
                 cropper.destroy();
                 cropper = null;
             }
-            cropImageBtn.textContent = "Настроить";
             isCropping = false;
             mainImageBlob = null;
+            cropImageBtn.textContent = "Настроить";
+        };
+        reader.readAsDataURL(files[0]);
 
-            // Отображаем первое изображение в image-preview
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                previewImg.src = e.target.result;
-                previewImg.style.display = "block";
-                cropImageBtn.style.display = "block";
-                document.getElementById("add-more-images").style.display = "block";
+        // Отображаем остальные изображения в images-preview
+        for (let i = 1; i < files.length; i++) {
+            const imgReader = new FileReader();
+            imgReader.onload = ev => {
+                const img = document.createElement("img");
+                img.src = ev.target.result;
+                img.alt = "Превью товара";
+                img.style.maxWidth = "100px"; // Ограничиваем размер превью
+                imagesPreview.appendChild(img);
             };
-            reader.readAsDataURL(files[0]);
-
-            // Отображаем остальные изображения в images-preview
-            for (let i = 1; i < files.length; i++) {
-                const imgReader = new FileReader();
-                imgReader.onload = function (e) {
-                    const img = document.createElement("img");
-                    img.src = e.target.result;
-                    img.alt = "Превью товара";
-                    img.style.maxWidth = "100px"; // Ограничиваем размер превью
-                    imagesPreview.appendChild(img);
-                };
-                imgReader.readAsDataURL(files[i]);
-            }
+            imgReader.readAsDataURL(files[i]);
         }
     });
 
     // Обработчик кнопки "Настроить"
     cropImageBtn.addEventListener("click", function () {
         if (!isCropping) {
+            previewImg.src = originalImageURL;
             cropper = new Cropper(previewImg, {
-                aspectRatio: 1,          // Квадратное соотношение сторон
-                viewMode: 1,             // Ограничение области обрезки
-                movable: true,           // Можно двигать изображение
-                scalable: true,          // Можно масштабировать
-                zoomable: true,          // Можно зумить
-                rotatable: false,        // Отключаем вращение
-                dragMode: 'move',        // Режим только для перемещения
-                cropBoxMovable: true,   // Запрещаем двигать область обрезки
-                cropBoxResizable: true, // Запрещаем изменять размер области обрезки
-                toggleDragModeOnDblclick: false, // Отключаем смену режима по двойному клику
-                ready: function () {
-                    cropper.setCropBoxData({ width: 300, height: 300 }); // Фиксированный размер области
+                aspectRatio: 1,
+                viewMode: 2,            // рамка не выйдет за границы
+                dragMode: 'none',       // нельзя создавать новую рамку
+                movable: false,         // само изображение не двигается
+                scalable: false,        // нельзя масштабировать изображение
+                zoomable: false,        // зум отключён
+                rotatable: false,
+                cropBoxMovable: true,   // рамку можно двигать
+                cropBoxResizable: false,// размер рамки фиксирован
+                toggleDragModeOnDblclick: false,
+                ready() {
+                    this.setCropBoxData({ width: 300, height: 300 }); 
                 }
             });
             cropImageBtn.textContent = "Сохранить";
@@ -148,7 +155,6 @@ document.addEventListener("DOMContentLoaded", function () {
             // Сохраняем обрезанное изображение
             cropper.getCroppedCanvas().toBlob(blob => {
                 mainImageBlob = blob;
-                previewImg.src = URL.createObjectURL(blob);
                 cropper.destroy();
                 cropper = null;
                 cropImageBtn.textContent = "Настроить";
@@ -158,7 +164,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Обработчик сохранения товара
-    saveProductButton.addEventListener("click", async function () {
+    saveProductButton.addEventListener("click", () => {
         const formData = new FormData();
         formData.append('product_name', productNameInput.value.trim());
         formData.append('product_price', parseFloat(productPriceInput.value.trim()) || 0);
