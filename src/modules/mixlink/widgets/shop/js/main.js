@@ -105,28 +105,28 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    if (productImageInput) {
-        productImageInput.addEventListener("change", function () {
-            const file = this.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    cropperContainer.style.display = "block";
-                    cropperImage.src = e.target.result;
-                    if (cropper) cropper.destroy();
-                    cropper = new Cropper(cropperImage, {
-                        aspectRatio: 1,
-                        viewMode: 1,
-                        movable: true,
-                        scalable: true,
-                        zoomable: true,
-                        rotatable: false,
-                    });
-                };
-                reader.readAsDataURL(file);
-            }
-        });
-    }
+    // if (productImageInput) {
+    //     productImageInput.addEventListener("change", function () {
+    //         const file = this.files[0];
+    //         if (file) {
+    //             const reader = new FileReader();
+    //             reader.onload = function (e) {
+    //                 cropperContainer.style.display = "block";
+    //                 cropperImage.src = e.target.result;
+    //                 if (cropper) cropper.destroy();
+    //                 cropper = new Cropper(cropperImage, {
+    //                     aspectRatio: 1,
+    //                     viewMode: 1,
+    //                     movable: true,
+    //                     scalable: true,
+    //                     zoomable: true,
+    //                     rotatable: false,
+    //                 });
+    //             };
+    //             reader.readAsDataURL(file);
+    //         }
+    //     });
+    // }
 
     if (saveProductButton) {
         saveProductButton.addEventListener("click", async function () {
@@ -163,10 +163,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 const canvas = cropper.getCroppedCanvas();
                 canvas.toBlob(blob => {
                     formData.append("product_images", blob, "cropped_image.png");
+                    Array.from(productImageInput.files).forEach(file => {
+                        formData.append("product_images", file);
+                    });
                     saveProduct(formData);
                 }, 'image/png');
             } else if (productImageInput.files.length) {
-                console.log("Отправляемые файлы:", productImageInput.files);
                 Array.from(productImageInput.files).forEach(file => {
                     formData.append("product_images", file);
                 });

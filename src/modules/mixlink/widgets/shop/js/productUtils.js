@@ -1,4 +1,3 @@
-// Функция для сброса формы редактирования товара
 function resetEditForm() {
     if (productNameInput) productNameInput.value = "";
     if (productPriceInput) productPriceInput.value = "";
@@ -9,14 +8,17 @@ function resetEditForm() {
     if (imagesPreview) imagesPreview.innerHTML = "";
     if (previewImg) {
         previewImg.src = "/mixlink/widgets/images/defult_product.svg";
-        previewImg.style.display = "block"; // Показываем дефолтное изображение при сбросе
+        previewImg.style.display = "block";
     }
-    document.getElementById("crop-image-btn").style.display = "none"; // Скрываем кнопку "Настроить"
-    document.getElementById("add-more-images").style.display = "none"; // Скрываем кнопку "Загрузить еще изображение"
+    document.getElementById("crop-image-btn").style.display = "none";
+    document.getElementById("crop-image-btn").textContent = "Настроить";
+    document.getElementById("add-more-images").style.display = "none";
     if (cropper) {
         cropper.destroy();
-        cropper = null; // Сбрасываем Cropper.js
+        cropper = null;
     }
+    isCropping = false;
+    mainImageBlob = null;
 }
 
 // Функция для проверки состояния пустого магазина
