@@ -47,22 +47,21 @@ function updateProductList() {
     shopItemsContainer.innerHTML = "";
     shopContentContainer.innerHTML = "";
 
-    // Воссоздаем кнопку "Добавить товар"
-    const addButton = document.createElement("button");
-    addButton.className = "add_product";
-    addButton.id = "add-new-product";
-    addButton.setAttribute("aria-label", "Добавить новый товар");
-    addButton.innerHTML = '<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">';
-    shopContentContainer.appendChild(addButton);
-
-    // Переопределяем addBtn и добавляем обработчик
-    const newAddBtn = document.getElementById("add-new-product");
-    newAddBtn.addEventListener("click", () => {
+    checkEmptyState();
+    
+    // Кнопка «Добавить товар»
+    const addBtn = document.createElement("button");
+    addBtn.classList.add("add_product");
+    addBtn.id = "add-new-product";
+    addBtn.innerHTML = `<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">`;
+    addBtn.addEventListener("click", function () {
         resetEditForm();
         currentEditIndex = null;
         editProductModal.style.display = "block";
+        delete editProductModal.dataset.productId;
     });
-    
+    shopContentContainer.appendChild(addBtn);
+
     checkEmptyState();
 
     products.forEach((product) => {
@@ -101,6 +100,7 @@ async function fetchProducts(retries = 3) {
             await new Promise(resolve => setTimeout(resolve, 1000));
         }
     }
+    updateProductList();
 }
 
 async function saveProduct(formData) {
@@ -199,7 +199,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 cropBoxMovable: true,   // рамку можно двигать
                 cropBoxResizable: false, // размер рамки фиксирован
                 toggleDragModeOnDblclick: false,
-                ready() { this.setCropBoxData({ width: 300, height: 300 }) }
+                ready() {
+                    this.setCropBoxData({ width: 300, height: 300 }); 
+                }
             });
             cropImageBtn.textContent = "Сохранить";
             isCropping = true;
