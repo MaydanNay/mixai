@@ -1,4 +1,5 @@
 let products = []
+let allFiles = [];
 let currentProduct = null;
 let currentEditIndex = null;
 let currentQuantity = 1;
