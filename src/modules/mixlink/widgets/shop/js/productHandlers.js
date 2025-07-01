@@ -135,11 +135,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 zoomable: true,          // Можно зумить
                 rotatable: false,        // Отключаем вращение
                 dragMode: 'move',        // Режим только для перемещения
-                cropBoxMovable: false,   // Запрещаем двигать область обрезки
-                cropBoxResizable: false, // Запрещаем изменять размер области обрезки
+                cropBoxMovable: true,   // Запрещаем двигать область обрезки
+                cropBoxResizable: true, // Запрещаем изменять размер области обрезки
                 toggleDragModeOnDblclick: false, // Отключаем смену режима по двойному клику
                 ready: function () {
-                    cropper.setCropBoxData({ width: 200, height: 200 }); // Фиксированный размер области
+                    cropper.setCropBoxData({ width: 300, height: 300 }); // Фиксированный размер области
                 }
             });
             cropImageBtn.textContent = "Сохранить";
