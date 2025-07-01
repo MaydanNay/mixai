@@ -178,13 +178,4 @@ function initModalHandlers() {
     
     // Обработчики внутри «товарного» модала
     initProductModalHandlers();
-
-    // Кнопка «Добавить товар» в шапке магазина
-    if (addBtn) {
-        addBtn.addEventListener("click", () => {
-            resetEditForm();
-            currentEditIndex = null;
-            editProductModal.style.display = "block";
-        });
-    }
 }

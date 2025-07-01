@@ -12,7 +12,6 @@ function resetEditForm() {
     }
     cropImageBtn.style.display = "none";
     cropImageBtn.textContent = "Настроить";
-    cropImageBtn.style.display = "none";
     if (cropper) {
         cropper.destroy();
         cropper = null;
