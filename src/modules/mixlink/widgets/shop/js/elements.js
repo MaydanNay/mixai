@@ -25,6 +25,8 @@ const productNameInput = document.getElementById("product-name");
 const productPriceInput = document.getElementById("product-price");
 const productQuantityInput = document.getElementById("product-quantity");
 const productDescInput = document.getElementById("product-description");
+const previewLabel = document.getElementById("image-preview");
+const addMoreBtn   = document.getElementById("add-more-images");
 const productImageInput = document.getElementById("product-image-input");
 const previewImg = document.getElementById("preview-img");
 

@@ -193,7 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
             previewImg.src = originalImageURL;
 
             previewLabel.removeAttribute("for");
-            document.getElementById("add-more-images").disabled = true;
+            addMoreBtn.disabled = true;
 
             cropper = new Cropper(previewImg, {
                 aspectRatio: 1,
@@ -221,7 +221,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 // Включаем обратно клик по превью
                 previewLabel.setAttribute("for", "product-image-input");
-                document.getElementById("add-more-images").disabled = false;
+                addMoreBtn.disabled = false;
 
                 cropImageBtn.textContent = "Настроить";
                 isCropping = false;
