@@ -11,6 +11,12 @@ function resetEditForm() {
         previewImg.src = "/mixlink/widgets/images/defult_product.svg";
         previewImg.style.display = "block"; // Показываем дефолтное изображение при сбросе
     }
+    document.getElementById("crop-image-btn").style.display = "none"; // Скрываем кнопку "Настроить"
+    document.getElementById("add-more-images").style.display = "none"; // Скрываем кнопку "Загрузить еще изображение"
+    if (cropper) {
+        cropper.destroy();
+        cropper = null; // Сбрасываем Cropper.js
+    }
 }
 
 // Функция для проверки состояния пустого магазина

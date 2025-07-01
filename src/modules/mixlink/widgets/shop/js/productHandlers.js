@@ -97,6 +97,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 previewImg.src = e.target.result;
                 previewImg.style.display = "block";
                 cropImageBtn.style.display = "block";
+                document.getElementById("add-more-images").style.display = "block";
             };
             reader.readAsDataURL(files[0]);
 
@@ -117,16 +118,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Обработчик кнопки "Настроить"
     cropImageBtn.addEventListener("click", function () {
-        cropperContainer.style.display = "block"; // Показываем контейнер для обрезки
-        if (cropper) cropper.destroy(); // Уничтожаем предыдущий экземпляр Cropper.js
-        cropper = new Cropper(previewImg, {
-            aspectRatio: 1,  // Квадратное соотношение сторон
-            viewMode: 1,     // Ограничение области обрезки
-            movable: true,   // Можно двигать изображение
-            scalable: true,  // Можно масштабировать
-            zoomable: true,  // Можно зумить
-            rotatable: false // Отключаем вращение
-        });
+        if (!cropper) {
+            cropperContainer.style.display = "block"; // Показываем контейнер для обрезки
+            cropper = new Cropper(previewImg, {
+                aspectRatio: 1,  // Квадратное соотношение сторон
+                viewMode: 1,     // Ограничение области обрезки
+                movable: true,   // Можно двигать изображение
+                scalable: true,  // Можно масштабировать
+                zoomable: true,  // Можно зумить
+                rotatable: false // Отключаем вращение
+            });
+        }
     });
 
     // Обработчик сохранения товара
