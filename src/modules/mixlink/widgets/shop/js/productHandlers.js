@@ -79,6 +79,11 @@ function updateProductList() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+    const productImageInput = document.getElementById("product-image-input");
+    const previewImg = document.getElementById("preview-img");
+    const cropImageBtn = document.getElementById("crop-image-btn");
+    const saveProductButton = document.getElementById("save-product");
+    let cropper;
     // productImageInput.addEventListener("change", function () {
     //     imagesPreview.innerHTML = "";
     //     Array.from(productImageInput.files).forEach(file => {
@@ -91,6 +96,7 @@ document.addEventListener("DOMContentLoaded", function () {
     //             imagesPreview.appendChild(img);
     //         };
 
+    // Обработчик загрузки изображения
     productImageInput.addEventListener("change", function () {
         const file = this.files[0];
         if (file) {
@@ -99,6 +105,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 previewImg.src = e.target.result;
                 previewImg.style.display = "block";
                 cropImageBtn.style.display = "block";
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(previewImg, { aspectRatio: 1, viewMode: 1 });
             };
             reader.readAsDataURL(file);
         }
@@ -139,7 +147,7 @@ document.addEventListener("DOMContentLoaded", function () {
             saveProduct(formData);
         }
     });
-    
+
     // Добавляем обработчик для кнопки
     document.getElementById("add-more-images").addEventListener("click", function () {
         productImageInput.click(); // Триггерим клик на input для выбора файлов

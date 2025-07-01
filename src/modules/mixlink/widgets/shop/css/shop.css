@@ -236,7 +236,10 @@
 /* Стили для контейнера Cropper.js */
 .cropper-container {
     max-width: 100%;
-    margin-bottom: 10px;
+    margin: 10px auto;
+    background: #1b1b1b;
+    border-radius: 15px;
+    padding: 10px;
 }
 
 @media (max-width: 768px) {
