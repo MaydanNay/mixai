@@ -35,7 +35,7 @@ function createProductCard(product, isPreview = false) {
     return card;
 }
 
-// Функция для обновления списка товаров
+// Функция для обновления товаров
 function updateProductList() {
     if (!shopItemsContainer || !shopContentContainer) {
         console.error("shopItemsContainer или shopContentContainer не найден!");
@@ -71,6 +71,7 @@ function updateProductList() {
     });
 }
 
+// Функция для получения товаров
 async function fetchProducts(retries = 3) {
     for (let i = 0; i < retries; i++) {
         try {
@@ -104,6 +105,7 @@ async function fetchProducts(retries = 3) {
     updateProductList();
 }
 
+// Функция для сохрания товаров
 async function saveProduct(formData) {
     try {
         const response = await fetch('/mixlink/products/save', {
@@ -189,6 +191,10 @@ document.addEventListener("DOMContentLoaded", function () {
     cropImageBtn.addEventListener("click", function () {
         if (!isCropping) {
             previewImg.src = originalImageURL;
+
+            previewLabel.removeAttribute("for");
+            document.getElementById("add-more-images").disabled = true;
+
             cropper = new Cropper(previewImg, {
                 aspectRatio: 1,
                 viewMode: 2,            // рамка не выйдет за границы
@@ -198,10 +204,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 zoomable: false,        // зум отключён
                 rotatable: false,
                 cropBoxMovable: true,   // рамку можно двигать
-                cropBoxResizable: false, // размер рамки фиксирован
+                cropBoxResizable: true, // размер рамки фиксирован
                 toggleDragModeOnDblclick: false,
                 ready() {
-                    this.setCropBoxData({ width: 300, height: 300 }); 
+                    this.setCropBoxData({ width: 380, height: 300 }); 
                 }
             });
             cropImageBtn.textContent = "Сохранить";
@@ -212,6 +218,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 mainImageBlob = blob;
                 cropper.destroy();
                 cropper = null;
+
+                // Включаем обратно клик по превью
+                previewLabel.setAttribute("for", "product-image-input");
+                document.getElementById("add-more-images").disabled = false;
+
                 cropImageBtn.textContent = "Настроить";
                 isCropping = false;
             }, 'image/png');
