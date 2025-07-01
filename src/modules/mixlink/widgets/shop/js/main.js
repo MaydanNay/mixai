@@ -105,29 +105,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // if (productImageInput) {
-    //     productImageInput.addEventListener("change", function () {
-    //         const file = this.files[0];
-    //         if (file) {
-    //             const reader = new FileReader();
-    //             reader.onload = function (e) {
-    //                 cropperContainer.style.display = "block";
-    //                 cropperImage.src = e.target.result;
-    //                 if (cropper) cropper.destroy();
-    //                 cropper = new Cropper(cropperImage, {
-    //                     aspectRatio: 1,
-    //                     viewMode: 1,
-    //                     movable: true,
-    //                     scalable: true,
-    //                     zoomable: true,
-    //                     rotatable: false,
-    //                 });
-    //             };
-    //             reader.readAsDataURL(file);
-    //         }
-    //     });
-    // }
-
     if (saveProductButton) {
         saveProductButton.addEventListener("click", async function () {
             const name = productNameInput.value.trim();

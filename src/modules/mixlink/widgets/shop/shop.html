@@ -30,11 +30,6 @@
                 <!-- Скрытое поле для product_id -->
                 <input type="hidden" name="product_id" id="product-id" value="">
 
-                <!-- Контейнер для обрезки изображения -->
-                <!-- <div id="cropper-container" style="display: none; max-width: 100%;">
-                    <img id="cropper-image" src="" alt="Изображение для обрезки" style="max-width: 100%;">
-                </div> -->
-
                 <!-- Превью картинки -->
                 <label for="product-image-input" class="image-preview" id="image-preview">
                     <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка изображения товара" id="preview-img">
@@ -53,13 +48,10 @@
                 <!-- Поля для названия, цены, количества и описания -->
                 <p>Название</p>
                 <input type="text" name="product_name" id="product-name" placeholder="Название товара" required>
-
                 <p>Стоимость</p>
                 <input type="number" name="product_price" id="product-price" placeholder="Цена товара" required>
-
                 <p>Количество</p>
                 <input type="number" name="product_quantity" id="product-quantity" min="1" value="1" required>
-
                 <p>Описание</p>
                 <textarea name="product_description" id="product-description" placeholder="Описание товара"></textarea>
 

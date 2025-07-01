@@ -128,12 +128,19 @@ document.addEventListener("DOMContentLoaded", function () {
     cropImageBtn.addEventListener("click", function () {
         if (!isCropping) {
             cropper = new Cropper(previewImg, {
-                aspectRatio: 1,  // Квадратное соотношение сторон
-                viewMode: 1,     // Ограничение области обрезки
-                movable: true,   // Можно двигать изображение
-                scalable: true,  // Можно масштабировать
-                zoomable: true,  // Можно зумить
-                rotatable: false // Отключаем вращение
+                aspectRatio: 1,          // Квадратное соотношение сторон
+                viewMode: 1,             // Ограничение области обрезки
+                movable: true,           // Можно двигать изображение
+                scalable: true,          // Можно масштабировать
+                zoomable: true,          // Можно зумить
+                rotatable: false,        // Отключаем вращение
+                dragMode: 'move',        // Режим только для перемещения
+                cropBoxMovable: false,   // Запрещаем двигать область обрезки
+                cropBoxResizable: false, // Запрещаем изменять размер области обрезки
+                toggleDragModeOnDblclick: false, // Отключаем смену режима по двойному клику
+                ready: function () {
+                    cropper.setCropBoxData({ width: 200, height: 200 }); // Фиксированный размер области
+                }
             });
             cropImageBtn.textContent = "Сохранить";
             isCropping = true;
@@ -179,34 +186,3 @@ document.addEventListener("DOMContentLoaded", function () {
         productImageInput.click();
     });
 });
-
-//         // Если есть обрезанное изображение
-//         if (cropper) {
-//             const canvas = cropper.getCroppedCanvas();
-//             canvas.toBlob(blob => {
-//                 formData.append("product_images", blob, "cropped_image.png");
-                
-//                 // Добавляем остальные загруженные изображения
-//                 Array.from(productImageInput.files).forEach(file => {
-//                     formData.append("product_images", file);
-//                 });
-
-//                 saveProduct(formData);
-//             }, "image/png");
-//         } else if (productImageInput.files.length) {
-//             // Если нет обрезки, отправляем все загруженные изображения
-//             Array.from(productImageInput.files).forEach(file => {
-//                 formData.append("product_images", file);
-//             });
-//             saveProduct(formData);
-//         } else {
-//             // Если нет изображений, отправляем только данные
-//             saveProduct(formData);
-//         }
-//     });
-
-//     // Добавляем обработчик для кнопки
-//     document.getElementById("add-more-images").addEventListener("click", function () {
-//         productImageInput.click(); // Триггерим клик на input для выбора файлов
-//     });
-// });
