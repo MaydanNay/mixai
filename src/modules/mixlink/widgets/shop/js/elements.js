@@ -27,6 +27,7 @@ const productQuantityInput = document.getElementById("product-quantity");
 const productDescInput = document.getElementById("product-description");
 const productImageInput = document.getElementById("product-image-input");
 const previewImg = document.getElementById("preview-img");
+const shopItemsPreviewContainer = document.querySelector(".shop-items-preview");
 
 // Элементы для настройки изображения
 const cropImageBtn = document.getElementById("crop-image-btn");
