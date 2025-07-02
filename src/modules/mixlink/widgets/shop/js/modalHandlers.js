@@ -23,9 +23,12 @@ function closeShopModal() {
 
 // Зум картинок в продуктовой галерее
 function enablePinchZoom(img) {
+    if (e.touches.length === 1) return; // Игнорировать одиночные касания
+
     let startDist = 0, startScale = 1;
     img.style.transformOrigin = 'center center';
     img.style.transition = 'transform 0.1s';
+
     img.addEventListener('touchstart', e => {
         if (e.touches.length === 2) {
             e.preventDefault();
@@ -114,6 +117,7 @@ function initProductModalHandlers() {
     addToCartBtn.addEventListener('click', () => {
         if (!currentProduct) return;
 
+        let cart = JSON.parse(localStorage.getItem("cart")) || [];
         const existing = cart.find(item => item.id === currentProduct.id);
         if (existing) existing.quantity += currentQuantity;
         else cart.push({ ...currentProduct, quantity: currentQuantity });
@@ -171,7 +175,6 @@ function openEditModal(product, index) {
     editProductModal.style.display = "block";
     deleteBtn.style.display = product.id ? "block" : "none";
 }
-
 
 // Инициализация обработчиков при старте страницы
 function initModalHandlers() {
