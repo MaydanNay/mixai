@@ -23,7 +23,6 @@ function closeShopModal() {
 
 // Зум картинок в продуктовой галерее
 function enablePinchZoom(img) {
-    // if (e.touches.length === 1) return; // Игнорировать одиночные касания
     let startDist = 0;
     let startScale = 1;
     img.style.transformOrigin = 'center center';
@@ -140,11 +139,11 @@ function renderThumbnails() {
     allFiles.forEach(({url}, idx) => {
         const thumb = document.createElement("img");
         thumb.src = url;
+        thumb.classList.toggle("active-thumb", idx === 0);
         thumb.alt = "Превью товара";
         thumb.style.width = thumb.style.height = "100px";
         thumb.style.objectFit = "cover";
         thumb.dataset.index = idx
-        if (idx === 0) thumb.classList.add("active-thumb");
         thumb.addEventListener("click", () => {
                 previewImg.src = url;
                 previewImg.style.display = "block";

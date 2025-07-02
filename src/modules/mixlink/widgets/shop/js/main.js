@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded", function () {
     productImageInput.addEventListener("change", () => {
         Array.from(productImageInput.files).forEach(file => {
             const url = URL.createObjectURL(file);
-            allFiles.push({ file, url });
+            allFiles.push({ file, url, cropData: null });
         });
         renderThumbnails();
 
@@ -64,47 +64,115 @@ document.addEventListener("DOMContentLoaded", function () {
 
     cropImageBtn.addEventListener("click", () => {
         if (!isCropping) {
+            const img = previewImg;
+            const imgAspect = img.naturalWidth / img.naturalHeight;
+            const initCropBox = {};
+
+            if (imgAspect === 1) {
+                // квадратное: рамка — всё изображение
+                initCropBox.width  = img.naturalWidth;
+                initCropBox.height = img.naturalHeight;
+                initCropBox.x = 0;
+                initCropBox.y = 0;
+            } else if (imgAspect > 1) {
+                // ландшафт: рамка — по высоте всю, по ширине половину
+                initCropBox.height = img.naturalHeight;
+                initCropBox.width  = img.naturalWidth / 2;
+                initCropBox.x = (img.naturalWidth - initCropBox.width) / 2;
+                initCropBox.y = 0;
+            } else {
+                // портрет: рамка — по ширине всю, по высоте половину
+                initCropBox.width  = img.naturalWidth;
+                initCropBox.height = img.naturalHeight / 2;
+                initCropBox.x = 0;
+                initCropBox.y = (img.naturalHeight - initCropBox.height) / 2;
+            }
             previewLabel.removeAttribute("for");
-            addMoreBtn.disabled = true;
-            cropper = new Cropper(previewImg, {
-                aspectRatio: 1,                // Соотношение сторон кадра (1 = квадрат)
-                viewMode: 2,                   // Режим отображения (0–3): 2 — ограничивает области кадрирования внутри родительского контейнера
-                dragMode: 'none',             // Режим перетаскивания (crop, move, none): 'none' — без перемещения изображения
-                movable: false,                // Возможность перемещения изображения внутри контейнера
-                scalable: false,               // Возможность масштабирования изображения (горизонтально/вертикально)
-                zoomable: false,               // Возможность zoom in/out (приближения/отдаления)
-                rotatable: false,              // Возможность поворота изображения
-                cropBoxMovable: true,          // Возможность перемещения рамки кадрирования
-                cropBoxResizable: true,        // Возможность изменения размера рамки кадрирования
-                toggleDragModeOnDblclick: false, // Смена режимов dragMode при двойном клике (отключено)
+
+            // Если у нас уже есть cropData — используем его
+            const existingData = allFiles[0].cropData;
+            cropper = new Cropper(img, {
+                aspectRatio: 1,
+                viewMode: 2,
+                autoCropArea: 0,
                 ready() {
-                    this.setCropBoxData({ width: 380, height: 300 });
+                    if (existingData) this.setData(existingData);
+                    else this.setCropBoxData(initCropBox);
                 }
             });
+
             cropImageBtn.textContent = "Сохранить";
             isCropping = true;
+            addMoreBtn.disabled = true;
         } else {
-            cropper.getCroppedCanvas().toBlob(blob => {
+            const canvas = cropper.getCroppedCanvas();
+            const cropData = cropper.getData(); 
+            canvas.toBlob(blob => {
                 const croppedFile = new File([blob], "cropped.png", { type: "image/png" });
                 const croppedUrl  = URL.createObjectURL(blob);
                 
-                // обновляем первый элемент allFiles
-                allFiles[0] = { file: croppedFile, url: croppedUrl };
+                // Обновляем первое изображение
+                allFiles[0] = { 
+                    file: croppedFile, 
+                    url: croppedUrl, 
+                    cropData: cropData 
+                };
 
-                // обновляем большое превью
+                previewLabel.setAttribute("for", "product-image-input");
                 previewImg.src = croppedUrl;
-
-                // чистим cropper
+                renderThumbnails();
+                
+                // Завершаем режим
                 cropper.destroy();
                 cropper = null;
                 isCropping = false;
                 cropImageBtn.textContent = "Настроить";
                 addMoreBtn.disabled = false;
-                previewLabel.setAttribute("for", "product-image-input");
-
-                renderThumbnails();
-            }, 'image/png');
+            }, "image/png");
         }
+
+
+        //     previewLabel.removeAttribute("for");
+        //     addMoreBtn.disabled = true;
+        //     cropper = new Cropper(previewImg, {
+        //         aspectRatio: 1,                // Соотношение сторон кадра (1 = квадрат)
+        //         viewMode: 2,                   // Режим отображения (0–3): 2 — ограничивает области кадрирования внутри родительского контейнера
+        //         dragMode: 'none',             // Режим перетаскивания (crop, move, none): 'none' — без перемещения изображения
+        //         movable: false,                // Возможность перемещения изображения внутри контейнера
+        //         scalable: false,               // Возможность масштабирования изображения (горизонтально/вертикально)
+        //         zoomable: false,               // Возможность zoom in/out (приближения/отдаления)
+        //         rotatable: false,              // Возможность поворота изображения
+        //         cropBoxMovable: true,          // Возможность перемещения рамки кадрирования
+        //         cropBoxResizable: true,        // Возможность изменения размера рамки кадрирования
+        //         toggleDragModeOnDblclick: false, // Смена режимов dragMode при двойном клике (отключено)
+        //         ready() {
+        //             this.setCropBoxData({ width: 380, height: 300 });
+        //         }
+        //     });
+        //     cropImageBtn.textContent = "Сохранить";
+        //     isCropping = true;
+        // } else {
+        //     cropper.getCroppedCanvas().toBlob(blob => {
+        //         const croppedFile = new File([blob], "cropped.png", { type: "image/png" });
+        //         const croppedUrl  = URL.createObjectURL(blob);
+                
+        //         // обновляем первый элемент allFiles
+        //         allFiles[0] = { file: croppedFile, url: croppedUrl };
+
+        //         // обновляем большое превью
+        //         previewImg.src = croppedUrl;
+
+        //         // чистим cropper
+        //         cropper.destroy();
+        //         cropper = null;
+        //         isCropping = false;
+        //         cropImageBtn.textContent = "Настроить";
+        //         addMoreBtn.disabled = false;
+        //         previewLabel.setAttribute("for", "product-image-input");
+
+        //         renderThumbnails();
+        //     }, 'image/png');
+        // }
     });
    addMoreBtn.addEventListener("click", () => productImageInput.click());
 
