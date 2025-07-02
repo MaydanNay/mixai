@@ -84,13 +84,13 @@ function openProductModal(product) {
     }
 
     const prevBtn = document.getElementById("carousel-prev");
-    const nextBtn = document.getElementById("carousel-next");
     prevBtn.addEventListener('click', () => {
         if (currentIndex > 0) {
             currentIndex--;
             updateCarousel();
         }
     });
+    const nextBtn = document.getElementById("carousel-next");
     nextBtn.addEventListener('click', () => {
         if (currentIndex < totalImages - 1) {
             currentIndex++;
@@ -144,7 +144,7 @@ function openEditModal(product, index) {
     cropImageBtn.textContent = "Настроить";
     cropImageBtn.style.display = "none";
 
-    // Подготовим «файловый» массив из URLов
+    // Сброс превью
     allFiles = [];
     imagesPreview.innerHTML = ""; 
 
@@ -163,10 +163,25 @@ function openEditModal(product, index) {
             thumb.src = image.url;
             thumb.alt = product.name;
             thumb.style.maxWidth = '100px';
+            thumb.dataset.index = i;
             imagesPreview.appendChild(thumb);
 
             // Сохраняем URL в массив
             allFiles.push(image.url);
+
+            // 4) клик по миниатюре — делаем её главной
+            thumb.addEventListener('click', () => {
+                // переставляем allFiles
+                const url = allFiles[i];
+                allFiles.splice(i, 1);
+                allFiles.unshift(url);
+                // обновляем preview
+                previewImg.src = url;
+                // подсветка
+                imagesPreview.querySelectorAll('img')
+                    .forEach(img => img.classList.remove('active-thumb'));
+                thumb.classList.add('active-thumb');
+            });
         });
     } else {
         previewImg.src = "/mixlink/widgets/images/defult_product.svg";
