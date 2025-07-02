@@ -164,9 +164,20 @@ function openEditModal(product, index) {
             thumb.alt = product.name;
             thumb.style.maxWidth = '100px';
             thumb.dataset.index = i;
-            imagesPreview.appendChild(thumb);
 
-            // Сохраняем URL в массив
+            // Обработчик клика
+            thumb.addEventListener("click", () => {
+                previewImg.src = image.url;
+                imagesPreview.querySelectorAll("img").forEach(i => i.classList.remove("active-thumb"));
+                thumb.classList.add("active-thumb");
+
+                // // переставить allFiles, если нужно — см. логику выше
+                // const fileObj = newFiles[idx];
+                // allFiles.splice(allFiles.indexOf(fileObj), 1);
+                // allFiles.unshift(fileObj);
+            });
+
+            imagesPreview.appendChild(thumb);
             allFiles.push(image.url);
 
             // 4) клик по миниатюре — делаем её главной

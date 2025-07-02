@@ -161,6 +161,20 @@ document.addEventListener("DOMContentLoaded", function () {
                 thumb.src = e.target.result;
                 thumb.alt = "Превью товара";
                 thumb.style.maxWidth = "100px";
+
+                // Обработчик клика
+                thumb.addEventListener("click", () => {
+                    previewImg.src = thumb.src;
+
+                    // опционально: подсветить активную миниатюру
+                    imagesPreview.querySelectorAll("img").forEach(i => i.classList.remove("active-thumb"));
+                    thumb.classList.add("active-thumb");
+                    
+                    // при желании — переставить файл в начало allFiles:
+                    const fileObj = newFiles[idx];
+                    allFiles.splice(allFiles.indexOf(fileObj), 1);
+                    allFiles.unshift(fileObj);
+                });
                 imagesPreview.appendChild(thumb);
             };
             reader.readAsDataURL(file);
