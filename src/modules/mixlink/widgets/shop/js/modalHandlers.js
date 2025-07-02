@@ -7,12 +7,13 @@ function openShopModal() {
     }
 }
 
+
 // Функция для закрытия модального окна магазина
 function closeShopModal() {
     if (shopModal) {
         shopModal.classList.remove("visible");
         setTimeout(() => {
-            if (!document.querySelector(".modal-shop-wrapper.visible")) {
+            if (!shopModal.classList.contains("visible")) {
                 document.body.classList.remove("modal-open");
                 document.body.style.overflow = "auto";
             }
@@ -20,11 +21,11 @@ function closeShopModal() {
     }
 }
 
+// Зум картинок в продуктовой галерее
 function enablePinchZoom(img) {
     let startDist = 0, startScale = 1;
     img.style.transformOrigin = 'center center';
     img.style.transition = 'transform 0.1s';
-
     img.addEventListener('touchstart', e => {
         if (e.touches.length === 2) {
             e.preventDefault();
@@ -46,70 +47,57 @@ function enablePinchZoom(img) {
     }, { passive: false });
 }
 
+
 // Функция для открытия модального окна товара
 function openProductModal(product) {
     currentProduct = product;
     currentQuantity = 1;
-    if (quantityElem) quantityElem.textContent = currentQuantity;
-    
+    quantityElem.textContent = currentQuantity;
+
     let currentIndex = 0;
-    const images = product.images || [];
-    const totalImages = images.length || 1;
-    const carouselImages = document.getElementById("carousel-images");
+    const imgs = product.images || [];
+    const carousel = document.getElementById("carousel-images");
+    carousel.innerHTML = "";
+
+    if (!imgs.length) {
+        const d = document.createElement("img");
+        d.src = "/mixlink/widgets/images/defult_product.svg";
+        d.style.maxWidth = "200px";
+        carousel.appendChild(d);
+    } else {
+        imgs.forEach((im, i) => {
+            const t = document.createElement("img");
+            t.src = im.url;
+            t.style.maxWidth = "200px";
+            t.dataset.index = i;
+            enablePinchZoom(t);
+            carousel.appendChild(t);
+        });
+    }
 
     function updateCarousel() {
-        const offset = -currentIndex * 100;
-        if (carouselImages) carouselImages.style.transform = `translateX(${offset}%)`;
+        carousel.style.transform = `translateX(${-currentIndex * 100}%)`;
     }
-
-    if (carouselImages) {
-        carouselImages.innerHTML = "";
-        if (images.length === 0) {
-            const img = document.createElement('img');
-            img.src = '/mixlink/widgets/images/defult_product.svg';
-            img.alt = product.name || "Товар";
-            img.style.maxWidth = '200px';
-            carouselImages.appendChild(img);
-        } else {
-            images.forEach((image, index) => {
-                const img = document.createElement('img');
-                img.src = image.url;
-                img.alt = product.name || "Товар";
-                img.style.maxWidth = '200px';
-                img.dataset.index = index;
-                enablePinchZoom(img);
-                carouselImages.appendChild(img);
-            });
-        }
-    }
-
-    const prevBtn = document.getElementById("carousel-prev");
-    prevBtn.addEventListener('click', () => {
-        if (currentIndex > 0) {
-            currentIndex--;
-            updateCarousel();
-        }
-    });
-    const nextBtn = document.getElementById("carousel-next");
-    nextBtn.addEventListener('click', () => {
-        if (currentIndex < totalImages - 1) {
-            currentIndex++;
-            updateCarousel();
-        }
-    });
+    document.getElementById("carousel-prev").onclick = () => {
+        if (currentIndex > 0) currentIndex--, updateCarousel();
+    };
+    document.getElementById("carousel-next").onclick = () => {
+        if (currentIndex < imgs.length - 1) currentIndex++, updateCarousel();
+    };
     updateCarousel();
 
-    document.getElementById("modal-product-title").textContent = product.name || "Название не указано";
-    document.getElementById("modal-product-description").textContent = product.description || "Нет описания";
-    priceElem.textContent = parseFloat(product.price).toLocaleString() + "₸";
-    priceElem.setAttribute("data-price", product.price);
-    if (productModal) productModal.style.display = "block";
+    document.getElementById("modal-product-title").textContent = product.name;
+    document.getElementById("modal-product-description").textContent = product.description;
+    priceElem.textContent = `${Number(product.price).toLocaleString()} ₸`;
+    priceElem.dataset.price = product.price;
+
+    productModal.style.display = "block";
 }
+
 
 // Обработчики изменения количества и добавления в корзину
 function initProductModalHandlers() {
-    closeProductModalButton.addEventListener('click', () => productModal.style.display = 'none');
-    window.addEventListener('click', e => { if (e.target === productModal) productModal.style.display = 'none'; });
+    closeProductModalButton.onclick = () => productModal.style.display = "none";
 
     decreaseBtn.addEventListener('click', () => {
         if (currentQuantity > 1) {
@@ -135,90 +123,78 @@ function initProductModalHandlers() {
     });
 }
 
+
+function renderThumbnails() {
+    imagesPreview.innerHTML = "";
+    addMoreBtn.style.display = allFiles.length ? 'inline-block' : 'none'
+    cropImageBtn.style.display = allFiles.length ? 'inline-block' : 'none'
+
+    allFiles.forEach((url, idx) => {
+        const thumb = document.createElement("img");
+        thumb.src = url;
+        thumb.alt = "Превью товара";
+        thumb.style.width = thumb.style.height = "150px";
+        thumb.style.objectFit = "cover";
+        thumb.dataset.index = i;
+        if (idx === 0) thumb.classList.add("active-thumb");
+        thumb.addEventListener("click", () => {
+            allFiles.splice(idx, 1);
+            allFiles.unshift(url);
+            previewImg.src = url;
+            renderThumbnails();
+        });
+        imagesPreview.appendChild(thumb);
+    });
+}
+
 // Функция для открытия модального окна редактирования товара
 function openEditModal(product, index) {
-    if (cropper) {cropper.destroy(); cropper = null;}
-    isCropping = false;
-    mainImageBlob = null;
-    originalImageURL = null;
-    cropImageBtn.textContent = "Настроить";
-    cropImageBtn.style.display = "none";
+    resetEditForm();
+    currentEditIndex = index;
+    editProductModal.dataset.productId = product.id;
 
-    // Сброс превью
-    allFiles = [];
-    imagesPreview.innerHTML = ""; 
-
-    if (product.images && product.images.length > 0) {
-        product.images.forEach((image, i) => {
-            // Первый URL — главный превью
-            if (i === 0) {
-                previewImg.src = image.url;
-                previewImg.style.display = 'block';
-                cropImageBtn.style.display = 'inline-block';
-                addMoreBtn.style.display = 'inline-block';
-            }
-
-            // Отрисовываем миниатюру
-            const thumb = document.createElement('img');
-            thumb.src = image.url;
-            thumb.alt = product.name;
-            thumb.style.maxWidth = '100px';
-            thumb.dataset.index = i;
-
-            // Обработчик клика
-            thumb.addEventListener("click", () => {
-                previewImg.src = image.url;
-                imagesPreview.querySelectorAll("img").forEach(i => i.classList.remove("active-thumb"));
-                thumb.classList.add("active-thumb");
-
-                // // переставить allFiles, если нужно — см. логику выше
-                // const fileObj = newFiles[idx];
-                // allFiles.splice(allFiles.indexOf(fileObj), 1);
-                // allFiles.unshift(fileObj);
-            });
-
-            imagesPreview.appendChild(thumb);
-            allFiles.push(image.url);
-
-            // 4) клик по миниатюре — делаем её главной
-            thumb.addEventListener('click', () => {
-                // переставляем allFiles
-                const url = allFiles[i];
-                allFiles.splice(i, 1);
-                allFiles.unshift(url);
-                // обновляем preview
-                previewImg.src = url;
-                // подсветка
-                imagesPreview.querySelectorAll('img')
-                    .forEach(img => img.classList.remove('active-thumb'));
-                thumb.classList.add('active-thumb');
-            });
-        });
-    } else {
-        previewImg.src = "/mixlink/widgets/images/defult_product.svg";
+    // Если есть уже загруженные URL — передать их в allFiles
+    if (product.images?.length) {
+        allFiles = product.images.map(i => i.url);
+        previewImg.src = allFiles[0];
         previewImg.style.display = "block";
-        cropImageBtn.style.display = "none";
-        addMoreBtn.style.display = "none";
+        addMoreBtn.style.display = cropImageBtn.style.display = "inline-block";
+        renderThumbnails();
     }
-
+    
     productNameInput.value = product.name || "";
     productPriceInput.value = isNaN(Number(product.price)) ? "" : product.price;
     productQuantityInput.value = product.quantity || 1;
     productDescInput.value = product.description || "";
 
-    currentEditIndex = index;
-    editProductModal.dataset.productId = product.id;
     editProductModal.style.display = "block";
     deleteBtn.style.display = product.id ? "block" : "none";
 }
 
+
 // Инициализация обработчиков при старте страницы
 function initModalHandlers() {
-    // Открыть магазины при клике на виджет
     shopWidget?.addEventListener('click', openShopModal);
     closeShopButton?.addEventListener('click', closeShopModal);
-    shopModal?.addEventListener('click', e => { if (e.target === shopModal) closeShopModal(); });
-    
+    shopModal?.addEventListener('click', e => { 
+        if (e.target === shopModal) closeShopModal(); 
+    });
+       
+    // const prevBtn = document.getElementById("carousel-prev");
+    // prevBtn.addEventListener('click', () => {
+    //     if (currentIndex > 0) {
+    //         currentIndex--;
+    //         updateCarousel();
+    //     }
+    // });
+    // const nextBtn = document.getElementById("carousel-next");
+    // nextBtn.addEventListener('click', () => {
+    //     if (currentIndex < totalImages - 1) {
+    //         currentIndex++;
+    //         updateCarousel();
+    //     }
+    // });
+
     // Обработчики внутри «товарного» модала
     initProductModalHandlers();
 }

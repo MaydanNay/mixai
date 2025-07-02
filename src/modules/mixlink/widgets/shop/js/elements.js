@@ -17,7 +17,6 @@ const shopContentContainer = document.querySelector(".shop-content");
 const emptyShopMessage = document.getElementById("empty-shop-message");
 
 // Элементы для редактирования и добавления товара
-const newAddBtn = document.getElementById("add-new-product");
 const editProductModal = document.getElementById("edit-product-modal");
 const closeEditModalButton = editProductModal ? editProductModal.querySelector(".close-modal") : null;
 const saveProductButton = editProductModal ? editProductModal.querySelector("#save-product") : null;

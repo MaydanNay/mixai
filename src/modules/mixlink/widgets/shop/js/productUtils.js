@@ -6,6 +6,7 @@ function resetEditForm() {
     if (productDescInput) productDescInput.value = "";
     if (productImageInput) productImageInput.value = "";
     if (productIdInput) productIdInput.value = "";
+    if (allFiles) allFiles = [];
 
     // Превью нескольких миниатюр
     if (imagesPreview) imagesPreview.innerHTML = "";
@@ -18,18 +19,12 @@ function resetEditForm() {
 
     // Прячем кнопки
     if (cropImageBtn) cropImageBtn.style.display = "none";
-    // if (cropImageBtn) cropImageBtn.textContent = "Настроить";
     if (addMoreBtn) addMoreBtn.style.display   = "none";
 
     // Сброс внешнего состояния обрезки
-    if (cropper) {
-        cropper.destroy();
-        cropper = null;
-    }
+    if (cropper) { cropper.destroy(); cropper = null; }
     isCropping = false;
     mainImageBlob = null;
-    originalImageURL = null;
-    allFiles = [];
 }
 
 // Функция для проверки состояния пустого магазина

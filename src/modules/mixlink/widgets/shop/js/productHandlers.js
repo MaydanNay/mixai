@@ -3,21 +3,16 @@ function createProductCard(product, isPreview = false) {
     const card = document.createElement("div");
     card.classList.add("shop-item");
     card.dataset.id = product.id;
-    card.dataset.name = product.name;
-    card.dataset.price = product.price;
-    card.dataset.description = product.description;
+    // card.dataset.name = product.name;
+    // card.dataset.price = product.price;
+    // card.dataset.description = product.description;
 
-    const imgs = Array.isArray(product.images) ? product.images : (product.images ? [product.images] : []);
-    if (imgs.length > 1) {
-        card.dataset.images = JSON.stringify(imgs);
-    } else if (imgs.length === 1) {
-        card.dataset.image = JSON.stringify(imgs[0]);
-    }
+    const imgs = product.images || [];
+    const thumbUrl = imgs[0]?.url || '/mixlink/widgets/images/defult_product.svg';
     
-    const firstUrl = imgs[0]?.url || '/mixlink/widgets/images/defult_product.svg';
     card.innerHTML = `
         <div class="product-image">
-            <img src="${firstUrl}" alt="${product.name}">
+            <img src="${thumbUrl}" alt="${product.name}">
         </div>
         <div class="product-info">
             <p>${product.name}</p>
@@ -25,13 +20,13 @@ function createProductCard(product, isPreview = false) {
         </div>
     `;
 
-    card.addEventListener("click", function () {
+    card.onclick = () => {
         if (isPreview) {
             openEditModal(product, products.findIndex(p => p.id === product.id));
         } else {
             openProductModal(product);
         }
-    });
+    };
     return card;
 }
 
@@ -41,8 +36,6 @@ function updateProductList() {
         console.error("shopItemsContainer или shopContentContainer не найден!");
         return;
     }
-
-    products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     shopItemsContainer.innerHTML = "";
     shopContentContainer.innerHTML = "";
@@ -56,18 +49,20 @@ function updateProductList() {
     shopContentContainer.appendChild(addButton);
 
     // Переопределяем addBtn и добавляем обработчик
-    newAddBtn.addEventListener("click", () => {
+    const newAddBtn = document.getElementById("add-new-product");
+    newAddBtn.onclick = () => {
         resetEditForm();
         currentEditIndex = null;
         editProductModal.style.display = "block";
-    });
+    };
 
     checkEmptyState();
 
-    products.forEach((product) => {
-        shopItemsContainer.appendChild(createProductCard(product));
-        shopContentContainer.appendChild(createProductCard(product, true));
-    });
+    products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        .forEach((product) => {
+            shopItemsContainer.appendChild(createProductCard(product));
+            shopContentContainer.appendChild(createProductCard(product, true));
+        });
 }
 
 // Функция для получения товаров
@@ -146,63 +141,31 @@ async function saveProduct(formData) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+    initModalHandlers();
+    fetchProducts();
+
     // Обработчик загрузки и накопления изображений
-    productImageInput.addEventListener("change", function () {
-        const newFiles = Array.from(this.files);
-        this.value = "";
-        allFiles = allFiles.concat(newFiles);
-
-        // Для каждого только что добавленного файла создаём своё превью
-        newFiles.forEach(file => {
-            const reader = new FileReader();
-            reader.onload = e => {
-                const thumb = document.createElement("img");
-                thumb.src = e.target.result;
-                thumb.alt = "Превью товара";
-                thumb.style.maxWidth = "100px";
-
-                // Обработчик клика
-                thumb.addEventListener("click", () => {
-                    previewImg.src = thumb.src;
-
-                    // опционально: подсветить активную миниатюру
-                    imagesPreview.querySelectorAll("img").forEach(i => i.classList.remove("active-thumb"));
-                    thumb.classList.add("active-thumb");
-                    
-                    // при желании — переставить файл в начало allFiles:
-                    const fileObj = newFiles[idx];
-                    allFiles.splice(allFiles.indexOf(fileObj), 1);
-                    allFiles.unshift(fileObj);
-                });
-                imagesPreview.appendChild(thumb);
-            };
-            reader.readAsDataURL(file);
+    productImageInput.onchange = () => {
+        Array.from(productImageInput.files).forEach(file => {
+            allFiles.push(URL.createObjectURL(file));
         });
+        renderThumbnails();
 
-        // Главный превью из первого файла
-        if (allFiles.length) {
-            const readerMain = new FileReader();
-            readerMain.onload = e => {
-                previewImg.src = e.target.result;
-                previewImg.style.display = "block";
-                cropImageBtn.style.display = "inline-block";
-                addMoreBtn.style.display = "inline-block";
-            };    
-            readerMain.readAsDataURL(allFiles[0]);
-        }    
-
-        // Сбрасываем кроппер
-        if (cropper) {
-            cropper.destroy();
-            cropper = null;
-        }
+        // новый главный preview
+        previewImg.src = allFiles[0];
+        previewImg.style.display = 'block';
+        cropImageBtn.style.display = addMoreBtn.style.display = 'inline-block';
+        
+        // сброс input-а и Cropper
+        productImageInput.value = "";
+        if (cropper) { cropper.destroy(); cropper = null; }
         isCropping = false;
         mainImageBlob = null;
         cropImageBtn.textContent = "Настроить";
-    });
+    };
 
     // Обработчик кнопки "Настроить"
-    cropImageBtn.addEventListener("click", function () {
+    cropImageBtn.onclick = () => {
         if (!isCropping) {
             // previewImg.src = originalImageURL;
             previewLabel.removeAttribute("for");
@@ -240,7 +203,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 isCropping = false;
             }, 'image/png');
         }
-    });
+    };
 
     // Обработчик сохранения товара
     saveProductButton.addEventListener("click", () => {
@@ -252,20 +215,15 @@ document.addEventListener("DOMContentLoaded", function () {
         if (productIdInput.value) formData.append('product_id', productIdInput.value);
         
         // Добавляем главное изображение
-        if (mainImageBlob) {
-            formData.append("product_images", mainImageBlob, "main_image.png");
-        }
+        if (mainImageBlob) formData.append("product_images", mainImageBlob, "main_image.png");
 
         // Потом все накопленные файлы
-        allFiles.forEach(file => {
-            formData.append("product_images", file);
-        });
-
+        allFiles.forEach(file => formData.append("product_images", file));
         saveProduct(formData);
     });
 
     // Кнопка "Загрузить еще изображение"
-    addMoreBtn.addEventListener("click", () => {
+    addMoreBtn.onclick = () => {
         productImageInput.click();
-    });
+    };
 });
