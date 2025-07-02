@@ -146,12 +146,11 @@ function renderThumbnails() {
         thumb.dataset.index = idx
         if (idx === 0) thumb.classList.add("active-thumb");
         thumb.addEventListener("click", () => {
-            // allFiles.splice(idx, 1);
-            // allFiles.unshift(url);
-            // previewImg.src = url;
-            allFiles.unshift(allFiles.splice(idx, 1)[0]);
-            previewImg.src = allFiles[0].url;
-            renderThumbnails();
+                previewImg.src = url;
+                previewImg.style.display = "block";
+                document.querySelectorAll('.images-preview-container img')
+                    .forEach(img => img.classList.remove('active-thumb'));
+                thumb.classList.add('active-thumb');
         });
         imagesPreview.appendChild(thumb);
     });

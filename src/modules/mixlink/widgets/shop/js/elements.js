@@ -56,6 +56,11 @@ function resetEditForm() {
     allFiles = []; 
     renderThumbnails();
     
+    if (editProductModal) {
+        editProductModal.dataset.productId = "";
+    }
+    currentEditIndex = null;
+    
     // Превью нескольких изображениц
     if (imagesPreview) imagesPreview.innerHTML = "";
 

@@ -67,17 +67,20 @@ document.addEventListener("DOMContentLoaded", function () {
             previewLabel.removeAttribute("for");
             addMoreBtn.disabled = true;
             cropper = new Cropper(previewImg, {
-                aspectRatio: 1,
-                viewMode: 2,
-                dragMode: 'none',
-                movable: false,
-                scalable: false,
-                zoomable: false,
-                rotatable: false,
-                cropBoxMovable: true,
-                cropBoxResizable: true,
-                toggleDragModeOnDblclick: false,
-                ready() { this.setCropBoxData({ width: 380, height: 300 }); }
+                aspectRatio: 1,                // Соотношение сторон кадра (1 = квадрат)
+                viewMode: 2,                   // Режим отображения (0–3): 2 — ограничивает области кадрирования внутри родительского контейнера
+                dragMode: 'none',             // Режим перетаскивания (crop, move, none): 'none' — без перемещения изображения
+                movable: false,                // Возможность перемещения изображения внутри контейнера
+                scalable: false,               // Возможность масштабирования изображения (горизонтально/вертикально)
+                zoomable: false,               // Возможность zoom in/out (приближения/отдаления)
+                rotatable: false,              // Возможность поворота изображения
+                cropBoxMovable: true,          // Возможность перемещения рамки кадрирования
+                cropBoxResizable: true,        // Возможность изменения размера рамки кадрирования
+                toggleDragModeOnDblclick: false, // Смена режимов dragMode при двойном клике (отключено)
+                ready() {
+                    // Установка начального размера рамки кадрирования
+                    this.setCropBoxData({ width: 380, height: 300 });
+                }
             });
             cropImageBtn.textContent = "Сохранить";
             isCropping = true;
