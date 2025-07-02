@@ -153,16 +153,15 @@ document.addEventListener("DOMContentLoaded", function () {
         this.value = "";
         allFiles = allFiles.concat(newFiles);
 
-        // Рендерим все превью
-        imagesPreview.innerHTML = "";
-        allFiles.forEach(file => {
+        // Для каждого только что добавленного файла создаём своё превью
+        newFiles.forEach(file => {
             const reader = new FileReader();
             reader.onload = e => {
-                const img = document.createElement("img");
-                img.src = e.target.result;
-                img.alt = "Превью товара";
-                img.style.maxWidth = "100px";
-                imagesPreview.appendChild(img);
+                const thumb = document.createElement("img");
+                thumb.src = e.target.result;
+                thumb.alt = "Превью товара";
+                thumb.style.maxWidth = "100px";
+                imagesPreview.appendChild(thumb);
             };
             reader.readAsDataURL(file);
         });
