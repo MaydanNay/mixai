@@ -137,35 +137,52 @@ function initProductModalHandlers() {
 
 // Функция для открытия модального окна редактирования товара
 function openEditModal(product, index) {
-    // Сбросить старый cropper и состояние
-    if (cropper) {
-        cropper.destroy();
-        cropper = null;
-    }
+    if (cropper) {cropper.destroy(); cropper = null;}
     isCropping = false;
     mainImageBlob = null;
     originalImageURL = null;
     cropImageBtn.textContent = "Настроить";
     cropImageBtn.style.display = "none";
 
+    // Подготовим «файловый» массив из URLов
+    allFiles = [];
+    imagesPreview.innerHTML = ""; 
+
+    if (product.images && product.images.length > 0) {
+        product.images.forEach((image, i) => {
+            // Первый URL — главный превью
+            if (i === 0) {
+                previewImg.src = image.url;
+                previewImg.style.display = 'block';
+                cropImageBtn.style.display = 'inline-block';
+                addMoreBtn.style.display = 'inline-block';
+            }
+
+            // Отрисовываем миниатюру
+            const thumb = document.createElement('img');
+            thumb.src = image.url;
+            thumb.alt = product.name;
+            thumb.style.maxWidth = '100px';
+            imagesPreview.appendChild(thumb);
+
+            // Сохраняем URL в массив
+            allFiles.push(image.url);
+        });
+    } else {
+        previewImg.src = "/mixlink/widgets/images/defult_product.svg";
+        previewImg.style.display = "block";
+        cropImageBtn.style.display = "none";
+        addMoreBtn.style.display = "none";
+    }
+
     productNameInput.value = product.name || "";
     productPriceInput.value = isNaN(Number(product.price)) ? "" : product.price;
-    productDescInput.value = product.description || "";
     productQuantityInput.value = product.quantity || 1;
+    productDescInput.value = product.description || "";
 
-    imagesPreview.innerHTML = "";
-    if (product.images && product.images.length > 0) {
-        product.images.forEach(image => {
-            const img = document.createElement("img");
-            img.src = image.url;
-            img.alt = "Превью товара";
-            img.style.maxWidth = "100px";
-            imagesPreview.appendChild(img);
-        });
-    }
     currentEditIndex = index;
-    editProductModal.style.display = "block";
     editProductModal.dataset.productId = product.id;
+    editProductModal.style.display = "block";
     deleteBtn.style.display = product.id ? "block" : "none";
 }
 

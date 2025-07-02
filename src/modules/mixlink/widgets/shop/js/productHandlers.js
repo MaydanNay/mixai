@@ -189,19 +189,6 @@ document.addEventListener("DOMContentLoaded", function () {
         cropImageBtn.textContent = "Настроить";
     });
 
-        // // Отображаем остальные изображения в images-preview
-        // for (let i = 1; i < files.length; i++) {
-        //     const imgReader = new FileReader();
-        //     imgReader.onload = ev => {
-        //         const img = document.createElement("img");
-        //         img.src = ev.target.result;
-        //         img.alt = "Превью товара";
-        //         img.style.maxWidth = "100px"; // Ограничиваем размер превью
-        //         imagesPreview.appendChild(img);
-        //     };
-        //     imgReader.readAsDataURL(files[i]);
-        // }
-
     // Обработчик кнопки "Настроить"
     cropImageBtn.addEventListener("click", function () {
         if (!isCropping) {
@@ -262,10 +249,6 @@ document.addEventListener("DOMContentLoaded", function () {
             formData.append("product_images", file);
         });
 
-        // // Добавляем дополнительные изображения
-        // for (let i = 1; i < productImageInput.files.length; i++) {
-        //     formData.append("product_images", productImageInput.files[i]);
-        // }
         saveProduct(formData);
     });
 
