@@ -218,12 +218,17 @@ document.addEventListener("DOMContentLoaded", function () {
         if (mainImageBlob) formData.append("product_images", mainImageBlob, "main_image.png");
 
         // Потом все накопленные файлы
-        allFiles.forEach(file => formData.append("product_images", file));
+        productImageInput.onchange = () => {
+            Array.from(productImageInput.files).forEach(file => {
+                allFiles.push(file);
+                const url = URL.createObjectURL(file);
+                allFiles.forEach(url => formData.append("product_images", url));
+            });
+            renderThumbnails();
+        };
         saveProduct(formData);
     });
 
     // Кнопка "Загрузить еще изображение"
-    addMoreBtn.onclick = () => {
-        productImageInput.click();
-    };
+    addMoreBtn.onclick = () => productImageInput.click();
 });

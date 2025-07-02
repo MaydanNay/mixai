@@ -113,6 +113,7 @@ function initProductModalHandlers() {
     });
     addToCartBtn.addEventListener('click', () => {
         if (!currentProduct) return;
+
         const existing = cart.find(item => item.id === currentProduct.id);
         if (existing) existing.quantity += currentQuantity;
         else cart.push({ ...currentProduct, quantity: currentQuantity });
@@ -135,7 +136,7 @@ function renderThumbnails() {
         thumb.alt = "Превью товара";
         thumb.style.width = thumb.style.height = "150px";
         thumb.style.objectFit = "cover";
-        thumb.dataset.index = i;
+        thumb.dataset.index = idx
         if (idx === 0) thumb.classList.add("active-thumb");
         thumb.addEventListener("click", () => {
             allFiles.splice(idx, 1);
@@ -180,21 +181,6 @@ function initModalHandlers() {
         if (e.target === shopModal) closeShopModal(); 
     });
        
-    // const prevBtn = document.getElementById("carousel-prev");
-    // prevBtn.addEventListener('click', () => {
-    //     if (currentIndex > 0) {
-    //         currentIndex--;
-    //         updateCarousel();
-    //     }
-    // });
-    // const nextBtn = document.getElementById("carousel-next");
-    // nextBtn.addEventListener('click', () => {
-    //     if (currentIndex < totalImages - 1) {
-    //         currentIndex++;
-    //         updateCarousel();
-    //     }
-    // });
-
     // Обработчики внутри «товарного» модала
     initProductModalHandlers();
 }

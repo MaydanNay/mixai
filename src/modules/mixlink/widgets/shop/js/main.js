@@ -2,9 +2,6 @@ document.addEventListener("DOMContentLoaded", function () {
     initModalHandlers();
     fetchProducts();
 
-    if (shopWidget) {
-        shopWidget.addEventListener("click", openShopModal);
-    }
     if (closeShopButton) {
         closeShopButton.addEventListener("click", closeShopModal);
     }
