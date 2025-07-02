@@ -22,13 +22,17 @@ document.addEventListener("DOMContentLoaded", function () {
     async function handleCroppedAndSave(blob, formData) {
         // Добавляем кроп и остальные файлы единообразно
         formData.append("product_images", blob, "cropped_image.png");
-        allFiles.forEach(file => formData.append("product_images", file));
+        allFiles.forEach(({ file }) => {
+            if (file) formData.append("product_images", file);
+        });
         await saveProduct(formData);
         showNotification(formData.get("product_id") ? "Товар обновлен!" : "Товар добавлен!");
     }
 
     async function handlePlainAndSave(formData) {
-        allFiles.forEach(({ file }) => formData.append("product_images", file));
+        allFiles.forEach(({ file }) => {
+            if (file) formData.append("product_images", file);
+        });
         await saveProduct(formData);
         showNotification(formData.get("product_id") ? "Товар обновлен!" : "Товар добавлен!");
     }
@@ -102,8 +106,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Обработчики для сохранения товара
+    let isSaving = false;
     if (saveProductButton) {
         saveProductButton.addEventListener("click", async () => {
+            if (isSaving) return;
+            isSaving = true;
+            saveProductButton.disabled = true;
+
             const formData = new FormData();
             const productId = editProductModal.dataset.productId || null;
             if (productId) formData.append('product_id', productId);
@@ -138,11 +147,12 @@ document.addEventListener("DOMContentLoaded", function () {
             } catch (e) {
                 console.error(e);
                 showNotification("Не удалось сохранить товар");
+            } finally {
+                isSaving = false;
+                saveProductButton.disabled = false;
+                editProductModal.style.display = "none";
+                resetEditForm();
             }
-            
-            // Закрываем и сбрасываем форму
-            editProductModal.style.display = "none";
-            resetEditForm();
         });
     }
 
