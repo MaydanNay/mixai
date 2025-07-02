@@ -21,14 +21,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function handleCroppedAndSave(blob, formData) {
         // Добавляем кроп и остальные файлы единообразно
-        formData.append("product_images[]", blob, "cropped_image.png");
-        allFiles.forEach(file => formData.append("product_images[]", file));
+        formData.append("product_images", blob, "cropped_image.png");
+        allFiles.forEach(file => formData.append("product_images", file));
         await saveProduct(formData);
         showNotification(formData.get("product_id") ? "Товар обновлен!" : "Товар добавлен!");
     }
 
     async function handlePlainAndSave(formData) {
-        allFiles.forEach(({ file }) => formData.append("product_images[]", file));
+        allFiles.forEach(({ file }) => formData.append("product_images", file));
         await saveProduct(formData);
         showNotification(formData.get("product_id") ? "Товар обновлен!" : "Товар добавлен!");
     }
