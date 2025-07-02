@@ -5,8 +5,9 @@ let currentEditIndex = null;
 let currentQuantity = 1;
 let cropper = null;
 let isCropping = false;
-let mainImageBlob = null;
-let originalImageURL = null;
+// let mainImageBlob = null;
+// let originalImageURL = null;
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
 
 // Элементы для магазина
 const shopModal = document.getElementById("modal-shop-modal");
@@ -20,7 +21,7 @@ const emptyShopMessage = document.getElementById("empty-shop-message");
 const editProductModal = document.getElementById("edit-product-modal");
 const closeEditModalButton = editProductModal ? editProductModal.querySelector(".close-modal") : null;
 const saveProductButton = editProductModal ? editProductModal.querySelector("#save-product") : null;
-const productIdInput = document.getElementById("product-id");
+// const productIdInput = document.getElementById("product-id");
 const productNameInput = document.getElementById("product-name");
 const productPriceInput = document.getElementById("product-price");
 const productQuantityInput = document.getElementById("product-quantity");
@@ -44,8 +45,6 @@ const deleteButton = editProductModal ? editProductModal.querySelector(".delete-
 
 const imagesPreview = document.getElementById("images-preview");
 const priceElem = document.getElementById("modal-product-price");
-const deleteBtn = editProductModal.querySelector("#delete-button");
-
 
 function resetEditForm() {
     if (productNameInput) productNameInput.value = "";
@@ -53,8 +52,8 @@ function resetEditForm() {
     if (productQuantityInput) productQuantityInput.value = 1;
     if (productDescInput) productDescInput.value = "";
     if (productImageInput) productImageInput.value = "";
-    if (productIdInput) productIdInput.value = "";
-    if (allFiles) allFiles = []; 
+    // if (productIdInput) productIdInput.value = "";
+    allFiles = []; 
     renderThumbnails();
     
     // Превью нескольких изображениц
@@ -73,7 +72,7 @@ function resetEditForm() {
     // Сбрасываем cropper
     if (cropper) { cropper.destroy(); cropper = null; }
     isCropping = false;
-    mainImageBlob = null;
+    // mainImageBlob = null;
 }
 
 // Функция для проверки состояния пустого магазина

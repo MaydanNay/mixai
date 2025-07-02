@@ -23,9 +23,9 @@ function closeShopModal() {
 
 // Зум картинок в продуктовой галерее
 function enablePinchZoom(img) {
-    if (e.touches.length === 1) return; // Игнорировать одиночные касания
-
-    let startDist = 0, startScale = 1;
+    // if (e.touches.length === 1) return; // Игнорировать одиночные касания
+    let startDist = 0;
+    let startScale = 1;
     img.style.transformOrigin = 'center center';
     img.style.transition = 'transform 0.1s';
 
@@ -100,7 +100,11 @@ function openProductModal(product) {
 
 // Обработчики изменения количества и добавления в корзину
 function initProductModalHandlers() {
-    closeProductModalButton.onclick = () => productModal.style.display = "none";
+    if (closeProductModalButton) {
+        closeProductModalButton.addEventListener("click", () => {
+            productModal.style.display = "none";
+        });
+    }
 
     decreaseBtn.addEventListener('click', () => {
         if (currentQuantity > 1) {
@@ -117,7 +121,6 @@ function initProductModalHandlers() {
     addToCartBtn.addEventListener('click', () => {
         if (!currentProduct) return;
 
-        let cart = JSON.parse(localStorage.getItem("cart")) || [];
         const existing = cart.find(item => item.id === currentProduct.id);
         if (existing) existing.quantity += currentQuantity;
         else cart.push({ ...currentProduct, quantity: currentQuantity });
@@ -173,7 +176,7 @@ function openEditModal(product, index) {
     productDescInput.value = product.description || "";
 
     editProductModal.style.display = "block";
-    deleteBtn.style.display = product.id ? "block" : "none";
+    deleteButton.style.display = product.id ? "block" : "none";
 }
 
 // Инициализация обработчиков при старте страницы
@@ -183,7 +186,4 @@ function initModalHandlers() {
     shopModal?.addEventListener('click', e => { 
         if (e.target === shopModal) closeShopModal(); 
     });
-       
-    // Обработчики внутри «товарного» модала
-    initProductModalHandlers();
 }

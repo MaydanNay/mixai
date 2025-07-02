@@ -40,14 +40,15 @@ function updateProductList() {
     shopItemsContainer.innerHTML = "";
     shopContentContainer.innerHTML = "";
 
-    // Воссоздаем кнопку "Добавить товар"
-    const addButton = document.createElement("button");
-    addButton.className = "add_product";
-    addButton.id = "add-new-product";
-    addButton.setAttribute("aria-label", "Добавить новый товар");
-    addButton.innerHTML = '<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">';
-    shopContentContainer.appendChild(addButton);
-
+    if (!document.getElementById("add-new-product")) {
+        // Воссоздаем кнопку "Добавить товар"
+        const addButton = document.createElement("button");
+        addButton.className = "add_product";
+        addButton.id = "add-new-product";
+        addButton.setAttribute("aria-label", "Добавить новый товар");
+        addButton.innerHTML = '<img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">';
+        shopContentContainer.appendChild(addButton);
+    }
     // Переопределяем addBtn и добавляем обработчик
     const newAddBtn = document.getElementById("add-new-product");
     newAddBtn.onclick = () => {
@@ -79,7 +80,7 @@ async function fetchProducts(retries = 3) {
                     showNotification('Пожалуйста, войдите в систему');
                 } else {
                     showNotification('Ошибка загрузки');
-                    console.error("Ошибка загрузки продуктов:", error.message);
+                    console.error("Ошибка загрузки продуктов:", response.status, response.statusText);
                 }
                 return;
             }
@@ -97,7 +98,6 @@ async function fetchProducts(retries = 3) {
             await new Promise(resolve => setTimeout(resolve, 1000));
         }
     }
-    updateProductList();
 }
 
 // Функция для сохрания товаров

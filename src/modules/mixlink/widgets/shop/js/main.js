@@ -1,9 +1,8 @@
-
-
 document.addEventListener("DOMContentLoaded", function () {
     // Инициализация модалок и загрузка товаров
     initModalHandlers();
     fetchProducts();
+    initProductModalHandlers();
 
     // Обработчики для окна "Магазин"
     if (closeShopButton) {
@@ -15,60 +14,49 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Обработчики для просмотра товара
-    if (closeProductModalButton) {
-        closeProductModalButton.addEventListener("click", function () {
-            productModal.style.display = "none";
-        });
-    }
+    // Закрытие модалки просмотра товара по клику вне контента
     window.addEventListener("click", function (event) {
         if (event.target === productModal) productModal.style.display = "none";
     });
-    if (decreaseBtn) {
-        decreaseBtn.addEventListener("click", function () {
-            if (currentQuantity > 1) {
-                currentQuantity--;
-                quantityElem.textContent = currentQuantity;
-                updateModalPrice();
-            }
-        });
-    }
-    if (increaseBtn) {
-            increaseBtn.addEventListener("click", function () {
-                currentQuantity++;
-                quantityElem.textContent = currentQuantity;
-                updateModalPrice();
-            });
-    }
-    if (addToCartBtn) {
-        addToCartBtn.addEventListener("click", function () {
-            if (currentProduct) {
-                const existingProduct = cart.find(item => item.name === currentProduct.name);
-                if (existingProduct) existingProduct.quantity += currentQuantity;
-                else cart.push({ ...currentProduct, quantity: currentQuantity });
-                localStorage.setItem("cart", JSON.stringify(cart));
-                showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
-                productModal.style.display = "none";
-                updateCartUI();
-            }
-        });
+
+    async function handleCroppedAndSave(blob, formData) {
+        // Добавляем кроп и остальные файлы единообразно
+        formData.append("product_images[]", blob, "cropped_image.png");
+        allFiles.forEach(file => formData.append("product_images[]", file));
+        await saveProduct(formData);
+        showNotification(formData.get("product_id") ? "Товар обновлен!" : "Товар добавлен!");
     }
 
+    async function handlePlainAndSave(formData) {
+        allFiles.forEach(file => formData.append("product_images[]", file));
+        await saveProduct(formData);
+        showNotification(formData.get("product_id") ? "Товар обновлен!" : "Товар добавлен!");
+    }
 
     // Обработчики загрузки и обрезки изображений
-    productImageInput.onchange = () => {
-        Array.from(productImageInput.files).forEach(file => allFiles.push(URL.createObjectURL(file)));
+    productImageInput.addEventListener("change", () => {
+        // Добавляем выбранные файлы в allFiles
+        Array.from(productImageInput.files).forEach(file => allFiles.push(file));
         renderThumbnails();
+
+        // Обновляем главное превью
         previewImg.src = allFiles[0];
         previewImg.style.display = 'block';
+
+        // Показываем кнопки «Настроить» и «Загрузить еще»
         cropImageBtn.style.display = addMoreBtn.style.display = 'inline-block';
+        
+        // Сбрасываем input
         productImageInput.value = "";
+        
+        // Сбрасываем cropper
         if (cropper) { cropper.destroy(); cropper = null; }
         isCropping = false;
-        mainImageBlob = null;
+        // mainImageBlob = null;
         cropImageBtn.textContent = "Настроить";
-    };
-    cropImageBtn.onclick = () => {
+    });
+
+    cropImageBtn.addEventListener("click", () => {
         if (!isCropping) {
             previewLabel.removeAttribute("for");
             addMoreBtn.disabled = true;
@@ -89,7 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
             isCropping = true;
         } else {
             cropper.getCroppedCanvas().toBlob(blob => {
-                mainImageBlob = blob;
+                // mainImageBlob = blob;
                 cropper.destroy();
                 cropper = null;
                 previewLabel.setAttribute("for", "product-image-input");
@@ -98,9 +86,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 isCropping = false;
             }, 'image/png');
         }
-    };
-    addMoreBtn.onclick = () => productImageInput.click();
-
+    });
+   addMoreBtn.addEventListener("click", () => productImageInput.click());
 
     // Обработчики для редактирования товара
     if (closeEditModalButton) {
@@ -114,42 +101,52 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Обработчики для сохранения товара
     if (saveProductButton) {
-        saveProductButton.addEventListener("click", async function () {
+        saveProductButton.addEventListener("click", async () => {
+            const formData = new FormData();
             const productId = editProductModal.dataset.productId || null;
+            if (productId) formData.append('product_id', productId);
+
             const name = productNameInput.value.trim();
             if (!name) { showNotification("Введите название товара / услуги"); return; }
+            formData.append('product_name', name);
+
             const price = parseFloat(productPriceInput.value.trim()) || 0;
             if (price <= 0) { showNotification("Укажите стоимость товара / услуги"); return; }
+            formData.append('product_price', price);
+
             const quantity = parseInt(productQuantityInput.value.trim(), 10) || 1;
             if (quantity <= 0) { showNotification("Количество должно быть не меньше 1"); return; }
-            const description = productDescInput.value.trim();
-
-            const formData = new FormData();
-            if (productId) formData.append('product_id', productId);
-            formData.append('product_name', name);
-            formData.append('product_price', price);
             formData.append('product_quantity', quantity);
+
+            const description = productDescInput.value.trim();
             formData.append('product_description', description);
             
-            if (cropper) {
-                cropper.getCroppedCanvas().toBlob(blob => {
-                    formData.append("product_images", blob, "cropped_image.png");
-                    Array.from(productImageInput.files).forEach(file => formData.append("product_images", file));
-                    saveProduct(formData);
-                }, 'image/png');
-            } else if (productImageInput.files.length) {
-                Array.from(productImageInput.files).forEach(file => formData.append("product_images", file));
-                saveProduct(formData);
-            } else {
-                saveProduct(formData);
+            // Если пользователь вырезал изображение — ждём blob, иначе отправляем сразу
+            try {
+                if (cropper) {
+                    const blob = await new Promise(resolve =>
+                        cropper.getCroppedCanvas().toBlob(resolve, "image/png")
+                    );
+                    await handleCroppedAndSave(blob, formData);
+                // } else if (allFiles.length) {
+                //     await handlePlainAndSave(formData);
+                } else {
+                    await handlePlainAndSave(formData);
+                }
+            } catch (e) {
+                console.error(e);
+                showNotification("Не удалось сохранить товар");
             }
-            showNotification(productId ? "Товар обновлен!" : "Товар добавлен!");
+            
+            // Закрываем и сбрасываем форму
+            editProductModal.style.display = "none";
+            resetEditForm();
         });
     }
 
     // Обработчики для удаления товара
     if (deleteButton) {
-        deleteButton.addEventListener("click", async function () {
+        deleteButton.addEventListener("click", () => {
             const productId = editProductModal.dataset.productId;
             if (!productId) { showNotification("Продукт не найден для удаления"); return; }
             deleteProduct(productId)
