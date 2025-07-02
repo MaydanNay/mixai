@@ -137,18 +137,20 @@ function renderThumbnails() {
     addMoreBtn.style.display = allFiles.length ? 'inline-block' : 'none'
     cropImageBtn.style.display = allFiles.length ? 'inline-block' : 'none'
 
-    allFiles.forEach((url, idx) => {
+    allFiles.forEach(({url}, idx) => {
         const thumb = document.createElement("img");
         thumb.src = url;
         thumb.alt = "Превью товара";
-        thumb.style.width = thumb.style.height = "150px";
+        thumb.style.width = thumb.style.height = "100px";
         thumb.style.objectFit = "cover";
         thumb.dataset.index = idx
         if (idx === 0) thumb.classList.add("active-thumb");
         thumb.addEventListener("click", () => {
-            allFiles.splice(idx, 1);
-            allFiles.unshift(url);
-            previewImg.src = url;
+            // allFiles.splice(idx, 1);
+            // allFiles.unshift(url);
+            // previewImg.src = url;
+            allFiles.unshift(allFiles.splice(idx, 1)[0]);
+            previewImg.src = allFiles[0].url;
             renderThumbnails();
         });
         imagesPreview.appendChild(thumb);

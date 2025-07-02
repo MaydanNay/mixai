@@ -28,19 +28,21 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function handlePlainAndSave(formData) {
-        allFiles.forEach(file => formData.append("product_images[]", file));
+        allFiles.forEach(({ file }) => formData.append("product_images[]", file));
         await saveProduct(formData);
         showNotification(formData.get("product_id") ? "Товар обновлен!" : "Товар добавлен!");
     }
 
     // Обработчики загрузки и обрезки изображений
     productImageInput.addEventListener("change", () => {
-        // Добавляем выбранные файлы в allFiles
-        Array.from(productImageInput.files).forEach(file => allFiles.push(file));
+        Array.from(productImageInput.files).forEach(file => {
+            const url = URL.createObjectURL(file);
+            allFiles.push({ file, url });
+        });
         renderThumbnails();
 
         // Обновляем главное превью
-        previewImg.src = allFiles[0];
+        previewImg.src = allFiles[0].url;
         previewImg.style.display = 'block';
 
         // Показываем кнопки «Настроить» и «Загрузить еще»
