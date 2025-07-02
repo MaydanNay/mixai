@@ -56,7 +56,6 @@ function updateProductList() {
     shopContentContainer.appendChild(addButton);
 
     // Переопределяем addBtn и добавляем обработчик
-    const newAddBtn = document.getElementById("add-new-product");
     newAddBtn.addEventListener("click", () => {
         resetEditForm();
         currentEditIndex = null;
