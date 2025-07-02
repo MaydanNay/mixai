@@ -3,12 +3,17 @@ function createProductCard(product, isPreview = false) {
     const card = document.createElement("div");
     card.classList.add("shop-item");
     card.dataset.id = product.id;
-    // card.dataset.name = product.name;
-    // card.dataset.price = product.price;
-    // card.dataset.description = product.description;
 
-    const imgs = product.images || [];
-    const thumbUrl = imgs[0]?.url || '/mixlink/widgets/images/defult_product.svg';
+    // Выбираем URL. Если мы в режиме редактирования этой карточки — берём allFiles[0].url
+    let thumbUrl;
+    if (isPreview && currentEditIndex !== null && product.id === editProductModal.dataset.productId) {
+        thumbUrl = allFiles[0]?.url || '/mixlink/widgets/images/defult_product.svg';
+    } else {
+        thumbUrl = product.images?.[0]?.url || '/mixlink/widgets/images/defult_product.svg';
+    }
+
+    // const imgs = product.images || [];
+    // const thumbUrl = imgs[0]?.url || '/mixlink/widgets/images/defult_product.svg';
     
     card.innerHTML = `
         <div class="product-image">
@@ -61,7 +66,7 @@ function updateProductList() {
 
     products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         .forEach((product) => {
-            shopItemsContainer.appendChild(createProductCard(product));
+            shopItemsContainer.appendChild(createProductCard(product, false));
             shopContentContainer.appendChild(createProductCard(product, true));
         });
 }

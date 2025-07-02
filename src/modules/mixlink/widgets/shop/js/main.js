@@ -78,7 +78,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 cropBoxResizable: true,        // Возможность изменения размера рамки кадрирования
                 toggleDragModeOnDblclick: false, // Смена режимов dragMode при двойном клике (отключено)
                 ready() {
-                    // Установка начального размера рамки кадрирования
                     this.setCropBoxData({ width: 380, height: 300 });
                 }
             });
@@ -86,13 +85,24 @@ document.addEventListener("DOMContentLoaded", function () {
             isCropping = true;
         } else {
             cropper.getCroppedCanvas().toBlob(blob => {
-                // mainImageBlob = blob;
+                const croppedFile = new File([blob], "cropped.png", { type: "image/png" });
+                const croppedUrl  = URL.createObjectURL(blob);
+                
+                // обновляем первый элемент allFiles
+                allFiles[0] = { file: croppedFile, url: croppedUrl };
+
+                // обновляем большое превью
+                previewImg.src = croppedUrl;
+
+                // чистим cropper
                 cropper.destroy();
                 cropper = null;
-                previewLabel.setAttribute("for", "product-image-input");
-                addMoreBtn.disabled = false;
-                cropImageBtn.textContent = "Настроить";
                 isCropping = false;
+                cropImageBtn.textContent = "Настроить";
+                addMoreBtn.disabled = false;
+                previewLabel.setAttribute("for", "product-image-input");
+
+                renderThumbnails();
             }, 'image/png');
         }
     });
