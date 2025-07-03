@@ -183,25 +183,6 @@
     cursor: pointer;
 }
 
-/* 1) Контейнер‑обёртка в карточке товара — фиксированный квадрат */
-.shop-item .product-image {
-    width: 150px;
-    height: 150px;
-    background-color: #f0f0f0;
-    border-radius: 15px;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-/* 2) Само изображение внутри контейнера — вписать целиком с сохранением пропорций */
-.shop-item .product-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
 .shop-item img {
     max-width: 100%;
     height: auto;
@@ -305,7 +286,6 @@
 .carousel-next {
     right: 10px;
 }
-
 .images-preview-container {
     display: flex;
     flex-wrap: nowrap; /* Изображения в одну строку */
@@ -313,20 +293,20 @@
     gap: 10px;         /* Расстояние между изображениями */
     margin-top: 10px;
 }
-
 .images-preview-container img {
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
-    cursor: grab;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  cursor: grab;
 }
 
 .images-preview-container img:active {
-    cursor: grabbing;    /* вид сжатой руки во время drag */
+  cursor: grabbing;    /* вид сжатой руки во время drag */
 }
 
 .images-preview-container img.drag-over {
-    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.5);
-    transform: scale(1.05);
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.5);
+  transform: scale(1.05);
 }
+
 
 @media (max-width: 768px) {
     .shop-content-2 {
