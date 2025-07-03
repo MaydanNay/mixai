@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (item.file) {
                 formData.append("product_images", item.file);
             } else if (item.id) {
-                formData.append("existing_image_ids[]", item.id);
+                formData.append("existing_image_ids", item.id);
             }
         });
 
