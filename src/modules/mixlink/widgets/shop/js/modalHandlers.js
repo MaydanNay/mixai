@@ -138,11 +138,47 @@ function renderThumbnails() {
     allFiles.forEach(({url}, idx) => {
         const thumb = document.createElement("img");
         thumb.src = url;
+        thumb.draggable = true;
         thumb.classList.toggle("active-thumb", idx === 0);
         thumb.alt = "Превью товара";
         thumb.style.width = thumb.style.height = "100px";
         thumb.style.objectFit = "cover";
         thumb.dataset.index = idx
+
+        // Начало перетаскивания
+        thumb.addEventListener("dragstart", e => {
+            e.dataTransfer.setData("text/plain", idx);
+        });
+
+        // Позволяет сбрасывать на этот элемент
+        thumb.addEventListener("dragover", e => {
+            e.preventDefault();
+            thumb.classList.add("drag-over");
+        }); 
+
+        thumb.addEventListener("dragleave", e => {
+            e.preventDefault();
+            thumb.classList.remove("drag-over");
+        });
+
+        // При «высвобождении» — меняем порядок
+        thumb.addEventListener("drop", e => {
+            e.preventDefault();
+            thumb.classList.remove("drag-over");
+
+            const fromIndex = +e.dataTransfer.getData("text/plain");
+            const toIndex = +thumb.dataset.index;
+            if (fromIndex === toIndex) return;
+
+            // Переставляем
+            const moved = allFiles.splice(fromIndex, 1)[0];
+            allFiles.splice(toIndex, 0, moved);
+
+            // Перерисуем превью и главное изображение
+            renderThumbnails();
+            previewImg.src = allFiles[0].url;
+        });
+
         thumb.addEventListener("click", () => {
                 previewImg.src = url;
                 previewImg.style.display = "block";

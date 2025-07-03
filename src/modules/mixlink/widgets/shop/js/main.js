@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", function () {
         previewImg.src = allFiles[0].url;
         previewImg.style.display = 'block';
 
-        // Показываем кнопки «Настроить» и «Загрузить еще»
+        // Показываем кнопку «Загрузить еще»
         addMoreBtn.style.display = 'inline-block';
         
         // Сбрасываем input
