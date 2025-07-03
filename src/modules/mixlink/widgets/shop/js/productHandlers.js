@@ -12,8 +12,6 @@ function createProductCard(product, isPreview = false) {
         thumbUrl = product.images?.[0]?.url || '/mixlink/widgets/images/defult_product.svg';
     }
 
-    // <img src="${thumbUrl}" alt="${product.name}" style="object-fit: contain;>
-
     card.innerHTML = `
         <div class="product-image">
             <img src="${thumbUrl}" alt="${product.name}">
@@ -33,7 +31,6 @@ function createProductCard(product, isPreview = false) {
     };
     return card;
 }
-
 
 // Функция для обновления товаров
 function updateProductList() {

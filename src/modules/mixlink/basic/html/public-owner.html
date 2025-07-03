@@ -22,7 +22,7 @@
             overflow-x: auto;
         }
 
-            .images-preview-container img {
+        .images-preview-container img {
             width: 60px;
             height: 60px;
             object-fit: contain;
@@ -33,8 +33,19 @@
             transition: border-color 0.2s;
         }
 
-            .images-preview-container img.active-thumb {
+        .images-preview-container img.active-thumb {
             border-color: #007bff;
+        }
+        .main-preview-container img {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+        #images-preview img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+            cursor: pointer;
         }
     </style>
 {% endblock %}
@@ -114,9 +125,9 @@
                 <div class="widget-container" id="widget-container">
                     <!-- Блоки -->
                     {% if blocks|length == 0 %}
-                        <p id="empty-shop-message" class="empty-message">Страница пустая</p>
+                        <p id="empty-block-message" class="empty-message">Страница пустая</p>
                     {% else %}
-                        <p id="empty-shop-message" class="empty-message" style="display: none;">Страница пустая</p>
+                        <p id="empty-block-message" class="empty-message" style="display: none;">Страница пустая</p>
                     {% endif %}
 
                     {% for block in blocks %}
@@ -218,15 +229,15 @@
                             </button>
 
                             <div class="image-gallery" id="image-gallery">
+                                <!-- 1) Главный превью‑блок -->
+                                <div class="main-preview-container">
+                                    <img id="main-preview" src="" alt="Основное изображение товара">
+                                </div>
+
                                 <div class="carousel-container">
                                     <button class="carousel-prev" id="carousel-prev">‹</button>
                                     <div class="carousel-images" id="carousel-images"></div>
                                     <button class="carousel-next" id="carousel-next">›</button>
-                                </div>
-
-                                <!-- 1) Главный превью‑блок -->
-                                <div class="main-preview-container">
-                                    <img id="main-preview" src="" alt="Основное изображение товара">
                                 </div>
 
                                 <div class="images-preview-container" id="images-preview"></div>
@@ -272,7 +283,6 @@
 
 {% block extra_js %}
     <script src="/mixlink/widgets/js/modalHandlers.js"></script>
-    <script src="/mixlink/widgets/js/productHandlers.js"></script>
     <script>
     document.addEventListener("DOMContentLoaded", () => {
         initModalHandlers();
@@ -285,7 +295,7 @@
             price: card.dataset.price,
             description: card.dataset.description,
             images: JSON.parse(card.dataset.imagesJson)  // заранее запишите JSON-строку в data- атрибут
-            };
+        };
             openProductModal(product);
         });
         });

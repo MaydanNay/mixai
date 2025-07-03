@@ -1,3 +1,8 @@
+const shopModal = document.getElementById('shop-modal');
+const productModal = document.getElementById('product-modal');
+const quantityElem = document.getElementById('quantity');
+
+
 // Функция для открытия модального окна магазина
 function openShopModal() {
     if (shopModal) {
@@ -58,9 +63,16 @@ function openProductModal(product) {
 
     let currentIndex = 0;
     const imgs = product.images || [];
+    const mainPreview = document.getElementById("main-preview");
     const carousel = document.getElementById("carousel-images");
     carousel.innerHTML = "";
 
+    // 1) Сразу подставить главное превью первым изображением
+    if (mainPreview) {
+        mainPreview.src = imgs.length ? imgs[0].url : "/mixlink/widgets/images/defult_product.svg";
+    }
+
+    // Логика Prev/Next
     if (!imgs.length) {
         const d = document.createElement("img");
         d.src = "/mixlink/widgets/images/defult_product.svg";
@@ -87,6 +99,32 @@ function openProductModal(product) {
         if (currentIndex < imgs.length - 1) currentIndex++, updateCarousel();
     };
     updateCarousel();
+
+    // 3) Отрисовать миниатюры
+    const previewContainer = document.getElementById("images-preview");
+    previewContainer.innerHTML = "";
+    imgs.forEach((im, i) => {
+        const thumb = document.createElement("img");
+        thumb.src = im.url;
+        thumb.dataset.index = i;
+        thumb.classList.toggle("active-thumb", i === 0);
+        previewContainer.appendChild(thumb);
+    });
+
+    // 4) Повесить клики на миниатюры
+    const thumbs = previewContainer.querySelectorAll("img");
+    thumbs.forEach(thumb => {
+        thumb.addEventListener("click", () => {
+            const idx = +thumb.dataset.index;
+            if (mainPreview) mainPreview.src = thumb.src;
+            currentIndex = idx;
+            updateCarousel();
+            // carousel.style.transform = `translateX(${-idx * 100}%)`;
+
+            thumbs.forEach(t => t.classList.remove("active-thumb"));
+            thumb.classList.add("active-thumb");
+        });
+    });
 
     document.getElementById("modal-product-title").textContent = product.name;
     document.getElementById("modal-product-description").textContent = product.description;
