@@ -1,8 +1,3 @@
-const shopModal = document.getElementById('shop-modal');
-const productModal = document.getElementById('product-modal');
-const quantityElem = document.getElementById('quantity');
-
-
 // Функция для открытия модального окна магазина
 function openShopModal() {
     if (shopModal) {
@@ -63,14 +58,23 @@ function openProductModal(product) {
 
     let currentIndex = 0;
     const imgs = product.images || [];
-    const mainPreview = document.getElementById("main-preview");
     const carousel = document.getElementById("carousel-images");
     carousel.innerHTML = "";
 
     // 1) Сразу подставить главное превью первым изображением
+    const mainPreview = document.getElementById("main-preview");
     if (mainPreview) {
         mainPreview.src = imgs.length ? imgs[0].url : "/mixlink/widgets/images/defult_product.svg";
     }
+
+    // 2) Заполнить карусель
+    imgs.forEach((im, i) => {
+        const t = document.createElement("img");
+        t.src = im.url;
+        t.dataset.index = i;
+        enablePinchZoom(t);
+        carousel.appendChild(t);
+    });
 
     // Логика Prev/Next
     if (!imgs.length) {
@@ -100,7 +104,12 @@ function openProductModal(product) {
     };
     updateCarousel();
 
-    // 3) Отрисовать миниатюры
+    document.getElementById("modal-product-title").textContent = product.name;
+    document.getElementById("modal-product-description").textContent = product.description;
+    priceElem.textContent = `${Number(product.price).toLocaleString()} ₸`;
+    priceElem.dataset.price = product.price;
+
+    // 3) Отрисовать миниатюры (вы, возможно, рисуете их где‑то ещё)
     const previewContainer = document.getElementById("images-preview");
     previewContainer.innerHTML = "";
     imgs.forEach((im, i) => {
@@ -111,25 +120,18 @@ function openProductModal(product) {
         previewContainer.appendChild(thumb);
     });
 
-    // 4) Повесить клики на миниатюры
+        // 4) Повесить клики на миниатюры
     const thumbs = previewContainer.querySelectorAll("img");
     thumbs.forEach(thumb => {
         thumb.addEventListener("click", () => {
-            const idx = +thumb.dataset.index;
-            if (mainPreview) mainPreview.src = thumb.src;
-            currentIndex = idx;
-            updateCarousel();
-            // carousel.style.transform = `translateX(${-idx * 100}%)`;
-
-            thumbs.forEach(t => t.classList.remove("active-thumb"));
-            thumb.classList.add("active-thumb");
+        mainPreview.src = thumb.src;
+        thumbs.forEach(t => t.classList.remove("active-thumb"));
+        thumb.classList.add("active-thumb");
+        const idx = +thumb.dataset.index;
+        carousel.style.transform = `translateX(${-idx * 100}%)`;
+        currentIndex = idx;
         });
     });
-
-    document.getElementById("modal-product-title").textContent = product.name;
-    document.getElementById("modal-product-description").textContent = product.description;
-    priceElem.textContent = `${Number(product.price).toLocaleString()} ₸`;
-    priceElem.dataset.price = product.price;
 
     productModal.style.display = "block";
 }
