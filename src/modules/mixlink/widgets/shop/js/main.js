@@ -20,9 +20,14 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     async function handlePlainAndSave(formData) {
-        allFiles.forEach(({ file }) => {
-            if (file) formData.append("product_images", file);
+        allFiles.forEach(item => {
+            if (item.file) {
+                formData.append("product_images", item.file);
+            } else if (item.id) {
+                formData.append("existing_image_ids[]", item.id);
+            }
         });
+
         await saveProduct(formData);
         showNotification(formData.get("product_id") ? "Товар обновлен!" : "Товар добавлен!");
     }
@@ -31,13 +36,13 @@ document.addEventListener("DOMContentLoaded", function () {
     productImageInput.addEventListener("change", () => {
         Array.from(productImageInput.files).forEach(file => {
             const url = URL.createObjectURL(file);
-            allFiles.push({ file, url });
+            allFiles.push({ id: null, url, file });
         });
         renderThumbnails();
 
         // Обновляем главное превью
         previewImg.src = allFiles[0].url;
-        previewImg.style.display = 'block';
+        // previewImg.style.display = 'block';
 
         // Показываем кнопку «Загрузить еще»
         addMoreBtn.style.display = 'inline-block';

@@ -198,7 +198,7 @@ function openEditModal(product, index) {
 
     // Если есть уже загруженные URL — передать их в allFiles
     if (product.images?.length) {
-        allFiles = product.images.map(i => ({ file: null, url: i.url }));
+        allFiles = product.images.map(i => ({ id: i.id, url: i.url, file: null }));
         previewImg.src = allFiles[0].url;
         previewImg.style.display = "block";
         addMoreBtn.style.display = "inline-block";
