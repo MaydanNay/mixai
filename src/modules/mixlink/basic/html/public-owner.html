@@ -14,6 +14,28 @@
         .widget.youtube-widget iframe {
             pointer-events: auto !important;
         }
+
+        .images-preview-container {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            overflow-x: auto;
+        }
+
+            .images-preview-container img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+            background: #f0f0f0;
+            border: 2px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+            .images-preview-container img.active-thumb {
+            border-color: #007bff;
+        }
     </style>
 {% endblock %}
 
@@ -175,7 +197,7 @@
                             data-id="{{ p.id }}"
                             data-name="{{ p.name }}"
                             data-price="{{ p.price }}"
-                            data-image="{{ p.images[0].url if p.images else ''}}"
+                            data-images-json='{{ p.images|tojson }}'
                             data-description="{{ p.description }}">
 
                             <div class="product-image">
@@ -194,7 +216,17 @@
                             <button class="close-modal" id="close-modal">
                                 <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
                             </button>
-                            <img id="modal-product-image" src="" alt="Фото товара">
+
+                            <div class="image-gallery" id="image-gallery">
+                                <div class="carousel-container">
+                                    <button class="carousel-prev" id="carousel-prev">‹</button>
+                                    <div class="carousel-images" id="carousel-images"></div>
+                                    <button class="carousel-next" id="carousel-next">›</button>
+                                </div>
+                                <div class="images-preview-container" id="images-preview-public"></div>
+                            </div>
+
+                            <!-- <img id="modal-product-image" src="" alt="Фото товара"> -->
                             <h2 id="modal-product-title"></h2>
                             <p id="modal-product-description"></p>
                             <div class="price-section">
@@ -207,30 +239,6 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- <div class="shop-content-2">
-                    <div class="shop-items" id="shop-items"></div>
-
-                    <div class="product-modal" id="product-modal" style="display: none;">
-                        <div class="product-modal-content">
-                            <button class="close-modal" id="close-modal">
-                                <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
-                            </button>
-
-                            <img id="modal-product-image" src="" alt="Фото товара">
-                            <h2 id="modal-product-title"></h2>
-                            <p id="modal-product-description"></p>
-                            <div class="price-section">
-                                <button class="quantity-btn" id="decrease">−</button>
-                                <span id="quantity">1</span>
-                                <button class="quantity-btn" id="increase">+</button>
-                                <span id="modal-product-price" data-price="1">1 ₸</span>
-                            </div>
-
-                            <button class="add-to-cart">Добавить в корзину</button>
-                        </div>
-                    </div>
-                </div> -->
             </div>
         </div>
     </div>
@@ -257,6 +265,26 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="/mixlink/widgets/js/modalHandlers.js"></script>
+    <script src="/mixlink/widgets/js/productHandlers.js"></script>
+    <script>
+    document.addEventListener("DOMContentLoaded", () => {
+        initModalHandlers();
+        initProductModalHandlers();
+        document.querySelectorAll('.shop-item').forEach(card => {
+        card.addEventListener('click', () => {
+            const product = {
+            id: card.dataset.id,
+            name: card.dataset.name,
+            price: card.dataset.price,
+            description: card.dataset.description,
+            images: JSON.parse(card.dataset.imagesJson)  // заранее запишите JSON-строку в data- атрибут
+            };
+            openProductModal(product);
+        });
+        });
+    });
+    </script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const descPublic = document.getElementById('page-description-public');
