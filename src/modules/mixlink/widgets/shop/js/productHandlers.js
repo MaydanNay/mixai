@@ -129,10 +129,6 @@ async function saveProduct(formData) {
         productImageInput.value = "";
         editProductModal.style.display = "none";
         resetEditForm();
-        if (cropper) {
-            cropper.destroy();
-            cropper = null;
-        }
         currentEditIndex = null;
 
         if (typeof changeTab === "function") {
@@ -168,10 +164,6 @@ async function deleteProduct(productId) {
         showNotification("Товар удалён!");
         editProductModal.style.display = "none";
         resetEditForm();
-        if (cropper) {
-            cropper.destroy();
-            cropper = null;
-        }
         currentEditIndex = null;
 
         if (typeof changeTab === "function") {

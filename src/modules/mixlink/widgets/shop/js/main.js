@@ -19,16 +19,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (event.target === productModal) productModal.style.display = "none";
     });
 
-    async function handleCroppedAndSave(blob, formData) {
-        // Добавляем кроп и остальные файлы единообразно
-        formData.append("product_images", blob, "cropped_image.png");
-        allFiles.forEach(({ file }) => {
-            if (file) formData.append("product_images", file);
-        });
-        await saveProduct(formData);
-        showNotification(formData.get("product_id") ? "Товар обновлен!" : "Товар добавлен!");
-    }
-
     async function handlePlainAndSave(formData) {
         allFiles.forEach(({ file }) => {
             if (file) formData.append("product_images", file);
@@ -41,7 +31,7 @@ document.addEventListener("DOMContentLoaded", function () {
     productImageInput.addEventListener("change", () => {
         Array.from(productImageInput.files).forEach(file => {
             const url = URL.createObjectURL(file);
-            allFiles.push({ file, url, cropData: null });
+            allFiles.push({ file, url });
         });
         renderThumbnails();
 
@@ -50,61 +40,10 @@ document.addEventListener("DOMContentLoaded", function () {
         previewImg.style.display = 'block';
 
         // Показываем кнопки «Настроить» и «Загрузить еще»
-        cropImageBtn.style.display = addMoreBtn.style.display = 'inline-block';
+        addMoreBtn.style.display = 'inline-block';
         
         // Сбрасываем input
         productImageInput.value = "";
-        
-        // Сбрасываем cropper
-        if (cropper) { cropper.destroy(); cropper = null; }
-        isCropping = false;
-        // mainImageBlob = null;
-        cropImageBtn.textContent = "Настроить";
-    });
-
-    cropImageBtn.addEventListener("click", () => {
-        if (!isCropping) {
-            previewLabel.removeAttribute("for");
-            addMoreBtn.disabled = true;
-            cropper = new Cropper(previewImg, {
-                aspectRatio: 1,                // Соотношение сторон кадра (1 = квадрат)
-                viewMode: 2,                   // Режим отображения (0–3): 2 — ограничивает области кадрирования внутри родительского контейнера
-                dragMode: 'none',             // Режим перетаскивания (crop, move, none): 'none' — без перемещения изображения
-                movable: false,                // Возможность перемещения изображения внутри контейнера
-                scalable: false,               // Возможность масштабирования изображения (горизонтально/вертикально)
-                zoomable: false,               // Возможность zoom in/out (приближения/отдаления)
-                rotatable: false,              // Возможность поворота изображения
-                cropBoxMovable: true,          // Возможность перемещения рамки кадрирования
-                cropBoxResizable: true,        // Возможность изменения размера рамки кадрирования
-                toggleDragModeOnDblclick: false, // Смена режимов dragMode при двойном клике (отключено)
-                ready() {
-                    this.setCropBoxData({ width: 380, height: 300 });
-                }
-            });
-            cropImageBtn.textContent = "Сохранить";
-            isCropping = true;
-        } else {
-            cropper.getCroppedCanvas().toBlob(blob => {
-                const croppedFile = new File([blob], "cropped.png", { type: "image/png" });
-                const croppedUrl  = URL.createObjectURL(blob);
-                
-                // обновляем первый элемент allFiles
-                allFiles[0] = { file: croppedFile, url: croppedUrl };
-
-                // обновляем большое превью
-                previewImg.src = croppedUrl;
-
-                // чистим cropper
-                cropper.destroy();
-                cropper = null;
-                isCropping = false;
-                cropImageBtn.textContent = "Настроить";
-                addMoreBtn.disabled = false;
-                previewLabel.setAttribute("for", "product-image-input");
-
-                renderThumbnails();
-            }, 'image/png');
-        }
     });
    addMoreBtn.addEventListener("click", () => productImageInput.click());
 
@@ -113,7 +52,6 @@ document.addEventListener("DOMContentLoaded", function () {
         closeEditModalButton.addEventListener("click", function () {
             editProductModal.style.display = "none";
             resetEditForm();
-            if (cropper) cropper.destroy(); cropper = null;
             currentEditIndex = null;
         });
     }
@@ -145,27 +83,11 @@ document.addEventListener("DOMContentLoaded", function () {
             const description = productDescInput.value.trim();
             formData.append('product_description', description);
             
-            // Если пользователь вырезал изображение — ждём blob, иначе отправляем сразу
-            try {
-                if (cropper) {
-                    const blob = await new Promise(resolve =>
-                        cropper.getCroppedCanvas().toBlob(resolve, "image/png")
-                    );
-                    await handleCroppedAndSave(blob, formData);
-                // } else if (allFiles.length) {
-                //     await handlePlainAndSave(formData);
-                } else {
-                    await handlePlainAndSave(formData);
-                }
-            } catch (e) {
-                console.error(e);
-                showNotification("Не удалось сохранить товар");
-            } finally {
-                isSaving = false;
-                saveProductButton.disabled = false;
-                editProductModal.style.display = "none";
-                resetEditForm();
-            }
+            await handlePlainAndSave(formData);
+            isSaving = false;
+            saveProductButton.disabled = false;
+            editProductModal.style.display = "none";
+            resetEditForm();
         });
     }
 

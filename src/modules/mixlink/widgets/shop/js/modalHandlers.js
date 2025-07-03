@@ -134,7 +134,6 @@ function initProductModalHandlers() {
 function renderThumbnails() {
     imagesPreview.innerHTML = "";
     addMoreBtn.style.display = allFiles.length ? 'inline-block' : 'none'
-    cropImageBtn.style.display = allFiles.length ? 'inline-block' : 'none'
 
     allFiles.forEach(({url}, idx) => {
         const thumb = document.createElement("img");
@@ -166,7 +165,7 @@ function openEditModal(product, index) {
         allFiles = product.images.map(i => ({ file: null, url: i.url }));
         previewImg.src = allFiles[0].url;
         previewImg.style.display = "block";
-        addMoreBtn.style.display = cropImageBtn.style.display = "inline-block";
+        addMoreBtn.style.display = "inline-block";
         renderThumbnails();
     }
     

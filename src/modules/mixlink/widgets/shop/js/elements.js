@@ -3,10 +3,6 @@ let allFiles = [];
 let currentProduct = null;
 let currentEditIndex = null;
 let currentQuantity = 1;
-let cropper = null;
-let isCropping = false;
-// let mainImageBlob = null;
-// let originalImageURL = null;
 let cart = JSON.parse(localStorage.getItem("cart")) || [];
 
 // Элементы для магазина
@@ -21,18 +17,13 @@ const emptyShopMessage = document.getElementById("empty-shop-message");
 const editProductModal = document.getElementById("edit-product-modal");
 const closeEditModalButton = editProductModal ? editProductModal.querySelector(".close-modal") : null;
 const saveProductButton = editProductModal ? editProductModal.querySelector("#save-product") : null;
-// const productIdInput = document.getElementById("product-id");
 const productNameInput = document.getElementById("product-name");
 const productPriceInput = document.getElementById("product-price");
 const productQuantityInput = document.getElementById("product-quantity");
 const productDescInput = document.getElementById("product-description");
-const previewLabel = document.getElementById("image-preview");
 const addMoreBtn   = document.getElementById("add-more-images");
 const productImageInput = document.getElementById("product-image-input");
 const previewImg = document.getElementById("preview-img");
-
-// Элементы для настройки изображения
-const cropImageBtn = document.getElementById("crop-image-btn");
 
 // Элементы для просмотра товара (модальное окно товара)
 const productModal = document.getElementById("product-modal");
@@ -52,7 +43,6 @@ function resetEditForm() {
     if (productQuantityInput) productQuantityInput.value = 1;
     if (productDescInput) productDescInput.value = "";
     if (productImageInput) productImageInput.value = "";
-    // if (productIdInput) productIdInput.value = "";
     allFiles = []; 
     renderThumbnails();
     
@@ -71,13 +61,7 @@ function resetEditForm() {
     }
 
     // Прячем кнопки
-    if (cropImageBtn) cropImageBtn.style.display = "none";
     if (addMoreBtn) addMoreBtn.style.display   = "none";
-
-    // Сбрасываем cropper
-    if (cropper) { cropper.destroy(); cropper = null; }
-    isCropping = false;
-    // mainImageBlob = null;
 }
 
 // Функция для проверки состояния пустого магазина
