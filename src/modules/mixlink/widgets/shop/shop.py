@@ -94,13 +94,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             for upload in product_images:
                 fn = upload.filename.lower()
                 if not fn.endswith(allowed_ext):
-                    raise HTTPException(
-                        status_code=400,
-                        detail="Неподдерживаемый формат, допустим jpg/jpeg/png"
-                    )
-                
-                # if not img_file.filename.lower().endswith(tuple(allowed_extensions)):
-                    # raise HTTPException(status_code=400, detail="Недопустимый формат изображения, можно jpg', 'jpeg' или 'png'")
+                    raise HTTPException(status_code=400, detail="Неподдерживаемый формат, допустим jpg/jpeg/png")
                 try:
                     raw = await upload.read()
                     img = Image.open(io.BytesIO(raw)).convert("RGB")
@@ -110,9 +104,6 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                     out_path  = os.path.join(UPLOAD_DIR, filename)
                     with open(out_path , "wb") as f:
                         f.write(buf.getvalue())
-                    # image_path = f"/uploads_business/{filename}"
-                    # image_url = f"{url_images}/product/{filename}"
-                    # images_paths.append({"path": image_path, "url": image_url})
                     new_images.append({
                         "id": str(uuid.uuid4()),
                         "path": f"/uploads_business/{filename}",
@@ -122,41 +113,26 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                     logging.error(f"Ошибка при сохранении изображения товара: {e}")
                     raise HTTPException(status_code=500, detail="Ошибка при обработке изображения товара")
 
-        # Проверка на наличие изображения для нового товара
-        if not product_id and not new_images:
-            raise HTTPException(status_code=400, detail="Изображение товара обязательно для нового товара")
-
         # Обновление или создание товара
         if product_id:
             product = next((p for p in existing_products if p.get("id") == product_id), None)
             if not product:
                 raise HTTPException(status_code=404, detail="Товар не найден")
             
-            # сохраняем только выбранные старые
-            kept: List[Dict] = []
-            for img in product.get("images", []):
-                if existing_image_ids and img["id"] in existing_image_ids:
-                    kept.append(img)
-                else:
-                    # удаляем файл
-                    fp = os.path.join(UPLOAD_DIR, img["path"].split("/")[-1])
-                    if os.path.exists(fp):
-                        os.remove(fp)
+            if existing_image_ids is None and not new_images:
+                pass
+            else:
+                kept: List[Dict] = []
+                for img in product.get("images", []):
+                    if existing_image_ids and img["id"] in existing_image_ids:
+                        kept.append(img)
+                    else:
+                        fp = os.path.join(UPLOAD_DIR, img["path"].split("/")[-1])
+                        if os.path.exists(fp):
+                            os.remove(fp)
+                product["images"] = kept + new_images
 
-            # if images_paths:
-            #     old_images = product.get("images", [])
-            #     keep_images = []
-            #     for img in old_images:
-            #         if existing_image_ids and img["id"] in existing_image_ids:
-            #             keep_images.append(img)
-
-            #         old_path = os.path.join(UPLOAD_DIR, img["path"].split('/')[-1])
-            #         if os.path.exists(old_path):
-            #             os.remove(old_path)
-            #     product["images"] = images_paths
-
-            # объединяем со свежезагруженными
-            product["images"] = kept + new_images
+            # Объединяем со свежезагруженными
             product["name"] = product_name
             product["price"] = product_price
             product["quantity"] = product_quantity
@@ -174,8 +150,6 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 "created_at": created_at
             }
             existing_products.append(new_product)
-
-        # logging.info(f"{existing_products}")
 
         # Сохранение в БД
         try:
