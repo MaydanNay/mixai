@@ -286,6 +286,7 @@
 .carousel-next {
     right: 10px;
 }
+
 .images-preview-container {
     display: flex;
     flex-wrap: nowrap; /* Изображения в одну строку */
@@ -293,6 +294,7 @@
     gap: 10px;         /* Расстояние между изображениями */
     margin-top: 10px;
 }
+
 .images-preview-container img {
   transition: box-shadow 0.2s ease, transform 0.2s ease;
   cursor: grab;
@@ -306,7 +308,6 @@
   box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.5);
   transform: scale(1.05);
 }
-
 
 @media (max-width: 768px) {
     .shop-content-2 {

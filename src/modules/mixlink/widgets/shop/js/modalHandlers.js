@@ -142,7 +142,8 @@ function renderThumbnails() {
         thumb.classList.toggle("active-thumb", idx === 0);
         thumb.alt = "Превью товара";
         thumb.style.width = thumb.style.height = "100px";
-        thumb.style.objectFit = "contain";
+        thumb.style.objectFit = "cover";
+        // thumb.style.objectFit = "contain";
         thumb.dataset.index = idx
 
         // Начало перетаскивания
