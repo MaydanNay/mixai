@@ -12,9 +12,11 @@ function createProductCard(product, isPreview = false) {
         thumbUrl = product.images?.[0]?.url || '/mixlink/widgets/images/defult_product.svg';
     }
 
+    // <img src="${thumbUrl}" alt="${product.name}" style="object-fit: contain;>
+
     card.innerHTML = `
         <div class="product-image">
-            <img src="${thumbUrl}" alt="${product.name}" style="object-fit: contain;>
+            <img src="${thumbUrl}" alt="${product.name}">
         </div>
         <div class="product-info">
             <p>${product.name}</p>
