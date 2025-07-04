@@ -104,43 +104,51 @@ function initProductModalHandlers() {
 }
 
 function onPointerDown(e) {
-    if (e.pointerType === 'touch' || e.pointerType === 'mouse') {
-        dragEl = e.currentTarget;
-        startX = e.clientX;
-        dragEl.setPointerCapture(e.pointerId);
-        dragEl.classList.add('dragging');
-        e.preventDefault();
-        dragEl.style.pointerEvents = 'none';
-    }
+    original = e.currentTarget;
+    dragEl = original.cloneNode(true);
+
+    const rect = original.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+
+    dragEl.style.position = 'absolute';
+    dragEl.style.zIndex = 1000;
+    document.body.appendChild(dragEl);
+    moveAt(e.pageX, e.pageY);
+
+    document.addEventListener('pointermove', onPointerMove);
+    document.addEventListener('pointerup', onPointerUp, { once: true });
+
+    e.preventDefault();
+}
+
+function moveAt(pageX, pageY) {
+  dragEl.style.left = `${pageX - offsetX}px`;
+  dragEl.style.top  = `${pageY - offsetY}px`;
 }
 
 function onPointerMove(e) {
-    if (!dragEl) return;
-    const deltaX = e.clientX - startX;
-    dragEl.style.transform = `translateX(${deltaX}px)`;
+    moveAt(e.pageX, e.pageY);
     e.preventDefault();
 }
 
 function onPointerUp(e) {
-    if (!dragEl) return;
-    dragEl.style.pointerEvents = '';
-    dragEl.classList.remove('dragging');
-    dragEl.style.transform = '';
-    dragEl.releasePointerCapture(e.pointerId);
+    document.removeEventListener('pointermove', onPointerMove);
 
-    // определяем, куда отпустили
-    const dropTarget = document.elementFromPoint(e.clientX, e.clientY);
-    if (dropTarget && dropTarget.tagName === 'IMG' && dropTarget.parentNode === editPreview) {
-        const from = Number(dragEl.dataset.index);
-        const to = Number(dropTarget.dataset.index);
+    // Находим элемент под пальцем:
+    const drop = document.elementFromPoint(e.clientX, e.clientY);
+    if (drop && drop.tagName === 'IMG' && drop.parentNode === editPreview) {
+        const from = Number(original.dataset.index);
+        const to = Number(drop.dataset.index);
         if (from !== to) {
             const moved = allFiles.splice(from, 1)[0];
             allFiles.splice(to, 0, moved);
-            console.log('Reorder:', from, '→', to, allFiles.map(f=>f.url));
             renderThumbnails();
         }
     }
+    dragEl.remove();
     dragEl = null;
+    original = null;
     e.preventDefault();
 }
 
@@ -161,13 +169,10 @@ function renderThumbnails() {
 
         // Поддержка мыши и касания для перетаскивания изображений
         thumb.addEventListener("pointerdown", onPointerDown);
-        thumb.addEventListener("pointermove", onPointerMove);
-        thumb.addEventListener("pointerup",   onPointerUp);
 
         // Клик для смены активного изображения
         thumb.addEventListener("click", () => {
             previewImg.src = url;
-            // previewImg.style.display = "block";
             editPreview.querySelectorAll("img").forEach(img => img.classList.remove('active-thumb'));
             thumb.classList.add('active-thumb');
         });

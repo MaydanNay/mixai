@@ -237,15 +237,15 @@
     gap: 10px;         /* Расстояние между изображениями */
     margin-top: 10px;
     touch-action: none;
-
 }
 
 .images-preview-container img {
     transition: box-shadow 0.2s ease, transform 0.2s ease;
     cursor: grab;
-    touch-action: pan-x;     /* Только горизонтальные жесты пропускаем */
+    touch-action: none;     /* Только горизонтальные жесты пропускаем */
     user-select: none;        /* Запретить выделение текста */
     -webkit-user-drag: none;  /* Запретить дефолтное перетаскивание в Safari */
+    cursor: grab;
 }
 
 .images-preview-container img:active {
@@ -257,10 +257,9 @@
     transform: scale(1.05);
 }
 
-.dragging {
-    opacity: 0.7;
-    z-index: 10;
-    cursor: grabbing;
+.images-preview-container img.dragging {
+  cursor: grabbing;
+  opacity: 0.7;
 }
 
 .main-preview-container img {

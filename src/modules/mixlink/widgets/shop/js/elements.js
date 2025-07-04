@@ -6,7 +6,11 @@ let currentQuantity = 1;
 let cart = JSON.parse(localStorage.getItem("cart")) || [];
 
 // Переменные для перетаскивания и масштабирования
-let dragEl = null;
+let original = null;
+let dragEl   = null;
+let offsetX  = 0;
+let offsetY  = 0;
+
 let isDragging = false;
 let startX = 0;
 let endX = 0;
