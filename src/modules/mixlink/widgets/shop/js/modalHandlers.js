@@ -103,6 +103,47 @@ function initProductModalHandlers() {
     });
 }
 
+let dragEl = null;
+let startY = 0;
+
+function onPointerDown(e) {
+    if (e.pointerType === 'touch' || e.pointerType === 'mouse') {
+        dragEl = e.currentTarget;
+        startY = e.clientY;
+        dragEl.setPointerCapture(e.pointerId);
+        dragEl.classList.add('dragging');
+        e.preventDefault();
+    }
+}
+
+function onPointerMove(e) {
+    if (!dragEl) return;
+    const deltaY = e.clientY - startY;
+    dragEl.style.transform = `translateY(${deltaY}px)`;
+    e.preventDefault();
+}
+
+function onPointerUp(e) {
+    if (!dragEl) return;
+    dragEl.classList.remove('dragging');
+    dragEl.style.transform = '';
+    dragEl.releasePointerCapture(e.pointerId);
+
+    // определяем, куда отпустили
+    const dropTarget = document.elementFromPoint(e.clientX, e.clientY);
+    if (dropTarget && dropTarget.tagName === 'IMG' && dropTarget.parentNode === editPreview) {
+        const from = Number(dragEl.dataset.index);
+        const to = Number(dropTarget.dataset.index);
+        if (from !== to) {
+            const moved = allFiles.splice(from, 1)[0];
+            allFiles.splice(to, 0, moved);
+            renderThumbnails();
+        }
+    }
+    dragEl = null;
+    e.preventDefault();
+}
+
 
 function renderThumbnails() {
     editPreview.innerHTML = "";
@@ -111,54 +152,26 @@ function renderThumbnails() {
     allFiles.forEach(({url}, idx) => {
         const thumb = document.createElement("img");
         thumb.src = url;
-        thumb.draggable = true;
+        thumb.dataset.index = idx
         thumb.classList.toggle("active-thumb", idx === 0);
         thumb.alt = "Превью товара";
         thumb.style.width = thumb.style.height = "100px";
         thumb.style.objectFit = "cover";
-        thumb.dataset.index = idx
+        thumb.draggable = false;
 
-        // Начало перетаскивания
-        thumb.addEventListener("dragstart", e => {
-            e.dataTransfer.setData("text/plain", idx);
-        });
+        // Поддержка мыши и касания для перетаскивания изображений
+        thumb.addEventListener("pointerdown", onPointerDown);
+        thumb.addEventListener("pointermove", onPointerMove);
+        thumb.addEventListener("pointerup",   onPointerUp);
 
-        // Позволяет сбрасывать на этот элемент
-        thumb.addEventListener("dragover", e => {
-            e.preventDefault();
-            thumb.classList.add("drag-over");
-        }); 
-
-        thumb.addEventListener("dragleave", e => {
-            e.preventDefault();
-            thumb.classList.remove("drag-over");
-        });
-
-        // При «высвобождении» — меняем порядок
-        thumb.addEventListener("drop", e => {
-            e.preventDefault();
-            thumb.classList.remove("drag-over");
-
-            const fromIndex = +e.dataTransfer.getData("text/plain");
-            const toIndex = +thumb.dataset.index;
-            if (fromIndex === toIndex) return;
-
-            // Переставляем
-            const moved = allFiles.splice(fromIndex, 1)[0];
-            allFiles.splice(toIndex, 0, moved);
-
-            // Перерисуем превью и главное изображение
-            renderThumbnails();
-            previewImg.src = allFiles[0].url;
-        });
-
+        // Клик для смены активного изображения
         thumb.addEventListener("click", () => {
-                previewImg.src = url;
-                previewImg.style.display = "block";
-                document.querySelectorAll('.images-preview-container img')
-                    .forEach(img => img.classList.remove('active-thumb'));
-                thumb.classList.add('active-thumb');
+            previewImg.src = url;
+            // previewImg.style.display = "block";
+            editPreview.querySelectorAll("img").forEach(img => img.classList.remove('active-thumb'));
+            thumb.classList.add('active-thumb');
         });
+
         editPreview.appendChild(thumb);
     });
 }
