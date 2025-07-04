@@ -236,6 +236,8 @@
     overflow-x: auto;  /* Горизонтальная прокрутка */
     gap: 10px;         /* Расстояние между изображениями */
     margin-top: 10px;
+    touch-action: none;
+
 }
 
 .images-preview-container img {
@@ -260,7 +262,6 @@
     z-index: 10;
     cursor: grabbing;
 }
-
 
 .main-preview-container img {
     width: 100%;

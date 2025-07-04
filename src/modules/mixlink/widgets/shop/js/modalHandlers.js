@@ -110,6 +110,7 @@ function onPointerDown(e) {
         dragEl.setPointerCapture(e.pointerId);
         dragEl.classList.add('dragging');
         e.preventDefault();
+        dragEl.style.pointerEvents = 'none';
     }
 }
 
@@ -122,6 +123,7 @@ function onPointerMove(e) {
 
 function onPointerUp(e) {
     if (!dragEl) return;
+    dragEl.style.pointerEvents = '';
     dragEl.classList.remove('dragging');
     dragEl.style.transform = '';
     dragEl.releasePointerCapture(e.pointerId);
@@ -134,6 +136,7 @@ function onPointerUp(e) {
         if (from !== to) {
             const moved = allFiles.splice(from, 1)[0];
             allFiles.splice(to, 0, moved);
+            console.log('Reorder:', from, '→', to, allFiles.map(f=>f.url));
             renderThumbnails();
         }
     }
