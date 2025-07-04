@@ -35,7 +35,6 @@ const addToCartBtn = productModal ? productModal.querySelector(".add-to-cart") :
 const deleteButton = editProductModal ? editProductModal.querySelector(".delete-button") : null;
 
 const editPreview = document.getElementById("images-preview-edit");
-const imagesPreview = document.getElementById("images-preview");
 const priceElem = document.getElementById("modal-product-price");
 
 function resetEditForm() {
@@ -53,7 +52,7 @@ function resetEditForm() {
     currentEditIndex = null;
     
     // Превью нескольких изображениц
-    if (imagesPreview) imagesPreview.innerHTML = "";
+    if (editPreview) editPreview.innerHTML = "";
 
     // «Главное» превью - возвращаем дефолт
     if (previewImg) {

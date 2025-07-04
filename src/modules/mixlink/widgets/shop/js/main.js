@@ -42,7 +42,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Обновляем главное превью
         previewImg.src = allFiles[0].url;
-        // previewImg.style.display = 'block';
 
         // Показываем кнопку «Загрузить еще»
         addMoreBtn.style.display = 'inline-block';

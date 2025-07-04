@@ -30,7 +30,7 @@ function openProductModal(product) {
     let currentIndex = 0;
     const imgs = product.images || [];
     const mainPreview = document.getElementById("main-preview");
-    const previewContainer = document.getElementById("images-preview");
+    const imagesPreview = document.getElementById("images-preview");
 
     // 1) Сразу подставить главное превью первым изображением
     if (mainPreview) {
@@ -38,7 +38,7 @@ function openProductModal(product) {
     }
 
     // Очищаем контейнер миниатюр
-    previewContainer.innerHTML = "";
+    imagesPreview.innerHTML = "";
 
     // Генерируем миниатюры
     imgs.forEach((im, i) => {
@@ -54,11 +54,10 @@ function openProductModal(product) {
         thumb.addEventListener("click", () => {
             // При клике показываем выбранное изображение
             mainPreview.src = im.url;
-            previewContainer.querySelectorAll("img").forEach(t => t.classList.remove("active-thumb"));
+            imagesPreview.querySelectorAll("img").forEach(t => t.classList.remove("active-thumb"));
             thumb.classList.add("active-thumb");
         });
-
-        previewContainer.appendChild(thumb);
+        imagesPreview.appendChild(thumb);
     });
 
     // Заполняем текстовые данные модалки
@@ -79,7 +78,6 @@ function initProductModalHandlers() {
             productModal.style.display = "none";
         });
     }
-
     decreaseBtn.addEventListener('click', () => {
         if (currentQuantity > 1) {
             currentQuantity--;
@@ -107,7 +105,7 @@ function initProductModalHandlers() {
 
 
 function renderThumbnails() {
-    imagesPreview.innerHTML = "";
+    editPreview.innerHTML = "";
     addMoreBtn.style.display = allFiles.length ? 'inline-block' : 'none'
 
     allFiles.forEach(({url}, idx) => {
@@ -118,7 +116,6 @@ function renderThumbnails() {
         thumb.alt = "Превью товара";
         thumb.style.width = thumb.style.height = "100px";
         thumb.style.objectFit = "cover";
-        // thumb.style.objectFit = "contain";
         thumb.dataset.index = idx
 
         // Начало перетаскивания
@@ -162,7 +159,7 @@ function renderThumbnails() {
                     .forEach(img => img.classList.remove('active-thumb'));
                 thumb.classList.add('active-thumb');
         });
-        imagesPreview.appendChild(thumb);
+        editPreview.appendChild(thumb);
     });
 }
 
