@@ -239,23 +239,26 @@
 }
 
 .images-preview-container img {
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
-  cursor: grab;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    cursor: grab;
+    touch-action: pan-x;     /* Только горизонтальные жесты пропускаем */
+    user-select: none;        /* Запретить выделение текста */
+    -webkit-user-drag: none;  /* Запретить дефолтное перетаскивание в Safari */
 }
 
 .images-preview-container img:active {
-  cursor: grabbing;
+    cursor: grabbing;
 }
 
 .images-preview-container img.drag-over {
-  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.5);
-  transform: scale(1.05);
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.5);
+    transform: scale(1.05);
 }
 
 .dragging {
-  opacity: 0.7;
-  z-index: 10;
-  /* cursor: grabbing; */
+    opacity: 0.7;
+    z-index: 10;
+    cursor: grabbing;
 }
 
 

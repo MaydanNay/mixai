@@ -104,12 +104,12 @@ function initProductModalHandlers() {
 }
 
 let dragEl = null;
-let startY = 0;
+let startX = 0;
 
 function onPointerDown(e) {
     if (e.pointerType === 'touch' || e.pointerType === 'mouse') {
         dragEl = e.currentTarget;
-        startY = e.clientY;
+        startX = e.clientX;
         dragEl.setPointerCapture(e.pointerId);
         dragEl.classList.add('dragging');
         e.preventDefault();
@@ -118,8 +118,8 @@ function onPointerDown(e) {
 
 function onPointerMove(e) {
     if (!dragEl) return;
-    const deltaY = e.clientY - startY;
-    dragEl.style.transform = `translateY(${deltaY}px)`;
+    const deltaX = e.clientX - startX;
+    dragEl.style.transform = `translateX(${deltaX}px)`;
     e.preventDefault();
 }
 
