@@ -210,7 +210,8 @@
                             data-id="{{ p.id }}"
                             data-name="{{ p.name }}"
                             data-price="{{ p.price }}"
-                            data-images-json='{{ p.images|tojson }}'
+                            data-images-json='{{ p.images|default([])|tojson }}'
+
                             data-description="{{ p.description }}">
 
                             <div class="product-image">
