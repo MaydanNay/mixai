@@ -301,30 +301,30 @@
     scrollbar-width: none;
 }
 
-.product-modal-content .close-modal {
+/* .product-modal-content .close-modal {
     position: absolute;
     top: 11px;
     right: 3px; 
     background: none;
     border: none;
     cursor: pointer;
-    z-index: 10; /* Убедиться, что кнопка выше других элементов */
-    transition: transform 0.2s ease, opacity 0.2s ease; /* Анимация для эффекта */
-}
+    z-index: 10;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+} */
 
-.product-modal-content img {
-    width: 53px; /* Размер иконки */
+/* .product-modal-content img {
+    width: 53px;
     height: 53px;
-    transition: filter 0.2s ease; /* Анимация для изменения цвета */
-}
+    transition: filter 0.2s ease;
+} */
 
-.product-modal-content .close-modal:hover {
-    transform: scale(1.2); /* Увеличиваем кнопку при наведении */
-    opacity: 0.9; /* Лёгкое уменьшение прозрачности */
-}
+/* .product-modal-content .close-modal:hover {
+    transform: scale(1.2);
+    opacity: 0.9;
+} */
 
 .close-modal-button:hover img {
-    filter: brightness(1.2); /* Лёгкое увеличение яркости иконки */
+    filter: brightness(1.2);
 }
   
 
