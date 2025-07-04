@@ -17,7 +17,8 @@
 
         .images-preview-container {
             display: flex;
-            gap: 8px;
+            flex-wrap: nowrap; /* Изображения в одну строку */
+            gap: 10px;
             margin-top: 10px;
             overflow-x: auto;
         }
@@ -33,9 +34,10 @@
             transition: border-color 0.2s;
         }
 
-        .images-preview-container img.active-thumb {
+        .images-preview-container img.active {
             border-color: #007bff;
         }
+
         .main-preview-container img {
             width: 100%;
             height: auto;

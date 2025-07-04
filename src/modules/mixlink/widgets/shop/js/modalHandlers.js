@@ -69,32 +69,6 @@ function openProductModal(product) {
     // Очищаем контейнер миниатюр
     previewContainer.innerHTML = "";
 
-    // // 2) Заполнить карусель
-    // imgs.forEach((im, i) => {
-    //     const t = document.createElement("img");
-    //     t.src = im.url;
-    //     t.dataset.index = i;
-    //     enablePinchZoom(t);
-    //     carousel.appendChild(t);
-    // });
-
-    // // Логика Prev/Next
-    // if (!imgs.length) {
-    //     const d = document.createElement("img");
-    //     d.src = "/mixlink/widgets/images/defult_product.svg";
-    //     d.style.maxWidth = "200px";
-    //     carousel.appendChild(d);
-    // } else {
-    //     imgs.forEach((im, i) => {
-    //         const t = document.createElement("img");
-    //         t.src = im.url;
-    //         t.style.maxWidth = "200px";
-    //         t.dataset.index = i;
-    //         enablePinchZoom(t);
-    //         carousel.appendChild(t);
-    //     });
-    // }
-
     // Генерируем миниатюры
     imgs.forEach((im, i) => {
         const thumb = document.createElement("img");
@@ -116,45 +90,11 @@ function openProductModal(product) {
         previewContainer.appendChild(thumb);
     });
 
-    // function updateCarousel() {
-    //     carousel.style.transform = `translateX(${-currentIndex * 100}%)`;
-    // }
-    // document.getElementById("carousel-prev").onclick = () => {
-        // if (currentIndex > 0) currentIndex--, updateCarousel();
-    // };
-    // document.getElementById("carousel-next").onclick = () => {
-        // if (currentIndex < imgs.length - 1) currentIndex++, updateCarousel();
-    // };
-    // updateCarousel();
-
     // Заполняем текстовые данные модалки
     document.getElementById("modal-product-title").textContent = product.name;
     document.getElementById("modal-product-description").textContent = product.description;
     priceElem.textContent = `${Number(product.price).toLocaleString()} ₸`;
     priceElem.dataset.price = product.price;
-
-    // // 3) Отрисовать миниатюры (вы, возможно, рисуете их где‑то ещё)
-    // previewContainer.innerHTML = "";
-    // imgs.forEach((im, i) => {
-    //     const thumb = document.createElement("img");
-    //     thumb.src = im.url;
-    //     thumb.dataset.index = i;
-    //     thumb.classList.toggle("active-thumb", i === 0);
-    //     previewContainer.appendChild(thumb);
-    // });
-
-    //     // 4) Повесить клики на миниатюры
-    // const thumbs = previewContainer.querySelectorAll("img");
-    // thumbs.forEach(thumb => {
-    //     thumb.addEventListener("click", () => {
-    //     mainPreview.src = thumb.src;
-    //     thumbs.forEach(t => t.classList.remove("active-thumb"));
-    //     thumb.classList.add("active-thumb");
-    //     const idx = +thumb.dataset.index;
-    //     carousel.style.transform = `translateX(${-idx * 100}%)`;
-    //     currentIndex = idx;
-    //     });
-    // });
 
     // Показываем модалку
     productModal.style.display = "block";

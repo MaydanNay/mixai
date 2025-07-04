@@ -245,46 +245,8 @@
 .image-gallery {
     position: relative;
     width: 100%;
-    max-width: 300px; /* Ограничьте ширину по вашему дизайну */
+    max-width: 300px;
     margin: 0 auto;
-}
-
-.carousel-container {
-    position: relative;
-    overflow: hidden;
-}
-
-.carousel-images {
-    display: flex;
-    transition: transform 0.3s ease;
-}
-
-.carousel-images img {
-    flex: 0 0 100%;
-    width: 100%;
-    height: auto;
-    max-width: 300px; /* Начальный размер */
-    object-fit: contain;
-}
-
-.carousel-prev, .carousel-next {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    background: rgba(0, 0, 0, 0.5);
-    color: white;
-    border: none;
-    padding: 10px;
-    cursor: pointer;
-    z-index: 10;
-}
-
-.carousel-prev {
-    left: 10px;
-}
-
-.carousel-next {
-    right: 10px;
 }
 
 .images-preview-container {
@@ -308,6 +270,21 @@
   box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.5);
   transform: scale(1.05);
 }
+
+.main-preview-container img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+}
+
+#images-preview img {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    cursor: pointer;
+}
+
+
 
 @media (max-width: 768px) {
     .shop-content-2 {
