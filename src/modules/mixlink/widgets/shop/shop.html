@@ -85,9 +85,12 @@
                 </button>
 
                 <!-- Превью картинки -->
-                <label for="product-image-input" class="image-preview" id="image-preview">
-                    <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка изображения товара" id="preview-img">
-                </label>
+                <div class="image-gallery" id="image-gallery">
+                    <div class="main-preview-container">
+                        <img id="main-preview" src="" alt="Основное изображение товара">
+                    </div>
+                    <div class="images-preview-container" id="images-preview"></div>
+                </div>
 
                 <!-- Добавляем контейнер для превью нескольких изображений -->
                 <div id="images-preview" class="images-preview-container">
@@ -97,9 +100,9 @@
                 <h2 id="modal-product-title"></h2>
                 <p id="modal-product-description"></p>
                 <div class="price-section">
-                    <button class="quantity-btn" id="decrease" aria-label="Уменьшить количество">−</button>
+                    <button class="quantity-btn" id="decrease">−</button>
                     <span id="quantity">1</span>
-                    <button class="quantity-btn" id="increase" aria-label="Увеличить количество">+</button>
+                    <button class="quantity-btn" id="increase">+</button>
                     <span id="modal-product-price" data-price="1">1 ₸</span>
                 </div>
 
