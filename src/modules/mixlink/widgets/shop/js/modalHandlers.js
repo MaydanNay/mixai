@@ -21,35 +21,6 @@ function closeShopModal() {
     }
 }
 
-// Зум картинок в продуктовой галерее
-function enablePinchZoom(img) {
-    let startDist = 0;
-    let startScale = 1;
-    img.style.transformOrigin = 'center center';
-    img.style.transition = 'transform 0.1s';
-
-    img.addEventListener('touchstart', e => {
-        if (e.touches.length === 2) {
-            e.preventDefault();
-            const [a, b] = e.touches;
-            startDist = Math.hypot(b.pageX - a.pageX, b.pageY - a.pageY);
-            const m = getComputedStyle(img).transform.match(/matrix\(([^,]+)/);
-            startScale = m ? parseFloat(m[1]) : 1;
-        }
-    }, { passive: false });
-
-    img.addEventListener('touchmove', e => {
-        if (e.touches.length === 2) {
-            e.preventDefault();
-            const [a, b] = e.touches;
-            const curDist = Math.hypot(b.pageX - a.pageX, b.pageY - a.pageY);
-            const scale = startScale * (curDist / startDist);
-            img.style.transform = `scale(${scale})`;
-        }
-    }, { passive: false });
-}
-
-
 // Функция для открытия модального окна товара
 function openProductModal(product) {
     currentProduct = product;
@@ -227,20 +198,3 @@ function initModalHandlers() {
         if (e.target === shopModal) closeShopModal(); 
     });
 }
-
-// // В начале DOMContentLoaded
-// document.addEventListener("DOMContentLoaded", () => {
-//     document.querySelectorAll('.shop-item').forEach(card => {
-//         card.addEventListener('click', () => {
-//             const product = {
-//                 id: card.dataset.id,
-//                 name: card.dataset.name,
-//                 price: card.dataset.price,
-//                 description: card.dataset.description,
-//                 images: JSON.parse(card.dataset.imagesJson)
-//             };
-//             openProductModal(product);
-//         });
-//     });
-//     initProductModalHandlers();
-// });

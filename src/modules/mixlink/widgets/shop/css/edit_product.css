@@ -260,8 +260,6 @@
     white-space: pre-line;
 }
 
-/* --- Модальное окно просмотра товара --- */
-
 /* Контейнер модального окна (по умолчанию скрыто) */
 .product-modal {
     display: none; /* Скрыто по умолчанию */
@@ -326,8 +324,6 @@
 .close-modal-button:hover img {
     filter: brightness(1.2);
 }
-  
-
 
 .product-modal-content img#modal-product-image {
     width: 100%;
@@ -406,7 +402,6 @@
     color: #BCBCBC;
     font-weight: 600;
 }
-  
 
 .add-to-cart {
     width: 70%;
