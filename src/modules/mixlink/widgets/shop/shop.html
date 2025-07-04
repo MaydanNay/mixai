@@ -85,14 +85,22 @@
                 </button>
 
                 <!-- Галерея изображений -->
-                <div class="image-gallery" id="image-gallery">
+                <!-- <div class="image-gallery" id="image-gallery">
                     <div class="carousel-container">
                         <button class="carousel-prev" id="carousel-prev" aria-label="Предыдущее изображение">&lt;</button>
-                        <div class="carousel-images" id="carousel-images">
-                            <!-- Изображения будут добавляться через JS -->
-                        </div>
+                        <div class="carousel-images" id="carousel-images"></div>
                         <button class="carousel-next" id="carousel-next" aria-label="Следующее изображение">&gt;</button>
                     </div>
+                </div> -->
+
+                <!-- Превью картинки -->
+                <label for="product-image-input" class="image-preview" id="image-preview">
+                    <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка изображения товара" id="preview-img">
+                </label>
+
+                <!-- Добавляем контейнер для превью нескольких изображений -->
+                <div id="images-preview" class="images-preview-container">
+                    <!-- Превью будут добавляться сюда через JS -->
                 </div>
 
                 <h2 id="modal-product-title"></h2>
