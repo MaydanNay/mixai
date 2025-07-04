@@ -1,16 +1,6 @@
-// Переменные для перетаскивания и масштабирования
-let isDragging = false;
-let startX = 0;
-let endX = 0;
-let backgroundPosX = 50;
-let backgroundSize = 100;
-
 // Скрипт для редактирования обложки
 const saveButton = document.getElementById('save-button');
 if (!saveButton) this.style.display = "none";
-
-// const zoomSlider = document.getElementById('zoom-slider');
-// const widgets = document.querySelectorAll('.widget-body');
 
 // Функция для автоматического изменения высоты textarea
 function autoResizeTextarea(textarea) {
@@ -38,7 +28,7 @@ if (pageDescription) {
 
 // Устанавливаем высоту при загрузке страницы
 window.addEventListener('load', () => {
-  if (pageDescription) autoResizeTextarea(pageDescription);
+    if (pageDescription) autoResizeTextarea(pageDescription);
 });
 
 

@@ -103,9 +103,6 @@ function initProductModalHandlers() {
     });
 }
 
-let dragEl = null;
-let startX = 0;
-
 function onPointerDown(e) {
     if (e.pointerType === 'touch' || e.pointerType === 'mouse') {
         dragEl = e.currentTarget;

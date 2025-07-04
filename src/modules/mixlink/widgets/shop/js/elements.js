@@ -5,6 +5,14 @@ let currentEditIndex = null;
 let currentQuantity = 1;
 let cart = JSON.parse(localStorage.getItem("cart")) || [];
 
+// Переменные для перетаскивания и масштабирования
+let dragEl = null;
+let isDragging = false;
+let startX = 0;
+let endX = 0;
+let backgroundPosX = 50;
+let backgroundSize = 100;
+
 // Элементы для магазина
 const shopModal = document.getElementById("modal-shop-modal");
 const closeShopButton = shopModal ? shopModal.querySelector('.close-modal-button') : null;
