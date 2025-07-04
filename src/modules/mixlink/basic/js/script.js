@@ -1,10 +1,8 @@
 // Переменные для перетаскивания и масштабирования
 let isDragging = false;
 let startX = 0;
-let startY = 0;
 let endX = 0;
 let backgroundPosX = 50;
-let backgroundPosY = 50;
 let backgroundSize = 100;
 
 // Скрипт для редактирования обложки
