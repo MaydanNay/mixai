@@ -276,7 +276,6 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/mixlink/widgets/js/modalHandlers.js"></script>
     <script>
         document.querySelectorAll('.shop-item').forEach(card => {
         // читаем именно атрибут data-images-json
@@ -296,7 +295,7 @@
             name:        card.dataset.name,
             price:       card.dataset.price,
             description: card.dataset.description,
-            images:      images      // ← теперь точно передаём не пустой массив
+            images:      images
             });
         });
         });
