@@ -22,7 +22,8 @@ const shopModal = document.getElementById("modal-shop-modal");
 const closeShopButton = shopModal ? shopModal.querySelector('.close-modal-button') : null;
 const shopWidget = document.querySelector('.widget[data-type="shop"]');
 const shopItemsContainer = document.getElementById("shop-items");
-const shopContentContainer = document.querySelector(".shop-content");
+// const shopContentContainer = document.querySelector(".shop-content");
+const shopContentContainer = document.querySelector(".shop-content-2");
 const emptyShopMessage = document.getElementById("empty-shop-message");
 
 // Модалка «Редактор товара»
