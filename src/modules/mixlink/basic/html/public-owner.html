@@ -93,9 +93,9 @@
                 {% for i in range(0, links|length, perRow[ns.idx % 2]) %}
                     <div class="icon-row">
                         {% for link in links[i : i + perRow[ns.idx % 2]] %}
-                        <a href="{{ link.url }}" target="_blank" class="saved-link">
-                            <img src="{{ link.icon }}" class="link-icon" alt="">
-                        </a>
+                            <a href="{{ link.url }}" target="_blank" class="saved-link">
+                                <img src="{{ link.icon }}" class="link-icon" alt="">
+                            </a>
                         {% endfor %}
                     </div>
                 {% set ns.idx = ns.idx + 1 %}
@@ -211,7 +211,6 @@
                             data-name="{{ p.name }}"
                             data-price="{{ p.price }}"
                             data-images-json='{{ p.images|default([])|tojson }}'
-
                             data-description="{{ p.description }}">
 
                             <div class="product-image">

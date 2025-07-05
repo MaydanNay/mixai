@@ -63,43 +63,41 @@
                 <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
             </button>
 
-        <h2>Создание<br>товара / услуги</h2>
+            <h2>Создание<br>товара / услуги</h2>
 
-        <form id="shop-editor-form" enctype="multipart/form-data">
-            <input type="hidden" name="product_id" id="shop-editor-product-id" value="">
+            <form id="shop-editor-form" enctype="multipart/form-data">
+                <input type="hidden" name="product_id" id="shop-editor-product-id" value="">
 
-            <!-- Превью выбранного изображения -->
-            <label for="shop-editor-image-input" class="shop-editor-image-preview">
-                <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="shop-editor-preview-img">
-            </label>
+                <!-- Превью выбранного изображения -->
+                <label for="shop-editor-image-input" class="shop-editor-image-preview">
+                    <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="shop-editor-preview-img">
+                </label>
 
-            <!-- Превью нескольких изображений -->
-            <div class="shop-editor-image-container" id="shop-editor-preview-imgs"></div>
+                <!-- Превью нескольких изображений -->
+                <div class="shop-editor-image-container" id="shop-editor-preview-imgs"></div>
 
-            <input type="file" name="product_images"
-                id="shop-editor-image-input"
-                accept="image/*"
-                multiple style="display: none;">
-            <button type="button" id="shop-editor-add-more" style="display: none;" aria-label="Загрузить ещё">Загрузить ещё</button>
+                <input type="file" name="product_images"
+                    id="shop-editor-image-input"
+                    accept="image/*"
+                    multiple style="display: none;">
+                <button type="button" id="shop-editor-add-more" style="display: none;" aria-label="Загрузить ещё">Загрузить ещё</button>
 
-            <p>Название</p>
-            <input type="text" name="product_name" id="shop-editor-name" placeholder="Название товара" required>
-            <p>Цена</p>
-            <input type="number" name="product_price" id="shop-editor-price" placeholder="Цена" required>
-            <p>Количество</p>
-            <input type="number" name="product_quantity" id="shop-editor-quantity" min="1" value="1" required>
-            <p>Описание</p>
-            <textarea name="product_description" id="shop-editor-description" placeholder="Описание"></textarea>
+                <p>Название</p>
+                <input type="text" name="product_name" id="shop-editor-name" placeholder="Название товара" required>
+                <p>Цена</p>
+                <input type="number" name="product_price" id="shop-editor-price" placeholder="Цена" required>
+                <p>Количество</p>
+                <input type="number" name="product_quantity" id="shop-editor-quantity" min="1" value="1" required>
+                <p>Описание</p>
+                <textarea name="product_description" id="shop-editor-description" placeholder="Описание"></textarea>
 
-            <div class="modal-buttons">
-                <button type="button" class="delete-button" id="delete-button" style="display: none;" aria-label="Удалить товар">Удалить</button>
-                <button type="button" id="save-product" aria-label="Сохранить товар">Сохранить</button>
-            </div>
-        </form>
+                <div class="modal-buttons">
+                    <button type="button" class="delete-button" id="delete-button" style="display: none;" aria-label="Удалить товар">Удалить</button>
+                    <button type="button" id="save-product" aria-label="Сохранить товар">Сохранить</button>
+                </div>
+            </form>
         </div>
     </div>
-    </div>
-
 </div>
 
 <div class="tab-panel shop-panel">
