@@ -43,34 +43,6 @@
     color: #fff;
 } */
 
-/* Кнопка закрытия */
-.close-modal-button {
-    position: absolute;
-    top: 18px;
-    right: 12px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    z-index: 10;
-    transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.close-modal-button img {
-    width: 38px;
-    height: 38px;
-    transition: filter 0.2s ease;
-}
-
-.close-modal-button:hover {
-    transform: scale(1.2);
-    opacity: 0.9;
-}
-
-.close-modal-button:hover img {
-    filter: brightness(1.2);
-}
-
-
 /* Основная часть */
 .main-content {
     display: flex;

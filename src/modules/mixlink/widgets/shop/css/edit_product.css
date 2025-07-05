@@ -1,4 +1,3 @@
-#edit-product-modal,
 #shop-editor-modal .shop-editor-content {
     width: 420px; 
     max-width: 100vw; 
@@ -20,7 +19,6 @@
     scrollbar-width: none; 
 }
 
-#edit-product-modal.visible,
 #shop-editor-modal.visible {
     display: block;
 }
@@ -42,7 +40,6 @@
   border-radius: 12px;
 }
 
-.modal-content,
 .shop-editor-content {
     display: flex;
     flex-direction: column;
@@ -50,55 +47,28 @@
     color: #CFCFCF;
 }
 
-.modal-content h2,
 .shop-editor-content h2 {
     font-size: 18px;
     font-weight: bold;
     margin-bottom: 10px;
 }
 
-.modal-content input,
 .shop-editor-content input {
-  color: #BCBCBC;
-  background-color: #1a1a1a;
-  border: 1px solid #1a1a1a;
-  width: 90%;
-  border-radius: 40px; /* Скругление 40px */
-  padding: 20px;
-  font-family: 'Montserrat', sans-serif;
-  font-size: 15px;
-  outline: none;
-  font-weight: 600;
+    color: #BCBCBC;
+    background-color: #1a1a1a;
+    border: 1px solid #1a1a1a;
+    width: 90%;
+    border-radius: 40px; /* Скругление 40px */
+    padding: 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    outline: none;
+    font-weight: 600;
 }
 
-.modal-content input::placeholder,
-.modal-content textarea::placeholder,
 .shop-editor-content input::placeholder,
 .shop-editor-content textarea::placeholder {
     color: #5D5D5D;
-}
-
-.image-preview {
-    width: 300px;
-    height: 300px;
-    background: #1b1b1b;
-    border-radius: 35px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    overflow: hidden;
-}
-
-.image-preview:hover {
-    border-color: rgba(255, 255, 255, 0.2);;
-}
-
-.image-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 15px;
 }
 
 #shop-editor-description{
@@ -321,32 +291,6 @@
     transform: translateX(-50%);
     box-sizing: border-box;
     scrollbar-width: none;
-}
-
-/* .product-modal-content .close-modal {
-    position: absolute;
-    top: 11px;
-    right: 3px; 
-    background: none;
-    border: none;
-    cursor: pointer;
-    z-index: 10;
-    transition: transform 0.2s ease, opacity 0.2s ease;
-} */
-
-/* .product-modal-content img {
-    width: 53px;
-    height: 53px;
-    transition: filter 0.2s ease;
-} */
-
-/* .product-modal-content .close-modal:hover {
-    transform: scale(1.2);
-    opacity: 0.9;
-} */
-
-.close-modal-button:hover img {
-    filter: brightness(1.2);
 }
 
 .product-modal-content img #modal-product-image {

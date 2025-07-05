@@ -67,7 +67,6 @@ body {
     z-index: 1; 
 }
 
-
 .change-cover-btn,
 .change-image-btn {
     position: absolute; 
@@ -207,6 +206,35 @@ textarea {
     text-align: center;
     padding: 10px; 
     font-weight: 600;
+}
+
+
+
+
+.close-modal-button {
+    position: absolute;
+    top: 18px; /* Отступ сверху */
+    right: 12px; /* Отступ справа */
+    background: none;
+    border: none;
+    cursor: pointer;
+    z-index: 10; /* Убедиться, что кнопка выше других элементов */
+    transition: transform 0.2s ease, opacity 0.2s ease; /* Анимация для эффекта */
+}
+
+.close-modal-button img {
+    width: 38px; /* Размер иконки */
+    height: 38px;
+    transition: filter 0.2s ease; /* Анимация для изменения цвета */
+}
+
+.close-modal-button:hover {
+    transform: scale(1.2); /* Увеличиваем кнопку при наведении */
+    opacity: 0.9; /* Лёгкое уменьшение прозрачности */
+}
+
+.close-modal-button:hover img {
+    filter: brightness(1.2); /* Лёгкое увеличение яркости иконки */
 }
 
 
