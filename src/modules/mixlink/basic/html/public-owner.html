@@ -223,7 +223,7 @@
                     {% endfor %}
 
                     <!-- Модалка для просмотра одного товара -->
-                    <div class="product-modal" id="public-product-modal" style="display: none;">
+                    <div class="product-modal" id="product-modal" style="display: none;">
                         <div class="product-modal-content">
                             <button class="close-modal" id="close-modal">
                                 <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
@@ -297,7 +297,7 @@
 
             card.addEventListener('click', () => {
                 openProductModal({
-                id:          card.dataset.id,
+                    id:          card.dataset.id,
                     name:        card.dataset.name,
                     price:       card.dataset.price,
                     description: card.dataset.description,
