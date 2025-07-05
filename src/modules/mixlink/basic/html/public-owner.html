@@ -279,22 +279,26 @@
 {% block extra_js %}
     <script src="/mixlink/widgets/js/modalHandlers.js"></script>
     <script>
-    document.addEventListener("DOMContentLoaded", () => {
-        initModalHandlers();
-        initProductModalHandlers();
-        document.querySelectorAll('.shop-item').forEach(card => {
-        card.addEventListener('click', () => {
-            const product = {
-            id: card.dataset.id,
-            name: card.dataset.name,
-            price: card.dataset.price,
-            description: card.dataset.description,
-            images: JSON.parse(card.dataset.imagesJson)  // заранее запишите JSON-строку в data- атрибут
-        };
-            openProductModal(product);
+        document.addEventListener("DOMContentLoaded", () => {
+            initModalHandlers();
+            initProductModalHandlers();
+
+            document.querySelectorAll('.shop-item').forEach(card => {
+                const imagesJson = card.dataset.imagesJson;
+                const images = imagesJson ? JSON.parse(imagesJson) : [];
+
+                card.addEventListener('click', () => {
+                    const product = {
+                        id: card.dataset.id,
+                        name: card.dataset.name,
+                        price: card.dataset.price,
+                        description: card.dataset.description,
+                        images: images
+                    };
+                    openProductModal(product);
+                });
+            });
         });
-        });
-    });
     </script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
