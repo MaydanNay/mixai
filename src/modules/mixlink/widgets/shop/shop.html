@@ -68,13 +68,12 @@
             <form id="shop-editor-form" enctype="multipart/form-data">
                 <input type="hidden" name="product_id" id="shop-editor-product-id" value="">
 
-                <!-- Превью выбранного изображения -->
-                <label for="shop-editor-image-input" class="shop-editor-image-preview">
-                    <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="shop-editor-preview-img">
-                </label>
-
-                <!-- Превью нескольких изображений -->
-                <div class="shop-editor-image-container" id="shop-editor-preview-imgs"></div>
+                <div class="image-gallery" id="image-gallery">
+                    <label for="shop-editor-image-input" class="shop-editor-image-preview">
+                        <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="shop-editor-preview-img">
+                    </label>
+                    <div class="shop-editor-image-container" id="shop-editor-preview-imgs"></div>
+                </div>
 
                 <input type="file" name="product_images"
                     id="shop-editor-image-input"
