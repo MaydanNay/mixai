@@ -210,8 +210,8 @@
                             data-id="{{ p.id }}"
                             data-name="{{ p.name }}"
                             data-price="{{ p.price }}"
-                            data-images-json='{{ p.images|default([])|tojson }}'
-                            data-description="{{ p.description }}">
+                            data-description="{{ p.description }}"
+                            data-images-json='{{ p.images|default([])|tojson }}'>
 
                             <div class="product-image">
                                 <img src="{{ p.images[0].url if p.images else '/mixlink/widgets/images/defult_product.svg' }}" alt="{{ p.name }}">
@@ -279,25 +279,27 @@
 {% block extra_js %}
     <script src="/mixlink/widgets/js/modalHandlers.js"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            initModalHandlers();
-            initProductModalHandlers();
+        document.querySelectorAll('.shop-item').forEach(card => {
+        // читаем именно атрибут data-images-json
+        const imagesJson = card.getAttribute('data-images-json');
+        console.log('parsed imagesJson for', card.dataset.id, imagesJson);
+        let images;
+        try {
+            images = imagesJson ? JSON.parse(imagesJson) : [];
+        } catch (e) {
+            console.error('Invalid JSON in data-images-json:', imagesJson, e);
+            images = [];
+        }
 
-            document.querySelectorAll('.shop-item').forEach(card => {
-                const imagesJson = card.getAttribute('data-images-json');
-                const images = imagesJson ? JSON.parse(imagesJson) : [];
-
-                card.addEventListener('click', () => {
-                    const product = {
-                        id: card.dataset.id,
-                        name: card.dataset.name,
-                        price: card.dataset.price,
-                        description: card.dataset.description,
-                        images: images
-                    };
-                    openProductModal(product);
-                });
+        card.addEventListener('click', () => {
+            openProductModal({
+            id:          card.dataset.id,
+            name:        card.dataset.name,
+            price:       card.dataset.price,
+            description: card.dataset.description,
+            images:      images      // ← теперь точно передаём не пустой массив
             });
+        });
         });
     </script>
     <script>
