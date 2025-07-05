@@ -18,7 +18,7 @@
         </div>
     </div>
 
-    <div id="edit-product-modal" class="modal" style="display: none;" data-productId="">
+    <!-- <div id="edit-product-modal" class="modal" style="display: none;" data-productId="">
         <div class="modal-content">
             <button class="close-modal" aria-label="Закрыть модальное окно редактирования">
                 <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
@@ -27,24 +27,18 @@
             <h2>Создание<br>товара / услуги</h2>
 
             <form id="product-form" enctype="multipart/form-data">
-                <!-- Скрытое поле для product_id -->
                 <input type="hidden" name="product_id" id="product-id" value="">
 
-                <!-- Превью картинки -->
                 <label for="product-image-input" class="image-preview" id="image-preview">
                     <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка изображения товара" id="preview-img">
                 </label>
 
-                <!-- Добавляем контейнер для превью нескольких изображений -->
                 <div class="images-preview-container" id="images-preview-edit">
-                    <!-- Превью будут добавляться сюда через JS -->
                 </div>
 
-                <!-- Поле загрузки файла -->
                 <input type="file" name="product_images" id="product-image-input" accept="image/*" multiple style="display: none;">
                 <button type="button" id="add-more-images" style="display: none;" aria-label="Загрузить еще изображение">Загрузить еще изображение</button>
 
-                <!-- Поля для названия, цены, количества и описания -->
                 <p>Название</p>
                 <input type="text" name="product_name" id="product-name" placeholder="Название товара" required>
                 <p>Стоимость</p>
@@ -54,14 +48,58 @@
                 <p>Описание</p>
                 <textarea name="product_description" id="product-description" placeholder="Описание товара"></textarea>
 
-                <!-- Кнопки Сохранить и Удалить -->
                 <div class="modal-buttons">
                     <button type="button" class="delete-button" id="delete-button" style="display: none;" aria-label="Удалить товар">Удалить</button>
                     <button type="button" id="save-product" aria-label="Сохранить товар">Сохранить</button>
                 </div>
             </form>
         </div>
+    </div> -->
+
+    <!-- Модалка редактирования -->
+    <div id="shop-editor-modal" class="shop-editor-modal" style="display: none;" data-product-id="">
+        <div class="shop-editor-content">
+            <button class="close-modal" aria-label="Закрыть модальное окно редактирования">
+                <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
+            </button>
+
+        <h2>Создание<br>товара / услуги</h2>
+
+        <form id="shop-editor-form" enctype="multipart/form-data">
+            <input type="hidden" name="product_id" id="shop-editor-product-id" value="">
+
+            <!-- Превью выбранного изображения -->
+            <label for="shop-editor-image-input" class="shop-editor-image-preview">
+                <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="shop-editor-preview-img">
+            </label>
+
+            <!-- Превью нескольких изображений -->
+            <div class="shop-editor-image-container" id="shop-editor-preview-imgs"></div>
+
+            <input type="file" name="product_images"
+                id="shop-editor-image-input"
+                accept="image/*"
+                multiple style="display: none;">
+            <button type="button" id="shop-editor-add-more" style="display: none;" aria-label="Загрузить ещё">Загрузить ещё</button>
+
+            <p>Название</p>
+            <input type="text" name="product_name" id="shop-editor-name" placeholder="Название товара" required>
+            <p>Цена</p>
+            <input type="number" name="product_price" id="shop-editor-price" placeholder="Цена" required>
+            <p>Количество</p>
+            <input type="number" name="product_quantity" id="shop-editor-quantity" min="1" value="1" required>
+            <p>Описание</p>
+            <textarea name="product_description" id="shop-editor-description" placeholder="Описание"></textarea>
+
+            <div class="modal-buttons">
+                <button type="button" class="delete-button" id="delete-button" style="display: none;" aria-label="Удалить товар">Удалить</button>
+                <button type="button" id="save-product" aria-label="Сохранить товар">Сохранить</button>
+            </div>
+        </form>
+        </div>
     </div>
+    </div>
+
 </div>
 
 <div class="tab-panel shop-panel">

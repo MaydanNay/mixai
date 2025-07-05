@@ -25,17 +25,21 @@ const shopItemsContainer = document.getElementById("shop-items");
 const shopContentContainer = document.querySelector(".shop-content");
 const emptyShopMessage = document.getElementById("empty-shop-message");
 
-// Элементы для редактирования и добавления товара
-const editProductModal = document.getElementById("edit-product-modal");
-const closeEditModalButton = editProductModal ? editProductModal.querySelector(".close-modal") : null;
-const saveProductButton = editProductModal ? editProductModal.querySelector("#save-product") : null;
-const productNameInput = document.getElementById("product-name");
-const productPriceInput = document.getElementById("product-price");
-const productQuantityInput = document.getElementById("product-quantity");
-const productDescInput = document.getElementById("product-description");
-const addMoreBtn   = document.getElementById("add-more-images");
-const productImageInput = document.getElementById("product-image-input");
-const previewImg = document.getElementById("preview-img");
+// Модалка «Редактор товара»
+const shopEditorModal = document.getElementById("shop-editor-modal");
+const shopEditorCloseButton = shopEditorModal.querySelector(".close-modal");
+
+// Элементы формы редактора
+const shopEditProductName = document.getElementById("shop-editor-name");
+const shopEditProductPrice = document.getElementById("shop-editor-price");
+const shopEditProductQuantity = document.getElementById("shop-editor-quantity");
+const shopEditProductDesc = document.getElementById("shop-editor-description");
+
+const shopEditorImageInput = document.getElementById("shop-editor-image-input");
+const shopEditorPreviewImg = document.getElementById("shop-editor-preview-img");
+const shopEditorPreviewImgs = document.getElementById("shop-editor-preview-imgs");
+const shopEditorAddMoreBtn = document.getElementById("shop-editor-add-more");
+
 
 // Элементы для просмотра товара (модальное окно товара)
 const productModal = document.getElementById("product-modal");
@@ -44,36 +48,36 @@ const decreaseBtn = document.getElementById("decrease");
 const increaseBtn = document.getElementById("increase");
 const quantityElem = document.getElementById("quantity");
 const addToCartBtn = productModal ? productModal.querySelector(".add-to-cart") : null;
-const deleteButton = editProductModal ? editProductModal.querySelector(".delete-button") : null;
 
-const editPreview = document.getElementById("images-preview-edit");
+// Элементы кнопок в редакторе товара
+const shopEditorSaveButton = shopEditorModal.querySelector("#save-product");
+const shopEditorDeleteButton = shopEditorModal ? shopEditorModal.querySelector(".delete-button") : null;
+
 const priceElem = document.getElementById("modal-product-price");
 
 function resetEditForm() {
-    if (productNameInput) productNameInput.value = "";
-    if (productPriceInput) productPriceInput.value = "";
-    if (productQuantityInput) productQuantityInput.value = 1;
-    if (productDescInput) productDescInput.value = "";
-    if (productImageInput) productImageInput.value = "";
+    if (shopEditProductName) shopEditProductName.value = "";
+    if (shopEditProductPrice) shopEditProductPrice.value = "";
+    if (shopEditProductQuantity) shopEditProductQuantity.value = 1;
+    if (shopEditProductDesc) shopEditProductDesc.value = "";
+    if (shopEditorImageInput) shopEditorImageInput.value = "";
     allFiles = []; 
     renderThumbnails();
     
-    if (editProductModal) {
-        editProductModal.dataset.productId = "";
-    }
+    if (shopEditorModal) shopEditorModal.dataset.productId = "";
     currentEditIndex = null;
     
     // Превью нескольких изображениц
-    if (editPreview) editPreview.innerHTML = "";
+    if (shopEditorPreviewImgs) shopEditorPreviewImgs.innerHTML = "";
 
     // «Главное» превью - возвращаем дефолт
-    if (previewImg) {
-        previewImg.src = "/mixlink/widgets/images/defult_product.svg";
-        previewImg.style.display = "block";
+    if (shopEditorPreviewImg) {
+        shopEditorPreviewImg.src = "/mixlink/widgets/images/defult_product.svg";
+        shopEditorPreviewImg.style.display = "block";
     }
 
     // Прячем кнопки
-    if (addMoreBtn) addMoreBtn.style.display   = "none";
+    if (shopEditorAddMoreBtn) shopEditorAddMoreBtn.style.display   = "none";
 }
 
 // Функция для проверки состояния пустого магазина

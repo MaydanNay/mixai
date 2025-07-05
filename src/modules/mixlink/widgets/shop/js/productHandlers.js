@@ -6,7 +6,7 @@ function createProductCard(product, isPreview = false) {
 
     // Выбираем URL. Если мы в режиме редактирования этой карточки — берём allFiles[0].url
     let thumbUrl;
-    if (isPreview && currentEditIndex !== null && product.id === editProductModal.dataset.productId) {
+    if (isPreview && currentEditIndex !== null && product.id === shopEditorModal.dataset.productId) {
         thumbUrl = allFiles[0]?.url || '/mixlink/widgets/images/defult_product.svg';
     } else {
         thumbUrl = product.images?.[0]?.url || '/mixlink/widgets/images/defult_product.svg';
@@ -56,7 +56,7 @@ function updateProductList() {
     newAddBtn.onclick = () => {
         resetEditForm();
         currentEditIndex = null;
-        editProductModal.style.display = "block";
+        shopEditorModal.style.display = "block";
     };
 
     checkEmptyState();
@@ -123,8 +123,8 @@ async function saveProduct(formData) {
         products = data.products || [];
         updateProductList();
 
-        productImageInput.value = "";
-        editProductModal.style.display = "none";
+        shopEditorImageInput.value = "";
+        shopEditorModal.style.display = "none";
         resetEditForm();
         currentEditIndex = null;
 
@@ -159,7 +159,7 @@ async function deleteProduct(productId) {
         updateProductList();
 
         showNotification("Товар удалён!");
-        editProductModal.style.display = "none";
+        shopEditorModal.style.display = "none";
         resetEditForm();
         currentEditIndex = null;
 

@@ -1,4 +1,5 @@
-#edit-product-modal {
+#edit-product-modal,
+#shop-editor-modal .shop-editor-content {
     width: 420px; 
     max-width: 100vw; 
     height: 100vh; 
@@ -19,8 +20,26 @@
     scrollbar-width: none; 
 }
 
-#edit-product-modal.visible {
+#edit-product-modal.visible,
+#shop-editor-modal.visible {
     display: block;
+}
+
+/* контейнер миниатюр редактора */
+#shop-editor-thumbs {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* миниатюры редактора */
+#shop-editor-thumbs img {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+  cursor: pointer;
+  background: #1b1b1b;
+  border-radius: 12px;
 }
 
 .modal-content {
@@ -425,4 +444,140 @@
     background-color: #d9d9d9;
     transform: scale(1.05);
 }
-  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* контейнер миниатюр в редакторе */
+#shop-editor-preview-imgs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 10px;
+  margin-top: 10px;
+  touch-action: none;
+}
+
+/* каждая миниатюра в редакторе */
+#shop-editor-preview-imgs img {
+  display: block;
+  width: 100px;
+  height: 100px;
+  background: #1b1b1b;
+  border-radius: 12px;
+  object-fit: contain;
+  object-position: center;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+#shop-editor-preview-imgs img:active {
+  cursor: grabbing;
+}
+#shop-editor-preview-imgs img.drag-over {
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.5);
+  transform: scale(1.05);
+}
+#shop-editor-preview-imgs img.dragging {
+  opacity: 0.7;
+  cursor: grabbing;
+}
+
+
+
+
+
+
+
+#shop-editor-preview-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain; /* Сохраняет пропорции изображения */
+}
+
+.image-gallery {
+    position: relative;
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+}
+
+.shop-editor-image-container {
+    display: flex;
+    flex-wrap: nowrap; /* Изображения в одну строку */
+    overflow-x: auto;  /* Горизонтальная прокрутка */
+    gap: 10px;         /* Расстояние между изображениями */
+    margin-top: 10px;
+    touch-action: none;
+}
+
+.shop-editor-image-container img {
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    cursor: grab;
+    touch-action: none;     /* Только горизонтальные жесты пропускаем */
+    user-select: none;        /* Запретить выделение текста */
+    -webkit-user-drag: none;  /* Запретить дефолтное перетаскивание в Safari */
+    cursor: grab;
+}
+
+/* Превращаем сам <img> в блочный элемент-контейнер */
+.shop-editor-image-container img {
+  display: block;
+  width: 100px;
+  height: 100px;
+  background: #1b1b1b;
+  border-radius: 12px;
+  object-fit: contain;     /* или cover */
+  object-position: center;
+}
+
+.shop-editor-image-container img:active {
+    cursor: grabbing;
+}
+
+.shop-editor-image-container img.drag-over {
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.5);
+    transform: scale(1.05);
+}
+
+.shop-editor-image-container img.dragging {
+  cursor: grabbing;
+  opacity: 0.7;
+}
+
+.shop-editor-image-preview img {
+    width: 300px;
+    height: 300px;
+    background: #1b1b1b;
+    border-radius: 35px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    overflow: hidden;
+    object-fit: contain;
+}
+
+#shop-editor-preview-imgs img {
+    width: 100px;
+    height: 100px;
+    object-fit: contain;
+    cursor: pointer;
+}

@@ -248,6 +248,17 @@
     cursor: grab;
 }
 
+/* Превращаем сам <img> в блочный элемент-контейнер */
+.images-preview-container img {
+  display: block;
+  width: 100px;
+  height: 100px;
+  background: #1b1b1b;
+  border-radius: 12px;
+  object-fit: contain;     /* или cover */
+  object-position: center;
+}
+
 .images-preview-container img:active {
     cursor: grabbing;
 }
@@ -277,8 +288,8 @@
 
 #images-preview img,
 #images-preview-edit img {
-    width: 60px;
-    height: 60px;
+    width: 100px;
+    height: 100px;
     object-fit: contain;
     cursor: pointer;
 }

@@ -141,7 +141,7 @@ function onPointerUp(e) {
 
     // Находим элемент под пальцем:
     const drop = document.elementFromPoint(e.clientX, e.clientY);
-    if (drop && drop.tagName === 'IMG' && drop.parentNode === editPreview) {
+    if (drop && drop.tagName === 'IMG' && drop.parentNode === shopEditorPreviewImgs) {
         const from = Number(original.dataset.index);
         const to = Number(drop.dataset.index);
         if (from !== to) {
@@ -158,30 +158,29 @@ function onPointerUp(e) {
 
 
 function renderThumbnails() {
-    editPreview.innerHTML = "";
-    addMoreBtn.style.display = allFiles.length ? 'inline-block' : 'none'
+    shopEditorPreviewImgs.innerHTML = "";
+    shopEditorAddMoreBtn.style.display = allFiles.length ? 'inline-block' : 'none'
 
     allFiles.forEach(({url}, idx) => {
         const thumb = document.createElement("img");
         thumb.src = url;
         thumb.dataset.index = idx
         thumb.classList.toggle("active-thumb", idx === 0);
-        thumb.alt = "Превью товара";
         thumb.style.width = thumb.style.height = "100px";
         thumb.style.objectFit = "cover";
         thumb.draggable = false;
 
-        // Поддержка мыши и касания для перетаскивания изображений
-        thumb.addEventListener("pointerdown", onPointerDown);
-
         // Клик для смены активного изображения
         thumb.addEventListener("click", () => {
-            previewImg.src = url;
-            editPreview.querySelectorAll("img").forEach(img => img.classList.remove('active-thumb'));
+            shopEditorPreviewImg.src = url;
+            shopEditorPreviewImgs.querySelectorAll("img").forEach(img => img.classList.remove('active-thumb'));
             thumb.classList.add('active-thumb');
         });
 
-        editPreview.appendChild(thumb);
+        // Поддержка мыши и касания для перетаскивания изображений
+        thumb.addEventListener("pointerdown", onPointerDown);
+
+        shopEditorPreviewImgs.appendChild(thumb);
     });
 }
 
@@ -189,24 +188,24 @@ function renderThumbnails() {
 function openEditModal(product, index) {
     resetEditForm();
     currentEditIndex = index;
-    editProductModal.dataset.productId = product.id;
+    shopEditorModal.dataset.productId = product.id;
 
     // Если есть уже загруженные URL — передать их в allFiles
     if (product.images?.length) {
         allFiles = product.images.map(i => ({ id: i.id, url: i.url, file: null }));
-        previewImg.src = allFiles[0].url;
-        previewImg.style.display = "block";
-        addMoreBtn.style.display = "inline-block";
+        shopEditorPreviewImg.src = allFiles[0].url;
+        shopEditorPreviewImg.style.display = "block";
+        shopEditorAddMoreBtn.style.display = "inline-block";
         renderThumbnails();
     }
     
-    productNameInput.value = product.name || "";
-    productPriceInput.value = isNaN(Number(product.price)) ? "" : product.price;
-    productQuantityInput.value = product.quantity || 1;
-    productDescInput.value = product.description || "";
+    shopEditProductName.value = product.name || "";
+    shopEditProductPrice.value = isNaN(Number(product.price)) ? "" : product.price;
+    shopEditProductQuantity.value = product.quantity || 1;
+    shopEditProductDesc.value = product.description || "";
 
-    editProductModal.style.display = "block";
-    deleteButton.style.display = product.id ? "block" : "none";
+    shopEditorModal.style.display = "block";
+    shopEditorDeleteButton.style.display = product.id ? "block" : "none";
 }
 
 // Инициализация обработчиков при старте страницы

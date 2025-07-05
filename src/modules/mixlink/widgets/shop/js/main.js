@@ -33,28 +33,28 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Обработчики загрузки и обрезки изображений
-    productImageInput.addEventListener("change", () => {
-        Array.from(productImageInput.files).forEach(file => {
+    shopEditorImageInput.addEventListener("change", () => {
+        Array.from(shopEditorImageInput.files).forEach(file => {
             const url = URL.createObjectURL(file);
             allFiles.push({ id: null, url, file });
         });
         renderThumbnails();
 
         // Обновляем главное превью
-        previewImg.src = allFiles[0].url;
+        shopEditorPreviewImg.src = allFiles[0].url;
 
         // Показываем кнопку «Загрузить еще»
-        addMoreBtn.style.display = 'inline-block';
+        shopEditorAddMoreBtn.style.display = 'inline-block';
         
         // Сбрасываем input
-        productImageInput.value = "";
+        shopEditorImageInput.value = "";
     });
-   addMoreBtn.addEventListener("click", () => productImageInput.click());
+   shopEditorAddMoreBtn.addEventListener("click", () => shopEditorImageInput.click());
 
     // Обработчики для редактирования товара
-    if (closeEditModalButton) {
-        closeEditModalButton.addEventListener("click", function () {
-            editProductModal.style.display = "none";
+    if (shopEditorCloseButton) {
+        shopEditorCloseButton.addEventListener("click", function () {
+            shopEditorModal.style.display = "none";
             resetEditForm();
             currentEditIndex = null;
         });
@@ -62,43 +62,43 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Обработчики для сохранения товара
     let isSaving = false;
-    if (saveProductButton) {
-        saveProductButton.addEventListener("click", async () => {
+    if (shopEditorSaveButton) {
+        shopEditorSaveButton.addEventListener("click", async () => {
             if (isSaving) return;
             isSaving = true;
-            saveProductButton.disabled = true;
+            shopEditorSaveButton.disabled = true;
 
             const formData = new FormData();
-            const productId = editProductModal.dataset.productId || null;
+            const productId = shopEditorModal.dataset.productId || null;
             if (productId) formData.append('product_id', productId);
 
-            const name = productNameInput.value.trim();
+            const name = shopEditProductName.value.trim();
             if (!name) { showNotification("Введите название товара / услуги"); return; }
             formData.append('product_name', name);
 
-            const price = parseFloat(productPriceInput.value.trim()) || 0;
+            const price = parseFloat(shopEditProductPrice.value.trim()) || 0;
             if (price <= 0) { showNotification("Укажите стоимость товара / услуги"); return; }
             formData.append('product_price', price);
 
-            const quantity = parseInt(productQuantityInput.value.trim(), 10) || 1;
+            const quantity = parseInt(shopEditProductQuantity.value.trim(), 10) || 1;
             if (quantity <= 0) { showNotification("Количество должно быть не меньше 1"); return; }
             formData.append('product_quantity', quantity);
 
-            const description = productDescInput.value.trim();
+            const description = shopEditProductDesc.value.trim();
             formData.append('product_description', description);
             
             await handlePlainAndSave(formData);
             isSaving = false;
-            saveProductButton.disabled = false;
-            editProductModal.style.display = "none";
+            shopEditorSaveButton.disabled = false;
+            shopEditorModal.style.display = "none";
             resetEditForm();
         });
     }
 
     // Обработчики для удаления товара
-    if (deleteButton) {
-        deleteButton.addEventListener("click", () => {
-            const productId = editProductModal.dataset.productId;
+    if (shopEditorDeleteButton) {
+        shopEditorDeleteButton.addEventListener("click", () => {
+            const productId = shopEditorModal.dataset.productId;
             if (!productId) { showNotification("Продукт не найден для удаления"); return; }
             deleteProduct(productId)
         });
