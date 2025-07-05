@@ -107,15 +107,19 @@ function onPointerDown(e) {
     original = e.currentTarget;
     dragEl = original.cloneNode(true);
 
+    // Рассчитываем смещение относительно курсора
     const rect = original.getBoundingClientRect();
     offsetX = e.clientX - rect.left;
     offsetY = e.clientY - rect.top;
 
+    // Подготовка элемента для перетаскивания
     dragEl.style.position = 'absolute';
     dragEl.style.zIndex = 1000;
+    dragEl.style.pointerEvents = 'none';
     document.body.appendChild(dragEl);
     moveAt(e.pageX, e.pageY);
 
+    // Слушатели для перетаскивания
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onPointerUp, { once: true });
 
