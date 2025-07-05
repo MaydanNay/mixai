@@ -263,30 +263,17 @@
 }
 
 .main-preview-container img {
-    width: 100%;
-    height: auto;
-    object-fit: contain;
-}
-
-/* .image-preview {
-    width: 200px;
-    height: 200px;
+    width: 300px;
+    height: 300px;
+    background: #1b1b1b;
+    border-radius: 35px;
     display: flex;
     justify-content: center;
     align-items: center;
-    background-color: #f0f0f0;
-    border: 1px solid #ccc;
-    margin-bottom: 10px;
+    cursor: pointer;
     overflow: hidden;
-} */
-
-/* .image-preview {
-    position: relative;
-    width: 100%;
-    height: 300px;
-    overflow: hidden;
-    border: 2px solid #ccc;
-} */
+    object-fit: contain;
+}
 
 #images-preview img,
 #images-preview-edit img {
