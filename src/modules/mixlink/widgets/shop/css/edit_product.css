@@ -42,20 +42,23 @@
   border-radius: 12px;
 }
 
-.modal-content {
+.modal-content,
+.shop-editor-content {
     display: flex;
     flex-direction: column;
     gap: 12px;
     color: #CFCFCF;
 }
 
-.modal-content h2 {
+.modal-content h2,
+.shop-editor-content h2 {
     font-size: 18px;
     font-weight: bold;
     margin-bottom: 10px;
 }
 
-.modal-content input {
+.modal-content input,
+.shop-editor-content input {
   color: #BCBCBC;
   background-color: #1a1a1a;
   border: 1px solid #1a1a1a;
@@ -69,7 +72,9 @@
 }
 
 .modal-content input::placeholder,
-.modal-content textarea::placeholder {
+.modal-content textarea::placeholder,
+.shop-editor-content input::placeholder,
+.shop-editor-content textarea::placeholder {
     color: #5D5D5D;
 }
 
