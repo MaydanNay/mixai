@@ -51,8 +51,8 @@ function openProductModal(product) {
         thumb.style.height = "60px";
         thumb.style.objectFit = "contain";
 
+        // При клике показываем выбранное изображение
         thumb.addEventListener("click", () => {
-            // При клике показываем выбранное изображение
             mainPreview.src = im.url;
             imagesPreview.querySelectorAll("img").forEach(t => t.classList.remove("active-thumb"));
             thumb.classList.add("active-thumb");
