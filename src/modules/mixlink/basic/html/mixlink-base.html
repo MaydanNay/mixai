@@ -46,7 +46,7 @@
     {% endblock %}
 </head>
 <body>
-    <!-- <div class="background"> -->
+    <div class="background">
         <div class="mobile-container">
             <!-- Блок для основного контента в дочерних шаблонах -->
             {% block content %}
@@ -65,11 +65,12 @@
             <script src="/mixlink/widgets/text/text.js"></script>
             
             <script src="/mixlink/widgets/shop/js/elements.js"></script>
-            <script src="/mixlink/widgets/cart/icon_cart.js"></script>
-            <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
             <script src="/mixlink/widgets/shop/js/productHandlers.js"></script>
             <script src="/mixlink/widgets/shop/js/modalHandlers.js"></script>
             <script src="/mixlink/widgets/shop/js/main.js"></script>
+
+            <script src="/mixlink/widgets/cart/icon_cart.js"></script>
+            <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
 
             <script src="/mixlink/basic/js/script.js"></script>
             <script src="/mixlink/basic/js/profile.js"></script>
@@ -78,6 +79,6 @@
             {% block extra_js %}
             {% endblock %}
         </div>
-    <!-- </div> -->
+    </div>
 </body>
 </html>

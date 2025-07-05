@@ -223,7 +223,7 @@
                     {% endfor %}
 
                     <!-- Модалка для просмотра одного товара -->
-                    <div class="product-modal" id="product-modal" style="display: none;">
+                    <div class="product-modal" id="public-product-modal" style="display: none;">
                         <div class="product-modal-content">
                             <button class="close-modal" id="close-modal">
                                 <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
@@ -246,7 +246,7 @@
                                 <span id="modal-product-price" data-price="1">1 ₸</span>
                             </div>
                             
-                            <button class="add-to-cart">Добавить в корзину</button>
+                            <button class="add-to-cart" aria-label="Добавить товар в корзину">Добавить в корзину</button>
                         </div>
                     </div>
                 </div>
@@ -276,6 +276,10 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="/mixlink/widgets/shop/js/elements.js"></script>
+    <script src="/mixlink/widgets/shop/js/productHandlers.js"></script>
+    <script src="/mixlink/widgets/shop/js/modalHandlers.js"></script>
+    <script src="/mixlink/widgets/shop/js/main.js"></script>
     <script>
         document.querySelectorAll('.shop-item').forEach(card => {
         // читаем именно атрибут data-images-json
@@ -292,10 +296,10 @@
         card.addEventListener('click', () => {
             openProductModal({
             id:          card.dataset.id,
-            name:        card.dataset.name,
-            price:       card.dataset.price,
-            description: card.dataset.description,
-            images:      images
+                name:        card.dataset.name,
+                price:       card.dataset.price,
+                description: card.dataset.description,
+                images:      images
             });
         });
         });

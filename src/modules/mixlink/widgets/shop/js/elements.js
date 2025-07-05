@@ -42,11 +42,12 @@ const shopEditorAddMoreBtn = document.getElementById("shop-editor-add-more");
 
 
 // Элементы для просмотра товара (модальное окно товара)
-const productModal = document.getElementById("product-modal");
+// const productModal = document.getElementById("product-modal");
+const productModal = document.getElementById("product-modal") || document.getElementById("public-product-modal");
 const closeProductModalButton = document.getElementById("close-modal");
+const quantityElem = document.getElementById("quantity");
 const decreaseBtn = document.getElementById("decrease");
 const increaseBtn = document.getElementById("increase");
-const quantityElem = document.getElementById("quantity");
 const addToCartBtn = productModal ? productModal.querySelector(".add-to-cart") : null;
 
 // Элементы кнопок в редакторе товара
