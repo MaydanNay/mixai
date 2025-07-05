@@ -21,30 +21,30 @@ document.addEventListener("DOMContentLoaded", () => {
         let totalPrice = 0;
         
         cart.forEach((item, index) => {
-          // Приводим цену к числу
-          const itemPrice = parseFloat(item.price) || 0;
-          const itemTotalPrice = itemPrice * item.quantity;
-          totalPrice += itemTotalPrice;
+            // Приводим цену к числу
+            const itemPrice = parseFloat(item.price) || 0;
+            const itemTotalPrice = itemPrice * item.quantity;
+            totalPrice += itemTotalPrice;
         
-          // Создаем элемент товара
-          const cartItem = document.createElement("div");
-          cartItem.classList.add("cart-item");
-          cartItem.innerHTML = `
-            <img src="${item.image}" alt="${item.name || "Товар"}" class="cart-item-image">
-            <div class="cart-item-info">
-              <button class="remove-from-cart" data-index="${index}">×</button>
-              <p class="cart-item-title">${item.name || "Без названия"}</p>
-              <p class="cart-item-price" data-price="${itemPrice}"> 1 x ${itemPrice.toLocaleString()} ₸</p>
-              <p class="cart-item-total-price">${itemTotalPrice.toLocaleString()} ₸</p>
-              <div class="cart-item-controls">
-                <button class="decrease-quantity" data-index="${index}" data-price="${itemPrice}">-</button>
-                <span class="cart-quantity" data-index="${index}">${item.quantity}</span>
-                <button class="increase-quantity" data-index="${index}" data-price="${itemPrice}">+</button>
-              </div>
-            </div>
-          `;
+            // Создаем элемент товара
+            const cartItem = document.createElement("div");
+            cartItem.classList.add("cart-item");
+            cartItem.innerHTML = `
+                <img src="${item.image}" alt="${item.name || "Товар"}" class="cart-item-image">
+                <div class="cart-item-info">
+                    <button class="remove-from-cart" data-index="${index}">×</button>
+                    <p class="cart-item-title">${item.name || "Без названия"}</p>
+                    <p class="cart-item-price" data-price="${itemPrice}"> 1 x ${itemPrice.toLocaleString()} ₸</p>
+                    <p class="cart-item-total-price">${itemTotalPrice.toLocaleString()} ₸</p>
+                <div class="cart-item-controls">
+                    <button class="decrease-quantity" data-index="${index}" data-price="${itemPrice}">-</button>
+                    <span class="cart-quantity" data-index="${index}">${item.quantity}</span>
+                    <button class="increase-quantity" data-index="${index}" data-price="${itemPrice}">+</button>
+                </div>
+                </div>
+            `;
         
-          fragment.appendChild(cartItem);
+            fragment.appendChild(cartItem);
         });
         
         // Очищаем контейнер и вставляем новый контент разом
@@ -81,7 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (existingProduct) {
             existingProduct.quantity += quantity;
         } else {
-            cart.push({ name, price: unitPrice, image, quantity }); // ❗️ Здесь исправлено
+            cart.push({ name, price: unitPrice, image, quantity });
         }
     
         updateCartUI();
@@ -155,9 +155,8 @@ document.querySelectorAll(".product-card").forEach(card => {
 
         // Заполняем модальное окно данными
         document.getElementById("modal-product-image").src = productImage;
-        document.getElementById("modal-product-title").textContent = productName; // 🔥 БЫЛА ОШИБКА
+        document.getElementById("modal-product-title").textContent = productName;
         document.getElementById("modal-product-description").textContent = productDescription;
-        // document.getElementById("modal-product-price").textContent = productPrice + " руб.";
         document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + "₸";
 
         // Показываем модалку
@@ -174,7 +173,13 @@ document.querySelectorAll(".shop-item").forEach(card => {
         let productPrice = card.getAttribute("data-price"); // Цена из атрибута
 
         // Заполняем модальное окно данными
-        document.getElementById("modal-product-image").src = productImage;
+        // document.getElementById("modal-product-image").src = productImage;
+        // document.getElementById("modal-product-title").textContent = productName;
+        // document.getElementById("modal-product-description").textContent = productDescription;
+        // document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + " ₸";
+        // document.getElementById("modal-product-price").setAttribute("data-price", productPrice);
+
+        document.getElementById("main-preview").src = productImage;
         document.getElementById("modal-product-title").textContent = productName;
         document.getElementById("modal-product-description").textContent = productDescription;
         document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + " ₸";
