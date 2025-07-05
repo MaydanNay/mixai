@@ -278,29 +278,31 @@
 {% block extra_js %}
     <script src="/mixlink/widgets/shop/js/elements.js"></script>
     <script src="/mixlink/widgets/shop/js/modalHandlers.js"></script>
+    <script src="/mixlink/basic/js/script.js"></script>
     <script>
-        document.querySelectorAll('.shop-item').forEach(card => {
+        document.addEventListener("DOMContentLoaded", () => {
             initModalHandlers();
-            fetchProducts();
             initProductModalHandlers();
+            
+            document.querySelectorAll('.shop-item').forEach(card => {
+                const imagesJson = card.getAttribute('data-images-json');
+                console.log('parsed imagesJson for', card.dataset.id, imagesJson);
+                let images;
+                try {
+                    images = imagesJson ? JSON.parse(imagesJson) : [];
+                } catch (e) {
+                    console.error('Invalid JSON in data-images-json:', imagesJson, e);
+                    images = [];
+                }
 
-            const imagesJson = card.getAttribute('data-images-json');
-            console.log('parsed imagesJson for', card.dataset.id, imagesJson);
-            let images;
-            try {
-                images = imagesJson ? JSON.parse(imagesJson) : [];
-            } catch (e) {
-                console.error('Invalid JSON in data-images-json:', imagesJson, e);
-                images = [];
-            }
-
-            card.addEventListener('click', () => {
-                openProductModal({
-                    id:          card.dataset.id,
-                    name:        card.dataset.name,
-                    price:       card.dataset.price,
-                    description: card.dataset.description,
-                    images:      images
+                card.addEventListener('click', () => {
+                    openProductModal({
+                        id: card.dataset.id,
+                        name: card.dataset.name,
+                        price: card.dataset.price,
+                        description: card.dataset.description,
+                        images: images
+                    });
                 });
             });
         });
