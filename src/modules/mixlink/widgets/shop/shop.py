@@ -119,27 +119,27 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             if not product:
                 raise HTTPException(status_code=404, detail="Товар не найден")
             
-            if existing_image_ids is None and not new_images:
-                pass
-            else:
-                # 1) Удаляем физически те, кого нет в списке kept_ids
-                kept_ids = existing_image_ids or []
-                old_images = product.get("images", [])
-                for img in old_images:
-                    if img["id"] not in kept_ids:
-                        fp = os.path.join(UPLOAD_DIR, img["path"].split("/")[-1])
-                        if os.path.exists(fp):
-                            os.remove(fp)
-               
-                # 2) Воссоздаём kept в порядке kept_ids
-                kept: List[Dict] = []
-                for img_id in kept_ids:
-                    found = next((i for i in old_images if i["id"] == img_id), None)
-                    if found:
-                        kept.append(found)
+            # if existing_image_ids is None and not new_images:
+                # pass
+            # else:
+            # 1) Удаляем физически те, кого нет в списке kept_ids
+            kept_ids = existing_image_ids or []
+            old_images = product.get("images", [])
+            for img in old_images:
+                if img["id"] not in kept_ids:
+                    fp = os.path.join(UPLOAD_DIR, img["path"].split("/")[-1])
+                    if os.path.exists(fp):
+                        os.remove(fp)
+            
+            # 2) Воссоздаём kept в порядке kept_ids
+            kept: List[Dict] = []
+            for img_id in kept_ids:
+                found = next((i for i in old_images if i["id"] == img_id), None)
+                if found:
+                    kept.append(found)
 
-                # 3) Присоединяем новые изображения в конец
-                product["images"] = kept + new_images
+            # 3) Присоединяем новые изображения в конец
+            product["images"] = kept + new_images
                 
             # Объединяем со свежезагруженными
             product["name"] = product_name
