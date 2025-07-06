@@ -72,7 +72,7 @@ function openProductModal(product) {
 
 // Обработчики изменения количества и добавления в корзину
 function initProductModalHandlers() {
-    if (!productModal || !closeBtn || !decreaseBtn || !increaseBtn || !quantityElem) {
+    if (!productModal || !closeProductModalButton || !decreaseBtn || !increaseBtn || !quantityElem || !addToCartBtn) {
         return;
     }
 
