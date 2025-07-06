@@ -36,14 +36,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     <p class="cart-item-title">${item.name || "Без названия"}</p>
                     <p class="cart-item-price" data-price="${itemPrice}"> 1 x ${itemPrice.toLocaleString()} ₸</p>
                     <p class="cart-item-total-price">${itemTotalPrice.toLocaleString()} ₸</p>
-                <div class="cart-item-controls">
-                    <button class="decrease-quantity" data-index="${index}" data-price="${itemPrice}">-</button>
-                    <span class="cart-quantity" data-index="${index}">${item.quantity}</span>
-                    <button class="increase-quantity" data-index="${index}" data-price="${itemPrice}">+</button>
-                </div>
+                    <div class="cart-item-controls">
+                        <button class="decrease-quantity" data-index="${index}" data-price="${itemPrice}">-</button>
+                        <span class="cart-quantity" data-index="${index}">${item.quantity}</span>
+                        <button class="increase-quantity" data-index="${index}" data-price="${itemPrice}">+</button>
+                    </div>
                 </div>
             `;
-        
             fragment.appendChild(cartItem);
         });
         
@@ -145,44 +144,44 @@ function decreaseQuantity(event) {
 });
 
 
-document.querySelectorAll(".product-card").forEach(card => {
-    card.addEventListener("click", function () {
-        // Получаем данные о товаре
-        let productImage = card.querySelector(".product-image").src; 
-        let productName = card.querySelector(".product-name").textContent;
-        let productDescription = card.querySelector(".product-description").textContent;
-        let productPrice = card.getAttribute("data-price"); 
+// document.querySelectorAll(".product-card").forEach(card => {
+//     card.addEventListener("click", function () {
+//         // Получаем данные о товаре
+//         let productImage = card.querySelector(".product-image").src; 
+//         let productName = card.querySelector(".product-name").textContent;
+//         let productDescription = card.querySelector(".product-description").textContent;
+//         let productPrice = card.getAttribute("data-price"); 
 
-        // Заполняем модальное окно данными
-        document.getElementById("modal-product-image").src = productImage;
-        document.getElementById("modal-product-title").textContent = productName;
-        document.getElementById("modal-product-description").textContent = productDescription;
-        document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + "₸";
+//         // Заполняем модальное окно данными
+//         document.getElementById("modal-product-image").src = productImage;
+//         document.getElementById("modal-product-title").textContent = productName;
+//         document.getElementById("modal-product-description").textContent = productDescription;
+//         document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + "₸";
 
-        // Показываем модалку
-        document.getElementById("product-modal").style.display = "block";
-    });
-});
+//         // Показываем модалку
+//         document.getElementById("product-modal").style.display = "block";
+//     });
+// });
 
-document.querySelectorAll(".shop-item").forEach(card => {
-    card.addEventListener("click", function () {
-        // Получаем данные о товаре из атрибутов и дочерних элементов
-        let productImage = card.querySelector(".product-image img").src; // Изображение внутри .product-image
-        let productName = card.querySelector(".product-info p").textContent; // Название товара
-        let productDescription = card.getAttribute("data-description"); // Описание из атрибута
-        let productPrice = card.getAttribute("data-price"); // Цена из атрибута
+// document.querySelectorAll(".shop-item").forEach(card => {
+//     card.addEventListener("click", function () {
+//         // Получаем данные о товаре из атрибутов и дочерних элементов
+//         let productImage = card.querySelector(".product-image img").src; // Изображение внутри .product-image
+//         let productName = card.querySelector(".product-info p").textContent; // Название товара
+//         let productDescription = card.getAttribute("data-description"); // Описание из атрибута
+//         let productPrice = card.getAttribute("data-price"); // Цена из атрибута
 
-        // Заполняем модальное окно данными
-        document.getElementById("main-preview").src = productImage;
-        document.getElementById("modal-product-title").textContent = productName;
-        document.getElementById("modal-product-description").textContent = productDescription;
-        document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + " ₸";
-        document.getElementById("modal-product-price").setAttribute("data-price", productPrice);
+//         // Заполняем модальное окно данными
+//         document.getElementById("main-preview").src = productImage;
+//         document.getElementById("modal-product-title").textContent = productName;
+//         document.getElementById("modal-product-description").textContent = productDescription;
+//         document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + " ₸";
+//         document.getElementById("modal-product-price").setAttribute("data-price", productPrice);
 
-        // Показываем модальное окно
-        document.getElementById("product-modal").style.display = "block";
-    });
-});
+//         // Показываем модальное окно
+//         document.getElementById("product-modal").style.display = "block";
+//     });
+// });
 
 // Закрытие модального окна
 document.getElementById("close-modal").addEventListener("click", function () {

@@ -246,29 +246,20 @@
     <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
-            // 1) Инициализируем галерею товара
             initProductModalHandlers();
-            
-            // 2) навешиваем клики на все карточки товаров
-            // document.querySelectorAll('.shop-item').forEach(card => {
-            //     let images;
-            //     const imagesJson = card.getAttribute('data-images-json');
-            //     console.log('parsed imagesJson for', card.dataset.id, imagesJson);
-            //     images = imagesJson ? JSON.parse(imagesJson) : [];
-            //     card.addEventListener('click', () => {
-            //         openProductModal({
-            //             id: card.dataset.id,
-            //             name: card.dataset.name,
-            //             price: card.dataset.price,
-            //             description: card.dataset.description,
-            //             images: images
-            //         });
-            //     });
-            // });
-        });
-    </script>
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
+
+            document.querySelectorAll('.shop-item').forEach(card => {
+                const imagesJson = card.getAttribute('data-images-json');
+                const images = imagesJson ? JSON.parse(imagesJson) : [];
+                card.addEventListener('click', () => openProductModal({
+                    id: card.dataset.id,
+                    name: card.dataset.name,
+                    price: card.dataset.price,
+                    description: card.dataset.description,
+                    images: images
+                }));
+            });
+
             const descPublic = document.getElementById('page-description-public');
             if (descPublic) {
                 function autoResizeTextarea(textarea) {

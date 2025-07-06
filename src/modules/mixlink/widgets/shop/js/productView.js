@@ -52,7 +52,7 @@ function openProductModal(product) {
         thumb.dataset.index = idx;
         thumb.classList.toggle("active-thumb", idx === 0);
 
-        // При клике показываем выбранное изображение
+        // При клике меняем главное превью
         thumb.addEventListener("click", () => {
             mainPreview.src = img.url;
             imagesPreview.querySelectorAll("img").forEach(t => t.classList.remove("active-thumb"));
@@ -91,18 +91,18 @@ function initProductModalHandlers() {
         updateModalPrice();
     });
 
-    // Добавление товара в корзину
-    addToCartBtn.addEventListener('click', () => {
-        if (!currentProduct) return;
+    // // Добавление товара в корзину
+    // addToCartBtn.addEventListener('click', () => {
+    //     if (!currentProduct) return;
 
-        const existing = cart.find(item => item.id === currentProduct.id);
-        if (existing) existing.quantity += currentQuantity;
-        else cart.push({ ...currentProduct, quantity: currentQuantity });
+    //     const existing = cart.find(item => item.id === currentProduct.id);
+    //     if (existing) existing.quantity += currentQuantity;
+    //     else cart.push({ ...currentProduct, quantity: currentQuantity });
 
-        // Сохраняем корзину в localStorage
-        localStorage.setItem('cart', JSON.stringify(cart));
-        showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
-        productModal.style.display = 'none';
-        updateCartUI();
-    });
+    //     // Сохраняем корзину в localStorage
+    //     localStorage.setItem('cart', JSON.stringify(cart));
+    //     showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
+    //     productModal.style.display = 'none';
+    //     updateCartUI();
+    // });
 }
