@@ -15,7 +15,7 @@ const previewImg = document.getElementById("shop-editor-preview-img");
 const previewContainer = document.getElementById("shop-editor-preview-imgs");
 const saveBtn = editorModal.querySelector("#save-product");
 const deleteBtn = editorModal.querySelector(".delete-button");
-const closeBtn = editorModal.querySelector(".close-modal");
+// const closeBtn = editorModal.querySelector(".close-modal");
 const shopEditorModal = document.getElementById("shop-editor-modal");
 
 const shopEditProductName = document.getElementById("shop-editor-name");
@@ -166,7 +166,7 @@ function resetEditForm() {
 
     // Прячем кнопки
     if (shopEditorAddMoreBtn) shopEditorAddMoreBtn.style.display   = "none";
-    
+
     shopEditorPreviewImgs.querySelectorAll("img").forEach(thumb => {
         const { click, pointerdown } = JSON.parse(thumb.dataset.listeners || "{}");
         if (click) thumb.removeEventListener("click", click);
