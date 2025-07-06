@@ -34,10 +34,9 @@ function createProductCard(product, isPreview = false) {
 
 // Функция для обновления товаров
 function updateProductList() {
-    if (!shopItemsContainer || !shopContentContainer) {
-        console.error("shopItemsContainer или shopContentContainer не найден!");
-        return;
-    }
+    const shopItemsContainer = document.getElementById("shop-items");
+    const shopContentContainer = document.querySelector(".shop-content");
+    if (!shopItemsContainer || !shopContentContainer) return;
 
     shopItemsContainer.innerHTML = "";
     shopContentContainer.innerHTML = "";
@@ -59,7 +58,10 @@ function updateProductList() {
         shopEditorModal.style.display = "block";
     };
 
-    checkEmptyState();
+    const emptyShopMessage = document.getElementById("empty-shop-message");
+    if (emptyShopMessage) {
+        emptyShopMessage.style.display = products.length === 0 ? "block" : "none";
+    }
 
     products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         .forEach((product) => {
