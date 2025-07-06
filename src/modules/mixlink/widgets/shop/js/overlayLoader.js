@@ -27,8 +27,8 @@ const LoadingOverlay = (function() {
             z-index: 9999;
         }
         .${SPINNER_CLASS} {
-            width: 40px; 
-            height: 40px;
+            width: 70px; 
+            height: 70px;
             border: none;
             animation: overlay-spin 0.8s linear infinite;
         }
