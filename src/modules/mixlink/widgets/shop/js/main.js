@@ -52,8 +52,8 @@ document.addEventListener("DOMContentLoaded", function () {
    shopEditorAddMoreBtn.addEventListener("click", () => shopEditorImageInput.click());
 
     // Обработчики для редактирования товара
-    if (closeBtn) {
-        closeBtn.addEventListener("click", () => {
+    if (closeEditBtn) {
+        closeEditBtn.addEventListener("click", () => {
             shopEditorModal.style.display = "none";
             resetEditForm();
             currentEditIndex = null;

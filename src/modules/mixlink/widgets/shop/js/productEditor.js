@@ -15,7 +15,7 @@ const previewImg = document.getElementById("shop-editor-preview-img");
 const previewContainer = document.getElementById("shop-editor-preview-imgs");
 const saveBtn = editorModal.querySelector("#save-product");
 const deleteBtn = editorModal.querySelector(".delete-button");
-// const closeBtn = editorModal.querySelector(".close-modal");
+const closeEditBtn = editorModal.querySelector(".close-modal");
 const shopEditorModal = document.getElementById("shop-editor-modal");
 
 const shopEditProductName = document.getElementById("shop-editor-name");
