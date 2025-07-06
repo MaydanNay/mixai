@@ -7,7 +7,6 @@ function openShopModal() {
     }
 }
 
-
 // Функция для закрытия модального окна магазина
 function closeShopModal() {
     if (shopModal) {
@@ -106,6 +105,11 @@ function initProductModalHandlers() {
     });
 }
 
+function moveAt(pageX, pageY) {
+  dragEl.style.left = `${pageX - offsetX}px`;
+  dragEl.style.top  = `${pageY - offsetY}px`;
+}
+
 function onPointerDown(e) {
     original = e.currentTarget;
     dragEl = original.cloneNode(true);
@@ -127,11 +131,6 @@ function onPointerDown(e) {
     document.addEventListener('pointerup', onPointerUp, { once: true });
 
     e.preventDefault();
-}
-
-function moveAt(pageX, pageY) {
-  dragEl.style.left = `${pageX - offsetX}px`;
-  dragEl.style.top  = `${pageY - offsetY}px`;
 }
 
 function onPointerMove(e) {

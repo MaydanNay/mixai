@@ -102,7 +102,7 @@ function increaseQuantity(event) {
     if (event.target.classList.contains("increase-quantity")) {
         const index = parseInt(event.target.dataset.index);
         cart[index].quantity += 1;
-        localStorage.setItem("cart", JSON.stringify(cart)); // ✅ Сохранение
+        localStorage.setItem("cart", JSON.stringify(cart));
         updateCartUI();
     }
 }
@@ -114,7 +114,7 @@ function decreaseQuantity(event) {
         if (cart[index].quantity > 1) {
             cart[index].quantity -= 1;
         } // Если количество уже 1, просто не уменьшаем его дальше
-        localStorage.setItem("cart", JSON.stringify(cart)); // ✅ Сохранение
+        localStorage.setItem("cart", JSON.stringify(cart));
         updateCartUI();
     }
 }
@@ -173,12 +173,6 @@ document.querySelectorAll(".shop-item").forEach(card => {
         let productPrice = card.getAttribute("data-price"); // Цена из атрибута
 
         // Заполняем модальное окно данными
-        // document.getElementById("modal-product-image").src = productImage;
-        // document.getElementById("modal-product-title").textContent = productName;
-        // document.getElementById("modal-product-description").textContent = productDescription;
-        // document.getElementById("modal-product-price").textContent = parseFloat(productPrice).toLocaleString() + " ₸";
-        // document.getElementById("modal-product-price").setAttribute("data-price", productPrice);
-
         document.getElementById("main-preview").src = productImage;
         document.getElementById("modal-product-title").textContent = productName;
         document.getElementById("modal-product-description").textContent = productDescription;

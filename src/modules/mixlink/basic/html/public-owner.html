@@ -13,41 +13,6 @@
         .widget.youtube-widget iframe {
             pointer-events: auto !important;
         }
-
-        .images-preview-container {
-            display: flex;
-            flex-wrap: nowrap; /* Изображения в одну строку */
-            gap: 10px;
-            margin-top: 10px;
-            overflow-x: auto;
-        }
-
-        .images-preview-container img {
-            width: 60px;
-            height: 60px;
-            object-fit: contain;
-            background: #f0f0f0;
-            border: 2px solid transparent;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: border-color 0.2s;
-        }
-
-        .images-preview-container img.active {
-            border-color: #007bff;
-        }
-
-        .main-preview-container img {
-            width: 100%;
-            height: auto;
-            object-fit: contain;
-        }
-        #images-preview img {
-            width: 60px;
-            height: 60px;
-            object-fit: contain;
-            cursor: pointer;
-        }
     </style>
 {% endblock %}
 
@@ -276,25 +241,27 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/mixlink/widgets/shop/js/elements.js"></script>
     <script src="/mixlink/widgets/shop/js/modalHandlers.js"></script>
-    <script src="/mixlink/basic/js/script.js"></script>
-    <!-- <script>
+    <script src="/mixlink/widgets/cart/icon_cart.js"></script>
+    <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
+    <script>
         document.addEventListener("DOMContentLoaded", () => {
-            initModalHandlers();
+            // 1) Инициализируем галерею товара
             initProductModalHandlers();
             
+            // 2) навешиваем клики на все карточки товаров
             document.querySelectorAll('.shop-item').forEach(card => {
-                const imagesJson = card.getAttribute('data-images-json');
-                console.log('parsed imagesJson for', card.dataset.id, imagesJson);
-                let images;
-                try {
-                    images = imagesJson ? JSON.parse(imagesJson) : [];
-                } catch (e) {
-                    console.error('Invalid JSON in data-images-json:', imagesJson, e);
-                    images = [];
-                }
-
+                // const imagesJson = card.getAttribute('data-images-json');
+                // console.log('parsed imagesJson for', card.dataset.id, imagesJson);
+                // let images;
+                // try {
+                //     images = imagesJson ? JSON.parse(imagesJson) : [];
+                // } catch (e) {
+                //     console.error('Invalid JSON in data-images-json:', imagesJson, e);
+                //     images = [];
+                // }
+                
+                const images = JSON.parse(card.dataset.imagesJson || "[]");
                 card.addEventListener('click', () => {
                     openProductModal({
                         id: card.dataset.id,
@@ -306,7 +273,7 @@
                 });
             });
         });
-    </script> -->
+    </script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const descPublic = document.getElementById('page-description-public');
@@ -323,7 +290,5 @@
         window.isEditMode = false;
     </script>
     <script src="/mixlink/widgets/youtube/youtube.js"></script>
-    <script src="/mixlink/widgets/cart/icon_cart.js"></script>
-    <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
 {% endblock %}
