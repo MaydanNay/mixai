@@ -1,3 +1,11 @@
+const shopModal = document.getElementById("modal-shop-modal");
+const closeShopButton = shopModal?.querySelector(".close-modal-button") ?? null;
+const shopWidget = document.querySelector('.widget[data-type="shop"]');
+
+let currentQuantity = 1;
+let currentProduct = null;
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
 // Функция для открытия модального окна магазина
 function openShopModal() {
     if (shopModal) {
@@ -20,15 +28,44 @@ function closeShopModal() {
     }
 }
 
+// Функция для обновления итоговой цены в модальном окне товара
+function updateModalPrice() {
+    const productModal = document.getElementById("product-modal") || document.getElementById("public-product-modal");
+    if (!productModal) return;
+
+    const priceElem = productModal.querySelector("#modal-product-price");
+    if (currentProduct && priceElem) {
+        const price = isNaN(Number(currentProduct.price)) ? 0 : Number(currentProduct.price);
+        const finalPrice = price * currentQuantity;
+        priceElem.textContent = `${finalPrice.toLocaleString()} ₸`;
+    }
+}
+
+
 // Функция для открытия модального окна товара
 function openProductModal(product) {
+    const productModal = document.getElementById("product-modal") || document.getElementById("public-product-modal");
+    if (!productModal) return;
+
     currentProduct = product;
     currentQuantity = 1;
+
+    const mainPreview = productModal.querySelector("#main-preview");
+    const imagesPreview = productModal.querySelector("#images-preview");
+    const titleElem = productModal.querySelector("#modal-product-title");
+    const descElem = productModal.querySelector("#modal-product-description");
+    const priceElem = productModal.querySelector("#modal-product-price");
+    const quantityElem = document.getElementById("quantity");
+
+    // Заполняем текстовые данные модалки
+    titleElem.textContent = product.name;
+    descElem.textContent = product.description;
+    priceElem.textContent = `${Number(product.price).toLocaleString()} ₸`;
+    priceElem.dataset.price = product.price;
+    updateModalPrice();
     quantityElem.textContent = currentQuantity;
 
     const imgs = product.images || [];
-    const mainPreview = document.getElementById("main-preview");
-    const imagesPreview = document.getElementById("images-preview");
 
     // 1) Сразу подставить главное превью первым изображением
     if (mainPreview) {
@@ -39,55 +76,45 @@ function openProductModal(product) {
     imagesPreview.innerHTML = "";
 
     // Генерируем миниатюры
-    imgs.forEach((im, i) => {
+    imgs.forEach((img, idx) => {
         const thumb = document.createElement("img");
-        thumb.src = im.url;
-        thumb.dataset.index = i;
-        thumb.classList.toggle("active-thumb", i === 0);
-        thumb.style.cursor = "pointer";
-        thumb.style.width = "60px";
-        thumb.style.height = "60px";
-        thumb.style.objectFit = "contain";
+        thumb.src = img.url;
+        thumb.dataset.index = idx;
+        thumb.classList.toggle("active-thumb", idx === 0);
+        // thumb.style.cursor = "pointer";
+        // thumb.style.width = "60px";
+        // thumb.style.height = "60px";
+        // thumb.style.objectFit = "contain";
 
         // При клике показываем выбранное изображение
         thumb.addEventListener("click", () => {
-            mainPreview.src = im.url;
+            mainPreview.src = img.url;
             imagesPreview.querySelectorAll("img").forEach(t => t.classList.remove("active-thumb"));
             thumb.classList.add("active-thumb");
         });
         imagesPreview.appendChild(thumb);
     });
 
-    // Заполняем текстовые данные модалки
-    document.getElementById("modal-product-title").textContent = product.name;
-    document.getElementById("modal-product-description").textContent = product.description;
-    priceElem.textContent = `${Number(product.price).toLocaleString()} ₸`;
-    priceElem.dataset.price = product.price;
-
     // Показываем модалку
     productModal.style.display = "block";
 }
 
-
 // Обработчики изменения количества и добавления в корзину
 function initProductModalHandlers() {
-    let currentQuantity = 1;
-    let currentProduct = null;
-
     const productModal = document.getElementById("product-modal") || document.getElementById("public-product-modal");
+    if (!productModal) return;
+
     const closeProductModalButton = document.getElementById("close-modal");
     const decreaseBtn = document.getElementById("decrease");
     const increaseBtn = document.getElementById("increase");
     const quantityElem = document.getElementById("quantity");
     const addToCartBtn = productModal?.querySelector(".add-to-cart");
-    if (!productModal || !closeProductModalButton || !decreaseBtn || !increaseBtn || !quantityElem || !addToCartBtn) {
-        return;
-    }
 
     closeProductModalButton.addEventListener("click", () => {
         productModal.style.display = "none";
     });
 
+    // Уменьшение количества
     decreaseBtn.addEventListener('click', () => {
         if (currentQuantity > 1) {
             currentQuantity--;
@@ -95,17 +122,22 @@ function initProductModalHandlers() {
             updateModalPrice();
         }
     });
+
+    // Увеличение количества
     increaseBtn.addEventListener('click', () => {
         currentQuantity++;
         quantityElem.textContent = currentQuantity;
         updateModalPrice();
     });
+
+    // Добавление товара в корзину
     addToCartBtn.addEventListener('click', () => {
         if (!currentProduct) return;
 
         const existing = cart.find(item => item.id === currentProduct.id);
         if (existing) existing.quantity += currentQuantity;
         else cart.push({ ...currentProduct, quantity: currentQuantity });
+
         // Сохраняем корзину в localStorage
         localStorage.setItem('cart', JSON.stringify(cart));
         showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
@@ -113,6 +145,8 @@ function initProductModalHandlers() {
         updateCartUI();
     });
 }
+
+
 
 function moveAt(pageX, pageY) {
   dragEl.style.left = `${pageX - offsetX}px`;

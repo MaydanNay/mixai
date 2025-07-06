@@ -54,7 +54,6 @@ const addToCartBtn = productModal ? productModal.querySelector(".add-to-cart") :
 const shopEditorSaveButton = shopEditorModal.querySelector("#save-product");
 const shopEditorDeleteButton = shopEditorModal ? shopEditorModal.querySelector(".delete-button") : null;
 
-const priceElem = document.getElementById("modal-product-price");
 
 function resetEditForm() {
     if (shopEditProductName) shopEditProductName.value = "";
@@ -85,14 +84,5 @@ function resetEditForm() {
 function checkEmptyState() {
     if (emptyShopMessage) {
         emptyShopMessage.style.display = products.length === 0 ? "block" : "none";
-    }
-}
-
-// Функция для обновления итоговой цены в модальном окне товара
-function updateModalPrice() {
-    if (currentProduct && priceElem) {
-        const price = isNaN(Number(currentProduct.price)) ? 0 : Number(currentProduct.price);
-        const finalPrice = price * currentQuantity;
-        priceElem.textContent = `${finalPrice.toLocaleString()} ₸`;
     }
 }
