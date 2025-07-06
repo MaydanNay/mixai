@@ -91,13 +91,12 @@ function onPointerMove(e) {
 
 function onPointerUp(e) {
     document.removeEventListener('pointermove', onPointerMove);
-
-    // Находим элемент под пальцем:
-    const drop = document.elementFromPoint(e.clientX, e.clientY);
-    if (drop && drop.tagName === 'IMG' && drop.parentNode === shopEditorPreviewImgs) {
+    const dropWrapper = e.target.closest('.thumbnail-wrapper');
+    if (dropWrapper && shopEditorPreviewImgs.contains(dropWrapper)) {
         const from = Number(original.dataset.index);
-        const to = Number(drop.dataset.index);
-        if (from !== to) {
+        const wrappers = Array.from(shopEditorPreviewImgs.children);
+        const to = wrappers.indexOf(dropWrapper);
+        if (from !== to && to !== -1) {
             const moved = allFiles.splice(from, 1)[0];
             allFiles.splice(to, 0, moved);
             renderThumbnails();
@@ -125,6 +124,7 @@ function renderThumbnails() {
         thumb.draggable = false;
         thumb.style.width = thumb.style.height = "100px";
         thumb.style.objectFit = "cover";
+        thumb.style.borderRadius = "8px";
 
         // Клик для смены активного изображения
         thumb.addEventListener("click", () => {
@@ -139,13 +139,12 @@ function renderThumbnails() {
         del.textContent = "×";
         del.classList.add("delete-thumb-btn");
         del.addEventListener("click", e => {
-            e.stopPropagation();              // чтобы не переключал актив
-            allFiles.splice(idx, 1);          // убираем из массива
-            // если удалили активную, переключаем превью на новый первый
+            e.stopPropagation();
+            allFiles.splice(idx, 1);
             if (shopEditorPreviewImg.src === url) {
                 shopEditorPreviewImg.src = allFiles[0]?.url || "/mixlink/widgets/images/defult_product.svg";
             }
-            renderThumbnails();               // перерисуем всё заново
+            renderThumbnails();
         });
 
         // 3) Обёртка для позиционирования кнопки

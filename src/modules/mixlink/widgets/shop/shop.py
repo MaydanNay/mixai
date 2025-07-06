@@ -119,9 +119,6 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             if not product:
                 raise HTTPException(status_code=404, detail="Товар не найден")
             
-            # if existing_image_ids is None and not new_images:
-                # pass
-            # else:
             # 1) Удаляем физически те, кого нет в списке kept_ids
             kept_ids = existing_image_ids or []
             old_images = product.get("images", [])
