@@ -251,17 +251,17 @@
             
             // 2) навешиваем клики на все карточки товаров
             document.querySelectorAll('.shop-item').forEach(card => {
-                // const imagesJson = card.getAttribute('data-images-json');
-                // console.log('parsed imagesJson for', card.dataset.id, imagesJson);
-                // let images;
-                // try {
-                //     images = imagesJson ? JSON.parse(imagesJson) : [];
-                // } catch (e) {
-                //     console.error('Invalid JSON in data-images-json:', imagesJson, e);
-                //     images = [];
-                // }
-                
-                const images = JSON.parse(card.dataset.imagesJson || "[]");
+                const imagesJson = card.getAttribute('data-images-json');
+                console.log('parsed imagesJson for', card.dataset.id, imagesJson);
+                let images;
+                try {
+                    images = imagesJson ? JSON.parse(imagesJson) : [];
+                } catch (e) {
+                    console.error('Invalid JSON in data-images-json:', imagesJson, e);
+                    images = [];
+                }
+
+                // const images = JSON.parse(card.dataset.imagesJson || "[]");
                 card.addEventListener('click', () => {
                     openProductModal({
                         id: card.dataset.id,

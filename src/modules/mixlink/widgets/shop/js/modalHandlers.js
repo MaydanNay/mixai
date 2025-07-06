@@ -71,15 +71,23 @@ function openProductModal(product) {
 
 // Обработчики изменения количества и добавления в корзину
 function initProductModalHandlers() {
+    let currentQuantity = 1;
+    let currentProduct = null;
+
+    const productModal = document.getElementById("product-modal") || document.getElementById("public-product-modal");
+    const closeProductModalButton = document.getElementById("close-modal");
+    const decreaseBtn = document.getElementById("decrease");
+    const increaseBtn = document.getElementById("increase");
+    const quantityElem = document.getElementById("quantity");
+    const addToCartBtn = productModal?.querySelector(".add-to-cart");
     if (!productModal || !closeProductModalButton || !decreaseBtn || !increaseBtn || !quantityElem || !addToCartBtn) {
         return;
     }
 
-    if (closeProductModalButton) {
-        closeProductModalButton.addEventListener("click", () => {
-            productModal.style.display = "none";
-        });
-    }
+    closeProductModalButton.addEventListener("click", () => {
+        productModal.style.display = "none";
+    });
+
     decreaseBtn.addEventListener('click', () => {
         if (currentQuantity > 1) {
             currentQuantity--;
@@ -98,6 +106,7 @@ function initProductModalHandlers() {
         const existing = cart.find(item => item.id === currentProduct.id);
         if (existing) existing.quantity += currentQuantity;
         else cart.push({ ...currentProduct, quantity: currentQuantity });
+        // Сохраняем корзину в localStorage
         localStorage.setItem('cart', JSON.stringify(cart));
         showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
         productModal.style.display = 'none';
