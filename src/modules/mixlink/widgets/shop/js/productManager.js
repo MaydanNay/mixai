@@ -29,6 +29,7 @@ function createProductCard(product, isPreview = false) {
             openProductModal(product);
         }
     };
+
     return card;
 }
 
@@ -72,6 +73,9 @@ function updateProductList() {
 
 // Функция для получения товаров
 async function fetchProducts(retries = 3) {
+    // Показываем лоадер
+    LoadingOverlay.show(editorModal);
+    
     for (let i = 0; i < retries; i++) {
         try {
             const response = await fetch('/mixlink/products', {
@@ -103,12 +107,18 @@ async function fetchProducts(retries = 3) {
                 showNotification('Не удалось загрузить товары');
             }
             await new Promise(resolve => setTimeout(resolve, 1000));
+        } finally {
+            // Скрываем лоадер
+            LoadingOverlay.hide(editorModal);
         }
     }
 }
 
 // Функция для сохрания товаров
 async function saveProduct(formData) {
+    // Показываем лоадер
+    LoadingOverlay.show(editorModal);
+
     try {
         const response = await fetch('/mixlink/products/save', {
             method: 'POST',
@@ -139,6 +149,9 @@ async function saveProduct(formData) {
     } catch (error) {
         console.error('Ошибка:', error);
         showNotification('Не удалось сохранить продукт');
+    } finally{    
+        // Скрываем лоадер
+        LoadingOverlay.hide(editorModal);
     }
 }
 

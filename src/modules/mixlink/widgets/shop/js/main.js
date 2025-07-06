@@ -88,6 +88,7 @@ document.addEventListener("DOMContentLoaded", function () {
             formData.append('product_description', description);
             
             await handlePlainAndSave(formData);
+
             isSaving = false;
             shopEditorSaveButton.disabled = false;
             shopEditorModal.style.display = "none";
