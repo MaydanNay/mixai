@@ -52,9 +52,9 @@ function closeShopModal() {
 }
 
 let original = null;
-let dragEl   = null;
-let offsetX  = 0;
-let offsetY  = 0;
+let dragEl = null;
+let offsetX = 0;
+let offsetY = 0;
 
 // Функция для перемещения элемента перетаскивания
 function moveAt(pageX, pageY) {
@@ -111,7 +111,10 @@ function onPointerUp(e) {
 
 
 function renderThumbnails() {
+    // Очищаем контейнер
     shopEditorPreviewImgs.innerHTML = "";
+
+    // Показываем/скрываем кнопку «Загрузить ещё»
     shopEditorAddMoreBtn.style.display = allFiles.length ? 'inline-block' : 'none'
 
     allFiles.forEach(({url}, idx) => {
@@ -119,26 +122,38 @@ function renderThumbnails() {
         thumb.src = url;
         thumb.dataset.index = idx
         thumb.classList.toggle("active-thumb", idx === 0);
-        thumb.style.width = thumb.style.height = "100px";
-        thumb.style.objectFit = "cover";
         thumb.draggable = false;
+        // thumb.style.width = thumb.style.height = "100px";
+        // thumb.style.objectFit = "cover";
 
         // Клик для смены активного изображения
-        // thumb.addEventListener("click", () => {
-        const onClick = () => {
+        thumb.addEventListener("click", () => {
             shopEditorPreviewImg.src = url;
             shopEditorPreviewImgs.querySelectorAll("img").forEach(img => img.classList.remove('active-thumb'));
             thumb.classList.add('active-thumb');
-        // });
-        };
-        const onDown = (e) => onPointerDown(e);
+        });
+        thumb.addEventListener("pointerdown", onPointerDown);
 
-        thumb.addEventListener("click", onClick);
-        thumb.addEventListener("pointerdown", onDown);
-        shopEditorPreviewImgs.appendChild(thumb);
+        // 2) Кнопка удаления
+        const del = document.createElement("button");
+        del.textContent = "×";
+        del.classList.add("delete-thumb-btn");
+        del.addEventListener("click", e => {
+            e.stopPropagation();              // чтобы не переключал актив
+            allFiles.splice(idx, 1);          // убираем из массива
+            // если удалили активную, переключаем превью на новый первый
+            if (shopEditorPreviewImg.src === url) {
+                shopEditorPreviewImg.src = allFiles[0]?.url || "/mixlink/widgets/images/defult_product.svg";
+            }
+            renderThumbnails();               // перерисуем всё заново
+        });
 
-        // Очистка при удалении
-        thumb.dataset.listeners = JSON.stringify({ click: onClick, pointerdown: onDown });
+        // 3) Обёртка для позиционирования кнопки
+        const wrapper = document.createElement("div");
+        wrapper.classList.add("thumbnail-wrapper");
+        wrapper.append(thumb, del);
+
+        shopEditorPreviewImgs.appendChild(wrapper);
     });
 }
 

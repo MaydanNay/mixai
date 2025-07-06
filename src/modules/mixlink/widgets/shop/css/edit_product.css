@@ -530,3 +530,53 @@
     object-fit: contain;
     cursor: pointer;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.thumbnail-wrapper {
+  position: relative;
+  display: inline-block;
+  margin: 5px;
+}
+.thumbnail-wrapper img {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.thumbnail-wrapper img.active-thumb {
+  border-color: #007aff;
+}
+.delete-thumb-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  font-size: 14px;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+}
+.delete-thumb-btn:hover {
+  background: rgba(255, 0, 0, 0.8);
+}

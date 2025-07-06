@@ -90,19 +90,4 @@ function initProductModalHandlers() {
         quantityElem.textContent = currentQuantity;
         updateModalPrice();
     });
-
-    // // Добавление товара в корзину
-    // addToCartBtn.addEventListener('click', () => {
-    //     if (!currentProduct) return;
-
-    //     const existing = cart.find(item => item.id === currentProduct.id);
-    //     if (existing) existing.quantity += currentQuantity;
-    //     else cart.push({ ...currentProduct, quantity: currentQuantity });
-
-    //     // Сохраняем корзину в localStorage
-    //     localStorage.setItem('cart', JSON.stringify(cart));
-    //     showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
-    //     productModal.style.display = 'none';
-    //     updateCartUI();
-    // });
 }
