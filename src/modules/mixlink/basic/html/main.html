@@ -44,7 +44,6 @@
         .save-button-main:hover,
         .save-button-main:active {
             background-color: #d9d9d9;
-            /* transform: translateX(-50%) translateY(0) !important; */
             opacity: 1 !important;
             pointer-events: auto;
         }
@@ -52,6 +51,8 @@
             background-color: #888888;
             transform: scale(0.95);
         }
+        .widget { cursor: grab; }
+        .widget:active { cursor: grabbing; }
     </style>
 {% endblock %}
 
@@ -60,6 +61,8 @@
 
     <div class="profile-edit-container">
         <form id="edit-profile-form" enctype="multipart/form-data">
+            <input type="hidden" name="blocks_order" id="blocks-order-field">
+
             <!-- Предпросмотр текущей обложки -->
             <div class="profile-cover-image"
                 {% if cover_image %}
@@ -252,8 +255,34 @@
 
     <script src="/mixlink/widgets/cart/icon_cart.js"></script>
     <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", () => {
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.querySelector('.widget-container');
+
+            // 1) Запускаем Sortable
+            const sortable = Sortable.create(container, {
+                animation: 150,            // плавная анимация при перетаскивании
+                handle: '.widget',         // перетаскивать можно за весь блок
+                draggable: '.widget',      // именно эти элементы
+                onEnd: () => {             // когда бросили блок — обновляем порядок
+                    saveBlocksOrder();
+                }
+            });
+
+            // 2) Функция сохранения порядка
+            function saveBlocksOrder() {
+                const ids = Array.from(container.children)
+                    .map(w => w.dataset.id)
+                    .filter(id => id);  // отбрасываем «новые» блоки без data-id
+                document.getElementById('blocks-order-field').value = JSON.stringify(ids);
+            }
+            // Запишем начальный порядок при загрузке:
+            saveBlocksOrder();
+
+            
+            
+            
             // Логика кнопки "Сохранить"
             const btn = document.getElementById("save-button");
             let inactivityTimer;
@@ -272,6 +301,7 @@
             ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt =>
                 document.addEventListener(evt, showBtn, { passive: true })
             );
+
             window.addEventListener("blur", () => resetTimer());
             window.addEventListener("focus", showBtn);
 

@@ -205,6 +205,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         description: Optional[str] = Form(None),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
+        blocks_order: Optional[str] = Form(None),
         current_user: dict = Depends(get_current_user_optional)
     ):
         if current_user is None:
@@ -312,6 +313,29 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             current_avatar = old_avatar
 
+        row = await db_conn.execute_query(
+            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
+            (business_id,)
+        )
+        # достали из БД или из current_user
+        raw_blocks = row[0].get("business_blocks") or "[]"
+        blocks = json.loads(raw_blocks) if isinstance(raw_blocks, str) else raw_blocks
+
+        if blocks_order:
+            try:
+                ids = json.loads(blocks_order)  # e.g. ["id3","id1","id2"]
+                # создаём мапу для быстрого поиска
+                block_map = {b["id"]: b for b in blocks}
+                # переупорядочиваем, отбрасывая неизвестные id
+                new_blocks = [block_map[i] for i in ids if i in block_map]
+                # (по желанию можно добавить в конец те, что не попали в ids)
+                leftover = [b for b in blocks if b["id"] not in ids]
+                all_blocks = new_blocks + leftover
+            except json.JSONDecodeError:
+                all_blocks = blocks
+        else:
+            all_blocks = blocks
+
         # Обновляем запись в БД
         query = """
             UPDATE managers_and_businesses.businesses
@@ -320,16 +344,23 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 business_description = $4,
                 business_profile_cover_image = $5,
                 business_profile_avatar_image = $6,
+                business_blocks = $7,
                 updated_at = NOW()
             WHERE business_id = $1
         """
-        params = (business_id, new_mxr, new_business_name, new_description, current_cover, current_avatar)
+        params = (business_id, new_mxr, new_business_name, new_description, current_cover, current_avatar, json.dumps(all_blocks))
         try:
             await db_conn.execute_query(query, params, fetch=False)
             return {"url": f"/{new_mxr}"}
         except Exception as e:
             logging.error(f"Ошибка базы данных: {e}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {e}")
+
+
+
+
+
+
 
     @mix_link.post("/mixlink/delete/avatar")
     async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
