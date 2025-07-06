@@ -30,7 +30,7 @@ const LoadingOverlay = (function() {
             width: 70px; 
             height: 70px;
             border: none;
-            animation: overlay-spin 0.8s linear infinite;
+            animation: overlay-spin 1.5s linear infinite;
         }
         @keyframes overlay-spin {
             to { transform: rotate(360deg); }
