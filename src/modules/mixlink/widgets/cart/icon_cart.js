@@ -70,11 +70,11 @@ document.addEventListener("DOMContentLoaded", () => {
         let unitPrice = parseFloat(priceElement?.getAttribute("data-price")) || parseFloat(priceElement?.textContent) || 0;
     
         // console.log(`🎯 Добавляем товар: ${name}, 1 x : ${unitPrice} ₸, Количество: ${quantity}`);
+        showNotification(`Товар "${currentProduct.name}" добавлен в корзину!`);
+        
         // console.log("🔍 Проверка блока цены:", priceElement?.outerHTML);
     
-        if (!unitPrice) {
-            console.error("🚨 Ошибка! Неверная цена товара:", unitPrice);
-        }
+        if (!unitPrice) console.error("🚨 Ошибка! Неверная цена товара:", unitPrice);
     
         const existingProduct = cart.find(item => item.name === name);
         if (existingProduct) {
@@ -86,12 +86,12 @@ document.addEventListener("DOMContentLoaded", () => {
         updateCartUI();
     }
     
-    // Удаление товара
+// Удаление товара
 function removeFromCart(event) {
     if (event.target.classList.contains("remove-from-cart")) {
         const index = parseInt(event.target.dataset.index);
         cart.splice(index, 1);
-        localStorage.setItem("cart", JSON.stringify(cart)); // ✅ Сохранение
+        localStorage.setItem("cart", JSON.stringify(cart));
         updateCartUI();
     }
 }
@@ -110,9 +110,7 @@ function increaseQuantity(event) {
 function decreaseQuantity(event) {
     if (event.target.classList.contains("decrease-quantity")) {
         const index = parseInt(event.target.dataset.index);
-        if (cart[index].quantity > 1) {
-            cart[index].quantity -= 1;
-        } // Если количество уже 1, просто не уменьшаем его дальше
+        if (cart[index].quantity > 1) cart[index].quantity -= 1;
         localStorage.setItem("cart", JSON.stringify(cart));
         updateCartUI();
     }
