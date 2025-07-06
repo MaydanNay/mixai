@@ -250,21 +250,21 @@
             initProductModalHandlers();
             
             // 2) навешиваем клики на все карточки товаров
-            document.querySelectorAll('.shop-item').forEach(card => {
-                let images;
-                const imagesJson = card.getAttribute('data-images-json');
-                console.log('parsed imagesJson for', card.dataset.id, imagesJson);
-                images = imagesJson ? JSON.parse(imagesJson) : [];
-                card.addEventListener('click', () => {
-                    openProductModal({
-                        id: card.dataset.id,
-                        name: card.dataset.name,
-                        price: card.dataset.price,
-                        description: card.dataset.description,
-                        images: images
-                    });
-                });
-            });
+            // document.querySelectorAll('.shop-item').forEach(card => {
+            //     let images;
+            //     const imagesJson = card.getAttribute('data-images-json');
+            //     console.log('parsed imagesJson for', card.dataset.id, imagesJson);
+            //     images = imagesJson ? JSON.parse(imagesJson) : [];
+            //     card.addEventListener('click', () => {
+            //         openProductModal({
+            //             id: card.dataset.id,
+            //             name: card.dataset.name,
+            //             price: card.dataset.price,
+            //             description: card.dataset.description,
+            //             images: images
+            //         });
+            //     });
+            // });
         });
     </script>
     <script>
@@ -276,6 +276,7 @@
                     textarea.style.height = `${textarea.scrollHeight}px`;
                 }
                 autoResizeTextarea(descPublic);
+                descPublic.addEventListener('input', () => autoResizeTextarea(descPublic));
             }
         });
     </script>

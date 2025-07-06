@@ -124,15 +124,21 @@ function renderThumbnails() {
         thumb.draggable = false;
 
         // Клик для смены активного изображения
-        thumb.addEventListener("click", () => {
+        // thumb.addEventListener("click", () => {
+        const onClick = () => {
             shopEditorPreviewImg.src = url;
             shopEditorPreviewImgs.querySelectorAll("img").forEach(img => img.classList.remove('active-thumb'));
             thumb.classList.add('active-thumb');
-        });
+        // });
+        };
+        const onDown = (e) => onPointerDown(e);
 
-        // Поддержка мыши и касания для перетаскивания изображений
-        thumb.addEventListener("pointerdown", onPointerDown);
+        thumb.addEventListener("click", onClick);
+        thumb.addEventListener("pointerdown", onDown);
         shopEditorPreviewImgs.appendChild(thumb);
+
+        // Очистка при удалении
+        thumb.dataset.listeners = JSON.stringify({ click: onClick, pointerdown: onDown });
     });
 }
 
@@ -160,6 +166,12 @@ function resetEditForm() {
 
     // Прячем кнопки
     if (shopEditorAddMoreBtn) shopEditorAddMoreBtn.style.display   = "none";
+    
+    shopEditorPreviewImgs.querySelectorAll("img").forEach(thumb => {
+        const { click, pointerdown } = JSON.parse(thumb.dataset.listeners || "{}");
+        if (click) thumb.removeEventListener("click", click);
+        if (pointerdown) thumb.removeEventListener("pointerdown", pointerdown);
+    });
 }
 
 // Функция для открытия модального окна редактирования товара

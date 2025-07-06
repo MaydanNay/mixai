@@ -91,10 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Сабмит формы через Fetch
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-
-        // Собираем FormData и **перезаписываем** ключ 'mxr'
         const formData = new FormData(form);
-
         try {
             const response = await fetch('/mixlink/save', {
                 method: 'POST',
@@ -118,7 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const desc = document.getElementById('page-description');
     const counter = document.getElementById('char-counter');
 
-    if (desc && counter) { // Проверяем, что элементы существуют
+    if (desc && counter) {
         // Счетчик символов для описания
         counter.textContent = `${desc.value.length}/300`;
         desc.addEventListener('input', () => {

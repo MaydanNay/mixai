@@ -88,7 +88,10 @@ async function fetchProducts(retries = 3) {
                 }
                 return;
             }
-            const data = await response.json();
+            const data = await response.json().catch(err => {
+                console.error("Ошибка парсинга JSON:", err);
+                return { products: [] };
+            });
             console.log("Received data:", data);
 
             products = data.products || [];

@@ -39,15 +39,13 @@ function openProductModal(product) {
     priceElem.dataset.price = product.price;
     updateModalPrice();
 
+    const imgs = product.images || [];
 
     // 1) Сразу подставить главное превью первым изображением
-    if (mainPreview) {
-        mainPreview.src = imgs.length ? imgs[0].url : "/mixlink/widgets/images/defult_product.svg";
-    }
+    mainPreview.src = imgs.length ? imgs[0].url : "/mixlink/widgets/images/defult_product.svg";
 
     // Галерея изображений
     imagesPreview.innerHTML = "";
-    const imgs = product.images || [];
     imgs.forEach((img, idx) => {
         const thumb = document.createElement("img");
         thumb.src = img.url;
