@@ -123,8 +123,8 @@ function renderThumbnails() {
         thumb.dataset.index = idx
         thumb.classList.toggle("active-thumb", idx === 0);
         thumb.draggable = false;
-        // thumb.style.width = thumb.style.height = "100px";
-        // thumb.style.objectFit = "cover";
+        thumb.style.width = thumb.style.height = "100px";
+        thumb.style.objectFit = "cover";
 
         // Клик для смены активного изображения
         thumb.addEventListener("click", () => {
