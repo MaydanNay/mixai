@@ -27,7 +27,6 @@ function openProductModal(product) {
     currentQuantity = 1;
     quantityElem.textContent = currentQuantity;
 
-    let currentIndex = 0;
     const imgs = product.images || [];
     const mainPreview = document.getElementById("main-preview");
     const imagesPreview = document.getElementById("images-preview");
@@ -73,6 +72,10 @@ function openProductModal(product) {
 
 // Обработчики изменения количества и добавления в корзину
 function initProductModalHandlers() {
+    if (!productModal || !closeBtn || !decreaseBtn || !increaseBtn || !quantityElem) {
+        return;
+    }
+
     if (closeProductModalButton) {
         closeProductModalButton.addEventListener("click", () => {
             productModal.style.display = "none";
