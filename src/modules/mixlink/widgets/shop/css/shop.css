@@ -222,13 +222,13 @@
 
 /* Превращаем сам <img> в блочный элемент-контейнер */
 .images-preview-container img {
-  display: block;
-  width: 100px;
-  height: 100px;
-  background: #1b1b1b;
-  border-radius: 12px;
-  object-fit: contain;     /* или cover */
-  object-position: center;
+    display: block;
+    width: 100px;
+    height: 100px;
+    background: #1b1b1b;
+    border-radius: 12px;
+    object-fit: contain;
+    object-position: center;
 }
 
 .images-preview-container img:active {
@@ -241,8 +241,8 @@
 }
 
 .images-preview-container img.dragging {
-  cursor: grabbing;
-  opacity: 0.7;
+    cursor: grabbing;
+    opacity: 0.7;
 }
 
 .main-preview-container img {
