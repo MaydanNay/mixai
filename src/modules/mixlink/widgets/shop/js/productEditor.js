@@ -5,19 +5,9 @@ let currentEditIndex = null;
 const shopModal = document.getElementById("modal-shop-modal");
 const closeShopButton = shopModal?.querySelector(".close-modal-button") ?? null;
 const shopWidget = document.querySelector('.widget[data-type="shop"]');
-const editorModal = document.getElementById("shop-editor-modal");
-const nameInput = document.getElementById("shop-editor-name");
-const priceInput = document.getElementById("shop-editor-price");
-const quantityInput = document.getElementById("shop-editor-quantity");
-const descInput = document.getElementById("shop-editor-description");
-const imageInput = document.getElementById("shop-editor-image-input");
-const previewImg = document.getElementById("shop-editor-preview-img");
-const previewContainer = document.getElementById("shop-editor-preview-imgs");
-const saveBtn = editorModal.querySelector("#save-product");
-const deleteBtn = editorModal.querySelector(".delete-button");
-const closeEditBtn = editorModal.querySelector(".close-modal");
-const shopEditorModal = document.getElementById("shop-editor-modal");
 
+const shopEditorModal = document.getElementById("shop-editor-modal");
+const closeEditBtn = shopEditorModal.querySelector(".close-modal");
 const shopEditProductName = document.getElementById("shop-editor-name");
 const shopEditProductPrice = document.getElementById("shop-editor-price");
 const shopEditProductQuantity = document.getElementById("shop-editor-quantity");
@@ -26,7 +16,7 @@ const shopEditorImageInput = document.getElementById("shop-editor-image-input");
 const shopEditorPreviewImg = document.getElementById("shop-editor-preview-img");
 const shopEditorPreviewImgs = document.getElementById("shop-editor-preview-imgs");
 const shopEditorAddMoreBtn = document.getElementById("shop-editor-add-more");
-const shopEditorSaveButton = shopEditorModal.querySelector("#save-product");
+const shopEditorSaveButton = shopEditorModal.querySelector("#save-button");
 const shopEditorDeleteButton = shopEditorModal ? shopEditorModal.querySelector(".delete-button") : null;
 
 // Функция для открытия модального окна магазина
@@ -58,8 +48,8 @@ let offsetY = 0;
 
 // Функция для перемещения элемента перетаскивания
 function moveAt(pageX, pageY) {
-  dragEl.style.left = `${pageX - offsetX}px`;
-  dragEl.style.top  = `${pageY - offsetY}px`;
+    dragEl.style.left = `${pageX - offsetX}px`;
+    dragEl.style.top  = `${pageY - offsetY}px`;
 }
 
 function onPointerDown(e) {

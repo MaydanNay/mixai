@@ -106,7 +106,6 @@ body.modal-open {
   margin-top: 10px;
 }
 
-
 .image-placeholder.small {
   width: 180px;
   height: 180px;
@@ -178,7 +177,6 @@ body.modal-open {
     max-width: 600px;
 }
 
-.save-button-block, 
 .delete-block-btn {
     width: 48%;
     max-width: 300px;
@@ -192,9 +190,4 @@ body.modal-open {
     text-align: center;
     transition: background-color 0.3s ease, transform 0.2s ease;
     box-sizing: border-box;
-}
-
-.save-button-block:active {
-    background-color: #888888;
-    transform: scale(0.95);
 }

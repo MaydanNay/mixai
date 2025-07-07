@@ -244,7 +244,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         current_cover = old_cover
         if cover_image and cover_image.filename:
             try:
-                # Удаляем старую обложку, если была
                 if old_cover:
                     try:
                         os.remove(os.path.join(UPLOAD_DIR, os.path.basename(old_cover)))
@@ -313,22 +312,17 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             current_avatar = old_avatar
 
-        row = await db_conn.execute_query(
-            "SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1",
-            (business_id,)
-        )
-        # достали из БД или из current_user
+        row = await db_conn.execute_query("""
+            SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
+        """, (business_id,))
         raw_blocks = row[0].get("business_blocks") or "[]"
         blocks = json.loads(raw_blocks) if isinstance(raw_blocks, str) else raw_blocks
 
         if blocks_order:
             try:
-                ids = json.loads(blocks_order)  # e.g. ["id3","id1","id2"]
-                # создаём мапу для быстрого поиска
+                ids = json.loads(blocks_order)
                 block_map = {b["id"]: b for b in blocks}
-                # переупорядочиваем, отбрасывая неизвестные id
                 new_blocks = [block_map[i] for i in ids if i in block_map]
-                # (по желанию можно добавить в конец те, что не попали в ids)
                 leftover = [b for b in blocks if b["id"] not in ids]
                 all_blocks = new_blocks + leftover
             except json.JSONDecodeError:

@@ -27,10 +27,10 @@ const LoadingOverlay = (function() {
             z-index: 9999;
         }
         .${SPINNER_CLASS} {
-            width: 70px; 
-            height: 70px;
+            width: 90px; 
+            height: 90px;
             border: none;
-            animation: overlay-spin 1.5s linear infinite;
+            animation: overlay-spin 1.7s linear infinite;
         }
         @keyframes overlay-spin {
             to { transform: rotate(360deg); }
@@ -79,7 +79,7 @@ const LoadingOverlay = (function() {
         },
 
         /**
-            * Скрыть оверлей в container (по умолчанию — document.body)
+            * Скрыть оверлей в container
             * @param {HTMLElement} container
         */
         hide(container = document.body) {

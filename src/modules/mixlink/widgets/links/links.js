@@ -10,13 +10,6 @@ document.addEventListener('DOMContentLoaded', () => {
     
     let sortableInstance = null;
 
-    // Функция для отображения спиннера
-    function showLoadingSpinner() {
-        const spinner = document.createElement('div');
-        spinner.classList.add('loading-spinner');
-        document.body.appendChild(spinner);
-    }
-
     // Функция для скрытия спиннера
     function hideLoadingSpinner() {
         const spinner = document.querySelector('.loading-spinner');
@@ -100,7 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (response.status === 400) {
                     showNotification('Некорректные данные');
                 } else {
-                    // Получаем текст ошибки от сервера
                     const errorData = await response.json();
                     showNotification(errorData.detail || 'Не удалось сохранить ссылки');
                 }

@@ -74,8 +74,8 @@ function updateProductList() {
 // Функция для получения товаров
 async function fetchProducts(retries = 3) {
     // Показываем лоадер
-    LoadingOverlay.show(editorModal);
-    
+    LoadingOverlay.show(shopEditorModal);
+
     for (let i = 0; i < retries; i++) {
         try {
             const response = await fetch('/mixlink/products', {
@@ -109,7 +109,7 @@ async function fetchProducts(retries = 3) {
             await new Promise(resolve => setTimeout(resolve, 1000));
         } finally {
             // Скрываем лоадер
-            LoadingOverlay.hide(editorModal);
+            LoadingOverlay.hide(shopEditorModal);
         }
     }
 }
@@ -117,7 +117,7 @@ async function fetchProducts(retries = 3) {
 // Функция для сохрания товаров
 async function saveProduct(formData) {
     // Показываем лоадер
-    LoadingOverlay.show(editorModal);
+    LoadingOverlay.show(shopEditorModal);
 
     try {
         const response = await fetch('/mixlink/products/save', {
@@ -151,7 +151,7 @@ async function saveProduct(formData) {
         showNotification('Не удалось сохранить продукт');
     } finally{    
         // Скрываем лоадер
-        LoadingOverlay.hide(editorModal);
+        LoadingOverlay.hide(shopEditorModal);
     }
 }
 

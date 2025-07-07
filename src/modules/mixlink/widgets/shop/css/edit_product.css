@@ -98,8 +98,7 @@
     gap: 15px;
 }
 
-#save-product,
-#save-button-block {
+#save-product {
     width: 48%;
     max-width: 155px;
     padding: 16px 20px;
@@ -117,8 +116,7 @@
     font-weight: 600;
 }
 
-#save-product:hover
-#save-button-block:hover {
+#save-product:hover {
     background-color: #d9d9d9;
     transform: scale(1.05);
 }
@@ -273,7 +271,7 @@
     display: flex;
 }
   
-  /* Внутренний контейнер с контентом */
+/* Внутренний ко нтейнер с контентом */
 .product-modal-content {
     background: #101010;
     width: 420px; /* Можно подогнать под нужную ширину */
@@ -493,7 +491,7 @@
   height: 100px;
   background: #1b1b1b;
   border-radius: 12px;
-  object-fit: contain;
+  object-fit: contain;     /* или cover */
   object-position: center;
 }
 

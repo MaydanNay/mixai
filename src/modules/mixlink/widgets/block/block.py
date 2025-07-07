@@ -3,21 +3,22 @@ import os
 import json
 import uuid
 import logging
+import aiofiles
 import validators
 from PIL import Image
 from urllib.parse import urlparse
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.bots.utils.process_user_image import resize_image, compress_image
+from src.modules.bots.utils.process_user_image import compress_image
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business_profile"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+SIZE_MAP = {"large": (380, 180), "small": (180, 180),}
 
 def block(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/save_block")
@@ -68,21 +69,35 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             try:
                 # Читаем «сырые» байты и открываем PIL-объект
                 raw = await block_image.read()
+                orig_size = len(raw)
+                logging.info(f"[save_block] Исходный размер файла: {orig_size} байт")
                 img = Image.open(io.BytesIO(raw)).convert("RGB")
 
-                # Жестко ресайзим до нужного размера блока
-                img = resize_image(img, block_size)
+                # Физический ресайз под large/small
+                target_w, target_h = SIZE_MAP.get(block_size, SIZE_MAP["large"])
+                orig_w, orig_h = img.size
+                ratio = min(target_w/orig_w, target_h/orig_h)
+                if ratio < 1:
+                    new_w, new_h = int(orig_w*ratio), int(orig_h*ratio)
+                    img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+                    logging.info(f"[save_block] Сжато до {new_w}×{new_h}")
+                else:
+                    logging.info(f"[save_block] Оригинал {orig_w}×{orig_h} уже меньше {target_w}×{target_h}")
 
-                # Сжимаем в JPEG (quality можно регулировать)
-                jpeg_io = compress_image(img, quality=30, format="WEBP")
-                if jpeg_io is None:
-                    raise Exception("compress_image_to_bytes вернул None")
+                # Сжимаем её в WEBP (или JPEG)
+                buf = compress_image(img, quality=30, format="WEBP")
+                if buf is None:
+                    raise HTTPException(500, "Не удалось сжать изображение")
+                compressed_size = buf.getbuffer().nbytes
+                logging.info(f"[save_block] Размер после компрессии: {compressed_size} байт")
 
-                # Сохраняем на диск под новым именем
                 filename = f"block_{business_id}_{uuid.uuid4().hex}.webp"
-                fullpath = os.path.join(UPLOAD_DIR, filename)
-                with open(fullpath, "wb") as f:
-                    f.write(jpeg_io.getvalue())
+                save_path = os.path.join(UPLOAD_DIR, filename)
+                async with aiofiles.open(save_path, 'wb') as f:
+                    await f.write(buf.getvalue())
+
+                file_on_disk_size = os.path.getsize(save_path)
+                logging.info(f"[save_block] Размер файла на диске: {file_on_disk_size} байт")
 
                 # Отмечаем публичный путь
                 block_path = f"/uploads_business/{filename}"

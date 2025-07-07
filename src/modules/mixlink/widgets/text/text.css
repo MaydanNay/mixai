@@ -199,38 +199,6 @@
     color:#CFCFCF;
 }
 
-/* Кнопка сохранить */
-.save-button {
-    width: 48%;
-    max-width: 300px;
-    padding: 16px 20px;
-    margin: 30px auto 40px auto;
-    display: block;
-    text-align: center;
-    background-color: #CFCFCF;
-    color: #000;
-    border: none;
-    border-radius: 40px;
-    font-size: 15px;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-}
-
-.save-button:hover {
-    background-color: #d9d9d9;
-    transform: scale(1.05);
-}
-
-.save-button:active {
-    background-color: #888888;
-    transform: scale(0.95);
-}
-
-
-
-
 .text-preview-public.large {
     width: 100%;
     margin-right: 0;
