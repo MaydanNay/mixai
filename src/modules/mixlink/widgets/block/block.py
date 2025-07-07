@@ -18,7 +18,7 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business_profile"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
-SIZE_MAP = {"large": (380, 180), "small": (180, 180),}
+SIZE_MAP = {"large": (760, 360), "small": (360, 360),}
 
 def block(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/save_block")
@@ -80,7 +80,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                 if ratio < 1:
                     new_w, new_h = int(orig_w*ratio), int(orig_h*ratio)
                     img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
-                    logging.info(f"[save_block] Сжато до {new_w}×{new_h}")
+                    logging.info(f"[save_block] Оригинал {orig_w}×{orig_h} сжато до {new_w}×{new_h}")
                 else:
                     logging.info(f"[save_block] Оригинал {orig_w}×{orig_h} уже меньше {target_w}×{target_h}")
 
