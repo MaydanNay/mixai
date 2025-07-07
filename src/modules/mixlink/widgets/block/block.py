@@ -1,5 +1,6 @@
 import io
 import os
+from io import BytesIO
 import json
 import uuid
 import logging
@@ -85,13 +86,20 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                     logging.info(f"[save_block] Оригинал {orig_w}×{orig_h} уже меньше {target_w}×{target_h}")
 
                 # Сжимаем её в WEBP (или JPEG)
-                buf = compress_image(img, quality=30, format="WEBP")
+                orig_pixels = orig_w * orig_h
+                if orig_pixels > 500_000:
+                    q = 85
+                elif orig_pixels > 200_000:
+                    q = 75
+                else:
+                    q = 60
+                buf = compress_image(img, quality=q, format="JPEG")
                 if buf is None:
                     raise HTTPException(500, "Не удалось сжать изображение")
                 compressed_size = buf.getbuffer().nbytes
                 logging.info(f"[save_block] Размер после компрессии: {compressed_size} байт")
 
-                filename = f"block_{business_id}_{uuid.uuid4().hex}.webp"
+                filename = f"block_{business_id}_{uuid.uuid4().hex}.jpg"
                 save_path = os.path.join(UPLOAD_DIR, filename)
                 async with aiofiles.open(save_path, 'wb') as f:
                     await f.write(buf.getvalue())

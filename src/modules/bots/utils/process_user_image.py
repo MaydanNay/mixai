@@ -30,10 +30,10 @@ def resize_image(image, scale_factor=1.5):
         return image
 
 # Сжимает изображение и возвращает BytesIO
-def compress_image(image, quality=30, format="JPEG"):
+def compress_image(image, quality=30, format="JPEG", optimize=True, progressive=False):
     try:
         compressed_io = BytesIO()
-        image.save(compressed_io, format=format, quality=quality)
+        image.save(compressed_io, format=format, quality=quality, optimize=optimize, progressive=progressive)
         compressed_io.seek(0)
         logging.info("Изображение сжато")
         return compressed_io
