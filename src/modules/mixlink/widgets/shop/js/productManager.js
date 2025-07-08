@@ -65,8 +65,16 @@ function updateProductList() {
         emptyShopMessage.style.display = products.length === 0 ? "block" : "none";
     }
 
-    products
-    // .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    products.slice() 
+        // .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        .sort((a, b) => {
+            const ao = a.order, bo = b.order;
+            if (ao != null && bo != null) return ao - bo;          // оба вручную упорядочены
+            if (ao != null)                return -1;              // a упорядочен, b нет
+            if (bo != null)                return  1;              // b упорядочен, a нет
+            // оба без order — по дате (свежие первыми)
+            return new Date(b.created_at) - new Date(a.created_at);
+        })
         .forEach((product) => {
             shopItemsContainer.appendChild(createProductCard(product, false));
             shopContentContainer.appendChild(createProductCard(product, true));
@@ -101,6 +109,9 @@ async function fetchProducts(retries = 3) {
             console.log("Received data:", data);
 
             products = data.products || [];
+            products.forEach((p, i) => {
+                p.order = (p.order != null ? p.order : null);
+            });
             updateProductList();
             return;
         } catch (error) {
@@ -189,5 +200,21 @@ async function deleteProduct(productId) {
     } catch (error) {
         console.error('Ошибка:', error);
         showNotification('Не удалось удалить продукт');
+    }
+}
+
+async function saveOrderOnServer(payload) {
+    try {
+        const res = await fetch('/mixlink/products/reorder', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ order: payload }),
+            credentials: 'include'
+        });
+        if (!res.ok) throw new Error(`Ошибка ${res.status}`);
+        showNotification('Порядок сохранён!');
+    } catch (err) {
+        console.error(err);
+        showNotification('Не удалось сохранить порядок', 'error');
     }
 }

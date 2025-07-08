@@ -316,21 +316,25 @@
             saveBlocksOrder();
 
             
-            // теперь Sortable для карточек товаров
-            const shopItemsContainer = document.getElementById('shop-items');
-            if (shopItemsContainer) {
-                Sortable.create(shopItemsContainer, {
-                animation: 150,
-                handle: '.drag-handle',   // тащим только за ⋮⋮
-                draggable: '.shop-item',     // именно карточки товаров
-                onEnd: evt => {
-                    // поменять порядок в вашем массиве products
-                    const moved = products.splice(evt.oldIndex, 1)[0];
-                    products.splice(evt.newIndex, 0, moved);
-                    updateProductList();
-                }
-                });
-            }
+            // // теперь Sortable для карточек товаров
+            // const shopItemsContainer = document.getElementById('shop-items');
+            // if (shopItemsContainer) {
+            //     Sortable.create(shopItemsContainer, {
+            //     animation: 150,
+            //     handle: '.drag-handle',
+            //     draggable: '.shop-item',
+            //     onEnd: evt => {
+            //         // убираем элемент из массива и вставляем на новую позицию
+            //         const [moved] = products.splice(evt.oldIndex, 1);
+            //         products.splice(evt.newIndex, 0, moved);
+
+            //         // теперь переприсваиваем каждому correct order
+            //         products.forEach((p, idx) => p.order = idx);
+            //         updateProductList();
+            //         saveOrderOnServer(products.map(p => ({ id: p.id, order: p.order })));
+            //     }
+            //     });
+            // }
 
 
 

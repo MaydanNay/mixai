@@ -9,7 +9,7 @@ from PIL import Image
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
 from qdrant_client.models import Filter, FieldCondition, MatchValue, FilterSelector
-from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
+from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.qdrant.ingest import insert_qdrant, qdrant
 from src.database.db_connection import db_conn
@@ -45,7 +45,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             else:
                 products_list = []
         
-        products_list.sort(key=lambda p: p.get("created_at", ""), reverse=True)
+        # products_list.sort(key=lambda p: p.get("created_at", ""), reverse=True)
 
         return {"products": products_list}
 
@@ -153,7 +153,8 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 "quantity": product_quantity,
                 "description": product_description or "",
                 "images": new_images,
-                "created_at": created_at
+                "created_at": created_at,
+                "order": None
             }
             existing_products.append(new_product)
 
@@ -175,6 +176,60 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         await insert_qdrant(records_for_ingest)
 
         return {"products": existing_products}
+
+
+    @mix_link.post("/mixlink/products/reorder")
+    async def reorder_products(
+        payload: Dict[str, List[str]] = Body(...),
+        current_user: dict = Depends(get_current_user_optional)
+    ):
+        if current_user is None:
+            raise HTTPException(status_code=401, detail="Неавторизованный")
+        business_id = current_user["business_id"]
+
+        new_order: List[str] = payload.get("order", [])
+        if not isinstance(new_order, list):
+            raise HTTPException(status_code=400, detail="Неверный формат порядка")
+
+        # Считываем текущее JSON из БД
+        row = await db_conn.execute_query("""
+            SELECT business_products
+            FROM managers_and_businesses.businesses
+            WHERE business_id = $1
+        """, (business_id,))
+        existing_products = []
+        if row and row[0].get("business_products") is not None:
+            raw = row[0]["business_products"]
+            existing_products = json.loads(raw) if isinstance(raw, str) else raw
+
+        # Индексируем по ID для быстрого доступа
+        prod_map = {p["id"]: p for p in existing_products}
+
+        # Собираем новый массив в переданном порядке
+        reordered = []
+        for pid in new_order:
+            if pid in prod_map:
+                reordered.append(prod_map.pop(pid))
+
+        # Оставшиеся (не вошедшие в new_order) — в конец
+        reordered.extend(prod_map.values())
+
+        # Выставляем order
+        for idx, prod in enumerate(reordered):
+            prod["order"] = idx
+
+        # Сохраняем обратно в БД
+        try:
+            await db_conn.execute_query("""
+                UPDATE managers_and_businesses.businesses
+                SET business_products = $2, updated_at = NOW()
+                WHERE business_id = $1
+            """, (business_id, json.dumps(reordered)), fetch=False)
+        except Exception as e:
+            logging.error(f"[reorder_products] Ошибка при обновлении порядка: {e}")
+            raise HTTPException(status_code=500, detail="Не удалось сохранить порядок продуктов")
+
+        return {"products": reordered}
 
 
     @mix_link.delete("/mixlink/products/delete")
