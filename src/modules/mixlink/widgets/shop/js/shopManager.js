@@ -34,19 +34,26 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Обработчики загрузки и обрезки изображений
     shopEditorImageInput.addEventListener("change", () => {
-        Array.from(shopEditorImageInput.files).forEach(file => {
+        const files = Array.from(shopEditorImageInput.files);
+        const validExt = /\.(jpe?g|png)$/i;
+
+        files.forEach(file => {
+            if (!validExt.test(file.name)) {
+                showNotification('Формат изображения может быть только JPG, JPEG или PNG.', 'error');
+                return;
+            }
+            // А иначе — создаём preview
             const url = URL.createObjectURL(file);
             allFiles.push({ id: null, url, file });
         });
+
+        if (allFiles.length) {
+            // Обновляем главное превью только если есть хоть один валидный файл
+            shopEditorPreviewImg.src = allFiles[0].url;
+            shopEditorPreviewImg.style.display = "block";
+            shopEditorAddMoreBtn.style.display = 'inline-block';
+        }
         renderThumbnails();
-
-        // Обновляем главное превью
-        shopEditorPreviewImg.src = allFiles[0].url;
-
-        // Показываем кнопку «Загрузить еще»
-        shopEditorAddMoreBtn.style.display = 'inline-block';
-        
-        // Сбрасываем input
         shopEditorImageInput.value = "";
     });
    shopEditorAddMoreBtn.addEventListener("click", () => shopEditorImageInput.click());
