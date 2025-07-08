@@ -63,11 +63,15 @@
             top: 8px;
             left: 8px;
             font-size: 1.2em;      /* по вкусу */
-            cursor: grab;
             z-index: 10;
-            user-select: none;
             opacity: 0.6;           /* чуть прозрачнее, чтобы не слишком бросалось в глаза */
             transition: opacity .2s;
+
+            cursor: grab;
+            font-size: 24px;
+            color: #aaa;
+            user-select: none;
+            /* padding-left: 10px; */
         }
         .drag-handle:hover {
             opacity: 1;

@@ -108,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function setupDragAndDrop() {
         if (sortableInstance) sortableInstance.destroy();
         sortableInstance = new Sortable(linkContainer, {
-            handle: '.drag-handle', // за что захватывать элемент
+            handle: '.drag-handle-link', // за что захватывать элемент
             animation: 300, // плавность анимации перетаскивания
             onEnd: () => { 
                 saveLinkWidgetState();
@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const linkInput = document.createElement('div');
         linkInput.classList.add('link-input');
         linkInput.innerHTML = `
-            <span class="drag-handle">⋮⋮</span>
+            <span class="drag-handle-link">⋮⋮</span>
             <input type="text" placeholder="Вставьте ссылку" class="custom-link-field" value="${link}">
             <img src="" alt="Custom Link Icon" class="custom-link-icon hidden">
             <button type="button" class="remove-link-btn">✖</button>

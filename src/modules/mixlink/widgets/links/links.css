@@ -124,7 +124,7 @@
     display: none;
 }
 
-.drag-handle {
+.drag-handle-link {
     cursor: grab;
     font-size: 24px;
     color: #aaa;
