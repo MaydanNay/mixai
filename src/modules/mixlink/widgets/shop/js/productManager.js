@@ -12,8 +12,9 @@ function createProductCard(product, isPreview = false) {
         thumbUrl = product.images?.[0]?.url || '/mixlink/widgets/images/defult_product.svg';
     }
 
+    const handleHtml = isPreview ? '' : '<span class="drag-handle">⋮⋮</span>';
     card.innerHTML = `
-        <span class="drag-handle">⋮⋮</span>
+        ${handleHtml}
         <div class="product-image">
             <img src="${thumbUrl}" alt="${product.name}">
         </div>
@@ -23,13 +24,13 @@ function createProductCard(product, isPreview = false) {
         </div>
     `;
 
-    card.onclick = () => {
+    card.addEventListener("click", () => {
         if (isPreview) {
             openEditModal(product, products.findIndex(p => p.id === product.id));
         } else {
             openProductModal(product);
         }
-    };
+    });
 
     return card;
 }
@@ -54,11 +55,11 @@ function updateProductList() {
     }
     // Переопределяем addBtn и добавляем обработчик
     const newAddBtn = document.getElementById("add-new-product");
-    newAddBtn.onclick = () => {
+    newAddBtn.addEventListener("click", () => {
         resetEditForm();
         currentEditIndex = null;
         shopEditorModal.style.display = "block";
-    };
+    });
 
     const emptyShopMessage = document.getElementById("empty-shop-message");
     if (emptyShopMessage) {

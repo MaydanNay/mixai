@@ -7,7 +7,7 @@ const closeShopButton = shopModal?.querySelector(".close-modal-button") ?? null;
 const shopWidget = document.querySelector('.widget[data-type="shop"]');
 
 const shopEditorModal = document.getElementById("shop-editor-modal");
-const closeEditBtn = shopEditorModal.querySelector(".close-modal");
+const closeEditBtn = shopEditorModal?.querySelector(".close-modal") ?? null;
 const shopEditProductName = document.getElementById("shop-editor-name");
 const shopEditProductPrice = document.getElementById("shop-editor-price");
 const shopEditProductQuantity = document.getElementById("shop-editor-quantity");
@@ -46,56 +46,75 @@ let dragEl = null;
 let offsetX = 0;
 let offsetY = 0;
 
-// Функция для перемещения элемента перетаскивания
-function moveAt(pageX, pageY) {
-    dragEl.style.left = `${pageX - offsetX}px`;
-    dragEl.style.top  = `${pageY - offsetY}px`;
-}
+// // Функция для перемещения элемента перетаскивания
+// function moveAt(pageX, pageY) {
+//     dragEl.style.left = `${pageX - offsetX}px`;
+//     dragEl.style.top  = `${pageY - offsetY}px`;
+// }
 
-function onPointerDown(e) {
-    original = e.currentTarget;
-    dragEl = original.cloneNode(true);
+// function onPointerDown(e) {
+//     original = e.currentTarget;
+//     dragEl = original.cloneNode(true);
 
-    // Рассчитываем смещение относительно курсора
-    const rect = original.getBoundingClientRect();
-    offsetX = e.clientX - rect.left;
-    offsetY = e.clientY - rect.top;
+//     // Рассчитываем смещение относительно курсора
+//     const rect = original.getBoundingClientRect();
+//     offsetX = e.clientX - rect.left;
+//     offsetY = e.clientY - rect.top;
 
-    // Подготовка элемента для перетаскивания
-    dragEl.style.position = 'absolute';
-    dragEl.style.zIndex = 1000;
-    dragEl.style.pointerEvents = 'none';
-    document.body.appendChild(dragEl);
-    moveAt(e.pageX, e.pageY);
+//     // Подготовка элемента для перетаскивания
+//     dragEl.style.position = 'absolute';
+//     dragEl.style.zIndex = 1000;
+//     dragEl.style.pointerEvents = 'none';
+//     document.body.appendChild(dragEl);
+//     moveAt(e.pageX, e.pageY);
 
-    // Слушатели для перетаскивания
-    document.addEventListener('pointermove', onPointerMove);
-    document.addEventListener('pointerup', onPointerUp, { once: true });
-    e.preventDefault();
-}
+//     // Слушатели для перетаскивания
+//     document.addEventListener('pointermove', onPointerMove);
+//     document.addEventListener('pointerup', onPointerUp, { once: true });
+//     e.preventDefault();
+// }
 
-function onPointerMove(e) {
-    moveAt(e.pageX, e.pageY);
-    e.preventDefault();
-}
+// function onPointerMove(e) {
+//     moveAt(e.pageX, e.pageY);
+//     e.preventDefault();
+// }
 
-function onPointerUp(e) {
-    document.removeEventListener('pointermove', onPointerMove);
-    const dropWrapper = e.target.closest('.thumbnail-wrapper');
-    if (dropWrapper && shopEditorPreviewImgs.contains(dropWrapper)) {
-        const from = Number(original.dataset.index);
-        const wrappers = Array.from(shopEditorPreviewImgs.children);
-        const to = wrappers.indexOf(dropWrapper);
-        if (from !== to && to !== -1) {
-            const moved = allFiles.splice(from, 1)[0];
-            allFiles.splice(to, 0, moved);
+// function onPointerUp(e) {
+//     document.removeEventListener('pointermove', onPointerMove);
+//     const dropWrapper = e.target.closest('.thumbnail-wrapper');
+//     if (dropWrapper && shopEditorPreviewImgs.contains(dropWrapper) && original.parentElement === shopEditorPreviewImgs) {
+//         const from = Number(original.dataset.index);
+//         const wrappers = Array.from(shopEditorPreviewImgs.children);
+//         const to = wrappers.indexOf(dropWrapper);
+//         if (from !== to && to !== -1) {
+//             const moved = allFiles.splice(from, 1)[0];
+//             allFiles.splice(to, 0, moved);
+//             renderThumbnails();
+//         }
+//     }
+//     dragEl.remove();
+//     dragEl = null;
+//     original = null;
+//     e.preventDefault();
+// }
+
+let thumbsSortable = null;
+
+function enableThumbsSorting() {
+    // Если уже был инициализирован — уничтожаем старый
+    if (thumbsSortable) thumbsSortable.destroy();
+    thumbsSortable = Sortable.create(shopEditorPreviewImgs, {
+        animation: 150,
+        handle: '.thumbnail-wrapper',      // или 'img', в зависимости от того, куда нужно тянуть
+        draggable: '.thumbnail-wrapper',
+            onEnd: evt => {
+            // поменять порядок в allFiles
+            const [moved] = allFiles.splice(evt.oldIndex, 1);
+            allFiles.splice(evt.newIndex, 0, moved);
+            // после пересортировки перерисовать превью
             renderThumbnails();
         }
-    }
-    dragEl.remove();
-    dragEl = null;
-    original = null;
-    e.preventDefault();
+    });
 }
 
 
@@ -122,7 +141,7 @@ function renderThumbnails() {
             shopEditorPreviewImgs.querySelectorAll("img").forEach(img => img.classList.remove('active-thumb'));
             thumb.classList.add('active-thumb');
         });
-        thumb.addEventListener("pointerdown", onPointerDown);
+        // thumb.addEventListener("pointerdown", onPointerDown);
 
         // 2) Кнопка удаления
         const del = document.createElement("button");
@@ -144,6 +163,8 @@ function renderThumbnails() {
 
         shopEditorPreviewImgs.appendChild(wrapper);
     });
+    enableThumbsSorting();
+
 }
 
 // Функция для сброса формы редактирования товара
@@ -171,11 +192,11 @@ function resetEditForm() {
     // Прячем кнопки
     if (shopEditorAddMoreBtn) shopEditorAddMoreBtn.style.display   = "none";
 
-    shopEditorPreviewImgs.querySelectorAll("img").forEach(thumb => {
-        const { click, pointerdown } = JSON.parse(thumb.dataset.listeners || "{}");
-        if (click) thumb.removeEventListener("click", click);
-        if (pointerdown) thumb.removeEventListener("pointerdown", pointerdown);
-    });
+    // shopEditorPreviewImgs.querySelectorAll("img").forEach(thumb => {
+    //     const { click, pointerdown } = JSON.parse(thumb.dataset.listeners || "{}");
+    //     if (click) thumb.removeEventListener("click", click);
+    //     if (pointerdown) thumb.removeEventListener("pointerdown", pointerdown);
+    // });
 }
 
 // Функция для открытия модального окна редактирования товара

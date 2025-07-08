@@ -19,6 +19,24 @@ url_images = os.getenv("URL_IMAGES")
 UPLOAD_DIR = ".uploads/business_profile"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
+async def load_products(business_id: str) -> List[Dict]:
+    row = await db_conn.execute_query("""
+        SELECT business_products FROM managers_and_businesses.businesses WHERE business_id = $1
+    """, (business_id,))
+    raw = (row[0] if row else {}).get("business_products")
+    if not raw:
+        return []
+    if isinstance(raw, str):
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            logging.warning(f"Invalid JSON for business_products of {business_id}")
+            return []
+    if isinstance(raw, list):
+        return raw
+    return []
+
+
 def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink/products")
     async def get_products(current_user: dict = Depends(get_current_user_optional)):
@@ -27,23 +45,23 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         business_id = current_user.get("business_id")
 
         # Читаем поле business_products из БД
-        products_list = []
-        row = await db_conn.execute_query("""
-            SELECT business_products
-            FROM managers_and_businesses.businesses
-            WHERE business_id = $1
-        """, (business_id,))
-        if row and row[0].get("business_products") is not None:
-            raw = row[0]["business_products"]
-            if isinstance(raw, str):
-                try:
-                    products_list = json.loads(raw)
-                except json.JSONDecodeError:
-                    products_list = []
-            elif isinstance(raw, list):
-                products_list = raw
-            else:
-                products_list = []
+        products_list = await load_products(business_id)
+        # row = await db_conn.execute_query("""
+        #     SELECT business_products
+        #     FROM managers_and_businesses.businesses
+        #     WHERE business_id = $1
+        # """, (business_id,))
+        # if row and row[0].get("business_products") is not None:
+        #     raw = row[0]["business_products"]
+        #     if isinstance(raw, str):
+        #         try:
+        #             products_list = json.loads(raw)
+        #         except json.JSONDecodeError:
+        #             products_list = []
+        #     elif isinstance(raw, list):
+        #         products_list = raw
+        #     else:
+        #         products_list = []
         
         # products_list.sort(key=lambda p: p.get("created_at", ""), reverse=True)
 
@@ -67,23 +85,23 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         business_id = current_user.get("business_id")
 
         # 1. Считываем текущее значение business_products из БД
-        existing_products: List[Dict] = []
-        row = await db_conn.execute_query("""
-            SELECT business_products
-            FROM managers_and_businesses.businesses
-            WHERE business_id = $1
-        """, (business_id,))
-        if row and row[0].get("business_products") is not None:
-            raw = row[0]["business_products"]
-            if isinstance(raw, str):
-                try:
-                    existing_products = json.loads(raw)
-                except json.JSONDecodeError:
-                    existing_products = []
-            elif isinstance(raw, list):
-                existing_products = raw
-            else:
-                existing_products = []
+        existing_products: List[Dict] = await load_products(business_id)
+        # row = await db_conn.execute_query("""
+        #     SELECT business_products
+        #     FROM managers_and_businesses.businesses
+        #     WHERE business_id = $1
+        # """, (business_id,))
+        # if row and row[0].get("business_products") is not None:
+        #     raw = row[0]["business_products"]
+        #     if isinstance(raw, str):
+        #         try:
+        #             existing_products = json.loads(raw)
+        #         except json.JSONDecodeError:
+        #             existing_products = []
+        #     elif isinstance(raw, list):
+        #         existing_products = raw
+        #     else:
+        #         existing_products = []
 
         # 2. Обработка изображения
         allowed_ext = ('jpg','jpeg','png')
@@ -192,15 +210,17 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=400, detail="Неверный формат порядка")
 
         # Считываем текущее JSON из БД
-        row = await db_conn.execute_query("""
-            SELECT business_products
-            FROM managers_and_businesses.businesses
-            WHERE business_id = $1
-        """, (business_id,))
-        existing_products = []
-        if row and row[0].get("business_products") is not None:
-            raw = row[0]["business_products"]
-            existing_products = json.loads(raw) if isinstance(raw, str) else raw
+        existing_products: List[Dict] = await load_products(business_id)
+
+        # row = await db_conn.execute_query("""
+        #     SELECT business_products
+        #     FROM managers_and_businesses.businesses
+        #     WHERE business_id = $1
+        # """, (business_id,))
+        # existing_products = []
+        # if row and row[0].get("business_products") is not None:
+        #     raw = row[0]["business_products"]
+        #     existing_products = json.loads(raw) if isinstance(raw, str) else raw
 
         # Индексируем по ID для быстрого доступа
         prod_map = {p["id"]: p for p in existing_products}
@@ -246,23 +266,25 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=400, detail="product_id обязателен")
 
         # 1. Считываем текущий JSON из БД
-        existing_products: List[Dict] = []
-        row = await db_conn.execute_query("""
-            SELECT business_products
-            FROM managers_and_businesses.businesses
-            WHERE business_id = $1
-        """, (business_id,))
-        if row and row[0].get("business_products") is not None:
-            raw = row[0]["business_products"]
-            if isinstance(raw, str):
-                try:
-                    existing_products = json.loads(raw)
-                except json.JSONDecodeError:
-                    existing_products = []
-            elif isinstance(raw, list):
-                existing_products = raw
-            else:
-                existing_products = []
+        existing_products: List[Dict] = await load_products(business_id)
+
+        # existing_products: List[Dict] = []
+        # row = await db_conn.execute_query("""
+        #     SELECT business_products
+        #     FROM managers_and_businesses.businesses
+        #     WHERE business_id = $1
+        # """, (business_id,))
+        # if row and row[0].get("business_products") is not None:
+        #     raw = row[0]["business_products"]
+        #     if isinstance(raw, str):
+        #         try:
+        #             existing_products = json.loads(raw)
+        #         except json.JSONDecodeError:
+        #             existing_products = []
+        #     elif isinstance(raw, list):
+        #         existing_products = raw
+        #     else:
+        #         existing_products = []
 
         # 2. Найти и удалить товар по id
         product_to_delete = next((p for p in existing_products if p.get("id") == product_id), None)
