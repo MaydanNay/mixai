@@ -1,6 +1,5 @@
 import io
 import os
-from io import BytesIO
 import json
 import uuid
 import logging
@@ -19,7 +18,7 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business_profile"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
-SIZE_MAP = {"large": (760, 360), "small": (360, 360),}
+SIZE_MAP = {"large": (1520, 720), "small": (360, 360),}
 
 def block(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/save_block")
@@ -85,14 +84,14 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                 else:
                     logging.info(f"[save_block] Оригинал {orig_w}×{orig_h} уже меньше {target_w}×{target_h}")
 
-                # Сжимаем её в WEBP (или JPEG)
+                # Сжимаем её в JPEG
                 orig_pixels = orig_w * orig_h
                 if orig_pixels > 500_000:
-                    q = 85
+                    q = 95
                 elif orig_pixels > 200_000:
-                    q = 75
+                    q = 85
                 else:
-                    q = 60
+                    q = 70
                 buf = compress_image(img, quality=q, format="JPEG")
                 if buf is None:
                     raise HTTPException(500, "Не удалось сжать изображение")

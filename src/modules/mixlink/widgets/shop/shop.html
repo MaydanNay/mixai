@@ -1,60 +1,20 @@
 <div class="modal-shop-wrapper" id="modal-shop-modal">
     <div class="shop-container-1">
-        <!-- <div class="background"> -->
-            <div class="cover-container">
-                <div class="cover-image-shop" style="background-image: url(/mixlink/widgets/images/shop_cover.svg);">
-                    <button class="close-modal-button" aria-label="Закрыть модальное окно магазина">
-                        <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
-                    </button>
-                </div>
-
-                <!-- Кнопка «Добавить товар» -->
-                <div class="shop-content">
-                    <button class="add_product" id="add-new-product" aria-label="Добавить новый товар">
-                        <img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">
-                    </button>
-                </div>
+        <div class="cover-container">
+            <div class="cover-image-shop" style="background-image: url(/mixlink/widgets/images/shop_cover.svg);">
+                <button class="close-modal-button" aria-label="Закрыть модальное окно магазина">
+                    <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
+                </button>
             </div>
-        <!-- </div> -->
-    </div>
 
-    <!-- <div id="edit-product-modal" class="modal" style="display: none;" data-productId="">
-        <div class="modal-content">
-            <button class="close-modal" aria-label="Закрыть модальное окно редактирования">
-                <img src="/mixlink/widgets/images/closewhite.png" alt="Закрыть">
-            </button>
-
-            <h2>Создание<br>товара / услуги</h2>
-
-            <form id="product-form" enctype="multipart/form-data">
-                <input type="hidden" name="product_id" id="product-id" value="">
-
-                <label for="product-image-input" class="image-preview" id="image-preview">
-                    <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка изображения товара" id="preview-img">
-                </label>
-
-                <div class="images-preview-container" id="images-preview-edit">
-                </div>
-
-                <input type="file" name="product_images" id="product-image-input" accept="image/*" multiple style="display: none;">
-                <button type="button" id="add-more-images" style="display: none;" aria-label="Загрузить еще изображение">Загрузить еще изображение</button>
-
-                <p>Название</p>
-                <input type="text" name="product_name" id="product-name" placeholder="Название товара" required>
-                <p>Стоимость</p>
-                <input type="number" name="product_price" id="product-price" placeholder="Цена товара" required>
-                <p>Количество</p>
-                <input type="number" name="product_quantity" id="product-quantity" min="1" value="1" required>
-                <p>Описание</p>
-                <textarea name="product_description" id="product-description" placeholder="Описание товара"></textarea>
-
-                <div class="modal-buttons">
-                    <button type="button" class="delete-button" id="delete-button" style="display: none;" aria-label="Удалить товар">Удалить</button>
-                    <button type="button" id="save-product" aria-label="Сохранить товар">Сохранить</button>
-                </div>
-            </form>
+            <!-- Кнопка «Добавить товар» -->
+            <div class="shop-content">
+                <button class="add_product" id="add-new-product" aria-label="Добавить новый товар">
+                    <img src="/mixlink/widgets/images/add_product.svg" alt="Добавить товар">
+                </button>
+            </div>
         </div>
-    </div> -->
+    </div>
 
     <!-- Модалка редактирования -->
     <div id="shop-editor-modal" class="shop-editor-modal" style="display: none;" data-product-id="">

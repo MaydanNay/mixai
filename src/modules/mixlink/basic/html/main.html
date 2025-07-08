@@ -51,10 +51,29 @@
             background-color: #888888;
             transform: scale(0.95);
         }
-        .widget { cursor: grab; }
         .widget:active { cursor: grabbing; }
         .widget-container {
             touch-action: none;
+        }
+        .widget {
+            position: relative; /* чтобы внутри можно было абсолютно позиционировать */
+        }
+        .drag-handle {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            font-size: 1.2em;      /* по вкусу */
+            cursor: grab;
+            z-index: 10;
+            user-select: none;
+            opacity: 0.6;           /* чуть прозрачнее, чтобы не слишком бросалось в глаза */
+            transition: opacity .2s;
+        }
+        .drag-handle:hover {
+            opacity: 1;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
         }
     </style>
 {% endblock %}
@@ -147,6 +166,8 @@
                                     data-description="{{ block.description|e }}"
                                     data-align="{{ block.align }}"
                                     data-size="{{ block.size }}">
+        
+                                    <span class="drag-handle">⋮⋮</span>
                                     <div class="text-title-public">{{ block.title }}</div>
                                     <div class="text-description-public">{{ block.description }}</div>
                                 </div>
@@ -157,6 +178,8 @@
                                     data-url="{{ block.url }}"
                                     data-video-id="{{ block.video_id }}"
                                     data-display-type="{{ block.display_type }}">
+
+                                    <span class="drag-handle">⋮⋮</span>
                                     {% if block.display_type == "cover" %}
                                         <div class="youtube-container">
                                             <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
@@ -184,6 +207,8 @@
                                         --bg-image: url('{{ block.image }}');
                                         --bg-position: {{ block.bg_position|default('center center') }};
                                     ">
+                    
+                                    <span class="drag-handle">⋮⋮</span>
                                     <img src="/mixlink/widgets/images/link.png" alt="Link" class="block-link-icon"/>
                                 </div>
                             {% elif block.type == "shop" %}
@@ -199,6 +224,8 @@
                                             --bg-image: url('{{ block.image }}');
                                             --bg-position: {{ block.bg_position|default('center center') }};
                                         ">
+
+                                    <span class="drag-handle">⋮⋮</span>
                                     {% if block.url %}
                                         <img src="/mixlink/widgets/images/link.png"
                                             alt="Link"
@@ -254,7 +281,7 @@
     <script src="/mixlink/widgets/shop/js/productView.js"></script>
     <script src="/mixlink/widgets/shop/js/productEditor.js"></script>
     <script src="/mixlink/widgets/shop/js/productManager.js"></script>
-    <script src="/mixlink/widgets/shop/js/main.js"></script>
+    <script src="/mixlink/widgets/shop/js/shopManager.js"></script>
 
     <script src="/mixlink/widgets/cart/icon_cart.js"></script>
     <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
@@ -266,7 +293,7 @@
             // 1) Запускаем Sortable
             const sortable = Sortable.create(container, {
                 animation: 150,            // плавная анимация при перетаскивании
-                handle: '.widget',         // перетаскивать можно за весь блок
+                handle: '.drag-handle',    // перетаскивать только за «⋮⋮»
                 draggable: '.widget',      // именно эти элементы
                 onEnd: () => {             // когда бросили блок — обновляем порядок
                     saveBlocksOrder();
