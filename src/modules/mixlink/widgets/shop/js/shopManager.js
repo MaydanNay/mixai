@@ -4,22 +4,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     await fetchProducts();
     initProductModalHandlers();
 
-    // После рендера списка (updateProductList)…
     const shopItemsContainer = document.getElementById('shop-items');
     if (shopItemsContainer) {
     Sortable.create(shopItemsContainer, {
-            animation: 150,
+            animation: 1500,
             handle: '.drag-handle',
             draggable: '.shop-item',
             onEnd: evt => {
                 // Переставляем в массиве
                 const [moved] = products.splice(evt.oldIndex, 1);
                 products.splice(evt.newIndex, 0, moved);
-                // Обновляем order
                 products.forEach((p, idx) => p.order = idx);
-                // Перерисовываем карточки
                 updateProductList();
-                // И шлём на сервер только ID в нужном порядке
                 saveOrderOnServer(products.map(p => p.id));
             }
         });

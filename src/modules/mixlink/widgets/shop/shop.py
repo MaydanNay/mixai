@@ -162,6 +162,13 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             product["quantity"] = product_quantity
             product["description"] = product_description or ""
         else:
+            # 1) Сдвигаем все вручную упорядоченные товары на +1,
+            #    чтобы освободить «0» для нового
+            for p in existing_products:
+                if p.get("order") is not None:
+                    p["order"] += 1
+
+            # 2) Создаём новый товар с order=0 и вставляем в начало списка
             tz = pytz.timezone('Asia/Almaty')
             created_at = datetime.datetime.now(tz).isoformat()
             new_product = {
@@ -172,7 +179,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 "description": product_description or "",
                 "images": new_images,
                 "created_at": created_at,
-                "order": None
+                "order": 0
             }
             existing_products.append(new_product)
 
