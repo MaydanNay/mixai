@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const shopItemsContainer = document.getElementById('shop-items');
     if (shopItemsContainer) {
     Sortable.create(shopItemsContainer, {
-            animation: 1500,
+            animation: 300,
             handle: '.drag-handle',
             draggable: '.shop-item',
             onEnd: evt => {
