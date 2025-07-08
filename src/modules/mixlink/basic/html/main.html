@@ -53,17 +53,18 @@
         }
         .widget:active { cursor: pointer; }
         .widget {
-            position: relative; /* чтобы внутри можно было абсолютно позиционировать */
+            position: relative;
         }
         .drag-handle {
-            position: absolute;       /* вот это обязательно */
-            top: 8px;                 /* смещение от верхнего края родителя */
-            left: 8px;  
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 50;
             display: inline-block;
-            background-color: rgba(0, 0, 0, 0.6); /* полупрозрачный фон */
-            border-radius: 4px;
-            padding: 2px 3px;
-            line-height: 1;
+            background-color: rgb(28 28 28 / 80%);
+            border-radius: 6px;
+            padding: 3px 3px 3px 3px;
+            line-height: 0.9;
             transition: background-color .2s, opacity .2s;
             
             cursor: grab;
@@ -315,8 +316,24 @@
             saveBlocksOrder();
 
             
-            
-            
+            // теперь Sortable для карточек товаров
+            const shopItemsContainer = document.getElementById('shop-items');
+            if (shopItemsContainer) {
+                Sortable.create(shopItemsContainer, {
+                animation: 150,
+                handle: '.drag-handle',   // тащим только за ⋮⋮
+                draggable: '.shop-item',     // именно карточки товаров
+                onEnd: evt => {
+                    // поменять порядок в вашем массиве products
+                    const moved = products.splice(evt.oldIndex, 1)[0];
+                    products.splice(evt.newIndex, 0, moved);
+                    updateProductList();
+                }
+                });
+            }
+
+
+
             // Логика кнопки "Сохранить"
             const btn = document.getElementById("save-button");
             let inactivityTimer;

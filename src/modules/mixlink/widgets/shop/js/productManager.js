@@ -13,6 +13,7 @@ function createProductCard(product, isPreview = false) {
     }
 
     card.innerHTML = `
+        <span class="drag-handle">⋮⋮</span>
         <div class="product-image">
             <img src="${thumbUrl}" alt="${product.name}">
         </div>

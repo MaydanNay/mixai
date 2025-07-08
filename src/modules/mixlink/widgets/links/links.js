@@ -156,7 +156,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const platforms = {
             youtube: '/mixlink/widgets/images/youtube.png',
             pinterest: '/mixlink/widgets/images/pinterest.png',
-            x: '/mixlink/widgets/images/x.png',
+            // x: '/mixlink/widgets/images/x.png',
             instagram: '/mixlink/widgets/images/instagram.png',
             default: '/mixlink/widgets/images/link.png',
             whatsapp: '/mixlink/widgets/images/whatsapp.png',
