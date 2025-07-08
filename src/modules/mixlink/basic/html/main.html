@@ -51,33 +51,32 @@
             background-color: #888888;
             transform: scale(0.95);
         }
-        .widget:active { cursor: grabbing; }
-        .widget-container {
-            touch-action: none;
-        }
+        .widget:active { cursor: pointer; }
         .widget {
             position: relative; /* чтобы внутри можно было абсолютно позиционировать */
         }
         .drag-handle {
-            position: absolute;
-            top: 8px;
-            left: 8px;
-            font-size: 1.2em;      /* по вкусу */
-            z-index: 10;
-            opacity: 0.6;           /* чуть прозрачнее, чтобы не слишком бросалось в глаза */
-            transition: opacity .2s;
-
+            position: absolute;       /* вот это обязательно */
+            top: 8px;                 /* смещение от верхнего края родителя */
+            left: 8px;  
+            display: inline-block;
+            background-color: rgba(0, 0, 0, 0.6); /* полупрозрачный фон */
+            border-radius: 4px;
+            padding: 2px 3px;
+            line-height: 1;
+            transition: background-color .2s, opacity .2s;
+            
             cursor: grab;
             font-size: 24px;
             color: #aaa;
             user-select: none;
-            /* padding-left: 10px; */
         }
         .drag-handle:hover {
-            opacity: 1;
+            background-color: rgba(0, 0, 0, 0.8);
         }
         .drag-handle:active {
             cursor: grabbing;
+            background-color: rgba(0, 0, 0, 0.9);
         }
     </style>
 {% endblock %}
@@ -297,18 +296,19 @@
             // 1) Запускаем Sortable
             const sortable = Sortable.create(container, {
                 animation: 150,            // плавная анимация при перетаскивании
-                handle: '.drag-handle',    // перетаскивать только за «⋮⋮»
-                draggable: '.widget',      // именно эти элементы
-                onEnd: () => {             // когда бросили блок — обновляем порядок
-                    saveBlocksOrder();
-                }
+                handle: '.drag-handle',
+                draggable: '.widget[data-id]',
+                onMove: (evt) => {
+                    // запрещаем вставку перед «Добавить контент» и другими некорректными элементами
+                    return Boolean(evt.related && evt.related.dataset.id);
+                },
+                onEnd: saveBlocksOrder,
             });
 
             // 2) Функция сохранения порядка
             function saveBlocksOrder() {
-                const ids = Array.from(container.children)
+                const ids = Array.from(container.querySelectorAll('.widget[data-id]'))
                     .map(w => w.dataset.id)
-                    .filter(id => id);  // отбрасываем «новые» блоки без data-id
                 document.getElementById('blocks-order-field').value = JSON.stringify(ids);
             }
             // Запишем начальный порядок при загрузке:
