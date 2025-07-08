@@ -65,7 +65,8 @@ function updateProductList() {
         emptyShopMessage.style.display = products.length === 0 ? "block" : "none";
     }
 
-    products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    products
+    // .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         .forEach((product) => {
             shopItemsContainer.appendChild(createProductCard(product, false));
             shopContentContainer.appendChild(createProductCard(product, true));
