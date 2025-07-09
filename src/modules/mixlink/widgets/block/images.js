@@ -249,12 +249,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Сабмит формы
-    const blockForm = document.getElementById("block-form");
-    if (blockForm) {
-        blockForm.addEventListener("submit", async function (e) {
+    const imageForm = document.getElementById("image-form");
+    if (imageForm) {
+        imageForm.addEventListener("submit", async function (e) {
             e.preventDefault();
 
-            const blockType = blockForm.dataset.type;
+            const blockType = imageForm.dataset.type;
             const blockId = document.getElementById("block-id-value").value;
             const fileInput = document.getElementById("block-image");
             const file = fileInput.files[0];
@@ -265,7 +265,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             // Проверка, начинается ли URL с http:// или https://
-            const url = blockForm.querySelector('input[name="block_url"]').value.trim();
+            const url = imageForm.querySelector('input[name="block_url"]').value.trim();
             if (url && !/^https?:\/\//i.test(url)) {
                 showNotification("URL должен начинаться с http:// или https://");
                 return;
@@ -282,14 +282,14 @@ document.addEventListener("DOMContentLoaded", function () {
             const bgY = bgPos.length > 1 ? bgPos[1] : '0px';
             document.getElementById("bg-position-value").value = `${bgX} ${bgY}`;
 
-            const formData = new FormData(blockForm);
-            formData.append("block_type", blockType);
+            const formData = new FormData(imageForm);
+            formData.append("block_type", imageForm.dataset.type);
             formData.append("size", document.getElementById("block-size-value").value);
             formData.append("bg_position", document.getElementById("bg-position-value").value);
             formData.append("block_id", document.getElementById("block-id-value").value);
             formData.append("block_image", fileInput.files[0]);
-            formData.append("block_url", blockForm.querySelector('input[name="block_url"]').value);
-            const existing = blockForm.querySelector('input[name="existing_image"]')?.value;
+            formData.append("block_url", imageForm.querySelector('input[name="block_url"]').value);
+            const existing = imageForm.querySelector('input[name="existing_image"]')?.value;
             if (existing) formData.append("existing_image", existing);
 
             // const mxrValue = document.querySelector("input[name='mxr']")?.value;
@@ -299,21 +299,3 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 });
-
-
-
-function openModal(modal) {
-    modal.classList.add("active");
-    document.body.classList.add("modal-open");
-}
-
-function closeModal(modal) {
-    if (!modal) return; 
-    modal.classList.remove("active");
-    setTimeout(() => {
-        if (!document.querySelector(".modal-wrapper.active")) {
-            document.body.classList.remove("modal-open");
-            document.body.style.overflow = "auto";
-        }
-    }, 100);
-}

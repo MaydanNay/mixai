@@ -60,28 +60,24 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // === Сохранение текстового блока ===
-    const saveButton = document.getElementById("save-text-block");
-    saveButton.addEventListener("click", async () => {
+    // Сохранение текстового блока
+    const textForm = document.getElementById("text-form");
+    textForm.addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        // Проверяем заполненность полей
         const title = titleInput.value.trim();
+        if (title.length > 100) return showNotification("Заголовок не должен превышать 100 символов");
+        
         const description = descriptionInput.value.trim();
+        if (description.length > 1000) return showNotification("Описание не должно превышать 1000 символов");
+
         const align = document.querySelector(".text-align.active")?.dataset.align || "left";
         const size = document.querySelector(".size-button.active")?.dataset.size || "large";
         const blockId = document.getElementById("block-id").value;
 
-        if (title.length > 100) {
-            showNotification("Заголовок не должен превышать 100 символов");
-            return;
-        }
-
-        if (description.length > 1000) {
-            showNotification("Описание не должно превышать 1000 символов");
-            return;
-        }
-
-        const form = document.getElementById("text-form");
-        const formData = new FormData(form);
-        formData.append("block_type", "text");
+        const formData = new FormData(textForm);
+        formData.append("block_type", textForm.dataset.type);
         formData.append("title", title);
         formData.append("description", description);
         formData.append("align", align);
@@ -182,23 +178,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // Инициализация выравнивания по левому краю при загрузке
     setLeftAlignDefault();
 });
-
-// === Вспомогательные функции ===
-function openModal(modal) {
-    modal.classList.add("active");
-    document.body.classList.add("modal-open");
-}
-
-function closeModal(modal) {
-    if (!modal) return;  
-    modal.classList.remove("active");
-    setTimeout(() => {
-        if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
-            document.body.classList.remove("modal-open");
-            document.body.style.overflow = "auto";
-        }
-    }, 100);
-}
 
 function toggleStyle(el, property, onValue, offValue) {
     el.style[property] = el.style[property] === onValue ? offValue : onValue;

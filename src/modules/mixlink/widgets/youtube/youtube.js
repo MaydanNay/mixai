@@ -179,47 +179,25 @@ document.addEventListener("DOMContentLoaded", function () {
         return match ? match[1] : null;
     }
 
-    function openModal(modal) {
-        modal.classList.add("active");
-        document.body.classList.add("modal-open");
-    }
-
-    function closeModal(modal) {
-          if (!modal) return;
-        modal.classList.remove("active");
-        setTimeout(() => {
-            if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
-                document.body.classList.remove("modal-open");
-                document.body.style.overflow = "auto";
-            }
-        }, 100);
-    }
-
     resetYouTubePreview();
 
-    const btnSave = document.getElementById('save-youtube-block');
-    if (btnSave) {
-        btnSave.addEventListener('click', async () => {
-            const blockId = document.getElementById('block-id').value || null;
+    const youtubeForm = document.getElementById("youtube-form");
+    youtubeForm.addEventListener("submit", async function(e) {
+        e.preventDefault();
+        const blockId = document.getElementById('block-id').value || null;
+        const displayType = document.querySelector("input[name='displayType']:checked").value;
 
-            const url = document.getElementById('youtube-link-input').value.trim();
-            if (!url) {
-                showNotification('Укажите ссылку на YouTube');
-                return;
-            }
+        const url = document.getElementById('youtube-link-input').value.trim();
+        if (!url) return showNotification("Укажите ссылку на YouTube");
+        
+        const formData = new FormData(youtubeForm);
+        formData.append('block_type', youtubeForm.dataset.type);
+        formData.append('url', url);
+        formData.append('display_type', displayType);
+        formData.append('block_id', blockId);
 
-            // Создаём объект FormData
-            const form = document.getElementById("youtube-form");
-            const formData = new FormData(form);
-            formData.append('block_type', form.dataset.type);
-            formData.append('url', url);
-            const displayType = document.querySelector("input[name='displayType']:checked").value;
-            formData.append('display_type', displayType);
-            if (blockId) formData.append('block_id', blockId);
-
-            await saveBlock(formData);
-        });
-    }
+        await saveBlock(formData);
+    });
 
     // Удаление блока
     const deleteBlockBtn = document.getElementById("delete-youtube-block");
