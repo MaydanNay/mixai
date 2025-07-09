@@ -223,7 +223,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // Удаление блока
     const deleteBlockBtn = document.querySelector(".delete-block-btn");
     if (deleteBlockBtn) {
-        // === Удаление блока ===
         deleteBlockBtn.addEventListener("click", async () => {
             const blockId = document.getElementById("block-id").value;
             if (!blockId) return;
@@ -238,20 +237,4 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-
-    //     try {
-    //         const response = await fetch(`/mixlink/delete-youtube-block?block_id=${blockId}`, { 
-    //             method: "DELETE" 
-    //         });
-
-    //         if (response.ok) {
-    //             closeModal(document.getElementById("modal-youtube"));
-    //             location.reload();
-    //         } else {
-    //             console.error("Ошибка при удалении блока");
-    //         }
-    //     } catch (error) {
-    //         console.error("Ошибка при отправке запроса:", error);
-    //     }
-    // });
 });

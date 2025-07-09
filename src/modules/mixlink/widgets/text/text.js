@@ -94,12 +94,11 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Удаление блока
-    const deleteBlock = document.querySelector("#delete-block");
-    if (deleteBlock) {
-        deleteBlock.addEventListener("click", async () => {
+    const deleteBlockBtn = document.querySelector(".delete-block-btn");
+    if (deleteBlockBtn) {
+        deleteBlockBtn.addEventListener("click", async () => {
             const blockId = document.getElementById("block-id").value;
             if (!blockId) return;
-
             try {
                 await deleteBlock(blockId);
                 const el = document.querySelector(`.widget[data-id="${blockId}"]`);
@@ -110,27 +109,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-    
-    //     if (!blockId) return;
-
-    //     if (confirm("Вы уверены, что хотите удалить этот блок?")) {
-    //         try {
-    //             const response = await fetch(`/mixlink/delete_block`, {
-    //                 method: "DELETE",
-    //                 body: JSON.stringify({ id: blockId })
-    //             });
-    //             if (response.ok) {
-    //                 closeModal(document.getElementById("modal-text"));
-    //                 location.reload();
-    //             } else {
-    //                 console.error("Ошибка при удалении блока");
-    //             }
-    //         } catch (error) {
-    //             console.error(error);
-    //             showNotification("Не удалось удалить блок, попробуйте позже.");
-    //         }
-    //     }
-    // });
 
     // === Модалки ===
     const widgets = document.querySelectorAll(".widget");
@@ -174,7 +152,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     // 5) обновляем превью и показываем кнопку удаления
                     updatePreview();
-                    deleteButton.style.display = "block";
+                    deleteBlockBtn.style.display = "block";
                 } else {
                     // поведение при создании нового блока
                     setLeftAlignDefault();
@@ -182,7 +160,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     titleInput.value = "";
                     descriptionInput.value = "";
                     updatePreview();
-                    deleteButton.style.display = "none";
+                    deleteBlockBtn.style.display = "none";
                 }
             }
         });
