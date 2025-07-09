@@ -94,10 +94,9 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Удаление блока
-    const deleteBlockBtn = document.querySelector(".delete-block-btn");
-    if (deleteBlockBtn) {
-        // === Удаление блока ===
-        deleteBlockBtn.addEventListener("click", async () => {
+    const deleteBlock = document.querySelector("#delete-block");
+    if (deleteBlock) {
+        deleteBlock.addEventListener("click", async () => {
             const blockId = document.getElementById("block-id").value;
             if (!blockId) return;
 
