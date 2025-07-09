@@ -1,6 +1,5 @@
 import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
-import { showNotification } from '/mixlink/widgets/notifications.js';
 
 document.addEventListener("DOMContentLoaded", function () {
     let controller = new AbortController();
