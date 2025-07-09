@@ -13,12 +13,22 @@ export async function saveBlock(formData, signal) {
     }
 
     const result = await response.json();
-    window.location.href = result.url;
+    showNotification('Блок успешно сохранён');
+
+    // Закрываем все открытые модалки
+    document.querySelectorAll('.modal-wrapper.active').forEach(m => closeModal(m));
+    
+    // Если сервер вернул ссылку на обновлённую страницу – делаем редирект
+    if (result.url) {
+        setTimeout(() => window.location.href = result.url, 500);
+    } else {
+        setTimeout(() => window.location.reload(), 500);
+    }
 }
 
 export async function deleteBlock(blockId, signal) {
     if (!blockId) return;
-    if (!confirm("Вы уверены?")) return;
+    if (!confirm("Вы уверены что хотите удалить блок?")) return;
 
     const response = await fetch(`/mixlink/delete_block`, {
         method: "DELETE",
@@ -33,5 +43,14 @@ export async function deleteBlock(blockId, signal) {
         showNotification("Ошибка при удалении блока ");
         throw new Error(err.detail || 'Не удалось удалить блок, попробуйте позже');
     }
+    showNotification('Блок успешно удалён');
+
+    // Закрываем модалку
+    document.querySelectorAll('.modal-wrapper.active').forEach(m => closeModal(m));
+
+    // Удаляем элемент из DOM
+    const el = document.querySelector(`.widget[data-id="${blockId}"]`);
+    if (el) el.remove();
+
     return true;
 }
