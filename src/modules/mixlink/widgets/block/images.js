@@ -1,165 +1,112 @@
-document.addEventListener("DOMContentLoaded", function () {
-    // Функция для очистки/инициализации формы блока
+import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
+import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
+
+document.addEventListener("DOMContentLoaded", () => {
+    let controller = new AbortController();
+    const imageForm = document.getElementById("image-form");
+    const imagePlaceholder = document.getElementById("image-placeholder");
+    const placeholderImg = document.getElementById("placeholder-img");
+    const changeImageBtn = imageForm.querySelector(".change-image-btn");
+    const fileInput = document.getElementById("block-image");
+    const sizeButtons = imageForm.querySelectorAll(".size-button");
+    const hiddenSizeInput = document.getElementById("block-size-value");
+    const bgPositionInput = document.getElementById("bg-position-value");
+    const blockUrlInput = imageForm.querySelector('input[name="block_url"]');
+    const existingImageInput = imageForm.querySelector('input[name="existing_image"]');
+    const blockIdInput = document.getElementById("block-id-value");
+    const deleteBlockBtn = document.getElementById("delete-image-block");
+    const widgets = document.querySelectorAll(".widget[data-type='image']");
+
+    // Функция для очистки / инициализации формы блока
     function resetBlockForm() {
-        const blockForm = document.getElementById("block-form");
-        const imagePlaceholder = document.getElementById("image-placeholder");
-        const placeholderImg = document.getElementById("placeholder-img");
-        const sizeButtons = blockForm.querySelectorAll(".size-button");
-        const hiddenSizeInput = document.getElementById("block-size-value");
-        const blockUrlInput = blockForm.querySelector('input[name="block_url"]');
-        const bgPositionInput = document.getElementById("bg-position-value");
-        const blockIdInput = document.getElementById("block-id-value");
-        const changeImageBtn = blockForm.querySelector(".change-image-btn");
-        const deleteBlockBtn = blockForm.querySelector(".delete-block-btn");
-
-        // Сбрасываем форму и всё, что было загружено
-        blockForm.reset();
+        imageForm.reset();
         imagePlaceholder.style.backgroundImage = '';
-        // imagePlaceholder.style.backgroundPosition = 'center';
         imagePlaceholder.style.backgroundPosition = '0px 0px';
-
-        // Сразу ставим класс large
-        imagePlaceholder.classList.remove("large", "small");
-        imagePlaceholder.classList.add("large");
+        imagePlaceholder.classList.toggle("large", true);
+        sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
+        hiddenSizeInput.value = "large";
+        
         placeholderImg.style.display = "block";
         changeImageBtn.style.display = "none";
         blockUrlInput.value = '';
-        hiddenSizeInput.value = 'large';
-        // bgPositionInput.value = 'center';
         bgPositionInput.value = '0px 0px';
-        imagePlaceholder.style.backgroundPosition = '0px 0px';
         blockIdInput.value = '';
-
-        // Устанавливаем у кнопок переключения активный только «large»
-        sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
         deleteBlockBtn.style.display = "none";
+        existingImageInput.value = '';
+        controller = new AbortController();
 
-        // Если где-то лежал input[name="existing_image"], удаляем
-        const existingImageInput = blockForm.querySelector('input[name="existing_image"]');
-        if (existingImageInput) {
-            existingImageInput.remove();
-        }
     }
 
+    // Закрытие модалки крестиком и кликом по фону
+    registerModalCloseHandlers(resetBlockForm, controller);
+
     // Открытие / закрытие модалок
-    const widgets = document.querySelectorAll(".widget");
     widgets.forEach(widget => {
-        widget.addEventListener("click", function() {
-            const widgetType = this.getAttribute("data-type");
-            const blockId = this.getAttribute("data-id");
-
-            // Закрываем все текущие модалки
-            document.querySelectorAll(".modal-wrapper").forEach(modal => {
-                modal.classList.remove("active");
-            });
-
+        widget.addEventListener("click", () => {
+            const widgetType = widget.dataset.type;
+            const blockId = widget.dataset.id;
             const modalToShow = document.getElementById(`modal-${widgetType}`);
             if (!modalToShow) return;
 
-            if (widgetType === 'image') {
-                if (blockId) {
-                    // Загружаем данные существующего блока
-                    const existingImage = widget.dataset.image;
-                    const blockForm = document.getElementById("block-form");
-                    const imagePlaceholder = document.getElementById("image-placeholder");
-                    const placeholderImg = document.getElementById("placeholder-img");
-                    const changeImageBtn = blockForm.querySelector(".change-image-btn");
-                    const blockUrlInput = blockForm.querySelector('input[name="block_url"]');
-                    const sizeButtons = blockForm.querySelectorAll(".size-button");
-                    const hiddenSizeInput = document.getElementById("block-size-value");
-                    const bgPositionInput = document.getElementById("bg-position-value");
-                    const blockIdInput = document.getElementById("block-id-value");
-                    const deleteBlockBtn = blockForm.querySelector(".delete-block-btn");
+            // сбросим всё перед новым открытием
+            resetBlockForm();
 
-                    if (existingImage) {
-                        // Добавляем скрытое поле existing_image
-                        const input = document.createElement('input');
-                        input.type = 'hidden';
-                        input.name = 'existing_image';
-                        input.value = existingImage;
-                        blockForm.appendChild(input);
+            if (widgetType === 'image' && blockId) {
+                // Подгружаем существующий
+                const imgUrl = widget.dataset.image;
+                const pos = widget.dataset.bgPosition || "0px 0px";
+                const url = widget.dataset.url || "";
+                const size = widget.dataset.size || "large";
 
-                        // Устанавливаем изображение в placeholder
-                        imagePlaceholder.style.backgroundImage = `url(${existingImage})`;
-                        imagePlaceholder.style.backgroundPosition = widget.dataset.bgPosition || 'center center';
-                        placeholderImg.style.display = "none";
-                        changeImageBtn.style.display = "block";
+                // Скрываем placeholder, показываем картинку
+                imagePlaceholder.style.backgroundImage = `url(${imgUrl})`;
+                imagePlaceholder.style.backgroundPosition = pos;
+                placeholderImg.style.display = "none";
+                changeImageBtn.style.display = "block";
 
-                        // Заполняем остальные поля
-                        blockUrlInput.value = widget.dataset.url || '';
-                        const size = widget.dataset.size || 'large';
-                        sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === size));
-                        imagePlaceholder.classList.remove("large", "small");
-                        imagePlaceholder.classList.add(size);
-                        hiddenSizeInput.value = size;
-                        bgPositionInput.value = widget.dataset.bgPosition || 'center center';
-                        blockIdInput.value = blockId;
-                        deleteBlockBtn.style.display = "block";
-                    }
-                } else {
-                    resetBlockForm();
-                }
+                // Устанавливаем остальные поля
+                hiddenSizeInput.value = size;
+                sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === size));
+                imagePlaceholder.classList.toggle("large", size === "large");
+                imagePlaceholder.classList.toggle("small", size === "small");
+                bgPositionInput.value = pos;
+                blockUrlInput.value = url;
+                blockIdInput.value = blockId;
+
+                // Устанавливаем существующее изображение
+                existingImageInput.value = imgUrl;
+                deleteBlockBtn.style.display = "block";
             }
             openModal(modalToShow);
         });
     });
-
-    // Закрытие модалки по крестику
-    document.querySelectorAll(".close-modal-button").forEach(button => {
-        button.addEventListener("click", () => {
-            const modal = button.closest(".modal-wrapper");
-            if (modal) {
-                closeModal(modal);
-                resetBlockForm();
-            }
-        });
-    });
-
-    // Закрываем модалку при клике вне контента
-    document.querySelectorAll(".modal-wrapper").forEach(modal => {
-        modal.addEventListener("click", event => {
-            if (event.target === modal) closeModal(modal);
-        });
-        modal.classList.remove("active");
-    });
-
-    // Сразу после загрузки страницы: добавляем «large» к imagePlaceholder и hidden-полю
-    const sizeButtons = document.querySelectorAll(".size-button");
-    const imagePlaceholder = document.getElementById("image-placeholder");
-    const hiddenSizeInput = document.getElementById("block-size-value");
-    imagePlaceholder.classList.add("large");
-    hiddenSizeInput.value = "large";
 
     // Обработчики клика по кнопкам «Большой / Маленький»
     sizeButtons.forEach(button => {
         button.addEventListener("click", () => {
             sizeButtons.forEach(btn => btn.classList.remove("active"));
             button.classList.add("active");
+
+            // Устанавливаем размер в placeholder
             const chosenSize = button.dataset.size;
-            imagePlaceholder.classList.remove("large", "small");
-            imagePlaceholder.classList.add(chosenSize);
             hiddenSizeInput.value = chosenSize;
+            imagePlaceholder.classList.toggle("large", chosenSize === "large");
+            imagePlaceholder.classList.toggle("small", chosenSize === "small");
         });
     });
 
     // Загрузка изображения
-    const fileInput = document.getElementById("block-image");
-    const changeImageBtn = document.querySelector(".change-image-btn");
-    const placeholderImg = document.getElementById("placeholder-img");
-
     imagePlaceholder.addEventListener("click", () => {
-        if (!imagePlaceholder.style.backgroundImage) {
-            fileInput.click();
-        }
+        if (!imagePlaceholder.style.backgroundImage) fileInput.click();
     });
+    changeImageBtn.addEventListener("click", () => fileInput.click());
 
-    changeImageBtn.addEventListener("click", () => {
-        fileInput.click();
-    });
-
+    // Обработчик изменения файла
     fileInput.addEventListener("change", () => {
         const file = fileInput.files[0];
         if (!file) return;
+
+        // Проверка типа файла
         const reader = new FileReader();
         reader.onload = e => {
             const img = new Image();
@@ -167,8 +114,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 imagePlaceholder.dataset.naturalWidth = img.width;
                 imagePlaceholder.dataset.naturalHeight = img.height;
                 imagePlaceholder.style.backgroundImage = `url(${e.target.result})`;
-                imagePlaceholder.style.backgroundSize = "cover";
-                // imagePlaceholder.style.backgroundPosition = "center";
+                // imagePlaceholder.style.backgroundSize = "cover";
                 imagePlaceholder.style.backgroundPosition = "0px 0px";
                 placeholderImg.style.display = "none";
                 changeImageBtn.style.display = "block";
@@ -179,8 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Перетаскивание изображения
-    let isDragging = false;
-    let startX, startY, initialX, initialY;
+    let isDragging = false, startX, startY, initX, initY;
 
     imagePlaceholder.addEventListener('mousedown', (e) => {
         if (!imagePlaceholder.style.backgroundImage) return;
@@ -188,114 +133,82 @@ document.addEventListener("DOMContentLoaded", function () {
         startX = e.clientX;
         startY = e.clientY;
 
-        const match = imagePlaceholder.style.backgroundPosition.match(/(-?\d+)px\s+(-?\d+)px/);
-        initialX = match ? parseInt(match[1], 10) : 0;
-        initialY = match ? parseInt(match[2], 10) : 0;
+        [initX, initY] = imagePlaceholder.style.backgroundPosition
+            .match(/(-?\d+)px\s+(-?\d+)px/)
+            .slice(1).map(Number);
 
-        const containerWidth = imagePlaceholder.clientWidth;
-        const containerHeight = imagePlaceholder.clientHeight;
-        const naturalWidth = parseInt(imagePlaceholder.dataset.naturalWidth) || 0;
-        const naturalHeight = parseInt(imagePlaceholder.dataset.naturalHeight) || 0;
-
-        if (naturalWidth > 0 && naturalHeight > 0) {
-            const scale = Math.max(containerWidth / naturalWidth, containerHeight / naturalHeight);
-            const scaledWidth = naturalWidth * scale;
-            const scaledHeight = naturalHeight * scale;
-            const minX = containerWidth - scaledWidth;
-            const minY = containerHeight - scaledHeight;
-            imagePlaceholder.dataset.minX = minX;
-            imagePlaceholder.dataset.minY = minY;
-        } else {
-            imagePlaceholder.dataset.minX = 0;
-            imagePlaceholder.dataset.minY = 0;
+        const { clientWidth: cw, clientHeight: ch } = imagePlaceholder;
+        const nw = +imagePlaceholder.dataset.naturalWidth;
+        const nh = +imagePlaceholder.dataset.naturalHeight;
+        if (nw && nh) {
+            const scale = Math.max(cw / nw, ch / nh);
+            imagePlaceholder.dataset.minX = cw - nw * scale;
+            imagePlaceholder.dataset.minY = ch - nh * scale;
         }
     });
 
-    document.addEventListener('mousemove', (e) => {
+    document.addEventListener("mousemove", e => {
         if (!isDragging) return;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        let newX = initialX + dx;
-        let newY = initialY + dy;
-
-        const minX = parseFloat(imagePlaceholder.dataset.minX) || 0;
-        const minY = parseFloat(imagePlaceholder.dataset.minY) || 0;
-        newX = Math.max(minX, Math.min(0, newX));
-        newY = Math.max(minY, Math.min(0, newY));
-
-        imagePlaceholder.style.backgroundPosition = `${newX}px ${newY}px`;
+        let x = initX + (e.clientX - startX);
+        let y = initY + (e.clientY - startY);
+        const minX = +imagePlaceholder.dataset.minX || 0;
+        const minY = +imagePlaceholder.dataset.minY || 0;
+        imagePlaceholder.style.backgroundPosition =
+            `${Math.max(minX, Math.min(0, x))}px ${Math.max(minY, Math.min(0, y))}px`;
     });
-
-    document.addEventListener('mouseup', () => {
-        isDragging = false;
-    });
+    document.addEventListener("mouseup", () => { isDragging = false; });
 
     // Удаление блока
-    const deleteBlockBtn = document.getElementById("delete-image-block");
-    if (deleteBlockBtn) {
-        deleteBlockBtn.addEventListener("click", async () => {
-            const blockId = document.getElementById("block-id-value").value;
-            if (!blockId) return;
-
-            try {
-                await deleteBlock(blockId);
-                const el = document.querySelector(`.widget[data-id="${blockId}"]`);
-                if (el) el.remove();
-            } catch (e) {
-                console.error("Ошибка при удалении блока:", e);
-                showNotification("Ошибка при удалении блока: " + e.message);
-            }
-        });
-    }
+    deleteBlockBtn.addEventListener("click", async () => {
+        const blockId = blockIdInput.value;
+        if (!blockId) return;
+        try {
+            await deleteBlock(blockId, controller.signal);
+            const el = document.querySelector(`.widget[data-id="${blockId}"]`);
+            if (el) el.remove();
+        } catch (e) {
+            showNotification("Ошибка при удалении блока: " + e.message);
+        }
+    });
 
     // Сабмит формы
-    const imageForm = document.getElementById("image-form");
-    if (imageForm) {
-        imageForm.addEventListener("submit", async function (e) {
-            e.preventDefault();
+    imageForm.addEventListener("submit", async e => {
+        e.preventDefault();
 
-            const blockType = imageForm.dataset.type;
-            const blockId = document.getElementById("block-id-value").value;
-            const fileInput = document.getElementById("block-image");
-            const file = fileInput.files[0];
+        const blockId = blockIdInput.value;
+        const file = fileInput.files[0];
+        if (!blockId && !file) return showNotification("Для нового блока необходимо загрузить изображение.");
 
-            if (!blockId && !file) {
-                showNotification("Для нового блока необходимо загрузить изображение.");
-                return;
-            }
+        // Проверка, начинается ли URL с http:// или https://
+        const url = blockUrlInput.value.trim();
+        if (url && !/^https?:\/\//i.test(url)) return showNotification("URL должен начинаться с http:// или https://");
 
-            // Проверка, начинается ли URL с http:// или https://
-            const url = imageForm.querySelector('input[name="block_url"]').value.trim();
-            if (url && !/^https?:\/\//i.test(url)) {
-                showNotification("URL должен начинаться с http:// или https://");
-                return;
-            }
+        // сохраняем позицию
+        const bgPos = imagePlaceholder.style.backgroundPosition.split(' ');
+        const bgX = bgPos[0] || '0px';
+        const bgY = bgPos.length > 1 ? bgPos[1] : '0px';
+        bgPositionInput.value = `${bgX} ${bgY}`;
 
-            // Логика отправки формы остается без изменений
-            // const bgPos = imagePlaceholder.style.backgroundPosition.split(' ');
-            // const bgX = bgPos[0] || '0px';
-            // const bgY = bgPos[1] || '0px';
-            // document.getElementById("bg-position-value").value = `${bgX} ${bgY}`;
+        const formData = new FormData(imageForm);
+        formData.append("block_type", imageForm.dataset.type);
+        formData.append("size", hiddenSizeInput.value);
+        formData.append("bg_position", bgPositionInput.value);
+        formData.append("block_id", blockIdInput.value);
+        formData.append("block_image", fileInput.files[0]);
+        formData.append("block_url", blockUrlInput.value);
 
-            const bgPos = imagePlaceholder.style.backgroundPosition.split(' ');
-            const bgX = bgPos[0] || '0px';
-            const bgY = bgPos.length > 1 ? bgPos[1] : '0px';
-            document.getElementById("bg-position-value").value = `${bgX} ${bgY}`;
+        if (file) formData.append("block_image", file);
 
-            const formData = new FormData(imageForm);
-            formData.append("block_type", imageForm.dataset.type);
-            formData.append("size", document.getElementById("block-size-value").value);
-            formData.append("bg_position", document.getElementById("bg-position-value").value);
-            formData.append("block_id", document.getElementById("block-id-value").value);
-            formData.append("block_image", fileInput.files[0]);
-            formData.append("block_url", imageForm.querySelector('input[name="block_url"]').value);
-            const existing = imageForm.querySelector('input[name="existing_image"]')?.value;
-            if (existing) formData.append("existing_image", existing);
+        const existing = existingImageInput.value;
+        if (existing) formData.set("existing_image", existing);
 
-            // const mxrValue = document.querySelector("input[name='mxr']")?.value;
-            // if (mxrValue) formData.append("mxr", mxrValue);
-            
-            await saveBlock(formData);
-        });
-    }
+        try {
+            await saveBlock(formData, controller.signal);
+        } catch (err) {
+            console.error("Ошибка при сохранении блока:", err);
+            showNotification("Ошибка при сохранении блока: " + err.message);
+            return;
+        }
+    });
+    resetBlockForm();
 });

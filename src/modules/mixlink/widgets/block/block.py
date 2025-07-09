@@ -16,7 +16,7 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 SIZE_MAP = {"large": (1520, 720), "small": (360, 360),}
 
 # Папка для сохранения изображений
-UPLOAD_DIR = ".uploads/business_profile"
+UPLOAD_DIR = ".uploads/business_profile" # Папка должна начинаться с точки
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def extract_youtube_id(url: str) -> Optional[str]:
@@ -25,8 +25,9 @@ def extract_youtube_id(url: str) -> Optional[str]:
         return parsed.path[1:]
     if parsed.hostname in ("www.youtube.com", "youtube.com"):
         if parsed.path == "/watch":
-            qs = dict(qc.split("=") for qc in parsed.query.split("&") if "=" in qc)
-            return qs.get("v")
+            from urllib.parse import parse_qs
+            qs = parse_qs(parsed.query)
+            return qs.get("v", [None])[0]
         if parsed.path.startswith("/embed/"):
             return parsed.path.split("/")[2]
     return None
@@ -81,16 +82,9 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             if not block:
                 raise HTTPException(status_code=404, detail="Блок не найден")
         else:
-            # смещаем order всех под рамку
-            for b in blocks:
-                if isinstance(b.get("order"), int):
-                    b["order"] += 1
-            block = {
-                "id": str(uuid.uuid4()),
-                "type": block_type,
-                "order": 0
-            }
-            blocks.append(block)
+            block = {"id": str(uuid.uuid4()), "type": block_type, "order": 0}
+            blocks = [{**b, "order": (b.get("order") or 0) + 1} for b in blocks]
+            blocks.insert(0, block)
 
         # 4) Заполняем поля по типу
         if block_type == "text":
@@ -127,7 +121,8 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                 raw = await block_image.read()
 
                 # Генерируем уникальное имя файла с оригинальным расширением
-                filename = f"block_{business_id}_{uuid.uuid4().hex}{os.path.splitext(block_image.filename)[1]}.webp"
+                orig_ext = os.path.splitext(block_image.filename)[1]
+                filename = f"block_{business_id}_{uuid.uuid4().hex}{orig_ext}"
                 save_path = os.path.join(UPLOAD_DIR, filename)
                 
                 # Сохраняем файл без изменений
