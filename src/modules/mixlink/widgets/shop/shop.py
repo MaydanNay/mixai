@@ -305,6 +305,10 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                 os.remove(img_path)
         existing_products.remove(product_to_delete)
 
+        # Переустановим корректный order у оставшихся:
+        for idx, b in enumerate(sorted(existing_products, key=lambda x: (x.get("order") is None, x.get("order") or 0))):
+            b["order"] = idx
+            
         # 3. Обновляем БД, записываем новый JSON
         try:
             await db_conn.execute_query("""

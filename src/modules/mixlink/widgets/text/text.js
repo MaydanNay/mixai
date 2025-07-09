@@ -93,26 +93,30 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // === Удаление текстового блока ===
-    const deleteButton = document.getElementById("delete-block");
-    deleteButton.addEventListener("click", async () => {
-        const blockId = document.getElementById("block-id").value;
-        if (!blockId) return;
+    // // === Удаление текстового блока ===
+    // const deleteButton = document.getElementById("delete-block");
+    // deleteButton.addEventListener("click", async () => {
+    //     const blockId = document.getElementById("block-id").value;
+    //     if (!blockId) return;
 
-        try {
-            const response = await fetch(`/mixlink/delete_text_block?id=${blockId}`, {
-                method: "DELETE"
-            });
-            if (response.ok) {
-                closeModal(document.getElementById("modal-text"));
-                location.reload();
-            } else {
-                console.error("Ошибка при удалении блока");
-            }
-        } catch (error) {
-            console.error("Ошибка при отправке запроса:", error);
-        }
-    });
+    //     if (confirm("Вы уверены, что хотите удалить этот блок?")) {
+    //         try {
+    //             const response = await fetch(`/mixlink/delete_block`, {
+    //                 method: "DELETE",
+    //                 body: JSON.stringify({ id: blockId })
+    //             });
+    //             if (response.ok) {
+    //                 closeModal(document.getElementById("modal-text"));
+    //                 location.reload();
+    //             } else {
+    //                 console.error("Ошибка при удалении блока");
+    //             }
+    //         } catch (error) {
+    //             console.error(error);
+    //             showNotification("Не удалось удалить блок, попробуйте позже.");
+    //         }
+    //     }
+    // });
 
     // === Модалки ===
     const widgets = document.querySelectorAll(".widget");
@@ -169,20 +173,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
-
-    // const widgets = document.querySelectorAll(".widget");
-    // widgets.forEach(widget => {
-    //     widget.addEventListener("click", function () {
-    //         const widgetType = this.getAttribute("data-type");
-
-    //         document.querySelectorAll(".modal-wrapper").forEach(modal => {
-    //             modal.classList.remove("active");
-    //         });
-
-    //         const modalToShow = document.getElementById(`modal-${widgetType}`);
-    //         if (modalToShow) openModal(modalToShow);
-    //     });
-    // });
     
     document.querySelectorAll(".close-modal-button").forEach(button => {
         button.addEventListener("click", function () {
@@ -221,49 +211,3 @@ function closeModal(modal) {
 function toggleStyle(el, property, onValue, offValue) {
     el.style[property] = el.style[property] === onValue ? offValue : onValue;
 }
-
-
-
-
-
-
-
-// if (blockId) {
-//     document.getElementById("block-id").value = blockId;
-//     titleInput.value = this.querySelector(".text-title-public")?.textContent || "";
-//     descriptionInput.value = this.querySelector(".text-description-public")?.textContent || "";
-//     updatePreview();
-
-//     // Получаем выравнивание и размер из DOM
-//     const titleElement = this.querySelector(".text-title-public");
-//     const align = titleElement ? titleElement.style.textAlign : "left";
-//     const previewElement = this.closest(".text-preview-public");
-//     const size = previewElement.classList.contains("small") ? "small" : "large";
-
-//     // Устанавливаем активную кнопку выравнивания
-//     const alignButton = document.querySelector(`.text-align[data-align="${align}"]`);
-//     if (alignButton) {
-//         textAlignButtons.forEach(btn => btn.classList.remove('active'));
-//         alignButton.classList.add('active');
-//         previewTitle.style.textAlign = align;
-//         previewDescription.style.textAlign = align;
-//     }
-
-//     // Устанавливаем активную кнопку размера
-//     const sizeButton = document.querySelector(`.size-button[data-size="${size}"]`);
-//     if (sizeButton) {
-//         sizeButtons.forEach(btn => btn.classList.remove('active'));
-//         sizeButton.classList.add('active');
-//         previewBlock.classList.remove('small', 'large');
-//         previewBlock.classList.add(size);
-//     }
-
-//     deleteButton.style.display = "block";
-// } else {
-//     setLeftAlignDefault();
-//     document.getElementById("block-id").value = "";
-//     titleInput.value = "";
-//     descriptionInput.value = "";
-//     updatePreview();
-//     deleteButton.style.display = "none";
-// }

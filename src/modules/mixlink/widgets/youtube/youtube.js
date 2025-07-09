@@ -220,24 +220,24 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // === Удаление текстового блока ===
-    deleteBtn.addEventListener("click", async () => {
-        const blockId = document.getElementById("block-id").value;
-        if (!blockId) return;
+    // // === Удаление текстового блока ===
+    // deleteBtn.addEventListener("click", async () => {
+    //     const blockId = document.getElementById("block-id").value;
+    //     if (!blockId) return;
 
-        try {
-            const response = await fetch(`/mixlink/delete-youtube-block?block_id=${blockId}`, { 
-                method: "DELETE" 
-            });
+    //     try {
+    //         const response = await fetch(`/mixlink/delete-youtube-block?block_id=${blockId}`, { 
+    //             method: "DELETE" 
+    //         });
 
-            if (response.ok) {
-                closeModal(document.getElementById("modal-youtube"));
-                location.reload();
-            } else {
-                console.error("Ошибка при удалении блока");
-            }
-        } catch (error) {
-            console.error("Ошибка при отправке запроса:", error);
-        }
-    });
+    //         if (response.ok) {
+    //             closeModal(document.getElementById("modal-youtube"));
+    //             location.reload();
+    //         } else {
+    //             console.error("Ошибка при удалении блока");
+    //         }
+    //     } catch (error) {
+    //         console.error("Ошибка при отправке запроса:", error);
+    //     }
+    // });
 });

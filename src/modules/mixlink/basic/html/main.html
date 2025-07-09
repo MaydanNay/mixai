@@ -130,7 +130,7 @@
                 <div id="char-counter">0/300</div>
             </div>
 
-            <!-- Сохранённые ссылки (если есть) -->
+            <!-- Сохранённые ссылки -->
             <input type="hidden" name="links" id="links-field">
             <div class="saved-links-container">
                 {% for link in links %}
@@ -281,6 +281,7 @@
     <script src="/mixlink/widgets/links/links.js"></script>
     <script src="/mixlink/widgets/block/block.js"></script>
     <script src="/mixlink/widgets/text/text.js"></script>
+    <script src="/mixlink/widgets/youtube/youtube.js"></script>
     
     <script src="/mixlink/widgets/shop/js/productView.js"></script>
     <script src="/mixlink/widgets/shop/js/productEditor.js"></script>
@@ -293,14 +294,14 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const container = document.querySelector('.widget-container');
+            const orderField = document.getElementById('blocks-order-field');
 
             // 1) Запускаем Sortable
             const sortable = Sortable.create(container, {
-                animation: 150,            // плавная анимация при перетаскивании
+                animation: 300,
                 handle: '.drag-handle',
                 draggable: '.widget[data-id]',
                 onMove: (evt) => {
-                    // запрещаем вставку перед «Добавить контент» и другими некорректными элементами
                     return Boolean(evt.related && evt.related.dataset.id);
                 },
                 onEnd: saveBlocksOrder,
@@ -310,9 +311,9 @@
             function saveBlocksOrder() {
                 const ids = Array.from(container.querySelectorAll('.widget[data-id]'))
                     .map(w => w.dataset.id)
-                document.getElementById('blocks-order-field').value = JSON.stringify(ids);
+                orderField.value = JSON.stringify(ids);
             }
-            // Запишем начальный порядок при загрузке:
+            // Запишем начальный порядок при загрузке
             saveBlocksOrder();
 
             // Логика кнопки "Сохранить"

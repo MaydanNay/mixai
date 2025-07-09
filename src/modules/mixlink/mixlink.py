@@ -32,6 +32,7 @@ def get_platform_icon(url):
     for key in platforms:
         if key in url.lower():
             return platforms[key]
+        
     return '/mixlink/widgets/images/link.png'
 
 
@@ -61,8 +62,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                     existing_links = json.loads(business_links_data)
                 except json.JSONDecodeError:
                     existing_links = []
-            elif isinstance(business_links_data, list):
-                existing_links = business_links_data
+            # elif isinstance(business_links_data, list):
+                # existing_links = business_links_data
             else:
                 existing_links = []
         
@@ -80,15 +81,13 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             if isinstance(raw, str):
                 try:
                     blocks = json.loads(raw)
+                    blocks = sorted(blocks, key=lambda b: b.get("order", 0))
                 except json.JSONDecodeError:
                     blocks = []
-            elif isinstance(raw, list):
-                blocks = raw
+            # elif isinstance(raw, list):
+                # blocks = raw
             else:
                 blocks = []
-
-        # Теперь all_blocks просто равно blocks
-        all_blocks = blocks
 
         # Определение тарифа
         tariff = "mixboost"
@@ -109,7 +108,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "cover_image": current_user.get("business_profile_cover_image") or None,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None,
                 "links": existing_links,
-                "blocks": all_blocks,
+                "blocks": blocks,
                 "mixboost": mixboost,
                 "mixsinergy": mixsinergy
             })
@@ -179,10 +178,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if biz.get("business_blocks"):
             try:
                 all_blocks = json.loads(biz["business_blocks"])
+                all_blocks = sorted(all_blocks, key=lambda b: b.get("order", 0))
             except:
                 all_blocks = []
-
-        # logging.info(f"[all_blocks] {all_blocks}")
 
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
@@ -321,30 +319,37 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if blocks_order:
             try:
                 ids = json.loads(blocks_order)
-                block_map = {b["id"]: b for b in blocks}
-                new_blocks = [block_map[i] for i in ids if i in block_map]
-                leftover = [b for b in blocks if b["id"] not in ids]
-                all_blocks = new_blocks + leftover
+                mapping = {b["id"]: b for b in blocks}
+                new_blocks = []
+
+                # сначала — в порядке интерфейса
+                for idx, bid in enumerate(ids):
+                    if bid in mapping:
+                        mapping[bid]["order"] = idx
+                        new_blocks.append(mapping.pop(bid))
+
+                # затем «лишние» (новые или такие, что не попали в список)
+                for b in mapping.values():
+                    b["order"] = len(new_blocks)
+                    new_blocks.append(b)
+                blocks = new_blocks
             except json.JSONDecodeError:
-                all_blocks = blocks
-        else:
-            all_blocks = blocks
+                pass
 
         # Обновляем запись в БД
-        query = """
-            UPDATE managers_and_businesses.businesses
-            SET mxr = $2,
-                business_name = $3,
-                business_description = $4,
-                business_profile_cover_image = $5,
-                business_profile_avatar_image = $6,
-                business_blocks = $7,
-                updated_at = NOW()
-            WHERE business_id = $1
-        """
-        params = (business_id, new_mxr, new_business_name, new_description, current_cover, current_avatar, json.dumps(all_blocks))
         try:
-            await db_conn.execute_query(query, params, fetch=False)
+            await db_conn.execute_query("""
+                UPDATE managers_and_businesses.businesses
+                SET mxr = $2,
+                    business_name = $3,
+                    business_description = $4,
+                    business_profile_cover_image = $5,
+                    business_profile_avatar_image = $6,
+                    business_blocks = $7,
+                    updated_at = NOW()
+                WHERE business_id = $1
+            """, params = (business_id, new_mxr, new_business_name, new_description, current_cover, current_avatar, json.dumps(blocks)), fetch=False)
+            
             return {"url": f"/{new_mxr}"}
         except Exception as e:
             logging.error(f"Ошибка базы данных: {e}")

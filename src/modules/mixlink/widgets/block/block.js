@@ -184,14 +184,12 @@ document.addEventListener("DOMContentLoaded", function () {
     if (deleteBlockBtn) {
         deleteBlockBtn.addEventListener("click", async () => {
             const blockId = document.getElementById("block-id-value").value;
-            console.log("Попытка удалить блок с index:", blockId);
             if (!blockId) return;
 
             if (confirm("Вы уверены, что хотите удалить этот блок?")) {
                 try {
                     const response = await fetch(`/mixlink/delete_block`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
+                        method: "DELETE",
                         body: JSON.stringify({ id: blockId })
                     });
                     if (!response.ok) {
@@ -200,7 +198,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         showNotification("Ошибка при удалении блока: " + (err.detail || response.statusText));
                         return;
                     }
-                    window.location.reload(); // Перезагружаем страницу после удаления
+                    window.location.reload();
                 } catch (error) {
                     console.error(error);
                     showNotification("Не удалось удалить блок, попробуйте позже.");

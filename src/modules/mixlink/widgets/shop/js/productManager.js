@@ -213,7 +213,6 @@ async function saveOrderOnServer(payload) {
             credentials: 'include'
         });
         if (!res.ok) throw new Error(`Ошибка ${res.status}`);
-        showNotification('Порядок сохранён!');
     } catch (err) {
         console.error(err);
         showNotification('Не удалось сохранить порядок', 'error');

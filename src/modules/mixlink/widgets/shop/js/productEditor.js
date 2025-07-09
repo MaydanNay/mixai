@@ -104,7 +104,7 @@ function enableThumbsSorting() {
     // Если уже был инициализирован — уничтожаем старый
     if (thumbsSortable) thumbsSortable.destroy();
     thumbsSortable = Sortable.create(shopEditorPreviewImgs, {
-        animation: 150,
+        animation: 300,
         handle: '.thumbnail-wrapper',      // или 'img', в зависимости от того, куда нужно тянуть
         draggable: '.thumbnail-wrapper',
             onEnd: evt => {

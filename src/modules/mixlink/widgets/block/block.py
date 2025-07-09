@@ -131,12 +131,19 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             if not block_path:
                 raise HTTPException(status_code=400, detail="Файл изображения обязателен для нового блока")
+            
+            # Перед вставкой: перебираем все существующие и смещаем их order+1
+            for b in existing_blocks:
+                if b.get("order") is not None:
+                    b["order"] += 1
+
             new_block = {
                 "id": str(uuid.uuid4()),
                 "image": block_path,
                 "url": block_url or "",
                 "size": block_size,
-                "bg_position": bg_position or "center center"
+                "bg_position": bg_position or "center center",
+                "order": 0
             }
             existing_blocks.append(new_block)
 
@@ -150,7 +157,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         return {"url": "/mixlink"}
 
 
-    @mix_link.post("/mixlink/delete_block")
+    @mix_link.delete("/mixlink/delete_block")
     async def delete_block(
         payload: Dict[str, str],
         current_user: dict = Depends(get_current_user_optional)
@@ -162,12 +169,13 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         # Сначала извлекаем block_id из payload
         block_id = payload.get("id")
         if not block_id:
-            raise HTTPException(status_code=400, detail="ID блока обязателен")
+            raise HTTPException(status_code=400, detail="ID блока отсутствует в запросе")
 
         # Затем получаем текущее значение business_blocks из БД
         row = await db_conn.execute_query("""
                 SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
             """, (business_id,))
+    
         if row and row[0].get("business_blocks") is not None:
             raw = row[0]["business_blocks"]
             if isinstance(raw, str):
@@ -176,8 +184,8 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                 except json.JSONDecodeError:
                     logging.error(f"[delete_block] Невалидный JSON в business_blocks: {raw}")
                     existing_blocks = []
-            elif isinstance(raw, list):
-                existing_blocks = raw
+            # elif isinstance(raw, list):
+            #     existing_blocks = raw
             else:
                 logging.error(f"[delete_block] Unexpected type for business_blocks: {type(raw)}")
                 existing_blocks = []
@@ -192,6 +200,10 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         if not block_to_delete:
             raise HTTPException(status_code=404, detail="Блок не найден")
         existing_blocks.remove(block_to_delete)
+
+        # Переустановим корректный order у оставшихся:
+        for idx, b in enumerate(sorted(existing_blocks, key=lambda x: (x.get("order") is None, x.get("order") or 0))):
+            b["order"] = idx
 
         # Сохраняем обратно в БД
         try:
