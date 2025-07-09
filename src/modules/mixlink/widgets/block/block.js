@@ -182,30 +182,46 @@ document.addEventListener("DOMContentLoaded", function () {
     // Удаление блока
     const deleteBlockBtn = document.querySelector(".delete-block-btn");
     if (deleteBlockBtn) {
+        // === Удаление блока ===
         deleteBlockBtn.addEventListener("click", async () => {
-            const blockId = document.getElementById("block-id-value").value;
+            const blockId = document.getElementById("block-id").value;
             if (!blockId) return;
 
-            if (confirm("Вы уверены, что хотите удалить этот блок?")) {
-                try {
-                    const response = await fetch(`/mixlink/delete_block`, {
-                        method: "DELETE",
-                        body: JSON.stringify({ id: blockId })
-                    });
-                    if (!response.ok) {
-                        const err = await response.json();
-                        console.error("Ошибка сервера:", err);
-                        showNotification("Ошибка при удалении блока: " + (err.detail || response.statusText));
-                        return;
-                    }
-                    window.location.reload();
-                } catch (error) {
-                    console.error(error);
-                    showNotification("Не удалось удалить блок, попробуйте позже.");
-                }
+            try {
+                await deleteBlock(blockId);
+                const el = document.querySelector(`.widget[data-id="${blockId}"]`);
+                if (el) el.remove();
+            } catch (e) {
+                console.error("Ошибка при удалении блока:", e);
+                showNotification("Ошибка при удалении блока: " + e.message);
             }
         });
     }
+    //     deleteBlockBtn.addEventListener("click", async () => {
+    //         const blockId = document.getElementById("block-id-value").value;
+    //         if (!blockId) return;
+
+    //         if (confirm("Вы уверены, что хотите удалить этот блок?")) {
+    //             try {
+    //                 const response = await fetch(`/mixlink/delete_block`, {
+    //                     method: "DELETE",
+    //                     body: JSON.stringify({ id: blockId })
+    //                 });
+    //                 if (!response.ok) {
+    //                     const err = await response.json();
+    //                     console.error("Ошибка сервера:", err);
+    //                     showNotification("Ошибка при удалении блока: " + (err.detail || response.statusText));
+    //                     return;
+    //                 }
+    //                 window.location.reload();
+    //             } catch (error) {
+    //                 console.error(error);
+    //                 showNotification("Не удалось удалить блок, попробуйте позже.");
+    //             }
+    //         }
+    //     });
+
+
 
     // Сабмит формы
     const blockForm = document.getElementById("block-form");

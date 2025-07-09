@@ -177,7 +177,7 @@ body.modal-open {
     max-width: 600px;
 }
 
-.delete-block-btn {
+/* .delete-block-btn {
     width: 48%;
     max-width: 300px;
     padding: 16px 20px;
@@ -190,4 +190,4 @@ body.modal-open {
     text-align: center;
     transition: background-color 0.3s ease, transform 0.2s ease;
     box-sizing: border-box;
-}
+} */

@@ -1,0 +1,14 @@
+.delete-block-btn {
+    width: 48%;
+    max-width: 300px;
+    padding: 16px 20px;
+    border-radius: 40px;
+    font-size: 15px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    box-sizing: border-box;
+}

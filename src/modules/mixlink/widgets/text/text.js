@@ -93,10 +93,25 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // // === Удаление текстового блока ===
-    // const deleteButton = document.getElementById("delete-block");
-    // deleteButton.addEventListener("click", async () => {
-    //     const blockId = document.getElementById("block-id").value;
+    // Удаление блока
+    const deleteBlockBtn = document.querySelector(".delete-block-btn");
+    if (deleteBlockBtn) {
+        // === Удаление блока ===
+        deleteBlockBtn.addEventListener("click", async () => {
+            const blockId = document.getElementById("block-id").value;
+            if (!blockId) return;
+
+            try {
+                await deleteBlock(blockId);
+                const el = document.querySelector(`.widget[data-id="${blockId}"]`);
+                if (el) el.remove();
+            } catch (e) {
+                console.error("Ошибка при удалении блока:", e);
+                showNotification("Ошибка при удалении блока: " + e.message);
+            }
+        });
+    }
+    
     //     if (!blockId) return;
 
     //     if (confirm("Вы уверены, что хотите удалить этот блок?")) {

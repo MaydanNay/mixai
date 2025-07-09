@@ -1,0 +1,23 @@
+async function deleteBlock(blockId) {
+    if (!blockId) return;
+    if (!confirm("Вы уверены, что хотите удалить этот блок?")) return;
+
+    try {
+        const response = await fetch(`/mixlink/delete_block`, {
+            method: "DELETE",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ id: blockId })
+        });
+        
+        if (!response.ok) {
+            const err = await response.json().catch(()=>({ detail: response.statusText }));
+            console.error("Ошибка сервера:", err);
+            showNotification("Ошибка при удалении блока: " + (err.detail || response.statusText));
+            throw new Error(err.detail || response.statusText);
+        }
+        return true;
+    } catch (error) {
+        console.error(error);
+        showNotification("Не удалось удалить блок, попробуйте позже.");
+    }
+}

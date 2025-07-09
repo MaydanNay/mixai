@@ -9,7 +9,7 @@ from PIL import Image
 from urllib.parse import urlparse
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
+from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
 from src.modules.bots.utils.process_user_image import compress_image
@@ -159,7 +159,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.delete("/mixlink/delete_block")
     async def delete_block(
-        payload: Dict[str, str],
+        payload: Dict[str, str] = Body(...),
         current_user: dict = Depends(get_current_user_optional)
     ):
         if current_user is None:
