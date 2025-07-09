@@ -9,41 +9,43 @@
             </div>
 
             <div class="main-content">
-                <!-- Просмотр текста -->
-                <div class="text-preview" id="text-preview">
-                    <div class="text-title">Придумай заголовок</div>
-                    <div class="text-description">Содержание</div>
-                </div>
+                <form id="text-form" data-type="text">
+                    <!-- Просмотр текста -->
+                    <div class="text-preview" id="text-preview">
+                        <div class="text-title">Придумай заголовок</div>
+                        <div class="text-description">Содержание</div>
+                    </div>
 
-                <!-- Кнопки выравнивания -->
-                <div class="text-align-controls">
-                    <button class="text-align" data-align="left">
-                        <img src="/mixlink/basic/images/left-gray.svg" alt="По левому краю">
-                    </button>
-                    <button class="text-align" data-align="center">
-                        <img src="/mixlink/basic/images/center-gray.svg" alt="По центру">
-                    </button>
-                    <button class="text-align" data-align="right">
-                        <img src="/mixlink/basic/images/right-gray.svg" alt="По правому краю">
-                    </button>
-                </div>
+                    <!-- Кнопки выравнивания -->
+                    <div class="text-align-controls">
+                        <button class="text-align" data-align="left">
+                            <img src="/mixlink/basic/images/left-gray.svg" alt="По левому краю">
+                        </button>
+                        <button class="text-align" data-align="center">
+                            <img src="/mixlink/basic/images/center-gray.svg" alt="По центру">
+                        </button>
+                        <button class="text-align" data-align="right">
+                            <img src="/mixlink/basic/images/right-gray.svg" alt="По правому краю">
+                        </button>
+                    </div>
 
-                <!-- Кнопки выбора размера -->
-                <div class="block-size-toggle">
-                    <button class="size-button active" data-size="large">Большой</button>
-                    <button class="size-button" data-size="small">Маленький</button>
-                </div>
+                    <!-- Кнопки выбора размера -->
+                    <div class="block-size-toggle">
+                        <button class="size-button active" data-size="large">Большой</button>
+                        <button class="size-button" data-size="small">Маленький</button>
+                    </div>
 
-                <!-- Поля ввода -->
-                <input type="hidden" id="block-id" name="block_id">
-                <input type="text" class="block-title-input" id="block-title" placeholder="Заголовок" />
-                <textarea class="block-description-input" id="block-description" placeholder="Содержание"></textarea>
+                    <!-- Поля ввода -->
+                    <input type="hidden" id="block-id" name="block_id">
+                    <input type="text" class="block-title-input" id="block-title" placeholder="Заголовок" />
+                    <textarea class="block-description-input" id="block-description" placeholder="Содержание"></textarea>
 
-                <!-- Сохранение -->
-                <div class="button-container">
-                    <button type="button" id="delete-block" class="delete-block-btn" style="display: none;">Удалить</button>
-                    <button type="button" id="save-block" class="save-button">Сохранить</button>
-                </div>
+                    <!-- Сохранение -->
+                    <div class="button-container">
+                        <button type="button" id="delete-block" class="delete-block-btn" style="display: none;">Удалить</button>
+                        <button type="button" id="save-block" class="save-button">Сохранить</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

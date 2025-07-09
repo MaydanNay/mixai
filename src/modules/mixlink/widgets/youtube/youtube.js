@@ -59,12 +59,21 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Закрытие модалок по крестику или клику вне контента
+    // document.querySelectorAll(".close-modal-button").forEach(btn =>
+    //     btn.addEventListener("click", () => closeModal(btn.closest(".modal-wrapper")))
+    // );
+    // document.querySelectorAll(".modal-wrapper").forEach(modal =>
+    //     modal.addEventListener("click", e => {
+    //         if (e.target === modal) closeModal(modal);
+    //     })
+    // );
     document.querySelectorAll(".close-modal-button").forEach(btn =>
-        btn.addEventListener("click", () => closeModal(btn.closest(".modal-wrapper")))
-    );
-    document.querySelectorAll(".modal-wrapper").forEach(modal =>
-        modal.addEventListener("click", e => {
-            if (e.target === modal) closeModal(modal);
+        btn.addEventListener("click", () => {
+            const modal = btn.closest(".modal-wrapper");
+            if (modal) {
+                closeModal(modal);
+                resetYouTubePreview();
+            }
         })
     );
 
@@ -80,6 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
         } else if (mode === "video" && videoId) {
             document.querySelector(".youtube-preview-wrapper").style.display = "none";
             widgetContainer.style.display = "block";
+
             // Встраиваем iframe
             container.innerHTML = `
                 <iframe src="https://www.youtube.com/embed/${videoId}"
@@ -92,16 +102,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Реакция на выбор переключателя
     selectorInputs.forEach(radio => {
-      radio.addEventListener("change", () => {
-        const mode = document.querySelector("input[name='displayType']:checked").value;
-        const videoId = extractYouTubeID(input.value.trim());
-        showDisplayMode(mode, videoId);
-      });
+        radio.addEventListener("change", () => {
+            const mode = document.querySelector("input[name='displayType']:checked").value;
+            const videoId = extractYouTubeID(input.value.trim());
+            showDisplayMode(mode, videoId);
+        });
     });
 
     input.addEventListener("input", () => {
         const url = input.value.trim();
         const videoId = extractYouTubeID(url);
+
+        if (url && !videoId) {
+            showNotification("Некорректная ссылка на YouTube");
+            resetYouTubePreview();
+            return;
+        }
 
         if (videoId) {
             const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
@@ -144,7 +160,6 @@ document.addEventListener("DOMContentLoaded", function () {
             // Обновляем отображение в зависимости от текущего выбора
             const currentMode = document.querySelector("input[name='displayType']:checked").value;
             showDisplayMode(currentMode, videoId);
-
         } else {
             resetYouTubePreview();
         }
@@ -159,7 +174,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // --- Вспомогательные функции ---
     function extractYouTubeID(url) {
-        const regExp = /(?:youtu\.be\/|v=|\/embed\/|shorts\/|watch\?v=)([a-zA-Z0-9_-]{11})/;
+        const regExp = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/))([a-zA-Z0-9_-]{11})/;
         const match = url.match(regExp);
         return match ? match[1] : null;
     }
@@ -170,7 +185,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function closeModal(modal) {
-          if (!modal) return; // <<< просто выходим, если нет модалки
+          if (!modal) return;
         modal.classList.remove("active");
         setTimeout(() => {
             if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
@@ -185,38 +200,24 @@ document.addEventListener("DOMContentLoaded", function () {
     const btnSave = document.getElementById('save-youtube-block');
     if (btnSave) {
         btnSave.addEventListener('click', async () => {
-            const url = document.getElementById('youtube-link-input').value.trim();
             const blockId = document.getElementById('block-id').value || null;
 
+            const url = document.getElementById('youtube-link-input').value.trim();
             if (!url) {
-                showNotification('Введите ссылку на YouTube');
+                showNotification('Укажите ссылку на YouTube');
                 return;
             }
 
             // Создаём объект FormData
-            const formData = new FormData();
+            const form = document.getElementById("youtube-form");
+            const formData = new FormData(form);
+            formData.append('block_type', form.dataset.type);
             formData.append('url', url);
             const displayType = document.querySelector("input[name='displayType']:checked").value;
             formData.append('display_type', displayType);
-            if (blockId) {
-                formData.append('block_id', blockId);
-            }
+            if (blockId) formData.append('block_id', blockId);
 
-            try {
-                const response = await fetch('/mixlink/save-youtube-block', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                if (!response.ok) {
-                    const err = await response.text();
-                    console.log('Ошибка сервера:', err);
-                    throw new Error(err || 'Ошибка на сервере');
-                }
-                window.location.reload();
-            } catch (e) {
-                showNotification('Не удалось сохранить: ' + e.message);
-            }
+            await saveBlock(formData);
         });
     }
 

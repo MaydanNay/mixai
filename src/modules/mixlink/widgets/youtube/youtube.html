@@ -44,15 +44,17 @@
                     </div>
                 </div>
 
-                <!-- Поля ввода -->
-                <input type="hidden" id="block-id" name="block_id" value="">
-                <input type="text" class="block-link" id="youtube-link-input" name="url" placeholder="Ссылка на YouTube"/>
+                <form id="youtube-form" data-type="youtube">
+                    <!-- Поля ввода -->
+                    <input type="hidden" id="block-id" name="block_id" value="">
+                    <input type="text" class="block-link" id="youtube-link-input" name="url" placeholder="Ссылка на YouTube"/>
 
-                <!-- Сохранение -->
-                <div class="button-container">
-                    <button type="button" id="delete-youtube-block" class="delete-block-btn" style="display: none;">Удалить</button>
-                    <button type="button" id="save-youtube-block" class="save-button">Сохранить</button>
-                </div>
+                    <!-- Сохранение -->
+                    <div class="button-container">
+                        <button type="button" id="delete-youtube-block" class="delete-block-btn" style="display: none;">Удалить</button>
+                        <button type="button" id="save-youtube-block" class="save-button">Сохранить</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

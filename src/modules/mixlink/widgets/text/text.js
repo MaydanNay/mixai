@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const previewTitle = document.querySelector("#text-preview .text-title");
     const previewDescription = document.querySelector("#text-preview .text-description");
     const previewBlock = document.querySelector("#text-preview");
-    const textInput = document.getElementById("text-input");
+    // const textInput = document.getElementById("text-input");
     const textPreview = document.getElementById("text-preview");
 
     function updatePreview() {
@@ -17,9 +17,9 @@ document.addEventListener("DOMContentLoaded", function () {
     updatePreview();
 
     // === Обновление контента виджета "Текст" ===
-    textInput?.addEventListener("input", () => {
-        textPreview.innerHTML = textInput.value    
-    });
+    // textInput?.addEventListener("input", () => {
+    //     textPreview.innerHTML = textInput.value    
+    // });
 
     // === Кнопки смены размера ===
     const sizeButtons = document.querySelectorAll('.size-button');
@@ -69,7 +69,18 @@ document.addEventListener("DOMContentLoaded", function () {
         const size = document.querySelector(".size-button.active")?.dataset.size || "large";
         const blockId = document.getElementById("block-id").value;
 
-        const formData = new FormData();
+        if (title.length > 100) {
+            showNotification("Заголовок не должен превышать 100 символов");
+            return;
+        }
+
+        if (description.length > 1000) {
+            showNotification("Описание не должно превышать 1000 символов");
+            return;
+        }
+
+        const form = document.getElementById("text-form");
+        const formData = new FormData(form);
         formData.append("block_type", "text");
         formData.append("title", title);
         formData.append("description", description);
@@ -77,20 +88,7 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.append("size", size);
         formData.append("block_id", blockId);
 
-        try {
-            const response = await fetch("/mixlink/save_text_block", {
-                method: "POST",
-                body: formData
-            });
-            if (response.ok) {
-                closeModal(document.getElementById("modal-text"));
-                location.reload();
-            } else {
-                console.error("Ошибка при сохранении блока");
-            }
-        } catch (error) {
-            console.error("Ошибка при отправке запроса:", error);
-        }
+        await saveBlock(formData);
     });
 
     // Удаление блока

@@ -1,43 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-    // Открытие/закрытие модалок
-    const widgets = document.querySelectorAll(".widget");
-    widgets.forEach(widget => {
-        widget.addEventListener("click", function() {
-            const widgetType = this.getAttribute("data-type");
-
-            // Закрываем все текущие модалки
-            document.querySelectorAll(".modal-wrapper").forEach(modal => {
-                modal.classList.remove("active");
-            });
-
-            // Ищем модалку по id="modal-<тип>"
-            const modalToShow = document.getElementById(`modal-${widgetType}`);
-            if (!modalToShow) return;
-
-            // Если это блок, сбрасываем форму чтобы «Большой» сразу был активен
-            if (widgetType === 'block') {
-                resetBlockForm();
-            }
-            openModal(modalToShow);
-        });
-    });
-
-    // Закрытие модалки по крестику
-    document.querySelectorAll(".close-modal-button").forEach(button => {
-        button.addEventListener("click", () => {
-            const modal = button.closest(".modal-wrapper");
-            if (modal) closeModal(modal);
-        });
-    });
-
-    // Закрываем модалку при клике вне контента
-    document.querySelectorAll(".modal-wrapper").forEach(modal => {
-        modal.addEventListener("click", event => {
-            if (event.target === modal) closeModal(modal);
-        });
-        modal.classList.remove("active");
-    });
-
     // Функция для очистки/инициализации формы блока
     function resetBlockForm() {
         const blockForm = document.getElementById("block-form");
@@ -54,7 +15,8 @@ document.addEventListener("DOMContentLoaded", function () {
         // Сбрасываем форму и всё, что было загружено
         blockForm.reset();
         imagePlaceholder.style.backgroundImage = '';
-        imagePlaceholder.style.backgroundPosition = 'center';
+        // imagePlaceholder.style.backgroundPosition = 'center';
+        imagePlaceholder.style.backgroundPosition = '0px 0px';
 
         // Сразу ставим класс large
         imagePlaceholder.classList.remove("large", "small");
@@ -63,7 +25,9 @@ document.addEventListener("DOMContentLoaded", function () {
         changeImageBtn.style.display = "none";
         blockUrlInput.value = '';
         hiddenSizeInput.value = 'large';
-        bgPositionInput.value = 'center';
+        // bgPositionInput.value = 'center';
+        bgPositionInput.value = '0px 0px';
+        imagePlaceholder.style.backgroundPosition = '0px 0px';
         blockIdInput.value = '';
 
         // Устанавливаем у кнопок переключения активный только «large»
@@ -76,6 +40,88 @@ document.addEventListener("DOMContentLoaded", function () {
             existingImageInput.remove();
         }
     }
+
+    // Открытие / закрытие модалок
+    const widgets = document.querySelectorAll(".widget");
+    widgets.forEach(widget => {
+        widget.addEventListener("click", function() {
+            const widgetType = this.getAttribute("data-type");
+            const blockId = this.getAttribute("data-id");
+
+            // Закрываем все текущие модалки
+            document.querySelectorAll(".modal-wrapper").forEach(modal => {
+                modal.classList.remove("active");
+            });
+
+            const modalToShow = document.getElementById(`modal-${widgetType}`);
+            if (!modalToShow) return;
+
+            if (widgetType === 'image') {
+                if (blockId) {
+                    // Загружаем данные существующего блока
+                    const existingImage = widget.dataset.image;
+                    const blockForm = document.getElementById("block-form");
+                    const imagePlaceholder = document.getElementById("image-placeholder");
+                    const placeholderImg = document.getElementById("placeholder-img");
+                    const changeImageBtn = blockForm.querySelector(".change-image-btn");
+                    const blockUrlInput = blockForm.querySelector('input[name="block_url"]');
+                    const sizeButtons = blockForm.querySelectorAll(".size-button");
+                    const hiddenSizeInput = document.getElementById("block-size-value");
+                    const bgPositionInput = document.getElementById("bg-position-value");
+                    const blockIdInput = document.getElementById("block-id-value");
+                    const deleteBlockBtn = blockForm.querySelector(".delete-block-btn");
+
+                    if (existingImage) {
+                        // Добавляем скрытое поле existing_image
+                        const input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = 'existing_image';
+                        input.value = existingImage;
+                        blockForm.appendChild(input);
+
+                        // Устанавливаем изображение в placeholder
+                        imagePlaceholder.style.backgroundImage = `url(${existingImage})`;
+                        imagePlaceholder.style.backgroundPosition = widget.dataset.bgPosition || 'center center';
+                        placeholderImg.style.display = "none";
+                        changeImageBtn.style.display = "block";
+
+                        // Заполняем остальные поля
+                        blockUrlInput.value = widget.dataset.url || '';
+                        const size = widget.dataset.size || 'large';
+                        sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === size));
+                        imagePlaceholder.classList.remove("large", "small");
+                        imagePlaceholder.classList.add(size);
+                        hiddenSizeInput.value = size;
+                        bgPositionInput.value = widget.dataset.bgPosition || 'center center';
+                        blockIdInput.value = blockId;
+                        deleteBlockBtn.style.display = "block";
+                    }
+                } else {
+                    resetBlockForm();
+                }
+            }
+            openModal(modalToShow);
+        });
+    });
+
+    // Закрытие модалки по крестику
+    document.querySelectorAll(".close-modal-button").forEach(button => {
+        button.addEventListener("click", () => {
+            const modal = button.closest(".modal-wrapper");
+            if (modal) {
+                closeModal(modal);
+                resetBlockForm();
+            }
+        });
+    });
+
+    // Закрываем модалку при клике вне контента
+    document.querySelectorAll(".modal-wrapper").forEach(modal => {
+        modal.addEventListener("click", event => {
+            if (event.target === modal) closeModal(modal);
+        });
+        modal.classList.remove("active");
+    });
 
     // Сразу после загрузки страницы: добавляем «large» к imagePlaceholder и hidden-полю
     const sizeButtons = document.querySelectorAll(".size-button");
@@ -122,7 +168,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 imagePlaceholder.dataset.naturalHeight = img.height;
                 imagePlaceholder.style.backgroundImage = `url(${e.target.result})`;
                 imagePlaceholder.style.backgroundSize = "cover";
-                imagePlaceholder.style.backgroundPosition = "center";
+                // imagePlaceholder.style.backgroundPosition = "center";
+                imagePlaceholder.style.backgroundPosition = "0px 0px";
                 placeholderImg.style.display = "none";
                 changeImageBtn.style.display = "block";
             };
@@ -140,16 +187,17 @@ document.addEventListener("DOMContentLoaded", function () {
         isDragging = true;
         startX = e.clientX;
         startY = e.clientY;
-        const bgPos = imagePlaceholder.style.backgroundPosition.split(' ');
-        initialX = parseInt(bgPos[0]) || 0;
-        initialY = parseInt(bgPos[1]) || 0;
+
+        const match = imagePlaceholder.style.backgroundPosition.match(/(-?\d+)px\s+(-?\d+)px/);
+        initialX = match ? parseInt(match[1], 10) : 0;
+        initialY = match ? parseInt(match[2], 10) : 0;
 
         const containerWidth = imagePlaceholder.clientWidth;
         const containerHeight = imagePlaceholder.clientHeight;
-        const naturalWidth = parseInt(imagePlaceholder.dataset.naturalWidth);
-        const naturalHeight = parseInt(imagePlaceholder.dataset.naturalHeight);
+        const naturalWidth = parseInt(imagePlaceholder.dataset.naturalWidth) || 0;
+        const naturalHeight = parseInt(imagePlaceholder.dataset.naturalHeight) || 0;
 
-        if (naturalWidth && naturalHeight) {
+        if (naturalWidth > 0 && naturalHeight > 0) {
             const scale = Math.max(containerWidth / naturalWidth, containerHeight / naturalHeight);
             const scaledWidth = naturalWidth * scale;
             const scaledHeight = naturalHeight * scale;
@@ -157,6 +205,9 @@ document.addEventListener("DOMContentLoaded", function () {
             const minY = containerHeight - scaledHeight;
             imagePlaceholder.dataset.minX = minX;
             imagePlaceholder.dataset.minY = minY;
+        } else {
+            imagePlaceholder.dataset.minX = 0;
+            imagePlaceholder.dataset.minY = 0;
         }
     });
 
@@ -182,9 +233,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // Удаление блока
     const deleteBlockBtn = document.querySelector(".delete-block-btn");
     if (deleteBlockBtn) {
-        // === Удаление блока ===
         deleteBlockBtn.addEventListener("click", async () => {
-            const blockId = document.getElementById("block-id").value;
+            const blockId = document.getElementById("block-id-value").value;
             if (!blockId) return;
 
             try {
@@ -197,31 +247,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-    //     deleteBlockBtn.addEventListener("click", async () => {
-    //         const blockId = document.getElementById("block-id-value").value;
-    //         if (!blockId) return;
-
-    //         if (confirm("Вы уверены, что хотите удалить этот блок?")) {
-    //             try {
-    //                 const response = await fetch(`/mixlink/delete_block`, {
-    //                     method: "DELETE",
-    //                     body: JSON.stringify({ id: blockId })
-    //                 });
-    //                 if (!response.ok) {
-    //                     const err = await response.json();
-    //                     console.error("Ошибка сервера:", err);
-    //                     showNotification("Ошибка при удалении блока: " + (err.detail || response.statusText));
-    //                     return;
-    //                 }
-    //                 window.location.reload();
-    //             } catch (error) {
-    //                 console.error(error);
-    //                 showNotification("Не удалось удалить блок, попробуйте позже.");
-    //             }
-    //         }
-    //     });
-
-
 
     // Сабмит формы
     const blockForm = document.getElementById("block-form");
@@ -229,53 +254,53 @@ document.addEventListener("DOMContentLoaded", function () {
         blockForm.addEventListener("submit", async function (e) {
             e.preventDefault();
 
+            const blockType = blockForm.dataset.type;
+            const blockId = document.getElementById("block-id-value").value;
             const fileInput = document.getElementById("block-image");
             const file = fileInput.files[0];
-            const blockId = document.getElementById("block-id-value").value;
 
             if (!blockId && !file) {
                 showNotification("Для нового блока необходимо загрузить изображение.");
                 return;
             }
 
-            const blockUrlInput = blockForm.querySelector('input[name="block_url"]');
-            const url = blockUrlInput.value.trim();
-
             // Проверка, начинается ли URL с http:// или https://
+            const url = blockForm.querySelector('input[name="block_url"]').value.trim();
             if (url && !/^https?:\/\//i.test(url)) {
                 showNotification("URL должен начинаться с http:// или https://");
                 return;
             }
 
             // Логика отправки формы остается без изменений
+            // const bgPos = imagePlaceholder.style.backgroundPosition.split(' ');
+            // const bgX = bgPos[0] || '0px';
+            // const bgY = bgPos[1] || '0px';
+            // document.getElementById("bg-position-value").value = `${bgX} ${bgY}`;
+
             const bgPos = imagePlaceholder.style.backgroundPosition.split(' ');
             const bgX = bgPos[0] || '0px';
-            const bgY = bgPos[1] || '0px';
+            const bgY = bgPos.length > 1 ? bgPos[1] : '0px';
             document.getElementById("bg-position-value").value = `${bgX} ${bgY}`;
 
             const formData = new FormData(blockForm);
-            const mxrValue = document.querySelector("input[name='mxr']")?.value;
-            if (mxrValue) formData.append("mxr", mxrValue);
-            try {
-                console.log("Отправка данных:", [...formData.entries()]);
-                const response = await fetch("/mixlink/save_block", {
-                    method: "POST",
-                    body: formData
-                });
-                if (!response.ok) {
-                    const err = await response.json();
-                    showNotification(`Ошибка: ${err.detail || 'Не удалось сохранить блок'}`);
-                    return;
-                }
-                const result = await response.json();
-                window.location.href = result.url;
-            } catch (error) {
-                console.error(error);
-                showNotification("Не удалось сохранить блок, попробуйте позже.");
-            }
+            formData.append("block_type", blockType);
+            formData.append("size", document.getElementById("block-size-value").value);
+            formData.append("bg_position", document.getElementById("bg-position-value").value);
+            formData.append("block_id", document.getElementById("block-id-value").value);
+            formData.append("block_image", fileInput.files[0]);
+            formData.append("block_url", blockForm.querySelector('input[name="block_url"]').value);
+            const existing = blockForm.querySelector('input[name="existing_image"]')?.value;
+            if (existing) formData.append("existing_image", existing);
+
+            // const mxrValue = document.querySelector("input[name='mxr']")?.value;
+            // if (mxrValue) formData.append("mxr", mxrValue);
+            
+            await saveBlock(formData);
         });
     }
 });
+
+
 
 function openModal(modal) {
     modal.classList.add("active");

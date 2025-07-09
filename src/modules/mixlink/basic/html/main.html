@@ -264,7 +264,7 @@
             </div>
 
             {% include "widgets/links/links.html" %}
-            {% include "widgets/block/block.html" %}
+            {% include "widgets/block/images.html" %}
             {% include "widgets/text/text.html" %}
             {% include "widgets/youtube/youtube.html" %}
 
@@ -280,7 +280,7 @@
     <script src="/mixlink/basic/js/profile.js"></script>
     <script src="/mixlink/widgets/block/siteManager.js"></script>
     <script src="/mixlink/widgets/links/links.js"></script>
-    <script src="/mixlink/widgets/block/block.js"></script>
+    <script src="/mixlink/widgets/block/images.js"></script>
     <script src="/mixlink/widgets/text/text.js"></script>
     <script src="/mixlink/widgets/youtube/youtube.js"></script>
     
@@ -314,6 +314,7 @@
                     .map(w => w.dataset.id)
                 orderField.value = JSON.stringify(ids);
             }
+            
             // Запишем начальный порядок при загрузке
             saveBlocksOrder();
 
