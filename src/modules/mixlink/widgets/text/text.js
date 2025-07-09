@@ -115,6 +115,8 @@ document.addEventListener("DOMContentLoaded", function () {
             const widgetType = this.getAttribute("data-type");
             const blockId = this.getAttribute("data-id");
 
+            console.log("widgetType:", widgetType, "blockId:", blockId);
+            
             document.querySelectorAll(".modal-wrapper").forEach(modal => {
                 modal.classList.remove("active");
             });
