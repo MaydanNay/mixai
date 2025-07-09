@@ -387,10 +387,10 @@
 
             // Обработка кликов на существующие блоки
             // Новый вариант: обрабатываем только те блоки, у которых есть data-id (то есть записанные в БД)
-            const existingBlocks = document.querySelectorAll('.widget[data-type="block"][data-id]');
+            const existingBlocks = document.querySelectorAll('.widget[data-type="image"][data-id]');
             existingBlocks.forEach(block => {
                 block.addEventListener('click', () => {
-                    const modal = document.getElementById('modal-block');
+                    const modal = document.getElementById('modal-image');
                     if (!modal) return;
 
                     // Получаем данные блока (текущие, из вынесенных атрибутов)
