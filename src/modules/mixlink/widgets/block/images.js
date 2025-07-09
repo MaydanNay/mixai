@@ -130,7 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
     imagePlaceholder.classList.add("large");
     hiddenSizeInput.value = "large";
 
-    // Обработчики клика по кнопкам «Большой/Маленький»
+    // Обработчики клика по кнопкам «Большой / Маленький»
     sizeButtons.forEach(button => {
         button.addEventListener("click", () => {
             sizeButtons.forEach(btn => btn.classList.remove("active"));
@@ -231,7 +231,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Удаление блока
-    const deleteBlockBtn = document.querySelector(".delete-block-btn");
+    const deleteBlockBtn = document.getElementById("delete-image-block");
     if (deleteBlockBtn) {
         deleteBlockBtn.addEventListener("click", async () => {
             const blockId = document.getElementById("block-id-value").value;

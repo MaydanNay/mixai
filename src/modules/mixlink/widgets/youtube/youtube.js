@@ -222,7 +222,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Удаление блока
-    const deleteBlockBtn = document.querySelector(".delete-block-btn");
+    const deleteBlockBtn = document.getElementById("delete-youtube-block");
     if (deleteBlockBtn) {
         deleteBlockBtn.addEventListener("click", async () => {
             const blockId = document.getElementById("block-id").value;

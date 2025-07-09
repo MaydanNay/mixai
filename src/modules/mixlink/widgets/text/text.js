@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // === Сохранение текстового блока ===
-    const saveButton = document.getElementById("save-block");
+    const saveButton = document.getElementById("save-text-block");
     saveButton.addEventListener("click", async () => {
         const title = titleInput.value.trim();
         const description = descriptionInput.value.trim();
@@ -92,7 +92,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Удаление блока
-    const deleteBlockBtn = document.querySelector(".delete-block-btn");
+    const deleteBlockBtn = document.getElementById("delete-text-block");
     if (deleteBlockBtn) {
         deleteBlockBtn.addEventListener("click", async () => {
             const blockId = document.getElementById("block-id").value;
@@ -116,7 +116,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const blockId = this.getAttribute("data-id");
 
             console.log("widgetType:", widgetType, "blockId:", blockId);
-            
+
             document.querySelectorAll(".modal-wrapper").forEach(modal => {
                 modal.classList.remove("active");
             });
