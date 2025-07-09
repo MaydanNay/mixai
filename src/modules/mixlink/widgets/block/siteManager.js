@@ -1,3 +1,5 @@
+import { closeModal } from '/mixlink/widgets/block/modalUtils.js';
+
 export async function saveBlock(formData, signal) {
     console.log("Отправка данных:", [...formData.entries()]);
     const response = await fetch("/mixlink/save_block", {
