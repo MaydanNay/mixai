@@ -19,13 +19,6 @@ export async function saveBlock(formData, signal) {
 
     // Закрываем все открытые модалки
     document.querySelectorAll('.modal-wrapper.active').forEach(m => closeModal(m));
-    
-    // Если сервер вернул ссылку на обновлённую страницу – делаем редирект
-    if (result.url) {
-        setTimeout(() => window.location.href = result.url, 500);
-    } else {
-        setTimeout(() => window.location.reload(), 500);
-    }
 }
 
 export async function deleteBlock(blockId, signal) {
