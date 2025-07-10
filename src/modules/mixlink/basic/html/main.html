@@ -301,6 +301,7 @@
     <script type="module" src="/mixlink/widgets/block/images.js"></script>
     <script type="module" src="/mixlink/widgets/text/text.js"></script>
     <script type="module" src="/mixlink/widgets/youtube/youtube.js"></script>
+    <script type="module" src="/mixlink/widgets/block/modalOpen.js"></script>
     
     <script src="/mixlink/widgets/shop/js/productView.js"></script>
     <script src="/mixlink/widgets/shop/js/productEditor.js"></script>
@@ -311,36 +312,9 @@
     <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script>
-        import { modal as imageModal, resetBlockForm, populateImageForm } from '/mixlink/widgets/block/images.js';
-
-
         document.addEventListener('DOMContentLoaded', () => {
-            let controller = new AbortController();
             const container = document.querySelector('.widget-container');
             const orderField = document.getElementById('blocks-order-field');
-
-            // Открытие модалки
-            container.addEventListener("click", e => {
-                const widget = e.target.closest('.widget');
-                if (!widget) return;
-
-                switch (widget.dataset.type) {
-                    case 'image':
-                        widget.dataset.id ? populateImageForm(widget) : resetBlockForm();
-                        openModal(imageModal);
-                        break;
-
-                    case 'text':
-                        widget.dataset.id ? populateTextForm(widget) : resetTextForm();
-                        openModal(textModal);
-                        break;
-
-                    case 'youtube':
-                        widget.dataset.id ? populateYouTubeForm(widget) : resetYouTubeForm();
-                        openModal(youtubeModal);
-                        break;
-                }
-            });
 
             // 1) Запускаем Sortable
             const sortable = Sortable.create(container, {
