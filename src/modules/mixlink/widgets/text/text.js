@@ -93,7 +93,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Закрытие модалки крестиком и кликом по фону
-    // registerModalCloseHandlers(modal, resetTextForm, controller);
+    registerModalCloseHandlers(modal, resetTextForm, controller);
 
     titleInput?.addEventListener("input", updatePreview);
     descriptionInput?.addEventListener("input", updatePreview);
@@ -223,83 +223,83 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // // === Модалки ===
-    // widgets.forEach(widget => {
-    //     widget.addEventListener("click", () => {
-    //         // Закрыть все открытые
-    //         document.querySelectorAll(".modal-wrapper.active").forEach(modal => closeModal(modal));
+    // === Модалки ===
+    widgets.forEach(widget => {
+        widget.addEventListener("click", () => {
+            // Закрыть все открытые
+            document.querySelectorAll(".modal-wrapper.active").forEach(modal => closeModal(modal));
             
-    //         // В зависимости от наличия id — сброс или заполнение
-    //         if (widget.dataset.id) {
-    //             populateTextForm(widget);
-    //         } else {
-    //             resetTextForm();
-    //         }
-    //         // Открыть нужную модалку
-    //         openModal(modal);
+            // В зависимости от наличия id — сброс или заполнение
+            if (widget.dataset.id) {
+                populateTextForm(widget);
+            } else {
+                resetTextForm();
+            }
+            // Открыть нужную модалку
+            openModal(modal);
 
-    //             // if (blockId) {
-    //             //     // 1) проставляем id
-    //             //     document.getElementById("block-id").value = blockId;
+                // if (blockId) {
+                //     // 1) проставляем id
+                //     document.getElementById("block-id").value = blockId;
 
-    //             //     // 2) заполняем текст из data-атрибутов
-    //             //     titleInput.value = widget.dataset.title || "";
-    //             //     descriptionInput.value = widget.dataset.description || "";
+                //     // 2) заполняем текст из data-атрибутов
+                //     titleInput.value = widget.dataset.title || "";
+                //     descriptionInput.value = widget.dataset.description || "";
 
-    //             //     // 3) проставляем выравнивание
-    //             //     const align = widget.dataset.align || "left";
-    //             //     textAlignButtons.forEach(btn => btn.classList.remove("active"));
-    //             //     const alignBtn = document.querySelector(`.text-align[data-align="${align}"]`);
-    //             //     if (alignBtn) alignBtn.classList.add("active");
-    //             //     previewTitle.style.textAlign = align;
-    //             //     previewDescription.style.textAlign = align;
-    //             //     previewBlock.style.textAlign = align;
+                //     // 3) проставляем выравнивание
+                //     const align = widget.dataset.align || "left";
+                //     textAlignButtons.forEach(btn => btn.classList.remove("active"));
+                //     const alignBtn = document.querySelector(`.text-align[data-align="${align}"]`);
+                //     if (alignBtn) alignBtn.classList.add("active");
+                //     previewTitle.style.textAlign = align;
+                //     previewDescription.style.textAlign = align;
+                //     previewBlock.style.textAlign = align;
 
-    //             //     // 4) проставляем размер
-    //             //     const size = widget.dataset.size || "large";
-    //             //     sizeButtons.forEach(btn => btn.classList.remove("active"));
-    //             //     const sizeBtn = document.querySelector(`.size-button[data-size="${size}"]`);
-    //             //     if (sizeBtn) sizeBtn.classList.add("active");
-    //             //     previewBlock.classList.remove("small","large");
-    //             //     previewBlock.classList.add(size);
+                //     // 4) проставляем размер
+                //     const size = widget.dataset.size || "large";
+                //     sizeButtons.forEach(btn => btn.classList.remove("active"));
+                //     const sizeBtn = document.querySelector(`.size-button[data-size="${size}"]`);
+                //     if (sizeBtn) sizeBtn.classList.add("active");
+                //     previewBlock.classList.remove("small","large");
+                //     previewBlock.classList.add(size);
 
-    //             //     // восстановим скрытое поле размера
-    //             //     sizeValue.value = widget.dataset.size || 'large';
+                //     // восстановим скрытое поле размера
+                //     sizeValue.value = widget.dataset.size || 'large';
 
-    //             //     // активируем нужную кнопку
-    //             //     sizeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.size === sizeValue.value));
+                //     // активируем нужную кнопку
+                //     sizeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.size === sizeValue.value));
 
-    //             //     // применим класс к превью
-    //             //     previewBlock.classList.remove('small','large');
-    //             //     previewBlock.classList.add(sizeValue.value);
+                //     // применим класс к превью
+                //     previewBlock.classList.remove('small','large');
+                //     previewBlock.classList.add(sizeValue.value);
 
 
-    //             //     // 5) обновляем превью и показываем кнопку удаления
-    //             //     updatePreview();
-    //             //     deleteBlockBtn.style.display = "block";
-    //             // } else {
-    //             //     setLeftAlignDefault();
-    //             //     document.getElementById("block-id").value = "";
-    //             //     titleInput.value = "";
-    //             //     descriptionInput.value = "";
-    //             //     updatePreview();
-    //             //     deleteBlockBtn.style.display = "none";
-    //             //     alignValue.value = 'left';
-    //             //     sizeValue.value  = 'large';
+                //     // 5) обновляем превью и показываем кнопку удаления
+                //     updatePreview();
+                //     deleteBlockBtn.style.display = "block";
+                // } else {
+                //     setLeftAlignDefault();
+                //     document.getElementById("block-id").value = "";
+                //     titleInput.value = "";
+                //     descriptionInput.value = "";
+                //     updatePreview();
+                //     deleteBlockBtn.style.display = "none";
+                //     alignValue.value = 'left';
+                //     sizeValue.value  = 'large';
 
-    //             //     // Сброс размера в UI
-    //             //     sizeButtons.forEach(btn => btn.classList.remove('active'));
-    //             //     const largeBtn = document.querySelector('.size-button[data-size="large"]');
-    //             //     largeBtn.classList.add('active');
+                //     // Сброс размера в UI
+                //     sizeButtons.forEach(btn => btn.classList.remove('active'));
+                //     const largeBtn = document.querySelector('.size-button[data-size="large"]');
+                //     largeBtn.classList.add('active');
 
-    //             //     // Сброс превью-класса
-    //             //     previewBlock.classList.remove('small','large');
-    //             //     previewBlock.classList.add('large');
+                //     // Сброс превью-класса
+                //     previewBlock.classList.remove('small','large');
+                //     previewBlock.classList.add('large');
 
-    //             // }
-    //         // }
-    //     });
-    // });
+                // }
+            // }
+        });
+    });
     // Инициализация выравнивания по левому краю при загрузке
     // setLeftAlignDefault();
     resetTextForm();
