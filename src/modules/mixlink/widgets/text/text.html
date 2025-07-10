@@ -12,6 +12,7 @@
                 <form id="text-form" data-type="text">
                     <input type="hidden" name="align" id="text-align-value">
                     <input type="hidden" name="size" id="text-size-value" value="large">
+                    <input type="hidden" id="block-id" name="block_id">
 
                     <!-- Просмотр текста -->
                     <div class="text-preview" id="text-preview">
@@ -39,13 +40,12 @@
                     </div>
 
                     <!-- Поля ввода -->
-                    <input type="hidden" id="block-id" name="block_id">
-                    <input type="text" class="block-title-input" id="block-title" placeholder="Заголовок" />
-                    <textarea class="block-description-input" id="block-description" placeholder="Содержание"></textarea>
+                    <input type="text" name="title" class="block-title-input" id="block-title" placeholder="Заголовок" />
+                    <textarea name="description" class="block-description-input" id="block-description" placeholder="Содержание"></textarea>
 
                     <!-- Сохранение -->
                     <div class="button-container">
-                        <button type="button" type="button" id="delete-text-button" class="delete-block-btn" style="display: none;">Удалить</button>
+                        <button type="button" id="delete-text-button" class="delete-block-btn" style="display: none;">Удалить</button>
                         <button type="submit" id="save-text-button" class="save-button">Сохранить</button>
                     </div>
                 </form>

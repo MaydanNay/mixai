@@ -312,8 +312,43 @@
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            let controller = new AbortController();
             const container = document.querySelector('.widget-container');
             const orderField = document.getElementById('blocks-order-field');
+
+            // Открытие модалки
+            container.addEventListener("click", e => {
+                const widget = e.target.closest('.widget');
+                if (!widget) return;
+
+                switch (widget.dataset.type) {
+                    case 'image':
+                        widget.dataset.id
+                            ? populateImageForm(widget)
+                            : resetBlockForm();
+                        openModal(imageModal);
+                        break;
+
+                    case 'text':
+                        widget.dataset.id
+                            ? populateTextForm(widget)
+                            : resetTextForm();
+                        openModal(textModal);
+                        break;
+
+                    case 'youtube':
+                        widget.dataset.id
+                            ? populateYouTubeForm(widget)
+                            : resetYouTubeForm();
+                        openModal(youtubeModal);
+                        break;
+                }
+            });
+
+            // Заводим обработчики закрытия (крестик + фон) для обоих модалей
+            registerModalCloseHandlers(imageModal, resetImageForm, controller);
+            registerModalCloseHandlers(textModal, resetTextForm, controller);
+            registerModalCloseHandlers(modal, resetYouTubePreview, controller);
 
             // 1) Запускаем Sortable
             const sortable = Sortable.create(container, {
