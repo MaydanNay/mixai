@@ -25,14 +25,13 @@ document.addEventListener("DOMContentLoaded", () => {
     function resetBlockForm() {
         imageForm.reset();
         imagePlaceholder.style.backgroundImage = '';
-        // imagePlaceholder.style.backgroundPosition = '0px 0px';
         imagePlaceholder.classList.toggle("large", true);
+        imagePlaceholder.classList.remove("small");
         sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
         hiddenSizeInput.value = "large";
         placeholderImg.style.display = "block";
         changeImageBtn.style.display = "none";
         blockUrlInput.value = '';
-        // bgPositionInput.value = '0px 0px';
         blockIdInput.value = '';
         deleteBlockBtn.style.display = "none";
         existingImageInput.value = '';
@@ -48,7 +47,6 @@ document.addEventListener("DOMContentLoaded", () => {
     container.addEventListener("click", e => {
         const widget = e.target.closest('.widget[data-type="image"]');
         if (!widget) return;
-
         e.preventDefault();
 
         // --- Открываем модалку и заполняем её ---
@@ -58,7 +56,11 @@ document.addEventListener("DOMContentLoaded", () => {
         // const widgetType = widget.dataset.type;
 
         const blockId = widget.dataset.id;
-        if (!blockId) return;
+        if (!blockId) {
+            imagePlaceholder.style.backgroundPosition = '0px 0px';
+            bgPositionInput.value = '0px 0px';
+            return;
+        };
 
         // const modalToShow = document.getElementById(`modal-${widgetType}`);
         // if (!modalToShow) return;
