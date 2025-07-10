@@ -1,4 +1,4 @@
-import { openModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
+import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const blockUrlInput = imageForm.querySelector('input[name="block_url"]');
     const existingImageInput = imageForm.querySelector('input[name="existing_image"]');
     const blockIdInput = document.getElementById("block-id-value");
+    const widgets = document.querySelectorAll('.widget[data-type="image"]');
     const container = document.querySelector('.widget-container');
     const template = container.querySelector('.widget.template[data-type="image"]');
     const modal = document.getElementById('modal-image')
@@ -65,50 +66,23 @@ document.addEventListener("DOMContentLoaded", () => {
         deleteBlockBtn.style.display = 'block';
     }
 
+    // Открытие модального окна
+    widgets.forEach(widget => {
+        widget.addEventListener("click", () => {
+            const opened = document.querySelector(".modal-wrapper.active");
+            if (opened) closeModal(opened);
+
+            if (widget.dataset.id) {
+                populateImageForm(widget);
+            } else {
+                resetBlockForm();
+            }
+            openModal(modal);
+        });
+    });
+
     // Закрытие модалки крестиком и кликом по фону
     registerModalCloseHandlers(modal, resetBlockForm, controller);
-
-    // Открытие / закрытие модалок
-    container.addEventListener("click", e => {
-        const widget = e.target.closest('.widget[data-type="image"]');
-        if (!widget) return;
-        e.preventDefault();
-
-        if (widget.dataset.id) {
-            populateImageForm(widget);
-        } else {
-            resetBlockForm();
-        }
-        openModal(modal);
-
-        // const blockId = widget.dataset.id;
-        // if (!blockId) return;
-
-        // // Подгружаем существующий
-        // const imgUrl = widget.dataset.image;
-        // const pos = widget.dataset.bgPosition || "0px 0px";
-        // const url = widget.dataset.url || "";
-
-        // // Скрываем placeholder, показываем картинку
-        // imagePlaceholder.style.backgroundImage = `url(${imgUrl})`;
-        // imagePlaceholder.style.backgroundPosition = pos;
-        // placeholderImg.style.display = "none";
-        // changeImageBtn.style.display = "block";
-
-        // // // Всегда делаем large активным при открытии
-        // const initialSize = widget.dataset.size || "large";
-        // hiddenSizeInput.value = initialSize;
-        // sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === initialSize));
-        // imagePlaceholder.classList.toggle("large", initialSize === "large");
-        // imagePlaceholder.classList.toggle("small", initialSize === "small");
-
-        // // Устанавливаем остальные поля
-        // bgPositionInput.value = pos;
-        // blockUrlInput.value = url;
-        // blockIdInput.value = blockId;
-        // existingImageInput.value = imgUrl;
-        // deleteBlockBtn.style.display = "block";
-    });
 
     // Обработчики клика по кнопкам «Большой / Маленький»
     sizeButtons.forEach(button => {

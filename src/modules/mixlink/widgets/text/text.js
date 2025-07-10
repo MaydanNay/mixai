@@ -92,6 +92,21 @@ document.addEventListener("DOMContentLoaded", function () {
         deleteBlockBtn.style.display = 'block';
     }
 
+    // Открытие модального окна
+    widgets.forEach(widget => {
+        widget.addEventListener("click", () => {
+            const opened = document.querySelector(".modal-wrapper.active");
+            if (opened) closeModal(opened);
+
+            if (widget.dataset.id) {
+                populateTextForm(widget);
+            } else {
+                resetTextForm();
+            }
+            openModal(modal);
+        });
+    });
+
     // Закрытие модалки крестиком и кликом по фону
     registerModalCloseHandlers(modal, resetTextForm, controller);
 
@@ -133,81 +148,80 @@ document.addEventListener("DOMContentLoaded", function () {
         saveButton.disabled = true;
         saveButton.classList.add("disabled");
 
-        try {
-            // Проверяем заполненность полей
-            const title = titleInput.value.trim();
-            if (title.length > 100) {
-                showNotification("Заголовок не должен превышать 100 символов");
-                isSaving = false;
-                saveButton.disabled = false;
-                return;
-            }
-
-            const description = descriptionInput.value.trim();
-            if (description.length > 1000) {
-                showNotification("Описание не должно превышать 1000 символов");
-                isSaving = false;
-                saveButton.disabled = false;
-                return;
-            }
-
-            if (title === "" && description === "") {
-                showNotification("Заполните хотя бы заголовок или описание");
-                isSaving = false;
-                saveButton.disabled = false;
-                return;
-            }
-
-            // const align = document.querySelector(".text-align.active")?.dataset.align || "left";
-            // const size = document.querySelector(".size-button.active")?.dataset.size || "large";
-            // const blockId = document.getElementById("block-id").value;
-
-            const formData = new FormData(textForm);
-            formData.append("block_type", textForm.dataset.type);
-            // formData.append("title", title);
-            // formData.append("description", description);
-            // formData.append("align", align);
-            // formData.append("size", size);
-            // formData.append("block_id", blockId);
-
-            block = await saveBlock(formData, controller.signal);
-
-            resetTextForm();
-
-            let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
-            if (!widgetEl) {
-                widgetEl = template.cloneNode(true);
-                widgetEl.classList.remove('template');
-                container.prepend(widgetEl);
-            }
-
-            // общие обновления для нового и существующего
-            widgetEl.dataset.id = block.id;
-            widgetEl.dataset.title = block.title;
-            widgetEl.dataset.description = block.description;
-            widgetEl.dataset.align = block.align;
-            widgetEl.dataset.size = block.size;
-
-            // Обновляем data-атрибуты
-            widgetEl.querySelector('.text-title-public').textContent = block.title;
-            widgetEl.querySelector('.text-description-public').textContent = block.description;
-            
-            // переключаем классы размера и выравнивания
-            widgetEl.classList.toggle('small', block.size === 'small');
-            widgetEl.classList.toggle('large', block.size === 'large');
-            widgetEl.style.textAlign = block.align;
-
-            // В конце сбрасываем кнопку и флаг
-            saveButton.disabled = false;
+        // Проверяем заполненность полей
+        const title = titleInput.value.trim();
+        if (title.length > 100) {
+            showNotification("Заголовок не должен превышать 100 символов");
             isSaving = false;
+            saveButton.disabled = false;
+            return;
+        }
+
+        const description = descriptionInput.value.trim();
+        if (description.length > 1000) {
+            showNotification("Описание не должно превышать 1000 символов");
+            isSaving = false;
+            saveButton.disabled = false;
+            return;
+        }
+
+        if (title === "" && description === "") {
+            showNotification("Заполните хотя бы заголовок или описание");
+            isSaving = false;
+            saveButton.disabled = false;
+            return;
+        }
+
+        // const align = document.querySelector(".text-align.active")?.dataset.align || "left";
+        // const size = document.querySelector(".size-button.active")?.dataset.size || "large";
+        // const blockId = document.getElementById("block-id").value;
+
+        const formData = new FormData(textForm);
+        formData.append("block_type", textForm.dataset.type);
+        // formData.append("title", title);
+        // formData.append("description", description);
+        // formData.append("align", align);
+        // formData.append("size", size);
+        // formData.append("block_id", blockId);
+
+        let block;
+        try {
+            block = await saveBlock(formData, controller.signal);
         } catch (err) {
-            console.error("Ошибка при сохранении текстового блока:", err);
-            showNotification("Не удалось сохранить блок, попробуйте ещё раз");
-        } finally {
+            console.error("Ошибка при сохранении блока:", err);
             isSaving = false;
             saveButton.disabled = false;
             saveButton.classList.remove("disabled");
+            return;
         }
+        resetTextForm();
+
+        let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
+        if (!widgetEl) {
+            widgetEl = template.cloneNode(true);
+            widgetEl.classList.remove('template');
+            container.prepend(widgetEl);
+        }
+
+        // общие обновления для нового и существующего
+        widgetEl.dataset.id = block.id;
+        widgetEl.dataset.title = block.title;
+        widgetEl.dataset.description = block.description;
+        widgetEl.dataset.align = block.align;
+        widgetEl.dataset.size = block.size;
+
+        // Обновляем data-атрибуты
+        widgetEl.querySelector('.text-title-public').textContent = block.title;
+        widgetEl.querySelector('.text-description-public').textContent = block.description;
+        
+        // переключаем классы размера и выравнивания
+        widgetEl.classList.toggle('small', block.size === 'small');
+        widgetEl.classList.toggle('large', block.size === 'large');
+        widgetEl.style.textAlign = block.align;
+
+        // В конце сбрасываем кнопку и флаг
+        saveButton.disabled = false;
+        isSaving = false;
     });
 
     // Удаление блока
@@ -222,89 +236,5 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-
-    // === Модалки ===
-    widgets.forEach(widget => {
-        widget.addEventListener("click", () => {
-            // Закрыть все открытые
-            document.querySelectorAll(".modal-wrapper.active").forEach(modal => closeModal(modal));
-            
-            // В зависимости от наличия id — сброс или заполнение
-            if (widget.dataset.id) {
-                populateTextForm(widget);
-            } else {
-                resetTextForm();
-            }
-            // Открыть нужную модалку
-            openModal(modal);
-
-                // if (blockId) {
-                //     // 1) проставляем id
-                //     document.getElementById("block-id").value = blockId;
-
-                //     // 2) заполняем текст из data-атрибутов
-                //     titleInput.value = widget.dataset.title || "";
-                //     descriptionInput.value = widget.dataset.description || "";
-
-                //     // 3) проставляем выравнивание
-                //     const align = widget.dataset.align || "left";
-                //     textAlignButtons.forEach(btn => btn.classList.remove("active"));
-                //     const alignBtn = document.querySelector(`.text-align[data-align="${align}"]`);
-                //     if (alignBtn) alignBtn.classList.add("active");
-                //     previewTitle.style.textAlign = align;
-                //     previewDescription.style.textAlign = align;
-                //     previewBlock.style.textAlign = align;
-
-                //     // 4) проставляем размер
-                //     const size = widget.dataset.size || "large";
-                //     sizeButtons.forEach(btn => btn.classList.remove("active"));
-                //     const sizeBtn = document.querySelector(`.size-button[data-size="${size}"]`);
-                //     if (sizeBtn) sizeBtn.classList.add("active");
-                //     previewBlock.classList.remove("small","large");
-                //     previewBlock.classList.add(size);
-
-                //     // восстановим скрытое поле размера
-                //     sizeValue.value = widget.dataset.size || 'large';
-
-                //     // активируем нужную кнопку
-                //     sizeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.size === sizeValue.value));
-
-                //     // применим класс к превью
-                //     previewBlock.classList.remove('small','large');
-                //     previewBlock.classList.add(sizeValue.value);
-
-
-                //     // 5) обновляем превью и показываем кнопку удаления
-                //     updatePreview();
-                //     deleteBlockBtn.style.display = "block";
-                // } else {
-                //     setLeftAlignDefault();
-                //     document.getElementById("block-id").value = "";
-                //     titleInput.value = "";
-                //     descriptionInput.value = "";
-                //     updatePreview();
-                //     deleteBlockBtn.style.display = "none";
-                //     alignValue.value = 'left';
-                //     sizeValue.value  = 'large';
-
-                //     // Сброс размера в UI
-                //     sizeButtons.forEach(btn => btn.classList.remove('active'));
-                //     const largeBtn = document.querySelector('.size-button[data-size="large"]');
-                //     largeBtn.classList.add('active');
-
-                //     // Сброс превью-класса
-                //     previewBlock.classList.remove('small','large');
-                //     previewBlock.classList.add('large');
-
-                // }
-            // }
-        });
-    });
-    // Инициализация выравнивания по левому краю при загрузке
-    // setLeftAlignDefault();
     resetTextForm();
 });
-
-// function toggleStyle(el, property, onValue, offValue) {
-//     el.style[property] = el.style[property] === onValue ? offValue : onValue;
-// }
