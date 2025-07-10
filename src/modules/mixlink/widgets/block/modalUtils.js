@@ -1,40 +1,44 @@
 export function openModal(modal) {
+    if (!(modal instanceof HTMLElement)) {
+        console.warn("openModal: передан неверный элемент", modal);
+        return;
+    }
     modal.classList.add("active");
     document.body.classList.add("modal-open");
 }
 
 export function closeModal(modal) {
-    if (!modal) return;
+    if (!(modal instanceof HTMLElement)) {
+        console.warn("closeModal: передан неверный элемент", modal);
+        return;
+    }
+
     modal.classList.remove("active");
     setTimeout(() => {
         if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
-        document.body.classList.remove("modal-open");
-        document.body.style.overflow = "auto";
+            document.body.classList.remove("modal-open");
+            // document.body.style.overflow = "hidden";
+            document.body.style.overflow = "auto";
         }
     }, 100);
 }
 
-export function registerModalCloseHandlers(resetCallback, controller) {    
+export function registerModalCloseHandlers(modal, resetCallback, controller) {    
     // Закрытие модалки по крестику
-    document.querySelectorAll(".close-modal-button").forEach(btn => {
+    modal.querySelectorAll(".close-modal-button").forEach(btn => {
         btn.addEventListener("click", () => {
-            const modal = btn.closest(".modal-wrapper");
-            if (modal) {
-                closeModal(modal);
-                if (typeof resetCallback === "function") resetCallback();
-                controller.abort();
-            }
+            closeModal(modal);
+            resetCallback();
+            controller.abort();
         });
     });
 
     // Закрываем модалку при клике вне контента
-    document.querySelectorAll(".modal-wrapper").forEach(modal => {
-        modal.addEventListener("click", e => {
-            if (e.target === modal) {
-                closeModal(modal);
-                if (typeof resetCallback === "function") resetCallback();
-                controller.abort();
-            }
-        });
+    modal.addEventListener("click", e => {
+        if (e.target === modal) {
+            closeModal(modal);
+            resetCallback();
+            controller.abort();
+        }
     });
 }

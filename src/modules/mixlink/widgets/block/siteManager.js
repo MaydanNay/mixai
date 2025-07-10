@@ -11,17 +11,12 @@ export async function saveBlock(formData, signal) {
     if (!response.ok) {
         const err = await response.json().catch(() => ({ detail: response.statusText }));
         showNotification('Не удалось сохранить блок, попробуйте позже');
-        throw new Error(err.detail || 'Не удалось сохранить блок');
+        throw new Error(err.detail);
     }
-
-    // Сервер должен вернуть JSON: { block: { id, image, url, size, bg_position } }
     const { block } = await response.json();
     showNotification('Блок успешно сохранён');
-
-    // Закрываем все открытые модалки
     document.querySelectorAll('.modal-wrapper.active').forEach(m => closeModal(m));
     
-    // Возвращаем клиенту данные блока для обновления UI
     return block;
 }
 
@@ -38,16 +33,11 @@ export async function deleteBlock(blockId, signal) {
     
     if (!response.ok) {
         const err = await response.json().catch(()=>({ detail: response.statusText }));
-        console.error("Ошибка сервера:", err);
-        showNotification("Ошибка при удалении блока ");
-        throw new Error(err.detail || 'Не удалось удалить блок, попробуйте позже');
+        showNotification("Не удалось сохранить блок, попробуйте позже");
+        throw new Error(err.detail);
     }
     showNotification('Блок успешно удалён');
-
-    // Закрываем модалку
     document.querySelectorAll('.modal-wrapper.active').forEach(m => closeModal(m));
-
-    // Удаляем элемент из DOM
     const el = document.querySelector(`.widget[data-id="${blockId}"]`);
     if (el) el.remove();
 
