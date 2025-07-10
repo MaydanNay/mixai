@@ -177,6 +177,12 @@ body.modal-open {
     max-width: 600px;
 }
 
+.save-button.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+
 /* .delete-block-btn {
     width: 48%;
     max-width: 300px;

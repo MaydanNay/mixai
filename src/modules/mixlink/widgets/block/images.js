@@ -3,6 +3,7 @@ import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 
 document.addEventListener("DOMContentLoaded", () => {
     let controller = new AbortController();
+    let isSaving = false;
 
     const imageForm = document.getElementById("image-form");
     const imagePlaceholder = document.getElementById("image-placeholder");
@@ -16,7 +17,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const existingImageInput = imageForm.querySelector('input[name="existing_image"]');
     const blockIdInput = document.getElementById("block-id-value");
     const deleteBlockBtn = document.getElementById("delete-image-block");
-    // const widgets = document.querySelectorAll(".widget[data-type='image']");
     const container = document.querySelector('.widget-container');
     const template = container.querySelector('.widget.template[data-type="image"]');
 
@@ -84,8 +84,6 @@ document.addEventListener("DOMContentLoaded", () => {
         existingImageInput.value = imgUrl;
         deleteBlockBtn.style.display = "block";
     });
-        // openModal(modalToShow);
-    // });
 
     // Обработчики клика по кнопкам «Большой / Маленький»
     sizeButtons.forEach(button => {
@@ -167,6 +165,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // Сабмит формы
     imageForm.addEventListener("submit", async e => {
         e.preventDefault();
+        if (isSaving) return;               // если уже сохраняем — выходим
+        isSaving = true;
+        saveButton.disabled = true;         // заблокировать кнопку
+        saveButton.classList.add("disabled");
 
         // Проверка наличия блока и изображения
         const blockId = blockIdInput.value;
@@ -204,6 +206,9 @@ document.addEventListener("DOMContentLoaded", () => {
             block = await saveBlock(formData, controller.signal);
         } catch (err) {
             console.error("Ошибка при сохранении блока:", err);
+            isSaving = false;
+            saveButton.disabled = false;
+            saveButton.classList.remove("disabled");
             return;
         }
         resetBlockForm();
@@ -214,9 +219,6 @@ document.addEventListener("DOMContentLoaded", () => {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
             widgetEl.style.display = '';
-
-            // const divider = container.querySelector('.content-divider');
-            // container.insertBefore(widgetEl, divider);
 
             // 1) Убираем placeholder‑иконку
             const placeholder = widgetEl.querySelector('.block-preview-img');
@@ -248,6 +250,10 @@ document.addEventListener("DOMContentLoaded", () => {
         widgetEl.style.backgroundPosition = block.bg_position;
         widgetEl.classList.toggle('large', block.size === 'large');
         widgetEl.classList.toggle('small', block.size === 'small');
+
+        isSaving = false;
+        saveButton.disabled = false;
+        saveButton.classList.remove("disabled");
     });
 
     // Удаление блока
