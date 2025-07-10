@@ -214,8 +214,21 @@ document.addEventListener("DOMContentLoaded", () => {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
             widgetEl.style.display = '';
-            const divider = container.querySelector('.content-divider');
-            container.insertBefore(widgetEl, divider);
+
+            // const divider = container.querySelector('.content-divider');
+            // container.insertBefore(widgetEl, divider);
+
+            // 1) Убираем placeholder‑иконку
+            const placeholder = widgetEl.querySelector('.block-preview-img');
+            if (placeholder) placeholder.remove();
+
+            // 2) Вставляем в начало списка реальных блоков
+            const firstReal = container.querySelector('.widget:not(.template)');
+            if (firstReal) {
+                container.insertBefore(widgetEl, firstReal);
+            } else {
+                container.prepend(widgetEl);
+            }
         }
 
         // Обновляем data-атрибуты
