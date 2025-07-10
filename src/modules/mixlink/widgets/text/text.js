@@ -107,17 +107,33 @@ document.addEventListener("DOMContentLoaded", function () {
     // Сохранение текстового блока
     textForm.addEventListener("submit", async function(e) {
         e.preventDefault();
-
         if (isSaving) return;
         isSaving = true;
         saveButton.disabled = true;
 
         // Проверяем заполненность полей
         const title = titleInput.value.trim();
-        if (title.length > 100) return showNotification("Заголовок не должен превышать 100 символов");
-        
+        if (title.length > 100) {
+            showNotification("Заголовок не должен превышать 100 символов");
+            isSaving = false;
+            saveButton.disabled = false;
+            return;
+        }
+
         const description = descriptionInput.value.trim();
-        if (description.length > 1000) return showNotification("Описание не должно превышать 1000 символов");
+        if (description.length > 1000) {
+            showNotification("Описание не должно превышать 1000 символов");
+            isSaving = false;
+            saveButton.disabled = false;
+            return;
+        }
+
+        if (title === "" && description === "") {
+            showNotification("Заполните хотя бы заголовок или описание");
+            isSaving = false;
+            saveButton.disabled = false;
+            return;
+        }
 
         const align = document.querySelector(".text-align.active")?.dataset.align || "left";
         const size = document.querySelector(".size-button.active")?.dataset.size || "large";
@@ -227,7 +243,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     updatePreview();
                     deleteBlockBtn.style.display = "block";
                 } else {
-                    // поведение при создании нового блока
                     setLeftAlignDefault();
                     document.getElementById("block-id").value = "";
                     titleInput.value = "";
@@ -236,6 +251,16 @@ document.addEventListener("DOMContentLoaded", function () {
                     deleteBlockBtn.style.display = "none";
                     alignValue.value = 'left';
                     sizeValue.value  = 'large';
+
+                    // Сброс размера в UI
+                    sizeButtons.forEach(btn => btn.classList.remove('active'));
+                    const largeBtn = document.querySelector('.size-button[data-size="large"]');
+                    largeBtn.classList.add('active');
+
+                    // Сброс превью-класса
+                    previewBlock.classList.remove('small','large');
+                    previewBlock.classList.add('large');
+
                 }
             }
         });
