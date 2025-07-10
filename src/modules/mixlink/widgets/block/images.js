@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function resetBlockForm() {
         imageForm.reset();
         imagePlaceholder.style.backgroundImage = '';
+        imagePlaceholder.style.backgroundPosition = '0px 0px';
         imagePlaceholder.classList.toggle("large", true);
         imagePlaceholder.classList.remove("small");
         sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
@@ -42,33 +43,21 @@ document.addEventListener("DOMContentLoaded", () => {
     registerModalCloseHandlers(resetBlockForm, controller);
 
     // Открытие / закрытие модалок
-    // widgets.forEach(widget => {
-    //     widget.addEventListener("click", () => {
     container.addEventListener("click", e => {
         const widget = e.target.closest('.widget[data-type="image"]');
         if (!widget) return;
         e.preventDefault();
 
-        // --- Открываем модалку и заполняем её ---
+        // Открываем модалку и заполняем её
         resetBlockForm();
         openModal(document.getElementById('modal-image'));
 
-        // const widgetType = widget.dataset.type;
-
         const blockId = widget.dataset.id;
         if (!blockId) {
-            imagePlaceholder.style.backgroundPosition = '0px 0px';
-            bgPositionInput.value = '0px 0px';
+            // imagePlaceholder.style.backgroundPosition = '0px 0px';
+            // bgPositionInput.value = '0px 0px';
             return;
         };
-
-        // const modalToShow = document.getElementById(`modal-${widgetType}`);
-        // if (!modalToShow) return;
-
-        // сбросим всё перед новым открытием
-        // resetBlockForm();
-
-        // if (widgetType === 'image' && blockId) {
 
         // Подгружаем существующий
         const imgUrl = widget.dataset.image;
@@ -232,7 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
         widgetEl.dataset.image = block.image;
         widgetEl.dataset.url = block.url;
         widgetEl.dataset.size = block.size;
-        widgetEl.dataset.bgPosition = block.bg_position;
+        widgetEl.style.backgroundPosition = block.bg_position;
 
         // Обновляем шаблон заранее, чтобы позиция не «терялась»
         template.dataset.bgPosition = block.bg_position;
