@@ -1,4 +1,4 @@
-import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
+import { openModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let isSaving = false;
 
     const saveButton = document.getElementById("save-image-button");
+    const deleteBlockBtn = document.getElementById("delete-image-button");
     const imageForm = document.getElementById("image-form");
     const imagePlaceholder = document.getElementById("image-placeholder");
     const placeholderImg = document.getElementById("placeholder-img");
@@ -17,7 +18,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const blockUrlInput = imageForm.querySelector('input[name="block_url"]');
     const existingImageInput = imageForm.querySelector('input[name="existing_image"]');
     const blockIdInput = document.getElementById("block-id-value");
-    const deleteBlockBtn = document.getElementById("delete-image-block");
     const container = document.querySelector('.widget-container');
     const template = container.querySelector('.widget.template[data-type="image"]');
     const modal = document.getElementById('modal-image')

@@ -3,16 +3,25 @@ import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 
 document.addEventListener("DOMContentLoaded", function () {
     let controller = new AbortController();
+    let isSaving = false;
 
+    const saveButton = document.getElementById("save-text-button");
+    const deleteBlockBtn = document.getElementById("delete-text-button");
     const textAlignButtons = document.querySelectorAll(".text-align");
     const textForm = document.getElementById("text-form");
-    const deleteBlockBtn = document.getElementById("delete-text-block");
     const titleInput = document.getElementById("block-title");
     const descriptionInput = document.getElementById("block-description");
     const previewTitle = document.querySelector("#text-preview .text-title");
     const previewDescription = document.querySelector("#text-preview .text-description");
     const previewBlock = document.querySelector("#text-preview");
-    const textPreview = document.getElementById("text-preview");
+    const widgets = document.querySelectorAll('.widget[data-type="text"]');
+    const container = document.querySelector('.widget-container');
+    const template = container.querySelector('.widget.template[data-type="text"]');
+
+    const modal = document.getElementById("modal-text");
+
+    const alignValue = document.getElementById("text-align-value");
+    const sizeValue  = document.getElementById("text-size-value");
 
     // Устанавливаем выравнивание по левому краю по умолчанию при открытии
     function setLeftAlignDefault() {
@@ -22,7 +31,7 @@ document.addEventListener("DOMContentLoaded", function () {
             leftAlignButton.classList.add('active');
             previewTitle.style.textAlign = "left";
             previewDescription.style.textAlign = "left";
-            textPreview.style.textAlign = "left";
+            previewBlock.style.textAlign = "left";
         }
     }
 
@@ -32,6 +41,8 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("block-id").value = "";
         titleInput.value = "";
         descriptionInput.value = "";
+        alignValue.value = 'left';
+        sizeValue.value  = 'large';
 
         // 2) Сброс превью
         updatePreview();
@@ -48,7 +59,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // Закрытие модалки крестиком и кликом по фону
-    registerModalCloseHandlers(resetTextForm, controller);
+    registerModalCloseHandlers(modal, resetTextForm, controller);
 
     function updatePreview() {
         previewTitle.textContent = titleInput.value.trim() || "Придумай заголовок";
@@ -60,15 +71,16 @@ document.addEventListener("DOMContentLoaded", function () {
     updatePreview();
 
     // === Обновление контента виджета "Текст" ===
-    // const textInput = document.getElementById("text-input");
-    // textInput?.addEventListener("input", () => {
-    //     textPreview.innerHTML = textInput.value    
+    // const previewBlock = document.getElementById("text-input");
+    // previewBlock?.addEventListener("input", () => {
+    //     previewBlock.innerHTML = textInput.value    
     // });
 
     // === Кнопки смены размера ===
     const sizeButtons = document.querySelectorAll('.size-button');
     sizeButtons.forEach(button => {
         button.addEventListener('click', () => {
+            sizeValue.value = button.dataset.size;
             sizeButtons.forEach(btn => btn.classList.remove('active'));
             button.classList.add('active');
 
@@ -83,6 +95,7 @@ document.addEventListener("DOMContentLoaded", function () {
     textAlignButtons.forEach(button => {
         button.addEventListener("click", () => {
             const align = button.dataset.align;
+            alignValue.value = align
             textAlignButtons.forEach(btn => btn.classList.remove('active'));
             button.classList.add('active');
 
@@ -94,6 +107,10 @@ document.addEventListener("DOMContentLoaded", function () {
     // Сохранение текстового блока
     textForm.addEventListener("submit", async function(e) {
         e.preventDefault();
+
+        if (isSaving) return;
+        isSaving = true;
+        saveButton.disabled = true;
 
         // Проверяем заполненность полей
         const title = titleInput.value.trim();
@@ -114,13 +131,44 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.append("size", size);
         formData.append("block_id", blockId);
 
+        let block;
         try {
-            await saveBlock(formData, controller.signal);
+            block = await saveBlock(formData, controller.signal);
         } catch (err) {
             console.error("Ошибка при сохранении блока:", err);
-            showNotification("Ошибка при сохранении блока: " + err.message);
+            isSaving = false;
+            saveButton.disabled = false;
+
             return;
         }
+        resetTextForm();
+
+        let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
+        if (!widgetEl) {
+            widgetEl = template.cloneNode(true);
+            widgetEl.classList.remove('template');
+            container.prepend(widgetEl);
+        }
+
+        // общие обновления для нового и существующего
+        widgetEl.dataset.id = block.id;
+        widgetEl.dataset.title = block.title;
+        widgetEl.dataset.description = block.description;
+        widgetEl.dataset.align = block.align;
+        widgetEl.dataset.size = block.size;
+
+        // Обновляем data-атрибуты
+        widgetEl.querySelector('.text-title-public').textContent = block.title;
+        widgetEl.querySelector('.text-description-public').textContent = block.description;
+        
+        // переключаем классы размера и выравнивания
+        widgetEl.classList.toggle('small', block.size === 'small');
+        widgetEl.classList.toggle('large', block.size === 'large');
+        widgetEl.style.textAlign = block.align;
+
+        // В конце сбрасываем кнопку и флаг
+        saveButton.disabled = false;
+        isSaving = false;
     });
 
     // Удаление блока
@@ -130,17 +178,15 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!blockId) return;
             try {
                 await deleteBlock(blockId, controller.signal);
-                const el = document.querySelector(`.widget[data-id="${blockId}"]`);
-                if (el) el.remove();
+                // const el = document.querySelector(`.widget[data-id="${blockId}"]`);
+                // if (el) el.remove();
             } catch (e) {
                 console.error("Ошибка при удалении блока:", e);
-                showNotification("Ошибка при удалении блока: " + e.message);
             }
         });
     }
 
     // === Модалки ===
-    const widgets = document.querySelectorAll(".widget");
     widgets.forEach(widget => {
         widget.addEventListener("click", () => {
             const widgetType = widget.dataset.type;
@@ -167,7 +213,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (alignBtn) alignBtn.classList.add("active");
                     previewTitle.style.textAlign = align;
                     previewDescription.style.textAlign = align;
-                    textPreview.style.textAlign = align;
+                    previewBlock.style.textAlign = align;
 
                     // 4) проставляем размер
                     const size = widget.dataset.size || "large";
@@ -188,6 +234,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     descriptionInput.value = "";
                     updatePreview();
                     deleteBlockBtn.style.display = "none";
+                    alignValue.value = 'left';
+                    sizeValue.value  = 'large';
                 }
             }
         });

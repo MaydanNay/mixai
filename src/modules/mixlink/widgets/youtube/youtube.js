@@ -3,7 +3,10 @@ import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 
 document.addEventListener("DOMContentLoaded", function () {
     let controller = new AbortController();
-    const deleteBlockBtn = document.getElementById("delete-youtube-block");
+    let isSaving = false;
+
+    const saveButton = document.getElementById("save-youtube-button");
+    const deleteBlockBtn = document.getElementById("delete-youtube-button");
     const inputField = document.getElementById("youtube-link-input");
     const blockIdField = document.getElementById("block-id");
     const thumbnail = document.getElementById("youtube-thumbnail");
@@ -13,6 +16,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const widgetContainer = document.getElementById("youtube-widget");
     const container = document.getElementById("youtube-container");
     const selectorInputs = document.querySelectorAll("input[name='display_type']");
+    const containerAll = document.querySelector('.widget-container');
+    const template = containerAll.querySelector('.widget.template[data-type="youtube"]');
+    const modal = document.getElementById("modal-youtube");
 
     if (!window.isEditMode) return;
     const widgets = document.querySelectorAll(".widget[data-type='youtube']");
@@ -35,16 +41,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Обновление контроллер для новых запросов
         controller = new AbortController();
+
+        // Сброс radio кнопок и URL
+        selectorInputs.forEach(r => r.checked = (r.value === 'cover'));
+        inputField.value = '';
+        blockIdField.value = '';
     }
 
     // Закрытие модалки крестиком и кликом по фону
-    registerModalCloseHandlers(resetYouTubePreview, controller);
+    registerModalCloseHandlers(modal, resetYouTubePreview, controller);
 
     // Открытие модалки при клике на виджет
     widgets.forEach(widget => {
         widget.addEventListener("click", function (e) {
             e.preventDefault();
-            openModal(document.getElementById("modal-youtube"));
+
+            openModal(modal);
 
             // Заполняем поля в модалке
             const existingId = this.dataset.id  || "";
@@ -58,7 +70,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 inputField.dispatchEvent(new Event("input"));
             } else {
                 inputField.value   = "";
-                blockIdField.value = "";
                 deleteBlockBtn.style.display = "none";
                 resetYouTubePreview();
             }
@@ -69,7 +80,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // --- YouTube preview logic ---
-    const input = document.getElementById("youtube-link-input");
+    // const input = document.getElementById("youtube-link-input");
     // const colorThief = new ColorThief();
 
     // Показывать нужный блок (cover или video)
@@ -173,25 +184,61 @@ document.addEventListener("DOMContentLoaded", function () {
     youtubeForm.addEventListener("submit", async function(e) {
         e.preventDefault();
 
+        if (isSaving) return;
+        isSaving = true;
+        saveButton.disabled = true;
+
         const blockId = document.getElementById('block-id').value || null;
         const displayType = document.querySelector("input[name='display_type']:checked").value;
 
         const url = document.getElementById('youtube-link-input').value.trim();
-        if (!url) return showNotification("Укажите ссылку на YouTube");
-        
+        if (!url) {
+            showNotification("Укажите ссылку на YouTube");
+            isSaving = false;
+            saveButton.disabled = false;
+            return;
+        }
+
         const formData = new FormData(youtubeForm);
         formData.append('block_type', youtubeForm.dataset.type);
         formData.append('url', url);
         formData.append('display_type', displayType);
         formData.append('block_id', blockId);
 
+        let block;
         try {
-            await saveBlock(formData, controller.signal);
+            block = await saveBlock(formData, controller.signal);
         } catch (err) {
             console.error("Ошибка при сохранении блока:", err);
-            showNotification("Ошибка при сохранении блока: " + err.message);
+            isSaving = false;
+            saveButton.disabled = false;
             return;
         }
+        resetYouTubePreview();
+    
+        let widgetEl = containerAll.querySelector(`.widget[data-id="${block.id}"]`);
+        if (!widgetEl) {
+            widgetEl = template.cloneNode(true);
+            widgetEl.classList.remove('template');
+            containerAll.prepend(widgetEl);
+        }
+
+        // Обновляем атрибуты
+        widgetEl.dataset.id = block.id;
+        widgetEl.dataset.url = block.url;
+        widgetEl.dataset.displayType = block.display_type;
+
+        // Настраиваем превью в списке (если нужно)
+        const thumb = widgetEl.querySelector('.youtube-thumbnail');
+        if (block.display_type === 'cover') {
+            widgetEl.querySelector('.youtube-thumbnail').style.backgroundImage = `url(https://img.youtube.com/vi/${extractYouTubeID(block.url)}/hqdefault.jpg)`;
+        } else {
+            // для видео‑режима можно вставить iframe-превью или иконку
+        }
+        
+        // сброс кнопки
+        saveButton.disabled = false;
+        isSaving = false;
     });
 
     // Удаление блока
@@ -201,11 +248,10 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!blockId) return;
             try {
                 await deleteBlock(blockId, controller.signal);
-                const el = document.querySelector(`.widget[data-id="${blockId}"]`);
-                if (el) el.remove();
+                // const el = document.querySelector(`.widget[data-id="${blockId}"]`);
+                // if (el) el.remove();
             } catch (e) {
                 console.error("Ошибка при удалении блока:", e);
-                showNotification("Ошибка при удалении блока: " + e.message);
             }
         });
     }
