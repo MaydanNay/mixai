@@ -14,11 +14,15 @@ export async function saveBlock(formData, signal) {
         throw new Error(err.detail || 'Не удалось сохранить блок');
     }
 
-    const result = await response.json();
+    // Сервер должен вернуть JSON: { block: { id, image, url, size, bg_position } }
+    const { block } = await response.json();
     showNotification('Блок успешно сохранён');
 
     // Закрываем все открытые модалки
     document.querySelectorAll('.modal-wrapper.active').forEach(m => closeModal(m));
+    
+    // Возвращаем клиенту данные блока для обновления UI
+    return block;
 }
 
 export async function deleteBlock(blockId, signal) {

@@ -159,6 +159,25 @@
         <div class="tabs-content">
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
+                    <!-- image -->
+                    <div class="widget template" data-type="image" style="display: none;">
+                        <span class="drag-handle">⋮⋮</span>
+                        <img src="/mixlink/basic/images/add-image.svg" class="block-preview-img" alt="Image preview"/>
+                    </div>
+
+                    <!-- text -->
+                    <div class="widget template" data-type="text" style="display: none;">
+                        <span class="drag-handle">⋮⋮</span>
+                        <div class="text-title-public">Заголовок</div>
+                        <div class="text-description-public">Содержание</div>
+                    </div>
+
+                    <!-- youtube -->
+                    <div class="widget template" data-type="youtube" style="display: none;">
+                        <span class="drag-handle">⋮⋮</span>
+                        <div class="youtube-thumbnail"></div>
+                    </div>
+
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
