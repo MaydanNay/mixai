@@ -214,7 +214,8 @@ document.addEventListener("DOMContentLoaded", () => {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
             widgetEl.style.display = '';
-            container.append(widgetEl);
+            const divider = container.querySelector('.content-divider');
+            container.insertBefore(widgetEl, divider);
         }
 
         // Обновляем data-атрибуты
