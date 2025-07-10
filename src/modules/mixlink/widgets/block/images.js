@@ -25,14 +25,14 @@ document.addEventListener("DOMContentLoaded", () => {
     function resetBlockForm() {
         imageForm.reset();
         imagePlaceholder.style.backgroundImage = '';
-        imagePlaceholder.style.backgroundPosition = '0px 0px';
+        // imagePlaceholder.style.backgroundPosition = '0px 0px';
         imagePlaceholder.classList.toggle("large", true);
         sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
         hiddenSizeInput.value = "large";
         placeholderImg.style.display = "block";
         changeImageBtn.style.display = "none";
         blockUrlInput.value = '';
-        bgPositionInput.value = '0px 0px';
+        // bgPositionInput.value = '0px 0px';
         blockIdInput.value = '';
         deleteBlockBtn.style.display = "none";
         existingImageInput.value = '';
@@ -53,8 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // --- Открываем модалку и заполняем её ---
         resetBlockForm();
-        const modal = document.getElementById('modal-image');
-        openModal(modal);
+        openModal(document.getElementById('modal-image'));
 
         // const widgetType = widget.dataset.type;
 
@@ -73,7 +72,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const imgUrl = widget.dataset.image;
         const pos = widget.dataset.bgPosition || "0px 0px";
         const url = widget.dataset.url || "";
-        const size = widget.dataset.size || "large";
 
         // Скрываем placeholder, показываем картинку
         imagePlaceholder.style.backgroundImage = `url(${imgUrl})`;
@@ -81,16 +79,16 @@ document.addEventListener("DOMContentLoaded", () => {
         placeholderImg.style.display = "none";
         changeImageBtn.style.display = "block";
 
+       // Всегда делаем large активным при открытии
+       hiddenSizeInput.value = "large";
+       sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
+       imagePlaceholder.classList.add("large");
+       imagePlaceholder.classList.remove("small");
+
         // Устанавливаем остальные поля
-        hiddenSizeInput.value = size;
-        sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === size));
-        imagePlaceholder.classList.toggle("large", size === "large");
-        imagePlaceholder.classList.toggle("small", size === "small");
         bgPositionInput.value = pos;
         blockUrlInput.value = url;
         blockIdInput.value = blockId;
-
-        // Устанавливаем существующее изображение
         existingImageInput.value = imgUrl;
         deleteBlockBtn.style.display = "block";
     });
@@ -233,6 +231,9 @@ document.addEventListener("DOMContentLoaded", () => {
         widgetEl.dataset.url = block.url;
         widgetEl.dataset.size = block.size;
         widgetEl.dataset.bgPosition = block.bg_position;
+
+        // Обновляем шаблон заранее, чтобы позиция не «терялась»
+        template.dataset.bgPosition = block.bg_position;
 
         // Стили
         widgetEl.style.setProperty('--bg-image', `url(${block.image})`);
