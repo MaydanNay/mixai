@@ -1,6 +1,47 @@
 import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 
+export function resetYouTubeForm() {
+    // Сброс полей формы
+    youtubeForm.reset();
+    blockIdField.value = "";
+    selectorInputs.forEach(r => r.checked = (r.value === 'cover'));
+    inputField.value = "";
+
+    // Сброс превью
+    thumbnail.style.backgroundImage = "none";
+    thumbnail.style.display = "none";
+    preview.querySelector(".youtube-placeholder").style.display = "flex";
+    bg.style.background = "none";
+
+    // Скрыть встроенное видео
+    widgetContainer.style.display = "none";
+    container.innerHTML = "";
+
+    controller = new AbortController();
+}
+
+export function populateYouTubeForm(widget) {
+    // Вычитываем data‑атрибуты
+    const id    = widget.dataset.id    || "";
+    const url   = widget.dataset.url   || "";
+    const mode  = widget.dataset.displayType || "cover";
+
+    blockIdField.value = id;
+    inputField.value   = url;
+    selectorInputs.forEach(r => r.checked = (r.value === mode));
+
+    if (id) {
+        deleteBlockBtn.style.display = "inline-block";
+        inputField.dispatchEvent(new Event("input"));  // заполнит превью
+    } else {
+        deleteBlockBtn.style.display = "none";
+        resetYouTubeForm();
+    }
+    // отобразить превью в нужном режиме
+    showDisplayMode(mode, extractYouTubeID(url));
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     let controller = new AbortController();
     let isSaving = false;
@@ -22,47 +63,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (!window.isEditMode) return;
     const widgets = document.querySelectorAll(".widget[data-type='youtube']");
-
-    function resetYouTubeForm() {
-        // Сброс полей формы
-        youtubeForm.reset();
-        blockIdField.value = "";
-        selectorInputs.forEach(r => r.checked = (r.value === 'cover'));
-        inputField.value = "";
-
-        // Сброс превью
-        thumbnail.style.backgroundImage = "none";
-        thumbnail.style.display = "none";
-        preview.querySelector(".youtube-placeholder").style.display = "flex";
-        bg.style.background = "none";
-
-        // Скрыть встроенное видео
-        widgetContainer.style.display = "none";
-        container.innerHTML = "";
-
-        controller = new AbortController();
-    }
-
-    function populateYouTubeForm(widget) {
-        // Вычитываем data‑атрибуты
-        const id    = widget.dataset.id    || "";
-        const url   = widget.dataset.url   || "";
-        const mode  = widget.dataset.displayType || "cover";
-
-        blockIdField.value = id;
-        inputField.value   = url;
-        selectorInputs.forEach(r => r.checked = (r.value === mode));
-
-        if (id) {
-            deleteBlockBtn.style.display = "inline-block";
-            inputField.dispatchEvent(new Event("input"));  // заполнит превью
-        } else {
-            deleteBlockBtn.style.display = "none";
-            resetYouTubeForm();
-        }
-        // отобразить превью в нужном режиме
-        showDisplayMode(mode, extractYouTubeID(url));
-    }
 
     function resetYouTubePreview() {
         // Сброс полей
