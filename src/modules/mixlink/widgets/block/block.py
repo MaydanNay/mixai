@@ -155,7 +155,8 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             WHERE business_id = $1
         """, params=(business_id, json.dumps(blocks)), fetch=False)
 
-        return {"url": "/mixlink"}
+        # return {"url": "/mixlink"}
+        return {"block": block}
 
 
 
