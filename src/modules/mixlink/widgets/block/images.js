@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function resetBlockForm() {
         imageForm.reset();
         imagePlaceholder.style.backgroundImage = '';
+        imagePlaceholder.style.backgroundSize = "cover";
         imagePlaceholder.style.backgroundPosition = '0px 0px';
         imagePlaceholder.classList.toggle("large", true);
         imagePlaceholder.classList.remove("small");
