@@ -378,14 +378,8 @@
             window.addEventListener("focus", showBtn);
 
             // Остановим таймер, если пользователь навёл курсор или держит кнопку нажатой
-            // btn.addEventListener("mouseenter", () => clearTimeout(inactivityTimer));
-            // btn.addEventListener("mouseleave", () => resetTimer());
-            // btn.addEventListener("mousedown", () => clearTimeout(inactivityTimer));
-            // btn.addEventListener("mouseup", () => resetTimer());
-
-            window.addEventListener("blur", () => resetTimer());
-            window.addEventListener("focus", showBtn);
-            btn.addEventListener("mouseenter", () =>Pl.addEventListener("mouseleave", () => clearTimeout(inactivityTimer)));
+            btn.addEventListener("mouseenter", () => clearTimeout(inactivityTimer));
+            btn.addEventListener("mouseleave", () => resetTimer());
             btn.addEventListener("mousedown", () => clearTimeout(inactivityTimer));
             btn.addEventListener("mouseup", () => resetTimer());
 
