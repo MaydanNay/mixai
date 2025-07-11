@@ -200,6 +200,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!widgetEl) {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
+            widgetEl.style.display = "";
             container.prepend(widgetEl);
         }
 
