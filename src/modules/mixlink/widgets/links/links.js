@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
         widget.addEventListener('click', () => {
             const widgetTitle = widget.dataset.title;
             modalWrapper.classList.add('active');
+
             document.body.classList.add('modal-open');
             document.body.style.overflow = 'hidden';
             
