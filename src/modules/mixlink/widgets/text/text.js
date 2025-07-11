@@ -94,6 +94,8 @@ document.addEventListener("DOMContentLoaded", function () {
         previewBlock.style.textAlign = align;
         previewBlock.classList.remove('small','large');
         previewBlock.classList.add(size);
+        previewTitle.style.textAlign = align;
+        previewDescription.style.textAlign = align;
         updatePreview();
 
         // Показать кнопку удаления
