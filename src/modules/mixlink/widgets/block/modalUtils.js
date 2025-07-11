@@ -16,13 +16,13 @@ export function closeModal(modal) {
         return;
     }
     modal.classList.remove("active");
-    document.body.classList.remove("modal-open");
-    // setTimeout(() => {
-    //     if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
-    //         document.body.classList.remove("modal-open");
-    //         document.body.style.overflow = "auto";
-    //     }
-    // }, 100);
+    // document.body.classList.remove("modal-open");
+    setTimeout(() => {
+        if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
+            document.body.classList.remove("modal-open");
+            document.body.style.overflow = "auto";
+        }
+    }, 100);
 }
 
 export function registerModalCloseHandlers(modal, resetCallback, controller) {    
