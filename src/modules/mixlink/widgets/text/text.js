@@ -140,6 +140,17 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    // /**
+    //  * Собирает текущий порядок блоков и записывает его в скрытое поле формы
+    //  */
+    // function updateBlocksOrder() {
+    // const order = Array
+    //     .from(container.querySelectorAll('.widget[data-id]'))
+    //     .map(w => w.dataset.id);
+    // document.getElementById('blocks-order-field').value = order.join(',');
+    // }
+
+
     // Сохранение текстового блока
     textForm.addEventListener("submit", async function(e) {
         e.preventDefault();
@@ -194,6 +205,7 @@ document.addEventListener("DOMContentLoaded", function () {
             saveButton.classList.remove("disabled");
             return;
         }
+        closeModal(modal);
         resetTextForm();
 
         let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
@@ -213,6 +225,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 openModal(modal);
             });
             container.prepend(widgetEl);
+
+            // Добавляем класс анимации
+            widgetEl.classList.add('new-block');
+
+            // Через 400 мс (длительность анимации) убираем вспомогательный класс
+            setTimeout(() => {
+                widgetEl.classList.remove('new-block');
+            }, 400);
+
+            // Плавный скролл к вновь созданному блоку
+            setTimeout(() => {
+                widgetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 420);
+
+            // 3) Обновляем порядок блоков
+            // updateBlocksOrder();
         }
 
         // общие обновления для нового и существующего
@@ -226,10 +254,10 @@ document.addEventListener("DOMContentLoaded", function () {
         widgetEl.classList.remove('align-left','align-center','align-right','small','large');
         widgetEl.classList.add(`align-${block.align}`, block.size);
 
-        // // переключаем классы размера и выравнивания
-        // widgetEl.classList.toggle('small', block.size === 'small');
-        // widgetEl.classList.toggle('large', block.size === 'large');
-        // widgetEl.classList.toggle(`align-${block.align}`, true);
+        // переключаем классы размера и выравнивания
+        widgetEl.classList.toggle('small', block.size === 'small');
+        widgetEl.classList.toggle('large', block.size === 'large');
+        widgetEl.classList.toggle(`align-${block.align}`, true);
 
         // Обновляем data-атрибуты
         widgetEl.querySelector('.text-title-public').textContent = block.title;
@@ -237,6 +265,7 @@ document.addEventListener("DOMContentLoaded", function () {
         
         // В конце сбрасываем кнопку и флаг
         saveButton.disabled = false;
+        saveButton.classList.remove("disabled");
         isSaving = false;
     });
 

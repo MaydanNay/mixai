@@ -79,7 +79,20 @@
             cursor: grabbing;
             background-color: rgba(0, 0, 0, 0.9);
         }
+        .save-button.disabled { opacity: 0.5; cursor: not-allowed; }
     </style>
+    <style>
+        /* кратковременный переход прозрачности */
+        @keyframes fadeInHighlight {
+            0%   { opacity: 0; transform: translateY(-5px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .new-block {
+            animation: fadeInHighlight 0.4s ease-out;
+            /* можно сделать акцент фоном, если нужно: */
+            /* background-color: rgba(255, 255, 0, 0.3); */
+        }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -286,7 +299,6 @@
             {% include "widgets/block/images.html" %}
             {% include "widgets/text/text.html" %}
             {% include "widgets/youtube/youtube.html" %}
-
             {% include "widgets/shop/shop.html" %}
         </div>
     </div>
