@@ -62,8 +62,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                     existing_links = json.loads(business_links_data)
                 except json.JSONDecodeError:
                     existing_links = []
-            # elif isinstance(business_links_data, list):
-                # existing_links = business_links_data
             else:
                 existing_links = []
         
@@ -84,8 +82,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                     blocks = sorted(blocks, key=lambda b: b.get("order", 0))
                 except json.JSONDecodeError:
                     blocks = []
-            # elif isinstance(raw, list):
-                # blocks = raw
             else:
                 blocks = []
 

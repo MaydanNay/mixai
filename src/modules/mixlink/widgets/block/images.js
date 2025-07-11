@@ -219,23 +219,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Клонируем первый шаблонный .widget[type=image] для разметки
         let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
-        // if (!widgetEl) {
-        //     widgetEl = template.cloneNode(true);
-        //     widgetEl.classList.remove('template');
-        //     widgetEl.style.display = '';
-
-        //     // 1) Убираем placeholder‑иконку
-        //     const placeholder = widgetEl.querySelector('.block-preview-img');
-        //     if (placeholder) placeholder.remove();
-
-        //     // 2) Вставляем в начало списка реальных блоков
-        //     const firstReal = container.querySelector('.widget:not(.template)');
-        //     if (firstReal) {
-        //         container.insertBefore(widgetEl, firstReal);
-        //     } else {
-        //         container.prepend(widgetEl);
-        //     }
-        // }
         if (!widgetEl) {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');

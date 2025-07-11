@@ -17,8 +17,8 @@ export function closeModal(modal) {
     setTimeout(() => {
         if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
             document.body.classList.remove("modal-open");
-            // document.body.style.overflow = "hidden";
-            document.body.style.overflow = "auto";
+            document.body.style.overflow = "hidden";
+            // document.body.style.overflow = "auto";
         }
     }, 100);
 }
