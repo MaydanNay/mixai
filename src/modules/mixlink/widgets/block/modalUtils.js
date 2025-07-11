@@ -3,8 +3,11 @@ export function openModal(modal) {
         console.warn("openModal: передан неверный элемент", modal);
         return;
     }
+    console.log('Открытие модалки:', modal.id);
     modal.classList.add("active");
     document.body.classList.add("modal-open");
+    console.log('Модалка имеет класс active:', modal.classList.contains('active'));
+    console.log('Стиль display модалки:', window.getComputedStyle(modal).display);
 }
 
 export function closeModal(modal) {
@@ -12,19 +15,17 @@ export function closeModal(modal) {
         console.warn("closeModal: передан неверный элемент", modal);
         return;
     }
-
     modal.classList.remove("active");
-    setTimeout(() => {
-        if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
-            document.body.classList.remove("modal-open");
-            document.body.style.overflow = "hidden";
-            // document.body.style.overflow = "auto";
-        }
-    }, 100);
+    document.body.classList.remove("modal-open");
+    // setTimeout(() => {
+    //     if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
+    //         document.body.classList.remove("modal-open");
+    //         document.body.style.overflow = "auto";
+    //     }
+    // }, 100);
 }
 
 export function registerModalCloseHandlers(modal, resetCallback, controller) {    
-    // Закрытие модалки по крестику
     modal.querySelectorAll(".close-modal-button").forEach(btn => {
         btn.addEventListener("click", () => {
             closeModal(modal);
@@ -33,7 +34,6 @@ export function registerModalCloseHandlers(modal, resetCallback, controller) {
         });
     });
 
-    // Закрываем модалку при клике вне контента
     modal.addEventListener("click", e => {
         if (e.target === modal) {
             closeModal(modal);

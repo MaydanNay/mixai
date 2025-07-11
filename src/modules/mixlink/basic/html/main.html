@@ -52,9 +52,7 @@
             transform: scale(0.95);
         }
         .widget:active { cursor: pointer; }
-        .widget {
-            position: relative;
-        }
+        .widget { position: relative; }
         .drag-handle {
             position: absolute;
             top: 8px;
@@ -66,7 +64,6 @@
             padding: 3px 3px 3px 3px;
             line-height: 0.9;
             transition: background-color .2s, opacity .2s;
-            
             cursor: grab;
             font-size: 24px;
             color: #aaa;
@@ -80,6 +77,32 @@
             background-color: rgba(0, 0, 0, 0.9);
         }
         .save-button.disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Стили для модалок */
+        .modal-wrapper {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+        .modal-wrapper.active {
+            display: block;
+        }
+        .modal-content {
+            position: relative;
+            margin: 0 auto;
+            top: 50%;
+            transform: translateY(-50%);
+            background: white;
+            max-width: 600px;
+            border-radius: 8px;
+            overflow: auto;
+            max-height: 90vh;
+        }
     </style>
 {% endblock %}
 
@@ -217,7 +240,6 @@
                                         </div>
                                     {% else %}
                                         <div class="youtube-placeholder-widget">Видео не задано</div>
-
                                     {% endif %}
                                 </div>
                             {% elif block.type == "link" %}
@@ -261,7 +283,6 @@
                     {% endif %}
 
                     <h3 class="content-divider">Добавить контент</h3>
-
                     <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.webp');"
                         data-type="ai" data-title="AI-сотрудник"
                         onclick="window.location.href='/business/agent'">
@@ -353,13 +374,18 @@
             ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt =>
                 document.addEventListener(evt, showBtn, { passive: true })
             );
-
             window.addEventListener("blur", () => resetTimer());
             window.addEventListener("focus", showBtn);
 
             // Остановим таймер, если пользователь навёл курсор или держит кнопку нажатой
-            btn.addEventListener("mouseenter", () => clearTimeout(inactivityTimer));
-            btn.addEventListener("mouseleave", () => resetTimer());
+            // btn.addEventListener("mouseenter", () => clearTimeout(inactivityTimer));
+            // btn.addEventListener("mouseleave", () => resetTimer());
+            // btn.addEventListener("mousedown", () => clearTimeout(inactivityTimer));
+            // btn.addEventListener("mouseup", () => resetTimer());
+
+            window.addEventListener("blur", () => resetTimer());
+            window.addEventListener("focus", showBtn);
+            btn.addEventListener("mouseenter", () =>Pl.addEventListener("mouseleave", () => clearTimeout(inactivityTimer)));
             btn.addEventListener("mousedown", () => clearTimeout(inactivityTimer));
             btn.addEventListener("mouseup", () => resetTimer());
 

@@ -16,7 +16,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const bg = document.getElementById("youtube-bg");
     const widgetWrap = document.getElementById("youtube-widget");
     const widgetContainer = document.getElementById("youtube-container");
-    const widgets = document.querySelectorAll('.widget[data-type="youtube"]');
     const containerAll = document.querySelector('.widget-container');
     const template = containerAll.querySelector('.widget.template[data-type="youtube"]');
     const modal = document.getElementById("modal-youtube");
@@ -94,7 +93,7 @@ document.addEventListener("DOMContentLoaded", function () {
             thumbnail.style.backgroundImage = `url(${thumbUrl})`;
             thumbnail.style.display = "block";
             placeholder.style.display = "none";
-            linkEl.href   = `https://www.youtube.com/watch?v=${videoId}`;
+            linkEl.href = `https://www.youtube.com/watch?v=${videoId}`;
             linkEl.target = "_blank";
             linkEl.classList.remove("disabled");
         }
@@ -107,7 +106,6 @@ document.addEventListener("DOMContentLoaded", function () {
     containerAll.addEventListener('click', (e) => {
         const widget = e.target.closest('.widget[data-type="youtube"]');
         if (!widget) return;
-
         const opened = document.querySelector(".modal-wrapper.active");
         if (opened) closeModal(opened);
 
@@ -141,7 +139,6 @@ document.addEventListener("DOMContentLoaded", function () {
         debounce = setTimeout(() => {
             const url = inputField.value.trim();
             const videoId = extractYouTubeID(url);
-
             if (!url) {
                 resetYouTubeForm();
                 return;
@@ -151,6 +148,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 resetYouTubeForm();
                 return;
             }
+
             // 2) обновляем thumbnail/link
             const thumbUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
             thumbnail.style.backgroundImage = `url(${thumbUrl})`;
@@ -159,6 +157,7 @@ document.addEventListener("DOMContentLoaded", function () {
             linkEl.href = `https://www.youtube.com/watch?v=${videoId}`;
             linkEl.target = "_blank";
             linkEl.classList.remove("disabled");
+
             // 3) показываем нужный режим
             const mode = document.querySelector("input[name='display_type']:checked").value;
             showDisplayMode(mode, videoId);
@@ -209,6 +208,10 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!widgetEl) {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
+            widgetEl.style.display = '';
+            const thumbEl = document.createElement('div');
+            thumbEl.className = 'youtube-thumbnail';
+            widgetEl.appendChild(thumbEl);
             const divider = containerAll.querySelector('.content-divider');
             containerAll.insertBefore(widgetEl, divider);
         }
