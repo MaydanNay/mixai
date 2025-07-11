@@ -79,8 +79,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             if isinstance(raw, str):
                 try:
                     blocks = json.loads(raw)
-                    # blocks = sorted(blocks, key=lambda b: b.get("order", 0))
-                    blocks = sorted(blocks, key=lambda b: (b.get("order") is None, b.get("order", 0)))
+                    blocks = sorted(blocks, key=lambda b: b.get("order", 0))
                 except json.JSONDecodeError:
                     blocks = []
             else:
@@ -175,8 +174,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if biz.get("business_blocks"):
             try:
                 all_blocks = json.loads(biz["business_blocks"])
-                # all_blocks = sorted(all_blocks, key=lambda b: b.get("order", 0))
-                all_blocks = sorted(all_blocks, key=lambda b: (b.get("order") is None, b.get("order", 0)))
+                all_blocks = sorted(all_blocks, key=lambda b: b.get("order", 0))
             except:
                 all_blocks = []
 

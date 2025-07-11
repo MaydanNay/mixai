@@ -76,9 +76,23 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             if not block:
                 raise HTTPException(status_code=404, detail="Блок не найден")
         else:
-            block = {"id": str(uuid.uuid4()), "type": block_type, "order": 0}
-            blocks = [{**b, "order": (b.get("order") or 0) + 1} for b in blocks]
-            blocks.insert(0, block)
+            # block = {"id": str(uuid.uuid4()), "type": block_type, "order": 0}
+            # blocks = [{
+            #     **b, "order": (b.get("order") or 0) + 1
+            # } for b in blocks]
+            # blocks.insert(0, block)
+
+            # вычисляем текущий максимум order
+            existing_orders = [b.get("order", 0) for b in blocks]
+            max_order = max(existing_orders) if existing_orders else -1
+
+            # создаём новый блок с порядком max_order+1
+            block = {
+                "id": str(uuid.uuid4()),
+                "type": block_type,
+                "order": max_order + 1
+            }
+            blocks.append(block)
 
         # Заполняем поля по типу
         if block_type == "text":
