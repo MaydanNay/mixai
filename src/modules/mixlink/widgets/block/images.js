@@ -234,10 +234,7 @@ document.addEventListener("DOMContentLoaded", () => {
         widgetEl.dataset.image = block.image;
         widgetEl.dataset.url = block.url;
         widgetEl.dataset.size = block.size;
-        widgetEl.style.backgroundPosition = block.bg_position;
-
-        // Обновляем шаблон заранее, чтобы позиция не «терялась»
-        template.dataset.bgPosition = block.bg_position;
+        widgetEl.dataset.bgPosition = block.bg_position;
 
         // Стили
         widgetEl.style.setProperty('--bg-image', `url(${block.image})`);
