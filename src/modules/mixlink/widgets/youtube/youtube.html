@@ -10,41 +10,39 @@
             </div>
 
             <div class="main-content">
-                <!-- Выбор, что показывать -->
-                <div class="display-type-selector">
-                    <label>
-                        <input type="radio" name="display_type" value="cover" checked>Как обложка
-                    </label>
-                    <label>
-                        <input type="radio" name="display_type" value="video">Как видео
-                    </label>
-                </div>
-
-                <!-- Превью видео -->
-                <div class="youtube-preview-wrapper">
-                    <div class="youtube-preview-bg" id="youtube-bg"></div> 
-                    <!-- градиентный фон -->
-                    <div id="youtube-preview" class="youtube-preview">
-                        <a id="youtube-link" href="#" target="_blank" rel="noopener noreferrer">
-                            <div id="youtube-thumbnail" class="youtube-thumbnail"></div>
-                            <div class="youtube-placeholder">
-                                <img src="/mixlink/widgets/youtube/images/youtube_gray.svg" class="play-icon" alt="Play" />
-                                <p>Здесь будет обложка<br>вашего видео</p>
-                            </div>
-                        </a>
-                    </div>                                     
-                </div>
-
-                <!-- Контейнер для встраивания видео -->
-                <div class="youtube-widget" id="youtube-widget" style="display: none;">
-                    <div class="youtube-container" id="youtube-container">
-                        <!-- iframe вставится сюда -->
-                    </div>
-                </div>
-
                 <form id="youtube-form" data-type="youtube">
-                    <!-- Поля ввода -->
                     <input type="hidden" id="block-id" name="block_id" value="">
+                    <input type="hidden" id="display-type-value" name="display_type" value="cover">
+                    
+                    <!-- Выбор, что показывать -->
+                    <div class="display-type-selector">
+                        <label><input type="radio" name="display_type" value="cover" checked>Как обложка</label>
+                        <label><input type="radio" name="display_type" value="video">Как видео</label>
+                    </div>
+
+                    <!-- Превью видео -->
+                    <div class="youtube-preview-wrapper">
+                        <div class="youtube-preview-bg" id="youtube-bg"></div> 
+                        <!-- градиентный фон -->
+                        <div id="youtube-preview" class="youtube-preview">
+                            <a id="youtube-link" href="#" target="_blank" rel="noopener noreferrer">
+                                <div id="youtube-thumbnail" class="youtube-thumbnail"></div>
+                                <div class="youtube-placeholder">
+                                    <img src="/mixlink/widgets/youtube/images/youtube_gray.svg" class="play-icon" alt="Play" />
+                                    <p>Здесь будет обложка<br>вашего видео</p>
+                                </div>
+                            </a>
+                        </div>                                     
+                    </div>
+
+                    <!-- Контейнер для встраивания видео -->
+                    <div class="youtube-widget" id="youtube-widget" style="display: none;">
+                        <div class="youtube-container" id="youtube-container">
+                            <!-- iframe вставится сюда -->
+                        </div>
+                    </div>
+
+                    <!-- Поля ввода -->
                     <input type="text" class="block-link" id="youtube-link-input" name="url" placeholder="Ссылка на YouTube"/>
 
                     <!-- Сохранение -->
