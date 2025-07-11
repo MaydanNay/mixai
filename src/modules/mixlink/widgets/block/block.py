@@ -32,41 +32,35 @@ def extract_youtube_id(url: str) -> Optional[str]:
             return parsed.path.split("/")[2]
     return None
 
-# def extract_youtube_id(url: str) -> Optional[str]:
-#     reg = re.compile(r'(?:youtu\.be/|v=|/embed/|shorts/|watch\?v=)([A-Za-z0-9_-]{11})')
-#     m = reg.search(url)
-#     return m.group(1) if m else None
 
 def block(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/save_block")
     async def save_block(
-        # общий
         block_type: str = Form(...),
         block_id: Optional[str] = Form(None),
         current_user: dict = Depends(get_current_user_optional),
 
-        # для text
+        # Для text
         title: Optional[str] = Form(None),
         description: Optional[str] = Form(None),
         align: Optional[str] = Form(None),
         size: Optional[str] = Form(None),
 
-        # для youtube
+        # Для youtube
         url: Optional[str] = Form(None),
         display_type: Optional[str] = Form(None),
 
-        # для image
+        # Для image
         block_image: Optional[UploadFile] = File(None),
         block_url: Optional[str] = Form(None),
         bg_position: Optional[str] = Form(None),
         existing_image: Optional[str] = Form(None),
     ):
-        # 1) Авторизация
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
         business_id = current_user["business_id"]
 
-        # 2) Получаем и парсим текущие блоки
+        # Получаем и парсим текущие блоки
         row = await db_conn.execute_query("""
             SELECT business_blocks FROM managers_and_businesses.businesses WHERE business_id = $1
         """, (business_id,))
@@ -76,7 +70,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         except json.JSONDecodeError:
             blocks = []
 
-        # 3) Найти существующий или подготовить новый
+        # Ищем существующий или подготавливаем новый
         if block_id:
             block = next((b for b in blocks if b.get("id") == block_id), None)
             if not block:
@@ -86,7 +80,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             blocks = [{**b, "order": (b.get("order") or 0) + 1} for b in blocks]
             blocks.insert(0, block)
 
-        # 4) Заполняем поля по типу
+        # Заполняем поля по типу
         if block_type == "text":
             block.update({
                 "title": title or "",
@@ -94,30 +88,28 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                 "align": align or "left",
                 "size": size or "large",
             })
-
         elif block_type == "youtube":
-            if not url:
-                raise HTTPException(status_code=400, detail="URL обязателен")
-            video_id = extract_youtube_id(url)
-            if not video_id:
-                raise HTTPException(status_code=400, detail="Неправильная ссылка на YouTube")
+            # if not url:
+            #     raise HTTPException(status_code=400, detail="URL обязателен")
+            # video_id = extract_youtube_id(url)
+            # if not video_id:
+                # raise HTTPException(status_code=400, detail="Неправильная ссылка на YouTube")
             block.update({
                 "url": url,
-                "video_id": video_id,
+                "video_id": extract_youtube_id(url),
                 "display_type": display_type or "default",
             })
 
         elif block_type == "image":
-            # 4.1) Валидация ссылки (если задана)
-            if block_url:
-                parsed_url = urlparse(block_url)
-                if parsed_url.scheme not in ("http", "https") or not validators.url(block_url):
-                    raise HTTPException(status_code=400, detail="Некорректный URL")
+            # Валидация ссылки
+            # if block_url:
+            #     parsed_url = urlparse(block_url)
+            #     if parsed_url.scheme not in ("http", "https") or not validators.url(block_url):
+            #         raise HTTPException(status_code=400, detail="Некорректный URL")
 
-            # 4.2) Обработка загруженного файла
+            # Обрабатываем загруженное изображение
             image_path = None
             if block_image and block_image.filename:
-                # Читаем файл как есть
                 raw = await block_image.read()
 
                 # Генерируем уникальное имя файла с оригинальным расширением
@@ -144,18 +136,16 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                 "bg_position": bg_position or "center center",
                 "size": size or "large",
             })
-
         else:
             raise HTTPException(status_code=400, detail=f"Неизвестный тип блока: {block_type}")
 
-        # 5) Сохраняем обновлённый JSON обратно
+        # Сохраняем обновлённый JSON обратно
         await db_conn.execute_query("""
             UPDATE managers_and_businesses.businesses
             SET business_blocks = $2
             WHERE business_id = $1
         """, params=(business_id, json.dumps(blocks)), fetch=False)
 
-        # return {"url": "/mixlink"}
         return {"block": block}
 
 
@@ -187,8 +177,6 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                 except json.JSONDecodeError:
                     logging.error(f"[delete_block] Невалидный JSON в business_blocks: {raw}")
                     existing_blocks = []
-            # elif isinstance(raw, list):
-            #     existing_blocks = raw
             else:
                 logging.error(f"[delete_block] Unexpected type for business_blocks: {type(raw)}")
                 existing_blocks = []
