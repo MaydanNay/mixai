@@ -189,9 +189,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const formData = new FormData(youtubeForm);
         formData.append('block_type', youtubeForm.dataset.type);
+        formData.append('block_id', blockIdField.value);
 
         let block;
         try {
+            for (let [key, val] of formData.entries()) {
+                console.log(key, val);
+            }
             block = await saveBlock(formData, controller.signal);
         } catch (err) {
             console.error("Ошибка при сохранении блока:", err);
@@ -245,9 +249,6 @@ document.addEventListener("DOMContentLoaded", function () {
         widgetEl.dataset.url = block.url;
         widgetEl.dataset.videoId = vid;
         widgetEl.dataset.displayType = block.display_type;
-
-        // // 2) (опционально) обновляем порядок блоков, если нужно
-        // if (typeof saveBlocksOrder === 'function') saveBlocksOrder();
 
         // сброс кнопки
         isSaving = false;

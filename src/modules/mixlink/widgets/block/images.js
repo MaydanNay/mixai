@@ -15,7 +15,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const blockUrlInput = imageForm.querySelector('input[name="block_url"]');
     const existingImageInput = imageForm.querySelector('input[name="existing_image"]');
     const blockIdInput = document.getElementById("block-id-value");
-    const widgets = document.querySelectorAll('.widget[data-type="image"]');
     const container = document.querySelector('.widget-container');
     const template = container.querySelector('.widget.template[data-type="image"]');
     const modal = document.getElementById('modal-image')
@@ -196,14 +195,6 @@ document.addEventListener("DOMContentLoaded", () => {
         // Собираем formData
         const formData = new FormData(imageForm);
         formData.append("block_type", imageForm.dataset.type);
-        // formData.append("size", hiddenSizeInput.value);
-        // formData.append("bg_position", bgPositionInput.value);
-        // formData.append("block_id", blockIdInput.value);
-        // formData.append("block_image", fileInput.files[0]);
-        // formData.append("block_url", blockUrlInput.value);
-
-        // if (file) formData.append("block_image", file);
-        // if (existingImageInput.value) formData.set("existing_image", existingImageInput.value);
 
         let block;
         try {

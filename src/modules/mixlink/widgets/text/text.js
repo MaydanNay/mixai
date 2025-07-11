@@ -17,10 +17,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const sizeButtons = modal.querySelectorAll('.size-button');
     const textAlignButtons = modal.querySelectorAll(".text-align");
     const leftAlignButton = modal.querySelector('.text-align[data-align="left"]');
-
-    // const textAlignButtons = document.querySelectorAll(".text-align");
-    // const sizeButtons = document.querySelectorAll('.size-button');
-
     const alignValue = document.getElementById("text-align-value");
     const sizeValue  = document.getElementById("text-size-value");
 

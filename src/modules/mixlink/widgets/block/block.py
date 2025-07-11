@@ -105,12 +105,12 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         elif block_type == "youtube":
             # if not url:
             #     raise HTTPException(status_code=400, detail="URL обязателен")
-            # video_id = extract_youtube_id(url)
+            video_id = extract_youtube_id(url)
             # if not video_id:
                 # raise HTTPException(status_code=400, detail="Неправильная ссылка на YouTube")
             block.update({
                 "url": url,
-                "video_id": extract_youtube_id(url),
+                "video_id": video_id,
                 "display_type": display_type or "default",
             })
 
