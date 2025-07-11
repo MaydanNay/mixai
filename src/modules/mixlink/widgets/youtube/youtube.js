@@ -7,7 +7,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const youtubeForm = document.getElementById("youtube-form");
     const blockIdField = document.getElementById("block-id");
     const inputField = document.getElementById("youtube-link-input");
-    const selectorInputs = document.querySelectorAll("input[name='display_type']");
     const previewWrapper = document.querySelector(".youtube-preview-wrapper");
     const preview = document.getElementById("youtube-preview");
     const placeholder = preview.querySelector(".youtube-placeholder");
@@ -19,7 +18,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const containerAll = document.querySelector('.widget-container');
     const template = containerAll.querySelector('.widget.template[data-type="youtube"]');
     const modal = document.getElementById("modal-youtube");
-    const displayType = document.getElementById("display-type-value")
+    const displayTypeInput = document.getElementById("display-type-value")
+    const optionRadios = document.querySelectorAll("input[name='display_option']");
+
     let controller = new AbortController();
     let isSaving = false;
 
@@ -27,8 +28,8 @@ document.addEventListener("DOMContentLoaded", function () {
         youtubeForm.reset();
         blockIdField.value = "";
         inputField.value = "";
-        displayType.value = 'cover'; 
-        selectorInputs.forEach(r => r.checked = (r.value === 'cover'));
+        displayTypeInput.value = 'cover'; 
+        optionRadios.forEach(r => r.checked = (r.value === 'cover'));
 
         // превью
         linkEl.removeAttribute("href");
@@ -83,8 +84,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         blockIdField.value = id;
         inputField.value = url;
-        displayType.value = mode;
-        selectorInputs.forEach(r => r.checked = (r.value === mode));
+        displayTypeInput.value = mode;
+        optionRadios.forEach(r => r.checked = (r.value === mode));
         deleteBlockBtn.style.display = id ? "" : "none";
 
         // запомним ID и обновим превью
@@ -127,13 +128,11 @@ document.addEventListener("DOMContentLoaded", function () {
     // const colorThief = new ColorThief();
 
     // Реакция на выбор переключателя
-    selectorInputs.forEach(radio => {
+    optionRadios.forEach(radio => {
         radio.addEventListener("change", () => {
-            const mode = document.querySelector("input[name='display_type']:checked").value;
-            displayType.value = mode;
+            displayTypeInput.value = radio.value;
             const videoId = extractYouTubeID(inputField.value.trim());
-            showDisplayMode(mode, videoId);
-
+            showDisplayMode(radio.value, videoId);
         });
     });
 
@@ -163,7 +162,7 @@ document.addEventListener("DOMContentLoaded", function () {
             linkEl.classList.remove("disabled");
 
             // 3) показываем нужный режим
-            const mode = document.querySelector("input[name='display_type']:checked").value;
+            const mode = document.querySelector("input[name='display_option']:checked").value;
             showDisplayMode(mode, videoId);
         }, 300);
     });
@@ -227,7 +226,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Получаем ID видео
         const vid = extractYouTubeID(block.url);
-        // Находим div.youtube-thumbnail внутри widgetEl
         const thumbEl = widgetEl.querySelector(".youtube-thumbnail");
 
         // Очищаем всё внутри widgetEl (если нужно)
@@ -248,14 +246,6 @@ document.addEventListener("DOMContentLoaded", function () {
             iframe.allowFullscreen = true;
             widgetEl.appendChild(iframe);
         }
-
-
-        // // превью в ленте
-        // const vid2 = extractYouTubeID(block.url);
-        // const thumbEl = widgetEl.querySelector(".youtube-thumbnail");
-        // if (block.display_type === "cover" && vid2) {
-        //     thumbEl.style.backgroundImage = `url(https://img.youtube.com/vi/${vid2}/hqdefault.jpg)`;
-        // }
 
         // сброс кнопки
         isSaving = false;
