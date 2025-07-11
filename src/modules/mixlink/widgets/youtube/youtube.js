@@ -201,50 +201,35 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         resetYouTubeForm();
 
-        let widgetEl = containerAll.querySelector(`.widget[data-id="${block.id}"]`);
+        // выясняем, где хранится id
+        const newId = block.id ?? block.block_id;
+        const vid = extractYouTubeID(block.url);
+
+        let widgetEl = containerAll.querySelector(`.widget[data-id="${newId}"]`);
         if (!widgetEl) {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
             widgetEl.classList.add('youtube-widget');
             widgetEl.style.display = '';
-
-            // const thumbEl = document.createElement('div');
-            // thumbEl.className = 'youtube-thumbnail';
-            // widgetEl.appendChild(thumbEl);
             const divider = containerAll.querySelector('.content-divider');
             containerAll.insertBefore(widgetEl, divider);
         }
 
-        // Обновляем атрибуты
-        widgetEl.dataset.id = block.id;
-        widgetEl.dataset.url = block.url;
-        widgetEl.dataset.displayType = block.display_type;
-
-        // Получаем ID видео
-        const vid = extractYouTubeID(block.url);
-        const thumbEl = widgetEl.querySelector(".youtube-thumbnail");
-
-        // Очищаем всё внутри widgetEl (если нужно)
-        thumbEl && thumbEl.remove();
-
-        // Очищаем старый контент (кроме drag-handle, он в шаблоне есть)
-        const existingHandle = widgetEl.querySelector('.drag-handle');
+        // затираем старое содержимое, оставляем drag-handle
+        const handle = widgetEl.querySelector('.drag-handle');
         widgetEl.innerHTML = '';
-        widgetEl.appendChild(existingHandle);
+        widgetEl.appendChild(handle);
 
         // Создаём обёртку
         const youtubeContainer = document.createElement('div');
         youtubeContainer.className = 'youtube-container';
 
         if (block.display_type === "cover") {
-            // thumbnail внутри контейнера
             const thumbEl = document.createElement('div');
             thumbEl.className = 'youtube-thumbnail';
             thumbEl.style.backgroundImage = `url(https://img.youtube.com/vi/${vid}/hqdefault.jpg)`;
             youtubeContainer.appendChild(thumbEl);
-
         } else if (block.display_type === "video") {
-            // iframe внутри контейнера
             const iframe = document.createElement('iframe');
             iframe.src = `https://www.youtube.com/embed/${vid}`;
             iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
@@ -256,6 +241,8 @@ document.addEventListener("DOMContentLoaded", function () {
         widgetEl.appendChild(youtubeContainer);
 
         // 1) синхронизируем data‑attrs
+        widgetEl.dataset.id = newId;
+        widgetEl.dataset.url = block.url;
         widgetEl.dataset.videoId = vid;
         widgetEl.dataset.displayType = block.display_type;
 
