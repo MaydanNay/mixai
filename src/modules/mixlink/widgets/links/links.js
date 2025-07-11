@@ -1,7 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.querySelector('#widget-modal');
+    const modalWrapper = document.getElementById('modal-link');
+    const modal = modalWrapper.querySelector('.modal');
     const closeModalButton = document.querySelector('.close-modal-button');
-    const widgets = document.querySelectorAll('.widget');
+    const linkWidgets = document.querySelectorAll('.widget[data-type="link"]');
     const linkWidgetContent = document.getElementById('link-widget-content');
     const modalBody = document.getElementById('modal-body');
     const savedLinksContainer = document.querySelector('.saved-links-container');
@@ -18,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Функция, закрывающая модальное окно
     function closeModalForWidget() {
-        modal.classList.remove('visible');
+        modalWrapper.classList.remove('visible');
         setTimeout(() => {
             if (!document.querySelector('.modal-wrapper.visible')) {
                 document.body.classList.remove('modal-open');
@@ -33,10 +34,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     // Для каждой «кнопки-виджета» .widget навешиваем открытие модалки
-    widgets.forEach(widget => {
+    linkWidgets.forEach(widget => {
         widget.addEventListener('click', () => {
             const widgetTitle = widget.dataset.title;
-            modal.classList.add('visible');
+            modalWrapper.classList.add('visible');
             document.body.classList.add('modal-open');
             document.body.style.overflow = 'hidden';
             
@@ -49,9 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 restoreLinkWidgetState();
             } else {
                 linkWidgetContent.classList.add('hidden');
-                if (defaultBlock) {
-                    defaultBlock.classList.remove('hidden');
-                }
+                if (defaultBlock) defaultBlock.classList.remove('hidden');
             }
         });
     });

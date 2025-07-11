@@ -181,6 +181,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const formData = new FormData(textForm);
         formData.append("block_type", textForm.dataset.type);
 
+        // ─── ЛОГИРУЕМ ПЕЙЛОАД ───
+        for (let [key, val] of formData.entries()) {
+            console.log('[TEXT block] ', key, val);
+        }
+
         let block;
         try {
             block = await saveBlock(formData, controller.signal);

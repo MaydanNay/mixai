@@ -189,13 +189,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const formData = new FormData(youtubeForm);
         formData.append('block_type', youtubeForm.dataset.type);
-        formData.append('block_id', blockIdField.value);
+        formData.set('block_id', blockIdField.value);
+
+        // ─── ЛОГИРУЕМ ПЕЙЛОАД ───
+        for (let [key, val] of formData.entries()) {
+            console.log('[YOUTUBE block]', key, val);
+        }
 
         let block;
         try {
-            for (let [key, val] of formData.entries()) {
-                console.log(key, val);
-            }
             block = await saveBlock(formData, controller.signal);
         } catch (err) {
             console.error("Ошибка при сохранении блока:", err);
