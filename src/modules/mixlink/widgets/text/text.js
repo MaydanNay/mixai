@@ -50,9 +50,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Сброс превью
         updatePreview();
-        previewBlock.classList.remove("small","large");
+        previewBlock.classList.remove("small", "large");
         previewBlock.classList.add("large");
         setLeftAlignDefault();
+
+        // Сброс состояния кнопок размера
+        sizeButtons.forEach(btn => btn.classList.remove('active'));
+        const largeBtn = document.querySelector('.size-button[data-size="large"]');
+        if (largeBtn) largeBtn.classList.add('active');
 
         // Скрыть кнопку удаления
         deleteBlockBtn.style.display = "none";
@@ -94,10 +99,6 @@ document.addEventListener("DOMContentLoaded", function () {
     container.addEventListener('click', (e) => {
         const widget = e.target.closest('.widget[data-type="text"]');
         if (!widget) return;
-
-        console.log('Клик по текстовому виджету:', widget.dataset.id);
-
-        // Закроем предыдущую модалку, если она открыта
         const opened = document.querySelector('.modal-wrapper.active');
         if (opened) closeModal(opened);
 
@@ -107,7 +108,6 @@ document.addEventListener("DOMContentLoaded", function () {
             resetTextForm();
         }
         openModal(modal);
-        console.log('Модалка открыта:', modal.classList.contains('active'));
     });
 
     // Закрытие модалки крестиком и кликом по фону
