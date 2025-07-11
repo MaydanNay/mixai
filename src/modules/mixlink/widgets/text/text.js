@@ -13,7 +13,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const textAlignButtons = document.querySelectorAll(".text-align");
     const sizeButtons = document.querySelectorAll('.size-button');
     const textForm = document.getElementById("text-form");
-    // const widgets = document.querySelectorAll('.widget[data-type="text"]');
     const container = document.querySelector('.widget-container');
     const template = container.querySelector('.widget.template[data-type="text"]');
     const modal = document.getElementById("modal-text");
@@ -22,28 +21,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let controller = new AbortController();
     let isSaving = false;
-
-    // 1) Фильтруем только реальные блоки (без шаблона и без “кнопки добавить”)
-    const widgets = Array.from(
-    container.querySelectorAll('.widget[data-type="text"]:not(.template):not(.add-new)')
-    );
-
-    function bindTextWidgetClick(widgetEl) {
-        widgetEl.addEventListener('click', () => {
-            const opened = document.querySelector('.modal-wrapper.active');
-            if (opened) closeModal(opened);
-
-            if (widgetEl.dataset.id) {
-                populateTextForm(widgetEl);
-            } else {
-                resetTextForm();
-            }
-            openModal(modal);
-        });
-    }
-
-    // Привязать открытие модалки к каждому уже существующему текстовому виджету
-    widgets.forEach(bindTextWidgetClick);
 
     // Обновление превью при вводе текста
     function updatePreview() {
@@ -64,7 +41,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function resetTextForm() {
-        // Сброс полей
         textForm.reset();
         blockIdField.value = "";
         titleInput.value = "";
@@ -114,20 +90,22 @@ document.addEventListener("DOMContentLoaded", function () {
         deleteBlockBtn.style.display = 'block';
     }
 
-    // // Открытие модального окна
-    // widgets.forEach(widget => {
-    //     widget.addEventListener("click", () => {
-    //         const opened = document.querySelector(".modal-wrapper.active");
-    //         if (opened) closeModal(opened);
+    // Единый обработчик для всех текстовых виджетов (старых и вновь добавленных)
+    container.addEventListener('click', (e) => {
+        const widget = e.target.closest('.widget[data-type="text"]');
+        if (!widget) return;
 
-    //         if (widget.dataset.id) {
-    //             populateTextForm(widget);
-    //         } else {
-    //             resetTextForm();
-    //         }
-    //         openModal(modal);
-    //     });
-    // });
+        // Закроем предыдущую модалку, если она открыта
+        const opened = document.querySelector('.modal-wrapper.active');
+        if (opened) closeModal(opened);
+
+        if (widget.dataset.id) {
+            populateTextForm(widget);
+        } else {
+            resetTextForm();
+        }
+        openModal(modal);
+    });
 
     // Закрытие модалки крестиком и кликом по фону
     registerModalCloseHandlers(modal, resetTextForm, controller);
@@ -194,17 +172,8 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        // const align = document.querySelector(".text-align.active")?.dataset.align || "left";
-        // const size = document.querySelector(".size-button.active")?.dataset.size || "large";
-        // const blockId = document.getElementById("block-id").value;
-
         const formData = new FormData(textForm);
         formData.append("block_type", textForm.dataset.type);
-        // formData.append("title", title);
-        // formData.append("description", description);
-        // formData.append("align", align);
-        // formData.append("size", size);
-        // formData.append("block_id", blockId);
 
         let block;
         try {
@@ -225,10 +194,12 @@ document.addEventListener("DOMContentLoaded", function () {
             widgetEl.classList.remove('template');
             widgetEl.style.display = "";
             widgetEl.classList.add('text-preview-public');
-
-            bindTextWidgetClick(widgetEl);
-
+            widgetEl.classList.add(`align-${block.align}`, block.size);
+            
             container.prepend(widgetEl);
+        } else {
+            widgetEl.classList.remove('align-left','align-center','align-right','small','large');
+            widgetEl.classList.add(`align-${block.align}`, block.size);
         }
 
         // общие обновления для нового и существующего
@@ -238,11 +209,6 @@ document.addEventListener("DOMContentLoaded", function () {
         widgetEl.dataset.align = block.align;
         widgetEl.dataset.size = block.size;
 
-        // 3) Всегда сбрасываем старые классы и проставляем актуальные
-        widgetEl.classList.remove('align-left','align-center','align-right','small','large');
-        widgetEl.classList.add(`align-${block.align}`);
-        widgetEl.classList.add(block.size);
-        
         // Обновляем data-атрибуты
         widgetEl.querySelector('.text-title-public').textContent = block.title;
         widgetEl.querySelector('.text-description-public').textContent = block.description;
