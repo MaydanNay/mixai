@@ -10,12 +10,17 @@ document.addEventListener("DOMContentLoaded", function () {
     const previewTitle = document.querySelector("#text-preview .text-title");
     const previewDescription = document.querySelector("#text-preview .text-description");
     const previewBlock = document.querySelector("#text-preview");
-    const textAlignButtons = document.querySelectorAll(".text-align");
-    const sizeButtons = document.querySelectorAll('.size-button');
     const textForm = document.getElementById("text-form");
     const container = document.querySelector('.widget-container');
     const template = container.querySelector('.widget.template[data-type="text"]');
     const modal = document.getElementById("modal-text");
+    const sizeButtons = modal.querySelectorAll('.size-button');
+    const textAlignButtons = modal.querySelectorAll(".text-align");
+    const leftAlignButton = modal.querySelector('.text-align[data-align="left"]');
+
+    // const textAlignButtons = document.querySelectorAll(".text-align");
+    // const sizeButtons = document.querySelectorAll('.size-button');
+
     const alignValue = document.getElementById("text-align-value");
     const sizeValue  = document.getElementById("text-size-value");
 
@@ -30,7 +35,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Устанавливаем выравнивание по левому краю по умолчанию при открытии
     function setLeftAlignDefault() {
-        const leftAlignButton = document.querySelector('.text-align[data-align="left"]');
         if (leftAlignButton) {
             textAlignButtons.forEach(btn => btn.classList.remove('active'));
             leftAlignButton.classList.add('active');
