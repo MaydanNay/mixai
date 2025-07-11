@@ -201,6 +201,18 @@ document.addEventListener("DOMContentLoaded", function () {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
             widgetEl.style.display = "";
+
+            // Навешиваем click точно так же, как при инициализации
+            widgetEl.addEventListener('click', () => {
+                const opened = document.querySelector(".modal-wrapper.active");
+                if (opened) closeModal(opened)
+
+                // Заполняем форму данными из нового блока
+                populateTextForm(widgetEl);
+
+                // Открываем именно текстовую модалку
+                openModal(modal);
+            });
             container.prepend(widgetEl);
         }
 
@@ -218,6 +230,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // переключаем классы размера и выравнивания
         widgetEl.classList.toggle('small', block.size === 'small');
         widgetEl.classList.toggle('large', block.size === 'large');
+        widgetEl.classList.toggle(`align-${block.align}`, true);
         widgetEl.style.textAlign = block.align;
 
         // В конце сбрасываем кнопку и флаг
