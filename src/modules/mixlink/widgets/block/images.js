@@ -67,18 +67,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Открытие модального окна
-    widgets.forEach(widget => {
-        widget.addEventListener("click", () => {
-            const opened = document.querySelector(".modal-wrapper.active");
-            if (opened) closeModal(opened);
+    container.addEventListener('click', (e) => {
+        const widget = e.target.closest('.widget[data-type="image"]');
+        if (!widget) return;
 
-            if (widget.dataset.id) {
-                populateImageForm(widget);
-            } else {
-                resetBlockForm();
-            }
-            openModal(modal);
-        });
+        const opened = document.querySelector(".modal-wrapper.active");
+        if (opened) closeModal(opened);
+
+        if (widget.dataset.id) {
+            populateImageForm(widget);
+        } else {
+            resetBlockForm();
+        }
+        openModal(modal);
     });
 
     // Закрытие модалки крестиком и кликом по фону
@@ -218,22 +219,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Клонируем первый шаблонный .widget[type=image] для разметки
         let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
+        // if (!widgetEl) {
+        //     widgetEl = template.cloneNode(true);
+        //     widgetEl.classList.remove('template');
+        //     widgetEl.style.display = '';
+
+        //     // 1) Убираем placeholder‑иконку
+        //     const placeholder = widgetEl.querySelector('.block-preview-img');
+        //     if (placeholder) placeholder.remove();
+
+        //     // 2) Вставляем в начало списка реальных блоков
+        //     const firstReal = container.querySelector('.widget:not(.template)');
+        //     if (firstReal) {
+        //         container.insertBefore(widgetEl, firstReal);
+        //     } else {
+        //         container.prepend(widgetEl);
+        //     }
+        // }
         if (!widgetEl) {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
             widgetEl.style.display = '';
-
-            // 1) Убираем placeholder‑иконку
             const placeholder = widgetEl.querySelector('.block-preview-img');
             if (placeholder) placeholder.remove();
-
-            // 2) Вставляем в начало списка реальных блоков
-            const firstReal = container.querySelector('.widget:not(.template)');
-            if (firstReal) {
-                container.insertBefore(widgetEl, firstReal);
-            } else {
-                container.prepend(widgetEl);
-            }
+            const divider = container.querySelector('.content-divider');
+            container.insertBefore(widgetEl, divider);
         }
 
         // Обновляем data-атрибуты

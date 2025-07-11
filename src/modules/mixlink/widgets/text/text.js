@@ -95,6 +95,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const widget = e.target.closest('.widget[data-type="text"]');
         if (!widget) return;
 
+        console.log('Клик по текстовому виджету:', widget.dataset.id);
+
         // Закроем предыдущую модалку, если она открыта
         const opened = document.querySelector('.modal-wrapper.active');
         if (opened) closeModal(opened);
@@ -105,6 +107,7 @@ document.addEventListener("DOMContentLoaded", function () {
             resetTextForm();
         }
         openModal(modal);
+        console.log('Модалка открыта:', modal.classList.contains('active'));
     });
 
     // Закрытие модалки крестиком и кликом по фону
@@ -195,8 +198,8 @@ document.addEventListener("DOMContentLoaded", function () {
             widgetEl.style.display = "";
             widgetEl.classList.add('text-preview-public');
             widgetEl.classList.add(`align-${block.align}`, block.size);
-            
-            container.prepend(widgetEl);
+            const divider = container.querySelector('.content-divider');
+            container.insertBefore(widgetEl, divider);
         } else {
             widgetEl.classList.remove('align-left','align-center','align-right','small','large');
             widgetEl.classList.add(`align-${block.align}`, block.size);

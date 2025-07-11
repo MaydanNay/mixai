@@ -282,7 +282,6 @@
                     </div>
                 </div>
             </div>
-
             {% include "widgets/links/links.html" %}
             {% include "widgets/block/images.html" %}
             {% include "widgets/text/text.html" %}
@@ -367,43 +366,43 @@
             // Запускаем первый таймер при загрузке
             resetTimer();
 
-            // Обработка кликов на YouTube-блоки
-            const ytBlocks = document.querySelectorAll('.widget.youtube-widget[data-id]');
-            ytBlocks.forEach(widget => {
-                widget.addEventListener('click', (e) => {
-                    e.preventDefault();
+            // // Обработка кликов на YouTube-блоки
+            // const ytBlocks = document.querySelectorAll('.widget.youtube-widget[data-id]');
+            // ytBlocks.forEach(widget => {
+            //     widget.addEventListener('click', (e) => {
+            //         e.preventDefault();
 
-                    // Открываем модалку редактирования YouTube
-                    const modal = document.getElementById('modal-youtube');
-                    if (!modal) return;
-                    openModal(modal);
+            //         // Открываем модалку редактирования YouTube
+            //         const modal = document.getElementById('modal-youtube');
+            //         if (!modal) return;
+            //         openModal(modal);
 
-                    // Извлекаем данные из data-атрибутов
-                    const blockId = widget.dataset.id;
-                    const url = widget.dataset.url;
-                    const displayType = widget.dataset.displayType || "cover";
+            //         // Извлекаем данные из data-атрибутов
+            //         const blockId = widget.dataset.id;
+            //         const url = widget.dataset.url;
+            //         const displayType = widget.dataset.displayType || "cover";
 
-                    // Заполняем поля в модалке
-                    const inputField = document.getElementById("youtube-link-input");
-                    const blockIdField = document.getElementById("block-id");
-                    const deleteBtn = document.getElementById("delete-youtube-button");
-                    const selectorInputs = document.querySelectorAll("input[name='display_type']");
+            //         // Заполняем поля в модалке
+            //         const inputField = document.getElementById("youtube-link-input");
+            //         const blockIdField = document.getElementById("block-id");
+            //         const deleteBtn = document.getElementById("delete-youtube-button");
+            //         const selectorInputs = document.querySelectorAll("input[name='display_type']");
 
-                    inputField.value = url || "";
-                    blockIdField.value = blockId;
-                    deleteBtn.style.display = blockId ? "inline-block" : "none";
+            //         inputField.value = url || "";
+            //         blockIdField.value = blockId;
+            //         deleteBtn.style.display = blockId ? "inline-block" : "none";
 
-                    // Триггерим preview
-                    inputField.dispatchEvent(new Event("input"));
+            //         // Триггерим preview
+            //         inputField.dispatchEvent(new Event("input"));
 
-                    // Устанавливаем радио в модалке по сохраненному displayType
-                    selectorInputs.forEach(r => r.checked = (r.value === displayType));
+            //         // Устанавливаем радио в модалке по сохраненному displayType
+            //         selectorInputs.forEach(r => r.checked = (r.value === displayType));
                     
-                    // Показ preview или iframe в модалке
-                    const videoId = extractYouTubeID(inputField.value.trim());
-                    showDisplayMode(displayType, videoId);
-                });
-            });
+            //         // Показ preview или iframe в модалке
+            //         const videoId = extractYouTubeID(inputField.value.trim());
+            //         showDisplayMode(displayType, videoId);
+            //     });
+            // });
 
             // // Обработка кликов на существующие блоки
             // // Новый вариант: обрабатываем только те блоки, у которых есть data-id (то есть записанные в БД)

@@ -25,7 +25,6 @@ document.addEventListener("DOMContentLoaded", function () {
     let isSaving = false;
 
     function resetYouTubeForm() {
-        // Сброс полей формы
         youtubeForm.reset();
         blockIdField.value = "";
         inputField.value = "";
@@ -105,18 +104,19 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Открытие модального окна
-    widgets.forEach(widget => {
-        widget.addEventListener("click", () => {
-            const opened = document.querySelector(".modal-wrapper.active");
-            if (opened) closeModal(opened);
+    containerAll.addEventListener('click', (e) => {
+        const widget = e.target.closest('.widget[data-type="youtube"]');
+        if (!widget) return;
 
-            if (widget.dataset.id) {
-                populateYouTubeForm(widget);
-            } else {
-                resetYouTubeForm();
-            }
-            openModal(modal);
-        });
+        const opened = document.querySelector(".modal-wrapper.active");
+        if (opened) closeModal(opened);
+
+        if (widget.dataset.id) {
+            populateYouTubeForm(widget);
+        } else {
+            resetYouTubeForm();
+        }
+        openModal(modal);
     });
 
     // Закрытие модалки крестиком и кликом по фону
@@ -209,7 +209,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!widgetEl) {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
-            containerAll.prepend(widgetEl);
+            const divider = containerAll.querySelector('.content-divider');
+            containerAll.insertBefore(widgetEl, divider);
         }
 
         // Обновляем атрибуты
