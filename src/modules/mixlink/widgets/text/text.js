@@ -55,8 +55,9 @@ document.addEventListener("DOMContentLoaded", function () {
         setLeftAlignDefault();
 
         // Сброс состояния кнопок размера
-        sizeButtons.forEach(btn => btn.classList.remove('active'));
-        const largeBtn = document.querySelector('.size-button[data-size="large"]');
+        const modalSizeBtns = modal.querySelectorAll('.size-button');
+        modalSizeBtns.forEach(btn => btn.classList.remove('active'));
+        const largeBtn = modal.querySelector('.size-button[data-size="large"]');
         if (largeBtn) largeBtn.classList.add('active');
 
         // Скрыть кнопку удаления
