@@ -19,9 +19,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Функция, закрывающая модальное окно
     function closeModalForWidget() {
-        modalWrapper.classList.remove('visible');
+        modalWrapper.classList.remove('active');
         setTimeout(() => {
-            if (!document.querySelector('.modal-wrapper.visible')) {
+            if (!document.querySelector('.modal-wrapper.active')) {
                 document.body.classList.remove('modal-open');
                 document.body.style.overflow = 'auto';
             }
@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     linkWidgets.forEach(widget => {
         widget.addEventListener('click', () => {
             const widgetTitle = widget.dataset.title;
-            modalWrapper.classList.add('visible');
+            modalWrapper.classList.add('active');
             document.body.classList.add('modal-open');
             document.body.style.overflow = 'hidden';
             
