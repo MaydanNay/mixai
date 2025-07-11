@@ -4,8 +4,10 @@ export function openModal(modal) {
         return;
     }
     console.log('Открытие модалки:', modal.id);
+    modal.style.display = 'flex';
     modal.classList.add("active");
     document.body.classList.add("modal-open");
+    document.body.style.overflow = "hidden";
     console.log('Модалка имеет класс active:', modal.classList.contains('active'));
     console.log('Стиль display модалки:', window.getComputedStyle(modal).display);
 }
@@ -16,8 +18,9 @@ export function closeModal(modal) {
         return;
     }
     modal.classList.remove("active");
-    // document.body.classList.remove("modal-open");
     setTimeout(() => {
+        modal.style.display = "none";
+
         if (document.querySelectorAll(".modal-wrapper.active").length === 0) {
             document.body.classList.remove("modal-open");
             document.body.style.overflow = "auto";
