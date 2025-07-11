@@ -203,6 +203,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // 1) делаем видимым и публичным превью
             widgetEl.style.display = "";
+            widgetEl.classList.add('text-preview-public');
 
             // Навешиваем click точно так же, как при инициализации
             widgetEl.addEventListener('click', () => {
@@ -222,7 +223,6 @@ document.addEventListener("DOMContentLoaded", function () {
         widgetEl.dataset.size = block.size;
 
         // 3) Всегда сбрасываем старые классы и проставляем актуальные
-        widgetEl.classList.add('text-preview-public');
         widgetEl.classList.remove('align-left','align-center','align-right','small','large');
         widgetEl.classList.add(`align-${block.align}`, block.size);
 
