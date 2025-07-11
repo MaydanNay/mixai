@@ -199,13 +199,13 @@ document.addEventListener("DOMContentLoaded", function () {
             saveButton.disabled = false;
             return;
         }
+        closeModal(modal);
         resetYouTubeForm();
 
         // выясняем, где хранится id
-        const newId = block.id ?? block.block_id;
         const vid = extractYouTubeID(block.url);
 
-        let widgetEl = containerAll.querySelector(`.widget[data-id="${newId}"]`);
+        let widgetEl = containerAll.querySelector(`.widget[data-id="${block.id}"]`);
         if (!widgetEl) {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
@@ -241,7 +241,7 @@ document.addEventListener("DOMContentLoaded", function () {
         widgetEl.appendChild(youtubeContainer);
 
         // 1) синхронизируем data‑attrs
-        widgetEl.dataset.id = newId;
+        widgetEl.dataset.id = block.id;
         widgetEl.dataset.url = block.url;
         widgetEl.dataset.videoId = vid;
         widgetEl.dataset.displayType = block.display_type;
