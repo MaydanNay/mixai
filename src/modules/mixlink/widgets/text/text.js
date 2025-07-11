@@ -200,17 +200,15 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!widgetEl) {
             widgetEl = template.cloneNode(true);
             widgetEl.classList.remove('template');
+
+            // 1) делаем видимым и публичным превью
             widgetEl.style.display = "";
 
             // Навешиваем click точно так же, как при инициализации
             widgetEl.addEventListener('click', () => {
                 const opened = document.querySelector(".modal-wrapper.active");
                 if (opened) closeModal(opened)
-
-                // Заполняем форму данными из нового блока
                 populateTextForm(widgetEl);
-
-                // Открываем именно текстовую модалку
                 openModal(modal);
             });
             container.prepend(widgetEl);
@@ -223,16 +221,20 @@ document.addEventListener("DOMContentLoaded", function () {
         widgetEl.dataset.align = block.align;
         widgetEl.dataset.size = block.size;
 
+        // 3) Всегда сбрасываем старые классы и проставляем актуальные
+        widgetEl.classList.add('text-preview-public');
+        widgetEl.classList.remove('align-left','align-center','align-right','small','large');
+        widgetEl.classList.add(`align-${block.align}`, block.size);
+
+        // // переключаем классы размера и выравнивания
+        // widgetEl.classList.toggle('small', block.size === 'small');
+        // widgetEl.classList.toggle('large', block.size === 'large');
+        // widgetEl.classList.toggle(`align-${block.align}`, true);
+
         // Обновляем data-атрибуты
         widgetEl.querySelector('.text-title-public').textContent = block.title;
         widgetEl.querySelector('.text-description-public').textContent = block.description;
         
-        // переключаем классы размера и выравнивания
-        widgetEl.classList.toggle('small', block.size === 'small');
-        widgetEl.classList.toggle('large', block.size === 'large');
-        widgetEl.classList.toggle(`align-${block.align}`, true);
-        widgetEl.style.textAlign = block.align;
-
         // В конце сбрасываем кнопку и флаг
         saveButton.disabled = false;
         isSaving = false;
