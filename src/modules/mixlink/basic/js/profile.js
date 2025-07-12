@@ -18,6 +18,36 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     updateDeleteButtons();
 
+    // === ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ ===
+    // 1) Подхват позиции из скрытого поля
+    const posField = document.getElementById('cover-bg-position');
+    const initialPos = posField && posField.value.trim();
+    if (initialPos) {
+        coverElement.style.backgroundPosition = initialPos;
+        coverElement.style.backgroundSize   = 'cover';
+        coverElement.style.backgroundRepeat = 'no-repeat';
+        posField.value = initialPos;
+
+        updateDeleteButtons();
+    }
+
+    // 2) Вычислить dataset.* для drag
+    const bg = getComputedStyle(coverElement).backgroundImage;
+    if (bg && bg !== 'none') {
+        const urlMatch = bg.match(/url\(["']?(.*?)["']?\)/);
+        if (urlMatch) {
+            const imgInit = new Image();
+            imgInit.onload = () => {
+                const cw = coverElement.clientWidth;
+                const ch = coverElement.clientHeight;
+                const scale = Math.max(cw / imgInit.width, ch / imgInit.height);
+                coverElement.dataset.minX = cw - imgInit.width * scale;
+                coverElement.dataset.minY = ch - imgInit.height * scale;
+            };
+            imgInit.src = urlMatch[1];
+        }
+    }
+
     // Предпросмотр аватара
     avatarInput.addEventListener('change', () => {
         const file = avatarInput.files[0];
