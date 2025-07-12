@@ -119,14 +119,22 @@ document.addEventListener("DOMContentLoaded", () => {
         startXc = e.clientX;
         startYc = e.clientY;
 
-        const pos = getComputedStyle(coverElement).backgroundPosition || '0px 0px'; 
-        const match = pos.match(/(-?\d+)px\s+(-?\d+)px/);
+        // const pos = getComputedStyle(coverElement).backgroundPosition || '0px 0px';
+        
+        // ← Читаем начальное смещение из inline-style, а не только из computed
+        const inlinePos = coverElement.style.backgroundPosition;
+        const posStr = inlinePos && inlinePos !== 'initial' ? inlinePos : getComputedStyle(coverElement).backgroundPosition;
+
+        const match = posStr.match(/(-?\d+)px\s+(-?\d+)px/);
         if (match) {
             [initXc, initYc] = match.slice(1).map(Number);
         } else {
             initXc = 0;
             initYc = 0;
         }
+
+        // захватываем указатель, чтобы pointermove/up всегда шли к нам
+        coverElement.setPointerCapture(e.pointerId);
         e.preventDefault();
     };
 
@@ -144,13 +152,17 @@ document.addEventListener("DOMContentLoaded", () => {
         x = Math.max(minX, Math.min(0, x));
         y = Math.max(minY, Math.min(0, y));
 
+        // Записываем прямо в inline-style
         coverElement.style.backgroundPosition = `${x}px ${y}px`;
     };
 
     // Окончание перетаскивания
-    function onCoverPointerUp() {
+    function onCoverPointerUp(e) {
         if (!isDraggingCover) return;
         isDraggingCover = false;
+
+        // освобождаем захват
+        coverElement.releasePointerCapture(e.pointerId);
 
         // Сохраняем в скрытое поле, чтобы сервер знал, куда сместили фон
         posField.value = getComputedStyle(coverElement).backgroundPosition;
