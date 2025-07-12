@@ -47,26 +47,21 @@
     {% endblock %}
 </head>
 <body>
-    <!-- <div class="background"> -->
-        <div class="mobile-container">
-            <!-- Блок для основного контента в дочерних шаблонах -->
-            {% block content %}
-            {% endblock %}
+    <div class="mobile-container">
+        <!-- Блок для основного контента в дочерних шаблонах -->
+        {% block content %}
+        {% endblock %}
 
-            <script src="/mixlink/basic/js/notification.js"></script>
-            <script src="/mixlink/widgets/shop/js/overlayLoader.js"></script>
-            <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
+        <script src="/mixlink/basic/js/notification.js"></script>
+        <script src="/mixlink/widgets/shop/js/overlayLoader.js"></script>
+        <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
 
-            <script>
-                window.linkWidgetState = JSON.parse('{{ links | default([]) | tojson | safe }}');
-            </script>
+        <script>window.linkWidgetState = JSON.parse('{{ links | default([]) | tojson | safe }}');</script>
+        <script src="/mixlink/basic/js/script.js"></script>
 
-            <script src="/mixlink/basic/js/script.js"></script>
-
-            <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
-            {% block extra_js %}
-            {% endblock %}
-        </div>
-    <!-- </div> -->
+        <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
+        {% block extra_js %}
+        {% endblock %}
+    </div>
 </body>
 </html>

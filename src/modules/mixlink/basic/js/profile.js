@@ -10,16 +10,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const removeAvatarBtn = document.getElementById('remove-avatar-btn');
     const removeCoverBtn = document.getElementById('remove-cover-btn');
 
-    // Дефолтная позиция, чтобы match() не падал
-    if (!coverElement.style.backgroundPosition) {
-        coverElement.style.backgroundPosition = '0px 0px';
+    // // Инициалная видимость кнопок «удалить»
+    // function updateDeleteButtons() {
+    //     removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
+    //     removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none" ? "flex" : "none";
+    // }
+
+    function updateDeleteButtons() {
+        removeAvatarBtn.style.display = 
+            avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
+
+        const bg = getComputedStyle(coverElement).backgroundImage;
+        removeCoverBtn.style.display = (bg && bg !== 'none') ? 'flex' : 'none';
     }
 
-    // Инициалная видимость кнопок «удалить»
-    function updateDeleteButtons() {
-        removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
-        removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none" ? "flex" : "none";
-    }
     updateDeleteButtons();
 
     // Предпросмотр аватара
@@ -61,9 +65,11 @@ document.addEventListener("DOMContentLoaded", () => {
             // 1) Устанавливаем превью временно, чтобы определить размер контейнера
             coverElement.style.backgroundImage = `url(${e.target.result})`;
             coverElement.style.backgroundSize = 'cover';
-            const computed = getComputedStyle(coverElement).backgroundPosition;
-            coverElement.style.backgroundPosition = computed === 'center center' ? '0px 0px' : computed;
-            // coverElement.style.backgroundPosition = '0px 0px';
+            coverElement.style.backgroundRepeat = 'no-repeat';
+            coverElement.style.backgroundPosition = '0px 0px';
+
+            // const computed = getComputedStyle(coverElement).backgroundPosition;
+            // coverElement.style.backgroundPosition = computed === 'center center' ? '0px 0px' : computed;
 
             // 2) Подгружаем Image для получения натуральных размеров
             const img = new Image();
@@ -73,7 +79,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const ch = coverElement.clientHeight;
                 const scale = Math.max(cw / img.width, ch / img.height);
 
-                coverElement.dataset.naturalWidth  = img.width;
+                coverElement.dataset.naturalWidth = img.width;
                 coverElement.dataset.naturalHeight = img.height;
                 coverElement.dataset.minX = cw - img.width * scale;
                 coverElement.dataset.minY = ch - img.height * scale;
@@ -90,16 +96,18 @@ document.addEventListener("DOMContentLoaded", () => {
     // Drag’n’drop для обложки
     let isDraggingCover = false, startXc = 0, startYc = 0, initXc = 0, initYc = 0;
     coverElement.addEventListener('mousedown', e => {
-        // Начинаем только если есть фон
-        if (!coverElement.style.backgroundImage) return;
+        const bg = getComputedStyle(coverElement).backgroundImage;
+        if (!bg || bg === 'none') return;
+
         isDraggingCover = true;
         startXc = e.clientX;
         startYc = e.clientY;
 
-        const pos = coverElement.style.backgroundPosition
-            || getComputedStyle(coverElement).backgroundPosition
-            || '0px 0px';
+        // const pos = coverElement.style.backgroundPosition
+        //     || getComputedStyle(coverElement).backgroundPosition
+        //     || '0px 0px';
 
+        const pos = getComputedStyle(coverElement).backgroundPosition || '0px 0px'; 
         const match = pos.match(/(-?\d+)px\s+(-?\d+)px/);
         if (match) {
             [initXc, initYc] = match.slice(1).map(Number);
