@@ -1,5 +1,6 @@
 import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
+import { makeBackgroundDraggable } from '/mixlink/basic/js/dragUtils.js';
 
 document.addEventListener("DOMContentLoaded", () => {
     const saveButton = document.getElementById("save-image-button");
@@ -21,6 +22,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let controller = new AbortController();
     let isSaving = false;
+
+    // Включаем draggable‑лидер для блока изображения:
+    makeBackgroundDraggable(imagePlaceholder, bgPositionInput);
 
     // В самом верху, после констант:
     function recalcBounds() {
@@ -171,96 +175,63 @@ document.addEventListener("DOMContentLoaded", () => {
         reader.readAsDataURL(file);
     });
 
-    // // Перетаскивание изображения
-    // let isDragging = false, startX, startY, initX, initY;
+    // // Перетаскивание изображения (Pointer Events)
+    // let isDragging = false, startX = 0, startY = 0, initX = 0, initY = 0;
 
-    // imagePlaceholder.addEventListener('mousedown', (e) => {
+    // // Инициализация курсора и блокировки дефолтных жестов
+    // imagePlaceholder.style.cursor = 'grab';
+    // imagePlaceholder.style.touchAction = 'none';
+    // imagePlaceholder.style.userSelect  = 'none';
+    // if (!imagePlaceholder.style.backgroundPosition) {
+    //     imagePlaceholder.style.backgroundPosition = '0px 0px';
+    // }
+
+    // function onImgPointerDown(e) {
     //     if (!imagePlaceholder.style.backgroundImage) return;
-    //     e.preventDefault();
-    //     document.body.style.userSelect = 'none';
-
     //     isDragging = true;
     //     startX = e.clientX;
     //     startY = e.clientY;
 
-    //     [initX, initY] = imagePlaceholder.style.backgroundPosition
-    //         .match(/(-?\d+)px\s+(-?\d+)px/)
-    //         .slice(1).map(Number);
-    // });
+    //     // Читаем текущее смещение из inline‑стиля
+    //     const [sx, sy] = imagePlaceholder.style.backgroundPosition.split(' ').map(v => parseInt(v, 10));
+    //     initX = isNaN(sx) ? 0 : sx;
+    //     initY = isNaN(sy) ? 0 : sy;
 
-    // document.addEventListener("mousemove", e => {
+    //     // Визуальный отклик
+    //     imagePlaceholder.style.cursor = 'grabbing';
+
+    //     // Захватываем указатель
+    //     imagePlaceholder.setPointerCapture(e.pointerId);
+    //     e.preventDefault();
+    // }
+
+    // function onImgPointerMove(e) {
     //     if (!isDragging) return;
     //     let x = initX + (e.clientX - startX);
     //     let y = initY + (e.clientY - startY);
     //     const minX = +imagePlaceholder.dataset.minX || 0;
     //     const minY = +imagePlaceholder.dataset.minY || 0;
-    //     imagePlaceholder.style.backgroundPosition =
-    //         `${Math.max(minX, Math.min(0, x))}px ${Math.max(minY, Math.min(0, y))}px`;
-    // });
-    // document.addEventListener("mouseup", () => {
-    //     document.body.style.userSelect = '';
-    //     isDragging = false; 
-    // });
+    //     x = Math.max(minX, Math.min(0, x));
+    //     y = Math.max(minY, Math.min(0, y));
+    //     imagePlaceholder.style.backgroundPosition = `${x}px ${y}px`;
+    //     e.preventDefault();
+    // }
 
-    // Перетаскивание изображения (Pointer Events)
-    let isDragging = false, startX = 0, startY = 0, initX = 0, initY = 0;
+    // function onImgPointerUp(e) {
+    //     if (isDragging) {
+    //         imagePlaceholder.releasePointerCapture(e.pointerId);
+    //         bgPositionInput.value = imagePlaceholder.style.backgroundPosition;
+    //     }
+    //     isDragging = false;
+    //     imagePlaceholder.style.cursor = 'grab';
+    //     e.preventDefault();
+    // }
 
-    // Инициализация курсора и блокировки дефолтных жестов
-    imagePlaceholder.style.cursor = 'grab';
-    imagePlaceholder.style.touchAction = 'none';
-    imagePlaceholder.style.userSelect  = 'none';
-    if (!imagePlaceholder.style.backgroundPosition) {
-        imagePlaceholder.style.backgroundPosition = '0px 0px';
-    }
-
-    function onImgPointerDown(e) {
-        if (!imagePlaceholder.style.backgroundImage) return;
-        isDragging = true;
-        startX = e.clientX;
-        startY = e.clientY;
-
-        // Читаем текущее смещение из inline‑стиля
-        const [sx, sy] = imagePlaceholder.style.backgroundPosition.split(' ').map(v => parseInt(v, 10));
-        initX = isNaN(sx) ? 0 : sx;
-        initY = isNaN(sy) ? 0 : sy;
-
-        // Визуальный отклик
-        imagePlaceholder.style.cursor = 'grabbing';
-
-        // Захватываем указатель
-        imagePlaceholder.setPointerCapture(e.pointerId);
-        e.preventDefault();
-    }
-
-    function onImgPointerMove(e) {
-        if (!isDragging) return;
-        let x = initX + (e.clientX - startX);
-        let y = initY + (e.clientY - startY);
-        const minX = +imagePlaceholder.dataset.minX || 0;
-        const minY = +imagePlaceholder.dataset.minY || 0;
-        x = Math.max(minX, Math.min(0, x));
-        y = Math.max(minY, Math.min(0, y));
-        imagePlaceholder.style.backgroundPosition = `${x}px ${y}px`;
-        e.preventDefault();
-    }
-
-    function onImgPointerUp(e) {
-        if (isDragging) {
-            imagePlaceholder.releasePointerCapture(e.pointerId);
-            bgPositionInput.value = imagePlaceholder.style.backgroundPosition;
-        }
-        isDragging = false;
-        imagePlaceholder.style.cursor = 'grab';
-        e.preventDefault();
-    }
-
-    imagePlaceholder.addEventListener('pointerdown', onImgPointerDown);
-    imagePlaceholder.addEventListener('pointermove', onImgPointerMove);
-    imagePlaceholder.addEventListener('pointerup', onImgPointerUp);
-    imagePlaceholder.addEventListener('pointercancel', onImgPointerUp);
-    imagePlaceholder.addEventListener('pointerleave',  e => {
-        if (!isDragging) imagePlaceholder.style.cursor = 'grab';
-    });
+    // imagePlaceholder.addEventListener('pointerdown', onImgPointerDown);
+    // imagePlaceholder.addEventListener('pointermove', onImgPointerMove);
+    // imagePlaceholder.addEventListener('pointerup', onImgPointerUp);
+    // imagePlaceholder.addEventListener('pointercancel', onImgPointerUp);
+    // imagePlaceholder.addEventListener('pointerleave',  e => { if (!isDragging) imagePlaceholder.style.cursor = 'grab'; });
 
     // Сабмит формы
     imageForm.addEventListener("submit", async e => {

@@ -1,3 +1,5 @@
+import { makeBackgroundDraggable } from '/mixlink/basic/js/dragUtils.js';
+
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById('edit-profile-form');
     const desc = document.getElementById('page-description');
@@ -6,12 +8,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const coverInput = document.getElementById('cover-upload');
     const avatarImage = document.querySelector('.avatar');
     const coverElement = document.querySelector('.profile-cover-image');
+    const posField = document.getElementById('cover-bg-position');
     const changeCoverBtn = document.getElementById('change-cover-btn');
     const removeAvatarBtn = document.getElementById('remove-avatar-btn');
     const removeCoverBtn = document.getElementById('remove-cover-btn');
 
     // Как только скрипт загрузился — ставим курсор «рука»
-    coverElement.style.cursor = 'grab';
+    // coverElement.style.cursor = 'grab';
+
+    // Включаем draggable‑лидер для обложки:
+    makeBackgroundDraggable(coverElement, posField);
 
     // Инициалная видимость кнопок «удалить»
     function updateDeleteButtons() {
@@ -22,7 +28,6 @@ document.addEventListener("DOMContentLoaded", () => {
     updateDeleteButtons();
 
     // 1) Подхват позиции из скрытого поля
-    const posField = document.getElementById('cover-bg-position');
     const initialPos = posField.value.trim();
     if (initialPos) {
         coverElement.style.backgroundPosition = initialPos;
@@ -106,86 +111,86 @@ document.addEventListener("DOMContentLoaded", () => {
         reader.readAsDataURL(file);
     });
 
-    // Drag’n’drop для обложки
-    if (!coverElement.style.backgroundPosition) {
-        coverElement.style.backgroundPosition = '0px 0px';
-    }
-    coverElement.style.touchAction = 'none';
-    coverElement.style.userSelect = 'none';
+    // // Drag’n’drop для обложки
+    // if (!coverElement.style.backgroundPosition) {
+    //     coverElement.style.backgroundPosition = '0px 0px';
+    // }
+    // coverElement.style.touchAction = 'none';
+    // coverElement.style.userSelect = 'none';
 
-    let isDraggingCover = false, startX = 0, startY = 0, initX = 0, initY = 0;
+    // let isDraggingCover = false, startX = 0, startY = 0, initX = 0, initY = 0;
 
-    // Обработка начала перетаскивания
-    function onCoverPointerDown(e) {
-        coverElement.style.cursor = 'grabbing';
-        const bg = getComputedStyle(coverElement).backgroundImage;
-        if (!bg || bg === 'none') return;
+    // // Обработка начала перетаскивания
+    // function onCoverPointerDown(e) {
+    //     coverElement.style.cursor = 'grabbing';
+    //     const bg = getComputedStyle(coverElement).backgroundImage;
+    //     if (!bg || bg === 'none') return;
 
-        isDraggingCover = true;
-        startX = e.clientX;
-        startY = e.clientY;
+    //     isDraggingCover = true;
+    //     startX = e.clientX;
+    //     startY = e.clientY;
 
-        // const pos = getComputedStyle(coverElement).backgroundPosition || '0px 0px';
+    //     // const pos = getComputedStyle(coverElement).backgroundPosition || '0px 0px';
         
-        // // ← Читаем начальное смещение из inline-style, а не только из computed
-        // const inlinePos = coverElement.style.backgroundPosition;
-        // const posStr = inlinePos && inlinePos !== 'initial' ? inlinePos : getComputedStyle(coverElement).backgroundPosition;
+    //     // // ← Читаем начальное смещение из inline-style, а не только из computed
+    //     // const inlinePos = coverElement.style.backgroundPosition;
+    //     // const posStr = inlinePos && inlinePos !== 'initial' ? inlinePos : getComputedStyle(coverElement).backgroundPosition;
 
-        // const match = posStr.match(/(-?\d+)px\s+(-?\d+)px/);
-        // if (match) {
-        //     [initXc, initYc] = match.slice(1).map(Number);
-        // } else {
-        //     initXc = 0;
-        //     initYc = 0;
-        // }
+    //     // const match = posStr.match(/(-?\d+)px\s+(-?\d+)px/);
+    //     // if (match) {
+    //     //     [initXc, initYc] = match.slice(1).map(Number);
+    //     // } else {
+    //     //     initXc = 0;
+    //     //     initYc = 0;
+    //     // }
 
-        // Разбираем inline‑стиль "Xpx Ypx"
-        const [sx, sy] = coverElement.style.backgroundPosition.split(' ').map(v => parseInt(v, 10));
-        initX = isNaN(sx) ? 0 : sx;
-        initY = isNaN(sy) ? 0 : sy;
+    //     // Разбираем inline‑стиль "Xpx Ypx"
+    //     const [sx, sy] = coverElement.style.backgroundPosition.split(' ').map(v => parseInt(v, 10));
+    //     initX = isNaN(sx) ? 0 : sx;
+    //     initY = isNaN(sy) ? 0 : sy;
 
-        // захватываем указатель, чтобы pointermove/up всегда шли к нам
-        coverElement.setPointerCapture(e.pointerId);
-        e.preventDefault();
-    };
+    //     // захватываем указатель, чтобы pointermove/up всегда шли к нам
+    //     coverElement.setPointerCapture(e.pointerId);
+    //     e.preventDefault();
+    // };
 
-    // Обработка движения
-    function onCoverPointerMove(e) {
-        coverElement.style.cursor = 'grab';
-        if (!isDraggingCover) return;
+    // // Обработка движения
+    // function onCoverPointerMove(e) {
+    //     coverElement.style.cursor = 'grab';
+    //     if (!isDraggingCover) return;
 
-        let x = initX + (e.clientX - startX);
-        let y = initY + (e.clientY - startY);
+    //     let x = initX + (e.clientX - startX);
+    //     let y = initY + (e.clientY - startY);
 
-        const minX = +coverElement.dataset.minX || 0;
-        const minY = +coverElement.dataset.minY || 0;
+    //     const minX = +coverElement.dataset.minX || 0;
+    //     const minY = +coverElement.dataset.minY || 0;
 
-        // Ограничиваем смещение
-        x = Math.max(minX, Math.min(0, x));
-        y = Math.max(minY, Math.min(0, y));
+    //     // Ограничиваем смещение
+    //     x = Math.max(minX, Math.min(0, x));
+    //     y = Math.max(minY, Math.min(0, y));
 
-        // Записываем прямо в inline-style
-        coverElement.style.backgroundPosition = `${x}px ${y}px`;
-        e.preventDefault();
-    };
+    //     // Записываем прямо в inline-style
+    //     coverElement.style.backgroundPosition = `${x}px ${y}px`;
+    //     e.preventDefault();
+    // };
 
-    // Окончание перетаскивания
-    function onCoverPointerUp(e) {
-        if (isDraggingCover) {
-            coverElement.releasePointerCapture(e.pointerId);
-            posField.value = coverElement.style.backgroundPosition;
-        }
-        isDraggingCover = false;
-        coverElement.style.cursor = 'grab';
-        e.preventDefault();
-    };
+    // // Окончание перетаскивания
+    // function onCoverPointerUp(e) {
+    //     if (isDraggingCover) {
+    //         coverElement.releasePointerCapture(e.pointerId);
+    //         posField.value = coverElement.style.backgroundPosition;
+    //     }
+    //     isDraggingCover = false;
+    //     coverElement.style.cursor = 'grab';
+    //     e.preventDefault();
+    // };
 
-    // Регистрация слушателей
-    coverElement.addEventListener('pointerdown', onCoverPointerDown);
-    coverElement.addEventListener('pointermove', onCoverPointerMove);
-    coverElement.addEventListener('pointerup', onCoverPointerUp);
-    coverElement.addEventListener('pointercancel', onImgPointerUp);
-    
+    // // Регистрация слушателей
+    // coverElement.addEventListener('pointerdown', onCoverPointerDown);
+    // coverElement.addEventListener('pointermove', onCoverPointerMove);
+    // coverElement.addEventListener('pointerup', onCoverPointerUp);
+    // coverElement.addEventListener('pointercancel', onImgPointerUp);
+    // coverElement.addEventListener('pointerleave',  e => { if (!isDragging) imagePlaceholder.style.cursor = 'grab'; });
 
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {
