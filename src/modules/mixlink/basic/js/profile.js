@@ -104,8 +104,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Drag’n’drop для обложки
-    let isDraggingCover = false, startXc = 0, startYc = 0, initXc = 0, initYc = 0;
-    coverElement.addEventListener('mousedown', e => {
+    coverElement.style.touchAction = 'none';
+
+    let isDraggingCover = false, 
+        startXc = 0, startYc = 0, 
+        initXc = 0, initYc = 0;
+
+    // Обработка начала перетаскивания
+    function onCoverPointerDown(e) {
         const bg = getComputedStyle(coverElement).backgroundImage;
         if (!bg || bg === 'none') return;
 
@@ -121,10 +127,13 @@ document.addEventListener("DOMContentLoaded", () => {
             initXc = 0;
             initYc = 0;
         }
-    });
+        e.preventDefault();
+    };
 
-    document.addEventListener('mousemove', e => {
+    // Обработка движения
+    function onCoverPointerMove(e) {
         if (!isDraggingCover) return;
+
         let x = initXc + (e.clientX - startXc);
         let y = initYc + (e.clientY - startYc);
 
@@ -136,12 +145,22 @@ document.addEventListener("DOMContentLoaded", () => {
         y = Math.max(minY, Math.min(0, y));
 
         coverElement.style.backgroundPosition = `${x}px ${y}px`;
-    });
+    };
 
-    document.addEventListener('mouseup', () => {
+    // Окончание перетаскивания
+    function onCoverPointerUp() {
+        if (!isDraggingCover) return;
         isDraggingCover = false;
-        document.getElementById('cover-bg-position').value = coverElement.style.backgroundPosition;
-    });
+
+        // Сохраняем в скрытое поле, чтобы сервер знал, куда сместили фон
+        posField.value = getComputedStyle(coverElement).backgroundPosition;
+        // document.getElementById('cover-bg-position').value = coverElement.style.backgroundPosition;
+    };
+
+    // Регистрация слушателей
+    coverElement.addEventListener('pointerdown', onCoverPointerDown);
+    document.addEventListener('pointermove', onCoverPointerMove);
+    document.addEventListener('pointerup', onCoverPointerUp);
 
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {

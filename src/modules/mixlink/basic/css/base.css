@@ -62,8 +62,13 @@ body {
     top: 0; 
     left: 0;
     width: 100%; 
-    height: 250px; 
+    height: 250px;
+
     background:#565656;
+    background-repeat: no-repeat;
+    background-size: cover;
+    touch-action: none;
+    pointer-events: auto;
     z-index: 1; 
 }
 

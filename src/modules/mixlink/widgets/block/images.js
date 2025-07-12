@@ -120,7 +120,6 @@ document.addEventListener("DOMContentLoaded", () => {
             resetBlockForm();
             openModal(modal);
         }
-        // openModal(modal);
     });
 
     // Закрытие модалки крестиком и кликом по фону
@@ -187,15 +186,6 @@ document.addEventListener("DOMContentLoaded", () => {
         [initX, initY] = imagePlaceholder.style.backgroundPosition
             .match(/(-?\d+)px\s+(-?\d+)px/)
             .slice(1).map(Number);
-
-        // const { clientWidth: cw, clientHeight: ch } = imagePlaceholder;
-        // const nw = +imagePlaceholder.dataset.naturalWidth;
-        // const nh = +imagePlaceholder.dataset.naturalHeight;
-        // if (nw && nh) {
-        //     const scale = Math.max(cw / nw, ch / nh);
-        //     imagePlaceholder.dataset.minX = cw - nw * scale;
-        //     imagePlaceholder.dataset.minY = ch - nh * scale;
-        // }
     });
 
     document.addEventListener("mousemove", e => {
@@ -248,9 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
         formData.append("block_type", imageForm.dataset.type);
         
         // ─── ЛОГИРУЕМ ПЕЙЛОАД ───
-        for (let [key, val] of formData.entries()) {
-            console.log('[IMAGE block]', key, val);
-        }
+        for (let [key, val] of formData.entries()) { console.log('[IMAGE block]', key, val); }
         
         let block;
         try {
