@@ -10,6 +10,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const removeAvatarBtn = document.getElementById('remove-avatar-btn');
     const removeCoverBtn = document.getElementById('remove-cover-btn');
 
+    // Дефолтная позиция, чтобы match() не падал
+    if (!coverElement.style.backgroundPosition) {
+        coverElement.style.backgroundPosition = '0px 0px';
+    }
+
     // Инициалная видимость кнопок «удалить»
     function updateDeleteButtons() {
         removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
@@ -65,6 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const cw = coverElement.clientWidth;
                 const ch = coverElement.clientHeight;
                 const scale = Math.max(cw / img.width, ch / img.height);
+
                 coverElement.dataset.naturalWidth  = img.width;
                 coverElement.dataset.naturalHeight = img.height;
                 coverElement.dataset.minX = cw - img.width * scale;
@@ -72,16 +78,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // 4) Убираем спиннер и показываем кнопку «Удалить»
                 LoadingOverlay.hide(coverElement);
-                document.getElementById('remove-cover-btn').style.display = 'flex';
+                removeCoverBtn.style.display = 'flex';
             };
             img.src = e.target.result;
         };
         reader.readAsDataURL(file);
-        // });
     });
 
     // Drag’n’drop для обложки
-    let isDraggingCover = false, startXc, startYc, initXc, initYc;
+    let isDraggingCover = false, startXc = 0, startYc = 0, initXc = 0, initYc = 0;
     coverElement.addEventListener('mousedown', e => {
         // Начинаем только если есть фон
         if (!coverElement.style.backgroundImage) return;
@@ -89,10 +94,14 @@ document.addEventListener("DOMContentLoaded", () => {
         startXc = e.clientX;
         startYc = e.clientY;
 
-        // Текущая позиция в формате "123px 45px"
-        [initXc, initYc] = coverElement.style.backgroundPosition
-            .match(/(-?\d+)px\s+(-?\d+)px/)
-            .slice(1).map(Number);
+        const pos = coverElement.style.backgroundPosition || '0px 0px';
+        const match = pos.match(/(-?\d+)px\s+(-?\d+)px/);
+        if (match) {
+            [initXc, initYc] = match.slice(1).map(Number);
+        } else {
+            initXc = 0;
+            initYc = 0;
+        }
     });
 
     document.addEventListener('mousemove', e => {
