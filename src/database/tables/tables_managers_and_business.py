@@ -63,8 +63,9 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.businesses (
     business_whatsapp TEXT,
     business_telegram TEXT,
 
-    business_profile_cover_image TEXT,
     business_profile_avatar_image TEXT,
+    business_profile_cover_image TEXT,
+    business_profile_cover_position TEXT DEFAULT '0px 0px',
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

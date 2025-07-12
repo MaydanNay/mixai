@@ -200,6 +200,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
         blocks_order: Optional[str] = Form(None),
+        cover_bg_position: Optional[str] = Form(None),
         current_user: dict = Depends(get_current_user_optional)
     ):
         if current_user is None:
@@ -215,6 +216,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         old_description = current_user.get("business_description") or None
         old_cover = current_user.get("business_profile_cover_image") or None
         old_avatar = current_user.get("business_profile_avatar_image") or None
+        old_position = current_user.get("business_profile_cover_position") or "0px 0px"
+        new_current_cover_position = cover_bg_position.strip() if cover_bg_position else old_position
 
         # Обновляем mxr
         if mxr is not None and mxr.strip():
@@ -332,6 +335,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             except json.JSONDecodeError:
                 pass
 
+        logging.info(f"Saving cover position for {business_id}: {new_current_cover_position}")
+
         # Обновляем запись в БД
         try:
             await db_conn.execute_query("""
@@ -340,11 +345,12 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                     business_name = $3,
                     business_description = $4,
                     business_profile_cover_image = $5,
-                    business_profile_avatar_image = $6,
-                    business_blocks = $7,
+                    business_profile_cover_position = $6,
+                    business_profile_avatar_image = $7,
+                    business_blocks = $8,
                     updated_at = NOW()
                 WHERE business_id = $1
-            """, params = (business_id, new_mxr, new_business_name, new_description, current_cover, current_avatar, json.dumps(blocks)), fetch=False)
+            """, params = (business_id, new_mxr, new_business_name, new_description, current_cover, new_current_cover_position, current_avatar, json.dumps(blocks)), fetch=False)
             
             return {"url": f"/{new_mxr}"}
         except Exception as e:
