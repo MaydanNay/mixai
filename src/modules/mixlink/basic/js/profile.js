@@ -34,17 +34,88 @@ document.addEventListener("DOMContentLoaded", () => {
     changeCoverBtn.addEventListener('click', () => coverInput.click());
     coverInput.addEventListener('change', () => {
         const file = coverInput.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = e => {
-                coverElement.style.backgroundImage = `url(${e.target.result})`;
-                coverElement.style.backgroundSize = 'cover';
-                coverElement.style.backgroundPosition = 'center';
-                updateDeleteButtons();
+        if (!file) return;
+
+        // if (file) {
+        //     const reader = new FileReader();
+        //     reader.onload = e => {
+        //         coverElement.style.backgroundImage = `url(${e.target.result})`;
+        //         coverElement.style.backgroundSize = 'cover';
+        //         coverElement.style.backgroundPosition = 'center';
+        //         updateDeleteButtons();
+        //     };
+        //     reader.readAsDataURL(file);
+        // }
+
+        // Блокируем кнопку и показываем спиннер на обложке
+        LoadingOverlay.show(coverElement);
+
+        // Читаем файл
+        const reader = new FileReader();
+        reader.onload = e => {
+            // 1) Устанавливаем превью временно, чтобы определить размер контейнера
+            coverElement.style.backgroundImage = `url(${e.target.result})`;
+            coverElement.style.backgroundSize = 'cover';
+            coverElement.style.backgroundPosition = '0px 0px';
+
+            // 2) Подгружаем Image для получения натуральных размеров
+            const img = new Image();
+            img.onload = () => {
+                // 3) Вычисляем minX / minY для drag
+                const cw = coverElement.clientWidth;
+                const ch = coverElement.clientHeight;
+                const scale = Math.max(cw / img.width, ch / img.height);
+                coverElement.dataset.naturalWidth  = img.width;
+                coverElement.dataset.naturalHeight = img.height;
+                coverElement.dataset.minX = cw - img.width * scale;
+                coverElement.dataset.minY = ch - img.height * scale;
+
+                // 4) Убираем спиннер и показываем кнопку «Удалить»
+                LoadingOverlay.hide(coverElement);
+                document.getElementById('remove-cover-btn').style.display = 'flex';
             };
-            reader.readAsDataURL(file);
-        }
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+        // });
     });
+
+    // Drag’n’drop для обложки
+    let isDraggingCover = false, startXc, startYc, initXc, initYc;
+    coverElement.addEventListener('mousedown', e => {
+        // Начинаем только если есть фон
+        if (!coverElement.style.backgroundImage) return;
+        isDraggingCover = true;
+        startXc = e.clientX;
+        startYc = e.clientY;
+
+        // Текущая позиция в формате "123px 45px"
+        [initXc, initYc] = coverElement.style.backgroundPosition
+            .match(/(-?\d+)px\s+(-?\d+)px/)
+            .slice(1).map(Number);
+    });
+
+    document.addEventListener('mousemove', e => {
+        if (!isDraggingCover) return;
+        let x = initXc + (e.clientX - startXc);
+        let y = initYc + (e.clientY - startYc);
+
+        const minX = +coverElement.dataset.minX || 0;
+        const minY = +coverElement.dataset.minY || 0;
+
+        // Ограничиваем смещение
+        x = Math.max(minX, Math.min(0, x));
+        y = Math.max(minY, Math.min(0, y));
+
+        coverElement.style.backgroundPosition = `${x}px ${y}px`;
+    });
+
+    document.addEventListener('mouseup', () => {
+        isDraggingCover = false;
+        // при необходимости можно сохранить позицию в скрытое поле:
+        // document.getElementById('cover-bg-position').value = coverElement.style.backgroundPosition;
+    });
+
 
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {
