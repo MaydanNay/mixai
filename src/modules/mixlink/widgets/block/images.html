@@ -1,7 +1,9 @@
 <div class="modal-wrapper" id="modal-image">
     <div class="modal-content">
         <div class="profile-edit-container">
+            <!-- <div class="cover-image" style="background-image: url('/mixlink/basic/images/block.svg')"> -->
             <div class="cover-image" style="background-image: url('/mixlink/basic/images/block.svg')">
+
                 <button class="close-modal-button">
                     <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
                 </button>
@@ -16,7 +18,8 @@
                     
                     <div class="block-image-upload">
                         <div class="image-placeholder large" id="image-placeholder" style="position: relative;">
-                            <img src="/mixlink/basic/images/add-image.svg" alt="Загрузить" id="placeholder-img"/>
+                            <!-- <img src="/mixlink/basic/images/add-image.svg" alt="Загрузить" id="placeholder-img"/> -->
+                            <img id="cropper-image" src="/mixlink/basic/images/add-image.svg" alt="Загрузить"/>
                             <button type="button" class="change-image-btn" style="position: absolute; bottom: 10px; left: 10px; display: none;" aria-label="Изменить изображение">Изменить изображение</button>
                         </div>
                         <input type="file" id="block-image" name="block_image" accept="image/*" hidden/>

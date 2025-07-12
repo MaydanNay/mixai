@@ -119,6 +119,21 @@ body.modal-open {
   opacity: 0.7;
 }
 
+.image-placeholder {
+  width: 400px;
+  height: 300px;
+  overflow: hidden;
+  position: relative;
+}
+.image-placeholder img {
+  max-width: 100%;
+  /* Cropper.js сам управляет трансформациями */
+}
+
+
+
+
+
 /* Переключатели размеров */
 .block-size-toggle {
   display: flex;

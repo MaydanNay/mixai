@@ -14,6 +14,7 @@
         {% block title %}
         {% endblock %}
     </title>
+    <link href="https://cdn.jsdelivr.net/npm/cropperjs@1.5.13/dist/cropper.min.css" rel="stylesheet"/>
     <link rel="stylesheet" href="/mixlink/basic/css/base.css">
     <link rel="stylesheet" href="/mixlink/basic/css/content.css">
     <link rel="stylesheet" href="/mixlink/basic/css/button.css">
@@ -47,13 +48,13 @@
     {% endblock %}
 </head>
 <body>
-    <div class="background">
+    <!-- <div class="background"> -->
         <div class="mobile-container">
             <!-- Блок для основного контента в дочерних шаблонах -->
             {% block content %}
             {% endblock %}
 
-            <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+            <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script> -->
             <script src="/mixlink/basic/js/notification.js"></script>
             <script src="/mixlink/widgets/shop/js/overlayLoader.js"></script>
             <script src="/mixlink/widgets/checkout_widget/checkout_widget.js"></script>
@@ -68,6 +69,6 @@
             {% block extra_js %}
             {% endblock %}
         </div>
-    </div>
+    <!-- </div> -->
 </body>
 </html>
