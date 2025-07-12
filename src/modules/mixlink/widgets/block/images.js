@@ -63,6 +63,19 @@ document.addEventListener("DOMContentLoaded", () => {
         placeholderImg.style.display = 'none';
         changeImageBtn.style.display = 'block';
         deleteBlockBtn.style.display = 'block';
+
+        // 1) Загружаем реальный размер картинки
+        const tmp = new Image();
+        tmp.onload = () => {
+            const cw = imagePlaceholder.clientWidth;
+            const ch = imagePlaceholder.clientHeight;
+            const scale = Math.max(cw / tmp.width, ch / tmp.height);
+            imagePlaceholder.dataset.minX = cw - tmp.width * scale;
+            imagePlaceholder.dataset.minY = ch - tmp.height * scale;
+            imagePlaceholder.dataset.naturalWidth = tmp.width;
+            imagePlaceholder.dataset.naturalHeight = tmp.height;
+        };
+        tmp.src = img;
     }
 
     // Открытие модального окна
