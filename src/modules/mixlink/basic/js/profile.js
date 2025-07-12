@@ -104,6 +104,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Drag’n’drop для обложки
+    if (!coverElement.style.backgroundPosition) {
+        coverElement.style.backgroundPosition = '0px 0px';
+    }
+    
     coverElement.style.touchAction = 'none';
     coverElement.style.userSelect     = 'none'; // чтобы не выделял текст
     coverElement.style.backgroundSize = 'cover';
