@@ -134,7 +134,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     async def get_public_mxr(request: Request, mxr: str, current_user: dict = Depends(get_current_user_optional)):
         # Находим в БД запись, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
-            SELECT business_id, business_name, business_description, business_profile_cover_image, business_profile_cover_position
+            SELECT business_id, business_name, business_description, business_profile_cover_image, business_profile_cover_position,
                 business_profile_avatar_image, business_links, business_blocks, business_youtube_blocks, business_products
             FROM managers_and_businesses.businesses
             WHERE mxr = $1
@@ -182,16 +182,13 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 all_blocks = []
 
-        # читаем сохранённую позицию из БД-результата
-        cover_position = biz.get("business_profile_cover_position") or "0px 0px"
-        
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "mxr": mxr,
             "business_name": biz.get("business_name") or "",
             "description": biz.get("business_description") or "",
             "cover_image": biz.get("business_profile_cover_image") or None,
-            "cover_bg_position": cover_position,
+            "cover_bg_position": biz.get("business_profile_cover_position") or "0px 0px",
             "avatar_image": biz.get("business_profile_avatar_image") or None,
             "links": existing_links,
             "blocks": all_blocks,
