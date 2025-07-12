@@ -85,6 +85,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             else:
                 blocks = []
 
+        # достаём сохранённую позицию из current_user
+        old_position = current_user.get("business_profile_cover_position") or "0px 0px"
+
         # Определение тарифа
         tariff = "mixboost"
         mixboost = False
@@ -102,6 +105,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 "business_name": business_name or "",
                 "description": current_user.get("business_description") or "",
                 "cover_image": current_user.get("business_profile_cover_image") or None,
+                "cover_bg_position": old_position,
                 "avatar_image": current_user.get("business_profile_avatar_image") or None,
                 "links": existing_links,
                 "blocks": blocks,
@@ -130,13 +134,16 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     async def get_public_mxr(request: Request, mxr: str, current_user: dict = Depends(get_current_user_optional)):
         # Находим в БД запись, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
-            SELECT business_id, business_name, business_description, business_profile_cover_image,
+            SELECT business_id, business_name, business_description, business_profile_cover_image, business_profile_cover_position
                 business_profile_avatar_image, business_links, business_blocks, business_youtube_blocks, business_products
             FROM managers_and_businesses.businesses
             WHERE mxr = $1
         """, (mxr,))
         if not row:
             raise HTTPException(status_code=404, detail="Страница не найдена")
+
+        # читаем сохранённую позицию из БД-результата
+        cover_position = biz.get("business_profile_cover_position") or "0px 0px"
 
         # Распарсим ссылки и блоки из JSON-строк
         biz = row[0]
@@ -184,6 +191,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             "business_name": biz.get("business_name") or "",
             "description": biz.get("business_description") or "",
             "cover_image": biz.get("business_profile_cover_image") or None,
+            "cover_bg_position": cover_position,
             "avatar_image": biz.get("business_profile_avatar_image") or None,
             "links": existing_links,
             "blocks": all_blocks,

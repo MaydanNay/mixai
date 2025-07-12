@@ -18,16 +18,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     updateDeleteButtons();
 
-    // === ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ ===
     // 1) Подхват позиции из скрытого поля
     const posField = document.getElementById('cover-bg-position');
-    const initialPos = posField && posField.value.trim();
+    const initialPos = posField.value.trim();
     if (initialPos) {
         coverElement.style.backgroundPosition = initialPos;
-        coverElement.style.backgroundSize   = 'cover';
-        coverElement.style.backgroundRepeat = 'no-repeat';
         posField.value = initialPos;
 
+        // 2) Сразу же применяем остальные стили, чтобы всё совпадало:
+        coverElement.style.backgroundSize   = 'cover';
+        coverElement.style.backgroundRepeat = 'no-repeat';
+
+        // 3) Переподключаем delete‑кнопку, потому что фон теперь есть:
         updateDeleteButtons();
     }
 

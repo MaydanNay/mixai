@@ -112,14 +112,14 @@
     <div class="profile-edit-container">
         <form id="edit-profile-form" enctype="multipart/form-data">
             <input type="hidden" name="blocks_order" id="blocks-order-field">
-            <input type="hidden" id="cover-bg-position" name="cover_bg_position" value="0px 0px" />
+            <input type="hidden" id="cover-bg-position" name="cover_bg_position" value="{{ cover_bg_position or '0px 0px' }}" />
 
             <!-- Предпросмотр текущей обложки -->
             <div class="profile-cover-image"
                 {% if cover_image %}
                     style="background-image: url('{{ cover_image }}');
                         background-size: cover;
-                        background-position: center;
+                        background-position: {{ cover_bg_position or '0px 0px' }};
                         background-repeat: no-repeat;
                     "
                 {% else %}
