@@ -24,8 +24,9 @@
             {% if cover_image %}
                 style="background-image: url('{{ cover_image }}');
                     background-size: cover;
-                    background-position: center; 
-                    background-repeat: no-repeat;"
+                    background-position: {{ cover_bg_position or '0px 0px' }}; 
+                    background-repeat: no-repeat;
+                "
             {% else %}
                 style="background-image: none;"
             {% endif %}>
