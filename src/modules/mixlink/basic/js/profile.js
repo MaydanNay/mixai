@@ -184,6 +184,8 @@ document.addEventListener("DOMContentLoaded", () => {
     coverElement.addEventListener('pointerdown', onCoverPointerDown);
     coverElement.addEventListener('pointermove', onCoverPointerMove);
     coverElement.addEventListener('pointerup', onCoverPointerUp);
+    coverElement.addEventListener('pointercancel', onImgPointerUp);
+    
 
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {
