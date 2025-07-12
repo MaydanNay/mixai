@@ -64,6 +64,9 @@ document.addEventListener("DOMContentLoaded", () => {
         changeImageBtn.style.display = 'block';
         deleteBlockBtn.style.display = 'block';
 
+        // Показываем лоадер
+        LoadingOverlay.show(modal);
+
         // 1) Загружаем реальный размер картинки
         const tmp = new Image();
         tmp.onload = () => {
@@ -74,6 +77,11 @@ document.addEventListener("DOMContentLoaded", () => {
             imagePlaceholder.dataset.minY = ch - tmp.height * scale;
             imagePlaceholder.dataset.naturalWidth = tmp.width;
             imagePlaceholder.dataset.naturalHeight = tmp.height;
+
+            // Скрываем лоадер
+            LoadingOverlay.hide(modal);
+
+            openModal(modal);
         };
         tmp.src = img;
     }
@@ -82,7 +90,6 @@ document.addEventListener("DOMContentLoaded", () => {
     container.addEventListener('click', (e) => {
         const widget = e.target.closest('.widget[data-type="image"]');
         if (!widget) return;
-
         const opened = document.querySelector(".modal-wrapper.active");
         if (opened) closeModal(opened);
 
@@ -90,8 +97,9 @@ document.addEventListener("DOMContentLoaded", () => {
             populateImageForm(widget);
         } else {
             resetBlockForm();
+            openModal(modal);
         }
-        openModal(modal);
+        // openModal(modal);
     });
 
     // Закрытие модалки крестиком и кликом по фону
@@ -153,14 +161,14 @@ document.addEventListener("DOMContentLoaded", () => {
             .match(/(-?\d+)px\s+(-?\d+)px/)
             .slice(1).map(Number);
 
-        const { clientWidth: cw, clientHeight: ch } = imagePlaceholder;
-        const nw = +imagePlaceholder.dataset.naturalWidth;
-        const nh = +imagePlaceholder.dataset.naturalHeight;
-        if (nw && nh) {
-            const scale = Math.max(cw / nw, ch / nh);
-            imagePlaceholder.dataset.minX = cw - nw * scale;
-            imagePlaceholder.dataset.minY = ch - nh * scale;
-        }
+        // const { clientWidth: cw, clientHeight: ch } = imagePlaceholder;
+        // const nw = +imagePlaceholder.dataset.naturalWidth;
+        // const nh = +imagePlaceholder.dataset.naturalHeight;
+        // if (nw && nh) {
+        //     const scale = Math.max(cw / nw, ch / nh);
+        //     imagePlaceholder.dataset.minX = cw - nw * scale;
+        //     imagePlaceholder.dataset.minY = ch - nh * scale;
+        // }
     });
 
     document.addEventListener("mousemove", e => {
