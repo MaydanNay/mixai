@@ -22,6 +22,26 @@ document.addEventListener("DOMContentLoaded", () => {
     let controller = new AbortController();
     let isSaving = false;
 
+    // В самом верху, после констант:
+    function recalcBounds() {
+        const cw = imagePlaceholder.clientWidth;
+        const ch = imagePlaceholder.clientHeight;
+        const nw = +imagePlaceholder.dataset.naturalWidth;
+        const nh = +imagePlaceholder.dataset.naturalHeight;
+        if (!nw || !nh) return;
+        const scale = Math.max(cw / nw, ch / nh);
+        imagePlaceholder.dataset.minX = cw - nw * scale;
+        imagePlaceholder.dataset.minY = ch - nh * scale;
+
+        // Опционально: скорректировать текущую позицию, если она вышла за границы
+        const [x0, y0] = imagePlaceholder.style.backgroundPosition
+            .match(/(-?\d+)px\s+(-?\d+)px/)
+            .slice(1).map(Number);
+        const x1 = Math.max(+imagePlaceholder.dataset.minX, Math.min(0, x0));
+        const y1 = Math.max(+imagePlaceholder.dataset.minY, Math.min(0, y0));
+        imagePlaceholder.style.backgroundPosition = `${x1}px ${y1}px`;
+    }
+
     // Функция для очистки / инициализации формы блока
     function resetBlockForm() {
         imageForm.reset();
@@ -77,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
             imagePlaceholder.dataset.minY = ch - tmp.height * scale;
             imagePlaceholder.dataset.naturalWidth = tmp.width;
             imagePlaceholder.dataset.naturalHeight = tmp.height;
+            recalcBounds();
 
             // Скрываем лоадер
             LoadingOverlay.hide(modal);
@@ -116,6 +137,8 @@ document.addEventListener("DOMContentLoaded", () => {
             hiddenSizeInput.value = chosenSize;
             imagePlaceholder.classList.toggle("large", chosenSize === "large");
             imagePlaceholder.classList.toggle("small", chosenSize === "small");
+
+            recalcBounds(); 
         });
     });
 
@@ -140,6 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 imagePlaceholder.style.backgroundImage = `url(${e.target.result})`;
                 imagePlaceholder.style.backgroundSize = "cover";
                 imagePlaceholder.style.backgroundPosition = "0px 0px";
+                recalcBounds();
                 placeholderImg.style.display = "none";
                 changeImageBtn.style.display = "block";
             };
@@ -153,6 +177,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     imagePlaceholder.addEventListener('mousedown', (e) => {
         if (!imagePlaceholder.style.backgroundImage) return;
+        e.preventDefault();
+        document.body.style.userSelect = 'none';
+
         isDragging = true;
         startX = e.clientX;
         startY = e.clientY;
@@ -180,7 +207,10 @@ document.addEventListener("DOMContentLoaded", () => {
         imagePlaceholder.style.backgroundPosition =
             `${Math.max(minX, Math.min(0, x))}px ${Math.max(minY, Math.min(0, y))}px`;
     });
-    document.addEventListener("mouseup", () => { isDragging = false; });
+    document.addEventListener("mouseup", () => {
+        document.body.style.userSelect = '';
+        isDragging = false; 
+    });
 
     // Сабмит формы
     imageForm.addEventListener("submit", async e => {
