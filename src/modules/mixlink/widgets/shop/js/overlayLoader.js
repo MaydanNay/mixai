@@ -1,4 +1,4 @@
-const LoadingOverlay = (function() {
+export const LoadingOverlay = (function() {
     // Класс для оверлея и спиннера
     const OVERLAY_CLASS = 'loading-overlay';
     const SPINNER_CLASS = 'loading-spinner';
@@ -48,10 +48,6 @@ const LoadingOverlay = (function() {
     }
 
     return {
-        /**
-            * Показать оверлей внутри container (по умолчанию — document.body)
-            * @param {HTMLElement} container
-        */
         show(container = document.body) {
             injectStyles();
 
@@ -78,10 +74,6 @@ const LoadingOverlay = (function() {
             container.appendChild(overlay);
         },
 
-        /**
-            * Скрыть оверлей в container
-            * @param {HTMLElement} container
-        */
         hide(container = document.body) {
             const overlay = container.querySelector(`:scope > .${OVERLAY_CLASS}`);
             if (overlay) overlay.remove();

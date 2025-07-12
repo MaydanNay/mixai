@@ -1,3 +1,5 @@
+import { LoadingOverlay } from '/mixlink/widgets/block/overlayLoader.js';
+
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById('edit-profile-form');
     const desc = document.getElementById('page-description');
@@ -61,7 +63,9 @@ document.addEventListener("DOMContentLoaded", () => {
             // 1) Устанавливаем превью временно, чтобы определить размер контейнера
             coverElement.style.backgroundImage = `url(${e.target.result})`;
             coverElement.style.backgroundSize = 'cover';
-            coverElement.style.backgroundPosition = '0px 0px';
+            const computed = getComputedStyle(coverElement).backgroundPosition;
+            coverElement.style.backgroundPosition = computed === 'center center' ? '0px 0px' : computed;
+            // coverElement.style.backgroundPosition = '0px 0px';
 
             // 2) Подгружаем Image для получения натуральных размеров
             const img = new Image();
@@ -94,7 +98,10 @@ document.addEventListener("DOMContentLoaded", () => {
         startXc = e.clientX;
         startYc = e.clientY;
 
-        const pos = coverElement.style.backgroundPosition || '0px 0px';
+        const pos = coverElement.style.backgroundPosition
+            || getComputedStyle(coverElement).backgroundPosition
+            || '0px 0px';
+
         const match = pos.match(/(-?\d+)px\s+(-?\d+)px/);
         if (match) {
             [initXc, initYc] = match.slice(1).map(Number);
@@ -121,8 +128,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.addEventListener('mouseup', () => {
         isDraggingCover = false;
+
         // при необходимости можно сохранить позицию в скрытое поле:
-        // document.getElementById('cover-bg-position').value = coverElement.style.backgroundPosition;
+        document.getElementById('cover-bg-position').value = coverElement.style.backgroundPosition;
     });
 
 
@@ -189,11 +197,6 @@ document.addEventListener("DOMContentLoaded", () => {
             showNotification('Произошла ошибка при запросе');
         }
     });
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-    const desc = document.getElementById('page-description');
-    const counter = document.getElementById('char-counter');
 
     if (desc && counter) {
         // Счетчик символов для описания
