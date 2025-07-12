@@ -105,10 +105,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Drag’n’drop для обложки
     coverElement.style.touchAction = 'none';
+    coverElement.style.userSelect     = 'none'; // чтобы не выделял текст
+    coverElement.style.backgroundSize = 'cover';
+    coverElement.style.backgroundRepeat = 'no-repeat';
 
     let isDraggingCover = false, 
-        startXc = 0, startYc = 0, 
-        initXc = 0, initYc = 0;
+        startX = 0, startY = 0, 
+        initX = 0, initY = 0;
 
     // Обработка начала перетаскивания
     function onCoverPointerDown(e) {
@@ -116,22 +119,29 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!bg || bg === 'none') return;
 
         isDraggingCover = true;
-        startXc = e.clientX;
-        startYc = e.clientY;
+        startX = e.clientX;
+        startY = e.clientY;
 
         // const pos = getComputedStyle(coverElement).backgroundPosition || '0px 0px';
         
-        // ← Читаем начальное смещение из inline-style, а не только из computed
-        const inlinePos = coverElement.style.backgroundPosition;
-        const posStr = inlinePos && inlinePos !== 'initial' ? inlinePos : getComputedStyle(coverElement).backgroundPosition;
+        // // ← Читаем начальное смещение из inline-style, а не только из computed
+        // const inlinePos = coverElement.style.backgroundPosition;
+        // const posStr = inlinePos && inlinePos !== 'initial' ? inlinePos : getComputedStyle(coverElement).backgroundPosition;
 
-        const match = posStr.match(/(-?\d+)px\s+(-?\d+)px/);
-        if (match) {
-            [initXc, initYc] = match.slice(1).map(Number);
-        } else {
-            initXc = 0;
-            initYc = 0;
-        }
+        // const match = posStr.match(/(-?\d+)px\s+(-?\d+)px/);
+        // if (match) {
+        //     [initXc, initYc] = match.slice(1).map(Number);
+        // } else {
+        //     initXc = 0;
+        //     initYc = 0;
+        // }
+
+          // Разбираем inline‑стиль "Xpx Ypx"
+        const [sx, sy] = coverElement.style.backgroundPosition
+            .split(' ')
+            .map(v => parseInt(v, 10));
+        initX = isNaN(sx) ? 0 : sx;
+        initY = isNaN(sy) ? 0 : sy;
 
         // захватываем указатель, чтобы pointermove/up всегда шли к нам
         coverElement.setPointerCapture(e.pointerId);
@@ -142,8 +152,8 @@ document.addEventListener("DOMContentLoaded", () => {
     function onCoverPointerMove(e) {
         if (!isDraggingCover) return;
 
-        let x = initXc + (e.clientX - startXc);
-        let y = initYc + (e.clientY - startYc);
+        let x = initX + (e.clientX - startX);
+        let y = initY + (e.clientY - startY);
 
         const minX = +coverElement.dataset.minX || 0;
         const minY = +coverElement.dataset.minY || 0;
@@ -154,6 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Записываем прямо в inline-style
         coverElement.style.backgroundPosition = `${x}px ${y}px`;
+        e.preventDefault();
     };
 
     // Окончание перетаскивания
@@ -165,14 +176,14 @@ document.addEventListener("DOMContentLoaded", () => {
         coverElement.releasePointerCapture(e.pointerId);
 
         // Сохраняем в скрытое поле, чтобы сервер знал, куда сместили фон
-        posField.value = getComputedStyle(coverElement).backgroundPosition;
-        // document.getElementById('cover-bg-position').value = coverElement.style.backgroundPosition;
+        posField.value = coverElement.style.backgroundPosition;
+        e.preventDefault();
     };
 
     // Регистрация слушателей
     coverElement.addEventListener('pointerdown', onCoverPointerDown);
-    document.addEventListener('pointermove', onCoverPointerMove);
-    document.addEventListener('pointerup', onCoverPointerUp);
+    coverElement.addEventListener('pointermove', onCoverPointerMove);
+    coverElement.addEventListener('pointerup', onCoverPointerUp);
 
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {
