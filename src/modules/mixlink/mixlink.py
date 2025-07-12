@@ -142,9 +142,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if not row:
             raise HTTPException(status_code=404, detail="Страница не найдена")
 
-        # читаем сохранённую позицию из БД-результата
-        cover_position = biz.get("business_profile_cover_position") or "0px 0px"
-
         # Распарсим ссылки и блоки из JSON-строк
         biz = row[0]
         existing_links = []
@@ -185,6 +182,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 all_blocks = []
 
+        # читаем сохранённую позицию из БД-результата
+        cover_position = biz.get("business_profile_cover_position") or "0px 0px"
+        
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "mxr": mxr,
