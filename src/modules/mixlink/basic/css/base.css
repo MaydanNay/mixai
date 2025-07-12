@@ -69,12 +69,9 @@ body {
     background-size: cover;
     touch-action: none;
     pointer-events: auto;
-    cursor: grab;
     z-index: 1; 
 }
-.profile-cover-image:active {
-    cursor: grabbing;
-}
+
 .change-cover-btn,
 .change-image-btn {
     position: absolute; 

@@ -10,6 +10,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const removeAvatarBtn = document.getElementById('remove-avatar-btn');
     const removeCoverBtn = document.getElementById('remove-cover-btn');
 
+    // Как только скрипт загрузился — ставим курсор «рука»
+    coverElement.style.cursor = 'grab';
+
     // Инициалная видимость кнопок «удалить»
     function updateDeleteButtons() {
         removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
@@ -107,18 +110,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!coverElement.style.backgroundPosition) {
         coverElement.style.backgroundPosition = '0px 0px';
     }
-    
     coverElement.style.touchAction = 'none';
-    coverElement.style.userSelect     = 'none'; // чтобы не выделял текст
-    coverElement.style.backgroundSize = 'cover';
-    coverElement.style.backgroundRepeat = 'no-repeat';
+    coverElement.style.userSelect = 'none';
 
-    let isDraggingCover = false, 
-        startX = 0, startY = 0, 
-        initX = 0, initY = 0;
+    let isDraggingCover = false, startX = 0, startY = 0, initX = 0, initY = 0;
 
     // Обработка начала перетаскивания
     function onCoverPointerDown(e) {
+        coverElement.style.cursor = 'grabbing';
         const bg = getComputedStyle(coverElement).backgroundImage;
         if (!bg || bg === 'none') return;
 
@@ -140,10 +139,8 @@ document.addEventListener("DOMContentLoaded", () => {
         //     initYc = 0;
         // }
 
-          // Разбираем inline‑стиль "Xpx Ypx"
-        const [sx, sy] = coverElement.style.backgroundPosition
-            .split(' ')
-            .map(v => parseInt(v, 10));
+        // Разбираем inline‑стиль "Xpx Ypx"
+        const [sx, sy] = coverElement.style.backgroundPosition.split(' ').map(v => parseInt(v, 10));
         initX = isNaN(sx) ? 0 : sx;
         initY = isNaN(sy) ? 0 : sy;
 
@@ -154,6 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Обработка движения
     function onCoverPointerMove(e) {
+        coverElement.style.cursor = 'grab';
         if (!isDraggingCover) return;
 
         let x = initX + (e.clientX - startX);
@@ -173,14 +171,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Окончание перетаскивания
     function onCoverPointerUp(e) {
-        if (!isDraggingCover) return;
+        if (isDraggingCover) {
+            coverElement.releasePointerCapture(e.pointerId);
+            posField.value = coverElement.style.backgroundPosition;
+        }
         isDraggingCover = false;
-
-        // освобождаем захват
-        coverElement.releasePointerCapture(e.pointerId);
-
-        // Сохраняем в скрытое поле, чтобы сервер знал, куда сместили фон
-        posField.value = coverElement.style.backgroundPosition;
+        coverElement.style.cursor = 'grab';
         e.preventDefault();
     };
 
