@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const deleteBlockBtn = document.getElementById("delete-image-button");
     const imageForm = document.getElementById("image-form");
     const imagePlaceholder = document.getElementById("image-placeholder");
-    // const placeholderImg = document.getElementById("placeholder-img");
+    const placeholderImg = document.getElementById("placeholder-img");
     const changeImageBtn = imageForm.querySelector(".change-image-btn");
     const fileInput = document.getElementById("block-image");
     const sizeButtons = imageForm.querySelectorAll(".size-button");
@@ -21,24 +21,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let controller = new AbortController();
     let isSaving = false;
-    let cropper;
 
     // Функция для очистки / инициализации формы блока
     function resetBlockForm() {
         imageForm.reset();
-        if (cropper) {
-            cropper.destroy();
-            cropper = null;
-        }
-        document.getElementById('cropper-image').src = '/mixlink/basic/images/add-image.svg';
-        // imagePlaceholder.style.backgroundImage = '';
-        // imagePlaceholder.style.backgroundSize = "cover";
-        // imagePlaceholder.style.backgroundPosition = '0px 0px';
+        imagePlaceholder.style.backgroundImage = '';
+        imagePlaceholder.style.backgroundSize = "cover";
+        imagePlaceholder.style.backgroundPosition = '0px 0px';
         imagePlaceholder.classList.toggle("large", true);
         imagePlaceholder.classList.remove("small");
         sizeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.size === "large"));
         hiddenSizeInput.value = "large";
-        // placeholderImg.style.display = "block";
+        placeholderImg.style.display = "block";
         changeImageBtn.style.display = "none";
         blockUrlInput.value = '';
         blockIdInput.value = '';
@@ -66,7 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
         imagePlaceholder.classList.toggle('small', size === 'small');
         imagePlaceholder.style.backgroundImage  = `url(${img})`;
         imagePlaceholder.style.backgroundPosition = pos;
-        // placeholderImg.style.display = 'none';
+        placeholderImg.style.display = 'none';
         changeImageBtn.style.display = 'block';
         deleteBlockBtn.style.display = 'block';
     }
@@ -106,130 +100,66 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Загрузка изображения
     imagePlaceholder.addEventListener("click", () => {
-        // if (!imagePlaceholder.style.backgroundImage) fileInput.click();
-        if (!fileInput.files.length) fileInput.click();
+        if (!imagePlaceholder.style.backgroundImage) fileInput.click();
     });
     changeImageBtn.addEventListener("click", () => fileInput.click());
 
-    // // Обработчик изменения файла
-    // fileInput.addEventListener("change", () => {
-    //     const file = fileInput.files[0];
-    //     if (!file) return;
-
-    //     // Проверка типа файла
-    //     const reader = new FileReader();
-    //     reader.onload = e => {
-    //         const img = new Image();
-    //         img.onload = () => {
-    //             imagePlaceholder.dataset.naturalWidth = img.width;
-    //             imagePlaceholder.dataset.naturalHeight = img.height;
-    //             imagePlaceholder.style.backgroundImage = `url(${e.target.result})`;
-    //             imagePlaceholder.style.backgroundSize = "cover";
-    //             imagePlaceholder.style.backgroundPosition = "0px 0px";
-    //             placeholderImg.style.display = "none";
-    //             changeImageBtn.style.display = "block";
-    //         };
-    //         img.src = e.target.result;
-    //     };
-    //     reader.readAsDataURL(file);
-    // });
-
-
-
-
-    // Перетаскивание изображения
+    // Обработчик изменения файла
     fileInput.addEventListener("change", () => {
         const file = fileInput.files[0];
         if (!file) return;
 
+        // Проверка типа файла
         const reader = new FileReader();
         reader.onload = e => {
-            const imgEl = document.getElementById('cropper-image');
-            imgEl.src = e.target.result;
-
-            // Скрываем placeholder
-            // (уберите все упоминания imagePlaceholder.style.background*)
-            // placeholderImg.style.display = "none";
-            changeImageBtn.style.display = "block";
-
-            // Удаляем старый cropper, если был
-            if (cropper) cropper.destroy();
-
-            // Создаём новый
-            cropper = new Cropper(imgEl, {
-            viewMode: 1,           // Привязать к границам контейнера
-            aspectRatio: NaN,      // Без фиксированного соотношения
-            dragMode: 'move',      // Перетаскиваем картинку внутри рамки
-            autoCropArea: 1,       // Отображаем сразу всё изображение
-            background: false,
-            movable: true,
-            zoomable: true,
-            scalable: false,
-            crop: event => {
-                // При движении обновляем скрытое поле позиции
-                const data = event.detail;
-                // data.x, data.y, data.width, data.height
-                // Сохраним их строкой JSON или в любом формате, который ждёт бэк
-                bgPositionInput.value = JSON.stringify({
-                x: Math.round(data.x),
-                y: Math.round(data.y),
-                width: Math.round(data.width),
-                height: Math.round(data.height),
-                scaleX: data.scaleX,
-                scaleY: data.scaleY,
-                rotate: data.rotate
-                });
-            }
-            });
-
-            // Показываем кнопку изменить
-            // placeholderImg.style.display = "none";
-            changeImageBtn.style.display = "block";
+            const img = new Image();
+            img.onload = () => {
+                imagePlaceholder.dataset.naturalWidth = img.width;
+                imagePlaceholder.dataset.naturalHeight = img.height;
+                imagePlaceholder.style.backgroundImage = `url(${e.target.result})`;
+                imagePlaceholder.style.backgroundSize = "cover";
+                imagePlaceholder.style.backgroundPosition = "0px 0px";
+                placeholderImg.style.display = "none";
+                changeImageBtn.style.display = "block";
+            };
+            img.src = e.target.result;
         };
         reader.readAsDataURL(file);
     });
 
+    // Перетаскивание изображения
+    let isDragging = false, startX, startY, initX, initY;
 
+    imagePlaceholder.addEventListener('mousedown', (e) => {
+        if (!imagePlaceholder.style.backgroundImage) return;
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
 
+        [initX, initY] = imagePlaceholder.style.backgroundPosition
+            .match(/(-?\d+)px\s+(-?\d+)px/)
+            .slice(1).map(Number);
 
-    // let isDragging = false, startX, startY, initX, initY;
+        const { clientWidth: cw, clientHeight: ch } = imagePlaceholder;
+        const nw = +imagePlaceholder.dataset.naturalWidth;
+        const nh = +imagePlaceholder.dataset.naturalHeight;
+        if (nw && nh) {
+            const scale = Math.max(cw / nw, ch / nh);
+            imagePlaceholder.dataset.minX = cw - nw * scale;
+            imagePlaceholder.dataset.minY = ch - nh * scale;
+        }
+    });
 
-    // imagePlaceholder.addEventListener('mousedown', (e) => {
-    //     if (!imagePlaceholder.style.backgroundImage) return;
-    //     isDragging = true;
-    //     startX = e.clientX;
-    //     startY = e.clientY;
-
-    //     [initX, initY] = imagePlaceholder.style.backgroundPosition
-    //         .match(/(-?\d+)px\s+(-?\d+)px/)
-    //         .slice(1).map(Number);
-
-    //     const { clientWidth: cw, clientHeight: ch } = imagePlaceholder;
-    //     const nw = +imagePlaceholder.dataset.naturalWidth;
-    //     const nh = +imagePlaceholder.dataset.naturalHeight;
-    //     if (nw && nh) {
-    //         const scale = Math.max(cw / nw, ch / nh);
-    //         imagePlaceholder.dataset.minX = cw - nw * scale;
-    //         imagePlaceholder.dataset.minY = ch - nh * scale;
-    //     }
-    // });
-
-    // document.addEventListener("mousemove", e => {
-    //     if (!isDragging) return;
-    //     let x = initX + (e.clientX - startX);
-    //     let y = initY + (e.clientY - startY);
-    //     const minX = +imagePlaceholder.dataset.minX || 0;
-    //     const minY = +imagePlaceholder.dataset.minY || 0;
-    //     imagePlaceholder.style.backgroundPosition =
-    //         `${Math.max(minX, Math.min(0, x))}px ${Math.max(minY, Math.min(0, y))}px`;
-    // });
-    // document.addEventListener("mouseup", () => { isDragging = false; });
-
-    function blobFromCropper(canvas) {
-        return new Promise(resolve => {
-            canvas.toBlob(blob => resolve(blob), 'image/png');
-        });
-    }
+    document.addEventListener("mousemove", e => {
+        if (!isDragging) return;
+        let x = initX + (e.clientX - startX);
+        let y = initY + (e.clientY - startY);
+        const minX = +imagePlaceholder.dataset.minX || 0;
+        const minY = +imagePlaceholder.dataset.minY || 0;
+        imagePlaceholder.style.backgroundPosition =
+            `${Math.max(minX, Math.min(0, x))}px ${Math.max(minY, Math.min(0, y))}px`;
+    });
+    document.addEventListener("mouseup", () => { isDragging = false; });
 
     // Сабмит формы
     imageForm.addEventListener("submit", async e => {
@@ -258,55 +188,29 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        // Сохраняем позицию
+        const [bgX, bgY] = imagePlaceholder.style.backgroundPosition.split(' ');
+        bgPositionInput.value = `${bgX||'0px'} ${bgY||'0px'}`;
+
         // Собираем formData
         const formData = new FormData(imageForm);
         formData.append("block_type", imageForm.dataset.type);
-
-        // Сохраняем позицию
-        // const [bgX, bgY] = imagePlaceholder.style.backgroundPosition.split(' ');
-        bgPositionInput.value = `${bgX||'0px'} ${bgY||'0px'}`;
-
+        
         // ─── ЛОГИРУЕМ ПЕЙЛОАД ───
         for (let [key, val] of formData.entries()) {
             console.log('[IMAGE block]', key, val);
         }
+        
         let block;
-
-        if (cropper) {
-            // Получим итоговое кроп-изображение сразу в base64 (preview) или Blob:
-            const canvas = cropper.getCroppedCanvas({width: 800, height: 600});
-            const blob = await blobFromCropper(canvas);
-            formData.append('cropped_image', blob, 'cropped.png');
-            try {
-                block = await saveBlock(formData, controller.signal);
-            } catch (err) {
-                console.error("Ошибка при сохранении блока:", err);
-                isSaving = false;
-                saveButton.disabled = false;
-                saveButton.classList.remove("disabled");
-                return;
-            }
-        } else {
-            try {
-                block = await saveBlock(formData, controller.signal);
-            } catch (err) {
-                console.error("Ошибка при сохранении блока:", err);
-                isSaving = false;
-                saveButton.disabled = false;
-                saveButton.classList.remove("disabled");
-                return;
-            }
+        try {
+            block = await saveBlock(formData, controller.signal);
+        } catch (err) {
+            console.error("Ошибка при сохранении блока:", err);
+            isSaving = false;
+            saveButton.disabled = false;
+            saveButton.classList.remove("disabled");
+            return;
         }
-
-        // try {
-        //     block = await saveBlock(formData, controller.signal);
-        // } catch (err) {
-        //     console.error("Ошибка при сохранении блока:", err);
-        //     isSaving = false;
-        //     saveButton.disabled = false;
-        //     saveButton.classList.remove("disabled");
-        //     return;
-        // }
         resetBlockForm();
 
         // Клонируем первый шаблонный .widget[type=image] для разметки
