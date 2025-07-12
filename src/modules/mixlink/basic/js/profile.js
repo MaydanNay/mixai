@@ -1,5 +1,3 @@
-import { LoadingOverlay } from '/mixlink/widgets/block/overlayLoader.js';
-
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById('edit-profile-form');
     const desc = document.getElementById('page-description');
