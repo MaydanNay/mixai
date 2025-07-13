@@ -156,6 +156,12 @@ document.addEventListener("DOMContentLoaded", () => {
     imagePlaceholder.addEventListener("click", () => {
         if (!imagePlaceholder.style.backgroundImage) fileInput.click();
     });
+
+    // Чтобы ни pointerdown, ни pointermove и т.д. не доходили до контейнера
+    changeImageBtn.addEventListener('pointerdown', e => e.stopPropagation());
+    changeImageBtn.addEventListener('pointermove', e => e.stopPropagation());
+    changeImageBtn.addEventListener('pointerup', e => e.stopPropagation());
+
     changeImageBtn.addEventListener("click", e => {
         e.stopPropagation();
         fileInput.click();
