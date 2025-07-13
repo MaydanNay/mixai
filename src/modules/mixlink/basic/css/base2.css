@@ -1,0 +1,286 @@
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #101010;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start; /* Чтобы мобильный виджет начинался сверху */
+    min-height: 100vh; /* Минимальная высота для активации скролла */
+    overflow-x: hidden; /* Убираем горизонтальный скролл */
+    font-family: 'Montserrat', sans-serif;
+    scrollbar-width: thin; /* Для Firefox — тонкий скролл */
+    /* scrollbar-color: #3B3B3B #101010; */
+}
+
+::-webkit-scrollbar {
+        width: 10px; /* Ширина вертикального скролла */
+        height: 12px; /* Высота горизонтального скролла */
+    }
+        
+    /* Цвет и стиль ползунка (скролла) */
+    ::-webkit-scrollbar-thumb {
+        background: #1C1C1C; /* Цвет */
+        border-radius: 10px; /* Закругление */
+    }
+    
+    /* Ховер-эффект для ползунка */
+    ::-webkit-scrollbar-thumb:hover {
+        background: #717171; /* Цвет при наведении */
+}
+
+.change-cover-btn {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+}
+
+.background {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #101010;
+}
+
+.mobile-container {
+    width: 420px;
+    background-color: #101010;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 
+        -3px -3px 0 #000000, 
+        2px 2px 0 #3B3B3B; 
+    overflow: hidden; /* Убираем скролл внутри мобильного виджета */
+    position: relative;
+    box-sizing: border-box; /* Для корректных расчётов размеров */
+    min-height: 100vh;
+    margin: 50px auto 0;
+    padding-bottom: 30px;
+}
+
+.profile-cover-image {
+    position: absolute; 
+    top: 0; 
+    left: 0;
+    width: 100%; 
+    height: 250px;
+
+    background:#565656;
+    background-repeat: no-repeat;
+    background-size: cover;
+    touch-action: none;
+    pointer-events: auto;
+    z-index: 1; 
+}
+
+.change-cover-btn,
+.change-image-btn {
+    position: absolute; 
+    bottom: 50px; 
+    left: 20px; 
+    padding: 16px 20px; 
+    background-color: rgba(0, 0, 0, 0.37); 
+    color: #CFCFCF; 
+    border: none; 
+    border-radius: 40px; 
+    font-size: 15px; 
+    cursor: pointer; 
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3); 
+    transition: background-color 0.3s; 
+}
+
+.change-cover-btn:hover,
+.change-image-btn:hover {
+    background-color: rgba(0, 0, 0, 1); 
+}
+
+.main-content {
+    position: relative;
+    background-color: #101010; 
+    width: 100%;
+    border-radius: 30px 30px 0 0; 
+    padding: 20px;
+    margin-top: 345px; 
+    z-index: 2; 
+    box-sizing: border-box; 
+    margin-top: 210px; 
+}
+
+.avatar-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 0;
+}
+
+.avatar-wrapper {
+    position: relative;
+    display: inline-block;
+    width: 120px; /* Размер аватарки */
+    height: 120px;
+    border-radius: 50%; /* Круглая форма */
+    background-color: #565656; /* Цвет фона (как фон страницы) */
+    border: 2px solid #101010; /* Цвет рамки */
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Изображение полностью заполняет круг */
+}
+
+.avatar-wrapper:hover {
+    border-color: #565656; /* Меняем цвет рамки при наведении */
+}
+
+.input-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+#page-title,
+#page-mxr {
+    color: #5D5D5D;
+    background-color: #1C1C1C;
+    border: 1px solid #252525;
+    width: 80%;
+    border-radius: 40px; /* Скругление 40px */
+    padding: 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    outline: none;
+    font-weight: 600;
+}
+
+#page-description {
+    color: #5D5D5D;
+    background-color: #1C1C1C;
+    border: 1px solid #252525;
+    border-radius: 25px;
+    width: 80%;
+    padding: 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    outline: none;
+    min-height: 80px;
+    max-height: 300px;
+    overflow-y: auto; 
+    resize: none;
+    font-weight: 600;
+    scrollbar-width: none;
+}
+
+#page-description::-webkit-scrollbar {
+    display: none; /* Для Chrome, Safari, Edge */
+}
+
+input, textarea {
+    padding: 100px;
+    outline: none;
+}
+
+input:focus, textarea:focus {
+    box-shadow: 0 0 5px #000000;
+}
+
+textarea {
+    height: auto;
+    min-height: 80px; 
+    max-height: 300px; 
+    overflow-y: auto; 
+    resize: none; 
+}
+
+#char-counter {
+    font-size: 12px;
+    color: #515050;
+    align-self: flex-end;
+    margin-right: 10%;
+}
+
+.content-divider {
+    flex: 0 0 50%;
+    margin-left: auto;
+    margin-right: auto;
+    color: #CFCFCF; 
+    font-size: 15px;
+    text-align: center;
+    padding: 10px; 
+    font-weight: 600;
+}
+
+.close-modal-button {
+    position: absolute;
+    top: 18px; /* Отступ сверху */
+    right: 12px; /* Отступ справа */
+    background: none;
+    border: none;
+    cursor: pointer;
+    z-index: 10; /* Убедиться, что кнопка выше других элементов */
+    transition: transform 0.2s ease, opacity 0.2s ease; /* Анимация для эффекта */
+}
+
+.close-modal-button img {
+    width: 38px; /* Размер иконки */
+    height: 38px;
+    transition: filter 0.2s ease; /* Анимация для изменения цвета */
+}
+
+.close-modal-button:hover {
+    transform: scale(1.2); /* Увеличиваем кнопку при наведении */
+    opacity: 0.9; /* Лёгкое уменьшение прозрачности */
+}
+
+.close-modal-button:hover img {
+    filter: brightness(1.2); /* Лёгкое увеличение яркости иконки */
+}
+
+
+@media (max-width: 768px) {
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100vh;
+        overflow: hidden;
+        background-color: #1c1c1c;
+    }
+
+    .background {
+        /* background: none !important; */
+        /* background-color: #fff !important; */
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .mobile-container {
+        width: 100%;
+        height: 100vh;
+        overflow-y: auto; /* Разрешает вертикальную прокрутку */
+        -webkit-overflow-scrolling: touch; /* Плавная прокрутка на iOS */
+        display: flex;
+        flex-direction: column;
+        border-radius: 0px;
+        margin: 0 auto;
+    }
+
+    /* Скрываем скроллбар в Firefox и IE/Edge */
+    html, body, .mobile-container {
+        scrollbar-width: none;        /* Firefox */
+        -ms-overflow-style: none;     /* IE 10+ */
+    }
+
+    /* Скрываем скроллбар в WebKit-браузерах (Chrome, Safari, Opera) */
+    html::-webkit-scrollbar,
+    .mobile-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* При этом позволяем прокручивать содержимое */
+    html, body {
+        overflow: auto;
+    }
+}

@@ -105,7 +105,7 @@ function enableThumbsSorting() {
     if (thumbsSortable) thumbsSortable.destroy();
     thumbsSortable = Sortable.create(shopEditorPreviewImgs, {
         animation: 300,
-        handle: '.thumbnail-wrapper',      // или 'img', в зависимости от того, куда нужно тянуть
+        handle: '.thumbnail-wrapper',
         draggable: '.thumbnail-wrapper',
             onEnd: evt => {
             // поменять порядок в allFiles
@@ -119,21 +119,31 @@ function enableThumbsSorting() {
 
 
 function renderThumbnails() {
-    // Очищаем контейнер
-    shopEditorPreviewImgs.innerHTML = "";
+    // // Очищаем контейнер
+    // shopEditorPreviewImgs.innerHTML = "";
 
-    // Показываем/скрываем кнопку «Загрузить ещё»
-    shopEditorAddMoreBtn.style.display = allFiles.length ? 'inline-block' : 'none'
+    // 1) Перемещаем кнопку «Загрузить ещё» в начало контейнера, если она там ещё не лежит
+    if (shopEditorAddMoreBtn.parentNode !== shopEditorPreviewImgs) {
+        shopEditorPreviewImgs.insertBefore(shopEditorAddMoreBtn, shopEditorPreviewImgs.firstChild);
+    }
+
+    // 2) Удаляем все старые миниатюры (<img>), но оставляем кнопку
+    shopEditorPreviewImgs.querySelectorAll('img').forEach(img => {
+        if (img !== shopEditorAddMoreBtn) img.remove();
+    });
+
+    // 3) Показываем или прячем кнопку в зависимости от наличия файлов
+    shopEditorAddMoreBtn.style.display = allFiles.length ? 'inline-flex' : 'none'
 
     allFiles.forEach(({url}, idx) => {
         const thumb = document.createElement("img");
         thumb.src = url;
         thumb.dataset.index = idx
         thumb.classList.toggle("active-thumb", idx === 0);
+        thumb.style.width = thumb.style.height = "70px";
+        thumb.style.objectFit = "contain";
+        // thumb.style.borderRadius = "8px";
         thumb.draggable = false;
-        thumb.style.width = thumb.style.height = "100px";
-        thumb.style.objectFit = "cover";
-        thumb.style.borderRadius = "8px";
 
         // Клик для смены активного изображения
         thumb.addEventListener("click", () => {

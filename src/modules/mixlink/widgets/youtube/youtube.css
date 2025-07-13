@@ -41,6 +41,7 @@
     background-size: cover;
     background-position: center;
     position: relative;
+    border: 1px solid #3c3c3c;
 }
 
 .youtube-thumbnail::after {
@@ -127,15 +128,16 @@
     gap: 8px;              /* расстояние между «кнопками» */
     font-size: 14px;
     margin-bottom: 16px;
+    justify-content: center;
 }
 
 /* Общий стиль «кнопки» */
 .display-type-selector label {
     position: relative;
-    padding: 8px 20px;     /* высота и ширина овала */
-    border-radius: 999px;   /* делаем максимально круглым */
-    background-color: #2a2a2a; /* тёмный фон под стиль модалки */
-    color: #ccc;            /* светлый текст */
+    padding: 10px 25px;
+    border-radius: 999px;   
+    background-color: #cfcfcf;
+    color: #000000;         
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
@@ -156,20 +158,10 @@
 /* Стиль для активной «кнопки» — когда внутри неё выбран input */
 @supports (selector(:has(*))) {
     .display-type-selector label:has(input:checked) {
-        background-color: #FF0000; /* ваш акцентный цвет */
+        background-color: #df3f33;
         color: #fff;
     }
 }
-
-/* Если браузер не поддерживает :has(), можно добавить класс через JS:
-   document.querySelectorAll('.display-type-selector input')
-     .forEach(radio => radio.addEventListener('change', e => {
-       document.querySelectorAll('.display-type-selector label')
-         .forEach(l => l.classList.toggle('active', l.contains(radio)));
-     }));
-   и в CSS:
-   .display-type-selector label.active { background-color: #FF0000; color: #fff; }
-*/
 
 .widget.youtube-widget iframe {
     pointer-events: none;

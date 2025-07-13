@@ -44,6 +44,7 @@
         .save-button-main:hover,
         .save-button-main:active {
             background-color: #d9d9d9;
+            transform: translateX(-50%) translateY(0) !important;
             opacity: 1 !important;
             pointer-events: auto;
         }
@@ -51,6 +52,7 @@
             background-color: #888888;
             transform: scale(0.95);
         }
+
         .widget:active { cursor: pointer; }
         .widget { position: relative; }
         .drag-handle {
@@ -285,22 +287,22 @@
                     {% endif %}
 
                     <h3 class="content-divider">Добавить контент</h3>
-                    <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.webp');"
+                    <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.svg');"
                         data-type="ai" data-title="AI-сотрудник"
                         onclick="window.location.href='/business/agent'">
                     </button>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылка.webp');"
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылки.svg');"
                         data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
                     </div>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.webp');"
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/фото.svg');"
                         data-type="image" data-title="Изображение" data-content="Описание для виджета 'Блок'">
                     </div>
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.webp');" 
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.svg');" 
                         data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
                     </div>
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.webp');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
-                    <div class="widget small" style="background-image: url('/mixlink/basic/images/Youtube.webp');" 
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/youtube.svg');" 
                         data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
                     </div>
                 </div>

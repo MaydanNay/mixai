@@ -32,14 +32,14 @@
                     <label for="shop-editor-image-input" class="shop-editor-image-preview">
                         <img src="/mixlink/widgets/images/defult_product.svg" alt="Заглушка" id="shop-editor-preview-img">
                     </label>
-                    <div class="shop-editor-image-container" id="shop-editor-preview-imgs"></div>
+                    <div class="shop-editor-image-container" id="shop-editor-preview-imgs">
+                        <button type="button" id="shop-editor-add-more" aria-label="Загрузить ещё">
+                            <img src="/mixlink/widgets/images/add-more.svg" alt="Загрузить еще">
+                        </button>
+                    </div>
                 </div>
 
-                <input type="file" name="product_images"
-                    id="shop-editor-image-input"
-                    accept="image/*"
-                    multiple style="display: none;">
-                <button type="button" id="shop-editor-add-more" style="display: none;" aria-label="Загрузить ещё">Загрузить ещё</button>
+                <input type="file" name="product_images" id="shop-editor-image-input" accept="image/*" multiple style="display: none;">
 
                 <p>Название</p>
                 <input type="text" name="product_name" id="shop-editor-name" placeholder="Название товара" required>
@@ -61,7 +61,7 @@
 
 <div class="tab-panel shop-panel">
     <div class="widget-container">
-        <div class="widget large" style="background-image: url('/mixlink/basic/images/shop.webp');" data-type="shop" data-title="Магазин" data-content="Это описание для магазина."></div>
+        <div class="widget large" style="background-image: url('/mixlink/widgets/images/shop.svg');" data-type="shop" data-title="Магазин" data-content="Это описание для магазина."></div>
     </div>
     
     <h3 class="content-divider">Публичные товары / услуги</h3>

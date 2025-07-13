@@ -1,38 +1,40 @@
 .widget-container {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
-    padding-top: 5px;
-    padding: 25px;
+    gap: 10px;
+    padding: 0px 15px 20px 15px;
     background-color: #101010;
-    }
+}
 
-    .widget {
-        background-image: var(--bg-image);
-        background-size: cover;
-        background-position: center;
-        background-position: var(--bg-position);
-        border-radius: 20px;
-        position: relative;
-        cursor: pointer;
-        transition: background-color 0.3s, transform 0.3s;
-    }
+.widget {
+    background-image: var(--bg-image);
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-position: var(--bg-position);
+    border-radius: 25px;
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.3s, transform 0.3s;
+}
 
-    /* Большой виджет */
-    .widget.large {
-        width: 100%;
-        min-height: 140px;
-    }
+/* Большой виджет */
+.widget.large {
+    width: 100%;
+    min-height: 150px;
+    border: none;
+    margin-top: 15px;
+}
 
-    /* Маленький виджет */
-    .widget.small {
-        width: calc(50% - 8px);
-        min-height: 140px;
-    }
-    
-    .widget:hover {
-        background-color: #2F2F2F;
-        transform: scale(1.02);
+/* Маленький виджет */
+.widget.small {
+    width: calc(50% - 5px);
+    min-height: 150px;
+}
+
+.widget:hover {
+    background-color: #2F2F2F;
+    transform: scale(1.02);
 }
 
 .tabs-container {
@@ -97,7 +99,6 @@
     transform: scale(1.1);
 }
 
-/* Кнопка сохранить */
 .save-button {
     width: 50%;
     max-width: 300px;
@@ -114,16 +115,16 @@
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.3s ease, transform 0.2s ease;
-    }
+}
 
-    .save-button:hover {
-        background-color: #d9d9d9;
-        transform: scale(1.05);
-    }
+.save-button:hover {
+    background-color: #d9d9d9;
+    transform: scale(1.05);
+}
 
-    .save-button:active {
-        background-color: #888888;
-        transform: scale(0.95);
+.save-button:active {
+    background-color: #888888;
+    transform: scale(0.95);
 }
 
 .saved-links-container {

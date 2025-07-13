@@ -1,0 +1,15 @@
+
+/* Поле ссылки */
+.block-link {
+  width: 100%;
+  padding: 10px 16px;
+  background-color: #1f1f1f;
+  border: none;
+  border-radius: 999px;
+  color: white;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+
+

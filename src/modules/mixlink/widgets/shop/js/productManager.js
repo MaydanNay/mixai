@@ -67,7 +67,6 @@ function updateProductList() {
     }
 
     products.slice() 
-        // .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         .sort((a, b) => {
             const ao = a.order, bo = b.order;
             if (ao != null && bo != null) return ao - bo;          // оба вручную упорядочены

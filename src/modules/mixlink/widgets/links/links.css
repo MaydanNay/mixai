@@ -14,11 +14,6 @@
     transition: visibility 0.3s, opacity 0.3s ease-in-out;
 }
 
-.modal-wrapper.active .modal {
-    visibility: visible;
-    opacity: 1;
-}
-
 .modal-wrapper .modal.visible {
     visibility: visible;
     opacity: 1;
@@ -98,13 +93,15 @@
 
 .link-input {
     display: flex;
-    width: 360px;
+    /* width: 360px; */
     align-items: center;
     gap: 10px;
-    background-color: #1a1a1a;
+    background-color: #1c1c1c;
+    border: 1px solid #3a3a3a;
     border-radius: 30px;
     padding: 10px;
-    position: relative;
+    /* position: relative; */
+    width: calc(100% - 20px);
 }
 
 .modal-content .link-input input {
@@ -129,7 +126,7 @@
     display: none;
 }
 
-.drag-handle-link {
+.drag-handle {
     cursor: grab;
     font-size: 24px;
     color: #aaa;
@@ -138,12 +135,13 @@
 }
 
 .add-link-button {
-    margin-top: 10px;
+    /* margin-top: 10px; */
     align-items: center;
-    padding: 10px 20px;
+    padding: 15px 20px;
     border-radius: 30px;
-    background-color: #1a1a1a;
-    color: #5D5D5D;
+    background-color: #1c1c1c;
+    border: 1px solid #3a3a3a;
+    color: #cfcfcf;
     border: none;
     cursor: pointer;
 }

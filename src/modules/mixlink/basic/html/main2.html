@@ -1,0 +1,408 @@
+{% extends "basic/html/mixlink-base.html" %}
+
+{% block title %}
+    {{ business_name or "Редактирование профиля" }}
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        .youtube-container iframe {
+            margin-bottom: 16px;
+        }
+        .save-button-main {
+            width: 50%;
+            max-width: 200px;
+            padding: 16px 20px;
+            margin: 30px auto 40px auto;
+            text-align: center;
+            background-color: #CFCFCF;
+            color: #000;
+            border: none;
+            border-radius: 40px;
+            font-size: 15px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%) translateY(0);
+            transition: transform 0.4s ease, opacity 0.4s ease;
+            margin-bottom: 30px;
+            height: 55px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 999;
+            cursor: pointer;
+        }
+        .save-button-main.hidden {
+            transform: translateX(-50%) translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .save-button-main:hover,
+        .save-button-main:active {
+            background-color: #d9d9d9;
+            transform: translateX(-50%) translateY(0) !important;
+            opacity: 1 !important;
+            pointer-events: auto;
+        }
+        .save-button-main:active {
+            background-color: #888888;
+            transform: scale(0.95);
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    {% include "basic/html/cart.html" %}
+
+    <div class="profile-edit-container">
+        <form id="edit-profile-form" enctype="multipart/form-data">
+            <!-- Предпросмотр текущей обложки -->
+            <div class="profile-cover-image"
+                {% if cover_image %}
+                    style="background-image: url('{{ cover_image }}');
+                            background-size: cover;
+                            background-position: center;
+                            background-repeat: no-repeat;"
+                {% else %}
+                    style="background-image: none;"
+                {% endif %}>
+                <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
+                {% if cover_image %}
+                    <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
+                {% else %}
+                    <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
+                {% endif %}
+            </div>
+
+            <!-- Кнопка, чтобы открыть выбор файла для обложки -->
+            <div class="main-content">
+                <button type="button" class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
+            </div>
+
+            <div class="avatar-container">
+                <label for="avatar-upload" class="avatar-wrapper">
+                    <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
+                    <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
+                </label>
+                {% if avatar_image %}
+                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
+                {% else %}
+                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
+                {% endif %}
+            </div>
+
+            <div class="input-container">
+                <input type="text" name="business_name" id="page-title" placeholder="Название страницы" value="{{ business_name }}">
+                <textarea name="description" id="page-description" placeholder="Описание профиля">{{ description }}</textarea>
+                <div id="char-counter">0/300</div>
+            </div>
+
+            <!-- Сохранённые ссылки (если есть) -->
+            <input type="hidden" name="links" id="links-field">
+            <div class="saved-links-container">
+                {% for link in links %}
+                    <div class="link-item">
+                        <a href="{{ link.url }}" target="_blank">
+                            <img src="{{ link.icon }}" alt="Link Icon" class="link-icon">
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
+        </form>
+    </div>
+    <button class="save-button-main" form="edit-profile-form" id="save-button">Сохранить</button>
+
+    <!-- Вкладки Виджеты / Магазин -->
+    <div class="tabs-container">
+        <div class="tabs">
+            <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
+                <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
+            </button>
+            <button id="tab-shop" class="tab" onclick="changeTab('shop')">
+                <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
+            </button>
+        </div>
+
+        <div class="tabs-content">
+            <div class="tab-panel widgets-panel">
+                <div class="widget-container">
+                    <!-- Блоки -->
+                    {% if blocks %}
+                        {% for block in blocks %}
+                            {% if block.type == "text" %}
+                                <div class="widget text-preview-public {{ block.size }} align-{{ block.align }}"
+                                    data-type="text"
+                                    data-id="{{ block.id }}"
+                                    data-title="{{ block.title|e }}"
+                                    data-description="{{ block.description|e }}"
+                                    data-align="{{ block.align }}"
+                                    data-size="{{ block.size }}">
+                                    <div class="text-title-public">{{ block.title }}</div>
+                                    <div class="text-description-public">{{ block.description }}</div>
+                                </div>
+                            {% elif block.type == "youtube" %}
+                                <div class="widget youtube-widget"
+                                    data-type="youtube"
+                                    data-id="{{ block.id }}"
+                                    data-url="{{ block.url }}"
+                                    data-video-id="{{ block.video_id }}"
+                                    data-display-type="{{ block.display_type }}">
+                                    {% if block.display_type == "cover" %}
+                                        <div class="youtube-container">
+                                            <div class="youtube-thumbnail" style="background-image: url('https://img.youtube.com/vi/{{ block.video_id }}/hqdefault.jpg');"></div>
+                                        </div>
+                                    {% elif block.display_type == "video" %}
+                                        <div class="youtube-container">
+                                            <iframe src="https://www.youtube.com/embed/{{ block.video_id }}"
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                allowfullscreen>
+                                            </iframe>
+                                        </div>
+                                    {% else %}
+                                        <div class="youtube-placeholder-widget">Видео не задано</div>
+
+                                    {% endif %}
+                                </div>
+                            {% elif block.type == "link" %}
+                                <div class="widget link-preview-public {{ block.size }}"
+                                    data-type="link"
+                                    data-id="{{ block.id }}"
+                                    data-url="{{ block.url }}"
+                                    data-image="{{ block.image }}"
+                                    data-size="{{ block.size }}"
+                                    style="
+                                        --bg-image: url('{{ block.image }}');
+                                        --bg-position: {{ block.bg_position|default('center center') }};
+                                    ">
+                                    <img src="/mixlink/widgets/images/link.png" alt="Link" class="block-link-icon"/>
+                                </div>
+                            {% elif block.type == "shop" %}
+                            {% else %}
+                                <div class="widget {{ block.size }}"
+                                        data-id="{{ block.id }}"
+                                        data-type="block"
+                                        data-image="{{ block.image }}"
+                                        data-size="{{ block.size }}"
+                                        data-bg-position="{{ block.bg_position|default('center center') }}"
+                                        data-url="{{ block.url }}"
+                                        style="
+                                            --bg-image: url('{{ block.image }}');
+                                            --bg-position: {{ block.bg_position|default('center center') }};
+                                        ">
+                                    {% if block.url %}
+                                        <img src="/mixlink/widgets/images/link.png"
+                                            alt="Link"
+                                            class="block-link-icon"/>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+
+                    <h3 class="content-divider">Добавить контент</h3>
+
+                    <button class="widget large" style="background-image: url('/mixlink/basic/images/ai-сотрудник.svg');"
+                        data-type="ai" data-title="AI-сотрудник"
+                        onclick="window.location.href='/business/agent'">
+                    </button>
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылки.svg');"
+                        data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
+                    </div>
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/блок.svg');"
+                        data-type="block" data-title="Блок" data-content="Описание для виджета 'Блок'">
+                    </div>
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.svg');" 
+                        data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
+                    </div>
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.webp');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/youtube.svg');" 
+                        data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
+                    </div>
+                </div>
+            </div>
+
+            {% include "widgets/links/links.html" %}
+            {% include "widgets/block/block.html" %}
+            {% include "widgets/text/text.html" %}
+            {% include "widgets/youtube/youtube.html" %}
+
+            {% include "widgets/shop/shop.html" %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        window.isEditMode = true;
+    </script>
+    <script src="/mixlink/basic/js/profile.js"></script>
+    <script src="/mixlink/widgets/links/links.js"></script>
+    <script src="/mixlink/widgets/block/block.js"></script>
+    <script src="/mixlink/widgets/text/text.js"></script>
+    
+    <script src="/mixlink/widgets/shop/js/productView.js"></script>
+    <script src="/mixlink/widgets/shop/js/productEditor.js"></script>
+    <script src="/mixlink/widgets/shop/js/productManager.js"></script>
+    <script src="/mixlink/widgets/shop/js/main.js"></script>
+
+    <script src="/mixlink/widgets/cart/icon_cart.js"></script>
+    <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Логика кнопки "Сохранить"
+            const btn = document.getElementById("save-button");
+            let inactivityTimer;
+
+            const showBtn = () => {
+                btn.classList.remove("hidden");
+                resetTimer();
+            };
+            const hideBtn = () => btn.classList.add("hidden");
+            const resetTimer = () => {
+                clearTimeout(inactivityTimer);
+                inactivityTimer = setTimeout(hideBtn, 2500);
+            };
+
+            // Любая активность по странице — показываем кнопку и перезапускаем таймер
+            ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt =>
+                document.addEventListener(evt, showBtn, { passive: true })
+            );
+            window.addEventListener("blur", () => resetTimer());
+            window.addEventListener("focus", showBtn);
+
+            // Остановим таймер, если пользователь навёл курсор или держит кнопку нажатой
+            btn.addEventListener("mouseenter", () => clearTimeout(inactivityTimer));
+            btn.addEventListener("mouseleave", () => resetTimer());
+            btn.addEventListener("mousedown", () => clearTimeout(inactivityTimer));
+            btn.addEventListener("mouseup", () => resetTimer());
+
+            // Запускаем первый таймер при загрузке
+            resetTimer();
+
+            // Обработка кликов на YouTube-блоки
+            const ytBlocks = document.querySelectorAll('.widget.youtube-widget[data-id]');
+            ytBlocks.forEach(widget => {
+                widget.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    // Открываем модалку редактирования YouTube
+                    const modal = document.getElementById('modal-youtube');
+                    if (!modal) return;
+                    openModal(modal);
+
+                    // Извлекаем данные из data-атрибутов
+                    const blockId = widget.dataset.id;
+                    const url = widget.dataset.url;
+                    const displayType = widget.dataset.displayType || "cover";
+
+                    // Заполняем поля в модалке
+                    const inputField = document.getElementById("youtube-link-input");
+                    const blockIdField = document.getElementById("block-id");
+                    const deleteBtn = document.getElementById("delete-youtube-block");
+                    const selectorInputs = document.querySelectorAll("input[name='displayType']");
+
+                    inputField.value = url || "";
+                    blockIdField.value = blockId;
+                    deleteBtn.style.display = blockId ? "inline-block" : "none";
+
+                    // Триггерим preview
+                    inputField.dispatchEvent(new Event("input"));
+
+                    // Устанавливаем радио в модалке по сохраненному displayType
+                    selectorInputs.forEach(r => r.checked = (r.value === displayType));
+                    
+                    // Показ preview или iframe в модалке
+                    const videoId = extractYouTubeID(inputField.value.trim());
+                    showDisplayMode(displayType, videoId);
+                });
+            });
+
+            // Обработка кликов на существующие блоки
+            // Новый вариант: обрабатываем только те блоки, у которых есть data-id (то есть записанные в БД)
+            const existingBlocks = document.querySelectorAll('.widget[data-type="block"][data-id]');
+            existingBlocks.forEach(block => {
+                block.addEventListener('click', () => {
+                    const modal = document.getElementById('modal-block');
+                    if (!modal) return;
+
+                    // Получаем данные блока (текущие, из вынесенных атрибутов)
+                    const blockId = block.dataset.id;
+                    const url = block.dataset.url;
+                    const image = block.dataset.image;
+                    const size = block.dataset.size;
+                    const bgPosition = block.dataset.bgPosition;
+
+                    // Открываем модалку (редактирование)
+                    openModal(modal);
+
+                    // Заполняем форму данными существующего блока
+                    const blockForm = document.getElementById('block-form');
+                    const imagePlaceholder = document.getElementById('image-placeholder');
+                    const placeholderImg = document.getElementById('placeholder-img');
+                    const blockUrlInput = blockForm.querySelector('input[name="block_url"]');
+                    const blockSizeInput = document.getElementById('block-size-value');
+                    const bgPositionInput = document.getElementById('bg-position-value');
+                    const sizeButtons = blockForm.querySelectorAll('.size-button');
+                    const changeImageBtn = blockForm.querySelector('.change-image-btn');
+                    const deleteBlockBtn    = blockForm.querySelector('.delete-block-btn');
+
+                    // 1) Устанавливаем размер (large/small)
+                    blockSizeInput.value = size;
+                    imagePlaceholder.classList.remove('large','small');
+                    imagePlaceholder.classList.add(size);
+                    sizeButtons.forEach(btn => {
+                        btn.classList.toggle('active', btn.dataset.size === size);
+                    });
+
+                    // 2) Устанавливаем изображение
+                    if (image) {
+                        imagePlaceholder.style.backgroundImage = `url(${image})`;
+                        imagePlaceholder.style.backgroundSize = 'cover';
+                        imagePlaceholder.style.backgroundPosition = bgPosition || 'center';
+                        placeholderImg.style.display = 'none';
+                        changeImageBtn.style.display = 'block';
+                    } else {
+                        imagePlaceholder.style.backgroundImage = '';
+                        placeholderImg.style.display = 'block';
+                        changeImageBtn.style.display = 'none';
+                    }
+
+                    const imgObj = new Image();
+                    imgObj.onload = () => {
+                        imagePlaceholder.dataset.naturalWidth  = imgObj.naturalWidth;
+                        imagePlaceholder.dataset.naturalHeight = imgObj.naturalHeight;
+                    };
+                    imgObj.src = image;
+                    
+                    // 3) Устанавливаем URL и позицию фона
+                    blockUrlInput.value = url || '';
+                    bgPositionInput.value = bgPosition;
+
+                    // 4) Добавляем в форму скрытый block_id
+                    let blockIdInput = blockForm.querySelector('input[name="block_id"]');
+                    if (!blockIdInput) {
+                        blockIdInput = document.createElement('input');
+                        blockIdInput.type = 'hidden';
+                        blockIdInput.name = 'block_id';
+                        blockForm.appendChild(blockIdInput);
+                    }
+                    blockIdInput.value = blockId;
+
+                    // 5) existing_image (если нужно)
+                    const existingImageInput = document.createElement('input');
+                    existingImageInput.type = 'hidden';
+                    existingImageInput.name = 'existing_image';
+                    existingImageInput.value = image || '';
+                    blockForm.appendChild(existingImageInput);
+
+                    // 6) Показываем/скрываем кнопку «Удалить»
+                    deleteBlockBtn.style.display = blockId ? 'block' : 'none';
+                });
+            });
+        });
+    </script>
+{% endblock %}

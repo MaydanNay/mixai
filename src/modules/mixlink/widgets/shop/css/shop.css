@@ -12,11 +12,11 @@
     opacity: 0;
     visibility: hidden;
     transition: visibility 0.3s, opacity 0.3s ease-in-out;
-    }
+}
 
-    .modal-shop-wrapper.visible {
-        visibility: visible;
-        opacity: 1;
+.modal-shop-wrapper.visible {
+    visibility: visible;
+    opacity: 1;
 }
 
 .shop-container-1 {
@@ -81,6 +81,7 @@
     gap: 10px;
     align-items: start;
     justify-content: start;
+    padding: 20px;
 }
 
 .shop-content::-webkit-scrollbar {
@@ -104,6 +105,17 @@
 }
 
 
+h2#modal-product-title {
+    color: #BCBCBC;
+    font-size: 24px;
+    font-family: 'Montserrat';
+}
+
+p#modal-product-description {
+    color: #818181;
+    margin-top: 0px;
+}
+
 .shop-content-2 {
     background-color: #101010;
     width: 100%;
@@ -111,17 +123,17 @@
     box-sizing: border-box;
     padding: 20px;    
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 10px;
     align-items: start;
     justify-items: center;
-    justify-content: center;
+    justify-content: center; /* под вопросом */
 }
 
 .add_product {
-    width: 180px;
-    height: 230px;
-    background-color: rgba(255, 255, 255, 0.1);
+    width: 100%;
+    height: 100%;
+    background-color: rgb(27 27 27);
     border: none;
     border-radius: 25px; 
     display: flex;
@@ -129,20 +141,20 @@
     align-items: center;
     cursor: pointer;
     transition: background 0.3s ease;
-    order: -1; 
-    margin-top: 3px;
+    order: -1;
+    margin-top: 3px; /* под вопросом */
 }
 
 .add_product img {
-    width: 178px;
-    height: 228px;
+    width: 100%;
+    height: 100%;
 }
 
 .add_product:hover {
-    background-color: rgba(255, 255, 255, 0.2); 
+    background-color: rgba(92, 92, 92, 0.2); 
 }
 
-.shop-item {
+/* .shop-item {
     width: 180px;
     height: 230px;
     background-color: rgba(255, 255, 255, 0.1);
@@ -153,7 +165,7 @@
     align-items: center;
     transition: background 0.3s ease;
     cursor: pointer;
-}
+} */
 
 .shop-item img {
     max-width: 100%;
@@ -162,7 +174,7 @@
 }
 
 .shop-item:hover {
-    background-color: rgba(255, 255, 255, 0.2);
+    background-color: rgba(92, 92, 92, 0.2);
 }
 
 .shop-items {
@@ -170,7 +182,6 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
 }
-
 
 #preview-img {
     max-width: 100%;
@@ -194,21 +205,24 @@
 }
 
 
-/* В ваш CSS */
+
+/* 
 .image-gallery {
     position: relative;
     width: 100%;
     max-width: 300px;
     margin: 0 auto;
-}
+} */
+
 
 .images-preview-container {
     display: flex;
     flex-wrap: nowrap; /* Изображения в одну строку */
     overflow-x: auto;  /* Горизонтальная прокрутка */
     gap: 10px;         /* Расстояние между изображениями */
-    margin-top: 10px;
+    margin-top: 15px;
     touch-action: none;
+    padding-bottom: 10px;
 }
 
 .images-preview-container img {
@@ -222,13 +236,16 @@
 
 /* Превращаем сам <img> в блочный элемент-контейнер */
 .images-preview-container img {
-    display: block;
-    width: 100px;
-    height: 100px;
-    background: #1b1b1b;
-    border-radius: 12px;
-    object-fit: contain;
-    object-position: center;
+  display: block;
+  width: 100px;
+  height: 100px;
+  background: #1b1b1b;
+  border-radius: 12px;
+  object-fit: contain;     /* или cover */
+  object-position: center;
+  padding: 1px;
+  box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .images-preview-container img:active {
@@ -241,29 +258,32 @@
 }
 
 .images-preview-container img.dragging {
-    cursor: grabbing;
-    opacity: 0.7;
+  cursor: grabbing;
+  opacity: 0.7;
 }
 
 .main-preview-container img {
-    width: 300px;
+    width: 100%;
     height: 300px;
     background: #1b1b1b;
-    border-radius: 35px;
+    border-radius: 25px;
     display: flex;
     justify-content: center;
     align-items: center;
     cursor: pointer;
     overflow: hidden;
     object-fit: contain;
+    margin-top: 45px;
+    border: 1px solid #3a3a3a;
 }
 
 #images-preview img,
 #images-preview-edit img {
-    width: 100px;
-    height: 100px;
+    width: 70px;
+    height: 70px;
     object-fit: contain;
     cursor: pointer;
+    border: 1px solid #3a3a3a;
 }
 
 @media (max-width: 768px) {
