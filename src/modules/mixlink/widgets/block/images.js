@@ -1,6 +1,7 @@
 import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 import { makeBackgroundDraggable } from '/mixlink/basic/js/dragUtils.js';
+import { LoadingOverlay } from '/mixlink/widgets/block/overlayLoaders.js';
 
 document.addEventListener("DOMContentLoaded", () => {
     const saveButton = document.getElementById("save-image-button");
@@ -43,9 +44,11 @@ document.addEventListener("DOMContentLoaded", () => {
         imagePlaceholder.dataset.minY = ch - nh * scale;
 
         // Опционально: скорректировать текущую позицию, если она вышла за границы
-        const [x0, y0] = imagePlaceholder.style.backgroundPosition
-            .match(/(-?\d+)px\s+(-?\d+)px/)
-            .slice(1).map(Number);
+        // const [x0, y0] = imagePlaceholder.style.backgroundPosition
+        //     .match(/(-?\d+)px\s+(-?\d+)px/)
+        //     .slice(1).map(Number);
+        const [x0, y0] = match.slice(1).map(Number);
+
         const x1 = Math.max(+imagePlaceholder.dataset.minX, Math.min(0, x0));
         const y1 = Math.max(+imagePlaceholder.dataset.minY, Math.min(0, y0));
         imagePlaceholder.style.backgroundPosition = `${x1}px ${y1}px`;
@@ -161,11 +164,17 @@ document.addEventListener("DOMContentLoaded", () => {
         const file = fileInput.files[0];
         if (!file) return;
 
+        // Показываем спиннер
+        LoadingOverlay.show(modal);
+
         // Проверка типа файла
         const reader = new FileReader();
         reader.onload = e => {
             const img = new Image();
             img.onload = () => {
+                // Убираем спиннер
+                LoadingOverlay.hide(modal);
+
                 imagePlaceholder.dataset.naturalWidth = img.width;
                 imagePlaceholder.dataset.naturalHeight = img.height;
                 imagePlaceholder.style.backgroundImage = `url(${e.target.result})`;
@@ -177,6 +186,13 @@ document.addEventListener("DOMContentLoaded", () => {
             };
             img.src = e.target.result;
         };
+        
+        // если что‑то пошло не так при чтении файла
+        reader.onerror = () => {
+            LoadingOverlay.hide(modal);
+            showNotification("Не удалось загрузить изображение. Попробуйте ещё раз.");
+        };
+
         reader.readAsDataURL(file);
     });
 
@@ -220,46 +236,44 @@ document.addEventListener("DOMContentLoaded", () => {
         
         let block;
         try {
-            block = await saveBlock(formData, controller.signal);
+            block = await saveBlock(modal, formData, controller.signal);
+            resetBlockForm();
+
+            // Клонируем первый шаблонный .widget[type=image] для разметки
+            let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
+            if (!widgetEl) {
+                widgetEl = template.cloneNode(true);
+                widgetEl.classList.remove('template');
+                widgetEl.style.display = '';
+                const placeholder = widgetEl.querySelector('.block-preview-img');
+                if (placeholder) placeholder.remove();
+                const divider = container.querySelector('.content-divider');
+                container.insertBefore(widgetEl, divider);
+            }
+
+            // Обновляем data-атрибуты
+            widgetEl.dataset.id = block.id;
+            widgetEl.dataset.image = block.image;
+            widgetEl.dataset.url = block.url;
+            widgetEl.dataset.size = block.size;
+            widgetEl.dataset.bgPosition = block.bg_position;
+
+            // Стили
+            widgetEl.style.setProperty('--bg-image', `url(${block.image})`);
+            widgetEl.style.setProperty('--bg-position', block.bg_position);
+            widgetEl.style.backgroundImage = `url(${block.image})`;
+            widgetEl.style.backgroundPosition = block.bg_position;
+            widgetEl.classList.toggle('large', block.size === 'large');
+            widgetEl.classList.toggle('small', block.size === 'small');
         } catch (err) {
             console.error("Ошибка при сохранении блока:", err);
+            blockUrlInput.focus();
+            return;
+        } finally {
             isSaving = false;
             saveButton.disabled = false;
             saveButton.classList.remove("disabled");
-            return;
         }
-        resetBlockForm();
-
-        // Клонируем первый шаблонный .widget[type=image] для разметки
-        let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
-        if (!widgetEl) {
-            widgetEl = template.cloneNode(true);
-            widgetEl.classList.remove('template');
-            widgetEl.style.display = '';
-            const placeholder = widgetEl.querySelector('.block-preview-img');
-            if (placeholder) placeholder.remove();
-            const divider = container.querySelector('.content-divider');
-            container.insertBefore(widgetEl, divider);
-        }
-
-        // Обновляем data-атрибуты
-        widgetEl.dataset.id = block.id;
-        widgetEl.dataset.image = block.image;
-        widgetEl.dataset.url = block.url;
-        widgetEl.dataset.size = block.size;
-        widgetEl.dataset.bgPosition = block.bg_position;
-
-        // Стили
-        widgetEl.style.setProperty('--bg-image', `url(${block.image})`);
-        widgetEl.style.setProperty('--bg-position', block.bg_position);
-        widgetEl.style.backgroundImage = `url(${block.image})`;
-        widgetEl.style.backgroundPosition = block.bg_position;
-        widgetEl.classList.toggle('large', block.size === 'large');
-        widgetEl.classList.toggle('small', block.size === 'small');
-
-        isSaving = false;
-        saveButton.disabled = false;
-        saveButton.classList.remove("disabled");
     });
 
     // Удаление блока
@@ -267,7 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const blockId = blockIdInput.value;
         if (!blockId) return;
         try {
-            await deleteBlock(blockId, controller.signal);
+            await deleteBlock(modal, blockId, controller.signal);
         } catch (err) {
             console.error("Ошибка при удалении блока:", err);
         }

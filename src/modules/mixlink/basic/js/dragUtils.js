@@ -1,9 +1,3 @@
-/**
- * Делает элемент draggable по backgroundPosition.
- *
- * @param {HTMLElement} element — элемент, у которого двигаем background-position
- * @param {HTMLInputElement} posInput — скрытое поле, куда сохраняем финальную позицию
- */
 export function makeBackgroundDraggable(element, posInput) {
     // Базовая инициализация
     element.style.cursor = 'grab';

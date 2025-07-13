@@ -172,7 +172,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!linkEl.href || linkEl.classList.contains("disabled")) e.preventDefault();
     });
 
-    // --- 6. Сабмит формы ---
+    // Сабмит формы
     youtubeForm.addEventListener("submit", async function(e) {
         e.preventDefault();
         if (isSaving) return;
@@ -192,69 +192,63 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.set('block_id', blockIdField.value);
 
         // ─── ЛОГИРУЕМ ПЕЙЛОАД ───
-        for (let [key, val] of formData.entries()) {
-            console.log('[YOUTUBE block]', key, val);
-        }
+        for (let [key, val] of formData.entries()) { console.log('[YOUTUBE block]', key, val); }
 
         let block;
         try {
-            block = await saveBlock(formData, controller.signal);
+            block = await saveBlock(modal, formData, controller.signal);
+            resetYouTubeForm();
+
+            let widgetEl = containerAll.querySelector(`.widget[data-id="${block.id}"]`);
+            if (!widgetEl) {
+                widgetEl = template.cloneNode(true);
+                widgetEl.classList.remove('template');
+                widgetEl.classList.add('youtube-widget');
+                widgetEl.style.display = '';
+                const divider = containerAll.querySelector('.content-divider');
+                containerAll.insertBefore(widgetEl, divider);
+            }
+
+            // затираем старое содержимое, оставляем drag-handle
+            const handle = widgetEl.querySelector('.drag-handle');
+            widgetEl.innerHTML = '';
+            widgetEl.appendChild(handle);
+
+            // Создаём обёртку
+            const youtubeContainer = document.createElement('div');
+            youtubeContainer.className = 'youtube-container';
+
+            // выясняем, где хранится id
+            const vid = extractYouTubeID(block.url);
+            if (block.display_type === "cover") {
+                const thumbEl = document.createElement('div');
+                thumbEl.className = 'youtube-thumbnail';
+                thumbEl.style.backgroundImage = `url(https://img.youtube.com/vi/${vid}/hqdefault.jpg)`;
+                youtubeContainer.appendChild(thumbEl);
+            } else if (block.display_type === "video") {
+                const iframe = document.createElement('iframe');
+                iframe.src = `https://www.youtube.com/embed/${vid}`;
+                iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+                iframe.allowFullscreen = true;
+                youtubeContainer.appendChild(iframe);
+            }
+
+            // Добавляем контейнер в widgetEl
+            widgetEl.appendChild(youtubeContainer);
+
+            // 1) синхронизируем data‑attrs
+            widgetEl.dataset.id = block.id;
+            widgetEl.dataset.url = block.url;
+            widgetEl.dataset.videoId = vid;
+            widgetEl.dataset.displayType = block.display_type;
         } catch (err) {
             console.error("Ошибка при сохранении блока:", err);
+            inputField.focus();
+            return;
+        } finally {
             isSaving = false;
             saveButton.disabled = false;
-            return;
         }
-        closeModal(modal);
-        resetYouTubeForm();
-
-        // выясняем, где хранится id
-        const vid = extractYouTubeID(block.url);
-
-        let widgetEl = containerAll.querySelector(`.widget[data-id="${block.id}"]`);
-        if (!widgetEl) {
-            widgetEl = template.cloneNode(true);
-            widgetEl.classList.remove('template');
-            widgetEl.classList.add('youtube-widget');
-            widgetEl.style.display = '';
-            const divider = containerAll.querySelector('.content-divider');
-            containerAll.insertBefore(widgetEl, divider);
-        }
-
-        // затираем старое содержимое, оставляем drag-handle
-        const handle = widgetEl.querySelector('.drag-handle');
-        widgetEl.innerHTML = '';
-        widgetEl.appendChild(handle);
-
-        // Создаём обёртку
-        const youtubeContainer = document.createElement('div');
-        youtubeContainer.className = 'youtube-container';
-
-        if (block.display_type === "cover") {
-            const thumbEl = document.createElement('div');
-            thumbEl.className = 'youtube-thumbnail';
-            thumbEl.style.backgroundImage = `url(https://img.youtube.com/vi/${vid}/hqdefault.jpg)`;
-            youtubeContainer.appendChild(thumbEl);
-        } else if (block.display_type === "video") {
-            const iframe = document.createElement('iframe');
-            iframe.src = `https://www.youtube.com/embed/${vid}`;
-            iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-            iframe.allowFullscreen = true;
-            youtubeContainer.appendChild(iframe);
-        }
-
-        // Добавляем контейнер в widgetEl
-        widgetEl.appendChild(youtubeContainer);
-
-        // 1) синхронизируем data‑attrs
-        widgetEl.dataset.id = block.id;
-        widgetEl.dataset.url = block.url;
-        widgetEl.dataset.videoId = vid;
-        widgetEl.dataset.displayType = block.display_type;
-
-        // сброс кнопки
-        isSaving = false;
-        saveButton.disabled = false;
     });
 
     // Удаление блока
@@ -263,7 +257,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const blockId = document.getElementById("block-id").value;
             if (!blockId) return;
             try {
-                await deleteBlock(blockId, controller.signal);
+                await deleteBlock(modal, blockId, controller.signal);
             } catch (e) {
                 console.error("Ошибка при удалении блока:", e);
             }

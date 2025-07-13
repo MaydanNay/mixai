@@ -182,52 +182,46 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.append("block_type", textForm.dataset.type);
 
         // ─── ЛОГИРУЕМ ПЕЙЛОАД ───
-        for (let [key, val] of formData.entries()) {
-            console.log('[TEXT block] ', key, val);
-        }
+        for (let [key, val] of formData.entries()) { console.log('[TEXT block] ', key, val); }
 
         let block;
         try {
-            block = await saveBlock(formData, controller.signal);
+            block = await saveBlock(modal, formData, controller.signal);
+            resetTextForm();
+
+            let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
+            if (!widgetEl) {
+                widgetEl = template.cloneNode(true);
+                widgetEl.classList.remove('template');
+                widgetEl.style.display = "";
+                widgetEl.classList.add('text-preview-public');
+                widgetEl.classList.add(`align-${block.align}`, block.size);
+                const divider = container.querySelector('.content-divider');
+                container.insertBefore(widgetEl, divider);
+            } else {
+                widgetEl.classList.remove('align-left','align-center','align-right','small','large');
+                widgetEl.classList.add(`align-${block.align}`, block.size);
+            }
+
+            // общие обновления для нового и существующего
+            widgetEl.dataset.id = block.id;
+            widgetEl.dataset.title = block.title;
+            widgetEl.dataset.description = block.description;
+            widgetEl.dataset.align = block.align;
+            widgetEl.dataset.size = block.size;
+
+            // Обновляем data-атрибуты
+            widgetEl.querySelector('.text-title-public').textContent = block.title;
+            widgetEl.querySelector('.text-description-public').textContent = block.description;
         } catch (err) {
             console.error("Ошибка при сохранении блока:", err);
-            isSaving = false;
+            titleInput.focus();
+            return;
+        } finally {
             saveButton.disabled = false;
             saveButton.classList.remove("disabled");
-            return;
+            isSaving = false;
         }
-        closeModal(modal);
-        resetTextForm();
-
-        let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
-        if (!widgetEl) {
-            widgetEl = template.cloneNode(true);
-            widgetEl.classList.remove('template');
-            widgetEl.style.display = "";
-            widgetEl.classList.add('text-preview-public');
-            widgetEl.classList.add(`align-${block.align}`, block.size);
-            const divider = container.querySelector('.content-divider');
-            container.insertBefore(widgetEl, divider);
-        } else {
-            widgetEl.classList.remove('align-left','align-center','align-right','small','large');
-            widgetEl.classList.add(`align-${block.align}`, block.size);
-        }
-
-        // общие обновления для нового и существующего
-        widgetEl.dataset.id = block.id;
-        widgetEl.dataset.title = block.title;
-        widgetEl.dataset.description = block.description;
-        widgetEl.dataset.align = block.align;
-        widgetEl.dataset.size = block.size;
-
-        // Обновляем data-атрибуты
-        widgetEl.querySelector('.text-title-public').textContent = block.title;
-        widgetEl.querySelector('.text-description-public').textContent = block.description;
-        
-        // В конце сбрасываем кнопку и флаг
-        saveButton.disabled = false;
-        saveButton.classList.remove("disabled");
-        isSaving = false;
     });
 
     // Удаление блока
@@ -236,7 +230,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const blockId = document.getElementById("block-id").value;
             if (!blockId) return;
             try {
-                await deleteBlock(blockId, controller.signal);
+                await deleteBlock(modal, blockId, controller.signal);
             } catch (e) {
                 console.error("Ошибка при удалении блока:", e);
             }
