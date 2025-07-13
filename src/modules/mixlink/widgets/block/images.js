@@ -139,7 +139,17 @@ document.addEventListener("DOMContentLoaded", () => {
             sizeButtons.forEach(btn => btn.classList.remove("active"));
             button.classList.add("active");
 
-            // Устанавливаем размер в placeholder
+            // Синхронизируем старые границы и позицию
+            recalcBounds();
+            const cw_old = imagePlaceholder.clientWidth;
+            const ch_old = imagePlaceholder.clientHeight;
+            const nw = +imagePlaceholder.dataset.naturalWidth;
+            const nh = +imagePlaceholder.dataset.naturalHeight;
+            const oldScaleX = (cw_old - +imagePlaceholder.dataset.minX) / nw;
+            const oldScaleY = (ch_old - +imagePlaceholder.dataset.minY) / nh;
+            const [x_old, y_old] = imagePlaceholder.style.backgroundPosition.match(/-?\d+/g).map(Number);
+
+            // 2) переключаем класс, меняется размер контейнера
             const chosenSize = button.dataset.size;
             hiddenSizeInput.value = chosenSize;
             imagePlaceholder.classList.toggle("large", chosenSize === "large");
@@ -147,10 +157,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Пересчитываем границы
             recalcBounds(); 
+            const cw_new = imagePlaceholder.clientWidth;
+            const ch_new = imagePlaceholder.clientHeight;
+            const newScaleX = (cw_new - +imagePlaceholder.dataset.minX) / nw;
+            const newScaleY = (ch_new - +imagePlaceholder.dataset.minY) / nh;
 
-            // Сразу же забираем новую, скорректированную позицию
-            const newPos = imagePlaceholder.style.backgroundPosition;
-            bgPositionInput.value = newPos;
+            // 4) вычисляем пропорциональную позицию
+            const x_new = Math.round(x_old * newScaleX / oldScaleX);
+            const y_new = Math.round(y_old * newScaleY / oldScaleY);
+            imagePlaceholder.style.backgroundPosition = `${x_new}px ${y_new}px`;
+
+            // 5) окончательно «прижимаем» к границам и сохраняем
+            recalcBounds();
+            bgPositionInput.value = imagePlaceholder.style.backgroundPosition;
         });
     });
 
