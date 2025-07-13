@@ -169,10 +169,12 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        // 2) БЛОКИРУЕМ КНОПКУ ПОСЛЕ УСПЕШНОЙ ВАЛИДАЦИИ
         isSaving = true;
         saveButton.disabled = true;
         saveButton.classList.add("disabled");
 
+        // 3) СОБИРАЕМ ДАННЫЕ
         const formData = new FormData(textForm);
         formData.append("block_type", textForm.dataset.type);
 

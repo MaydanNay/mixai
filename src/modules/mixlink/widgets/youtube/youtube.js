@@ -176,16 +176,15 @@ document.addEventListener("DOMContentLoaded", function () {
     youtubeForm.addEventListener("submit", async function(e) {
         e.preventDefault();
         if (isSaving) return;
-        isSaving = true;
-        saveButton.disabled = true;
 
         const url = inputField.value.trim();
         if (!url) {
             showNotification("Укажите ссылку на YouTube");
-            isSaving = false;
-            saveButton.disabled = false;
             return;
         }
+
+        isSaving = true;
+        saveButton.disabled = true;
 
         const formData = new FormData(youtubeForm);
         formData.append('block_type', youtubeForm.dataset.type);
