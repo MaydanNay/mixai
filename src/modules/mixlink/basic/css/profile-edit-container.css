@@ -87,3 +87,11 @@
     background-size: cover;
     background-position: center;
 }
+
+
+@media (max-width: 768px) {
+.remove-avatar-btn,
+.remove-link-btn {
+    right: 130px;
+}
+}
