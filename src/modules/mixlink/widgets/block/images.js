@@ -53,7 +53,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     blockLinkInput.addEventListener('input', () => {
         const url = blockLinkInput.value.trim();
-
         if (!/^https?:\/\//i.test(url)) {
             blockLinkIcon.classList.add('hidden');
             blockLinkIcon.removeAttribute('src');
