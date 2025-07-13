@@ -14,7 +14,7 @@
     transition: visibility 0.3s, opacity 0.3s ease-in-out;
 }
 
-.modal-wrapper .modal.active {
+.modal-wrapper.active .modal {
     visibility: visible;
     opacity: 1;
 }
