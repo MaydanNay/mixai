@@ -12,7 +12,6 @@ from src.database.db_connection import db_conn
 META_APP_ID = os.getenv("META_APP_ID")
 META_APP_SECRET = os.getenv("META_APP_SECRET")
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
-
 if not all([META_APP_ID, META_APP_SECRET, ENCRYPTION_KEY]):
     raise ValueError("Одна или несколько переменных окружения (META_APP_ID, META_APP_SECRET, ENCRYPTION_KEY) не заданы")
 
@@ -25,18 +24,17 @@ async def save_whatsapp_id(
     waba_phone_number: str = None, 
     waba_business_id: str = None
 ):
-    query = """
-        INSERT INTO services.whatsapp_business (
-            waba_id, waba_phone_id, waba_phone_number_id, waba_phone_number, waba_business_id
-        ) VALUES ($1, $2, $3, $4, $5)
-        ON CONFLICT (waba_id) 
-        DO UPDATE SET
-            waba_phone_number_id = EXCLUDED.waba_phone_number_id,
-            waba_phone_number = EXCLUDED.waba_phone_number,
-            waba_business_id = EXCLUDED.waba_business_id
-    """
     try:
-        result = await db_conn.execute_query(query, (int(waba_id), waba_id, str(waba_phone_number_id), waba_phone_number, waba_business_id))
+        result = await db_conn.execute_query("""
+            INSERT INTO services.whatsapp_business (
+                waba_id, waba_phone_id, waba_phone_number_id, waba_phone_number, waba_business_id
+            ) VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (waba_id) 
+            DO UPDATE SET
+                waba_phone_number_id = EXCLUDED.waba_phone_number_id,
+                waba_phone_number = EXCLUDED.waba_phone_number,
+                waba_business_id = EXCLUDED.waba_business_id
+        """, (int(waba_id), waba_id, str(waba_phone_number_id), waba_phone_number, waba_business_id))
         logging.info(f"Токен сохранён для waba_id {waba_id}, waba_phone_number_id {waba_phone_number_id}")
         return result
     except Exception as e:
@@ -109,12 +107,11 @@ async def refresh_whatsapp_token(short_access_token: str):
 
 # Периодическое обновление токена
 async def refresh_whatsapp_tokens_periodically(whatsapp_id: str, agent_id: str):
-    query = """
-        SELECT whatsapp_id, whatsapp_access_token, whatsapp_expires_at, business_name, business_id
+    records = await db_conn.execute_query("""
+        SELECT waba_id, waba_access_token, waba_expires_at, business_name, business_id
         FROM services.whatsapp_business
-        WHERE whatsapp_id = $1;
-    """
-    records = await db_conn.execute_query(query, (whatsapp_id,))
+        WHERE waba_id = $1;
+    """, (whatsapp_id,))
     now = datetime.now(timezone.utc)
     for rec in records:
         aid, enc_token, expires_at, biz_name, biz_id = rec
