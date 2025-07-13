@@ -6,8 +6,8 @@
     height: 100%;
     background-color: rgba(0, 0, 0, 0.251); 
     display: flex;
-    justify-content: center; /* Центрируем по горизонтали */
-    align-items: center; /* Центрируем по вертикали */
+    justify-content: center;
+    align-items: center;
     z-index: 1000;
     opacity: 0;
     visibility: hidden;
@@ -20,12 +20,12 @@
 }
 
 .modal-wrapper .modal-content {
-    width: 420px; /* Фиксированная ширина */
-    max-width: 100vw; /* Не больше ширины экрана */
-    height: 100vh; /* Полная высота экрана */
-    max-height: 100vh; /* Чтобы не выходило за границы */
+    width: 420px;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
     background-color: #101010;
-    box-shadow: none; /* Убираем тени, если мешают */
+    box-shadow: none;
     position: fixed;
     border-radius: 20px;
     box-shadow:
@@ -37,8 +37,8 @@
     box-sizing: border-box;
     overflow-y: auto;
     padding: 0;
-    overflow-y: scroll; /* Включаем вертикальный скролл */
-    scrollbar-width: none; /* Убираем стандартный скролл в Firefox */
+    overflow-y: scroll;
+    scrollbar-width: none;
 }
 
 .cover-image {
@@ -46,9 +46,9 @@
     top: 0;
     left: 0;
     width: 100%; 
-    height: 250px; /* Высота обложки */
-    background: url('') no-repeat center center; /* Устанавливаем фон с центровкой */
-    background-size: cover; /* Изображение заполняет блок, сохраняя пропорции */
+    height: 250px;
+    background: url('') no-repeat center center;
+    background-size: cover;
     z-index: 1; 
 }
 
@@ -60,18 +60,18 @@
 
 /* Цвет и стиль ползунка (скролла) */
 .modal-content::-webkit-scrollbar-thumb {
-    background: transparent; /* Прозрачный ползунок */
-    border-radius: 10px; /* Закругление */
-    transition: background 0.3s ease-in-out; /* Плавный переход цвета */
+    background: transparent;
+    border-radius: 10px;
+    transition: background 0.3s ease-in-out;
 }
 
 /* Ховер-эффект для ползунка */
 .modal-content:hover::-webkit-scrollbar-thumb {
-    background: #9b9b9b; /* Цвет при наведении */
+    background: #9b9b9b;
 }
 
 .modal-content:hover::-webkit-scrollbar-thumb:hover {
-    background: #717171; /* Цвет при активном наведении */
+    background: #717171;
 }
 
 /* Трек прокрутки остаётся прозрачным */
@@ -93,19 +93,17 @@
 
 .link-input {
     display: flex;
-    /* width: 360px; */
     align-items: center;
     gap: 10px;
     background-color: #1c1c1c;
     border: 1px solid #3a3a3a;
     border-radius: 30px;
     padding: 10px;
-    /* position: relative; */
     width: calc(100% - 20px);
 }
 
 .modal-content .link-input input {
-    padding: 10px; /* ваше значение для окна ввода ссылки */
+    padding: 10px;
 }
 
 .link-input input {
@@ -135,7 +133,6 @@
 }
 
 .add-link-button {
-    /* margin-top: 10px; */
     align-items: center;
     padding: 15px 20px;
     border-radius: 30px;

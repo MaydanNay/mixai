@@ -19,12 +19,52 @@ document.addEventListener("DOMContentLoaded", () => {
     const container = document.querySelector('.widget-container');
     const template = container.querySelector('.widget.template[data-type="image"]');
     const modal = document.getElementById('modal-image')
+    const blockLinkWrapper = imageForm.querySelector('.block-link-wrapper');
+    const blockLinkInput   = blockLinkWrapper.querySelector('.block-link');
+    const blockLinkIcon    = blockLinkWrapper.querySelector('.block-link-icon');
 
     let controller = new AbortController();
     let isSaving = false;
 
     // Включаем draggable‑лидер для блока изображения:
     makeBackgroundDraggable(imagePlaceholder, bgPositionInput);
+
+    // Возвращает путь к иконке, исходя из содержимого URL
+    function getPlatformIcon(url) {
+        const platforms = {
+            youtube: '/mixlink/widgets/images/youtube.png',
+            pinterest: '/mixlink/widgets/images/pinterest.png',
+            // x: '/mixlink/widgets/images/x.png',
+            instagram: '/mixlink/widgets/images/instagram.png',
+            default: '/mixlink/widgets/images/link.png',
+            whatsapp: '/mixlink/widgets/images/whatsapp.png',
+            telegram: '/mixlink/widgets/images/telegram.png',
+            artstation: '/mixlink/widgets/images/artstation.png',
+            behance: '/mixlink/widgets/images/behance.png',
+            facebook: '/mixlink/widgets/images/facebook.png',
+            spotify: '/mixlink/widgets/images/spotify.png',
+            tiktok: '/mixlink/widgets/images/tiktok.png'
+        };
+        for (const key in platforms) {
+            if (url.includes(key)) return platforms[key];
+        }
+        return platforms.default;
+    }
+
+    blockLinkInput.addEventListener('input', () => {
+        const url = blockLinkInput.value.trim();
+        if (!url) {
+            blockLinkIcon.classList.add('hidden');
+            return;
+        }
+
+        // Проверяем, есть ли схема
+        if (!/^https?:\/\//i.test(url)) return;
+
+        // Подставляем иконку
+        blockLinkIcon.src = getPlatformIcon(url);
+        blockLinkIcon.classList.remove('hidden');
+    });
 
     // В самом верху, после констант:
     function recalcBounds() {
@@ -66,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
         blockIdInput.value = '';
         deleteBlockBtn.style.display = "none";
         existingImageInput.value = '';
+        blockLinkIcon.classList.add('hidden');
         controller = new AbortController();
     }
 
@@ -81,6 +122,12 @@ document.addEventListener("DOMContentLoaded", () => {
         hiddenSizeInput.value = size;
         bgPositionInput.value = pos;
         blockUrlInput.value = url;
+        if (url) {
+            blockLinkIcon.src = getPlatformIcon(url);
+            blockLinkIcon.classList.remove('hidden');
+        } else {
+            blockLinkIcon.classList.add('hidden');
+        }
 
         // визуально
         sizeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.size === size));
