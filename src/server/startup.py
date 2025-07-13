@@ -2,6 +2,8 @@ import asyncio
 import logging
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
+from apscheduler.triggers.interval import IntervalTrigger
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from src.server.http_client import client 
 from src.database.db_connection import db_conn
@@ -10,11 +12,30 @@ from src.server.initializers.init_routes import init_routes
 from src.routers.private.init_crm import run_bot_crm_process
 from src.server.initializers.init_first_agent_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
+from src.modules.auth.waba.auth_waba.waba_refresh_token import refresh_whatsapp_tokens_periodically
 
 # sub-apps агентов
 from src.modules.bots.assistant.agent_server import assistant
 from src.modules.bots.foryouflowers.agent_server import consultant
 from src.modules.bots.auto_lider.agent_server import consultant_3
+
+# Инициализация планировщика
+scheduler = AsyncIOScheduler()
+
+async def periodic_token_refresh():
+    # Получаем только те WABA, у которых токен скоро истечёт (менее 15 дней)
+    query = """
+        SELECT waba_id, agent_id 
+        FROM services.whatsapp_business 
+        WHERE waba_expires_at < NOW() + INTERVAL '15 days'
+    """
+    records = await db_conn.execute_query(query)
+    for rec in records:
+        waba_id, agent_id = rec
+        await refresh_whatsapp_tokens_periodically(waba_id, agent_id)
+
+# Добавляем задачу в планировщик (обновление раз в день)
+scheduler.add_job(periodic_token_refresh, IntervalTrigger(days=1))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -43,8 +64,16 @@ async def lifespan(app: FastAPI):
     # task_ai = asyncio.create_task(telegram_bot(agent_id))
     
     try:
+        # Вызов обновления токенов сразу при старте
+        await periodic_token_refresh()
+        
+        # Запускаем планировщик при старте приложения
+        scheduler.start()
         yield
     finally:
+        # Останавливаем планировщик при завершении приложения
+        scheduler.shutdown()
+
         # Закрываем клиент при завершении работы приложения
         await pool_http.aclose()
         logging.info("HTTP-клиент закрыт.")
