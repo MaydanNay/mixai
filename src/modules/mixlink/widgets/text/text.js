@@ -150,33 +150,28 @@ document.addEventListener("DOMContentLoaded", function () {
     textForm.addEventListener("submit", async function(e) {
         e.preventDefault();
         if (isSaving) return;
-        isSaving = true;
-        saveButton.disabled = true;
-        saveButton.classList.add("disabled");
 
         // Проверяем заполненность полей
         const title = titleInput.value.trim();
         if (title.length > 100) {
             showNotification("Заголовок не должен превышать 100 символов");
-            isSaving = false;
-            saveButton.disabled = false;
             return;
         }
 
         const description = descriptionInput.value.trim();
         if (description.length > 1000) {
             showNotification("Описание не должно превышать 1000 символов");
-            isSaving = false;
-            saveButton.disabled = false;
             return;
         }
 
         if (title === "" && description === "") {
             showNotification("Заполните хотя бы заголовок или описание");
-            isSaving = false;
-            saveButton.disabled = false;
             return;
         }
+
+        isSaving = true;
+        saveButton.disabled = true;
+        saveButton.classList.add("disabled");
 
         const formData = new FormData(textForm);
         formData.append("block_type", textForm.dataset.type);

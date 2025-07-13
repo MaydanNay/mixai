@@ -276,18 +276,12 @@ document.addEventListener("DOMContentLoaded", () => {
     imageForm.addEventListener("submit", async e => {
         e.preventDefault();
         if (isSaving) return;
-        // isSaving = true;
-        // saveButton.disabled = true;
-        // saveButton.classList.add("disabled");
 
         // Проверка наличия блока и изображения
         const blockId = blockIdInput.value;
         const file = fileInput.files[0];
         if (!blockId && !file) {
             showNotification("Для нового блока необходимо загрузить изображение.");
-            // isSaving = false;
-            // saveButton.disabled = false;
-            // saveButton.classList.remove("disabled");
             return;
         }
 
@@ -295,9 +289,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const url = blockUrlInput.value.trim();
         if (url && !/^https?:\/\//i.test(url)) {
             showNotification("URL должен начинаться с http:// или https://");
-            // isSaving = false;
-            // saveButton.disabled = false;
-            // saveButton.classList.remove("disabled");
             return;
         }
 
