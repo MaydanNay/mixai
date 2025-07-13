@@ -32,11 +32,18 @@ cipher = Fernet(ENCRYPTION_KEY)
 class TokenRequest(BaseModel):
     code: str
 
+async def get_whatsapp_token(waba_id: str) -> str:
+    rows = await db_conn.execute_query("""
+        SELECT waba_access_token FROM services.whatsapp_business WHERE waba_id = $1
+    """, (waba_id,))
+    if not rows:
+        raise Exception(f"Токен для waba_id {waba_id} не найден")
+    enc_token = rows[0]["waba_access_token"]
+    return cipher.decrypt(enc_token.encode()).decode()
+
 def auth_whatsapp(private_router: APIRouter):
     @private_router.post('/oauth/whatsapp/assets')
     async def save_whatsapp_assets(data: dict):
-        logging.info(f"\nПолучены данные: {data}\n")
-
         waba_id = data.get('waba_id')
         waba_phone_number_id = data.get('phone_number_id')
         waba_business_id = data.get('business_id')
@@ -57,19 +64,25 @@ def auth_whatsapp(private_router: APIRouter):
         # if biz_details.get('verification_status') != 'verified':
         #     raise HTTPException(status_code=403, detail='Бизнес не верифицирован')
 
+        # Получаем токен для конкретного WABA
+        waba_access_token = await get_whatsapp_token(waba_id)
+
         # Получение предоставленных данных аккаунта WhatsApp Business
         waba_info = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}",
             params = {
                 "fields": "id,name,currency,owner_business_info",
-                "access_token": WHATSAPP_ACCESS_TOKEN})
+                "access_token": waba_access_token
+            }
+        )
         logging.info(f"\nПолучены предоставленные данные аккаунта WhatsApp Business: {json.dumps(waba_info, indent=4, ensure_ascii=False)}\n")
 
         # Подписка приложения на аккаунт WhatsApp Business
         subscription_waba = await make_api_call(
             url=f"https://graph.facebook.com/v22.0/{waba_id}/subscribed_apps", 
             method='POST', 
-            headers={'Authorization': f'Bearer {WHATSAPP_ACCESS_TOKEN}'})
+            headers={'Authorization': f'Bearer {waba_access_token}'}
+        )
         logging.info(f"\nПолучен подписка приложения на события WABA: {subscription_waba}\n")
 
         # Получение приложений, подписанных на аккаунт WhatsApp Business
@@ -85,7 +98,8 @@ def auth_whatsapp(private_router: APIRouter):
             waba_id=waba_id, 
             waba_phone_number_id=str(waba_phone_number_id),
             waba_phone_number=str(waba_phone_number),
-            waba_business_id=str(waba_business_id))
+            waba_business_id=str(waba_business_id)
+        )
         
         response = HTMLResponse(content=json.dumps({'success': True}), status_code=200)
         response.set_cookie(
