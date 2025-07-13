@@ -145,40 +145,18 @@ body.modal-open {
 /* Поле ссылки */
 .block-link {
     width: calc(100% - 40px);
-    /* padding: 20px 20px; */
-    padding: 20px 56px 20px 20px; /* справа оставляем место под иконку */
+    padding: 20px 20px;
     background-color: #1C1C1C;
     border: none;
     border-radius: 999px;
     color: #5D5D5D;
     border: 1px solid #3a3a3a;
     font-size: 16px;
-    box-sizing: border-box;
 }
 
 .block-link::placeholder {
-    color: #888;
+  color: #888;
 }
-
-/* CSS для позиционирования иконки в правом верхнем углу */
-.block-link-wrapper {
-    position: relative;
-    width: calc(100% - 40px);
-    margin: 0 auto;
-}
-.block-link-icon {
-    position: absolute;
-    top: 50%;
-    right: 16px;
-    width: 24px;
-    height: 24px;
-    transform: translateY(-50%);
-    pointer-events: none;
-}
-.block-link-icon.hidden {
-    display: none;
-}
-
 
 .button-container {
     display: flex;
