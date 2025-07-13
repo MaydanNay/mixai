@@ -66,13 +66,16 @@ async def lifespan(app: FastAPI):
     try:
         # Вызов обновления токенов сразу при старте
         await periodic_token_refresh()
-        
+
         # Запускаем планировщик при старте приложения
         scheduler.start()
         yield
     finally:
-        # Останавливаем планировщик при завершении приложения
-        scheduler.shutdown()
+        try:
+            scheduler.shutdown()
+        except AttributeError:
+           logging.warning("Scheduler already shut down or loop missing")
+           pass
 
         # Закрываем клиент при завершении работы приложения
         await pool_http.aclose()
