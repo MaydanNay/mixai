@@ -66,20 +66,31 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     
     
     @business_router.get("/business/waba", response_class=HTMLResponse)
-    async def get_whatsapp(request: Request, waba_id: str = Cookie(None)):        
-        rows = await db_conn.execute_query("""
-            SELECT waba_phone_number, waba_access_token
-            FROM services.whatsapp_business
-            WHERE waba_id = $1
-        """, (int(waba_id),))
-        if rows:
-            first = rows[0]
-            waba_phone_number = first["waba_phone_number"]
-            waba_access_token = first["waba_access_token"]
-        else:
-            waba_phone_number = "Неизвестно"
+    async def get_whatsapp(request: Request, waba_id: str = Cookie(None)):
+        error: str | None = None
+        waba_phone_number = "Неизвестно"
+        waba_access_token = None
+        
+        try:
+            if waba_id is None:
+                raise ValueError("Нет идентификатора WABA (cookie ‘waba_id’ не установлен)")
+            
+            rows = await db_conn.execute_query("""
+                SELECT waba_phone_number, waba_access_token
+                FROM services.whatsapp_business
+                WHERE waba_id = $1
+            """, (int(waba_id),))
+            if rows:
+                first = rows[0]
+                waba_phone_number = first["waba_phone_number"]
+                waba_access_token = first["waba_access_token"]
+        except Exception as e:
+            logging.error(f"Ошибка в get_whatsapp: {e}")
+            error = str(e)
+
         return templates.TemplateResponse(
-            "waba.html", {"request": request, "waba_phone_number": waba_phone_number, "waba_access_token": waba_access_token})
+            "waba.html", {"request": request, "waba_phone_number": waba_phone_number, "waba_access_token": waba_access_token, "error": error}
+        )
     
     @business_router.get("/business/waba/logout", response_class=HTMLResponse)
     async def logout(request: Request):

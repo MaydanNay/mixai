@@ -7,9 +7,25 @@
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/connections/info_sm.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
+    <style>
+        .notification.error {
+            padding: 12px;
+            margin: 16px 0;
+            border: 1px solid #e74c3c;
+            background-color: #fcebea;
+            color: #c0392b;
+            border-radius: 4px;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
+    {% if error %}
+    <div class="notification error">
+        {{ error }}
+    </div>
+    {% endif %}
+
     <div class="header">
         <div class="header-title">WhatsApp</div>
         <div class="header-right">
