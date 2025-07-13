@@ -14,7 +14,7 @@
     transition: visibility 0.3s, opacity 0.3s ease-in-out;
 }
 
-.modal-wrapper .modal.visible {
+.modal-wrapper .modal.active {
     visibility: visible;
     opacity: 1;
 }
@@ -29,8 +29,8 @@
     position: fixed;
     border-radius: 20px;
     box-shadow:
-    -3px -3px 0 #000000,
-     2px 2px 0 #3B3B3B;
+        -3px -3px 0 #000000,
+        2px 2px 0 #3B3B3B;
     top: 0px;
     left: 50%;
     transform: translateX(-50%);
