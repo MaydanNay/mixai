@@ -1,3 +1,8 @@
+/* Отключаем скролл страницы при открытии модалки */
+body.modal-open {
+    overflow: hidden;
+}
+
 #modal-image {
     position: fixed;
     top: 0;
@@ -13,15 +18,9 @@
     opacity: 0;
     transition: opacity 0.3s ease-in-out, visibility 0.3s;
 }
-
 #modal-image.active {
     visibility: visible;
     opacity: 1;
-}
-
-/* Отключаем скролл страницы при открытии модалки */
-body.modal-open {
-    overflow: hidden;
 }
 
 /* Загрузка изображения */
@@ -44,14 +43,12 @@ body.modal-open {
     background-size: cover;
     background-repeat: no-repeat;
 }
-
 .image-placeholder {
     width: 400px;
     height: 300px;
     overflow: hidden;
     position: relative;
 }
-
 .image-placeholder > * {
     pointer-events: none;
 }
@@ -62,20 +59,17 @@ body.modal-open {
     height: 180px;
     margin-top: 10px;
 }
-
 .image-placeholder.small {
     width: 180px;
     height: 180px;
     margin-right: 172px;
     margin-top: 10px;
 }
-
 .image-placeholder img {
     width: 50px;
     height: 50px;
     opacity: 0.7;
 }
-
 /* Плейсхолдер для изображения */
 #image-placeholder {
     transition: background-position 0.3s ease;
@@ -96,7 +90,7 @@ body.modal-open {
 }
 
 /* под вопросом */
-/* .size-button {
+.size-button {
     background-color: #1a1a1a;
     color: #CFCFCF;
     border: 1px solid #444;
@@ -106,7 +100,7 @@ body.modal-open {
     font-size: 15px;
     cursor: pointer;
     transition: background 0.3s;
-} */
+}
 
 .size-button.active {
     border-color: #CFCFCF;
@@ -121,21 +115,8 @@ body.modal-open {
     border-radius: 999px;
     color: #5D5D5D;
     border: 1px solid #3a3a3a;
-    font-size: 16px;
+    font-size: 15px;
 }
-
-/* Поле ссылки */
-.block-link {
-    width: 100%;
-    padding: 10px 16px;
-    background-color: #1f1f1f;
-    border: none;
-    border-radius: 999px;
-    color: white;
-    margin-bottom: 20px;
-    font-size: 14px;
-}
-
 .block-link::placeholder {
   color: #888;
 }
