@@ -156,7 +156,10 @@ document.addEventListener("DOMContentLoaded", () => {
     imagePlaceholder.addEventListener("click", () => {
         if (!imagePlaceholder.style.backgroundImage) fileInput.click();
     });
-    changeImageBtn.addEventListener("click", () => fileInput.click());
+    changeImageBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        fileInput.click();
+    });
 
     // Обработчик изменения файла
     fileInput.addEventListener("change", () => {
