@@ -35,7 +35,7 @@ class TokenRequest(BaseModel):
 async def get_whatsapp_token(waba_id: str) -> str:
     rows = await db_conn.execute_query("""
         SELECT waba_access_token FROM services.whatsapp_business WHERE waba_id = $1
-    """, (waba_id,))
+    """, (int(waba_id),))
     if not rows:
         raise Exception(f"Токен для waba_id {waba_id} не найден")
     enc_token = rows[0]["waba_access_token"]
