@@ -145,7 +145,12 @@ document.addEventListener("DOMContentLoaded", () => {
             imagePlaceholder.classList.toggle("large", chosenSize === "large");
             imagePlaceholder.classList.toggle("small", chosenSize === "small");
 
+            // Пересчитываем границы
             recalcBounds(); 
+
+            // Сразу же забираем новую, скорректированную позицию
+            const newPos = imagePlaceholder.style.backgroundPosition;
+            bgPositionInput.value = newPos;
         });
     });
 
