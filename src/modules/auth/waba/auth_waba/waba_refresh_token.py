@@ -120,12 +120,17 @@ async def refresh_whatsapp_tokens_periodically(whatsapp_id: str, agent_id: str):
             refreshed = await refresh_whatsapp_token(current)
             logging.info(f"refresh_whatsapp_token {json.dumps(refreshed, indent=4,ensure_ascii=False)}")
 
+            expires = refreshed.get("expires_in")
+            if expires is None:
+                # задаём свой дефолт или логируем предупреждение
+                expires = 60 * 60 * 24 * 60  # например, 60 дней
+
             await save_whatsapp_token(
                 waba_id=aid,
                 business_id=biz_id,
                 business_name=biz_name,
                 agent_id=agent_id,
-                access_token=refreshed["access_token"],
-                expires_in=refreshed["expires_in"]
+                waba_access_token=refreshed["access_token"],
+                waba_expires_at=expires
             )
             logging.info(f"Токен обновлён для whatsapp_id {aid}, expires_at {refreshed['expires_in']}")
