@@ -4,15 +4,12 @@ export function makeBackgroundDraggable(element, posInput) {
     element.style.touchAction = 'none';
     element.style.userSelect  = 'none';
     element.style.backgroundRepeat = 'no-repeat';
-    if (!element.style.backgroundPosition) {
-        element.style.backgroundPosition = '0px 0px';
-    }
+    if (!element.style.backgroundPosition) element.style.backgroundPosition = '0px 0px';
 
     let isDragging = false, startX = 0, startY = 0, initX = 0, initY = 0;
 
     function onDown(e) {
         if (!element.style.backgroundImage) return;
-
         isDragging = true;
         startX = e.clientX;
         startY = e.clientY;
@@ -21,6 +18,7 @@ export function makeBackgroundDraggable(element, posInput) {
         initX = isNaN(sx) ? 0 : sx;
         initY = isNaN(sy) ? 0 : sy;
 
+        element.classList.add('dragging');
         element.style.cursor = 'grabbing';
         element.setPointerCapture(e.pointerId);
         e.preventDefault();
@@ -44,15 +42,12 @@ export function makeBackgroundDraggable(element, posInput) {
         if (isDragging) {
             element.releasePointerCapture(e.pointerId);
             
-           // зафиксируем итоговые границы на всякий случай
-           const [fx, fy] = element.style.backgroundPosition.match(/-?\d+/g).map(Number);
-           const minX = +element.dataset.minX || 0;
-           const minY = +element.dataset.minY || 0;
-           const clampedX = Math.max(minX, Math.min(0, fx));
-           const clampedY = Math.max(minY, Math.min(0, fy));
-           element.style.backgroundPosition = `${clampedX}px ${clampedY}px`;
+            // Читаем текущую позицию из стиля
+            const pos = element.style.backgroundPosition;
+            posInput.value = pos;
 
-            posInput.value = element.style.backgroundPosition;
+            // Убираем класс dragging и сбрасываем курсор
+            element.classList.remove('dragging');
         }
         isDragging = false;
         element.style.cursor = 'grab';

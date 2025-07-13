@@ -43,9 +43,6 @@ document.addEventListener("DOMContentLoaded", () => {
         imagePlaceholder.dataset.minY = ch - nh * scale;
 
         // Опционально: скорректировать текущую позицию, если она вышла за границы
-        // const [x0, y0] = imagePlaceholder.style.backgroundPosition
-        //     .match(/(-?\d+)px\s+(-?\d+)px/)
-        //     .slice(1).map(Number);
         const [x0, y0] = match.slice(1).map(Number);
 
         const x1 = Math.max(+imagePlaceholder.dataset.minX, Math.min(0, x0));
