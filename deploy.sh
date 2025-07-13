@@ -8,7 +8,6 @@ docker builder prune -f
 
 echo
 echo "=== 2. Переходим в папку проекта и обновляем код ==="
-cd mixai
 git pull origin main
 
 echo

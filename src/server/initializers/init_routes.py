@@ -1,3 +1,4 @@
+import os
 from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 
@@ -14,6 +15,18 @@ from src.routers.mixlink_router import mixlink_router
 async def init_routes(app: FastAPI):
     """Инициализация роутеров"""
     
+    # Список директорий, которые будут монтироваться
+    dirs_to_create = [
+        ".uploads/business_profile",
+        ".uploads/manager_profile",
+        ".uploads",
+        ".download",
+    ]
+
+    # Создаём все необходимые директории, если их нет
+    for d in dirs_to_create:
+        os.makedirs(d, exist_ok=True)
+
     # Инициализация crm 
     app.include_router(crm_router)
 
