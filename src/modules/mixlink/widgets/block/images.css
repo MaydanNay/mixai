@@ -2,6 +2,9 @@
 body.modal-open {
     overflow: hidden;
 }
+.hidden {
+    display: none !important;
+}
 
 #modal-image {
     position: fixed;
