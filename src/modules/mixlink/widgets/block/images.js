@@ -20,8 +20,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const template = container.querySelector('.widget.template[data-type="image"]');
     const modal = document.getElementById('modal-image')
     const blockLinkWrapper = imageForm.querySelector('.block-link-wrapper');
-    const blockLinkInput   = blockLinkWrapper.querySelector('.block-link');
-    const blockLinkIcon    = blockLinkWrapper.querySelector('.block-link-icon');
+    const blockLinkInput = blockLinkWrapper.querySelector('.block-link');
+    const blockLinkIcon = blockLinkWrapper.querySelector('.block-link-icon');
 
     let controller = new AbortController();
     let isSaving = false;
@@ -53,13 +53,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     blockLinkInput.addEventListener('input', () => {
         const url = blockLinkInput.value.trim();
-        if (!url) {
+
+        if (!/^https?:\/\//i.test(url)) {
             blockLinkIcon.classList.add('hidden');
+            blockLinkIcon.removeAttribute('src');
             return;
         }
-
-        // Проверяем, есть ли схема
-        if (!/^https?:\/\//i.test(url)) return;
 
         // Подставляем иконку
         blockLinkIcon.src = getPlatformIcon(url);
@@ -107,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
         deleteBlockBtn.style.display = "none";
         existingImageInput.value = '';
         blockLinkIcon.classList.add('hidden');
+        blockLinkIcon.removeAttribute('src');
         controller = new AbortController();
     }
 
@@ -122,11 +122,12 @@ document.addEventListener("DOMContentLoaded", () => {
         hiddenSizeInput.value = size;
         bgPositionInput.value = pos;
         blockUrlInput.value = url;
-        if (url) {
+        if (/^https?:\/\//i.test(url)) {
             blockLinkIcon.src = getPlatformIcon(url);
             blockLinkIcon.classList.remove('hidden');
         } else {
             blockLinkIcon.classList.add('hidden');
+            blockLinkIcon.removeAttribute('src');
         }
 
         // визуально

@@ -101,7 +101,6 @@ body.modal-open {
     cursor: pointer;
     transition: background 0.3s;
 }
-
 .size-button.active {
     border-color: #CFCFCF;
 }
@@ -119,6 +118,14 @@ body.modal-open {
 }
 .block-link::placeholder {
   color: #888;
+}
+
+.block-link-icon {
+    position: absolute;
+    top: 16px;
+    right: 12px;
+    width: 26px;
+    height: 26px;
 }
 
 .button-container {
