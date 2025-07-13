@@ -11,7 +11,11 @@ __pycache__/
 
 # Игнорируем дополнительные директории
 .temp/
-# .download/
+.download/audios
+.download/images
+.uploads/business_profile
+.uploads/manager_profile
+
 bouquets_recipes_images
 bouquets_showcase_images
 items_catalog_images
