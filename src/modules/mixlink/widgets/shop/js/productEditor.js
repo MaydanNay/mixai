@@ -127,10 +127,15 @@ function renderThumbnails() {
         shopEditorPreviewImgs.insertBefore(shopEditorAddMoreBtn, shopEditorPreviewImgs.firstChild);
     }
 
-    // 2) Удаляем все старые миниатюры (<img>), но оставляем кнопку
-    shopEditorPreviewImgs.querySelectorAll('img').forEach(img => {
-        if (img !== shopEditorAddMoreBtn) img.remove();
+    // 2) Удаляем все старые миниатюры — именно .thumbnail-wrapper, а не все img
+    shopEditorPreviewImgs.querySelectorAll('.thumbnail-wrapper').forEach(wrapper => {
+        wrapper.remove();
     });
+
+    // // 2) Удаляем все старые миниатюры (<img>), но оставляем кнопку
+    // shopEditorPreviewImgs.querySelectorAll('img').forEach(img => {
+    //     if (img !== shopEditorAddMoreBtn) img.remove();
+    // });
 
     // 3) Показываем или прячем кнопку в зависимости от наличия файлов
     shopEditorAddMoreBtn.style.display = allFiles.length ? 'inline-flex' : 'none'

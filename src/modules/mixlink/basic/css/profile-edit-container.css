@@ -89,9 +89,9 @@
 }
 
 
-@media (max-width: 768px) {
-.remove-avatar-btn,
-.remove-link-btn {
-    right: 130px;
-}
+@media (max-width: 400px) {
+    .remove-avatar-btn,
+    .remove-link-btn {
+        right: 130px;
+    }
 }
