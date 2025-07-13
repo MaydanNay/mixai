@@ -1,4 +1,4 @@
-const LoadingOverlay = (function() {
+export const LoadingOverlay = (function() {
     // Класс для оверлея и спиннера
     const OVERLAY_CLASS = 'loading-overlay';
     const SPINNER_CLASS = 'loading-spinner';

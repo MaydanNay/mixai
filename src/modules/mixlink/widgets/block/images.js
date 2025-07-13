@@ -1,7 +1,7 @@
 import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveBlock, deleteBlock } from '/mixlink/widgets/block/siteManager.js';
 import { makeBackgroundDraggable } from '/mixlink/basic/js/dragUtils.js';
-import { LoadingOverlay } from '/mixlink/widgets/block/overlayLoaders.js';
+import { LoadingOverlay } from '/mixlink/basic/js/overlayLoaders.js';
 
 document.addEventListener("DOMContentLoaded", () => {
     const saveButton = document.getElementById("save-image-button");

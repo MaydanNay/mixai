@@ -1,3 +1,5 @@
+import { LoadingOverlay } from '/mixlink/basic/js/overlayLoaders.js';
+
 // Функция для создания товаров
 function createProductCard(product, isPreview = false) {
     const card = document.createElement("div");

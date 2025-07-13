@@ -1,5 +1,5 @@
 import { closeModal } from '/mixlink/widgets/block/modalUtils.js';
-import { LoadingOverlay } from '/mixlink/widgets/block/overlayLoaders.js';
+import { LoadingOverlay } from '/mixlink/basic/js/overlayLoaders.js';
 
 export async function saveBlock(modal, formData, signal) {
     console.log("Отправка данных:", [...formData.entries()]);
