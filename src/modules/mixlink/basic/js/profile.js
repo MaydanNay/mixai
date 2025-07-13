@@ -1,5 +1,4 @@
 import { makeBackgroundDraggable } from '/mixlink/basic/js/dragUtils.js';
-import { LoadingOverlay } from '/mixlink/basic/js/overlayLoaders.js';
 
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById('edit-profile-form');
