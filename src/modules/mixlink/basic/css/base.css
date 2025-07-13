@@ -9,7 +9,6 @@ body {
     overflow-x: hidden;
     font-family: 'Montserrat', sans-serif;
     scrollbar-width: thin;
-    /* scrollbar-color: #3B3B3B #101010; */
 }
 
 ::-webkit-scrollbar {
@@ -104,11 +103,11 @@ body {
 .avatar-wrapper {
     position: relative;
     display: inline-block;
-    width: 120px; /* Размер аватарки */
+    width: 120px;
     height: 120px;
-    border-radius: 50%; /* Круглая форма */
-    background-color: #565656; /* Цвет фона (как фон страницы) */
-    border: 2px solid #101010; /* Цвет рамки */
+    border-radius: 50%;
+    background-color: #565656;
+    border: 2px solid #101010;
     overflow: hidden;
     cursor: pointer;
 }
@@ -116,11 +115,11 @@ body {
 .avatar {
     width: 100%;
     height: 100%;
-    object-fit: cover; /* Изображение полностью заполняет круг */
+    object-fit: cover;
 }
 
 .avatar-wrapper:hover {
-    border-color: #565656; /* Меняем цвет рамки при наведении */
+    border-color: #565656;
 }
 
 .input-container {
@@ -137,7 +136,7 @@ body {
     background-color: #1C1C1C;
     border: 1px solid #3a3a3a;
     width: 80%;
-    border-radius: 40px; /* Скругление 40px */
+    border-radius: 40px;
     padding: 20px;
     font-family: 'Montserrat', sans-serif;
     font-size: 15px;
@@ -164,7 +163,7 @@ body {
 }
 
 #page-description::-webkit-scrollbar {
-    display: none; /* Для Chrome, Safari, Edge */
+    display: none;
 }
 
 input, textarea {
@@ -212,28 +211,28 @@ textarea {
 
 .close-modal-button {
     position: absolute;
-    top: 18px; /* Отступ сверху */
-    right: 12px; /* Отступ справа */
+    top: 18px;
+    right: 12px;
     background: none;
     border: none;
     cursor: pointer;
-    z-index: 10; /* Убедиться, что кнопка выше других элементов */
-    transition: transform 0.2s ease, opacity 0.2s ease; /* Анимация для эффекта */
+    z-index: 10;
+    transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
 .close-modal-button img {
-    width: 38px; /* Размер иконки */
+    width: 38px;
     height: 38px;
-    transition: filter 0.2s ease; /* Анимация для изменения цвета */
+    transition: filter 0.2s ease;
 }
 
 .close-modal-button:hover {
-    transform: scale(1.2); /* Увеличиваем кнопку при наведении */
-    opacity: 0.9; /* Лёгкое уменьшение прозрачности */
+    transform: scale(1.2);
+    opacity: 0.9;
 }
 
 .close-modal-button:hover img {
-    filter: brightness(1.2); /* Лёгкое увеличение яркости иконки */
+    filter: brightness(1.2);
 }
 
 
