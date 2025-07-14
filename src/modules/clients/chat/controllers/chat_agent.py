@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisc
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
+from src.database.db_queries_history import insert_bot_customer_messages
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.clients.chat.controllers.conn_manager import ConnectionAgent
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
@@ -88,12 +89,12 @@ def chat_agent(mixs_router: APIRouter, templates):
                 # Обрабатываем сообщения пользователя
                 user_msg = data.get("message", "")
                 # --- СОХРАНЯЕМ сообщение пользователя в память ---
-                await bot_db.insert_bot_customer_messages(
+                await insert_bot_customer_messages(
+                    business_id=business_id,
                     agent_id=agent_id,
+                    service="ws",
                     customer_id=business_id,
-                    user_message={"role": "user", "content": user_msg},
-                    assistant_response=None,
-                    business_response=None,
+                    customer_message={"role": "user", "content": user_msg},
                 )
                 try:
                     bot_handler = await get_bot_handler(agent_id, access_token, manager, customer_name)
