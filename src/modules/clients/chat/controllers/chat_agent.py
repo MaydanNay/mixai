@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisc
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
 from src.modules.auth.instagram.send_message_instagram import send_message_user
-from src.modules.clients.chat.controllers.conn_manager import ConnectionAgentManager
+from src.modules.clients.chat.controllers.conn_manager import ConnectionAgent
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from fastapi import WebSocket, Depends, WebSocketDisconnect
@@ -32,9 +32,9 @@ def chat_agent(mixs_router: APIRouter, templates):
     # agent_name = "foryouflowers"
     
     _bot_handlers = {}
-    manager = ConnectionAgentManager()
+    manager = ConnectionAgent()
 
-    async def get_bot_handler(agent_id: str, access_token: str, manager: ConnectionAgentManager, customer_name: str) -> UserMessageHandler:
+    async def get_bot_handler(agent_id: str, access_token: str, manager: ConnectionAgent, customer_name: str) -> UserMessageHandler:
         if agent_id not in _bot_handlers:
             handler = UserMessageHandler(
                 agent_id, 
@@ -77,7 +77,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         agent_id = result[0]["agent_id"]
         
         # Регистрируем и запускаем websocket
-        await manager.connect(websocket, agent_id)
+        await manager.connect_agent(websocket, agent_id)
         try:
             while True:
                 try:
@@ -107,7 +107,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         except Exception as e:
             logger.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
-            manager.disconnect(websocket, business_id)
+            manager.disconnect_agent(websocket, business_id)
             try:
                 await websocket.close()
             except:
