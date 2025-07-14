@@ -1,3 +1,25 @@
+/* Вот новые css для восстановления чата с агентом */
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+}
+#chat-app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;       /* или 100% если родитель уже full-screen */
+    max-width: 360px;     /* по желанию ограничить ширину */
+    margin: 0 auto;       /* центрирование на десктопе */
+    background-color: #101010;
+}
+
+
+
+
+
+
+
+
 body #chat-messages{
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -33,22 +55,12 @@ body #chat-messages{
 
 /* Диалог чата: занимает оставшееся пространство между заголовком и областью ввода */
 .chat-dialog {
-    flex: 1;
+    /* flex: 1; это я закоментил чтобы починить чат агента*/
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     background-color: #101010;
     overflow: hidden;
-}
-.chat-dialog {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    background-color: #101010;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    z-index: 100;
 }
 /* Фиксированная шапка диалога */
 .chat-dialog-header {
@@ -81,7 +93,6 @@ body #chat-messages{
     flex-direction: column;
     justify-content: center;
 }
-
 .chat-name {
     font-size: 15px;
     font-weight: bold;
@@ -93,7 +104,6 @@ body #chat-messages{
     text-overflow: ellipsis;
     max-width: 245px;
 }
-
 .chat-status {
     font-size: 11px;
     color: #5D5D5D;
@@ -104,7 +114,7 @@ body #chat-messages{
 /* Область сообщений – прокручивается */
 .chat-messages {
     flex: 1 1 auto;
-    display: flex;
+    /* display: flex; это я закоментил чтобы починить чат агента */
     flex-direction: column;
     overflow-y: auto;
     padding: 15px;
@@ -113,10 +123,10 @@ body #chat-messages{
 }
 
 /* Псевдоэлемент, занимающий всё свободное пространство сверху */
-.chat-messages::before {
+/* .chat-messages::before {
     content: "";
     flex: 1;
-}
+} */
 
 /* Базовый стиль сообщения */
 .chat-message {

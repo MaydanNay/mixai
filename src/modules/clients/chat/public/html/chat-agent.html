@@ -5,44 +5,44 @@
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/chat/css/chats.css">
     <link rel="stylesheet" href="/chat/css/chat.css">
     <link rel="stylesheet" href="/chat/css/attach.css">
     <link rel="stylesheet" href="/chat/css/gallery.css">
 {% endblock %}
 
 {% block content %}
-    <!-- Фиксированный заголовок приложения -->
-    <div class="chat-header">
-        <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
-        <h1>Чат-бот</h1>
-    </div>
-
-    <!-- Опциональная шапка диалога -->
-    <div class="chat-dialog-header">
-        <img src="/chat/images/defaultavatar.png" alt="Bot Avatar" class="dialog-avatar">
-        <div class="chat-info">
-            <p class="chat-name" id="chat-title">AI-помощник</p>
-            <p class="chat-status">Всегда онлайн</p>
+    <div id="chat-app">
+        <!-- Фиксированный заголовок приложения -->
+        <div class="chat-header">
+            <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
+            <h1>Чат-бот</h1>
         </div>
-    </div>
 
-    <!-- Диалог: прокручивается только область сообщений -->
-    <div class="chat-dialog">
-        <div class="chat-messages" id="chat-messages">
+        <!-- Опциональная шапка диалога -->
+        <div class="chat-dialog-header">
+            <img src="/chat/images/defaultavatar.png" alt="Bot Avatar" class="dialog-avatar">
+            <div class="chat-info">
+                <p class="chat-name" id="chat-title">AI-помощник</p>
+                <p class="chat-status">Всегда онлайн</p>
+            </div>
         </div>
-    </div>
 
-    <!-- Фиксированная область ввода сообщения -->
-    <div class="chat-input-container">
-        <button class="attach-button">
-            <img src="/chat/images/pip.png" alt="Attach" class="attach-icon">
-        </button>
-        <div class="attached-media-container" id="attached-media-container"></div>
-        <textarea id="message-input" placeholder="Введите сообщение"></textarea>
-        <button class="send-button">
-            <img src="/chat/images/send.png" alt="Send" class="send-icon">
-        </button>
+        <!-- Диалог: прокручивается только область сообщений -->
+        <div class="chat-dialog">
+            <div class="chat-messages" id="chat-messages"></div>
+        </div>
+
+        <!-- Фиксированная область ввода сообщения -->
+        <div class="chat-input-container">
+            <button class="attach-button">
+                <img src="/chat/images/pip.png" alt="Attach" class="attach-icon">
+            </button>
+            <div class="attached-media-container" id="attached-media-container"></div>
+            <textarea id="message-input" placeholder="Введите сообщение"></textarea>
+            <button class="send-button">
+                <img src="/chat/images/send.png" alt="Send" class="send-icon">
+            </button>
+        </div>
     </div>
 {% endblock %}
 
