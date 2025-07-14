@@ -5,15 +5,6 @@
     height: 100vh;       /* или 100% если родитель уже full-screen */
 }
 
-#chat-agent {
-    max-width: 70%;
-}
-
-
-
-
-
-
 
 body #chat-messages{
     scrollbar-width: none;

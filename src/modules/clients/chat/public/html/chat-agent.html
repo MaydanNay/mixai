@@ -13,10 +13,10 @@
 {% block content %}
     <div id="chat-app">
         <!-- Фиксированный заголовок приложения -->
-        <div class="chat-header">
+        <!-- <div class="chat-header">
             <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
             <h1>Чат-бот</h1>
-        </div>
+        </div> -->
 
         <!-- Опциональная шапка диалога -->
         <div class="chat-dialog-header">
@@ -25,6 +25,11 @@
                 <p class="chat-name" id="chat-title">AI-помощник</p>
                 <p class="chat-status">Всегда онлайн</p>
             </div>
+
+            <button class="close-button" id="close-button" onclick="window.location.href='/mixlink'">
+                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button>
+            
         </div>
 
         <!-- Диалог: прокручивается только область сообщений -->
