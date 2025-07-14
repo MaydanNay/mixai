@@ -45,59 +45,6 @@ let original = null;
 let dragEl = null;
 let offsetX = 0;
 let offsetY = 0;
-
-// // Функция для перемещения элемента перетаскивания
-// function moveAt(pageX, pageY) {
-//     dragEl.style.left = `${pageX - offsetX}px`;
-//     dragEl.style.top  = `${pageY - offsetY}px`;
-// }
-
-// function onPointerDown(e) {
-//     original = e.currentTarget;
-//     dragEl = original.cloneNode(true);
-
-//     // Рассчитываем смещение относительно курсора
-//     const rect = original.getBoundingClientRect();
-//     offsetX = e.clientX - rect.left;
-//     offsetY = e.clientY - rect.top;
-
-//     // Подготовка элемента для перетаскивания
-//     dragEl.style.position = 'absolute';
-//     dragEl.style.zIndex = 1000;
-//     dragEl.style.pointerEvents = 'none';
-//     document.body.appendChild(dragEl);
-//     moveAt(e.pageX, e.pageY);
-
-//     // Слушатели для перетаскивания
-//     document.addEventListener('pointermove', onPointerMove);
-//     document.addEventListener('pointerup', onPointerUp, { once: true });
-//     e.preventDefault();
-// }
-
-// function onPointerMove(e) {
-//     moveAt(e.pageX, e.pageY);
-//     e.preventDefault();
-// }
-
-// function onPointerUp(e) {
-//     document.removeEventListener('pointermove', onPointerMove);
-//     const dropWrapper = e.target.closest('.thumbnail-wrapper');
-//     if (dropWrapper && shopEditorPreviewImgs.contains(dropWrapper) && original.parentElement === shopEditorPreviewImgs) {
-//         const from = Number(original.dataset.index);
-//         const wrappers = Array.from(shopEditorPreviewImgs.children);
-//         const to = wrappers.indexOf(dropWrapper);
-//         if (from !== to && to !== -1) {
-//             const moved = allFiles.splice(from, 1)[0];
-//             allFiles.splice(to, 0, moved);
-//             renderThumbnails();
-//         }
-//     }
-//     dragEl.remove();
-//     dragEl = null;
-//     original = null;
-//     e.preventDefault();
-// }
-
 let thumbsSortable = null;
 
 function enableThumbsSorting() {
@@ -119,8 +66,8 @@ function enableThumbsSorting() {
 
 
 function renderThumbnails() {
-    // // Очищаем контейнер
-    // shopEditorPreviewImgs.innerHTML = "";
+    // Очищаем контейнер
+    shopEditorPreviewImgs.innerHTML = "";
 
     // 1) Перемещаем кнопку «Загрузить ещё» в начало контейнера, если она там ещё не лежит
     if (shopEditorAddMoreBtn.parentNode !== shopEditorPreviewImgs) {
@@ -132,11 +79,6 @@ function renderThumbnails() {
         wrapper.remove();
     });
 
-    // // 2) Удаляем все старые миниатюры (<img>), но оставляем кнопку
-    // shopEditorPreviewImgs.querySelectorAll('img').forEach(img => {
-    //     if (img !== shopEditorAddMoreBtn) img.remove();
-    // });
-
     // 3) Показываем или прячем кнопку в зависимости от наличия файлов
     shopEditorAddMoreBtn.style.display = allFiles.length ? 'inline-flex' : 'none'
 
@@ -147,18 +89,19 @@ function renderThumbnails() {
         thumb.classList.toggle("active-thumb", idx === 0);
         thumb.style.width = thumb.style.height = "70px";
         thumb.style.objectFit = "contain";
-        // thumb.style.borderRadius = "8px";
         thumb.draggable = false;
 
         // Клик для смены активного изображения
-        thumb.addEventListener("click", () => {
+        thumb.addEventListener("click", (e) => {
             e.stopPropagation();
 
+            // Обновляем главное превью
             shopEditorPreviewImg.src = url;
+
+            // Снимаем у всех миниатюр класс активного
             shopEditorPreviewImgs.querySelectorAll("img").forEach(img => img.classList.remove('active-thumb'));
             thumb.classList.add('active-thumb');
         });
-        // thumb.addEventListener("pointerdown", onPointerDown);
 
         // 2) Кнопка удаления
         const del = document.createElement("button");
@@ -180,8 +123,7 @@ function renderThumbnails() {
 
         shopEditorPreviewImgs.appendChild(wrapper);
     });
-    // enableThumbsSorting();
-
+    enableThumbsSorting();
 }
 
 // Функция для сброса формы редактирования товара
@@ -208,12 +150,6 @@ function resetEditForm() {
 
     // Прячем кнопки
     if (shopEditorAddMoreBtn) shopEditorAddMoreBtn.style.display = "none";
-
-    // shopEditorPreviewImgs.querySelectorAll("img").forEach(thumb => {
-    //     const { click, pointerdown } = JSON.parse(thumb.dataset.listeners || "{}");
-    //     if (click) thumb.removeEventListener("click", click);
-    //     if (pointerdown) thumb.removeEventListener("pointerdown", pointerdown);
-    // });
 }
 
 // Функция для открытия модального окна редактирования товара
@@ -247,5 +183,4 @@ function initModalHandlers() {
     shopModal?.addEventListener('click', e => { 
         if (e.target === shopModal) closeShopModal(); 
     });
-    enableThumbsSorting();
 }
