@@ -12,10 +12,9 @@ function showNotification(message) {
     notification.querySelector(".close-btn").addEventListener("click", function () {
         notification.remove();
     });
-
     setTimeout(() => {
         notification.remove();
-    }, 7000);
+    }, 5000);
 }
 
 // Функция для создания контейнера уведомлений

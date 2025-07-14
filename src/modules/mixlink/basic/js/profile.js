@@ -1,8 +1,6 @@
 import { makeBackgroundDraggable } from '/mixlink/basic/js/dragUtils.js';
 
 document.addEventListener("DOMContentLoaded", () => {
-    console.log('profile.js загружен');
-
     const form = document.getElementById('edit-profile-form');
     const desc = document.getElementById('page-description');
     const counter = document.getElementById('char-counter');
@@ -112,7 +110,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {
-        console.log('Клик по удалить обложку');
         try {
             const response = await fetch('/mixlink/delete/avatar', { method: 'POST' });
             if (response.ok) {
