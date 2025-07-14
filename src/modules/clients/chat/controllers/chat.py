@@ -137,14 +137,15 @@ def chat(mixs_router: APIRouter, templates):
         if current_user is None:
             return RedirectResponse(url=f"/business/login", status_code=303)
 
-        business_id = str(current_user.get("business_id"))
+        # business_id = str(current_user.get("business_id"))
+        agent_id = str(current_user.get("agent_id"))
 
         # Определяем, владеет ли этой страницей текущий пользователь
         is_owner = False
         if current_user:
             is_owner = bool(current_user.get("mxr"))
 
-        ready = await a(business_id)
+        ready = await a(agent_id)
 
         return ready
 
