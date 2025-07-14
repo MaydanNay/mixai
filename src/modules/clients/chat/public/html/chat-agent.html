@@ -8,10 +8,23 @@
     <link rel="stylesheet" href="/chat/css/chat.css">
     <link rel="stylesheet" href="/chat/css/attach.css">
     <link rel="stylesheet" href="/chat/css/gallery.css">
+    <style>
+        .clear-history-button {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            margin-right: 8px; /* перед кнопкой закрытия */
+            color: #C0C0C0;
+        }
+        .clear-history-button:hover {
+            color: #FFF;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
-    <div id="chat-app">
+    <div id="chat-app" data-customer-id="{{ business_id }}">
         <!-- Фиксированный заголовок приложения -->
         <!-- <div class="chat-header">
             <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
@@ -26,7 +39,13 @@
                 <p class="chat-status">Всегда онлайн</p>
             </div>
 
-            <button class="close-modal-button">
+            <!-- Кнопка «Очистить историю» -->
+            <button id="clear-history" class="clear-history-button" title="Очистить историю">
+                🗑️
+            </button>
+
+            <!-- Кнопка «Закрыть» -->
+            <button class="close-modal-button" id="close-button" onclick="window.location.href='/business/agent'">
                 <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
             </button>
 

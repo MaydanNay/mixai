@@ -96,4 +96,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Обработчик кнопки "Отправить"
     sendBtn.addEventListener("click", sendMessage);
+
+    const clearBtn = document.getElementById("clear-history");
+    if (clearBtn) {
+        const chatApp = document.getElementById("chat-app");
+        const customerId = chatApp.dataset.customerId;
+
+        clearBtn.addEventListener("click", async () => {
+            if (!confirm("Вы уверены, что хотите очистить переписку с AI-агентом?")) return;
+            try {
+                const resp = await fetch(`/chat/history/${customerId}`, {
+                    method: "DELETE",
+                });
+                if (!resp.ok) throw new Error(`Ошибка ${resp.status}`);
+
+                // Успешно удалено — очищаем интерфейс
+                const messages = document.getElementById("chat-agent");
+                if (messages) messages.innerHTML = "";
+                showNotification("История очищена");
+            } catch (err) {
+                console.error("Не удалось очистить историю:", err);
+                showNotification("Ошибка при очистке истории");
+            }
+        });
+    }
 });

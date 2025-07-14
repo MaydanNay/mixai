@@ -113,3 +113,28 @@ async def db_history(
         await manager_chat.send_personal_message(message_data, agent_id)
     except Exception as bg_task_err:
         logging.error(f"[db_history] {bg_task_err}")
+
+
+async def delete_bot_customer_history(
+    business_id: str, agent_id: str, customer_id: str
+) -> None:
+    """Удаляет все записи о диалоге с данным пользователем:
+     - из bots.bot_customer_messages
+     - из bots.bot_customers
+    """
+    try:
+        # 1) Удаляем из истории сообщений
+        await db_conn.execute_query('''
+            DELETE FROM bots.bot_customer_messages
+            WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
+        ''', params=(business_id, agent_id, customer_id))
+
+        # 2) Удаляем запись о самом пользователе (если нужно)
+        await db_conn.execute_query('''
+            DELETE FROM bots.bot_customers
+            WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
+        ''', params=(business_id, agent_id, customer_id))
+        logging.info(f"История диалога удалена для business_id={business_id}, agent_id={agent_id}, customer_id={customer_id}")
+    except Exception as e:
+        logging.error(f"[delete_bot_customer_history] Ошибка при удалении истории: {e}")
+        raise

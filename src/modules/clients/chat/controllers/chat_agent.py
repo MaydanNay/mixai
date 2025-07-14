@@ -5,18 +5,17 @@ import logging
 import asyncio
 from datetime import datetime
 from cryptography.fernet import Fernet
-from fastapi import UploadFile, File, Form
-from fastapi.responses import RedirectResponse
+from fastapi import HTTPException, UploadFile, File, Form
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
-from src.database.db_queries_history import insert_bot_customer_messages
+from src.database.db_queries_history import delete_bot_customer_history, insert_bot_customer_messages
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.clients.chat.controllers.conn_manager import ConnectionAgent
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
-from fastapi import WebSocket, Depends, WebSocketDisconnect
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -58,7 +57,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
         
-        return templates.TemplateResponse("chat-agent.html", {"request": request})
+        return templates.TemplateResponse("chat-agent.html", {"request": request, "business_id": business_id})
 
 
     @mixs_router.websocket("/ws/chat")
@@ -116,3 +115,24 @@ def chat_agent(mixs_router: APIRouter, templates):
                 await websocket.close()
             except:
                 pass
+
+
+    @mixs_router.delete("/chat/history/{customer_id}")
+    async def clear_history(
+        customer_id: str, current_user: dict = Depends(get_current_user_optional)
+    ):
+        business_id = str(current_user.get("business_id"))
+        if not business_id or business_id != customer_id:
+            raise HTTPException(status_code=403, detail="Недостаточно прав")
+        
+        # Получаем agent_id
+        result = await db_conn.execute_query("""
+            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
+        """, params=(business_id,))
+        if not result or not result[0]["agent_id"]:
+            raise HTTPException(status_code=404, detail="Agent not found")
+        agent_id = result[0]["agent_id"]
+
+        # Удаляем из БД
+        await delete_bot_customer_history(business_id, agent_id, customer_id)
+        return JSONResponse({"status": "ok"})
