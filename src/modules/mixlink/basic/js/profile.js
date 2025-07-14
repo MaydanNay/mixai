@@ -128,17 +128,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // Удаление обложки (POST /mixlink/delete/cover)
     removeCoverBtn.addEventListener('click', async () => {
         try {
-            const response = await fetch('/mixlink/delete/cover', { 
-                method: 'POST' 
-            });
+            const response = await fetch('/mixlink/delete/cover', { method: 'POST' });
             if (response.ok) {
-                coverElement.style.backgroundImage = "none";
-                coverElement.style.backgroundSize = "";
-                coverElement.style.backgroundRepeat = "";
-                coverElement.style.backgroundPosition = "";
-
+                coverElement.style.backgroundImage = "";
                 coverInput.value = "";
-                posField.value   = "";
                 updateDeleteButtons();
             } else {
                 showNotification('Ошибка при удалении обложки');

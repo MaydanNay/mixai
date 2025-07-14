@@ -9,6 +9,7 @@ export function makeBackgroundDraggable(element, posInput) {
     let isDragging = false, startX = 0, startY = 0, initX = 0, initY = 0;
 
     function onDown(e) {
+        if (e.target !== element) return;
         if (!element.style.backgroundImage) return;
         isDragging = true;
         startX = e.clientX;
