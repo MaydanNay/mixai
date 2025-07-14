@@ -5,16 +5,13 @@
     scrollbar-width: thin; /* Тонкая полоса прокрутки (для Firefox) */
     scrollbar-color: #3B3B3B #101010; /* Цвета полосы прокрутки */
 }
-
 .chat-list::-webkit-scrollbar {
     width: 8px; /* Ширина полосы прокрутки */
 }
-
 .chat-list::-webkit-scrollbar-thumb {
     background: #3B3B3B; /* Цвет "ползунка" */
     border-radius: 5px;
 }
-
 .chat-list::-webkit-scrollbar-track {
     background: #101010; /* Цвет фона полосы прокрутки */
 }
@@ -110,18 +107,6 @@
     width: 100%;
     z-index: 100;
 }
-
-.chat2-header {
-    background-color: #0D0D0D;
-    height: 65px;
-    color: #CFCFCF;
-    padding: 1px;
-    text-align: center;
-    font-size: 5px;
-    font-weight: bold;
-    padding-bottom: 10px;
-}
-
 .chat-dialog-header {
     position: relative;
     width: 100%; 
@@ -136,6 +121,17 @@
     box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5); 
     box-sizing: border-box;
     z-index: 10;
+}
+
+.chat2-header {
+    background-color: #0D0D0D;
+    height: 65px;
+    color: #CFCFCF;
+    padding: 1px;
+    text-align: center;
+    font-size: 5px;
+    font-weight: bold;
+    padding-bottom: 10px;
 }
 
 .dialog-avatar {
@@ -166,7 +162,6 @@
     border-radius: 50%;
     transition: background-color 0.3s ease;
 }
-
 .back-button:hover {
     background-color: rgba(255, 255, 255, 0.1);
 }
@@ -198,7 +193,6 @@
     left: 0;
     z-index: 10;
 }
-
 .file-options button {
     background: none;
     border: none;
@@ -214,7 +208,6 @@
     max-width: 200px;
     border-radius: 5px;
 }
-
 .attached-video {
     max-width: 200px;
     border-radius: 5px;
