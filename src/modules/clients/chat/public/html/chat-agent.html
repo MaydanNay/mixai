@@ -1,56 +1,54 @@
-<!DOCTYPE html>
-<html lang="ru">
-    <head>
-        <meta charset="UTF-8">
-        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;600&display=swap" rel="stylesheet">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
-        <title>Чат-бот</title>
-        <link rel="stylesheet" href="/chat/css/chat.css">
-        <link rel="stylesheet" href="/chat/css/attach.css">
-        <link rel="stylesheet" href="/chat/css/gallery.css">
-    </head>
-    <body>
-        <div class="background">
-            <div class="mobile-container">
-                <!-- Фиксированный заголовок приложения -->
-                <div class="chat-header">
-                    <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
-                    <h1>Чат-бот</h1>
-                </div>
+{% extends "basic/html/mixlink-base.html" %}
 
-                <!-- Опциональная шапка диалога -->
-                <div class="chat-dialog-header">
-                    <img src="/chat/images/defaultavatar.png" alt="Bot Avatar" class="dialog-avatar">
-                    <div class="chat-info">
-                        <p class="chat-name" id="chat-title">AI-помощник</p>
-                        <p class="chat-status">Всегда онлайн</p>
-                    </div>
-                </div>
+{% block title %}
+    Тестирование AI-агента | MixNet
+{% endblock %}
 
-                <!-- Диалог: прокручивается только область сообщений -->
-                <div class="chat-dialog">
-                    <div class="chat-messages" id="chat-messages">
-                    </div>
-                </div>
+{% block extra_css %}
+    <link rel="stylesheet" href="/chat/css/chat.css">
+    <link rel="stylesheet" href="/chat/css/attach.css">
+    <link rel="stylesheet" href="/chat/css/gallery.css">
+{% endblock %}
 
-                <!-- Фиксированная область ввода сообщения -->
-                <div class="chat-input-container">
-                    <button class="attach-button">
-                        <img src="/chat/images/pip.png" alt="Attach" class="attach-icon">
-                    </button>
-                    <div class="attached-media-container" id="attached-media-container"></div>
-                    <textarea id="message-input" placeholder="Введите сообщение" oninput="resizeInput(this)"></textarea>
-                    <button class="send-button" onclick="sendMessage()">
-                        <img src="/chat/images/send.png" alt="Send" class="send-icon">
-                    </button>
-                </div>
-            </div>
+{% block content %}
+    <!-- Фиксированный заголовок приложения -->
+    <div class="chat-header">
+        <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
+        <h1>Чат-бот</h1>
+    </div>
+
+    <!-- Опциональная шапка диалога -->
+    <div class="chat-dialog-header">
+        <img src="/chat/images/defaultavatar.png" alt="Bot Avatar" class="dialog-avatar">
+        <div class="chat-info">
+            <p class="chat-name" id="chat-title">AI-помощник</p>
+            <p class="chat-status">Всегда онлайн</p>
         </div>
-        <script type="module" src="/chat/js/stream.js"></script>
-        <script type="module" src="/chat/js/gallery.js"></script>
-        <script type="module" src="/chat/js/main.js"></script>
-        <script type="module" src="/chat/js/media.js"></script>
-        <script type="module" src="/chat/js/chat.js"></script>
-    </body>
-</html>
+    </div>
+
+    <!-- Диалог: прокручивается только область сообщений -->
+    <div class="chat-dialog">
+        <div class="chat-messages" id="chat-messages">
+        </div>
+    </div>
+
+    <!-- Фиксированная область ввода сообщения -->
+    <div class="chat-input-container">
+        <button class="attach-button">
+            <img src="/chat/images/pip.png" alt="Attach" class="attach-icon">
+        </button>
+        <div class="attached-media-container" id="attached-media-container"></div>
+        <textarea id="message-input" placeholder="Введите сообщение" oninput="resizeInput(this)"></textarea>
+        <button class="send-button" onclick="sendMessage()">
+            <img src="/chat/images/send.png" alt="Send" class="send-icon">
+        </button>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script type="module" src="/chat/js/stream.js"></script>
+    <script type="module" src="/chat/js/gallery.js"></script>
+    <script type="module" src="/chat/js/main.js"></script>
+    <script type="module" src="/chat/js/media.js"></script>
+    <script type="module" src="/chat/js/chat.js"></script>
+{% endblock %}
