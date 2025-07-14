@@ -159,7 +159,7 @@ def webhook_instagram(private_router: APIRouter):
         if data.get("object") != "instagram" or not data.get("entry"):
             return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
 
-        logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+        # logging.info(f"Данные из Instagram: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
         asyncio.create_task(process_insta_event(data))
 
         return JSONResponse({"status":"success"}, status_code=200)
