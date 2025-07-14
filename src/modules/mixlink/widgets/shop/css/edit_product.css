@@ -481,7 +481,7 @@ img.active-thumb {
     display: block;
     min-width: 20px;
     height: 20px;
-    background: #1b1b1b;
+    /* background: #1b1b1b; */
     border-radius: 12px;
     object-fit: contain;
     object-position: center;
@@ -543,7 +543,7 @@ img.active-thumb {
   display: block;
   width: 70px;
   height: 70px;
-  background: #1b1b1b;
+  /* background: #1b1b1b; */
   border-radius: 12px;
   object-fit: contain;
   object-position: center;
