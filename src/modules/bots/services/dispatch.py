@@ -160,7 +160,6 @@ class Dispatch():
                             )
                     if self.channel == "ws":
                         await self.manager.send_personal_message(
-                            access_token=self.access_token, 
                             customer_id=customer_id, 
                             assistant_text=assistant_message["text_response"], 
                             assistant_image=assistant_message.get("image_response") or image_request

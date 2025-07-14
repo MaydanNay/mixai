@@ -125,7 +125,7 @@ class AI_consultant(OpenAIAgents):
             Товары / услуга бизнеса:
             {products_list_str}
         """
-        logging.info(f"[agent_inst] {agent_inst}")
+        # logging.info(f"[agent_inst] {agent_inst}")
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
