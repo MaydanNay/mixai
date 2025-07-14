@@ -54,10 +54,15 @@ function enableThumbsSorting() {
         animation: 300,
         handle: '.thumbnail-wrapper',
         draggable: '.thumbnail-wrapper',
-            onEnd: evt => {
+        onEnd: evt => {
+            const oldI = evt.oldDraggableIndex;
+            const newI = evt.newDraggableIndex;
+            if (oldI == null || newI == null) return;
+
             // поменять порядок в allFiles
-            const [moved] = allFiles.splice(evt.oldIndex, 1);
-            allFiles.splice(evt.newIndex, 0, moved);
+            const [moved] = allFiles.splice(oldI, 1);
+            allFiles.splice(newI, 0, moved);
+
             // после пересортировки перерисовать превью
             renderThumbnails();
         }
