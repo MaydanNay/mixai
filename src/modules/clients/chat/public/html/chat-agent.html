@@ -26,10 +26,15 @@
 {% block content %}
     <div id="chat-app" data-customer-id="{{ business_id }}">
         <!-- Фиксированный заголовок приложения -->
-        <!-- <div class="chat-header">
+        <div class="chat-header">
             <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
             <h1>Чат-бот</h1>
-        </div> -->
+
+            <!-- Кнопка «Закрыть» -->
+            <button class="close-modal-button" id="close-button" onclick="window.location.href='/business/agent'">
+                <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
+            </button>
+        </div>
 
         <!-- Опциональная шапка диалога -->
         <div class="chat-dialog-header">
@@ -43,12 +48,6 @@
             <button id="clear-history" class="clear-history-button" title="Очистить историю">
                 🗑️
             </button>
-
-            <!-- Кнопка «Закрыть» -->
-            <button class="close-modal-button" id="close-button" onclick="window.location.href='/business/agent'">
-                <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
-            </button>
-
         </div>
 
         <!-- Диалог: прокручивается только область сообщений -->
@@ -75,5 +74,8 @@
     <script type="module" src="/chat/js/media.js"></script>
     <script type="module" src="/chat/js/chat.js"></script>
     <script type="module" src="/chat/js/gallery.js"></script>
+{% endblock %}
+
+{% block body_end_scripts %}
     <script type="module" src="/chat/js/main.js"></script>
 {% endblock %}
