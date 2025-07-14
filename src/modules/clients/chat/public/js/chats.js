@@ -96,7 +96,7 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     item.appendChild(avatarWrapper);
     item.appendChild(chatDetails);
     item.appendChild(timeDiv);
-
+    
     item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
     
     if (unread) {
@@ -201,7 +201,6 @@ function appendMessage(message, role, created_at = null) {
                                 playButton.classList.remove('playing');
                             });
                         }
-
                         if (isPlaying) {
                             audio.pause();
                             img.src = `/mixlink/basic/images/${pauseIcon}`;
