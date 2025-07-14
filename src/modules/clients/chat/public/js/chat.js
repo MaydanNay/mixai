@@ -1,6 +1,6 @@
 import { openMediaModal } from "/chat/js/media.js";
 
-let attachedFiles = []; // Массив для хранения прикреплённых файлов
+export let attachedFiles = []; // Массив для хранения прикреплённых файлов
 
 // Функция авто-увеличения textarea
 export function resizeInput(textarea) {

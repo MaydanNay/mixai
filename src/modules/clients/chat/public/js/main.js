@@ -1,5 +1,6 @@
 import { sendMessage, addAttachedFile, getAttachedFiles, clearAttachedFiles, resizeInput } from '/chat/js/chat.js';
 import { openMediaModal } from '/chat/js/media.js';
+import { socket, sendViaSocket } from "/chat/js/stream.js";
 
 document.addEventListener("DOMContentLoaded", function () {
     const attachButton = document.querySelector(".attach-button");
@@ -11,8 +12,14 @@ document.addEventListener("DOMContentLoaded", function () {
     messageInput.addEventListener("input", () => resizeInput(messageInput));
 
     // Отправка
-    sendBtn.addEventListener("click", sendMessage);
+    sendBtn.addEventListener("click", () => {
+        const text = messageInput.value.trim();
+        if (!text) return;
 
+        // рисуем ваше сообщение локально...
+        socket.send(JSON.stringify({ message: text }));
+        messageInput.value = "";
+    });
     // Обработчик кнопки "Прикрепить"
     attachButton.addEventListener("click", function () {
         const input = document.createElement("input");
