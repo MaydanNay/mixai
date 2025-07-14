@@ -22,7 +22,7 @@ export function clearAttachedFiles() {
 
 export async function sendMessage() {
     const messageInput = document.getElementById("message-input");
-    const chatMessages = document.querySelector(".chat-agent");
+    const chatMessages = document.querySelector(".chat-messages");
     const text = messageInput.value.trim();
 
     // Если нет текста и файлов — ничего не отправляем

@@ -34,7 +34,7 @@ function resizeInput(element) {
 }
 
 function appendAiMessage(text) {
-    const chatMessages = document.getElementById("chat-messages");
+    const chatMessages = document.getElementById("chat-agent");
     const msg = document.createElement("div");
     msg.className = "chat-message ai";
     msg.innerHTML = `
@@ -46,7 +46,7 @@ function appendAiMessage(text) {
 }
 
 function appendAiImage(url) {
-    const chatMessages = document.getElementById("chat-messages");
+    const chatMessages = document.getElementById("chat-agent");
     const msg = document.createElement("div");
      msg.className = "chat-message ai";
      msg.className = "chat-message ai image";  // <-- добавили класс image
@@ -62,7 +62,7 @@ function appendAiImage(url) {
 
 
 function appendErrorMessage(text) {
-    const chatMessages = document.getElementById("chat-messages");
+    const chatMessages = document.getElementById("chat-agent");
     const msg = document.createElement("div");
     msg.className = "chat-message error";
     msg.textContent = text;
@@ -75,7 +75,7 @@ function sendMessage() {
     const text = input.value.trim();
     if (!text || socket.readyState !== WebSocket.OPEN) return;
 
-    const chatMessages = document.getElementById("chat-messages");
+    const chatMessages = document.getElementById("chat-agent");
     const msg = document.createElement("div");
     msg.className = "chat-message user";
     msg.innerHTML = `
