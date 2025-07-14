@@ -2,11 +2,35 @@ import { sendMessage, addAttachedFile, getAttachedFiles, clearAttachedFiles, res
 import { openMediaModal } from '/chat/js/media.js';
 import { socket, sendViaSocket } from "/chat/js/stream.js";
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
     const attachButton = document.querySelector(".attach-button");
     const attachedMediaContainer = document.getElementById("attached-media-container");
     const messageInput = document.getElementById("message-input");
     const sendBtn = document.querySelector(".send-button");
+
+    const chatApp = document.getElementById("chat-app");
+    const customerId = chatApp.dataset.customerId;
+
+    // 1) подтягиваем историю
+    try {
+        const res = await fetch(`/chat/history/${customerId}`);
+        if (res.ok) {
+            const history = await res.json();
+            const chatMessages = document.getElementById("chat-agent");
+            history.forEach(msg => {
+                const el = document.createElement("div");
+                el.classList.add("chat-message", msg.role === "user" ? "user" : "ai");
+                el.innerHTML = `
+                    <div class="message-text">${msg.content}</div>
+                    <span class="message-time">${new Date(msg.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span>
+                `;
+                chatMessages.appendChild(el);
+            });
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    } catch (e) {
+        console.error("Не удалось загрузить историю:", e);
+    }
 
     // Авто‑рост textarea
     messageInput.addEventListener("input", () => resizeInput(messageInput));
@@ -99,9 +123,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const clearBtn = document.getElementById("clear-history");
     if (clearBtn) {
-        const chatApp = document.getElementById("chat-app");
-        const customerId = chatApp.dataset.customerId;
-
         clearBtn.addEventListener("click", async () => {
             if (!confirm("Вы уверены, что хотите очистить переписку с AI-агентом?")) return;
             try {

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisc
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
-from src.database.db_queries_history import delete_bot_customer_history, insert_bot_customer_messages
+from src.database.db_queries_history import delete_bot_customer_history, insert_bot_customer_messages, get_bot_customer_messages
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.clients.chat.controllers.conn_manager import ConnectionAgent
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
@@ -87,6 +87,7 @@ def chat_agent(mixs_router: APIRouter, templates):
 
                 # Обрабатываем сообщения пользователя
                 user_msg = data.get("message", "")
+
                 # --- СОХРАНЯЕМ сообщение пользователя в память ---
                 await insert_bot_customer_messages(
                     business_id=business_id,
@@ -115,6 +116,50 @@ def chat_agent(mixs_router: APIRouter, templates):
                 await websocket.close()
             except:
                 pass
+
+
+
+
+
+    @mixs_router.get("/chat/history/{customer_id}")
+    async def get_history(customer_id: str, current_user: dict = Depends(get_current_user_optional)
+    ):
+        business_id = str(current_user.get("business_id"))
+        if not business_id or business_id != customer_id:
+            raise HTTPException(status_code=403, detail="Недостаточно прав")
+        
+        # Получаем agent_id
+        row = await db_conn.execute_query("""
+            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id=$1
+        """, params=(business_id,))
+        if not row or not row[0]["agent_id"]:
+            raise HTTPException(404, "Agent not found")
+        agent_id = row[0]["agent_id"]
+
+        # читаем историю из таблицы
+        rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
+        messages = []
+        for r in rows:
+            if r.get("customer_message"):
+                msg = json.loads(r["customer_message"])
+                messages.append({
+                    "role": msg.get("role","user"),
+                    "content": msg.get("content",""),
+                    "created_at": r["created_at"]
+                })
+            if r.get("assistant_response"):
+                msg = json.loads(r["assistant_response"])
+                messages.append({
+                    "role": msg.get("role","assistant"),
+                    "content": msg.get("content",""),
+                    "created_at": r["created_at"]
+                })
+
+        # Сортируем по времени
+        messages.sort(key=lambda m: m["created_at"])
+        return JSONResponse(messages)
+
+
 
 
     @mixs_router.delete("/chat/history/{customer_id}")
