@@ -51,8 +51,10 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
 
         # Определяем таблицу для поиска (business или managers)
         table = "businesses" if role == "business" else "managers"
-        check_query = f"SELECT {role}_id FROM managers_and_businesses.{table} WHERE {role}_phone = $1;"
-        existing = await db_conn.execute_query(check_query, params=(phone,))
+        # check_query = f"SELECT {role}_id FROM managers_and_businesses.{table} WHERE {role}_phone = $1;"
+        existing = await db_conn.execute_query(f"""
+            SELECT {role}_id FROM managers_and_businesses.{table} WHERE {role}_phone = $1;
+        """, params=(phone,))
         if existing:
             error_msg = (
                 "Бизнес с таким номером уже существует"
