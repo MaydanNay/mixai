@@ -57,7 +57,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
         
-        return templates.TemplateResponse("chat.html", {"request": request})
+        return templates.TemplateResponse("chat-agent.html", {"request": request})
 
 
     @mixs_router.websocket("/ws/chat")
