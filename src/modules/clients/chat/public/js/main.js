@@ -7,6 +7,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const messageInput = document.getElementById("message-input");
     const sendBtn = document.querySelector(".send-button");
 
+    // Авто‑рост textarea
+    messageInput.addEventListener("input", () => resizeInput(messageInput));
+
+    // Отправка
+    sendBtn.addEventListener("click", sendMessage);
 
     // Обработчик кнопки "Прикрепить"
     attachButton.addEventListener("click", function () {
