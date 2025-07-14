@@ -91,7 +91,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             reader.readAsDataURL(file);
         });
-
         input.click();
     });
 

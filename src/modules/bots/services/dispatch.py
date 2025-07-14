@@ -167,7 +167,6 @@ class Dispatch():
                             assistant_image=assistant_message.get("image_response") or image_request
                         )
                         logging.info(f"=== Сообщение отправлено пользователю ===")
-                        return
                     
                     attachments = []
                     if media_url:

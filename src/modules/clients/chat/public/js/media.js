@@ -1,5 +1,5 @@
 // Галерея модального просмотра
-function openMediaModal(gallery, currentIndex) {
+export function openMediaModal(gallery, currentIndex) {
     let modal = document.getElementById("media-modal");
     if (!modal) {
         modal = document.createElement("div");

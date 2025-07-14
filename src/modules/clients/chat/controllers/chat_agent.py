@@ -77,7 +77,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         agent_id = result[0]["agent_id"]
         
         # Регистрируем и запускаем websocket
-        await manager.connect_agent(websocket, agent_id)
+        await manager.connect_agent(websocket, business_id)
         try:
             while True:
                 try:
