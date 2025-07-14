@@ -1,6 +1,6 @@
 import { sendMessage, addAttachedFile, getAttachedFiles, clearAttachedFiles, resizeInput } from '/chat/js/chat.js';
 import { openMediaModal } from '/chat/js/media.js';
-import { socket, sendViaSocket } from "/chat/js/stream.js";
+import { socket } from "/chat/js/stream.js";
 
 document.addEventListener("DOMContentLoaded", async function () {
     const attachButton = document.querySelector(".attach-button");

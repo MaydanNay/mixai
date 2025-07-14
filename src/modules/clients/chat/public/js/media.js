@@ -1,3 +1,5 @@
+import { sendMessage } from '/chat/js/chat.js';
+
 // Галерея модального просмотра
 export function openMediaModal(gallery, currentIndex) {
     let modal = document.getElementById("media-modal");

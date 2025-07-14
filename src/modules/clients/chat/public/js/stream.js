@@ -1,4 +1,4 @@
-let socket;
+export let socket;
 
 function connectWebSocket() {
     socket = new WebSocket(
@@ -59,7 +59,6 @@ function appendAiImage(url) {
     chatMessages.appendChild(msg);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
-
 
 function appendErrorMessage(text) {
     const chatMessages = document.getElementById("chat-agent");
