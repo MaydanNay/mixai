@@ -1,18 +1,13 @@
 /* Вот новые css для восстановления чата с агентом */
-html, body {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-}
 #chat-app {
     display: flex;
     flex-direction: column;
     height: 100vh;       /* или 100% если родитель уже full-screen */
-    max-width: 360px;     /* по желанию ограничить ширину */
-    margin: 0 auto;       /* центрирование на десктопе */
-    background-color: #101010;
 }
 
+#chat-agent {
+    max-width: 70%;
+}
 
 
 
@@ -222,130 +217,122 @@ body #chat-messages{
     white-space: pre-wrap;
     word-wrap: break-word;
 }
-  
-  .chat-input-container textarea::-webkit-scrollbar {
+.chat-input-container textarea::-webkit-scrollbar {
     display: none;
-  }
-  
-  .chat-input-container textarea {
+}
+.chat-input-container textarea {
     -ms-overflow-style: none;
     scrollbar-width: none;
-  }
-  
-  .chat-input-container .attach-button {
+}
+.chat-input-container .attach-button {
     background: none;
     border: none;
     cursor: pointer;
     margin-right: 0;
     transition: opacity 0.3s ease;
-  }
-  
-  .chat-input-container .attach-button:hover {
+}
+.chat-input-container .attach-button:hover {
     opacity: 0.7;
-  }
-  
-  .chat-input-container .attach-icon {
+}
+.chat-input-container .attach-icon {
     width: 30px;
     height: 30px;
-  }
-  
-  .chat-input-container .send-button {
+}
+.chat-input-container .send-button {
     background: none;
     border: none;
     cursor: pointer;
     margin-left: 0;
     transition: opacity 0.3s ease;
-  }
-  
-  .chat-input-container .send-button:hover {
+}
+.chat-input-container .send-button:hover {
     opacity: 0.7;
-  }
-  
-  .chat-input-container .send-icon {
+}
+.chat-input-container .send-icon {
     width: 30px;
     height: 30px;
-  }
+}
   
-  .hidden {
+.hidden {
     display: none;
-  }
+}
   
-  /* Для прикрепленных файлов */
-  .file-preview {
+/* Для прикрепленных файлов */
+.file-preview {
     margin-top: 10px;
-  }
+}
 
 /* === Сбросим фон/паддинги, вернём max-width 70% === */
 .chat-message.image {
-  background: transparent;
-  padding: 0;
-  margin: 8px 0;
-  max-width: 70%;        /* как и текстовые сообщения */
+    background: transparent;
+    padding: 0;
+    margin: 8px 0;
+    max-width: 70%;
 }
 
 /* === Выравнивание по сторонам === */
 .chat-message.ai.image {
-  margin-right: auto;    /* AI — слева */
-  margin-left: 0;
+    margin-right: auto;    /* AI — слева */
+    margin-left: 0;
 }
 .chat-message.user.image {
-  margin-left: auto;     /* ты — справа */
-  margin-right: 0;
+    margin-left: auto;     /* ты — справа */
+    margin-right: 0;
 }
 
 /* === Контейнер «картинка + время» === */
 .image-time-container {
-  position: relative;
-  display: block;        /* убираем inline-block и его whitespace */
-  width: 100%;
-  margin: 0;             /* сбрасываем любые внешние отступы */
-  padding: 0;            /* сбрасываем внутренние отступы */
-  overflow: hidden;      /* обрезаем лишнее за скруглением */
-  border-radius: 12px;   /* скругление, как у картинки */
-  line-height: 0;        /* убираем возможные межстрочные пробелы */
+    position: relative;
+    display: block;        /* убираем inline-block и его whitespace */
+    width: 100%;
+    margin: 0;             /* сбрасываем любые внешние отступы */
+    padding: 0;            /* сбрасываем внутренние отступы */
+    overflow: hidden;      /* обрезаем лишнее за скруглением */
+    border-radius: 12px;   /* скругление, как у картинки */
+    line-height: 0;        /* убираем возможные межстрочные пробелы */
 }
 
 /* === Сама картинка без рамок, с закруглениями === */
 .message-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin: 0;             /* обнуляем возможные margin */
-  padding: 0;            /* обнуляем возможные padding */
-  border: none !important;
-  border-radius: inherit;/* наследуем скругление от контейнера */
-  object-fit: cover;
-  position: relative;
-  z-index: 1;
-  cursor: pointer;
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;             /* обнуляем возможные margin */
+    padding: 0;            /* обнуляем возможные padding */
+    border: none !important;
+    border-radius: inherit;/* наследуем скругление от контейнера */
+    object-fit: cover;
+    position: relative;
+    z-index: 1;
+    cursor: pointer;
 }
 
 /* === Время для AI: правый нижний угол картинки === */
 .chat-message.ai.image .image-time-container .message-time {
-  position: absolute;
-  bottom: 10px;
-  right: 8px;
-  background-color: rgba(48,48,48,0.7);
-  color: #CFCFCF;
-  font-size: 10px;
-  padding: 8px 6px;
-  border-radius: 10px;
-  pointer-events: none;
-  z-index: 2;             /* поверх картинки */
+    position: absolute;
+    bottom: 10px;
+    right: 8px;
+    background-color: rgba(48,48,48,0.7);
+    color: #CFCFCF;
+    font-size: 10px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 2;             /* поверх картинки */
 }
 
 /* === Время для тебя: левый нижний угол картинки === */
 .chat-message.user.image .image-time-container .message-time {
-  position: absolute;
-  bottom: 10px;
-  left: 8px;
-  background-color: rgba(48,48,48,0.7);
-  color: #CFCFCF;         /* если фон светлее */
-  font-size: 10px;
-  padding: 8px 6px;
-  border-radius: 10px;
-  pointer-events: none;
-  z-index: 2;
+    position: absolute;
+    bottom: 10px;
+    left: 8px;
+    background-color: rgba(48,48,48,0.7);
+    color: #CFCFCF;         /* если фон светлее */
+    font-size: 10px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 2;
 }
 
 /* Уточняем выравнивание для изображений */
@@ -361,7 +348,6 @@ body #chat-messages{
     margin-left: auto; /* business — справа */
     margin-right: 0;
 }
-
 /* Время для customer (слева) */
 .chat-message.customer.image .image-time-container .message-time {
     position: absolute;
