@@ -88,31 +88,48 @@ document.addEventListener("DOMContentLoaded", async () => {
     let isSaving = false;
     if (shopEditorSaveButton) {
         shopEditorSaveButton.addEventListener("click", async () => {
+            const name = shopEditProductName.value.trim();
+            if (!name) { 
+                showNotification("Введите название товара / услуги"); 
+                return; 
+            }
+
+            const price = parseFloat(shopEditProductPrice.value.trim()) || 0;
+            if (price <= 0) { 
+                showNotification("Укажите стоимость товара / услуги"); 
+                return; 
+            }
+
+            const quantity = parseInt(shopEditProductQuantity.value.trim(), 10) || 1;
+            if (quantity <= 0) { 
+                showNotification("Количество должно быть не меньше 1"); 
+                return; 
+            }
+
+            const description = shopEditProductDesc.value.trim();
+            if (description.length > 500) {
+                showNotification("Описание не должно превышать 500 символов");
+                return;
+            }
+
+            // 2) Блокируем повторные клики
             if (isSaving) return;
             isSaving = true;
             shopEditorSaveButton.disabled = true;
 
+            // 3) Собираем форму
             const formData = new FormData();
             const productId = shopEditorModal.dataset.productId || null;
             if (productId) formData.append('product_id', productId);
-
-            const name = shopEditProductName.value.trim();
-            if (!name) { showNotification("Введите название товара / услуги"); return; }
             formData.append('product_name', name);
-
-            const price = parseFloat(shopEditProductPrice.value.trim()) || 0;
-            if (price <= 0) { showNotification("Укажите стоимость товара / услуги"); return; }
             formData.append('product_price', price);
-
-            const quantity = parseInt(shopEditProductQuantity.value.trim(), 10) || 1;
-            if (quantity <= 0) { showNotification("Количество должно быть не меньше 1"); return; }
             formData.append('product_quantity', quantity);
-
-            const description = shopEditProductDesc.value.trim();
             formData.append('product_description', description);
-            
+
+            // 4) Загрузка
             await handlePlainAndSave(formData);
 
+            // 5) Снятие блокировки и закрытие
             isSaving = false;
             shopEditorSaveButton.disabled = false;
             shopEditorModal.style.display = "none";

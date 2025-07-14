@@ -48,7 +48,6 @@ let offsetY = 0;
 let thumbsSortable = null;
 
 function enableThumbsSorting() {
-    // Если уже был инициализирован — уничтожаем старый
     if (thumbsSortable) thumbsSortable.destroy();
     thumbsSortable = Sortable.create(shopEditorPreviewImgs, {
         animation: 300,
