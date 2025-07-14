@@ -127,7 +127,8 @@ p#modal-product-description {
     gap: 10px;
     align-items: start;
     justify-items: center;
-    justify-content: center; /* под вопросом */
+    justify-content: center;
+    margin-bottom: 50px;
 }
 
 .add_product {

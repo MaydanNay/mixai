@@ -87,7 +87,6 @@ class AI_consultant(OpenAIAgents):
                 products_list = raw
             else:
                 products_list = []
-        # logging.info(f"[products_list] {products_list}")
 
         # Форматируем для передачи в промт
         formatted_products = {}
@@ -148,7 +147,8 @@ class AI_consultant(OpenAIAgents):
     
     async def invoke_for_user(self, 
         user_message: str, agent_id: str, customer_id: str, attachments: Optional[List[str]] = None) -> str:
-        """Вызов агента AI-консультанта для общения с пользователем"""
+        """Вызов агента AI-консультанта для общения с пользователем
+        """
         if not self._initialized:
             self.AIconsultant = await self.agents_setup()
             self._initialized = True
