@@ -32,13 +32,13 @@ body #chat-messages{
 }
 
 /* Диалог чата: занимает оставшееся пространство между заголовком и областью ввода */
-/* .chat-dialog {
+.chat-dialog {
     flex: 1;
     display: flex;
     flex-direction: column;
     background-color: #101010;
     overflow: hidden;
-} */
+}
 .chat-dialog {
     display: flex;
     flex-direction: column;
@@ -135,7 +135,6 @@ body #chat-messages{
     white-space: pre-wrap;
     word-break: break-word;
 }
-
 /* Сообщения пользователя – выравниваются справа */
 .chat-message.user {
     background-color: #C0C0C0;
@@ -148,7 +147,6 @@ body #chat-messages{
     margin-top: 5px;
     color: #1C1C1C;
 }
-
 /* Сообщения AI – выравниваются слева */
 .chat-message.ai {
     background-color: #3b3b3b;
@@ -160,34 +158,28 @@ body #chat-messages{
     margin-top: 5px;
     color: #C0C0C0;
 }
-
 .chat-message.customer {
     background-color: #3b3b3b;
-    margin-right: auto; /* Выравнивание слева */
+    margin-right: auto;
     border-radius: 15px 15px 15px 0;
 }
-
 .chat-message.customer .message-time {
     font-size: 10px;
     margin-top: 5px;
     color: #C0C0C0;
 }
-
 .chat-message.assistant,
 .chat-message.business {
-    /* background-color: #3b3b3b; */
     background-color: #C0C0C0;
     color: #000000;
-    margin-left: auto; /* Выравнивание справа */
-    border-radius: 15px 15px 0 15px; /* Закругление углов как у сообщений пользователя */
+    margin-left: auto;
+    border-radius: 15px 15px 0 15px;
 }
-
 .chat-message.assistant .message-time,
 .chat-message.business .message-time {
     font-size: 10px;
     margin-top: 5px;
-    color: #1C1C1C; /* Цвет времени как у сообщений пользователя */
-    /* color: #C0C0C0; */
+    color: #1C1C1C;
 
 }
 
@@ -200,10 +192,9 @@ body #chat-messages{
     background-color: #101010;
     border-top: 1px solid #1C1C1C;
     z-index: 20;
-    }
-  
-  /* Поле ввода сообщения */
-  .chat-input-container textarea {
+}
+/* Поле ввода сообщения */
+.chat-input-container textarea {
     flex: 1;
     resize: none;
     overflow: hidden;
@@ -220,7 +211,7 @@ body #chat-messages{
     margin: 0 10px;
     white-space: pre-wrap;
     word-wrap: break-word;
-    }
+}
   
   .chat-input-container textarea::-webkit-scrollbar {
     display: none;
