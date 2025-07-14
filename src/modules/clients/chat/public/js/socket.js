@@ -1,10 +1,10 @@
 let socket;
+
 document.addEventListener("DOMContentLoaded", () => {
     socket = new WebSocket(
         (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business'
     );
     socket.onopen = () => console.log("WebSocket для бизнеса открыт");
-
     socket.onmessage = (event) => {
         console.log("Необработанное сообщение:", event.data);
         let msg;

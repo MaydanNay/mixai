@@ -96,7 +96,7 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     item.appendChild(avatarWrapper);
     item.appendChild(chatDetails);
     item.appendChild(timeDiv);
-
+    
     item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
     
     if (unread) {
@@ -313,6 +313,12 @@ function appendMessage(message, role, created_at = null) {
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
 
+// 1) Определяем openChat
+function openChat() {
+    document.getElementById('main-chat-list').classList.add('hidden');
+    document.getElementById('chat-dialog').classList.remove('hidden');
+    document.getElementById('bottomNav').classList.add('hide');
+}
 
 // Переход в чат и загрузка истории
 async function navigateToChat(customerId, customerName, customerAvatar, service) {
@@ -320,7 +326,7 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
     currentChatService = service;
     currentCustomerAvatar = customerAvatar;
 
-    // openChat();
+    openChat();
 
     const container = document.getElementById("chat-messages");
     container.innerHTML = "";

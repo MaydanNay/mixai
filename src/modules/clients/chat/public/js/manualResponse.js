@@ -1,4 +1,5 @@
 let timerInterval = null;
+
 function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown) {
     if (timerInterval) clearInterval(timerInterval);
     
