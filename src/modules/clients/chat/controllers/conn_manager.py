@@ -7,6 +7,8 @@ class ConnectionManager:
         self.active_connections: Dict[str, List[WebSocket]] = {}
 
     async def connect(self, websocket: WebSocket, agent_id: str):
+        logging.info(f"manager_chat.connect: зарегистрировано соединение для agent={agent_id}")
+
         await websocket.accept()
         if agent_id not in self.active_connections:
             self.active_connections[agent_id] = []

@@ -103,7 +103,6 @@ def normalize_attachments(raw_atts):
             logging.warning(f"Unknown attachment format in history: {att!r}")
     return atts
 
-
 async def insert_bot_customers(
     agent_id: str, customer_id: str, business_response: dict
 ) -> None:
@@ -133,7 +132,6 @@ def sanitize_filename(filename: str) -> str:
     return filename[:50]
     
 def chat(mixs_router: APIRouter, templates):
-
     @mixs_router.get("/api/chats")
     async def chat_get(current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
@@ -431,6 +429,9 @@ def chat(mixs_router: APIRouter, templates):
     async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
             return RedirectResponse(url=f"/business/login", status_code=303)
+        
+        logging.info(f"\n\n\n WS попытка подключения, current_user={current_user} \n\n\n")
+
         customer_id = None
         agent_id = current_user["agent_id"]
         await manager_chat.connect(websocket, agent_id)
