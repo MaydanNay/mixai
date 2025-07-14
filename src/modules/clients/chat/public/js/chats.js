@@ -6,10 +6,9 @@ let chatsData = window.initialChats || [];
 // функция для загрузки свежих данных
 async function fetchChats() {
   try {
-    const resp = await fetch(`/api/chats`);
+    const resp = await fetch(`/api/chats?agent_id=${agentId}`);
     if (!resp.ok) throw new Error("Не удалось получить чаты");
     const data = await resp.json();
-    // перезаписываем chatsData
     chatsData.length = 0;
     chatsData.push(...data);
     renderChats();
@@ -107,6 +106,7 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
 }
 
 async function backToChatList() {
+    socialFilter = "all";
     document.getElementById('chat-dialog').classList.add('hidden');
     document.getElementById('main-chat-list').classList.remove('hidden');
     document.getElementById('bottomNav').classList.remove('hide');
