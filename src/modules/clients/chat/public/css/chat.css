@@ -2,9 +2,8 @@
 #chat-app {
     display: flex;
     flex-direction: column;
-    height: 100vh;       /* или 100% если родитель уже full-screen */
+    height: 100vh;
 }
-
 
 body #chat-messages{
     scrollbar-width: none;
@@ -41,8 +40,8 @@ body #chat-messages{
 
 /* Диалог чата: занимает оставшееся пространство между заголовком и областью ввода */
 .chat-dialog {
-    /* flex: 1; это я закоментил чтобы починить чат агента*/
-    flex: 1 1 auto;
+    flex: 1; /*это я закоментил чтобы починить чат агента*/
+    /* flex: 1 1 auto; */
     display: flex;
     flex-direction: column;
     background-color: #101010;
@@ -100,7 +99,7 @@ body #chat-messages{
 /* Область сообщений – прокручивается */
 .chat-messages {
     flex: 1 1 auto;
-    /* display: flex; это я закоментил чтобы починить чат агента */
+    display: flex; /*это я закоментил чтобы починить чат агента */
     flex-direction: column;
     overflow-y: auto;
     padding: 15px;
@@ -109,10 +108,10 @@ body #chat-messages{
 }
 
 /* Псевдоэлемент, занимающий всё свободное пространство сверху */
-/* .chat-messages::before {
+.chat-messages::before {
     content: "";
     flex: 1;
-} */
+}
 
 /* Базовый стиль сообщения */
 .chat-message {
