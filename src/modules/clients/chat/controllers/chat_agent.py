@@ -87,13 +87,16 @@ def chat_agent(mixs_router: APIRouter, templates):
 
                 # Обрабатываем сообщения пользователя
                 user_msg = data.get("message", "")
+                # --- СОХРАНЯЕМ сообщение пользователя в память ---
+                await bot_db.insert_bot_customer_messages(
+                    agent_id=agent_id,
+                    customer_id=business_id,
+                    user_message={"role": "user", "content": user_msg},
+                    assistant_response=None,
+                    business_response=None,
+                )
                 try:
-                    bot_handler = await get_bot_handler(
-                        agent_id, 
-                        access_token,
-                        manager,
-                        customer_name,
-                    )
+                    bot_handler = await get_bot_handler(agent_id, access_token, manager, customer_name)
                     await bot_handler.add_message(business_id, user_msg, None, None, None, None, None)
                 except asyncio.TimeoutError:
                     try:
