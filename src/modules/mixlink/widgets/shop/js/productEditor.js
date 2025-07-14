@@ -152,6 +152,8 @@ function renderThumbnails() {
 
         // Клик для смены активного изображения
         thumb.addEventListener("click", () => {
+            e.stopPropagation();
+
             shopEditorPreviewImg.src = url;
             shopEditorPreviewImgs.querySelectorAll("img").forEach(img => img.classList.remove('active-thumb'));
             thumb.classList.add('active-thumb');
@@ -178,7 +180,7 @@ function renderThumbnails() {
 
         shopEditorPreviewImgs.appendChild(wrapper);
     });
-    enableThumbsSorting();
+    // enableThumbsSorting();
 
 }
 
@@ -205,7 +207,7 @@ function resetEditForm() {
     }
 
     // Прячем кнопки
-    if (shopEditorAddMoreBtn) shopEditorAddMoreBtn.style.display   = "none";
+    if (shopEditorAddMoreBtn) shopEditorAddMoreBtn.style.display = "none";
 
     // shopEditorPreviewImgs.querySelectorAll("img").forEach(thumb => {
     //     const { click, pointerdown } = JSON.parse(thumb.dataset.listeners || "{}");
@@ -245,4 +247,5 @@ function initModalHandlers() {
     shopModal?.addEventListener('click', e => { 
         if (e.target === shopModal) closeShopModal(); 
     });
+    enableThumbsSorting();
 }

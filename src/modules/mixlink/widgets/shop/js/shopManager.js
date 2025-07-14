@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (shopItemsContainer) {
     Sortable.create(shopItemsContainer, {
             animation: 300,
-            handle: '.drag-handle',
+            // handle: '.drag-handle',
             draggable: '.shop-item',
             onEnd: evt => {
                 // Переставляем в массиве
