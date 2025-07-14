@@ -5,9 +5,19 @@
 {% endblock %}
 
 {% block extra_css %}
+    <!-- <link rel="stylesheet" href="/chat/css/chat.css">
+    <link rel="stylesheet" href="/chat/css/attach.css">
+    <link rel="stylesheet" href="/chat/css/gallery.css"> -->
+    <link rel="stylesheet" href="/chat/css/chats.css">
     <link rel="stylesheet" href="/chat/css/chat.css">
+    <link rel="stylesheet" href="/chat/css/search.css">
     <link rel="stylesheet" href="/chat/css/attach.css">
     <link rel="stylesheet" href="/chat/css/gallery.css">
+    <link rel="stylesheet" href="/chat/css/filter.css">
+    <link rel="stylesheet" href="/chat/css/social-icon.css">
+    <link rel="stylesheet" href="/chat/css/audio.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
 {% endblock %}
 
 {% block content %}
@@ -46,9 +56,17 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script type="module" src="/chat/js/stream.js"></script>
+    <!-- <script type="module" src="/chat/js/stream.js"></script>
     <script type="module" src="/chat/js/gallery.js"></script>
     <script type="module" src="/chat/js/main.js"></script>
     <script type="module" src="/chat/js/media.js"></script>
-    <script type="module" src="/chat/js/chat.js"></script>
+    <script type="module" src="/chat/js/chat.js"></script> -->
+
+    <script src="/chat/js/social-icon.js"></script>
+    <script src="/chat/js/chats.js"></script>
+    <script src="/chat/js/socket.js"></script>
+    <script src="/chat/js/media.js"></script>
+    <script src="/chat/js/manualResponse.js"></script>
+    <script src="/chat/js/filter.js"></script>
+    <script src="/chat/js/search.js"></script>
 {% endblock %}
