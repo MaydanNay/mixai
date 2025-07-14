@@ -100,6 +100,7 @@ async def db_history(
         # Формируем данные для отправки websocket
         message_data = {
             "type": "new_message",
+            "service": service,
             "business_id": business_id,
             "customer_id": customer_id,
             "customer_name": customer_name,
