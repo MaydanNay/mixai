@@ -5,13 +5,17 @@ from jinja2 import ChoiceLoader, FileSystemLoader
 from src.modules.clients.chat.controllers.chat import chat
 from src.modules.clients.chat.controllers.chat_agent import chat_agent
 
-# Создаем экземпляр APIRouter
 mixs_router = APIRouter()
+
+# Базовая папка для ваших HTML-шаблонов
 templates_chat = Jinja2Templates(directory="src/modules/clients/chat/public/html")
 
-# Добавляем еще несколько директорий
-templates_chat.env.loader = ChoiceLoader([FileSystemLoader("src/modules/mixlink")])
+# Перекрываем loader, чтобы он искал сразу в двух папках
+templates_chat.env.loader = ChoiceLoader([
+    FileSystemLoader("src/modules/clients/chat/public/html"),
+    FileSystemLoader("src/modules/mixlink"),
+])
 
-# Подключаем маршруты private
+# Регистрируем роуты
 chat(mixs_router, templates_chat)
 chat_agent(mixs_router, templates_chat)
