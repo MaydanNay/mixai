@@ -161,7 +161,7 @@ def chat(mixs_router: APIRouter, templates):
         if current_user:
             is_owner = bool(current_user.get("mxr"))
 
-        ready = await a(business_id)
+        ready = await a(agent_id)
         print(f"business_id: {business_id}, agent_id: {agent_id}, is_owner: {is_owner}")
         print(f"Chats fetched: {ready}")
         return templates.TemplateResponse("basic/html/chats.html", {
