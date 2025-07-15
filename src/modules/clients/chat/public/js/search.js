@@ -1,31 +1,46 @@
 import { chatsData, navigateToChat } from '/chat/js/chats.js';
 import { iconMap } from '/chat/js/iconMap.js';
 
+const mainList = document.getElementById("main-chat-list");
+const overlay = document.getElementById("search-overlay");
+const searchInput = document.getElementById("search-input");
+const resultsBlock = document.getElementById("search-results");
+
 // Показывает оверлей поиска
 function showSearchOverlay() {
-    document.getElementById("main-chat-list").classList.add("hidden");
-    document.getElementById("search-overlay").classList.remove("hidden");
+    overlay.classList.remove("hidden");
+    mainList.classList.add("hidden");
+}
+
+function hideSearchOverlay() {
+    overlay.classList.add("hidden");
+    mainList.classList.remove("hidden");
+    resultsBlock.innerHTML = "";
 }
 
 // Скрывает оверлей поиска, если нет текста
 function hideSearchOverlayIfEmpty() {
-    const val = document.getElementById("search-input").value.trim();
-    if (!val) {
-        document.getElementById("search-overlay").classList.add("hidden");
-        document.getElementById("main-chat-list").classList.remove("hidden");
+    if (!searchInput.value.trim()) {
+        hideSearchOverlay();
     }
 }
 
 // Фильтр чатов по имени
 function handleSearchInput() {
-    const searchInput = document.getElementById("search-input").value.toLowerCase();
-    const searchResults = document.getElementById("search-results");
-    searchResults.innerHTML = "";
+    const query = searchInput.value.trim().toLowerCase();
+    if (!query) {
+        hideSearchOverlay();
+        return;
+    }
+
+    // Показываем, если текст начали вводить
+    showSearchOverlay();
+    resultsBlock.innerHTML = "";
 
     const matches = chatsData.filter(c => {
         const name = (c.customer_name || "").toLowerCase();
         const msg = (c.last_message || "").toLowerCase();
-        return name.includes(searchInput) || msg.includes(searchInput);
+        return name.includes(query) || msg.includes(query);
     });
     console.log("matches:", matches);
 
@@ -52,22 +67,38 @@ function handleSearchInput() {
                     <p class="chat-message">${chat.last_message || "Нет сообщений"}</p>
                 </div>
             `;
-            searchResults.appendChild(el);
+            resultsBlock.appendChild(el);
         });
     } else {
         const p = document.createElement("p");
         p.textContent = "Ничего не найдено";
         p.classList.add("no-results");
-        searchResults.appendChild(p);
+        resultsBlock.appendChild(p);
     }
 }
 
 // Добавление обработчиков событий
 document.addEventListener('DOMContentLoaded', () => {
-    const searchInput = document.getElementById('search-input');
-    searchInput.addEventListener('focus', showSearchOverlay);
+    // Показывать оверлей только если уже есть текст
+    searchInput.addEventListener('focus', () => {
+        if (searchInput.value.trim()) {
+            showSearchOverlay();
+            handleSearchInput();
+        }
+    });
+
     searchInput.addEventListener('input', handleSearchInput);
+
+    // При blur с задержкой, чтобы успеть кликнуть по результату
     searchInput.addEventListener('blur', () => {
         setTimeout(hideSearchOverlayIfEmpty, 150);
+    });
+
+    // Сброс по Esc
+    searchInput.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            searchInput.value = '';
+            hideSearchOverlay();
+        }
     });
 });
