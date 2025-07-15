@@ -2,8 +2,6 @@ import { closeModal } from '/mixlink/widgets/block/modalUtils.js';
 
 export async function saveBlock(modal, formData, signal) {
     console.log("Отправка данных:", [...formData.entries()]);
-
-    // Показываем спиннер
     LoadingOverlay.show(modal);
 
     try {
@@ -34,9 +32,7 @@ export async function saveBlock(modal, formData, signal) {
 
 export async function deleteBlock(modal, blockId, signal) {
     if (!blockId) return;
-    if (!confirm("Вы уверены что хотите удалить блок?")) return;
-
-    // Показываем спиннер
+    if (!confirm("Удалить этот блок?")) return;
     LoadingOverlay.show(modal);
 
     try {

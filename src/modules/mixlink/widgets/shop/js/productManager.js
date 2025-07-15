@@ -83,7 +83,6 @@ function updateProductList() {
 
 // Функция для получения товаров
 async function fetchProducts(retries = 3) {
-    // Показываем лоадер
     LoadingOverlay.show(shopEditorModal);
 
     for (let i = 0; i < retries; i++) {
@@ -121,7 +120,6 @@ async function fetchProducts(retries = 3) {
             }
             await new Promise(resolve => setTimeout(resolve, 1000));
         } finally {
-            // Скрываем лоадер
             LoadingOverlay.hide(shopEditorModal);
         }
     }
@@ -129,7 +127,6 @@ async function fetchProducts(retries = 3) {
 
 // Функция для сохрания товаров
 async function saveProduct(formData) {
-    // Показываем лоадер
     LoadingOverlay.show(shopEditorModal);
 
     try {
@@ -162,14 +159,16 @@ async function saveProduct(formData) {
     } catch (error) {
         console.error('Ошибка:', error);
         showNotification('Не удалось сохранить продукт');
-    } finally{    
-        // Скрываем лоадер
+    } finally {    
         LoadingOverlay.hide(shopEditorModal);
     }
 }
 
 // Функция для удаления товаров
 async function deleteProduct(productId) {
+    if (!confirm("Удалить этот товар?")) return;
+    LoadingOverlay.show(modal);
+
     try {
         const response = await fetch('/mixlink/products/delete', {
             method: 'DELETE',
@@ -200,6 +199,8 @@ async function deleteProduct(productId) {
     } catch (error) {
         console.error('Ошибка:', error);
         showNotification('Не удалось удалить продукт');
+    } finally {    
+        LoadingOverlay.hide(shopEditorModal);
     }
 }
 

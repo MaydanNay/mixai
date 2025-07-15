@@ -378,7 +378,6 @@ def chat(mixs_router: APIRouter, templates):
                     logging.error(f"Ошибка обработки изображения: {e}")
                     with open(file_path, "wb") as f:
                         f.write(content)
-            # Формируем URL для нового эндпоинта
             url = f"{request.base_url}uploads/images/{new_filename}"
         else:
             # Для видео или других типов: сохраняем как есть
