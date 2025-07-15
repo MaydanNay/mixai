@@ -363,10 +363,11 @@ def chat(mixs_router: APIRouter, templates):
                 f.write(content)
 
         # Формируем URL для ответа
-        url = f"{request.base_url}uploads/{folder}/{new_filename}"
+        # url = f"{request.base_url}uploads/{folder}/{new_filename}"
+        url = request.url_for("serve_uploaded", folder=folder, filename=new_filename)
         return {"url": url}
 
-    @mixs_router.get("/uploads/{folder}/{filename}")
+    @mixs_router.get("/uploads/{folder}/{filename}", name="serve_uploaded")
     async def serve_uploaded(folder: str, filename: str):
         # Проверяем, что папка разрешена
         if folder not in SUBDIRS.values():
