@@ -198,11 +198,9 @@ export function renderAttachedPreviews() {
 // Функция для загрузки прикреплённых файлов и получения их URL
 export async function uploadAttachments(files) {
     const uploadedUrls = [];
-    // for (const file of files) {
-    const uploadPromises = files.map(async file => {
+    await Promise.all(files.map(async ({ file, name }) => {
         const formData = new FormData();
-        const blob = await fetch(file.url).then(res => res.blob());
-        formData.append("file", blob, file.name || `file-${Date.now()}`);
+        formData.append("file", file, name);
         const resp = await fetch("/api/upload_attachment", {
             method: "POST",
             body: formData
@@ -210,9 +208,8 @@ export async function uploadAttachments(files) {
         if (!resp.ok) throw new Error("Ошибка загрузки файла");
         const data = await resp.json();
         uploadedUrls.push(data.url);
-    });
-    // return uploadedUrls;
-    return Promise.all(uploadPromises);
+    }));
+    return uploadedUrls;
 }
 
 // новая функция, которая навесит слушатели
@@ -239,7 +236,14 @@ export function initMediaDOM(sendMessage) {
                 files.forEach(file => {
                     const reader = new FileReader();
                     reader.onload = () => {
-                        attachedFiles.push({ type: file.type, url: reader.result, name: file.name });
+                        // attachedFiles.push({ type: file.type, url: reader.result, name: file.name });
+                        attachedFiles.push({ 
+                            file,
+                            type: file.type, 
+                            url: reader.result,
+                            name: file.name 
+                        });
+
                         renderAttachedPreviews();
                     };
                     reader.readAsDataURL(file);
