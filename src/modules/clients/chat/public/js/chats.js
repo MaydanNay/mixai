@@ -7,7 +7,14 @@ let currentCustomerAvatar = null;
 let chatsData = window.initialChats || [];
 let isSending = false;
 
-export let socialFilter = "all";
+let _socialFilter = "all";
+export function getSocialFilter() {
+    return _socialFilter;
+}
+
+export function setSocialFilter(val) {
+    _socialFilter = val;
+}
 
 export function renderChats() {
     const list = document.getElementById("main-chat-list");
@@ -15,16 +22,12 @@ export function renderChats() {
 
     // Отфильтруем chatsData по socialFilter
     const filtered = chatsData.filter(chat => {
-        switch (socialFilter) {
-            case "whatsapp":
-                return chat.service === "whatsapp_business_account";
-            case "instagram":
-                return chat.service === "instagram";
-            case "telegram":
-                return chat.service === "telegram";
-            case "all":
-            default:
-                return true;
+        const filter = getSocialFilter();
+        switch (filter) {
+            case "whatsapp": return chat.service === "whatsapp_business_account";
+            case "instagram": return chat.service === "instagram";
+            case "telegram": return chat.service === "telegram";
+            default: return true;
         }
     });
 

@@ -1,4 +1,4 @@
-import { socialFilter, renderChats } from '/chat/js/chats.js';
+import { setSocialFilter, renderChats } from '/chat/js/chats.js';
 
 function toggleFilter() {
     const toggle = document.getElementById('filterToggle');
@@ -9,10 +9,10 @@ function applySocialFilter(btn) {
     document.querySelectorAll(".filter-buttons .filter-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
 
-    if (btn.classList.contains("whatsapp")) socialFilter = "whatsapp";
-    else if (btn.classList.contains("instagram")) socialFilter = "instagram";
-    else if (btn.classList.contains("telegram")) socialFilter = "telegram";
-    else socialFilter = "all";
+    if (btn.classList.contains("whatsapp")) setSocialFilter = "whatsapp";
+    else if (btn.classList.contains("instagram")) setSocialFilter = "instagram";
+    else if (btn.classList.contains("telegram")) setSocialFilter = "telegram";
+    else setSocialFilter = "all";
 
     renderChats();
 }
