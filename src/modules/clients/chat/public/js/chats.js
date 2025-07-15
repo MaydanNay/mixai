@@ -43,6 +43,60 @@ let currentImgElem  = null;
 let isSending = false;
 let _socialFilter = "all";
 
+// Показываем/скрываем меню при клике ⋮
+chatMenuButton.addEventListener('click', () => {
+    chatMenu.classList.toggle('hidden');
+});
+
+// Закрываем меню, если клик вне его
+document.addEventListener('click', (e) => {
+    if (!chatMenu.contains(e.target) && e.target !== chatMenuButton) {
+        chatMenu.classList.add('hidden');
+    }
+});
+
+
+// Повешенные ранее функции
+async function clearHistory() {
+    if (!currentChatId) return;
+    if (!confirm("Очистить историю чата?")) return;
+
+    try {
+        const resp = await fetch(`/api/chats/${currentChatId}/clear?agent_id=${agentId}`, {
+            method: 'POST'
+        });
+        if (!resp.ok) throw new Error();
+        chatMessages.innerHTML = '';
+        showNotification("История очищена");
+    } catch {
+        showNotification("Ошибка при очистке истории", true);
+    } finally {
+        chatMenu.classList.add('hidden');
+    }
+}
+
+async function deleteChat() {
+    if (!currentChatId) return;
+    if (!confirm("Удалить чат полностью?")) return;
+
+    try {
+        const resp = await fetch(`/api/chats/${currentChatId}?agent_id=${agentId}`, {
+            method: 'DELETE'
+        });
+        if (!resp.ok) throw new Error();
+        await backToChatList();
+        showNotification("Чат удалён");
+    } catch {
+        showNotification("Ошибка при удалении чата", true);
+    } finally {
+        chatMenu.classList.add('hidden');
+    }
+}
+
+// Вешаем на пункты меню
+clearHistoryOption.addEventListener('click', clearHistory);
+deleteChatOption.addEventListener('click', deleteChat);
+
 
 export function getSocialFilter() {
     return _socialFilter;
@@ -113,6 +167,11 @@ function openChat() {
     filterWrapper.classList.add('hidden');
     searchContainer.classList.add('hidden');
     searchOverlay.classList.add('hidden');
+
+    const btn = document.getElementById('chatMenuButton');
+    const menu = document.getElementById('chatMenu');
+    btn.style.display = 'inline-block';
+    menu.classList.add('hidden');
 }
 
 // Кнопка назад в список всех чатов
@@ -124,6 +183,11 @@ async function backToChatList() {
     bottomNav.classList.remove('hidden');
     chatMessages.innerHTML = '';
     await fetchChats();
+
+    const btn = document.getElementById('chatMenuButton');
+    const menu = document.getElementById('chatMenu');
+    btn.style.display = 'none';
+    menu.classList.add('hidden');
 }
 
 export function appendMessage(message, role, created_at = null) {
@@ -511,4 +575,18 @@ document.addEventListener("DOMContentLoaded", () => {
     renderChats();
     if (backButton) backButton.addEventListener('click', backToChatList);
     fetchChats();
+
+    const chatMenuButton     = document.getElementById('chatMenuButton');
+    const chatMenu           = document.getElementById('chatMenu');
+    const clearHistoryOption = document.getElementById('clearHistoryOption');
+    const deleteChatOption   = document.getElementById('deleteChatOption');
+
+    chatMenuButton.addEventListener('click', e => {
+        e.stopPropagation();
+        chatMenu.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => chatMenu.classList.add('hidden'));
+
+    clearHistoryOption.addEventListener('click', clearHistory);
+    deleteChatOption.addEventListener('click', deleteChat);
 });

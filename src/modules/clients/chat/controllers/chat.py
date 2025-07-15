@@ -1,10 +1,10 @@
-import mimetypes
 import os
 import re
 import uuid
 import json
 import logging
 import asyncio
+import mimetypes
 from PIL import Image
 from io import BytesIO
 from unidecode import unidecode
@@ -137,13 +137,6 @@ def normalize_attachments(raw_atts):
         # 2) новый формат из вашего WebSocket: { type, url }
         elif isinstance(att, dict) and "type" in att and "url" in att:
             atts.append({"type": att["type"], "url": att["url"]})
-
-        # 3) обработка поля "_url" (например, от вашего фронта или другого API)
-        elif isinstance(att, dict) and "_url" in att:
-            logging.info(f"\n\n\n === normalize_attachments caught _url format: {att['_url']} === \n\n\n")
-            ext = att["_url"].rsplit(".", 1)[-1].lower()
-            mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
-            atts.append({"type": mime, "url": att["_url"]})
 
         # 3) чистый URL-строка
         elif isinstance(att, str):
@@ -374,13 +367,10 @@ def chat(mixs_router: APIRouter, templates):
                 f.write(content)
 
         # Формируем URL для ответа
-        # url = f"{request.base_url}uploads/{folder}/{new_filename}"
-        # url = request.url_for("serve_uploaded", folder=folder, filename=new_filename)
         url = f"/uploads/{folder}/{new_filename}"
-
         return {"url": url}
 
-    @mixs_router.get("/uploads/{folder}/{filename}", name="serve_uploaded")
+    @mixs_router.get("/uploads/{folder}/{filename}")
     async def serve_uploaded(folder: str, filename: str):
         # Проверяем, что папка разрешена
         if folder not in SUBDIRS.values():
@@ -452,13 +442,10 @@ def chat(mixs_router: APIRouter, templates):
                     #     logging.warning(f"Unknown attachment format: {att!r}")
                 
                 raw_atts = message.get("attachments", [])
-                # единая конвертация любых форматов вложений
                 attachments = normalize_attachments(raw_atts)
 
                 if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
-                    await manager_chat.send_personal_message(
-                        {"error": "Некорректный формат вложений"}, agent_id
-                    )
+                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, agent_id)
                     continue
 
                 # if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
@@ -566,3 +553,46 @@ def chat(mixs_router: APIRouter, templates):
             logging.info(f"WebSocketDisconnect: {e}")
         finally:
             manager_chat.disconnect(websocket, agent_id)
+
+
+
+
+
+    @mixs_router.post("/api/chats/{customer_id}/clear")
+    async def clear_chat_history(
+        customer_id: str,
+        agent_id: str = Query(...),
+        current_user: dict = Depends(get_current_user_optional)
+    ):
+        if current_user is None:
+            raise HTTPException(status_code=401)
+        
+        # Удаляем все сообщения этого чата
+        await db_conn.execute_query('''
+            DELETE FROM bots.bot_customer_messages
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(agent_id, customer_id))
+
+        return {"status": "ok"}
+
+    @mixs_router.delete("/api/chats/{customer_id}")
+    async def delete_chat(
+        customer_id: str,
+        agent_id: str = Query(...),
+        current_user: dict = Depends(get_current_user_optional)
+    ):
+        if current_user is None:
+            raise HTTPException(status_code=401)
+        
+        # Удаляем записи в обеих таблицах
+        await db_conn.execute_query('''
+            DELETE FROM bots.bot_customer_messages
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(agent_id, customer_id))
+
+        await db_conn.execute_query('''
+            DELETE FROM bots.bot_customers
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(agent_id, customer_id))
+
+        return {"status": "ok"}
