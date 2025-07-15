@@ -50,7 +50,6 @@ export function startTimer(expiresAt, chatInputContainer, manualResponseBtn, tim
         const now = new Date();
         const timeLeft = expiresAt - now;
         if (timeLeft <= 0) {
-            // disableManualMode(false);
             disableManualMode(true);
         } else {
             const minutes = Math.floor(timeLeft / 60000);
@@ -158,11 +157,6 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 timerCountdown.textContent = "навсегда";
                 stopTimer()
-                // if (timerInterval) {
-                //     clearInterval(timerInterval);
-                //     timerInterval = null;
-                // }
-
             }
         } catch (err) {
             console.error("Ошибка:", err);

@@ -1,3 +1,5 @@
+import { fileIcons } from '/chat/js/fileIcons.js';
+
 // Массив для хранения пока что прикреплённых к отправке файлов
 export let attachedFiles = [];
 
@@ -131,7 +133,9 @@ export function renderAttachedPreviews() {
     attachedFiles.forEach((f, i) => {
         const wr = document.createElement("div");
         wr.style.position = "relative";
+
         let el;
+
         if (f.type.startsWith("image")) {
             el = document.createElement("img");
             el.src = f.url;
@@ -140,6 +144,7 @@ export function renderAttachedPreviews() {
             el.style.borderRadius = "10px";
             el.style.cursor = "pointer";
             el.onclick = () => openMediaModal(attachedFiles, i);
+
         } else if (f.type.startsWith("video")) {
             el = document.createElement("video");
             el.src = f.url;
@@ -149,6 +154,7 @@ export function renderAttachedPreviews() {
             el.controls = true;
             el.style.cursor = "pointer";
             el.onclick = () => openMediaModal(attachedFiles, i);
+
         } else if (f.type.startsWith("audio")) {
             el = document.createElement("div");
             el.textContent = f.name || "Аудио";
@@ -162,20 +168,61 @@ export function renderAttachedPreviews() {
             el.style.fontSize = "12px";
             el.style.cursor = "pointer";
             el.onclick = () => openMediaModal(attachedFiles, i);
+
         } else {
+        //     el = document.createElement("div");
+        //     el.textContent = f.name || "Файл";
+        //     el.style.maxWidth = "50px";
+        //     el.style.maxHeight = "50px";
+        //     el.style.borderRadius = "10px";
+        //     el.style.background = "#ddd";
+        //     el.style.display = "flex";
+        //     el.style.alignItems = "center";
+        //     el.style.justifyContent = "center";
+        //     el.style.fontSize = "12px";
+        //     el.style.cursor = "pointer";
+        //     el.onclick = () => window.open(f.url, "_blank");
+        // }
+        // const btn = document.createElement("button");
+        // btn.textContent = "×";
+        // btn.classList.add("close-btn");
+        // Object.assign(btn.style, {
+        //     position: "absolute", top: "-5px", right: "-5px",
+        //     background: "rgba(0,0,0,0.6)", color: "#fff",
+        //     border: "none", cursor: "pointer",
+        //     borderRadius: "50%", width: "20px", height: "20px"
+        // });
+        // btn.onclick = () => {
+        //     attachedFiles = attachedFiles.filter((_, idx) => idx !== i);
+        //     renderAttachedPreviews();
+        // };
+
+            // --- файл любого другого типа: рисуем иконку + название ---
             el = document.createElement("div");
-            el.textContent = f.name || "Файл";
-            el.style.maxWidth = "50px";
-            el.style.maxHeight = "50px";
-            el.style.borderRadius = "10px";
-            el.style.background = "#ddd";
+            el.className = "file-preview";
             el.style.display = "flex";
             el.style.alignItems = "center";
-            el.style.justifyContent = "center";
-            el.style.fontSize = "12px";
             el.style.cursor = "pointer";
             el.onclick = () => window.open(f.url, "_blank");
+
+            // узнаём расширение из имени
+            const ext = (f.name || "").split(".").pop().toLowerCase();
+            const iconSrc = fileIcons[ext] || fileIcons.default;
+            const icon = document.createElement("img");
+            icon.src = iconSrc;
+            icon.style.width = "30px";
+            icon.style.height = "30px";
+            icon.style.marginRight = "8px";
+
+            const label = document.createElement("span");
+            label.textContent = f.name || "Файл";
+            label.style.color = "#fff";
+            label.style.fontSize = "12px";
+
+            el.appendChild(icon);
+            el.appendChild(label);
         }
+        // кнопка удаления
         const btn = document.createElement("button");
         btn.textContent = "×";
         btn.classList.add("close-btn");
@@ -186,9 +233,10 @@ export function renderAttachedPreviews() {
             borderRadius: "50%", width: "20px", height: "20px"
         });
         btn.onclick = () => {
-            attachedFiles = attachedFiles.filter((_, idx) => idx !== i);
+            attachedFiles.splice(i, 1);
             renderAttachedPreviews();
         };
+
         wr.appendChild(el);
         wr.appendChild(btn);
         container.appendChild(wr);

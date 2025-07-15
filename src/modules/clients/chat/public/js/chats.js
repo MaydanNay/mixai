@@ -2,18 +2,7 @@ import { iconMap } from '/chat/js/iconMap.js';
 import { initMediaDOM, attachedFiles, openMediaModal, renderAttachedPreviews, uploadAttachments } from '/chat/js/media.js';
 import { startTimer, stopTimer, enableManualMode } from '/chat/js/manualResponse.js';
 import { socket } from '/chat/js/socket.js';
-
-const fileIcons = {
-    pdf: "/mixlink/basic/images/icon-pdf.svg",
-    xls: "/mixlink/basic/images/icon-xlsx.svg",
-    xlsx: "/mixlink/basic/images/icon-xlsx.svg",
-    doc: "/mixlink/basic/images/icon-doc.svg",
-    docx: "/mixlink/basic/images/icon-doc.svg",
-    // txt: "/mixlink/basic/images/icon-txt.svg",
-    // ppt: "/mixlink/basic/images/icon-ppt.svg",
-    // pptx: "/mixlink/basic/images/icon-ppt.svg",
-    default: "/mixlink/basic/images/icon-file.svg"
-};
+import { fileIcons } from '/chat/js/fileIcons.js';
 
 const mainChatList = document.getElementById('main-chat-list');
 const chatDialog = document.getElementById('chat-dialog');

@@ -53,9 +53,7 @@ const LoadingOverlay = (function() {
 
             // Сделать родительский контейнер относительным, если он пока static
             const comp = getComputedStyle(container);
-            if (comp.position === 'static') {
-                container.style.position = 'relative';
-            }
+            if (comp.position === 'static') container.style.position = 'relative';
 
             // Если оверлей уже есть — ничего не делать
             if (container.querySelector(`:scope > .${OVERLAY_CLASS}`)) return;
