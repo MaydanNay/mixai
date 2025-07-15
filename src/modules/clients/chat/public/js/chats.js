@@ -22,10 +22,12 @@ const chatInputContainer = document.querySelector('.chat-input-container');
 const toggleContainer = document.querySelector('.ai-toggle-container');
 const bottomNav = document.getElementById('bottomNav')
 
-let isSending = false;
 export let currentChatId = null;
 export let chatsData = window.initialChats || [];
 export const agentId = window.agentId;
+let currentChatService = null;
+let currentCustomerAvatar = null;
+let isSending = false;
 
 let _socialFilter = "all";
 export function getSocialFilter() {
