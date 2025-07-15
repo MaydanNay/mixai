@@ -45,7 +45,6 @@ async def a(business_id):
         ORDER BY lm.created_at DESC
     ''', params=(business_id,), fetch=True)
     # logging.info(f"[chat_get] customers: {customers}")
-    logging.info(f"[chat_get] customers: {json.dumps(customers, indent=4, ensure_ascii=False)}")
 
     ready = []
     for customer in customers:
