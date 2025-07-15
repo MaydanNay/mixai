@@ -4,6 +4,16 @@ import { startTimer, stopTimer, enableManualMode } from '/chat/js/manualResponse
 import { socket } from '/chat/js/socket.js';
 import { fileIcons } from '/chat/js/fileIcons.js';
 
+// Предзагрузка аудио-иконок
+;(() => {
+  const basePath = '/mixlink/basic/images/';
+  ['gray-play.svg','gray-pause.svg','white-play.svg','white-pause.svg']
+    .forEach(name => {
+      const img = new Image();
+      img.src = basePath + name;
+    });
+})();
+
 const mainChatList = document.getElementById('main-chat-list');
 const chatDialog = document.getElementById('chat-dialog');
 const chatMessages = document.getElementById('chat-messages');
@@ -206,9 +216,10 @@ export function appendMessage(message, role, created_at = null) {
                         if (currentAudio && currentAudio !== audio) {
                             currentAudio.pause();
                             if (currentImgElem) {
-                            const oldPlay = currentImgElem.dataset.playIcon;
-                            currentImgElem.src = `/mixlink/basic/images/${oldPlay}`;
-                            currentImgElem.closest('button').classList.remove('playing');
+                                // const oldPlay = currentImgElem.dataset.playIcon;
+                                const oldPlay = currentImgElem.closest('button').dataset.playIcon;
+                                currentImgElem.src = `/mixlink/basic/images/${oldPlay}`;
+                                currentImgElem.closest('button').classList.remove('playing');
                             }
                         }
 
@@ -226,6 +237,10 @@ export function appendMessage(message, role, created_at = null) {
                             img.src = `/mixlink/basic/images/${playButton.dataset.playIcon}`;
                             playButton.classList.remove('playing');
                             isPlaying = false;
+
+                            // сбрасываем иконку
+                            currentAudio = null;
+                            currentImgElem = null;
                         } else {
                             audio.play();
                             img.src = `/mixlink/basic/images/${playButton.dataset.pauseIcon}`;
@@ -495,13 +510,4 @@ document.addEventListener("DOMContentLoaded", () => {
     renderChats();
     if (backButton) backButton.addEventListener('click', backToChatList);
     fetchChats();
-
-    // // Делегируем паузу всех аудио при старте любого
-    // chatMessages.addEventListener("play", e => {
-    //     if (e.target.tagName === "AUDIO") {
-    //         document.querySelectorAll('#chat-messages audio').forEach(otherAudio => {
-    //             if (otherAudio !== e.target) otherAudio.pause();
-    //         });
-    //     }
-    // }, true);
 });
