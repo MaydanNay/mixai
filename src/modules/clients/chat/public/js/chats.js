@@ -6,6 +6,7 @@ let currentChatService = null;
 let currentCustomerAvatar = null;
 let chatsData = window.initialChats || [];
 let isSending = false;
+
 export let socialFilter = "all";
 
 export function renderChats() {
