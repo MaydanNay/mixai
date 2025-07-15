@@ -1,4 +1,44 @@
+import { appendMessage, navigateToChat } from '/chat/js/chats.js';
+
 let socket;
+
+function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
+    const list = document.getElementById("main-chat-list");
+    const item = document.createElement("div");
+    item.className = "chat-item";
+    item.dataset.customerId = customer_id;
+    
+    const socialIconSrc = iconMap[service] || '';
+    const avatarWrapper = document.createElement("div");
+    avatarWrapper.className = "avatar-wrapper-chat";
+    avatarWrapper.innerHTML = `
+        <img src="${customer_avatar}" class="chat-avatar">
+        <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
+    `;
+
+    // Создаём chat-details
+    const chatDetails = document.createElement("div");
+    chatDetails.className = "chat-details";
+    chatDetails.innerHTML = `
+        <p class="chat-name">${customer_name}</p>
+        <p class="chat-last-message">${last_message}</p>
+    `;
+
+    // Создаём chat-time как div
+    const timeDiv = document.createElement("div");
+    timeDiv.className = "chat-time";
+    timeDiv.textContent = new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    // Добавляем все части в item
+    item.appendChild(avatarWrapper);
+    item.appendChild(chatDetails);
+    item.appendChild(timeDiv);
+    item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
+    
+    if (unread) item.classList.add("unread");
+
+    list.prepend(item);
+}
 
 document.addEventListener("DOMContentLoaded", () => {
     socket = new WebSocket(

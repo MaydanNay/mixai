@@ -1,3 +1,5 @@
+import { navigateToChat } from '/chat/js/chats.js';
+
 // Показывает оверлей поиска
 // function showSearchOverlay() {
 //     document.getElementById("main-chat-list").style.display = "none";

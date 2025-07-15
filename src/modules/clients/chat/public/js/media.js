@@ -1,5 +1,3 @@
-// import { sendMessage } from '/chat/js/chats.js';
-
 // Массив для хранения пока что прикреплённых к отправке файлов
 export let attachedFiles = [];
 

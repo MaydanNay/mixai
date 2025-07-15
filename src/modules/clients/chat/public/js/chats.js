@@ -4,23 +4,10 @@ let currentChatId = null;
 let currentChatService = null;
 let currentCustomerAvatar = null;
 let chatsData = window.initialChats || [];
+let isSending = false;
+export let socialFilter = "all";
 
-// Функция для загрузки свежих данных
-async function fetchChats() {
-    try {
-        const resp = await fetch(`/api/chats?agent_id=${agentId}`);
-        if (!resp.ok) throw new Error("Не удалось получить чаты");
-        const data = await resp.json();
-        chatsData.length = 0;
-        chatsData.push(...data);
-        renderChats();
-    } catch (err) {
-        renderError(err);
-        showNotification("Ошибка обновления списка чатов");
-    }
-}
-
-function renderChats() {
+export function renderChats() {
     const list = document.getElementById("main-chat-list");
     list.innerHTML = "";
 
@@ -42,10 +29,7 @@ function renderChats() {
     // рендерим отфильтрованный массив
     filtered.forEach(chat => {
         const lastMsg = chat.last_message || "Нет сообщений";
-        const lastTime = chat.last_time 
-            ? new Date(chat.last_time)
-                .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            : "";
+        const lastTime = chat.last_time ? new Date(chat.last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "";
         const el = document.createElement("div");
         el.className = `chat-item${chat.unread ? " unread" : ""}`;
         el.dataset.customerId = chat.customer_id;
@@ -66,81 +50,43 @@ function renderChats() {
     });
 }
 
-function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
-    const list = document.getElementById("main-chat-list");
-    const item = document.createElement("div");
-    item.className = "chat-item";
-    item.dataset.customerId = customer_id;
-    
-    const socialIconSrc = iconMap[service] || '';
-    const avatarWrapper = document.createElement("div");
-    avatarWrapper.className = "avatar-wrapper-chat";
-    avatarWrapper.innerHTML = `
-        <img src="${customer_avatar}" class="chat-avatar">
-        <img class="social-icon" src="${socialIconSrc}" alt="Social Icon" style="display: ${socialIconSrc ? 'block' : 'none'}">
-    `;
-
-    // Создаём chat-details (вместо chat-info)
-    const chatDetails = document.createElement("div");
-    chatDetails.className = "chat-details";
-    chatDetails.innerHTML = `
-        <p class="chat-name">${customer_name}</p>
-        <p class="chat-last-message">${last_message}</p>
-    `;
-
-    // Создаём chat-time как div (вместо span)
-    const timeDiv = document.createElement("div");
-    timeDiv.className = "chat-time";
-    timeDiv.textContent = new Date(last_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    // Добавляем все части в item
-    item.appendChild(avatarWrapper);
-    item.appendChild(chatDetails);
-    item.appendChild(timeDiv);
-    item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
-    
-    if (unread) item.classList.add("unread");
-
-    list.prepend(item);
+// Функция для загрузки свежих данных
+async function fetchChats() {
+    try {
+        const resp = await fetch(`/api/chats?agent_id=${agentId}`);
+        if (!resp.ok) throw new Error("Не удалось получить чаты");
+        const data = await resp.json();
+        chatsData.length = 0;
+        chatsData.push(...data);
+        renderChats();
+    } catch (err) {
+        renderError(err);
+        showNotification("Ошибка обновления списка чатов");
+    }
 }
 
-// 1) Определяем openChat
+// Открытие чата
 function openChat() {
-    // Скрываем список диалогов и показываем окно переписки
     document.getElementById('main-chat-list').classList.add('hidden');
     document.getElementById('chat-dialog').classList.remove('hidden');
-
-    // Прячем нижнюю навигацию
     document.getElementById('bottomNav').classList.add('hidden');
-
-    // Прячем фильтр, поиск и оверлой поиска
     document.querySelector('.filter-wrapper').classList.add('hidden');
     document.querySelector('.search-container').classList.add('hidden');
     document.getElementById('search-overlay').classList.add('hidden');
 }
 
+// Кнопка назад в список всех чатов
 async function backToChatList() {
-    // Показываем фильтр и поиск
     document.querySelector('.filter-wrapper').classList.remove('hidden');
     document.querySelector('.search-container').classList.remove('hidden');
-
-    // Прячем окно диалога
     document.getElementById('chat-dialog').classList.add('hidden');
-
-    // Показываем нижнюю навигацию
     document.getElementById('bottomNav').classList.remove('hidden');
-
-    // Показываем список диалогов
     document.getElementById('main-chat-list').classList.remove('hidden');
-
-    // Чистим историю сообщений
     document.getElementById('chat-messages').innerHTML = '';
-
-    // Перезагружаем список чатов
     await fetchChats();
 }
 
-function appendMessage(message, role, created_at = null) {
+export function appendMessage(message, role, created_at = null) {
     const container = document.getElementById("chat-messages");
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
@@ -340,7 +286,7 @@ function appendMessage(message, role, created_at = null) {
 }
 
 // Переход в чат и загрузка истории
-async function navigateToChat(customerId, customerName, customerAvatar, service) {
+export async function navigateToChat(customerId, customerName, customerAvatar, service) {
     currentChatId = customerId;
     currentChatService = service;
     currentCustomerAvatar = customerAvatar;
@@ -424,24 +370,13 @@ async function navigateToChat(customerId, customerName, customerAvatar, service)
         throw err;
     }
     
-    // Обработчик Enter для отправки
-    document.getElementById("message-input").addEventListener("keydown", e => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            sendMessage();
-        }
-    });
-}
-
-// Авто-рост textarea
-function resizeInput(el) {
-    el.style.height = "auto";
-    el.style.height = el.scrollHeight + "px";
-    const maxH = 120;
-    if (el.scrollHeight > maxH) {
-        el.style.height = maxH + "px";
-        el.style.overflowY = "scroll";
-    }
+    // // Обработчик Enter для отправки
+    // document.getElementById("message-input").addEventListener("keydown", e => {
+    //     if (e.key === "Enter" && !e.shiftKey) {
+    //         e.preventDefault();
+    //         sendMessage();
+    //     }
+    // });
 }
 
 // Сброс высоты textarea
@@ -469,7 +404,6 @@ async function uploadAttachments(files) {
 }
 
 // Отправка сообщения с текстом и файлами
-let isSending = false;
 async function sendMessage() {
     if (isSending) {
         console.log("Отправка уже в процессе, пропускаем");
@@ -509,9 +443,28 @@ async function sendMessage() {
     }
 }
 
+// Авто-рост textarea
+function resizeInput(el) {
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+    const maxH = 120;
+    if (el.scrollHeight > maxH) {
+        el.style.height = maxH + "px";
+        el.style.overflowY = "scroll";
+    }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     initMediaDOM(sendMessage);
 
+    // сразу отрисуем список
+    renderChats();
+
+    // «назад» из диалога
+    const backBtn = document.getElementById('backButton');
+    if (backBtn) backBtn.addEventListener('click', backToChatList);
+
+    // Авто‑рост и обработчик Enter для отправки
     const inp = document.getElementById("message-input");
     if (inp) {
         inp.addEventListener("input", e => resizeInput(e.target));

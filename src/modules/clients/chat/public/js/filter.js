@@ -1,3 +1,5 @@
+import { socialFilter, renderChats } from '/chat/js/chats.js';
+
 function toggleFilter() {
     const toggle = document.getElementById('filterToggle');
     toggle.classList.toggle('open');
