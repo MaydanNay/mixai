@@ -133,16 +133,26 @@ def normalize_attachments(raw_atts):
         # 1) старый формат из Instagram / AI API
         if isinstance(att, dict) and "type" in att and isinstance(att.get("payload"), dict) and "url" in att["payload"]:
             atts.append({"type": att["type"], "url": att["payload"]["url"]})
+
         # 2) новый формат из вашего WebSocket: { type, url }
         elif isinstance(att, dict) and "type" in att and "url" in att:
             atts.append({"type": att["type"], "url": att["url"]})
+
+        # 3) обработка поля "_url" (например, от вашего фронта или другого API)
+        elif isinstance(att, dict) and "_url" in att:
+            ext = att["_url"].rsplit(".", 1)[-1].lower()
+            mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
+            atts.append({"type": mime, "url": att["_url"]})
+
         # 3) чистый URL-строка
         elif isinstance(att, str):
             ext = att.rsplit(".", 1)[-1].lower()
             mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
             atts.append({"type": mime, "url": att})
+
         else:
             logging.warning(f"Unknown attachment format in history: {att!r}")
+
     return atts
 
 async def insert_bot_customers(
