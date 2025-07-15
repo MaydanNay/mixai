@@ -44,6 +44,7 @@ async def a(business_id):
         WHERE bc.agent_id = $1
         ORDER BY lm.created_at DESC
     ''', params=(business_id,), fetch=True)
+    
     # logging.info(f"[chat_get] customers: {customers}")
 
     ready = []
@@ -57,16 +58,6 @@ async def a(business_id):
             msg = {"content": ""}
 
         text = msg.get("content", "") or ""
-        # attachments = msg.get("attachments", []) or []
-
-        # # Формируем превью сообщения
-        # if attachments:
-        #     ext = attachments[0].split('.')[-1].lower()
-        #     preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
-        # elif text.strip():
-        #     preview = text
-        # else:
-        #     preview = "Нет сообщений"
 
         # Нормализуем вложения к единому виду [{type, url}, …]
         raw_atts = msg.get("attachments", []) or []
@@ -74,7 +65,6 @@ async def a(business_id):
 
         # Формируем превью сообщения
         if normalized_atts:
-            # берем URL первого вложения
             first_url = normalized_atts[0]["url"]
             ext = first_url.rsplit(".", 1)[-1].lower()
             preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif", "gif") else "Файл"
@@ -151,7 +141,7 @@ def chat(mixs_router: APIRouter, templates):
         if current_user is None:
             return RedirectResponse(url=f"/business/login", status_code=303)
 
-        # business_id = str(current_user.get("business_id"))
+        business_id = str(current_user.get("business_id"))
         agent_id = str(current_user.get("agent_id"))
 
         # Определяем, владеет ли этой страницей текущий пользователь
@@ -177,8 +167,8 @@ def chat(mixs_router: APIRouter, templates):
             is_owner = bool(current_user.get("mxr"))
 
         ready = await a(agent_id)
-        print(f"business_id: {business_id}, agent_id: {agent_id}, is_owner: {is_owner}")
-        print(f"Chats fetched: {ready}")
+        logging.info(f"business_id: {business_id}, agent_id: {agent_id}, is_owner: {is_owner}")
+        logging.info(f"Chats fetched: {ready}")
         return templates.TemplateResponse("basic/html/chats.html", {
             "request": request, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
         })
@@ -266,9 +256,7 @@ def chat(mixs_router: APIRouter, templates):
 
 
     @mixs_router.post("/api/set_manual_response")
-    async def set_manual_response(
-        request: Request, current_user: dict = Depends(get_current_user_optional)
-    ):
+    async def set_manual_response(request: Request, current_user: dict = Depends(get_current_user_optional)):
         data = await request.json()
         customer_id = data.get("customer_id")
         agent_id = data.get("agent_id")
@@ -300,7 +288,28 @@ def chat(mixs_router: APIRouter, templates):
         return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
 
 
-    @mixs_router.get("/uploads_files/{filename}")
+
+    @mixs_router.get("/uploads/images/{filename}")
+    async def serve_uploaded_image(filename: str):
+        """Отдаёт сохранённые изображения из папки uploads по URL /uploads/images/{filename}.
+        """
+        logging.info(f"Запрос на изображение: {filename}")
+        file_path = os.path.join("uploads", filename)
+        if not os.path.exists(file_path):
+            logging.error(f"Изображение не найдено: {file_path}")
+            raise HTTPException(status_code=404, detail="Image not found")
+
+        # Поскольку мы конвертируем всё в JPEG, отдадим image/jpeg
+        with open(file_path, "rb") as f:
+            content = f.read()
+
+        headers = {
+            "Access-Control-Allow-Origin": "*",
+            "Content-Disposition": f'inline; filename="{filename}"'
+        }
+        return Response(content=content, media_type="image/jpeg", headers=headers)
+
+    @mixs_router.get("/uploads/files/{filename}")
     async def server_uploaded_file(filename: str):
         logging.info(f"Запрос на файл: {filename}")
         file_path = os.path.join("uploads", filename)
@@ -347,11 +356,13 @@ def chat(mixs_router: APIRouter, templates):
         unique_id = uuid.uuid4().hex
         base_name = sanitize_filename(os.path.splitext(file.filename)[0])
 
+        # По умолчанию сохраняем под оригинальным расширением
         new_filename = f"{unique_id}_{base_name}{ext}"
         file_path = os.path.join(upload_dir, new_filename)
 
         # Сохраняем файл
         if file.content_type.startswith("image/"):
+            # SVG сохраняем как есть
             if ext in (".svg", ".svgz"):
                 with open(file_path, "wb") as f:
                     f.write(content)
@@ -363,18 +374,20 @@ def chat(mixs_router: APIRouter, templates):
                     new_filename = f"{unique_id}_{base_name}.jpg"
                     file_path = os.path.join(upload_dir, new_filename)
                     image.save(file_path, "JPEG")
-                    url = f"{request.base_url}{upload_dir}/{new_filename}"
                 except Exception as e:
                     logging.error(f"Ошибка обработки изображения: {e}")
                     with open(file_path, "wb") as f:
                         f.write(content)
+            # Формируем URL для нового эндпоинта
+            url = f"{request.base_url}uploads/images/{new_filename}"
         else:
             # Для видео или других типов: сохраняем как есть
             with open(file_path, "wb") as f:
                 f.write(content)
-                url = f"{request.base_url}uploads_files/{new_filename}"
+                url = f"{request.base_url}uploads/files/{new_filename}"
             
         return {"url": url}
+
 
 
     @mixs_router.websocket("/ws/business")
