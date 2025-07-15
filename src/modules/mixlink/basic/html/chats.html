@@ -77,10 +77,7 @@
     </div>
 
     <div class="search-container">
-        <input type="text" id="search-input" placeholder="Поиск" 
-            onfocus="showSearchOverlay()" 
-            oninput="handleSearchInput()" 
-            onblur="hideSearchOverlayIfEmpty()">
+        <input type="text" id="search-input" placeholder="Поиск">
         <img src="/chat/images/search.png" alt="Search" class="search-icon">
     </div>
 
@@ -185,7 +182,6 @@
         window.agentId = "{{ agent_id }}";
         console.log("initialChats:", window.initialChats);
     </script>
-    <!-- <script src="/chat/js/iconMap.js"></script> -->
     <script type="module" src="/chat/js/chats.js"></script>
     <script type="module" src="/chat/js/socket.js"></script>
     <script type="module" src="/chat/js/manualResponse.js"></script>

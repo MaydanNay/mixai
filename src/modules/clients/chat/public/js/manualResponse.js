@@ -50,7 +50,8 @@ export function startTimer(expiresAt, chatInputContainer, manualResponseBtn, tim
         const now = new Date();
         const timeLeft = expiresAt - now;
         if (timeLeft <= 0) {
-            disableManualMode(false);
+            // disableManualMode(false);
+            disableManualMode(true);
         } else {
             const minutes = Math.floor(timeLeft / 60000);
             const seconds = Math.floor((timeLeft % 60000) / 1000);

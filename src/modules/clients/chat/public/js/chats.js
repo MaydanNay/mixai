@@ -3,8 +3,27 @@ import { initMediaDOM, attachedFiles, openMediaModal, renderAttachedPreviews, up
 import { startTimer, stopTimer, enableManualMode } from '/chat/js/manualResponse.js';
 import { socket } from '/chat/js/socket.js';
 
+const mainChatList = document.getElementById('main-chat-list');
+const chatDialog = document.getElementById('chat-dialog');
+const chatMessages = document.getElementById('chat-messages');
+const messageInput = document.getElementById('message-input');
+const sendButton = document.querySelector('.send-button');
+const backButton = document.getElementById('backButton');
+const filterWrapper = document.querySelector('.filter-wrapper');
+const searchContainer = document.querySelector('.search-container');
+const searchOverlay = document.getElementById('search-overlay');
+const chatTitle = document.getElementById('chat-title');
+const dialogAvatar = document.getElementById('dialog-avatar');
+const socialIcon = document.getElementById('social-icon');
+const manualResponseTimer = document.getElementById('manual-response-timer');
+const timerCountdown = document.getElementById('timer-countdown');
+const manualResponseBtn = document.getElementById('manual-response-btn');
+const chatInputContainer = document.querySelector('.chat-input-container');
+const aiToggleContainer = document.querySelector('.ai-toggle-container');
+
 export let currentChatId = null;
 export let chatsData = window.initialChats || [];
+export const agentId = window.agentId;
 let currentChatService = null;
 let currentCustomerAvatar = null;
 let isSending = false;
@@ -74,12 +93,12 @@ async function fetchChats() {
 
 // Открытие чата
 function openChat() {
-    document.getElementById('main-chat-list').classList.add('hidden');
-    document.getElementById('chat-dialog').classList.remove('hidden');
+    mainChatList.classList.add('hidden');
+    chatDialog.classList.remove('hidden');
     document.getElementById('bottomNav').classList.add('hidden');
-    document.querySelector('.filter-wrapper').classList.add('hidden');
-    document.querySelector('.search-container').classList.add('hidden');
-    document.getElementById('search-overlay').classList.add('hidden');
+    filterWrapper.classList.add('hidden');
+    searchContainer.classList.add('hidden');
+    searchOverlay.classList.add('hidden');
 }
 
 // Кнопка назад в список всех чатов

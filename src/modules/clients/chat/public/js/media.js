@@ -198,7 +198,8 @@ export function renderAttachedPreviews() {
 // Функция для загрузки прикреплённых файлов и получения их URL
 export async function uploadAttachments(files) {
     const uploadedUrls = [];
-    for (const file of files) {
+    // for (const file of files) {
+    const uploadPromises = files.map(async file => {
         const formData = new FormData();
         const blob = await fetch(file.url).then(res => res.blob());
         formData.append("file", blob, file.name || `file-${Date.now()}`);
@@ -209,8 +210,9 @@ export async function uploadAttachments(files) {
         if (!resp.ok) throw new Error("Ошибка загрузки файла");
         const data = await resp.json();
         uploadedUrls.push(data.url);
-    }
-    return uploadedUrls;
+    });
+    // return uploadedUrls;
+    return Promise.all(uploadPromises);
 }
 
 // новая функция, которая навесит слушатели

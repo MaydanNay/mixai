@@ -65,3 +65,11 @@ function handleSearchInput() {
         searchResults.appendChild(p);
     }
 }
+
+// Добавление обработчиков событий
+document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('search-input');
+    searchInput.addEventListener('focus', showSearchOverlay);
+    searchInput.addEventListener('input', handleSearchInput);
+    searchInput.addEventListener('blur', hideSearchOverlayIfEmpty);
+});
