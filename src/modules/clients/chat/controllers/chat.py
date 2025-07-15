@@ -1,3 +1,4 @@
+import mimetypes
 import os
 import re
 import uuid
@@ -27,6 +28,19 @@ SUBDIRS = {
     "video": "video",
     "file":  "documents"
 }
+
+# Жёсткая мапа для офис‑форматов
+EXT_TO_MIME = {
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".pdf":  "application/pdf",
+    ".txt":  "text/plain",
+    ".doc":  "application/msword",
+    ".xls":  "application/vnd.ms-excel",
+    ".ppt":  "application/vnd.ms-powerpoint",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}
+
 # создаём все возможные папки раз и навсегда
 for d in SUBDIRS.values():
     os.makedirs(os.path.join(BASE_UPLOAD, d), exist_ok=True)
@@ -301,58 +315,6 @@ def chat(mixs_router: APIRouter, templates):
         return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
 
 
-
-    # @mixs_router.get("/uploads/images/{filename}")
-    # async def serve_uploaded_image(filename: str):
-    #     """Отдаёт сохранённые изображения из папки uploads по URL /uploads/images/{filename}.
-    #     """
-    #     logging.info(f"Запрос на изображение: {filename}")
-    #     file_path = os.path.join("uploads", filename)
-    #     if not os.path.exists(file_path):
-    #         logging.error(f"Изображение не найдено: {file_path}")
-    #         raise HTTPException(status_code=404, detail="Image not found")
-
-    #     # Поскольку мы конвертируем всё в JPEG, отдадим image/jpeg
-    #     with open(file_path, "rb") as f:
-    #         content = f.read()
-
-    #     headers = {
-    #         "Access-Control-Allow-Origin": "*",
-    #         "Content-Disposition": f'inline; filename="{filename}"'
-    #     }
-    #     return Response(content=content, media_type="image/jpeg", headers=headers)
-
-    # @mixs_router.get("/uploads/files/{filename}")
-    # async def server_uploaded_file(filename: str):
-    #     logging.info(f"Запрос на файл: {filename}")
-    #     file_path = os.path.join("uploads", filename)
-    #     if not os.path.exists(file_path):
-    #         logging.error(f"Файл не найден: {file_path}")
-    #         raise HTTPException(status_code=404, detail="File not found")
-        
-    #     ext = os.path.splitext(filename)[1].lower()
-    #     content_type = {
-    #         ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    #         ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    #         ".pdf": "application/pdf",
-    #         ".txt": "text/plain",
-    #         ".doc": "application/msword",
-    #         ".xls": "application/vnd.ms-excel",
-    #         ".ppt": "application/vnd.ms-powerpoint",
-    #         ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-    #     }.get(ext, "application/octet-stream")
-        
-    #     with open(file_path, "rb") as f:
-    #         content = f.read()
-        
-    #     # Добавляем заголовки для публичного доступа
-    #     headers = {
-    #         "Access-Control-Allow-Origin": "*",
-    #         "Content-Disposition": f"attachment; filename={filename}"
-    #     }
-
-    #     return Response(content=content, media_type=content_type, headers=headers)
-
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(request: Request, file: UploadFile = File(...)):
         ctype = file.content_type
@@ -406,24 +368,37 @@ def chat(mixs_router: APIRouter, templates):
 
     @mixs_router.get("/uploads/{folder}/{filename}")
     async def serve_uploaded(folder: str, filename: str):
-        # только разрешённые папки
+        # Проверяем, что папка разрешена
         if folder not in SUBDIRS.values():
-            raise HTTPException(404, "Not found")
+            raise HTTPException(status_code=404, detail="Not found")
+        
+        # Собираем путь
         path = os.path.join(BASE_UPLOAD, folder, filename)
         if not os.path.exists(path):
-            raise HTTPException(404, "File not found")
+            logging.error(f"Файл не найден: {path}")
+            raise HTTPException(status_code=404, detail="Not found")
         
-        # определяем тип контента
+        # Получаем расширение и определяем media_type
         ext = os.path.splitext(filename)[1].lower()
+
+        # 1) Жёсткая мапа
+        media_type = EXT_TO_MIME.get(ext)
+        if not media_type:
+            media_type, _ = mimetypes.guess_type(filename)
+        if not media_type:
+            media_type = "application/octet-stream"
+
         if folder == "images":
             media_type = "image/jpeg"
-        elif folder == "audio":
-            media_type = "audio/*"
-        elif folder == "video":
-            media_type = "video/*"
-        else:
-            media_type = "application/octet-stream"
-        return FileResponse(path, media_type=media_type)
+
+        return FileResponse(
+            path, 
+            media_type=media_type, 
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Allow-Origin": "*"
+            }
+        )
 
     @mixs_router.websocket("/ws/business")
     async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):

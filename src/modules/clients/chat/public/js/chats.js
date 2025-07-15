@@ -4,14 +4,14 @@ import { startTimer, stopTimer, enableManualMode } from '/chat/js/manualResponse
 import { socket } from '/chat/js/socket.js';
 import { fileIcons } from '/chat/js/fileIcons.js';
 
-// Предзагрузка аудио-иконок
+// Автопредзагрузка аудио-иконок
 ;(() => {
-  const basePath = '/mixlink/basic/images/';
-  ['gray-play.svg','gray-pause.svg','white-play.svg','white-pause.svg']
-    .forEach(name => {
-      const img = new Image();
-      img.src = basePath + name;
-    });
+    const basePath = '/mixlink/basic/images/';
+    ['gray-play.svg','gray-pause.svg','white-play.svg','white-pause.svg']
+        .forEach(name => {
+            const img = new Image();
+            img.src = basePath + name;
+        });
 })();
 
 const mainChatList = document.getElementById('main-chat-list');
@@ -42,6 +42,7 @@ let currentAudio = null;
 let currentImgElem  = null;
 let isSending = false;
 let _socialFilter = "all";
+
 
 export function getSocialFilter() {
     return _socialFilter;
