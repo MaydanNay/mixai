@@ -1,11 +1,12 @@
+import { iconMap } from '/chat/js/iconMap.js';
 import { initMediaDOM, attachedFiles, openMediaModal, renderAttachedPreviews, uploadAttachments } from '/chat/js/media.js';
 import { startTimer, stopTimer, enableManualMode } from '/chat/js/manualResponse.js';
 import { socket } from '/chat/js/socket.js';
 
-let currentChatId = null;
+export let currentChatId = null;
+export let chatsData = window.initialChats || [];
 let currentChatService = null;
 let currentCustomerAvatar = null;
-let chatsData = window.initialChats || [];
 let isSending = false;
 
 let _socialFilter = "all";

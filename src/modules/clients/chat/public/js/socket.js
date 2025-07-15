@@ -1,13 +1,21 @@
-import { appendMessage, navigateToChat } from '/chat/js/chats.js';
+import { currentChatId, appendMessage, navigateToChat } from '/chat/js/chats.js';
+import { iconMap } from '/chat/js/iconMap.js';
 
 export let socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business');
 
+let reconnectAttempts = 0;
+const maxAttempts = 5;
 socket.onclose = () => {
-    console.log("WebSocket закрыт, переподключаемся...");
-    setTimeout(() => {
-        socket = new WebSocket(socket.url)
-        attachSocketHandlers();
-    }, 1000);
+    if (reconnectAttempts < maxAttempts) {
+        console.log("WebSocket закрыт, переподключаемся...");
+        setTimeout(() => {
+            socket = new WebSocket(socket.url)
+            attachSocketHandlers();
+        }, 1000);
+    } else {
+        console.error("Превышено количество попыток переподключения");
+        showNotification("Потеряно соединение с сервером");
+    }
 };
 socket.onerror = err => {
     console.error("Ошибка WebSocket:", err);  
@@ -70,10 +78,10 @@ function attachSocketHandlers() {
                 const lastTime = msg.message.created_at ? new Date(msg.message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
                 if (chatItem) {
-                    const lastMessageEl = chatItem.querySelector('.chat-last-message');
+                    const lastMessageEl = chatItem.querySelector('.chat-message');
                     const timeEl = chatItem.querySelector('.chat-time');
-                    lastMessageEl.textContent = lastMessage;
-                    timeEl.textContent = lastTime;
+                    if (lastMessageEl) lastMessageEl.textContent = lastMessage;
+                    if (timeEl) timeEl.textContent = lastTime;
 
                     // Обновляем имя и аватар, если они есть в сообщении
                     const nameEl = chatItem.querySelector('.chat-name');

@@ -185,7 +185,7 @@
         window.agentId = "{{ agent_id }}";
         console.log("initialChats:", window.initialChats);
     </script>
-    <script src="/chat/js/iconMap.js"></script>
+    <!-- <script src="/chat/js/iconMap.js"></script> -->
     <script type="module" src="/chat/js/chats.js"></script>
     <script type="module" src="/chat/js/socket.js"></script>
     <script type="module" src="/chat/js/manualResponse.js"></script>
@@ -200,10 +200,4 @@
             });
         });
     </script>
-    <!-- <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            renderChats();
-            document.getElementById('backButton').addEventListener('click', backToChatList);
-        });
-    </script> -->
 {% endblock %}

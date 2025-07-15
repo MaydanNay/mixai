@@ -1,4 +1,5 @@
-import { navigateToChat } from '/chat/js/chats.js';
+import { chatsData, navigateToChat } from '/chat/js/chats.js';
+import { iconMap } from '/chat/js/iconMap.js';
 
 // Показывает оверлей поиска
 // function showSearchOverlay() {

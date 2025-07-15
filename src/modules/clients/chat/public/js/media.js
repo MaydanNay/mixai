@@ -246,11 +246,6 @@ export function initMediaDOM(sendMessage) {
             inp.click();
         });
     }
-
-    const sendBtn = document.querySelector(".send-button");
-    if (sendBtn) {
-        sendBtn.addEventListener("click", sendMessage);
-    }
 }
 
 // // Работа с прикреплёнными файлами
