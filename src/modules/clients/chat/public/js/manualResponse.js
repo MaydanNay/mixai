@@ -1,23 +1,5 @@
 let timerInterval = null;
 
-function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown) {
-    if (timerInterval) clearInterval(timerInterval);
-    
-    const updateTimer = () => {
-        const now = new Date();
-        const timeLeft = expiresAt - now;
-        if (timeLeft <= 0) {
-            disableManualMode(false);
-        } else {
-            const minutes = Math.floor(timeLeft / 60000);
-            const seconds = Math.floor((timeLeft % 60000) / 1000);
-            timerCountdown.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-        }
-    };
-    updateTimer();
-    timerInterval = setInterval(updateTimer, 1000);
-}
-
 async function disableManualMode(updateServer = false) {
     clearInterval(timerInterval);
     timerInterval = null;
@@ -52,6 +34,24 @@ async function disableManualMode(updateServer = false) {
             showNotification("Не удалось отключить ручной режим");
         }
     }
+}
+
+export function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown) {
+    if (timerInterval) clearInterval(timerInterval);
+    
+    const updateTimer = () => {
+        const now = new Date();
+        const timeLeft = expiresAt - now;
+        if (timeLeft <= 0) {
+            disableManualMode(false);
+        } else {
+            const minutes = Math.floor(timeLeft / 60000);
+            const seconds = Math.floor((timeLeft % 60000) / 1000);
+            timerCountdown.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+    };
+    updateTimer();
+    timerInterval = setInterval(updateTimer, 1000);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -1,4 +1,5 @@
 import { initMediaDOM, attachedFiles, openMediaModal, renderAttachedPreviews } from '/chat/js/media.js';
+import { startTimer } from '/chat/js/manualResponse.js';
 
 let currentChatId = null;
 let currentChatService = null;
