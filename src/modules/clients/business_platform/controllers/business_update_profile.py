@@ -13,7 +13,7 @@ from src.modules.auth.auth_mixai.utils.token_security import create_access_token
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 # Папка для сохранения изображений
-UPLOAD_DIR = ".uploads/business_profile"
+UPLOAD_DIR = ".uploads/business"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def business_update_profile(business_router: APIRouter, templates: Jinja2Templates):

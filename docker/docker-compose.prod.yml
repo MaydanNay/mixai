@@ -38,11 +38,8 @@ services:
             - db
             - qdrant
         volumes:
-            # Храним все .uploads на хосте:
-            - ./uploads_business:/app/.uploads/business_profile
-            - ./uploads_manager:/app/.uploads/manager_profile
-
-            # Храним всё из .download (можете изменить путь на нужный)
+            - ./uploads_business:/app/.uploads/business
+            - ./uploads_manager:/app/.uploads/manager
             - ./download:/app/.download
 volumes:
     prod_pgdata:

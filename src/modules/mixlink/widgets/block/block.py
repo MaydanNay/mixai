@@ -16,7 +16,7 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 SIZE_MAP = {"large": (1520, 720), "small": (360, 360),}
 
 # Папка для сохранения изображений
-UPLOAD_DIR = ".uploads/business_profile" # Папка должна начинаться с точки
+UPLOAD_DIR = ".uploads/business" # Папка должна начинаться с точки
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def extract_youtube_id(url: str) -> Optional[str]:

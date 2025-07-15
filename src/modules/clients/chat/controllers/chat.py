@@ -9,7 +9,7 @@ from io import BytesIO
 from unidecode import unidecode
 from cryptography.fernet import Fernet
 from datetime import datetime, timezone
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi import HTTPException, Response, UploadFile, File
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
@@ -18,6 +18,30 @@ from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+
+# --- НАСТРОЙКА ПАПОК ПРИ СТАРТЕ ---
+BASE_UPLOAD = ".uploads/business/chats"
+SUBDIRS = {
+    "image": "images",
+    "audio": "audio",
+    "video": "video",
+    "file":  "documents"
+}
+# создаём все возможные папки раз и навсегда
+for d in SUBDIRS.values():
+    os.makedirs(os.path.join(BASE_UPLOAD, d), exist_ok=True)
+
+# Функция очистки имени файла (адаптация из download_images_crm.py)
+def sanitize_filename(filename: str) -> str:
+    filename = unidecode(filename)
+    filename = re.sub(r'[^\w\.-]', '_', filename)
+    return filename[:50]
+
+# Настройка шифрования
+key = os.getenv("ENCRYPTION_KEY")
+if not key:
+    raise ValueError("ENCRYPTION_KEY не задан")
+cipher = Fernet(key)
 
 async def a(business_id):
     customers = await db_conn.execute_query('''
@@ -123,18 +147,7 @@ async def insert_bot_customers(
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
 
-# Настройка шифрования
-key = os.getenv("ENCRYPTION_KEY")
-if not key:
-    raise ValueError("ENCRYPTION_KEY не задан")
-cipher = Fernet(key)
 
-# Функция очистки имени файла (адаптация из download_images_crm.py)
-def sanitize_filename(filename: str) -> str:
-    filename = unidecode(filename)
-    filename = re.sub(r'[^\w\.-]', '_', filename)
-    return filename[:50]
-    
 def chat(mixs_router: APIRouter, templates):
     @mixs_router.get("/api/chats")
     async def chat_get(current_user: dict = Depends(get_current_user_optional)):
@@ -289,60 +302,72 @@ def chat(mixs_router: APIRouter, templates):
 
 
 
-    @mixs_router.get("/uploads/images/{filename}")
-    async def serve_uploaded_image(filename: str):
-        """Отдаёт сохранённые изображения из папки uploads по URL /uploads/images/{filename}.
-        """
-        logging.info(f"Запрос на изображение: {filename}")
-        file_path = os.path.join("uploads", filename)
-        if not os.path.exists(file_path):
-            logging.error(f"Изображение не найдено: {file_path}")
-            raise HTTPException(status_code=404, detail="Image not found")
+    # @mixs_router.get("/uploads/images/{filename}")
+    # async def serve_uploaded_image(filename: str):
+    #     """Отдаёт сохранённые изображения из папки uploads по URL /uploads/images/{filename}.
+    #     """
+    #     logging.info(f"Запрос на изображение: {filename}")
+    #     file_path = os.path.join("uploads", filename)
+    #     if not os.path.exists(file_path):
+    #         logging.error(f"Изображение не найдено: {file_path}")
+    #         raise HTTPException(status_code=404, detail="Image not found")
 
-        # Поскольку мы конвертируем всё в JPEG, отдадим image/jpeg
-        with open(file_path, "rb") as f:
-            content = f.read()
+    #     # Поскольку мы конвертируем всё в JPEG, отдадим image/jpeg
+    #     with open(file_path, "rb") as f:
+    #         content = f.read()
 
-        headers = {
-            "Access-Control-Allow-Origin": "*",
-            "Content-Disposition": f'inline; filename="{filename}"'
-        }
-        return Response(content=content, media_type="image/jpeg", headers=headers)
+    #     headers = {
+    #         "Access-Control-Allow-Origin": "*",
+    #         "Content-Disposition": f'inline; filename="{filename}"'
+    #     }
+    #     return Response(content=content, media_type="image/jpeg", headers=headers)
 
-    @mixs_router.get("/uploads/files/{filename}")
-    async def server_uploaded_file(filename: str):
-        logging.info(f"Запрос на файл: {filename}")
-        file_path = os.path.join("uploads", filename)
-        if not os.path.exists(file_path):
-            logging.error(f"Файл не найден: {file_path}")
-            raise HTTPException(status_code=404, detail="File not found")
+    # @mixs_router.get("/uploads/files/{filename}")
+    # async def server_uploaded_file(filename: str):
+    #     logging.info(f"Запрос на файл: {filename}")
+    #     file_path = os.path.join("uploads", filename)
+    #     if not os.path.exists(file_path):
+    #         logging.error(f"Файл не найден: {file_path}")
+    #         raise HTTPException(status_code=404, detail="File not found")
         
-        ext = os.path.splitext(filename)[1].lower()
-        content_type = {
-            ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            ".pdf": "application/pdf",
-            ".txt": "text/plain",
-            ".doc": "application/msword",
-            ".xls": "application/vnd.ms-excel",
-            ".ppt": "application/vnd.ms-powerpoint",
-            ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-        }.get(ext, "application/octet-stream")
+    #     ext = os.path.splitext(filename)[1].lower()
+    #     content_type = {
+    #         ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    #         ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    #         ".pdf": "application/pdf",
+    #         ".txt": "text/plain",
+    #         ".doc": "application/msword",
+    #         ".xls": "application/vnd.ms-excel",
+    #         ".ppt": "application/vnd.ms-powerpoint",
+    #         ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    #     }.get(ext, "application/octet-stream")
         
-        with open(file_path, "rb") as f:
-            content = f.read()
+    #     with open(file_path, "rb") as f:
+    #         content = f.read()
         
-        # Добавляем заголовки для публичного доступа
-        headers = {
-            "Access-Control-Allow-Origin": "*",
-            "Content-Disposition": f"attachment; filename={filename}"
-        }
+    #     # Добавляем заголовки для публичного доступа
+    #     headers = {
+    #         "Access-Control-Allow-Origin": "*",
+    #         "Content-Disposition": f"attachment; filename={filename}"
+    #     }
 
-        return Response(content=content, media_type=content_type, headers=headers)
+    #     return Response(content=content, media_type=content_type, headers=headers)
 
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(request: Request, file: UploadFile = File(...)):
-        upload_dir = "uploads"
+        ctype = file.content_type
+        if ctype.startswith("image/"):
+            key = "image"
+        elif ctype.startswith("audio/"):
+            key = "audio"
+        elif ctype.startswith("video/"):
+            key = "video"
+        else:
+            key = "file"
+        folder = SUBDIRS[key]
+        upload_dir = os.path.join(BASE_UPLOAD, folder)
+
+        # Проверяем и создаём
         os.makedirs(upload_dir, exist_ok=True)
 
         # Проверка размера файла
@@ -360,34 +385,45 @@ def chat(mixs_router: APIRouter, templates):
         new_filename = f"{unique_id}_{base_name}{ext}"
         file_path = os.path.join(upload_dir, new_filename)
 
-        # Сохраняем файл
-        if file.content_type.startswith("image/"):
-            # SVG сохраняем как есть
-            if ext in (".svg", ".svgz"):
+        # Сохраняем, конвертируя изображения в JPEG
+        if key == "image" and ext not in (".svg", ".svgz"):
+            try:
+                image = Image.open(BytesIO(content)).convert("RGB")
+                new_filename = f"{unique_id}_{base_name}.jpg"
+                file_path = os.path.join(upload_dir, new_filename)
+                image.save(file_path, "JPEG")
+            except Exception as e:
+                logging.error(f"Ошибка обработки изображения: {e}")
                 with open(file_path, "wb") as f:
                     f.write(content)
-            else:
-                try:
-                    # Для изображений: конвертируем в JPEG
-                    image = Image.open(BytesIO(content))
-                    image = image.convert("RGB")
-                    new_filename = f"{unique_id}_{base_name}.jpg"
-                    file_path = os.path.join(upload_dir, new_filename)
-                    image.save(file_path, "JPEG")
-                except Exception as e:
-                    logging.error(f"Ошибка обработки изображения: {e}")
-                    with open(file_path, "wb") as f:
-                        f.write(content)
-            url = f"{request.base_url}uploads/images/{new_filename}"
         else:
-            # Для видео или других типов: сохраняем как есть
             with open(file_path, "wb") as f:
                 f.write(content)
-                url = f"{request.base_url}uploads/files/{new_filename}"
-            
+
+        # Формируем URL для ответа
+        url = f"{request.base_url}uploads/{folder}/{new_filename}"
         return {"url": url}
 
-
+    @mixs_router.get("/uploads/{folder}/{filename}")
+    async def serve_uploaded(folder: str, filename: str):
+        # только разрешённые папки
+        if folder not in SUBDIRS.values():
+            raise HTTPException(404, "Not found")
+        path = os.path.join(BASE_UPLOAD, folder, filename)
+        if not os.path.exists(path):
+            raise HTTPException(404, "File not found")
+        
+        # определяем тип контента
+        ext = os.path.splitext(filename)[1].lower()
+        if folder == "images":
+            media_type = "image/jpeg"
+        elif folder == "audio":
+            media_type = "audio/*"
+        elif folder == "video":
+            media_type = "video/*"
+        else:
+            media_type = "application/octet-stream"
+        return FileResponse(path, media_type=media_type)
 
     @mixs_router.websocket("/ws/business")
     async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):

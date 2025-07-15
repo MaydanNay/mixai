@@ -12,7 +12,7 @@ WORKDIR /app
 COPY requirements.txt wait-for-pg.sh ./
 RUN chmod +x wait-for-pg.sh \
     && pip install --no-cache-dir -r requirements.txt \
-    && mkdir -p .uploads/business_profile .uploads/manager_profile .download
+    && mkdir -p .uploads/business .uploads/manager .download
 
 # 4) Копируем исходники
 COPY src/ src/

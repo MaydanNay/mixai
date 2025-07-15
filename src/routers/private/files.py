@@ -22,8 +22,7 @@ def files(router: APIRouter):
 
     # Публикуем изображения из указанных директорий в IMAGE_FOLDERS
     # @router.get("/images/{folder}/{file_name:path}", methods=["GET", "HEAD"])
-    @router.api_route(
-        "/images/{folder}/{file_name:path}",
+    @router.api_route("/images/{folder}/{file_name:path}",
         methods=["GET", "HEAD"],
         summary="Отдает пользовательское изображение (GET/HEAD)"
     )

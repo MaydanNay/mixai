@@ -16,7 +16,7 @@ from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 url_images = os.getenv("URL_IMAGES")
-UPLOAD_DIR = ".uploads/business_profile"
+UPLOAD_DIR = ".uploads/business"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 async def load_products(business_id: str) -> List[Dict]:

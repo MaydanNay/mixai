@@ -9,7 +9,7 @@ from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
 
 # Папка для сохранения изображений
-UPLOAD_DIR = ".uploads/manager_profile"
+UPLOAD_DIR = ".uploads/manager"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 # Настройка логирования
