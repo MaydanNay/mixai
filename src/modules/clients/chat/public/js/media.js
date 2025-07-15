@@ -170,33 +170,6 @@ export function renderAttachedPreviews() {
             el.onclick = () => openMediaModal(attachedFiles, i);
 
         } else {
-        //     el = document.createElement("div");
-        //     el.textContent = f.name || "Файл";
-        //     el.style.maxWidth = "50px";
-        //     el.style.maxHeight = "50px";
-        //     el.style.borderRadius = "10px";
-        //     el.style.background = "#ddd";
-        //     el.style.display = "flex";
-        //     el.style.alignItems = "center";
-        //     el.style.justifyContent = "center";
-        //     el.style.fontSize = "12px";
-        //     el.style.cursor = "pointer";
-        //     el.onclick = () => window.open(f.url, "_blank");
-        // }
-        // const btn = document.createElement("button");
-        // btn.textContent = "×";
-        // btn.classList.add("close-btn");
-        // Object.assign(btn.style, {
-        //     position: "absolute", top: "-5px", right: "-5px",
-        //     background: "rgba(0,0,0,0.6)", color: "#fff",
-        //     border: "none", cursor: "pointer",
-        //     borderRadius: "50%", width: "20px", height: "20px"
-        // });
-        // btn.onclick = () => {
-        //     attachedFiles = attachedFiles.filter((_, idx) => idx !== i);
-        //     renderAttachedPreviews();
-        // };
-
             // --- файл любого другого типа: рисуем иконку + название ---
             el = document.createElement("div");
             el.className = "file-preview";
@@ -222,7 +195,8 @@ export function renderAttachedPreviews() {
             el.appendChild(icon);
             el.appendChild(label);
         }
-        // кнопка удаления
+        
+        // Кнопка удаления
         const btn = document.createElement("button");
         btn.textContent = "×";
         btn.classList.add("close-btn");
