@@ -33,6 +33,12 @@ const chatInputContainer = document.querySelector('.chat-input-container');
 const toggleContainer = document.querySelector('.ai-toggle-container');
 const bottomNav = document.getElementById('bottomNav')
 
+
+const chatMenuButton = document.getElementById('chatMenuButton');
+const chatMenu = document.getElementById('chatMenu');
+const clearHistoryOption = document.getElementById('clearHistoryOption');
+const deleteChatOption = document.getElementById('deleteChatOption');
+
 export let currentChatId = null;
 export let chatsData = window.initialChats || [];
 export const agentId = window.agentId;
@@ -42,19 +48,6 @@ let currentAudio = null;
 let currentImgElem  = null;
 let isSending = false;
 let _socialFilter = "all";
-
-// Показываем/скрываем меню при клике ⋮
-chatMenuButton.addEventListener('click', () => {
-    chatMenu.classList.toggle('hidden');
-});
-
-// Закрываем меню, если клик вне его
-document.addEventListener('click', (e) => {
-    if (!chatMenu.contains(e.target) && e.target !== chatMenuButton) {
-        chatMenu.classList.add('hidden');
-    }
-});
-
 
 // Повешенные ранее функции
 async function clearHistory() {
@@ -92,11 +85,6 @@ async function deleteChat() {
         chatMenu.classList.add('hidden');
     }
 }
-
-// Вешаем на пункты меню
-clearHistoryOption.addEventListener('click', clearHistory);
-deleteChatOption.addEventListener('click', deleteChat);
-
 
 export function getSocialFilter() {
     return _socialFilter;
@@ -168,10 +156,8 @@ function openChat() {
     searchContainer.classList.add('hidden');
     searchOverlay.classList.add('hidden');
 
-    const btn = document.getElementById('chatMenuButton');
-    const menu = document.getElementById('chatMenu');
-    btn.style.display = 'inline-block';
-    menu.classList.add('hidden');
+    chatMenuButton.style.display = 'inline-block';
+    chatMenu.classList.add('hidden');
 }
 
 // Кнопка назад в список всех чатов
@@ -184,10 +170,8 @@ async function backToChatList() {
     chatMessages.innerHTML = '';
     await fetchChats();
 
-    const btn = document.getElementById('chatMenuButton');
-    const menu = document.getElementById('chatMenu');
-    btn.style.display = 'none';
-    menu.classList.add('hidden');
+    chatMenuButton.style.display = 'none';
+    chatMenu.classList.add('hidden');
 }
 
 export function appendMessage(message, role, created_at = null) {
@@ -575,11 +559,6 @@ document.addEventListener("DOMContentLoaded", () => {
     renderChats();
     if (backButton) backButton.addEventListener('click', backToChatList);
     fetchChats();
-
-    const chatMenuButton     = document.getElementById('chatMenuButton');
-    const chatMenu           = document.getElementById('chatMenu');
-    const clearHistoryOption = document.getElementById('clearHistoryOption');
-    const deleteChatOption   = document.getElementById('deleteChatOption');
 
     chatMenuButton.addEventListener('click', e => {
         e.stopPropagation();
