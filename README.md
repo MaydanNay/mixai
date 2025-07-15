@@ -9,7 +9,10 @@ docker-compose -f docker/docker-compose.yml down
 docker-compose -f docker/docker-compose.yml up --build -d
 docker-compose -f docker/docker-compose.yml logs -f app
 
-docker-compose -f docker/docker-compose.yml up -d --build --force-recreate app
+<!-- docker-compose -f docker/docker-compose.yml up -d --build --force-recreate app -->
+
+# Docker - продакшн для полного перезапуска
+./deploy.sh
 
 # Docker - продакшн
 cd mixai

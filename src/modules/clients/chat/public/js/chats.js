@@ -28,6 +28,8 @@ export let chatsData = window.initialChats || [];
 export const agentId = window.agentId;
 let currentChatService = null;
 let currentCustomerAvatar = null;
+let currentAudio = null;
+let currentImgElem  = null;
 let isSending = false;
 let _socialFilter = "all";
 
@@ -188,31 +190,51 @@ export function appendMessage(message, role, created_at = null) {
                             <span class="message-time">${time}</span>
                         </div>
                     `;
+
+                    // Сразу сохраняем в дата-атрибутах иконки для этой кнопки:
                     const playButton = mediaEl.querySelector('.play-button');
                     const img = playButton.querySelector('img');
+                    playButton.dataset.playIcon  = playIcon;
+                    playButton.dataset.pauseIcon = pauseIcon;
+
                     let audio = null;
                     let isPlaying = false;
 
                     // Обработчик для кнопки воспроизведения
                     playButton.addEventListener('click', () => {
+                        // Если был старый плеер — останавливаем и возвращаем его свою Play-иконку
+                        if (currentAudio && currentAudio !== audio) {
+                            currentAudio.pause();
+                            if (currentImgElem) {
+                            const oldPlay = currentImgElem.dataset.playIcon;
+                            currentImgElem.src = `/mixlink/basic/images/${oldPlay}`;
+                            currentImgElem.closest('button').classList.remove('playing');
+                            }
+                        }
+
+                        // Если свой аудио ещё не создан — создаём
                         if (!audio) {
                             audio = new Audio(audioUrl);
                             audio.addEventListener('ended', () => {
                                 isPlaying = false;
-                                img.src = `/mixlink/basic/images/${playIcon}`;
+                                img.src = `/mixlink/basic/images/${playButton.dataset.playIcon}`;
                                 playButton.classList.remove('playing');
                             });
                         }
                         if (isPlaying) {
                             audio.pause();
-                            img.src = `/mixlink/basic/images/${pauseIcon}`;
-                            isPlaying = false;
+                            img.src = `/mixlink/basic/images/${playButton.dataset.playIcon}`;
                             playButton.classList.remove('playing');
+                            isPlaying = false;
                         } else {
                             audio.play();
-                            img.src = `/mixlink/basic/images/${playIcon}`;
-                            isPlaying = true;
+                            img.src = `/mixlink/basic/images/${playButton.dataset.pauseIcon}`;
                             playButton.classList.add('playing');
+                            isPlaying = true;
+
+                            // сохраняем как «текущий»
+                            currentAudio = audio;
+                            currentImgElem = img;
                         }
                     });
                     contentDiv.appendChild(mediaEl);
@@ -230,9 +252,7 @@ export function appendMessage(message, role, created_at = null) {
 
                     // Выбираем иконку по расширению
                     const ext = attachment.url.split('.').pop().toLowerCase();
-                    // const iconName = fileIcons[ext] || fileIcons.default;
                     const icon = document.createElement("img");
-                    // icon.src = `/mixlink/basic/images/${iconName}`;
                     icon.src = fileIcons[ext] || fileIcons.default;
                     icon.style.width = "30px";
                     icon.style.height = "30px";
@@ -476,12 +496,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (backButton) backButton.addEventListener('click', backToChatList);
     fetchChats();
 
-    // Делегируем паузу всех аудио при старте любого
-    chatMessages.addEventListener("play", e => {
-        if (e.target.tagName === "AUDIO") {
-            document.querySelectorAll('#chat-messages audio').forEach(otherAudio => {
-                if (otherAudio !== e.target) otherAudio.pause();
-            });
-        }
-    }, true);
+    // // Делегируем паузу всех аудио при старте любого
+    // chatMessages.addEventListener("play", e => {
+    //     if (e.target.tagName === "AUDIO") {
+    //         document.querySelectorAll('#chat-messages audio').forEach(otherAudio => {
+    //             if (otherAudio !== e.target) otherAudio.pause();
+    //         });
+    //     }
+    // }, true);
 });
