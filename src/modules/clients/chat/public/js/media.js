@@ -1,7 +1,7 @@
-import { sendMessage } from '/chat/js/chat.js';
+// import { sendMessage } from '/chat/js/chats.js';
 
 // Массив для хранения пока что прикреплённых к отправке файлов
-let attachedFiles = [];
+export let attachedFiles = [];
 
 // Галерея модального просмотра
 export function openMediaModal(gallery, currentIndex) {
@@ -127,7 +127,7 @@ export function openMediaModal(gallery, currentIndex) {
 }
 
 // Превью прикреплённых файлов
-function renderAttachedPreviews() {
+export function renderAttachedPreviews() {
     const container = document.getElementById("attached-media-container");
     container.innerHTML = "";
     attachedFiles.forEach((f, i) => {
@@ -197,37 +197,77 @@ function renderAttachedPreviews() {
     });
 }
 
-// Работа с прикреплёнными файлами
-document.addEventListener("DOMContentLoaded", () => {
-    document.querySelector(".attach-button").addEventListener("click", () => {
-        const inp = document.createElement("input");
-        inp.type = "file";
-        inp.accept = "image/*,video/*,.pdf,.doc,.docx,.txt,.xlsx,.xls,.ppt,.pptx";
-        inp.multiple = true;
-        inp.onchange = ev => {
-            const files = Array.from(ev.target.files);
-            const maxSize = 100 * 1024 * 1024;
-            const oversizedFiles = files.filter(file => file.size > maxSize);
-            
-            if (oversizedFiles.length > 0) {
-                showNotification(`Файлы не могут превышать 100 МБ: ${oversizedFiles.map(f => f.name).join(', ')}`);
-                return;
-            }
-            if (files.length + attachedFiles.length > 10) {
-                showNotification("Нельзя прикрепить больше 10 файлов!");
-                return;
-            }
+// новая функция, которая навесит слушатели
+export function initMediaDOM(sendMessage) {
+    const attachBtn = document.querySelector(".attach-button");
+    if (attachBtn) {
+        attachBtn.addEventListener("click", () => {
+            const inp = document.createElement("input");
+            inp.type = "file";
+            inp.accept = "image/*,video/*,.pdf,.doc,.docx,.txt,.xlsx,.xls,.ppt,.pptx";
+            inp.multiple = true;
+            inp.onchange = ev => {
+                const files = Array.from(ev.target.files);
+                const maxSize = 100 * 1024 * 1024;
+                const oversized = files.filter(f => f.size > maxSize);
+                if (oversized.length) {
+                    showNotification(`Файлы не могут превышать 100 МБ: ${oversized.map(f => f.name).join(", ")}`);
+                    return;
+                }
+                if (files.length + attachedFiles.length > 10) {
+                    showNotification("Нельзя прикрепить больше 10 файлов за раз!");
+                    return;
+                }
+                files.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        attachedFiles.push({ type: file.type, url: reader.result, name: file.name });
+                        renderAttachedPreviews();
+                    };
+                    reader.readAsDataURL(file);
+                });
+            };
+            inp.click();
+        });
+    }
 
-            files.forEach(file => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    attachedFiles.push({ type: file.type, url: reader.result, name: file.name });
-                    renderAttachedPreviews();
-                };
-                reader.readAsDataURL(file);
-            });
-        };
-        inp.click();
-    });
-    document.querySelector(".send-button").addEventListener("click", sendMessage);
-});
+    const sendBtn = document.querySelector(".send-button");
+    if (sendBtn) {
+        sendBtn.addEventListener("click", sendMessage);
+    }
+}
+
+// // Работа с прикреплёнными файлами
+// document.addEventListener("DOMContentLoaded", () => {
+//     document.querySelector(".attach-button").addEventListener("click", () => {
+//         const inp = document.createElement("input");
+//         inp.type = "file";
+//         inp.accept = "image/*,video/*,.pdf,.doc,.docx,.txt,.xlsx,.xls,.ppt,.pptx";
+//         inp.multiple = true;
+//         inp.onchange = ev => {
+//             const files = Array.from(ev.target.files);
+//             const maxSize = 100 * 1024 * 1024;
+//             const oversizedFiles = files.filter(file => file.size > maxSize);
+            
+//             if (oversizedFiles.length > 0) {
+//                 showNotification(`Файлы не могут превышать 100 МБ: ${oversizedFiles.map(f => f.name).join(', ')}`);
+//                 return;
+//             }
+//             if (files.length + attachedFiles.length > 10) {
+//                 showNotification("Нельзя прикрепить больше 10 файлов за раз!");
+//                 return;
+//             }
+
+//             files.forEach(file => {
+//                 const reader = new FileReader();
+//                 reader.onload = () => {
+//                     attachedFiles.push({ type: file.type, url: reader.result, name: file.name });
+//                     renderAttachedPreviews();
+//                 };
+//                 reader.readAsDataURL(file);
+//             });
+//         };
+//         inp.click();
+//     });
+//     document.querySelector(".send-button").addEventListener("click", sendMessage);
+// });

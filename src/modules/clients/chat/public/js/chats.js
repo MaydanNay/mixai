@@ -1,9 +1,11 @@
+import { initMediaDOM, attachedFiles, openMediaModal, renderAttachedPreviews } from '/chat/js/media.js';
+
 let currentChatId = null;
 let currentChatService = null;
 let currentCustomerAvatar = null;
 let chatsData = window.initialChats || [];
 
-// функция для загрузки свежих данных
+// Функция для загрузки свежих данных
 async function fetchChats() {
     try {
         const resp = await fetch(`/api/chats?agent_id=${agentId}`);
@@ -13,7 +15,7 @@ async function fetchChats() {
         chatsData.push(...data);
         renderChats();
     } catch (err) {
-        console.error(err);
+        renderError(err);
         showNotification("Ошибка обновления списка чатов");
     }
 }
@@ -465,6 +467,7 @@ async function uploadAttachments(files) {
     }
     return uploadedUrls;
 }
+
 // Отправка сообщения с текстом и файлами
 let isSending = false;
 async function sendMessage() {
@@ -496,7 +499,8 @@ async function sendMessage() {
 
         inp.value = "";
         resetInputHeight(inp);
-        attachedFiles = [];
+        // attachedFiles = [];
+        attachedFiles.length = 0;
         renderAttachedPreviews();
     } catch (err) {
         console.error("Ошибка при отправке сообщения:", err);
@@ -506,6 +510,17 @@ async function sendMessage() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    initMediaDOM(sendMessage);
+
     const inp = document.getElementById("message-input");
-    if (inp) inp.addEventListener("input", e => resizeInput(e.target));
+    if (inp) {
+        inp.addEventListener("input", e => resizeInput(e.target));
+        inp.addEventListener("keydown", e => {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    }
+    fetchChats();
 });

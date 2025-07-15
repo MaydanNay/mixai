@@ -6,7 +6,7 @@
     let hideTimeout;
 
     function hideNav() {
-        nav.classList.add('');
+        nav.classList.add('hide');
     }
     function showNav() {
         nav.classList.remove('hide');
