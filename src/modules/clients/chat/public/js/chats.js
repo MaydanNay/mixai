@@ -19,14 +19,13 @@ const manualResponseTimer = document.getElementById('manual-response-timer');
 const timerCountdown = document.getElementById('timer-countdown');
 const manualResponseBtn = document.getElementById('manual-response-btn');
 const chatInputContainer = document.querySelector('.chat-input-container');
-const aiToggleContainer = document.querySelector('.ai-toggle-container');
+const toggleContainer = document.querySelector('.ai-toggle-container');
+const bottomNav = document.getElementById('bottomNav')
 
+let isSending = false;
 export let currentChatId = null;
 export let chatsData = window.initialChats || [];
 export const agentId = window.agentId;
-let currentChatService = null;
-let currentCustomerAvatar = null;
-let isSending = false;
 
 let _socialFilter = "all";
 export function getSocialFilter() {
@@ -38,8 +37,7 @@ export function setSocialFilter(val) {
 }
 
 export function renderChats() {
-    const list = document.getElementById("main-chat-list");
-    list.innerHTML = "";
+    mainChatList.innerHTML = "";
 
     // Отфильтруем chatsData по socialFilter
     const filtered = chatsData.filter(chat => {
@@ -72,7 +70,7 @@ export function renderChats() {
             </div>
             <div class="chat-time">${lastTime}</div>
         `;
-        list.appendChild(el);
+        mainChatList.appendChild(el);
     });
 }
 
@@ -95,7 +93,7 @@ async function fetchChats() {
 function openChat() {
     mainChatList.classList.add('hidden');
     chatDialog.classList.remove('hidden');
-    document.getElementById('bottomNav').classList.add('hidden');
+    bottomNav.classList.add('hidden');
     filterWrapper.classList.add('hidden');
     searchContainer.classList.add('hidden');
     searchOverlay.classList.add('hidden');
@@ -103,20 +101,18 @@ function openChat() {
 
 // Кнопка назад в список всех чатов
 async function backToChatList() {
-    document.querySelector('.filter-wrapper').classList.remove('hidden');
-    document.querySelector('.search-container').classList.remove('hidden');
-    document.getElementById('chat-dialog').classList.add('hidden');
-    document.getElementById('bottomNav').classList.remove('hidden');
-    document.getElementById('main-chat-list').classList.remove('hidden');
-    document.getElementById('chat-messages').innerHTML = '';
+    mainChatList.classList.remove('hidden');
+    chatDialog.classList.add('hidden');
+    filterWrapper.classList.remove('hidden');
+    searchContainer.classList.remove('hidden');
+    bottomNav.classList.remove('hidden');
+    chatMessages.innerHTML = '';
     await fetchChats();
 }
 
 export function appendMessage(message, role, created_at = null) {
-    const container = document.getElementById("chat-messages");
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
-
     const contentDiv = document.createElement("div");
     contentDiv.className = "message-content";
 
@@ -309,7 +305,7 @@ export function appendMessage(message, role, created_at = null) {
 
     const frag = document.createDocumentFragment();
     frag.appendChild(wrapper);
-    container.appendChild(frag);
+    chatMessages.appendChild(frag);
 
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
@@ -319,14 +315,11 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
     currentChatId = customerId;
     currentChatService = service;
     currentCustomerAvatar = customerAvatar;
-
     openChat();
+    chatMessages.innerHTML = "";
+    chatTitle.textContent = customerName;
+    dialogAvatar.src = customerAvatar;
 
-    const container = document.getElementById("chat-messages");
-    container.innerHTML = "";
-    document.getElementById("chat-title").textContent = customerName;
-    document.getElementById("dialog-avatar").src = customerAvatar;
-    const socialIcon = document.getElementById("social-icon");
     if (iconMap[service]) {
         socialIcon.src = iconMap[service];
         socialIcon.style.display = 'block';
@@ -335,17 +328,9 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         socialIcon.style.display = 'none';
     }
 
-    // Снимаем статус "непрочитано"
+    // Снимаем статус "Непрочитано"
     const chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
-    if (chatItem) {
-        chatItem.classList.remove("unread");
-    }
-
-    const chatInputContainer = document.querySelector(".chat-input-container");
-    const manualResponseBtn = document.getElementById("manual-response-btn");
-    const timerDiv = document.getElementById("manual-response-timer");
-    const toggleContainer = document.querySelector('.ai-toggle-container');
-    const timerCountdown = document.getElementById("timer-countdown");
+    if (chatItem) chatItem.classList.remove("unread");
 
     try {
         const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
@@ -363,19 +348,19 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
                 if (expiresAt > now) {
                     chatInputContainer.classList.remove('hidden');
                     toggleContainer.classList.add('hidden');
-                    timerDiv.classList.remove('hidden');
+                    manualResponseTimer.classList.remove('hidden');
                     manualResponseBtn.classList.add('hidden');
-                    startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown);
+                    startTimer(expiresAt, chatInputContainer, manualResponseBtn, manualResponseTimer, timerCountdown);
                 } else {
                     chatInputContainer.classList.add('hidden');
                     toggleContainer.classList.remove('hidden');
-                    timerDiv.classList.add('hidden');
+                    manualResponseTimer.classList.add('hidden');
                     manualResponseBtn.classList.remove('hidden');
                 }
             } else {
                     chatInputContainer.classList.remove('hidden');
                     toggleContainer.classList.add('hidden');
-                    timerDiv.classList.remove('hidden');
+                    manualResponseTimer.classList.remove('hidden');
                     manualResponseBtn.classList.add('hidden');
                     timerCountdown.textContent = "навсегда";
                     // if (timerInterval) {
@@ -387,7 +372,7 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         } else {
             chatInputContainer.classList.add('hidden');
             toggleContainer.classList.remove('hidden');
-            timerDiv.classList.add('hidden');
+            manualResponseTimer.classList.add('hidden');
             manualResponseBtn.classList.remove('hidden');
         }
     } catch (err) {
@@ -395,21 +380,11 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         showNotification("Не удалось загрузить файлы");
         chatInputContainer.classList.add('hidden');
         manualResponseBtn.classList.remove('hidden');
-        timerDiv.classList.add('hidden');
+        manualResponseTimer.classList.add('hidden');
         toggleContainer.classList.remove('hidden');
         throw err;
     }
-
-    // После того как загрузили историю, проинициализируйте manualResponse
     enableManualMode(currentChatId, agentId);
-
-    // // Обработчик Enter для отправки
-    // document.getElementById("message-input").addEventListener("keydown", e => {
-    //     if (e.key === "Enter" && !e.shiftKey) {
-    //         e.preventDefault();
-    //         sendMessage();
-    //     }
-    // });
 }
 
 // Сброс высоты textarea
@@ -426,8 +401,7 @@ async function sendMessage() {
     }
     isSending = true;
     try {
-        const inp = document.getElementById("message-input");
-        const text = inp.value.trim();
+        const text = messageInput.value.trim();
         if (!text && attachedFiles.length === 0) {
             isSending = false;
             return;
@@ -446,8 +420,8 @@ async function sendMessage() {
             }
         }));
 
-        inp.value = "";
-        resetInputHeight(inp);
+        messageInput.value = "";
+        resetInputHeight(messageInput);
         attachedFiles.length = 0;
         renderAttachedPreviews();
     } catch (err) {
@@ -472,29 +446,17 @@ document.addEventListener("DOMContentLoaded", () => {
     initMediaDOM(sendMessage);
 
     // Авто‑рост и обработчик Enter для отправки
-    const inp = document.getElementById("message-input");
-    if (inp) {
-        inp.addEventListener("input", e => resizeInput(e.target));
-        inp.addEventListener("keydown", e => {
+    if (messageInput) {
+        messageInput.addEventListener("input", e => resizeInput(e.target));
+        messageInput.addEventListener("keydown", e => {
             if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 sendMessage();
             }
         });
     }
-
-    // --- кнопка «отправить» вместо onclick=… ---
-    const sendBtn = document.querySelector(".send-button");
-    if (sendBtn) {
-        sendBtn.addEventListener("click", sendMessage);
-    }
-
-    // сразу отрисовать чат-лист
+    if (sendButton) sendButton.addEventListener("click", sendMessage);
     renderChats();
-
-    // «назад» из диалога
-    const backBtn = document.getElementById('backButton');
-    if (backBtn) backBtn.addEventListener('click', backToChatList);
-
+    if (backButton) backButton.addEventListener('click', backToChatList);
     fetchChats();
 });
