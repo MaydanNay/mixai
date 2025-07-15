@@ -475,4 +475,13 @@ document.addEventListener("DOMContentLoaded", () => {
     renderChats();
     if (backButton) backButton.addEventListener('click', backToChatList);
     fetchChats();
+
+    // Делегируем паузу всех аудио при старте любого
+    chatMessages.addEventListener("play", e => {
+        if (e.target.tagName === "AUDIO") {
+            document.querySelectorAll('#chat-messages audio').forEach(otherAudio => {
+                if (otherAudio !== e.target) otherAudio.pause();
+            });
+        }
+    }, true);
 });
