@@ -1,5 +1,8 @@
 import { sendMessage } from '/chat/js/chat.js';
 
+// Массив для хранения пока что прикреплённых к отправке файлов
+let attachedFiles = [];
+
 // Галерея модального просмотра
 export function openMediaModal(gallery, currentIndex) {
     let modal = document.getElementById("media-modal");
@@ -195,7 +198,6 @@ function renderAttachedPreviews() {
 }
 
 // Работа с прикреплёнными файлами
-let attachedFiles = [];
 document.addEventListener("DOMContentLoaded", () => {
     document.querySelector(".attach-button").addEventListener("click", () => {
         const inp = document.createElement("input");
