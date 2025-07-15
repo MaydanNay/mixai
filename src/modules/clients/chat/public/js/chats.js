@@ -3,6 +3,18 @@ import { initMediaDOM, attachedFiles, openMediaModal, renderAttachedPreviews, up
 import { startTimer, stopTimer, enableManualMode } from '/chat/js/manualResponse.js';
 import { socket } from '/chat/js/socket.js';
 
+const fileIcons = {
+    pdf: "/mixlink/basic/images/icon-pdf.svg",
+    xls: "/mixlink/basic/images/icon-xlsx.svg",
+    xlsx: "/mixlink/basic/images/icon-xlsx.svg",
+    doc: "/mixlink/basic/images/icon-doc.svg",
+    docx: "/mixlink/basic/images/icon-doc.svg",
+    // txt: "/mixlink/basic/images/icon-txt.svg",
+    // ppt: "/mixlink/basic/images/icon-ppt.svg",
+    // pptx: "/mixlink/basic/images/icon-ppt.svg",
+    default: "/mixlink/basic/images/icon-file.svg"
+};
+
 const mainChatList = document.getElementById('main-chat-list');
 const chatDialog = document.getElementById('chat-dialog');
 const chatMessages = document.getElementById('chat-messages');
@@ -28,8 +40,8 @@ export const agentId = window.agentId;
 let currentChatService = null;
 let currentCustomerAvatar = null;
 let isSending = false;
-
 let _socialFilter = "all";
+
 export function getSocialFilter() {
     return _socialFilter;
 }
@@ -115,6 +127,7 @@ async function backToChatList() {
 export function appendMessage(message, role, created_at = null) {
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
+
     const contentDiv = document.createElement("div");
     contentDiv.className = "message-content";
 
@@ -136,6 +149,8 @@ export function appendMessage(message, role, created_at = null) {
         message.attachments.forEach(attachment => {
             let mediaEl;
             if (typeof attachment === 'object' && attachment.type && attachment.url) {
+                
+                // --- Картинки ---
                 if (attachment.type === 'image') {
                     hasImage = true;
                     wrapper.classList.add("image");
@@ -143,14 +158,16 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl.src = attachment.url;
                     mediaEl.className = "message-image";
                     mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment.url }], 0);
-                } 
-                else if (attachment.type === 'video') {
+
+                // --- Видео ---
+                } else if (attachment.type === 'video') {
                     mediaEl = document.createElement("video");
                     mediaEl.src = attachment.url;
                     mediaEl.className = "message-video";
                     mediaEl.controls = true;
-                } 
-                else if (attachment.type === 'audio' || (typeof attachment === 'string' && ['mp3', 'ogg', 'wav', 'm4a'].includes(attachment.split('.').pop().toLowerCase()))) {
+
+                // --- Аудио ---
+                } else if (attachment.type === 'audio' || (typeof attachment === 'string' && ['mp3', 'ogg', 'wav', 'm4a'].includes(attachment.split('.').pop().toLowerCase()))) {
                     const audioUrl = typeof attachment === 'object' ? attachment.url : attachment;
                     const sender = role;
                     const duration = '0:00'; // Пока статично, можно добавить логику для получения длительности
@@ -210,8 +227,8 @@ export function appendMessage(message, role, created_at = null) {
                         }
                     });
                     contentDiv.appendChild(mediaEl);
-                }
-                else {
+
+                } else {
                     mediaEl = document.createElement("div");
                     mediaEl.className = "file-block";
                     mediaEl.style.display = "flex";
@@ -222,12 +239,17 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl.style.borderRadius = "5px";
                     mediaEl.onclick = () => window.open(attachment.url, "_blank");
 
+                    // Выбираем иконку по расширению
+                    const ext = attachment.url.split('.').pop().toLowerCase();
+                    // const iconName = fileIcons[ext] || fileIcons.default;
                     const icon = document.createElement("img");
-                    icon.src = "/chat/images/pip.png";
+                    // icon.src = `/mixlink/basic/images/${iconName}`;
+                    icon.src = fileIcons[ext] || fileIcons.default;
                     icon.style.width = "30px";
                     icon.style.height = "30px";
                     icon.style.marginRight = "10px";
 
+                    // Название файла
                     const fileName = document.createElement("span");
                     fileName.textContent = attachment.url.split('/').pop();
                     fileName.style.color = "#fff";
@@ -237,6 +259,7 @@ export function appendMessage(message, role, created_at = null) {
                 }
             } else if (typeof attachment === 'string') {
                 const ext = attachment.split('.').pop().toLowerCase();
+
                 if (['jpg', 'jpeg', 'png'].includes(ext)) {
                     hasImage = true;
                     wrapper.classList.add("image");
@@ -245,12 +268,14 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl.className = "message-image";
                     mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment }], 0);
                 } 
+
                 else if (['mp4', '3gp'].includes(ext)) {
                     mediaEl = document.createElement("video");
                     mediaEl.src = attachment;
                     mediaEl.className = "message-video";
                     mediaEl.controls = true;
                 } 
+
                 else {
                     mediaEl = document.createElement("div");
                     mediaEl.className = "file-block";

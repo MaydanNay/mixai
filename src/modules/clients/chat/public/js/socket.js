@@ -61,7 +61,6 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
 }
 
 function attachSocketHandlers() {
-// document.addEventListener("DOMContentLoaded", () => {
     socket.onopen = () => console.log("WebSocket для бизнеса открыт");
     socket.onmessage = (event) => {console.log("Необработанное сообщение:", event.data);
         let msg;
@@ -132,7 +131,6 @@ function attachSocketHandlers() {
             console.error("Ошибка обработки сообщения WebSocket:", e);
         }
     };
-// });
 };
 
 // первый раз навесим

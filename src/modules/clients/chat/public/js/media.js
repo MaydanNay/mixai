@@ -236,14 +236,12 @@ export function initMediaDOM(sendMessage) {
                 files.forEach(file => {
                     const reader = new FileReader();
                     reader.onload = () => {
-                        // attachedFiles.push({ type: file.type, url: reader.result, name: file.name });
                         attachedFiles.push({ 
                             file,
                             type: file.type, 
                             url: reader.result,
                             name: file.name 
                         });
-
                         renderAttachedPreviews();
                     };
                     reader.readAsDataURL(file);
@@ -253,38 +251,3 @@ export function initMediaDOM(sendMessage) {
         });
     }
 }
-
-// // Работа с прикреплёнными файлами
-// document.addEventListener("DOMContentLoaded", () => {
-//     document.querySelector(".attach-button").addEventListener("click", () => {
-//         const inp = document.createElement("input");
-//         inp.type = "file";
-//         inp.accept = "image/*,video/*,.pdf,.doc,.docx,.txt,.xlsx,.xls,.ppt,.pptx";
-//         inp.multiple = true;
-//         inp.onchange = ev => {
-//             const files = Array.from(ev.target.files);
-//             const maxSize = 100 * 1024 * 1024;
-//             const oversizedFiles = files.filter(file => file.size > maxSize);
-            
-//             if (oversizedFiles.length > 0) {
-//                 showNotification(`Файлы не могут превышать 100 МБ: ${oversizedFiles.map(f => f.name).join(', ')}`);
-//                 return;
-//             }
-//             if (files.length + attachedFiles.length > 10) {
-//                 showNotification("Нельзя прикрепить больше 10 файлов за раз!");
-//                 return;
-//             }
-
-//             files.forEach(file => {
-//                 const reader = new FileReader();
-//                 reader.onload = () => {
-//                     attachedFiles.push({ type: file.type, url: reader.result, name: file.name });
-//                     renderAttachedPreviews();
-//                 };
-//                 reader.readAsDataURL(file);
-//             });
-//         };
-//         inp.click();
-//     });
-//     document.querySelector(".send-button").addEventListener("click", sendMessage);
-// });
