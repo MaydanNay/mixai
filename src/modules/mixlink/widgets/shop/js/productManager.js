@@ -167,7 +167,7 @@ async function saveProduct(formData) {
 // Функция для удаления товаров
 async function deleteProduct(productId) {
     if (!confirm("Удалить этот товар?")) return;
-    LoadingOverlay.show(modal);
+    LoadingOverlay.show(shopEditorModal);
 
     try {
         const response = await fetch('/mixlink/products/delete', {
