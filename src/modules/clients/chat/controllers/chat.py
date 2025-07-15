@@ -44,11 +44,11 @@ async def a(business_id):
         WHERE bc.agent_id = $1
         ORDER BY lm.created_at DESC
     ''', params=(business_id,), fetch=True)
-    logging.info(f"[chat_get] customers: {customers}")
+    # logging.info(f"[chat_get] customers: {customers}")
+    logging.info(f"[chat_get] customers: {json.dumps(customers, indent=4, ensure_ascii=False)}")
 
     ready = []
     for customer in customers:
-        # Парсим сообщение (предполагается, что оно хранится как JSON-строка)
         if customer["message"]:
             try:
                 msg = json.loads(customer["message"])
@@ -58,12 +58,27 @@ async def a(business_id):
             msg = {"content": ""}
 
         text = msg.get("content", "") or ""
-        attachments = msg.get("attachments", []) or []
+        # attachments = msg.get("attachments", []) or []
+
+        # # Формируем превью сообщения
+        # if attachments:
+        #     ext = attachments[0].split('.')[-1].lower()
+        #     preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
+        # elif text.strip():
+        #     preview = text
+        # else:
+        #     preview = "Нет сообщений"
+
+        # Нормализуем вложения к единому виду [{type, url}, …]
+        raw_atts = msg.get("attachments", []) or []
+        normalized_atts = normalize_attachments(raw_atts)
 
         # Формируем превью сообщения
-        if attachments:
-            ext = attachments[0].split('.')[-1].lower()
-            preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
+        if normalized_atts:
+            # берем URL первого вложения
+            first_url = normalized_atts[0]["url"]
+            ext = first_url.rsplit(".", 1)[-1].lower()
+            preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif", "gif") else "Файл"
         elif text.strip():
             preview = text
         else:
