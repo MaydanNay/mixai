@@ -140,6 +140,7 @@ def normalize_attachments(raw_atts):
 
         # 3) обработка поля "_url" (например, от вашего фронта или другого API)
         elif isinstance(att, dict) and "_url" in att:
+            logging.info(f"\n\n\n === normalize_attachments caught _url format: {att['_url']} === \n\n\n")
             ext = att["_url"].rsplit(".", 1)[-1].lower()
             mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
             atts.append({"type": mime, "url": att["_url"]})
