@@ -5,24 +5,24 @@ let chatsData = window.initialChats || [];
 
 // функция для загрузки свежих данных
 async function fetchChats() {
-  try {
-    const resp = await fetch(`/api/chats?agent_id=${agentId}`);
-    if (!resp.ok) throw new Error("Не удалось получить чаты");
-    const data = await resp.json();
-    chatsData.length = 0;
-    chatsData.push(...data);
-    renderChats();
-  } catch (err) {
-    console.error(err);
-    showNotification("Ошибка обновления списка чатов");
-  }
+    try {
+        const resp = await fetch(`/api/chats?agent_id=${agentId}`);
+        if (!resp.ok) throw new Error("Не удалось получить чаты");
+        const data = await resp.json();
+        chatsData.length = 0;
+        chatsData.push(...data);
+        renderChats();
+    } catch (err) {
+        console.error(err);
+        showNotification("Ошибка обновления списка чатов");
+    }
 }
 
 function renderChats() {
     const list = document.getElementById("main-chat-list");
     list.innerHTML = "";
 
-    // отфильтруем chatsData по socialFilter
+    // Отфильтруем chatsData по socialFilter
     const filtered = chatsData.filter(chat => {
         switch (socialFilter) {
             case "whatsapp":
@@ -109,7 +109,7 @@ function openChat() {
     document.getElementById('chat-dialog').classList.remove('hidden');
 
     // Прячем нижнюю навигацию
-    document.getElementById('bottomNav').classList.add('hide');
+    document.getElementById('bottomNav').classList.add('hidden');
 
     // Прячем фильтр, поиск и оверлой поиска
     document.querySelector('.filter-wrapper').classList.add('hidden');
@@ -126,7 +126,7 @@ async function backToChatList() {
     document.getElementById('chat-dialog').classList.add('hidden');
 
     // Показываем нижнюю навигацию
-    document.getElementById('bottomNav').classList.remove('hide');
+    document.getElementById('bottomNav').classList.remove('hidden');
 
     // Показываем список диалогов
     document.getElementById('main-chat-list').classList.remove('hidden');
