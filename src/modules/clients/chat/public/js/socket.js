@@ -78,7 +78,7 @@ function attachSocketHandlers() {
                 const lastTime = msg.message.created_at ? new Date(msg.message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
                 if (chatItem) {
-                    const lastMessageEl = chatItem.querySelector('.chat-message');
+                    const lastMessageEl = chatItem.querySelector('.chat-last-message');
                     const timeEl = chatItem.querySelector('.chat-time');
                     if (lastMessageEl) lastMessageEl.textContent = lastMessage;
                     if (timeEl) timeEl.textContent = lastTime;
