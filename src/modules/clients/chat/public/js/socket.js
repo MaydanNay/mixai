@@ -1,6 +1,18 @@
 import { appendMessage, navigateToChat } from '/chat/js/chats.js';
 
-let socket;
+export let socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business');
+
+socket.onclose = () => {
+    console.log("WebSocket закрыт, переподключаемся...");
+    setTimeout(() => {
+        socket = new WebSocket(socket.url)
+        attachSocketHandlers();
+    }, 1000);
+};
+socket.onerror = err => {
+    console.error("Ошибка WebSocket:", err);  
+    socket.close();
+}
 
 function addChatListItem({ customer_id, customer_name, customer_avatar, last_message, last_time, service, unread }) {
     const list = document.getElementById("main-chat-list");
@@ -40,13 +52,10 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     list.prepend(item);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    socket = new WebSocket(
-        (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business'
-    );
+function attachSocketHandlers() {
+// document.addEventListener("DOMContentLoaded", () => {
     socket.onopen = () => console.log("WebSocket для бизнеса открыт");
-    socket.onmessage = (event) => {
-        console.log("Необработанное сообщение:", event.data);
+    socket.onmessage = (event) => {console.log("Необработанное сообщение:", event.data);
         let msg;
         try {
             msg = JSON.parse(event.data);
@@ -61,7 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const lastTime = msg.message.created_at ? new Date(msg.message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
                 if (chatItem) {
-                    const lastMessageEl = chatItem.querySelector('.chat-message');
+                    const lastMessageEl = chatItem.querySelector('.chat-last-message');
                     const timeEl = chatItem.querySelector('.chat-time');
                     lastMessageEl.textContent = lastMessage;
                     timeEl.textContent = lastTime;
@@ -115,18 +124,11 @@ document.addEventListener("DOMContentLoaded", () => {
             console.error("Ошибка обработки сообщения WebSocket:", e);
         }
     };
+// });
+};
 
-    socket.onclose = () => {
-        console.log("WebSocket закрыт, переподключаемся...");
-        setTimeout(() => {
-            socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business');
-        }, 1000);
-    };
-    socket.onerror = (err) => {
-        console.error("Ошибка WebSocket:", err);  
-        socket.close();
-    }
-});
+// первый раз навесим
+attachSocketHandlers();
 
 window.addEventListener("beforeunload", () => {
     if (socket) socket.close();

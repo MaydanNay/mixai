@@ -61,6 +61,13 @@ export function startTimer(expiresAt, chatInputContainer, manualResponseBtn, tim
     timerInterval = setInterval(updateTimer, 1000);
 }
 
+export function stopTimer() {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const timerButton = document.getElementById('timer-button');
     const timerOptions = document.getElementById('timer-options');
@@ -149,10 +156,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 startTimer(expiresAt, inputContainer, replyButton, timerDiv, timerCountdown);
             } else {
                 timerCountdown.textContent = "навсегда";
-                if (timerInterval) {
-                    clearInterval(timerInterval);
-                    timerInterval = null;
-                }
+                stopTimer()
+                // if (timerInterval) {
+                //     clearInterval(timerInterval);
+                //     timerInterval = null;
+                // }
+
             }
         } catch (err) {
             console.error("Ошибка:", err);

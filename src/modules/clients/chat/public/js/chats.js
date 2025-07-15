@@ -1,5 +1,6 @@
 import { initMediaDOM, attachedFiles, openMediaModal, renderAttachedPreviews, uploadAttachments } from '/chat/js/media.js';
-import { startTimer, enableManualMode } from '/chat/js/manualResponse.js';
+import { startTimer, stopTimer, enableManualMode } from '/chat/js/manualResponse.js';
+import { socket } from '/chat/js/socket.js';
 
 let currentChatId = null;
 let currentChatService = null;
@@ -286,7 +287,10 @@ export function appendMessage(message, role, created_at = null) {
     timeSpan.textContent = created_at ? new Date(created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     wrapper.appendChild(timeSpan);
 
-    container.appendChild(wrapper);
+    const frag = document.createDocumentFragment();
+    frag.appendChild(wrapper);
+    container.appendChild(frag);
+
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -354,10 +358,11 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
                     timerDiv.classList.remove('hidden');
                     manualResponseBtn.classList.add('hidden');
                     timerCountdown.textContent = "навсегда";
-                    if (timerInterval) {
-                        clearInterval(timerInterval);
-                        timerInterval = null;
-                    }
+                    // if (timerInterval) {
+                    //     clearInterval(timerInterval);
+                    //     timerInterval = null;
+                    // }
+                    stopTimer();
                 }
         } else {
             chatInputContainer.classList.add('hidden');
@@ -393,7 +398,6 @@ function resetInputHeight(el) {
     el.style.overflowY = "hidden";
 }
 
-
 // Отправка сообщения с текстом и файлами
 async function sendMessage() {
     if (isSending) {
@@ -424,7 +428,6 @@ async function sendMessage() {
 
         inp.value = "";
         resetInputHeight(inp);
-        // attachedFiles = [];
         attachedFiles.length = 0;
         renderAttachedPreviews();
     } catch (err) {
@@ -448,13 +451,6 @@ function resizeInput(el) {
 document.addEventListener("DOMContentLoaded", () => {
     initMediaDOM(sendMessage);
 
-    // сразу отрисуем список
-    renderChats();
-
-    // «назад» из диалога
-    const backBtn = document.getElementById('backButton');
-    if (backBtn) backBtn.addEventListener('click', backToChatList);
-
     // Авто‑рост и обработчик Enter для отправки
     const inp = document.getElementById("message-input");
     if (inp) {
@@ -466,5 +462,19 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
+
+    // --- кнопка «отправить» вместо onclick=… ---
+    const sendBtn = document.querySelector(".send-button");
+    if (sendBtn) {
+        sendBtn.addEventListener("click", sendMessage);
+    }
+
+    // сразу отрисовать чат-лист
+    renderChats();
+
+    // «назад» из диалога
+    const backBtn = document.getElementById('backButton');
+    if (backBtn) backBtn.addEventListener('click', backToChatList);
+
     fetchChats();
 });
