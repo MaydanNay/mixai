@@ -1,5 +1,5 @@
-import { initMediaDOM, attachedFiles, openMediaModal, renderAttachedPreviews } from '/chat/js/media.js';
-import { startTimer } from '/chat/js/manualResponse.js';
+import { initMediaDOM, attachedFiles, openMediaModal, renderAttachedPreviews, uploadAttachments } from '/chat/js/media.js';
+import { startTimer, enableManualMode } from '/chat/js/manualResponse.js';
 
 let currentChatId = null;
 let currentChatService = null;
@@ -370,7 +370,10 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         toggleContainer.classList.remove('hidden');
         throw err;
     }
-    
+
+    // После того как загрузили историю, проинициализируйте manualResponse
+    enableManualMode(currentChatId, agentId);
+
     // // Обработчик Enter для отправки
     // document.getElementById("message-input").addEventListener("keydown", e => {
     //     if (e.key === "Enter" && !e.shiftKey) {
@@ -386,23 +389,6 @@ function resetInputHeight(el) {
     el.style.overflowY = "hidden";
 }
 
-// Функция для загрузки прикреплённых файлов и получения их URL
-async function uploadAttachments(files) {
-    const uploadedUrls = [];
-    for (const file of files) {
-        const formData = new FormData();
-        const blob = await fetch(file.url).then(res => res.blob());
-        formData.append("file", blob, file.name || `file-${Date.now()}`);
-        const resp = await fetch("/api/upload_attachment", {
-            method: "POST",
-            body: formData
-        });
-        if (!resp.ok) throw new Error("Ошибка загрузки файла");
-        const data = await resp.json();
-        uploadedUrls.push(data.url);
-    }
-    return uploadedUrls;
-}
 
 // Отправка сообщения с текстом и файлами
 async function sendMessage() {

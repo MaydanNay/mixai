@@ -1,4 +1,11 @@
 let timerInterval = null;
+let currentChatId = null;
+let agentIdGlobal = null;
+
+export function enableManualMode(chatId, agentId) {
+    currentChatId = chatId;
+    agentIdGlobal = agentId;
+}
 
 async function disableManualMode(updateServer = false) {
     clearInterval(timerInterval);
@@ -15,7 +22,7 @@ async function disableManualMode(updateServer = false) {
     timerDiv.classList.add('hidden');
     manualResponseBtn.classList.remove('hidden');
     
-    // Если нужно уведомить сервер (при ручном отключении)
+    // Отправляем запрос на ручной ввод
     if (updateServer) {
         try {
             const resp = await fetch(`/api/set_manual_response`, {
@@ -23,7 +30,7 @@ async function disableManualMode(updateServer = false) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     customer_id: currentChatId,
-                    agent_id: agentId,
+                    agent_id: agentIdGlobal,
                     manual_response: false
                 })
             });
@@ -119,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const body = {
                 customer_id: currentChatId,
-                agent_id: agentId,
+                agent_id: agentIdGlobal,
                 manual_response: true
             };
             if (selectedMinutes !== null) {

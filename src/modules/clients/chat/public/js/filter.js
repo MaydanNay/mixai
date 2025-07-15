@@ -1,11 +1,11 @@
 import { socialFilter, renderChats } from '/chat/js/chats.js';
 
+let socialFilter = "all";
+
 function toggleFilter() {
     const toggle = document.getElementById('filterToggle');
     toggle.classList.toggle('open');
 }
-
-let socialFilter = "all";
 
 document.addEventListener("DOMContentLoaded", () => {
     // Обработка фильтра соцсетей

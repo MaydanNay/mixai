@@ -195,6 +195,24 @@ export function renderAttachedPreviews() {
     });
 }
 
+// Функция для загрузки прикреплённых файлов и получения их URL
+export async function uploadAttachments(files) {
+    const uploadedUrls = [];
+    for (const file of files) {
+        const formData = new FormData();
+        const blob = await fetch(file.url).then(res => res.blob());
+        formData.append("file", blob, file.name || `file-${Date.now()}`);
+        const resp = await fetch("/api/upload_attachment", {
+            method: "POST",
+            body: formData
+        });
+        if (!resp.ok) throw new Error("Ошибка загрузки файла");
+        const data = await resp.json();
+        uploadedUrls.push(data.url);
+    }
+    return uploadedUrls;
+}
+
 // новая функция, которая навесит слушатели
 export function initMediaDOM(sendMessage) {
     const attachBtn = document.querySelector(".attach-button");
