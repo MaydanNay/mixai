@@ -95,22 +95,46 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     item.appendChild(avatarWrapper);
     item.appendChild(chatDetails);
     item.appendChild(timeDiv);
-    
     item.onclick = () => navigateToChat(customer_id, customer_name, customer_avatar, service);
     
-    if (unread) {
-        item.classList.add("unread");
-    }
+    if (unread) item.classList.add("unread");
 
     list.prepend(item);
 }
 
+// 1) Определяем openChat
+function openChat() {
+    // Скрываем список диалогов и показываем окно переписки
+    document.getElementById('main-chat-list').classList.add('hidden');
+    document.getElementById('chat-dialog').classList.remove('hidden');
+
+    // Прячем нижнюю навигацию
+    document.getElementById('bottomNav').classList.add('hide');
+
+    // Прячем фильтр, поиск и оверлой поиска
+    document.querySelector('.filter-wrapper').classList.add('hidden');
+    document.querySelector('.search-container').classList.add('hidden');
+    document.getElementById('search-overlay').classList.add('hidden');
+}
+
 async function backToChatList() {
-    socialFilter = "all";
+    // Показываем фильтр и поиск
+    document.querySelector('.filter-wrapper').classList.remove('hidden');
+    document.querySelector('.search-container').classList.remove('hidden');
+
+    // Прячем окно диалога
     document.getElementById('chat-dialog').classList.add('hidden');
-    document.getElementById('main-chat-list').classList.remove('hidden');
+
+    // Показываем нижнюю навигацию
     document.getElementById('bottomNav').classList.remove('hide');
+
+    // Показываем список диалогов
+    document.getElementById('main-chat-list').classList.remove('hidden');
+
+    // Чистим историю сообщений
     document.getElementById('chat-messages').innerHTML = '';
+
+    // Перезагружаем список чатов
     await fetchChats();
 }
 
@@ -311,13 +335,6 @@ function appendMessage(message, role, created_at = null) {
 
     container.appendChild(wrapper);
     wrapper.scrollIntoView({ behavior: "smooth" });
-}
-
-// 1) Определяем openChat
-function openChat() {
-    document.getElementById('main-chat-list').classList.add('hidden');
-    document.getElementById('chat-dialog').classList.remove('hidden');
-    document.getElementById('bottomNav').classList.add('hide');
 }
 
 // Переход в чат и загрузка истории
