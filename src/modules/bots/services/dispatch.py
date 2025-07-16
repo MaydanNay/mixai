@@ -137,10 +137,18 @@ class Dispatch():
                     media_url = assistant_message.get("image_response") or image_request
 
                     if self.channel == "instagram":
+                        images = []
+                        if assistant_message.get("image_response"):
+                            images.append(assistant_message["image_response"])
+                        if image_request:
+                            images.append(image_request)
+
                         await send_message_user(
-                            self.access_token, customer_id, 
-                            assistant_message["text_response"], 
-                            assistant_message.get("image_response") or image_request
+                            access_token=self.access_token, 
+                            user_id=customer_id, 
+                            assistant_text=assistant_message["text_response"], 
+                            assistant_images=images
+                            # assistant_message.get("image_response") or image_request
                         )
                     if self.channel == "whatsapp_business_account":
                         if media_url:

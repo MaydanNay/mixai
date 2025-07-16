@@ -2,6 +2,7 @@ import os
 import httpx
 import asyncio
 import logging
+from typing import List, Optional
 from cryptography.fernet import Fernet
 
 # Настройка логирования
@@ -18,15 +19,14 @@ cipher = Fernet(ENCRYPTION_KEY)
 async def send_message_user(
     access_token, 
     user_id, 
-    assistant_text, 
-    assistant_image=None, 
-    assistant_audio=None, 
-    assistant_video=None, 
-    assistant_post=None
+    assistant_text: str = None,
+    assistant_images: Optional[List[str]] = None,
+    assistant_audio = None, 
+    assistant_video = None, 
+    assistant_post = None
 ):
     # URL для отправки сообщений
     url = f"{BASE_URL}/me/messages"
-
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json"
@@ -41,13 +41,13 @@ async def send_message_user(
             "message": {"text": assistant_text}
         })
 
-    if assistant_image:
+    for img_url in (assistant_images or []):
         messages.append({
             "recipient": {"id": user_id},
             "message": {
                 "attachment": {
                     "type": "image",
-                    "payload": {"url": assistant_image}
+                    "payload": {"url": img_url}
                 }
             }
         })
@@ -77,8 +77,10 @@ async def send_message_user(
     # Отправляем каждое сообщение отдельно
     async with httpx.AsyncClient() as client:
         for msg in messages:
-            response = await client.post(url, headers=headers, json=msg)
-            logger.info(f"Отправка сообщения: {msg}")
-            logger.info(f"Статус код: {response.status_code}")
-            logger.info(f"Ответ сервера: {response.text}")
+            try:
+                response = await client.post(url, headers=headers, json=msg)
+                logger.info(f"Отправка сообщения: {msg}")
+                logger.info(f"Статус код: {response.status_code}")
+            except Exception as e:
+                logger.error(f"Ошибка отправки {msg}: {e}")
             await asyncio.sleep(1)

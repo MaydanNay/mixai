@@ -29,6 +29,17 @@ function resetInputHeight(el) {
     el.style.overflowY = "hidden";
 }
 
+// Авто-рост textarea
+function resizeInput(el) {
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+    const maxH = 120;
+    if (el.scrollHeight > maxH) {
+        el.style.height = maxH + "px";
+        el.style.overflowY = "scroll";
+    }
+}
+
 // Отправка сообщения с текстом и файлами
 async function sendMessage() {
     if (isSending) return;
@@ -71,17 +82,6 @@ async function sendMessage() {
     }
 }
 
-// Авто-рост textarea
-function resizeInput(el) {
-    el.style.height = "auto";
-    el.style.height = el.scrollHeight + "px";
-    const maxH = 120;
-    if (el.scrollHeight > maxH) {
-        el.style.height = maxH + "px";
-        el.style.overflowY = "scroll";
-    }
-}
-
 document.addEventListener("DOMContentLoaded", () => {
     initMediaDOM();
 
@@ -111,7 +111,6 @@ document.addEventListener("DOMContentLoaded", () => {
             chatMenu.classList.add('hidden');
         }
     });
-
     clearHistoryOption.addEventListener('click', clearHistory);
     deleteChatOption.addEventListener('click', deleteChat);
 

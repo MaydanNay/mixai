@@ -2,7 +2,8 @@ import { openMediaModal } from '/chat/js/media.js';
 import { fileIcons } from '/chat/js/fileIcons.js';
 
 const chatMessages = document.getElementById('chat-messages');
-let currentAudio = null, currentImgElem = null;
+let currentAudio = null;
+let currentImgElem = null;
 
 // Функция для отрисовки и вставки одного сообщения в чат
 export function appendMessage(message, role, created_at = null) {
@@ -91,7 +92,6 @@ export function appendMessage(message, role, created_at = null) {
                         if (currentAudio && currentAudio !== audio) {
                             currentAudio.pause();
                             if (currentImgElem) {
-                                // const oldPlay = currentImgElem.dataset.playIcon;
                                 const oldPlay = currentImgElem.closest('button').dataset.playIcon;
                                 currentImgElem.src = `/mixlink/basic/images/${oldPlay}`;
                                 currentImgElem.closest('button').classList.remove('playing');
@@ -228,16 +228,16 @@ export function appendMessage(message, role, created_at = null) {
     frag.appendChild(wrapper);
 
     // 2) Лонг‑пресс на мобилке
-    let pressTimer;
-    wrapper.addEventListener('touchstart', e => {
-        pressTimer = setTimeout(() => {
-            const touch = e.touches[0];
-            showContextMenu(touch.pageX, touch.pageY, wrapper, message);
-        }, 600);
-    });
-    ['touchend','touchmove','touchcancel'].forEach(evt =>
-        wrapper.addEventListener(evt, () => clearTimeout(pressTimer))
-    );
+    // let pressTimer;
+    // wrapper.addEventListener('touchstart', e => {
+    //     pressTimer = setTimeout(() => {
+    //         const touch = e.touches[0];
+    //         showContextMenu(touch.pageX, touch.pageY, wrapper, message);
+    //     }, 600);
+    // });
+    // ['touchend','touchmove','touchcancel'].forEach(evt =>
+    //     wrapper.addEventListener(evt, () => clearTimeout(pressTimer))
+    // );
 
     chatMessages.appendChild(frag);
     wrapper.scrollIntoView({ behavior: "smooth" });
