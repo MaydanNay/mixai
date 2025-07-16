@@ -29,14 +29,12 @@ export let currentCustomerAvatar = null;
 // Функция кнопки назад в список всех чатов
 export async function backToChatList() {
     await fetchChats();
-
     mainChatList.classList.remove('hidden');
     chatDialog.classList.add('hidden');
     filterWrapper.classList.remove('hidden');
     searchContainer.classList.remove('hidden');
     bottomNav.classList.remove('hidden');
     chatMessages.innerHTML = '';
-
     chatMenuButton.style.display = 'none';
     chatMenu.classList.add('hidden');
 }
@@ -49,15 +47,8 @@ export function openChat() {
     filterWrapper.classList.add('hidden');
     searchContainer.classList.add('hidden');
     searchOverlay.classList.add('hidden');
-
     chatMenuButton.style.display = 'inline-block';
     chatMenu.classList.add('hidden');
-
-    const backButton = document.getElementById('backButton');
-    if (backButton) backButton.addEventListener('click', () => {
-        console.log("Back button clicked");
-        backToChatList();
-    });
 }
 
 // Функция перехода в чат и загрузка истории

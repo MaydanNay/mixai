@@ -112,8 +112,6 @@ export function appendMessage(message, role, created_at = null) {
                             img.src = `/mixlink/basic/images/${playButton.dataset.playIcon}`;
                             playButton.classList.remove('playing');
                             isPlaying = false;
-
-                            // сбрасываем иконку
                             currentAudio = null;
                             currentImgElem = null;
                         } else {
@@ -121,8 +119,6 @@ export function appendMessage(message, role, created_at = null) {
                             img.src = `/mixlink/basic/images/${playButton.dataset.pauseIcon}`;
                             playButton.classList.add('playing');
                             isPlaying = true;
-
-                            // сохраняем как «текущий»
                             currentAudio = audio;
                             currentImgElem = img;
                         }
@@ -157,7 +153,6 @@ export function appendMessage(message, role, created_at = null) {
                 }
             } else if (typeof attachment === 'string') {
                 const ext = attachment.split('.').pop().toLowerCase();
-
                 if (['jpg', 'jpeg', 'png'].includes(ext)) {
                     hasImage = true;
                     wrapper.classList.add("image");

@@ -20,6 +20,7 @@ const chatMenu = document.getElementById('chatMenu');
 const clearHistoryOption = document.getElementById('clearHistoryOption');
 const deleteChatOption = document.getElementById('deleteChatOption');
 const chatMessages = document.getElementById('chat-messages');
+const backButton = document.getElementById('backButton');
 
 let isSending = false;
 
@@ -53,7 +54,6 @@ async function sendMessage() {
         isSending = false;
         return;
     }
-
     try {
         if (hasFiles) {
             LoadingOverlay.show(chatMessages);
@@ -61,7 +61,6 @@ async function sendMessage() {
         if (hasFiles) {
             attachmentUrls = await uploadAttachments(attachedFiles);
         }
-
         socket.send(JSON.stringify({
             customer_id: currentChatId,
             message: {
@@ -69,7 +68,6 @@ async function sendMessage() {
                 attachments: attachmentUrls
             }
         }));
-
         messageInput.value = "";
         resetInputHeight(messageInput);
         attachedFiles.length = 0;
@@ -85,7 +83,7 @@ async function sendMessage() {
 document.addEventListener("DOMContentLoaded", () => {
     initMediaDOM();
 
-    // Авто‑рост и обработчик Enter для отправки
+    if (backButton) backButton.addEventListener('click', () => backToChatList());
     if (messageInput) {
         messageInput.addEventListener("input", e => resizeInput(e.target));
         messageInput.addEventListener("keydown", e => {
@@ -95,11 +93,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
-
     const sendButton = document.querySelector('.send-button');
     if (sendButton) sendButton.addEventListener("click", sendMessage);
-    renderChats();
 
+    // renderChats();
     fetchChats();
 
     chatMenuButton.addEventListener('click', e => {
