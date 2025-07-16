@@ -67,39 +67,6 @@ function hideContextMenu() {
   ctxTarget = null;
 }
 
-// обработчики кнопок меню
-ctxCopy.addEventListener('click', () => {
-  if (!ctxTarget) return hideContextMenu();
-  const txt = ctxTarget.wrapper.querySelector('.message-text')?.textContent || '';
-  navigator.clipboard.writeText(txt).then(
-    () => showNotification('Скопировано'),
-    () => showNotification('Не удалось скопировать', true)
-  );
-  hideContextMenu();
-});
-
-ctxDelete.addEventListener('click', async () => {
-  if (!ctxTarget) return hideContextMenu();
-  const { wrapper, message } = ctxTarget;
-  if (!confirm('Удалить сообщение?')) return hideContextMenu();
-  try {
-    const resp = await fetch(`/api/chats/${currentChatId}/messages/${message.id}?agent_id=${agentId}`, {
-      method: 'DELETE'
-    });
-    if (!resp.ok) throw new Error();
-    wrapper.remove();
-    showNotification('Сообщение удалено');
-  } catch {
-    showNotification('Ошибка при удалении', true);
-  }
-  hideContextMenu();
-});
-
-// прятать меню при клике вне
-document.addEventListener('click', (e) => {
-  if (!ctxMenu.contains(e.target)) hideContextMenu();
-});
-
 // Повешенные ранее функции
 async function clearHistory() {
     if (!currentChatId) return;
@@ -639,4 +606,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
     clearHistoryOption.addEventListener('click', clearHistory);
     deleteChatOption.addEventListener('click', deleteChat);
+
+    // обработчики кнопок меню
+ctxCopy.addEventListener('click', () => {
+  if (!ctxTarget) return hideContextMenu();
+  const txt = ctxTarget.wrapper.querySelector('.message-text')?.textContent || '';
+  navigator.clipboard.writeText(txt).then(
+    () => showNotification('Скопировано'),
+    () => showNotification('Не удалось скопировать', true)
+  );
+  hideContextMenu();
+});
+
+ctxDelete.addEventListener('click', async () => {
+  if (!ctxTarget) return hideContextMenu();
+  const { wrapper, message } = ctxTarget;
+  if (!confirm('Удалить сообщение?')) return hideContextMenu();
+  try {
+    const resp = await fetch(`/api/chats/${currentChatId}/messages/${message.id}?agent_id=${agentId}`, {
+      method: 'DELETE'
+    });
+    if (!resp.ok) throw new Error();
+    wrapper.remove();
+    showNotification('Сообщение удалено');
+  } catch {
+    showNotification('Ошибка при удалении', true);
+  }
+  hideContextMenu();
+});
+
+// прятать меню при клике вне
+document.addEventListener('click', (e) => {
+  if (!ctxMenu.contains(e.target)) hideContextMenu();
+});
 });
