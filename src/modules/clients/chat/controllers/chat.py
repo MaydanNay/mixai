@@ -367,7 +367,7 @@ def chat(mixs_router: APIRouter, templates):
                 f.write(content)
 
         # Формируем URL для ответа
-        url = f"/uploads/{folder}/{new_filename}"
+        url = f"https://mxr.kz/uploads/{folder}/{new_filename}"
         return {"url": url}
 
     @mixs_router.get("/uploads/{folder}/{filename}")
