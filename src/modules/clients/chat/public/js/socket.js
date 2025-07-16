@@ -1,6 +1,6 @@
-import { currentChatId } from '/chat/js/chatDialog.js';
+import { currentChatId, navigateToChat } from '/chat/js/chatDialog.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
-import { navigateToChat } from '/chat/js/chatDialog.js';
+import { fetchChats } from '/chat/js/chatList.js';
 import { iconMap } from '/chat/js/iconMap.js';
 
 export let socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/business');
