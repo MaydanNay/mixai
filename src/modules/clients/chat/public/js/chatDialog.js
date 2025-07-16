@@ -28,6 +28,7 @@ export let currentCustomerAvatar = null;
 
 // Функция кнопки назад в список всех чатов
 export async function backToChatList() {
+    currentChatId = null;
     mainChatList.classList.remove('hidden');
     chatDialog.classList.add('hidden');
     filterWrapper.classList.remove('hidden');
