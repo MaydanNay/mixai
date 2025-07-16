@@ -28,14 +28,14 @@ export let currentCustomerAvatar = null;
 
 // Функция кнопки назад в список всех чатов
 export async function backToChatList() {
-    currentChatId = null;
+    await fetchChats();
+
     mainChatList.classList.remove('hidden');
     chatDialog.classList.add('hidden');
     filterWrapper.classList.remove('hidden');
     searchContainer.classList.remove('hidden');
     bottomNav.classList.remove('hidden');
     chatMessages.innerHTML = '';
-    await fetchChats();
 
     chatMenuButton.style.display = 'none';
     chatMenu.classList.add('hidden');
