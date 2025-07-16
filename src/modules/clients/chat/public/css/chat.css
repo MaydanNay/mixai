@@ -1,3 +1,7 @@
+.mobile-container {
+    padding-bottom: 0px;
+}
+
 #chat-app {
     display: flex;
     flex-direction: column;
