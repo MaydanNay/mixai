@@ -36,6 +36,12 @@ export function openChat() {
 
     chatMenuButton.style.display = 'inline-block';
     chatMenu.classList.add('hidden');
+
+    const backButton = document.getElementById('backButton');
+    if (backButton) backButton.addEventListener('click', () => {
+        console.log("Back button clicked");
+        backToChatList();
+    });
 }
 
 // Кнопка назад в список всех чатов

@@ -1,4 +1,4 @@
-import { currentChatId, appendMessage } from '/chat/js/chatDialog.js';
+import { currentChatId } from '/chat/js/chatDialog.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
 import { navigateToChat } from '/chat/js/chatDialog.js';
 import { iconMap } from '/chat/js/iconMap.js';
