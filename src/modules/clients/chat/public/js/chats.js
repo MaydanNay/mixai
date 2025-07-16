@@ -33,16 +33,20 @@ const chatInputContainer = document.querySelector('.chat-input-container');
 const toggleContainer = document.querySelector('.ai-toggle-container');
 const bottomNav = document.getElementById('bottomNav')
 
-
 const chatMenuButton = document.getElementById('chatMenuButton');
 const chatMenu = document.getElementById('chatMenu');
 const clearHistoryOption = document.getElementById('clearHistoryOption');
 const deleteChatOption = document.getElementById('deleteChatOption');
 
+// Запретить copy внутри всего контейнера с сообщениями
+chatMessages.addEventListener('copy', e => {
+    e.preventDefault();
+});
+
 // контекст‑меню
-const ctxMenu    = document.getElementById('messageContextMenu');
-const ctxCopy    = document.getElementById('ctxCopy');
-const ctxDelete  = document.getElementById('ctxDelete');
+const ctxMenu = document.getElementById('messageContextMenu');
+const ctxCopy = document.getElementById('ctxCopy');
+const ctxDelete = document.getElementById('ctxDelete');
 let  ctxTarget;
 
 export let currentChatId = null;
@@ -56,15 +60,15 @@ let isSending = false;
 let _socialFilter = "all";
 
 function showContextMenu(x, y, wrapper, message) {
-  ctxTarget = { wrapper, message };
-  ctxMenu.style.top  = y + 'px';
-  ctxMenu.style.left = x + 'px';
-  ctxMenu.classList.remove('hidden');
+    ctxTarget = { wrapper, message };
+    ctxMenu.style.top  = y + 'px';
+    ctxMenu.style.left = x + 'px';
+    ctxMenu.classList.remove('hidden');
 }
 
 function hideContextMenu() {
-  ctxMenu.classList.add('hidden');
-  ctxTarget = null;
+    ctxMenu.classList.add('hidden');
+    ctxTarget = null;
 }
 
 // Повешенные ранее функции
@@ -195,6 +199,7 @@ async function backToChatList() {
 export function appendMessage(message, role, created_at = null) {
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
+    wrapper.addEventListener('copy', e => e.preventDefault());
 
     const contentDiv = document.createElement("div");
     contentDiv.className = "message-content";
@@ -427,24 +432,23 @@ export function appendMessage(message, role, created_at = null) {
     // 1) Правый клик
     wrapper.addEventListener('contextmenu', e => {
         e.preventDefault();
+        e.stopPropagation();
         showContextMenu(e.pageX, e.pageY, wrapper, message);
     });
 
     // 2) Лонг‑пресс на мобилке
     let pressTimer;
     wrapper.addEventListener('touchstart', e => {
-    pressTimer = setTimeout(() => {
-        // позиционируем меню под палец (e.touches[0])
-        const touch = e.touches[0];
-        showContextMenu(touch.pageX, touch.pageY, wrapper, message);
-    }, 600);
+        pressTimer = setTimeout(() => {
+            const touch = e.touches[0];
+            showContextMenu(touch.pageX, touch.pageY, wrapper, message);
+        }, 600);
     });
     ['touchend','touchmove','touchcancel'].forEach(evt =>
-    wrapper.addEventListener(evt, () => clearTimeout(pressTimer))
+        wrapper.addEventListener(evt, () => clearTimeout(pressTimer))
     );
 
     chatMessages.appendChild(frag);
-
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -602,41 +606,45 @@ document.addEventListener("DOMContentLoaded", () => {
         e.stopPropagation();
         chatMenu.classList.toggle('hidden');
     });
-    document.addEventListener('click', () => chatMenu.classList.add('hidden'));
+    document.addEventListener('click', e => {
+        if (!chatMenu.contains(e.target) && e.target !== chatMenuButton) {
+            chatMenu.classList.add('hidden');
+        }
+    });
 
     clearHistoryOption.addEventListener('click', clearHistory);
     deleteChatOption.addEventListener('click', deleteChat);
 
     // обработчики кнопок меню
-ctxCopy.addEventListener('click', () => {
-  if (!ctxTarget) return hideContextMenu();
-  const txt = ctxTarget.wrapper.querySelector('.message-text')?.textContent || '';
-  navigator.clipboard.writeText(txt).then(
-    () => showNotification('Скопировано'),
-    () => showNotification('Не удалось скопировать', true)
-  );
-  hideContextMenu();
-});
-
-ctxDelete.addEventListener('click', async () => {
-  if (!ctxTarget) return hideContextMenu();
-  const { wrapper, message } = ctxTarget;
-  if (!confirm('Удалить сообщение?')) return hideContextMenu();
-  try {
-    const resp = await fetch(`/api/chats/${currentChatId}/messages/${message.id}?agent_id=${agentId}`, {
-      method: 'DELETE'
+    ctxCopy.addEventListener('click', () => {
+        if (!ctxTarget) return hideContextMenu();
+        const txt = ctxTarget.wrapper.querySelector('.message-text')?.textContent || '';
+        navigator.clipboard.writeText(txt).then(
+            () => showNotification('Скопировано'),
+            () => showNotification('Не удалось скопировать', true)
+        );
+        hideContextMenu();
     });
-    if (!resp.ok) throw new Error();
-    wrapper.remove();
-    showNotification('Сообщение удалено');
-  } catch {
-    showNotification('Ошибка при удалении', true);
-  }
-  hideContextMenu();
-});
 
-// прятать меню при клике вне
-document.addEventListener('click', (e) => {
-  if (!ctxMenu.contains(e.target)) hideContextMenu();
-});
+    ctxDelete.addEventListener('click', async () => {
+        if (!ctxTarget) return hideContextMenu();
+        const { wrapper, message } = ctxTarget;
+        if (!confirm('Удалить сообщение?')) return hideContextMenu();
+        try {
+            const resp = await fetch(`/api/chats/${currentChatId}/messages/${message.id}?agent_id=${agentId}`, {
+                method: 'DELETE'
+            });
+            if (!resp.ok) throw new Error();
+            wrapper.remove();
+            showNotification('Сообщение удалено');
+        } catch {
+            showNotification('Ошибка при удалении', true);
+        }
+        hideContextMenu();
+    });
+
+    // прятать меню при клике вне
+    document.addEventListener('click', e => {
+        if (!ctxMenu.contains(e.target)) hideContextMenu();
+    });
 });
