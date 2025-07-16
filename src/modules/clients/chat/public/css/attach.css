@@ -11,7 +11,7 @@
     border-radius: 9px;
 }
 
-.chat-input-container {
+/* .chat-input-container {
     display: flex;
     align-items: center;
     position: relative;
@@ -19,7 +19,7 @@
     background: #222;
     border-radius: 20px;
     overflow: hidden;
-}
+} */
 
 #message-input {
     flex-grow: 1;
@@ -118,21 +118,6 @@
     padding: 0;
 }
 
-/* 2) Кнопка «Прикрепить» (вторая строка, первый столбец) */
-.attach-button {
-    grid-column: 1 / 2;
-    grid-row: 2 / 3;
-    background: none;
-    border: none;
-    cursor: pointer;
-    /* при необходимости:
-    align-self: end; */
-}
-/* .attach-icon {
-    width: 30px;
-    height: 30px;
-} */
-
 /* 3) Поле ввода (вторая строка, второй столбец) */
 #message-input {
     grid-column: 2 / 3;
@@ -162,19 +147,6 @@
     scrollbar-width: none;
 }
 
-/* 4) Кнопка «Отправить» (вторая строка, третий столбец) */
-.send-button {
-    grid-column: 3 / 4;
-    grid-row: 2 / 3;
-    background: none;
-    border: none;
-    cursor: pointer;
-}
-/* .send-icon {
-    width: 30px;
-    height: 30px;
-} */
-
 @media (max-width: 768px) {
     #message-input {
         border-radius: 15px;
@@ -184,7 +156,7 @@
     .chat-input-container {
         border-radius: 15px;
         padding-top: 3px;
-        grid-template-columns: 30px 70%;
+        grid-template-columns: 35px 73%;
     }
 
     /* .chat-input-container .send-button {

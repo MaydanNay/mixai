@@ -118,11 +118,10 @@
     background-color: #0D0D0D;
     height: 65px;
     color: #CFCFCF;
-    padding: 1px;
     text-align: center;
     font-size: 5px;
     font-weight: bold;
-    padding-bottom: 10px;
+    /* padding-bottom: 10px; */
 }
 
 .chat-message.customer {
