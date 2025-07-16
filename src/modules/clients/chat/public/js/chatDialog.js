@@ -66,6 +66,8 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
     currentChatService = service;
     currentCustomerAvatar = customerAvatar;
 
+    openChat();
+
     chatMessages.innerHTML = "";
     chatTitle.textContent = customerName;
     dialogAvatar.src = customerAvatar;
@@ -120,7 +122,6 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
             manualResponseTimer.classList.add('hidden');
             manualResponseBtn.classList.remove('hidden');
         }
-        openChat();
     } catch (err) {
         console.error("Ошибка загрузки истории:", err);
         showNotification("Не удалось загрузить файлы");
