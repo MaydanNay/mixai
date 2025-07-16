@@ -43,9 +43,8 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
     chatDetails.className = "chat-details";
     chatDetails.innerHTML = `
         <p class="chat-name">${customer_name}</p>
-        <p class="chat-message">${last_message}</p>
+        <p class="chat-message" id="chat-last-message">${last_message}</p>
     `;
-        // <p class="chat-last-message">${last_message}</p>
 
     // Создаём chat-time как div
     const timeDiv = document.createElement("div");
@@ -130,6 +129,7 @@ function attachSocketHandlers() {
 
                 // Показываем уведомление для новых сообщений
                 if (msg.type === "new_message" && customerId !== String(currentChatId)) {
+                    chatItem.classList.add("unread");
                     showNotification(`Поступило новое сообщение от ${msg.customer_name || 'Неизвестного клиента'}`);
                 }
             }

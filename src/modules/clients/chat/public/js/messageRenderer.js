@@ -227,18 +227,6 @@ export function appendMessage(message, role, created_at = null) {
     const frag = document.createDocumentFragment();
     frag.appendChild(wrapper);
 
-    // 2) Лонг‑пресс на мобилке
-    // let pressTimer;
-    // wrapper.addEventListener('touchstart', e => {
-    //     pressTimer = setTimeout(() => {
-    //         const touch = e.touches[0];
-    //         showContextMenu(touch.pageX, touch.pageY, wrapper, message);
-    //     }, 600);
-    // });
-    // ['touchend','touchmove','touchcancel'].forEach(evt =>
-    //     wrapper.addEventListener(evt, () => clearTimeout(pressTimer))
-    // );
-
     chatMessages.appendChild(frag);
     wrapper.scrollIntoView({ behavior: "smooth" });
 }

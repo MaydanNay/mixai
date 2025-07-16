@@ -6,14 +6,14 @@
     scrollbar-color: #3B3B3B #101010; /* Цвета полосы прокрутки */
 }
 .chat-list::-webkit-scrollbar {
-    width: 8px; /* Ширина полосы прокрутки */
+    width: 8px;
 }
 .chat-list::-webkit-scrollbar-thumb {
-    background: #3B3B3B; /* Цвет "ползунка" */
+    background: #3B3B3B;
     border-radius: 5px;
 }
 .chat-list::-webkit-scrollbar-track {
-    background: #101010; /* Цвет фона полосы прокрутки */
+    background: #101010;
 }
 
 .chat-item {
