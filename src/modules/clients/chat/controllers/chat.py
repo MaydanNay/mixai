@@ -463,10 +463,6 @@ def chat(mixs_router: APIRouter, templates):
                     try:
                         # Собираем список картинок из attachments
                         business_image = [att["url"] for att in attachments if att.get("type") == "image"]
-                        # if attachments and len(attachments) == 1 and attachments[0]['type'] == 'image':
-                        #     business_image = attachments[0]['url']
-                        # else:
-                        #     business_image = None
                         await send_message_user(
                             access_token=access_token, 
                             user_id=customer_id, 
