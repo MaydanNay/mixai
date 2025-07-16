@@ -128,10 +128,10 @@
     /* при необходимости:
     align-self: end; */
 }
-.attach-icon {
+/* .attach-icon {
     width: 30px;
     height: 30px;
-}
+} */
 
 /* 3) Поле ввода (вторая строка, второй столбец) */
 #message-input {
@@ -170,10 +170,10 @@
     border: none;
     cursor: pointer;
 }
-.send-icon {
+/* .send-icon {
     width: 30px;
     height: 30px;
-}
+} */
 
 @media (max-width: 768px) {
     #message-input {
