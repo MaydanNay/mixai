@@ -39,6 +39,12 @@ const chatMenu = document.getElementById('chatMenu');
 const clearHistoryOption = document.getElementById('clearHistoryOption');
 const deleteChatOption = document.getElementById('deleteChatOption');
 
+// контекст‑меню
+const ctxMenu    = document.getElementById('messageContextMenu');
+const ctxCopy    = document.getElementById('ctxCopy');
+const ctxDelete  = document.getElementById('ctxDelete');
+let  ctxTarget;
+
 export let currentChatId = null;
 export let chatsData = window.initialChats || [];
 export const agentId = window.agentId;
@@ -48,6 +54,51 @@ let currentAudio = null;
 let currentImgElem  = null;
 let isSending = false;
 let _socialFilter = "all";
+
+function showContextMenu(x, y, wrapper, message) {
+  ctxTarget = { wrapper, message };
+  ctxMenu.style.top  = y + 'px';
+  ctxMenu.style.left = x + 'px';
+  ctxMenu.classList.remove('hidden');
+}
+
+function hideContextMenu() {
+  ctxMenu.classList.add('hidden');
+  ctxTarget = null;
+}
+
+// обработчики кнопок меню
+ctxCopy.addEventListener('click', () => {
+  if (!ctxTarget) return hideContextMenu();
+  const txt = ctxTarget.wrapper.querySelector('.message-text')?.textContent || '';
+  navigator.clipboard.writeText(txt).then(
+    () => showNotification('Скопировано'),
+    () => showNotification('Не удалось скопировать', true)
+  );
+  hideContextMenu();
+});
+
+ctxDelete.addEventListener('click', async () => {
+  if (!ctxTarget) return hideContextMenu();
+  const { wrapper, message } = ctxTarget;
+  if (!confirm('Удалить сообщение?')) return hideContextMenu();
+  try {
+    const resp = await fetch(`/api/chats/${currentChatId}/messages/${message.id}?agent_id=${agentId}`, {
+      method: 'DELETE'
+    });
+    if (!resp.ok) throw new Error();
+    wrapper.remove();
+    showNotification('Сообщение удалено');
+  } catch {
+    showNotification('Ошибка при удалении', true);
+  }
+  hideContextMenu();
+});
+
+// прятать меню при клике вне
+document.addEventListener('click', (e) => {
+  if (!ctxMenu.contains(e.target)) hideContextMenu();
+});
 
 // Повешенные ранее функции
 async function clearHistory() {
@@ -405,6 +456,26 @@ export function appendMessage(message, role, created_at = null) {
 
     const frag = document.createDocumentFragment();
     frag.appendChild(wrapper);
+
+    // 1) Правый клик
+    wrapper.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        showContextMenu(e.pageX, e.pageY, wrapper, message);
+    });
+
+    // 2) Лонг‑пресс на мобилке
+    let pressTimer;
+    wrapper.addEventListener('touchstart', e => {
+    pressTimer = setTimeout(() => {
+        // позиционируем меню под палец (e.touches[0])
+        const touch = e.touches[0];
+        showContextMenu(touch.pageX, touch.pageY, wrapper, message);
+    }, 600);
+    });
+    ['touchend','touchmove','touchcancel'].forEach(evt =>
+    wrapper.addEventListener(evt, () => clearTimeout(pressTimer))
+    );
+
     chatMessages.appendChild(frag);
 
     wrapper.scrollIntoView({ behavior: "smooth" });

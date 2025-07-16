@@ -84,6 +84,33 @@
         .chat-menu-item:hover {
             background-color: #444;
         }
+
+        .message-context-menu {
+        position: absolute;
+        background: #2b2b2b;
+        border: 1px solid #444;
+        border-radius: 4px;
+        padding: 4px 0;
+        z-index: 1000;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        }
+        .message-context-menu.hidden {
+        display: none;
+        }
+        .message-context-menu button {
+        display: block;
+        width: 100%;
+        padding: 8px 16px;
+        background: none;
+        border: none;
+        text-align: left;
+        color: #fff;
+        cursor: pointer;
+        }
+        .message-context-menu button:hover {
+        background: #444;
+        }
+
     </style>
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
 {% endblock %}
@@ -203,6 +230,13 @@
             </button>
         </div>
     </div>
+
+    <!-- Контекст‑меню для сообщений -->
+    <div id="messageContextMenu" class="message-context-menu hidden">
+        <button id="ctxCopy">Копировать</button>
+        <button id="ctxDelete">Удалить</button>
+    </div>
+
 
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">
