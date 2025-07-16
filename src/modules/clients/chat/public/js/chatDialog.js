@@ -78,9 +78,9 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         socialIcon.style.display = 'none';
     }
 
-    // Снимаем статус "Непрочитано"
-    const chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
-    if (chatItem) chatItem.classList.remove("unread");
+    // // Снимаем статус "Непрочитано"
+    // const chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
+    // if (chatItem) chatItem.classList.remove("unread");
 
     try {
         const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
