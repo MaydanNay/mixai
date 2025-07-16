@@ -192,6 +192,12 @@
             <!-- Сообщения будут добавляться сюда -->
         </div>
 
+        <!-- Контекст‑меню для сообщений -->
+        <div id="messageContextMenu" class="message-context-menu hidden">
+            <button id="ctxCopy">Копировать</button>
+            <button id="ctxDelete">Удалить</button>
+        </div>
+
         <div id="manual-response-timer" class="hidden">
             AI-агент отключен на: <span id="timer-countdown"></span>
             <button id="disable-manual-mode">Включить AI-агента</button>
@@ -229,12 +235,6 @@
                 <img src="/chat/images/send.png" alt="Send" class="send-icon">
             </button>
         </div>
-    </div>
-
-    <!-- Контекст‑меню для сообщений -->
-    <div id="messageContextMenu" class="message-context-menu hidden">
-        <button id="ctxCopy">Копировать</button>
-        <button id="ctxDelete">Удалить</button>
     </div>
 
 
