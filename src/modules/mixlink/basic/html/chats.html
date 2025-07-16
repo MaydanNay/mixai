@@ -39,10 +39,33 @@
         }
 
         /* Стиль для сообщения на которое не ответили */
-        .chat-item.unread {
+        /* .chat-item.unread {
             font-weight: bold;
             background-color: #2b2b2b;
             border-radius: 10px;
+        } */
+        /* Весь элемент подсвечивается левым бордером */
+        .chat-item.unread {
+            border-left: 4px solid #ff5b5b;
+            background-color: #2b2b2b; /* уже есть */
+            font-weight: bold;         /* уже есть */
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        @keyframes pulse {
+            0%   { border-color: #ff5b5b; }
+            50%  { border-color: #ff9696; }
+            100% { border-color: #ff5b5b; }
+        }
+
+        .chat-item.unread {
+            animation: pulse 1.5s infinite;
+        }
+
+
+        /* Дополнительно сделаем выделение текста */
+        .chat-item.unread .chat-name,
+        .chat-item.unread .chat-message {
+            color: #fff;
         }
 
         
