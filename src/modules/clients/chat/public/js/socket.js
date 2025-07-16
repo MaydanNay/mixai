@@ -63,7 +63,10 @@ function addChatListItem({ customer_id, customer_name, customer_avatar, last_mes
 }
 
 function attachSocketHandlers() {
-    socket.onopen = () => console.log("WebSocket для бизнеса открыт");
+    socket.onopen = () => {
+        console.log("WebSocket для бизнеса открыт")
+        fetchChats();
+    };
     socket.onmessage = (event) => {console.log("Необработанное сообщение:", event.data);
         let msg;
         try {
