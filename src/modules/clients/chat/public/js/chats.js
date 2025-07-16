@@ -96,11 +96,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sendButton) sendButton.addEventListener("click", sendMessage);
     renderChats();
 
-    // const backButton = document.getElementById('backButton');
-    // if (backButton) backButton.addEventListener('click', () => {
-    //     console.log("Back button clicked");
-    //     backToChatList();
-    // });
     fetchChats();
 
     chatMenuButton.addEventListener('click', e => {

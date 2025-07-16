@@ -18,7 +18,7 @@ export function setSocialFilter(val) {
 export function renderChats() {
     mainChatList.innerHTML = "";
 
-    // Отфильтруем chatsData по socialFilter
+    // Отфильтруем chatsData по services
     const filtered = chatsData.filter(chat => {
         const filter = getSocialFilter();
         switch (filter) {
