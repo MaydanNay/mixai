@@ -73,7 +73,7 @@ function attachSocketHandlers() {
             msg = JSON.parse(event.data);
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
                 const customerId = String(msg.customer_id);
-
+                
                 // Ищем существующий чат
                 let chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
 
@@ -100,10 +100,19 @@ function attachSocketHandlers() {
                     // Перемещаем в начало списка
                     list.prepend(chatItem);
 
-                    // Управление статусом "непрочитано"
-                    if (msg.type === "new_message" && customerId !== String(currentChatId)) {
+                    // // Управление статусом "непрочитано"
+                    // if (msg.type === "new_message" && customerId !== String(currentChatId)) {
+                    //     chatItem.classList.add("unread");
+                    // } else {
+                    //     chatItem.classList.remove("unread");
+                    // }
+                    
+                    // Если пришло новое сообщение — всегда отмечаем как непрочитанное
+                    if (msg.type === "new_message") {
                         chatItem.classList.add("unread");
-                    } else {
+                    }
+                    // Если бизнес что‑то отправил — снимаем метку
+                    if (msg.type === "sent_message") {
                         chatItem.classList.remove("unread");
                     }
                 } else if (msg.type === "new_message") {
