@@ -235,7 +235,7 @@ export async function uploadAttachments(files) {
 }
 
 // новая функция, которая навесит слушатели
-export function initMediaDOM(sendMessage) {
+export function initMediaDOM() {
     const attachBtn = document.querySelector(".attach-button");
     if (attachBtn) {
         attachBtn.addEventListener("click", () => {

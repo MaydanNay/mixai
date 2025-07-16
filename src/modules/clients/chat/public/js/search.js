@@ -1,4 +1,5 @@
-import { chatsData, navigateToChat } from '/chat/js/chats.js';
+import { chatsData } from '/chat/js/chatList.js';
+import { navigateToChat } from '/chat/js/chatDialog.js';
 import { iconMap } from '/chat/js/iconMap.js';
 
 const mainList = document.getElementById("main-chat-list");

@@ -1,4 +1,4 @@
-import { setSocialFilter, renderChats } from '/chat/js/chats.js';
+import { setSocialFilter, renderChats } from '/chat/js/chatList.js';
 
 function toggleFilter() {
     const toggle = document.getElementById('filterToggle');
