@@ -31,20 +31,23 @@ function resetInputHeight(el) {
 
 // Отправка сообщения с текстом и файлами
 async function sendMessage() {
-    if (isSending) {
-        console.log("Отправка уже в процессе, пропускаем");
+    if (isSending) return;
+    isSending = true;
+
+    const text = messageInput.value.trim();
+    const hasFiles = attachedFiles.length > 0;
+    let attachmentUrls = [];
+
+    if (!text && !hasFiles) {
+        isSending = false;
         return;
     }
-    isSending = true;
-    try {
-        const text = messageInput.value.trim();
-        if (!text && attachedFiles.length === 0) {
-            isSending = false;
-            return;
-        }
 
-        let attachmentUrls = [];
-        if (attachedFiles.length > 0) {
+    try {
+        if (hasFiles) {
+            LoadingOverlay.show(chatMessages);
+        }
+        if (hasFiles) {
             attachmentUrls = await uploadAttachments(attachedFiles);
         }
 
@@ -63,6 +66,7 @@ async function sendMessage() {
     } catch (err) {
         console.error("Ошибка при отправке сообщения:", err);
     } finally {
+        if (hasFiles) LoadingOverlay.hide(chatMessages);
         isSending = false;
     }
 }
@@ -121,7 +125,6 @@ document.addEventListener("DOMContentLoaded", () => {
         e.preventDefault();
         e.stopPropagation();
 
-        // если вам нужен оригинальный message-объект:
         const message = wrapper.__msg;
 
         showContextMenu(e.pageX, e.pageY, wrapper, message);

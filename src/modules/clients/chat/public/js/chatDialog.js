@@ -25,7 +25,22 @@ export let currentChatId = null;
 export let currentChatService = null;
 export let currentCustomerAvatar = null;
 
-// Открытие чата
+
+// Функция кнопки назад в список всех чатов
+export async function backToChatList() {
+    mainChatList.classList.remove('hidden');
+    chatDialog.classList.add('hidden');
+    filterWrapper.classList.remove('hidden');
+    searchContainer.classList.remove('hidden');
+    bottomNav.classList.remove('hidden');
+    chatMessages.innerHTML = '';
+    await fetchChats();
+
+    chatMenuButton.style.display = 'none';
+    chatMenu.classList.add('hidden');
+}
+
+// Функция для открытие чата
 export function openChat() {
     mainChatList.classList.add('hidden');
     chatDialog.classList.remove('hidden');
@@ -44,27 +59,14 @@ export function openChat() {
     });
 }
 
-// Кнопка назад в список всех чатов
-export async function backToChatList() {
-    mainChatList.classList.remove('hidden');
-    chatDialog.classList.add('hidden');
-    filterWrapper.classList.remove('hidden');
-    searchContainer.classList.remove('hidden');
-    bottomNav.classList.remove('hidden');
-    chatMessages.innerHTML = '';
-    await fetchChats();
-
-    chatMenuButton.style.display = 'none';
-    chatMenu.classList.add('hidden');
-}
-
-// Переход в чат и загрузка истории
+// Функция перехода в чат и загрузка истории
 export async function navigateToChat(customerId, customerName, customerAvatar, service) {
     currentChatId = customerId;
     currentChatService = service;
     currentCustomerAvatar = customerAvatar;
 
     openChat();
+
     chatMessages.innerHTML = "";
     chatTitle.textContent = customerName;
     dialogAvatar.src = customerAvatar;
@@ -84,11 +86,9 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
     try {
         const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
         if (!resp.ok) throw new Error();
+
         const data = await resp.json();
-        
-        data.history.forEach(msg => {
-            appendMessage(msg.message, msg.role, msg.created_at);
-        });
+        data.history.forEach(msg => appendMessage(msg.message, msg.role, msg.created_at));
 
         // Ручной ответ
         if (data.manual_response) {
@@ -133,10 +133,10 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
     enableManualMode(currentChatId, agentId);
 }
 
-// Повешенные ранее функции
+// Функция для очистки истории диалога
 export async function clearHistory() {
     if (!currentChatId) return;
-    if (!confirm("Очистить историю чата?")) return;
+    if (!confirm("Очистить историю диалога?")) return;
 
     try {
         const resp = await fetch(`/api/chats/${currentChatId}/clear?agent_id=${agentId}`, {
@@ -152,6 +152,7 @@ export async function clearHistory() {
     }
 }
 
+// Функция для удаления диалога
 export async function deleteChat() {
     if (!currentChatId) return;
     if (!confirm("Удалить чат с этим контактом?")) return;

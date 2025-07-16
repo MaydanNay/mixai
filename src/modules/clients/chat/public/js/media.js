@@ -219,19 +219,25 @@ export function renderAttachedPreviews() {
 
 // Функция для загрузки прикреплённых файлов и получения их URL
 export async function uploadAttachments(files) {
-    const uploadedUrls = [];
-    await Promise.all(files.map(async ({ file, name }) => {
-        const formData = new FormData();
-        formData.append("file", file, name);
-        const resp = await fetch("/api/upload_attachment", {
-            method: "POST",
-            body: formData
-        });
-        if (!resp.ok) throw new Error("Ошибка загрузки файла");
-        const data = await resp.json();
-        uploadedUrls.push(data.url);
-    }));
-    return uploadedUrls;
+    LoadingOverlay.show();
+
+    try {
+        const uploadedUrls = [];
+        await Promise.all(files.map(async ({ file, name }) => {
+            const formData = new FormData();
+            formData.append("file", file, name);
+            const resp = await fetch("/api/upload_attachment", {
+                method: "POST",
+                body: formData
+            });
+            if (!resp.ok) throw new Error("Ошибка загрузки файла");
+            const data = await resp.json();
+            uploadedUrls.push(data.url);
+        }));
+        return uploadedUrls;
+    } finally {
+        LoadingOverlay.hide();
+    }
 }
 
 // новая функция, которая навесит слушатели

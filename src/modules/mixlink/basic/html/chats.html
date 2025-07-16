@@ -177,12 +177,10 @@
         
         <!-- Кнопка меню -->
         <button class="chat-menu-button" id="chatMenuButton" title="Меню"> ⋮ </button>
-
-        <!-- Выпадающее меню -->
-        <div class="chat-menu hidden" id="chatMenu">
-            <button class="chat-menu-item" id="clearHistoryOption">Очистить историю</button>
-            <button class="chat-menu-item" id="deleteChatOption">Удалить чат</button>
-        </div>
+            <div class="chat-menu hidden" id="chatMenu">
+                <button class="chat-menu-item" id="clearHistoryOption">Очистить историю</button>
+                <button class="chat-menu-item" id="deleteChatOption">Удалить чат</button>
+            </div>
 
         <div class="chat-dialog-header">
             <div class="avatar-wrapper-chat">
@@ -202,7 +200,6 @@
         <!-- Контекст‑меню для сообщений -->
         <div id="messageContextMenu" class="message-context-menu hidden">
             <button id="ctxCopy">Копировать</button>
-            <button id="ctxDelete">Удалить</button>
         </div>
 
         <div id="manual-response-timer" class="hidden">
@@ -274,12 +271,7 @@
         window.agentId = "{{ agent_id }}";
         console.log("initialChats:", window.initialChats);
     </script>
-    <!-- <script type="module" src="/chat/js/chatDialog.js"></script> -->
-    <!-- <script type="module" src="/chat/js/chatList.js"></script> -->
-    <!-- <script type="module" src="/chat/js/contextMenu.js"></script> -->
-    <!-- <script type="module" src="/chat/js/messageRenderer.js"></script> -->
     <script type="module" src="/chat/js/chats.js"></script>
-
     <script type="module" src="/chat/js/socket.js"></script>
     <script type="module" src="/chat/js/manualResponse.js"></script>
     <script type="module" src="/chat/js/filter.js"></script>

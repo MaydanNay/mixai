@@ -425,32 +425,12 @@ def chat(mixs_router: APIRouter, templates):
                     continue
 
                 message_content = message.get("text_response", "")
-                # raw_atts  = message.get("attachments", [])
-
-                # attachments = []
-                # for att in raw_atts:
-                #     if isinstance(att, dict) and "type" in att and "url" in att:
-                #         attachments.append(att)
-                #     elif isinstance(att, str):
-                #         ext = os.path.splitext(att)[1].lower()
-                #         mime = ("image" if ext in (".jpg",".jpeg",".png",".gif")
-                #             else "video" if ext in (".mp4",".webm")
-                #             else "audio" if ext in (".mp3",".ogg",".wav",".m4a")
-                #             else "file")
-                #         attachments.append({"type": mime, "url": att})
-                    # else:
-                    #     logging.warning(f"Unknown attachment format: {att!r}")
-                
                 raw_atts = message.get("attachments", [])
                 attachments = normalize_attachments(raw_atts)
 
                 if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
                     await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, agent_id)
                     continue
-
-                # if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
-                #     await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, agent_id)
-                #     continue
 
                 business_response = {
                     "role": "business",
