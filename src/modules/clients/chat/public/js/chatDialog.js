@@ -1,6 +1,6 @@
 import { iconMap } from '/chat/js/iconMap.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
-import { startTimer, stopTimer, enableManualMode } from '/chat/js/manualResponse.js';
+import { startTimer, stopTimer, enableManualMode, setTimerPrefix } from '/chat/js/manualResponse.js';
 import { agentId, fetchChats } from '/chat/js/chatList.js';
 
 const mainChatList = document.getElementById('main-chat-list');
@@ -24,7 +24,6 @@ const timerCountdown = document.getElementById('timer-countdown');
 export let currentChatId = null;
 export let currentChatService = null;
 export let currentCustomerAvatar = null;
-
 
 // Функция кнопки назад в список всех чатов
 export async function backToChatList() {
@@ -71,10 +70,6 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         socialIcon.style.display = 'none';
     }
 
-    // // Снимаем статус "Непрочитано"
-    // const chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
-    // if (chatItem) chatItem.classList.remove("unread");
-
     try {
         const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
         if (!resp.ok) throw new Error();
@@ -92,6 +87,7 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
                     toggleContainer.classList.add('hidden');
                     manualResponseTimer.classList.remove('hidden');
                     manualResponseBtn.classList.add('hidden');
+                    setTimerPrefix(false);
                     startTimer(expiresAt, chatInputContainer, manualResponseBtn, manualResponseTimer, timerCountdown);
                 } else {
                     chatInputContainer.classList.add('hidden');
@@ -104,7 +100,8 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
                     toggleContainer.classList.add('hidden');
                     manualResponseTimer.classList.remove('hidden');
                     manualResponseBtn.classList.add('hidden');
-                    timerCountdown.textContent = "навсегда";
+                    setTimerPrefix(true);
+                    timerCountdown.textContent = "";
                     stopTimer();
                 }
         } else {

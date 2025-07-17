@@ -1,6 +1,18 @@
+import { fileIcons } from '/chat/js/fileIcons.js';
+
 let timerInterval = null;
 let currentChatId = null;
 let agentIdGlobal = null;
+
+function setTimerPrefix(isForever) {
+    const timerDiv = document.getElementById("manual-response-timer");
+    const prefixNode = timerDiv.childNodes[0];
+    if (isForever) {
+        prefixNode.nodeValue = "AI-агент отключен навсегда";
+    } else {
+        prefixNode.nodeValue = "AI-агент отключен на: ";
+    }
+}
 
 export function enableManualMode(chatId, agentId) {
     currentChatId = chatId;
@@ -151,11 +163,14 @@ document.addEventListener('DOMContentLoaded', () => {
             showNotification("AI-агент отключен для этого чата");
 
             console.log("Ответ сервера:", data);
+            
             if (data.expires_at) {
+                setTimerPrefix(false);
                 const expiresAt = new Date(data.expires_at * 1000);
                 startTimer(expiresAt, inputContainer, replyButton, timerDiv, timerCountdown);
             } else {
-                timerCountdown.textContent = "навсегда";
+                setTimerPrefix(true);
+                timerCountdown.textContent = "";
                 stopTimer()
             }
         } catch (err) {
