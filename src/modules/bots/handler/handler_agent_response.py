@@ -6,7 +6,6 @@ from typing import List, Dict, Optional
 class AIResponseHandler:
     # Паттерн для поиска URL изображений и удаления лишних символов форматирования
     IMAGE_URL_PATTERN = re.compile(r'https?://\S+\.(?:jpg|jpeg|png|gif|bmp|webp)', re.IGNORECASE)
-    CLEAN_PATTERN = re.compile(r'(\*\*|\*|\'|"|\||#|>)')
 
     @classmethod
     def clean_text(cls, text: Optional[str]) -> str:
@@ -14,20 +13,16 @@ class AIResponseHandler:
         if not text:
             return ""
 
-        # Сначала удаляем все '#'
-        text = text.replace("#", "")
-
-        # Сначала удаляем все '>'
-        text = text.replace(">", "")
+        # Удаляем лишние символы
+        text = text.replace("**", "")
+        for ch in ["*", "'", '"', "|", "#", "<", ">", "«", "»"]:
+            text = text.replace(ch, "")
 
         # Заменяем символ «—» на стандартный дефис «-»
         text = text.replace("—", "-")
 
         # Заменяем табуляции на пробелы
         text = text.replace("\t", " ")
-
-        # Удаляем символы форматирования
-        text = cls.CLEAN_PATTERN.sub('', text)
 
         # Сводим несколько пробелов к одному
         text = re.sub(r' +', ' ', text)
