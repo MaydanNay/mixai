@@ -1,10 +1,8 @@
-import { fileIcons } from '/chat/js/fileIcons.js';
-
 let timerInterval = null;
 let currentChatId = null;
 let agentIdGlobal = null;
 
-function setTimerPrefix(isForever) {
+export function setTimerPrefix(isForever) {
     const timerDiv = document.getElementById("manual-response-timer");
     const prefixNode = timerDiv.childNodes[0];
     if (isForever) {
