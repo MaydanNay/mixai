@@ -255,7 +255,7 @@
 }
 .file-preview span {
     display: inline-block;
-    max-width: 100px;
+    max-width: 70px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

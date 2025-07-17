@@ -179,8 +179,8 @@ export function renderAttachedPreviews() {
             const iconSrc = fileIcons[ext] || fileIcons.default;
             const icon = document.createElement("img");
             icon.src = iconSrc;
-            icon.style.width = "30px";
-            icon.style.height = "30px";
+            icon.style.width = "25px";
+            icon.style.height = "25px";
             icon.style.marginRight = "8px";
 
             const label = document.createElement("span");
