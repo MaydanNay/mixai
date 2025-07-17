@@ -280,7 +280,7 @@ def chat(mixs_router: APIRouter, templates):
         else:
             expires_at = None
 
-        logging.info(f"history: {history}\n\n\n")
+        # logging.info(f"history: {history}\n\n\n")
         logging.info(f"manual_response: {manual_response}, expires_at: {expires_at}")
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
@@ -417,12 +417,12 @@ def chat(mixs_router: APIRouter, templates):
             while True:
                 data = await websocket.receive_json()
 
+                message = data.get("message", {})
                 customer_id = data.get("customer_id")
                 if not customer_id or not isinstance(message, dict):
                     await manager_chat.send_personal_message({"error": "Invalid data"}, agent_id)
                     continue
 
-                message = data.get("message", {})
                 message_content = message.get("text_response", "")
                 raw_atts = message.get("attachments", [])
                 attachments = normalize_attachments(raw_atts)
