@@ -200,7 +200,7 @@ def chat(mixs_router: APIRouter, templates):
         ready = await a(agent_id)
         logging.info(f"business_id: {business_id}, agent_id: {agent_id}, is_owner: {is_owner}")
         logging.info(f"Chats fetched: {ready}")
-        return templates.TemplateResponse("basic/html/chats.html", {
+        return templates.TemplateResponse("chats.html", {
             "request": request, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
         })
 

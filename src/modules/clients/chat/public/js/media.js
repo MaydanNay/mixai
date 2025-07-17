@@ -240,6 +240,42 @@ export async function uploadAttachments(files) {
     }
 }
 
+// --- вспомогательная функция для валидации и загрузки превью ---
+function handleFiles(files, containerForOverlay) {
+    const maxSize = 100 * 1024 * 1024;
+    const oversized = files.filter(f => f.size > maxSize);
+    if (oversized.length) {
+        showNotification(`Файлы не могут превышать 100 МБ: ${oversized.map(f => f.name).join(", ")}`);
+        return;
+    }
+    if (files.length + attachedFiles.length > 10) {
+        showNotification("Нельзя прикрепить больше 10 файлов за раз!");
+        return;
+    }
+
+    LoadingOverlay.show(containerForOverlay || document.body);
+
+    let loadedCount = 0;
+    files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            attachedFiles.push({
+                file,
+                type: file.type,
+                url: reader.result,
+                name: file.name
+            });
+            renderAttachedPreviews();
+
+            loadedCount++;
+            if (loadedCount === files.length) {
+                LoadingOverlay.hide(containerForOverlay || document.body);
+            }
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
 // новая функция, которая навесит слушатели
 export function initMediaDOM() {
     const attachBtn = document.querySelector(".attach-button");
@@ -251,31 +287,37 @@ export function initMediaDOM() {
             inp.multiple = true;
             inp.onchange = ev => {
                 const files = Array.from(ev.target.files);
-                const maxSize = 100 * 1024 * 1024;
-                const oversized = files.filter(f => f.size > maxSize);
-                if (oversized.length) {
-                    showNotification(`Файлы не могут превышать 100 МБ: ${oversized.map(f => f.name).join(", ")}`);
-                    return;
-                }
-                if (files.length + attachedFiles.length > 10) {
-                    showNotification("Нельзя прикрепить больше 10 файлов за раз!");
-                    return;
-                }
-                files.forEach(file => {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        attachedFiles.push({ 
-                            file,
-                            type: file.type, 
-                            url: reader.result,
-                            name: file.name 
-                        });
-                        renderAttachedPreviews();
-                    };
-                    reader.readAsDataURL(file);
-                });
+                handleFiles(files);
             };
             inp.click();
         });
     }
+
+    // зона перетаскивания — весь контейнер ввода
+    const dropZone = document.querySelector('.chat-input-container');
+    if (!dropZone) return;
+
+    // Отменяем браузерные действия
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt =>
+        dropZone.addEventListener(evt, e => {
+            e.preventDefault();
+            e.stopPropagation();
+        })
+    );
+
+    // Визуальный фидбэк
+    dropZone.addEventListener('dragover', () => {
+        dropZone.classList.add('drag-over');
+    });
+    ['dragleave','drop'].forEach(evt => {
+        dropZone.addEventListener(evt, () => {
+            dropZone.classList.remove('drag-over');
+        });
+    });
+
+    // 3) Обработка упавших файлов
+    dropZone.addEventListener('drop', ev => {
+        const files = Array.from(ev.dataTransfer.files);
+        handleFiles(files, dropZone);
+    });
 }
