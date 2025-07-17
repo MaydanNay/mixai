@@ -146,7 +146,8 @@ class AI_consultant(OpenAIAgents):
 
     
     async def invoke_for_user(self, 
-        user_message: str, agent_id: str, customer_id: str, attachments: Optional[List[str]] = None) -> str:
+        user_message: str, agent_id: str, customer_id: str, attachments: Optional[List[str]] = None
+    ) -> str:
         """Вызов агента AI-консультанта для общения с пользователем
         """
         if not self._initialized:
@@ -229,17 +230,17 @@ class AI_consultant(OpenAIAgents):
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
 
-        # Сохраняем историю диалога
-        await self.mcp_memory. call_tool(
-            "save_memory", {
-                "agent_id": agent_id,
-                "agent_service": self.channel,
-                "customer_id": customer_id,
-                "customer_name": self.customer_name,
-                "user_message": user_message, 
-                "assistant_message": result.final_output
-            }
-        )
+        # # Сохраняем историю диалога
+        # await self.mcp_memory.call_tool(
+        #     "save_memory", {
+        #         "agent_id": agent_id,
+        #         "agent_service": self.channel,
+        #         "customer_id": customer_id,
+        #         "customer_name": self.customer_name,
+        #         "user_message": user_message, 
+        #         "assistant_message": result.final_output
+        #     }
+        # )
         return result.final_output
     
 

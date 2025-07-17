@@ -204,7 +204,6 @@ def chat(mixs_router: APIRouter, templates):
             "request": request, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
         })
 
-
     @mixs_router.get("/{service}/{customer_id}/messages")
     async def get_history(service: str, customer_id: str, agent_id: str = Query(...), current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
@@ -219,7 +218,7 @@ def chat(mixs_router: APIRouter, templates):
         if not rows:
             return {"history": [], "manual_response": False, "expires_at": None}
         
-        # logging.info(f"[get_history] rows: {rows}")
+        logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
             created_at = row["created_at"].isoformat()
@@ -417,13 +416,13 @@ def chat(mixs_router: APIRouter, templates):
         try:
             while True:
                 data = await websocket.receive_json()
-                customer_id = data.get("customer_id")
-                message = data.get("message", {})
 
+                customer_id = data.get("customer_id")
                 if not customer_id or not isinstance(message, dict):
                     await manager_chat.send_personal_message({"error": "Invalid data"}, agent_id)
                     continue
 
+                message = data.get("message", {})
                 message_content = message.get("text_response", "")
                 raw_atts = message.get("attachments", [])
                 attachments = normalize_attachments(raw_atts)
@@ -472,7 +471,6 @@ def chat(mixs_router: APIRouter, templates):
                     except Exception as e:
                         await manager_chat.send_personal_message({"error": str(e)}, agent_id)
                         raise
-
                 elif service == "whatsapp_business_account":
                     if message_content and not attachments:
                         await send_whatsapp_message(

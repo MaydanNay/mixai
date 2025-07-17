@@ -29,7 +29,8 @@ async def insert_bot_customers(
 
 
 async def insert_bot_customer_messages(
-    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict) -> None:
+    business_id: str, agent_id: str, service: str, customer_id: str, customer_message: dict
+) -> None:
     try:
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
@@ -61,7 +62,8 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
 async def db_history(
     business_id: str, agent_id: str, business_name: str = None, service: str = None,
     access_token: str = None, phone_id: str = None, customer_id: str = None, 
-    customer_name: str = None, customer_message: Optional[dict] = None, customer_avatar: str = None):
+    customer_name: str = None, customer_message: Optional[dict] = None, customer_avatar: str = None
+):
     if customer_message is None:
         customer_message = {}
 
@@ -76,25 +78,24 @@ async def db_history(
         )
         
         # Обновляем последнее сообщение в bots.bot_customers
-        customer_message_json = json.dumps(customer_message, ensure_ascii=False)
-        await db_conn.execute_query('''
-            UPDATE bots.bot_customers
-            SET customer_message = $1,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE agent_id = $2 AND customer_id = $3
-        ''', params=(customer_message_json, agent_id, customer_id))
+        # customer_message_json = json.dumps(customer_message, ensure_ascii=False)
+        # await db_conn.execute_query('''
+        #     UPDATE bots.bot_customers
+        #     SET customer_message = $1,
+        #         updated_at = CURRENT_TIMESTAMP
+        #     WHERE agent_id = $2 AND customer_id = $3
+        # ''', params=(customer_message_json, agent_id, customer_id))
 
         msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
-        created_at = datetime.now(timezone.utc).isoformat()
         if msgs:
             created_at = msgs[-1]["created_at"].isoformat()
+        created_at = datetime.now(timezone.utc).isoformat()
 
         ws_attachments = [
             {"type": att["type"], "url": att["payload"]["url"]}
             for att in customer_message.get("attachments", [])
             if att["type"] in ["audio", "image", "video", "share", "story"]
         ]
-
         logging.info(ws_attachments)
 
         # Формируем данные для отправки websocket
@@ -120,8 +121,8 @@ async def delete_bot_customer_history(
     business_id: str, agent_id: str, customer_id: str
 ) -> None:
     """Удаляет все записи о диалоге с данным пользователем:
-     - из bots.bot_customer_messages
-     - из bots.bot_customers
+        - из bots.bot_customer_messages
+        - из bots.bot_customers
     """
     try:
         # 1) Удаляем из истории сообщений
@@ -130,7 +131,7 @@ async def delete_bot_customer_history(
             WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
         ''', params=(business_id, agent_id, customer_id))
 
-        # 2) Удаляем запись о самом пользователе (если нужно)
+        # 2) Удаляем запись о самом пользователе
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customers
             WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3

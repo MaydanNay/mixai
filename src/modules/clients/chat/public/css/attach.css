@@ -21,7 +21,7 @@
     overflow: hidden;
 } */
 
-#message-input {
+/* #message-input {
     flex-grow: 1;
     padding: 10px;
     border: none;
@@ -31,8 +31,8 @@
     outline: none;
     max-height: 100px;
     overflow-y: auto;
-    white-space: nowrap; /* предотвращает перенос строк */
-}
+    white-space: nowrap;
+} */
 
 .attached-media-container {
     display: flex;
@@ -136,21 +136,18 @@
     max-height: 120px;
     white-space: pre-wrap;
     word-wrap: break-word;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
 }
 
 /* Скрываем скроллбар у textarea (по желанию) */
 #message-input::-webkit-scrollbar {
     display: none;
 }
-#message-input {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-}
 
 @media (max-width: 768px) {
     #message-input {
         border-radius: 15px;
-
     }
 
     .chat-input-container {

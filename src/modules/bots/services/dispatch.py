@@ -1,7 +1,7 @@
 import json
+import time
 import logging
 import asyncio
-import time
 
 from src.modules.bots.agent import AI_consultant
 from src.modules.bots.assistant.agent import AI_assistant
@@ -12,6 +12,25 @@ from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
+from src.database.db_connection import db_conn
+from src.database.db_queries_bot import bot_db
+
+async def insert_bot_customers(
+    agent_id: str, customer_id: str, assistant_response: dict
+) -> None:
+    try:
+        assistant_response_json = json.dumps(assistant_response, ensure_ascii=False)
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                agent_id, customer_id, assistant_response)
+            VALUES 
+                ($1, $2, $3::jsonb)
+            ON CONFLICT (agent_id, customer_id) DO UPDATE
+            SET assistant_response = EXCLUDED.assistant_response,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(agent_id, customer_id, assistant_response_json))
+    except Exception as e:
+        logging.exception(f"[insert_bot_customers] {e}")
 
 class Dispatch():
     def __init__(self, 
@@ -120,8 +139,7 @@ class Dispatch():
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
-        assistant_messages = await assistant_response_handler.process_and_split_block_response(
-            assistant_response, max_length=999)
+        assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         MAX_RETRIES = 3
@@ -191,6 +209,15 @@ class Dispatch():
                         }
                     }
                     await manager_chat.send_personal_message(message_data, self.agent_id)
+
+                    # Сохраняем в БД
+                    await insert_bot_customers(self.agent_id, customer_id, assistant_message["text_response"] or attachments)
+                    await bot_db.insert_bot_customer_messages(
+                        agent_id=self.agent_id,
+                        customer_id=customer_id,
+                        assistant_response={"role": "assistant", "content": assistant_message["text_response"] or attachments},
+                        business_response=None
+                    )
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:

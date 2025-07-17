@@ -37,7 +37,8 @@ class QueriesBotDatabase:
 
 
     async def insert_bot_customer_messages(
-        self, agent_id: str, customer_id: str, assistant_response: Any = None, business_response: Any = None) -> None:
+        self, agent_id: str, customer_id: str, assistant_response: Any = None, business_response: Any = None
+    ) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
             if assistant_response:
