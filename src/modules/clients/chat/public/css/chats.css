@@ -253,6 +253,14 @@
 .file-preview {
     margin-top: 10px;
 }
+.file-preview span {
+    display: inline-block;
+    max-width: 100px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 
 .attached-image {
     max-width: 200px;

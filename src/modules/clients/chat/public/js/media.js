@@ -135,7 +135,6 @@ export function renderAttachedPreviews() {
         wr.style.position = "relative";
 
         let el;
-
         if (f.type.startsWith("image")) {
             el = document.createElement("img");
             el.src = f.url;
@@ -144,7 +143,6 @@ export function renderAttachedPreviews() {
             el.style.borderRadius = "10px";
             el.style.cursor = "pointer";
             el.onclick = () => openMediaModal(attachedFiles, i);
-
         } else if (f.type.startsWith("video")) {
             el = document.createElement("video");
             el.src = f.url;
@@ -154,7 +152,6 @@ export function renderAttachedPreviews() {
             el.controls = true;
             el.style.cursor = "pointer";
             el.onclick = () => openMediaModal(attachedFiles, i);
-
         } else if (f.type.startsWith("audio")) {
             el = document.createElement("div");
             el.textContent = f.name || "Аудио";
@@ -170,7 +167,6 @@ export function renderAttachedPreviews() {
             el.onclick = () => openMediaModal(attachedFiles, i);
 
         } else {
-            // --- файл любого другого типа: рисуем иконку + название ---
             el = document.createElement("div");
             el.className = "file-preview";
             el.style.display = "flex";
@@ -191,7 +187,7 @@ export function renderAttachedPreviews() {
             label.textContent = f.name || "Файл";
             label.style.color = "#fff";
             label.style.fontSize = "12px";
-
+            
             el.appendChild(icon);
             el.appendChild(label);
         }
