@@ -22,181 +22,177 @@
 {% endblock %}
 
 {% block content %}
-    <div class="background">
-        <div class="mobile-container">
-            <div class="header">
-                <div class="header-title">Календарь</div>
-                <div class="header-right">
-                    <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
-                        <img src="/common/images/notification.svg" alt="Уведомления" />
-                    </button>
-                    <button class="close-button" id="close-button" onclick="window.location.href='/business/dashboard'">
-                        <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
-                    </button>
-                </div>
-            </div>
-                            
-            <div class="calendar-header">
-                <div class="calendar-title-wrapper">
-                    <div class="calendar-title" id="month-year" onclick="openMonthYearSelector()">Загрузка...</div>
-                </div>
-                <div class="calendar-controls">
-                    <button id="calendar-view-toggle" onclick="toggleCalendarView()">
-                        <img src="/mixlink/widgets/images/calendar-icon.svg" alt="Календарь" />
-                    </button>
-                </div>
-            </div>
+    <!-- <div class="header">
+        <div class="header-title">Календарь</div>
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" />
+            </button>
+            <button class="close-button" id="close-button" onclick="window.location.href='/business/dashboard'">
+                <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div> -->
+                    
+    <div class="calendar-header">
+        <div class="calendar-title-wrapper">
+            <div class="calendar-title" id="month-year" onclick="openMonthYearSelector()">Загрузка...</div>
+        </div>
+        <div class="calendar-controls">
+            <button id="calendar-view-toggle" onclick="toggleCalendarView()">
+                <img src="/mixlink/widgets/images/calendar-icon.svg" alt="Календарь" />
+            </button>
+        </div>
+    </div>
 
-            <!-- Выбор месяца и года -->
-            <div class="month-year-modal" id="monthYearModal" onclick="closeMonthYearSelector(event)">
-                <div class="month-year-picker" onclick="event.stopPropagation()">
-                    <button class="modal-close" onclick="closeMonthYearSelector()">
-                        <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
-                    </button>
-                    <div class="month-list" id="monthList"></div>
-                    <div class="year-list" id="yearList"></div>
-                    <button id="confirm-date" class="confirm-btn">Готово</button>
-                </div>
-            </div>
+    <!-- Выбор месяца и года -->
+    <div class="month-year-modal" id="monthYearModal" onclick="closeMonthYearSelector(event)">
+        <div class="month-year-picker" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeMonthYearSelector()">
+                <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
+            </button>
+            <div class="month-list" id="monthList"></div>
+            <div class="year-list" id="yearList"></div>
+            <button id="confirm-date" class="confirm-btn">Готово</button>
+        </div>
+    </div>
 
-            <div id="weekCalendar">
-                <div class="week-days-container">
-                    <button class="week-nav-button" onclick="changeWeek(-1)">
-                        <img src="/mixlink/widgets/images/left.svg" alt="Назад" class="week-nav-icon" />
-                    </button>
-
-                    <div class="week-days" id="week-days"></div>
-
-                    <button class="week-nav-button" onclick="changeWeek(1)">
-                        <img src="/mixlink/widgets/images/right.svg" alt="Вперёд" class="week-nav-icon" />
-                    </button>
-                </div>
-            </div>
-
-            <div id="monthCalendar" style="display: none;">
-                <div class="month-grid-container" id="monthGridContainer">
-                    <div class="week-days-container">
-                        <div class="week-days" id="month-week-days"></div>
-                    </div>
-                    <div class="month-days" id="monthDays"></div>
-                </div>
-            </div>
-            
-            <div id="tasksContainer" class="tasks-container"></div>
-
-
-            <button class="add-task-button" onclick="openAddTaskModal()">Добавить задачу
-                <img class="add-task" src="/widgets/images/add.svg" alt="Добавить задачу">
+    <div id="weekCalendar">
+        <div class="week-days-container">
+            <button class="week-nav-button" onclick="changeWeek(-1)">
+                <img src="/mixlink/widgets/images/left.svg" alt="Назад" class="week-nav-icon" />
             </button>
 
-            <!-- ============ МОДАЛКА: Создание новой задачи ============ -->
-            <div class="modal" id="addTaskModal">
-                <div class="modal-content">
-                    <button class="modal-close" onclick="closeAddTaskModal()">
+            <div class="week-days" id="week-days"></div>
+
+            <button class="week-nav-button" onclick="changeWeek(1)">
+                <img src="/mixlink/widgets/images/right.svg" alt="Вперёд" class="week-nav-icon" />
+            </button>
+        </div>
+    </div>
+
+    <div id="monthCalendar" style="display: none;">
+        <div class="month-grid-container" id="monthGridContainer">
+            <div class="week-days-container">
+                <div class="week-days" id="month-week-days"></div>
+            </div>
+            <div class="month-days" id="monthDays"></div>
+        </div>
+    </div>
+    
+    <div id="tasksContainer" class="tasks-container"></div>
+
+
+    <button class="add-task-button" onclick="openAddTaskModal()">Добавить задачу
+        <img class="add-task" src="/widgets/images/add.svg" alt="Добавить задачу">
+    </button>
+
+    <!-- ============ МОДАЛКА: Создание новой задачи ============ -->
+    <div class="modal" id="addTaskModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeAddTaskModal()">
+                <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
+            </button>
+            <h3>Новая задача</h3>
+
+            <label>Название:</label>
+            <input type="text" id="taskTitle">
+
+            <label>Описание:</label>
+            <textarea id="taskDescription"></textarea>
+
+            <label>Дата:</label>
+            <div class="date-range-wrapper" onclick="openDateModal()">
+            <input type="text" id="taskStartDate" placeholder="Дата начала" readonly>
+            <span class="dash">–</span>
+            <input type="text" id="taskEndDate" placeholder="Дата конца" readonly>
+            <img src="/mixlink/widgets/images/calendar-black.svg" alt="Дата" class="calendar-icon" />
+            </div>
+
+            <label>Время:</label>
+            <div class="time-range-wrapper" onclick="openTimeModal()">
+            <input type="text" id="taskStartTime" placeholder="Время начала" readonly>
+            <span class="dash">–</span>
+            <input type="text" id="taskEndTime" placeholder="Время конца" readonly>
+            <img src="/mixlink/widgets/images/clock-black.svg" alt="Время" class="time-icon" />
+            </div>
+
+            <button class="confirm-btn" onclick="saveTask()">Сохранить</button>
+        </div>
+        </div>
+
+        <!-- ============ МОДАЛКА: Выбор времени ============ -->
+        <div class="month-year-modal" id="timeModal">
+            <div class="month-year-picker">
+                
+                <button class="modal-close" onclick="closeTimeModal()">
                         <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
-                    </button>
-                    <h3>Новая задача</h3>
+                </button>
+                <h3>Время</h3>
 
-                    <label>Название:</label>
-                    <input type="text" id="taskTitle">
-
-                    <label>Описание:</label>
-                    <textarea id="taskDescription"></textarea>
-
-                    <label>Дата:</label>
-                    <div class="date-range-wrapper" onclick="openDateModal()">
-                    <input type="text" id="taskStartDate" placeholder="Дата начала" readonly>
-                    <span class="dash">–</span>
-                    <input type="text" id="taskEndDate" placeholder="Дата конца" readonly>
-                    <img src="/mixlink/widgets/images/calendar-black.svg" alt="Дата" class="calendar-icon" />
-                    </div>
-
-                    <label>Время:</label>
-                    <div class="time-range-wrapper" onclick="openTimeModal()">
-                    <input type="text" id="taskStartTime" placeholder="Время начала" readonly>
-                    <span class="dash">–</span>
-                    <input type="text" id="taskEndTime" placeholder="Время конца" readonly>
-                    <img src="/mixlink/widgets/images/clock-black.svg" alt="Время" class="time-icon" />
-                    </div>
-
-                    <button class="confirm-btn" onclick="saveTask()">Сохранить</button>
-                </div>
-                </div>
-
-                <!-- ============ МОДАЛКА: Выбор времени ============ -->
-                <div class="month-year-modal" id="timeModal">
-                    <div class="month-year-picker">
-                        
-                        <button class="modal-close" onclick="closeTimeModal()">
-                             <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
-                        </button>
-                        <h3>Время</h3>
-
-                        <!-- Блок для начала -->
-                        <div class="time-blocks-wrapper">
-                            <!-- Блок для начала -->
-                            <div class="time-block">Начало: 
-                                <div class="time-display" id="displayStartTime">--:--</div>
-                                <!-- New wrapper -->
-                                <div class="lists-wrapper">
-                                    <div class="hour-list carousel" id="startHourList"></div>
-                                    <div class="minute-list carousel" id="startMinuteList"></div>
-                                </div>
-                            </div>
-
-
-                            <!-- Блок для конца -->
-                            <div class="time-block">Конец:
-                                <div class="time-display" id="displayEndTime">--:--</div>
-                                <div class="lists-wrapper">
-                                    <div class="hour-list carousel" id="endHourList"></div>
-                                    <div class="minute-list carousel" id="endMinuteList"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <button class="confirm-btn" onclick="confirmTime()">Сохранить</button>
-                    </div>
-                </div>
-
-
-                <!-- ============ МОДАЛКА: Выбор даты ============ -->
-                 <div class="month-year-modal" id="dateModal">
-                    <div class="month-year-picker" onclick="event.stopPropagation()">
-                        
-                        <button class="modal-close" onclick="closeDateModal()">
-                             <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
-                        </button>
-                        <h3>Дата</h3>
-
-                        <!-- 1) два поля в одну строку -->
-                        <div class="date-blocks-wrapper">
-                            <div class="date-block" data-block="Start" onclick="switchBlock('Start')">
-                                <div class="label">Начало:</div>
-                                <div id="displayStartDate">--.--.----</div>
-                            </div>
-
-                            <div class="date-block" data-block="End" onclick="switchBlock('End')">
-                                <div class="label">Конец:</div>
-                                <div id="displayEndDate">--.--.----</div>
-                            </div>
-                        </div>
-
-                        <!-- 2) единый общий контейнер списков под двумя полями -->
+                <!-- Блок для начала -->
+                <div class="time-blocks-wrapper">
+                    <!-- Блок для начала -->
+                    <div class="time-block">Начало: 
+                        <div class="time-display" id="displayStartTime">--:--</div>
+                        <!-- New wrapper -->
                         <div class="lists-wrapper">
-                            <!-- для Start -->
-                            <div class="day-list carousel"   id="startDayList"></div>
-                            <div class="month-list carousel" id="startMonthList"></div>
-                            <div class="year-list carousel"  id="startYearList"></div>
-                            <!-- для End -->
-                            <div class="day-list carousel"   id="endDayList"></div>
-                            <div class="month-list carousel" id="endMonthList"></div>
-                            <div class="year-list carousel"  id="endYearList"></div>
+                            <div class="hour-list carousel" id="startHourList"></div>
+                            <div class="minute-list carousel" id="startMinuteList"></div>
                         </div>
+                    </div>
 
-                        <button class="confirm-btn" onclick="confirmDate()">Сохранить</button>
+
+                    <!-- Блок для конца -->
+                    <div class="time-block">Конец:
+                        <div class="time-display" id="displayEndTime">--:--</div>
+                        <div class="lists-wrapper">
+                            <div class="hour-list carousel" id="endHourList"></div>
+                            <div class="minute-list carousel" id="endMinuteList"></div>
+                        </div>
                     </div>
                 </div>
+
+                <button class="confirm-btn" onclick="confirmTime()">Сохранить</button>
+            </div>
+        </div>
+
+
+        <!-- ============ МОДАЛКА: Выбор даты ============ -->
+            <div class="month-year-modal" id="dateModal">
+            <div class="month-year-picker" onclick="event.stopPropagation()">
+                
+                <button class="modal-close" onclick="closeDateModal()">
+                        <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
+                </button>
+                <h3>Дата</h3>
+
+                <!-- 1) два поля в одну строку -->
+                <div class="date-blocks-wrapper">
+                    <div class="date-block" data-block="Start" onclick="switchBlock('Start')">
+                        <div class="label">Начало:</div>
+                        <div id="displayStartDate">--.--.----</div>
+                    </div>
+
+                    <div class="date-block" data-block="End" onclick="switchBlock('End')">
+                        <div class="label">Конец:</div>
+                        <div id="displayEndDate">--.--.----</div>
+                    </div>
+                </div>
+
+                <!-- 2) единый общий контейнер списков под двумя полями -->
+                <div class="lists-wrapper">
+                    <!-- для Start -->
+                    <div class="day-list carousel"   id="startDayList"></div>
+                    <div class="month-list carousel" id="startMonthList"></div>
+                    <div class="year-list carousel"  id="startYearList"></div>
+                    <!-- для End -->
+                    <div class="day-list carousel"   id="endDayList"></div>
+                    <div class="month-list carousel" id="endMonthList"></div>
+                    <div class="year-list carousel"  id="endYearList"></div>
+                </div>
+
+                <button class="confirm-btn" onclick="confirmDate()">Сохранить</button>
             </div>
         </div>
     </div>
