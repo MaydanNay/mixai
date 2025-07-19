@@ -173,3 +173,47 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка при сохранении скриптов для {business_id}: {e}", exc_info=True)
             return JSONResponse(status_code=500, content={"detail": "Ошибка сервера"})
+
+
+
+
+
+    @business_router.get("/business/agent/instructions", response_class=HTMLResponse)
+    async def get_agent_instructions(request: Request, current_user: dict = Depends(get_current_user_optional)):
+        # Проверяем авторизацию
+        if not current_user or not current_user.get("business_id"):
+            raise HTTPException(status_code=401, detail="Unauthorized")
+
+        business_id = str(current_user["business_id"])
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT agent_instructions
+                FROM bots.agent_configs
+                WHERE business_id = $1
+            """, params=(business_id,), fetch=True)
+        except Exception as e:
+            logging.error(f"Ошибка при загрузке agent_instructions для {business_id}: {e}", exc_info=True)
+            raise HTTPException(status_code=500, detail="Ошибка при работе с БД")
+
+        raw: str = rows[0].get("agent_instructions") if rows else None
+
+        # Попытка распарсить JSON, если текст — JSON-массив или объект
+        instructions = None
+        if raw:
+            try:
+                parsed = json.loads(raw)
+                # Если JSON—список строк или объектов
+                if isinstance(parsed, (list, dict)):
+                    instructions = parsed
+                else:
+                    # в других случаях оставляем как есть
+                    instructions = raw
+            except json.JSONDecodeError:
+                # не JSON — оставляем как есть
+                instructions = raw
+        else:
+            instructions = None
+
+        return templates.TemplateResponse(
+            "agent/agent-instructions.html", {"request": request, "instructions": instructions}
+        )
