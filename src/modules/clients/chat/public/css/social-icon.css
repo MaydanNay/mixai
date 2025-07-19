@@ -1,11 +1,12 @@
 .avatar-wrapper-chat {
   position: relative;
   display: inline-block;
+  height: 50px;
 }
 
 .social-icon {
   position: absolute;
-  bottom: 4px;
+  bottom: 1px;
   right: 0;
   width: 20px;
   height: 20px;
