@@ -146,6 +146,7 @@
     font-size: 10px;
     margin-top: 5px;
     color: #1C1C1C;
+    filter: invert(5);
 }
 /* Уточняем выравнивание для изображений */
 .chat-message.customer.image {
