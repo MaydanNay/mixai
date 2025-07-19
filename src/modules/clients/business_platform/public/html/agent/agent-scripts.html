@@ -42,7 +42,7 @@
 <!-- Блок для дополнительных скриптов в дочерних шаблонах -->ы
 {% block extra_js %}
     <script>
-        const scripts = JSON.parse('{{ scripts | tojson }}');
+        const scripts = {{ scripts | tojson }};
         console.log(scripts);
     </script>
     <script src="/business/js/agent-scripts.js"></script>

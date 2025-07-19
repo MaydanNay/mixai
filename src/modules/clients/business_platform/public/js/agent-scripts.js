@@ -237,8 +237,8 @@ document.addEventListener("click", () => {
 });
 
 window.addEventListener("DOMContentLoaded", () => {
-    if (Array.isArray(initialScripts) && initialScripts.length > 0) {
-        scriptsData = initialScripts;
+    if (Array.isArray(scripts) && scripts.length > 0) {
+        scriptsData = scripts;
         stepIndex = scriptsData.length + 1;
         renderSteps();
     } else {
