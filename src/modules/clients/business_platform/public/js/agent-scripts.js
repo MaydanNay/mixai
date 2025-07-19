@@ -52,41 +52,41 @@ function renderSteps() {
                     onclick="handleTitleClick(event, '${step.id}')"
                 >${step.title}</textarea>
                 <div class="task-menu" onclick="toggleMenu(event, '${step.id}')">⋮</div>
-                <div class="task-menu-popup" id="menu-${step.id}">
-                    <button class="edit-btn" onclick="openEdit('${step.id}')">
-                    <span class="popup-text edit-text">Редактировать</span>
-                    <img src="/common/images/edit.svg" alt="edit" class="popup-icon">
-                    </button>
-                    <button class="delete-btn" onclick="deleteStep('${step.id}')">
-                    <span class="popup-text delete-text">Удалить</span>
-                    <img src="/common/images/delete.svg" alt="delete" class="popup-icon">
-                    </button>
-                </div>
+                    <div class="task-menu-popup" id="menu-${step.id}">
+                        <button class="edit-btn" onclick="openEdit('${step.id}')">
+                            <span class="popup-text edit-text">Редактировать</span>
+                            <img src="/common/images/edit.svg" alt="edit" class="popup-icon">
+                        </button>
+                        <button class="delete-btn" onclick="deleteStep('${step.id}')">
+                            <span class="popup-text delete-text">Удалить</span>
+                            <img src="/common/images/delete.svg" alt="delete" class="popup-icon">
+                        </button>
+                    </div>
                 </div>
             </div>
 
             <div class="script-step-details" style="${step.isOpen ? '' : 'display: none'}">
                 <div class="script-step-actions">
-                <button class="response-button ${step.activeType === 'negative' ? 'active negative' : ''}" onclick="switchType(event, '${step.id}', 'negative')">Отрицательный ответ</button>
-                <button class="response-button ${step.activeType === 'positive' ? 'active positive' : ''}" onclick="switchType(event, '${step.id}', 'positive')">Положительный ответ</button>
+                    <button class="response-button ${step.activeType === 'negative' ? 'active negative' : ''}" onclick="switchType(event, '${step.id}', 'negative')">Отрицательный ответ</button>
+                    <button class="response-button ${step.activeType === 'positive' ? 'active positive' : ''}" onclick="switchType(event, '${step.id}', 'positive')">Положительный ответ</button>
                 </div>
                 <div class="script-dialogs">
-                ${replies.map((r) => `
-                    <div class="dialog-box">
-                    <div class="dialog-message client ${step.activeType}">
-                        <span class="label">Клиент</span>
-                        <div class="message-bubble" contenteditable="true" oninput="updateReply('${step.id}', '${r.id}', 'client', this.textContent)">${r.client}</div>
-                    </div>
-                    <div class="dialog-message agent">
-                        <span class="label">AI-агент</span>
-                        <div class="message-bubble" contenteditable="true" oninput="updateReply('${step.id}', '${r.id}', 'agent', this.textContent)">${r.agent}</div>
-                    </div>
-                    <button class="delete-dialog" onclick="deleteReply('${step.id}', '${step.activeType}', '${r.id}')">
-                        <img src="/common/images/delete.svg" alt="Удалить">
-                    </button>
-                    </div>
-                `).join("")}
-                <button class="add-reply-button" onclick="addReply('${step.id}')">+ Добавить ещё ответ</button>
+                    ${replies.map((r) => `
+                        <div class="dialog-box">
+                            <div class="dialog-message client ${step.activeType}">
+                                <span class="label">Клиент</span>
+                                <div class="message-bubble" contenteditable="true" oninput="updateReply('${step.id}', '${r.id}', 'client', this.textContent)">${r.client}</div>
+                            </div>
+                            <div class="dialog-message agent">
+                                <span class="label">AI-агент</span>
+                                <div class="message-bubble" contenteditable="true" oninput="updateReply('${step.id}', '${r.id}', 'agent', this.textContent)">${r.agent}</div>
+                            </div>
+                            <button class="delete-dialog" onclick="deleteReply('${step.id}', '${step.activeType}', '${r.id}')">
+                                <img src="/common/images/delete.svg" alt="Удалить">
+                            </button>
+                        </div>
+                    `).join("")}
+                    <button class="add-reply-button" onclick="addReply('${step.id}')">+ Добавить ещё ответ</button>
                 </div>
             </div>
         `;
@@ -150,7 +150,6 @@ function openEdit(stepId) {
         renderSteps();
     }
 }
-
 
 function updateStepTitle(stepId, newTitle) {
     const step = scriptsData.find((s) => s.id === stepId);
@@ -236,17 +235,23 @@ document.addEventListener("click", () => {
     document.querySelectorAll(".script-item").forEach(item => item.classList.remove("blurred"));
 });
 
+
 window.addEventListener("DOMContentLoaded", () => {
+    console.log("DOMContentLoaded, incoming scripts:", scripts);
     if (Array.isArray(scripts) && scripts.length > 0) {
+        console.log("Отрисовываем данные из БД");
         scriptsData = scripts;
         stepIndex = scriptsData.length + 1;
         renderSteps();
     } else {
+        console.log("Используем шаблоны");
         addScriptStep("Приветствие клиента");
         addScriptStep("Узнать имя клиента");
         addScriptStep("Выявление потребности");
     }
 });
+
+
 
 document.querySelector(".save-script-button").addEventListener("click", async () => {
     try {
