@@ -28,7 +28,7 @@
         {% else %}
         {# Просто один большой текст #}
         <div class="instructions-text">
-            {{ instructions | nl2br }}
+            {{ instructions | replace("\n", "<br>\n") | safe }}
         </div>
         {% endif %}
     {% else %}
