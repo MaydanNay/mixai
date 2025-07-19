@@ -184,20 +184,25 @@
     </div>
 
     <div class="chat-dialog hidden" id="chat-dialog">
-        <div class="chat2-header">
+        <!-- <div class="chat2-header">
             <button class="back-button" id="backButton">
                 <img src="/chat/images/back.png" alt="Back" class="back-icon">
             </button>
-        </div>
+        </div> -->
         
         <!-- Кнопка меню -->
-        <button class="chat-menu-button" id="chatMenuButton" title="Меню"> ⋮ </button>
+        <!-- <button class="chat-menu-button" id="chatMenuButton" title="Меню"> ⋮ </button>
             <div class="chat-menu hidden" id="chatMenu">
                 <button class="chat-menu-item" id="clearHistoryOption">Очистить историю</button>
                 <button class="chat-menu-item" id="deleteChatOption">Удалить чат</button>
-            </div>
+            </div> -->
 
         <div class="chat-dialog-header">
+
+            <button class="back-button" id="backButton">
+                <img src="/chat/images/back.png" alt="Back" class="back-icon">
+            </button>
+
             <div class="avatar-wrapper-chat">
                 <img src="/chat/images/defaultavatar.png" alt="Avatar" class="dialog-avatar" id="dialog-avatar">
                 <img id="social-icon" class="social-icon" src="" alt="Social Icon">
@@ -206,6 +211,12 @@
                 <p class="chat-name" id="chat-title"></p>
                 <p class="chat-status">Был(а) недавно</p>
             </div>
+
+            <button class="chat-menu-button" id="chatMenuButton" title="Меню"> ⋮ </button>
+                <div class="chat-menu hidden" id="chatMenu">
+                    <button class="chat-menu-item" id="clearHistoryOption">Очистить историю</button>
+                    <button class="chat-menu-item" id="deleteChatOption">Удалить чат</button>
+                </div>
         </div>
 
         <div class="chat-messages" id="chat-messages">

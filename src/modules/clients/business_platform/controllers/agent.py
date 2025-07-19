@@ -127,10 +127,10 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/login", status_code=303)
         return templates.TemplateResponse("agent/agent-tariff.html", {"request": request})
     
-    
+
     @business_router.get("/business/agent/scripts", response_class=HTMLResponse)
     async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        """Скрипты продаж"""
+        """Воронка и скрипты продаж"""
         if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
         
