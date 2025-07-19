@@ -237,10 +237,10 @@ document.addEventListener("click", () => {
 
 
 window.addEventListener("DOMContentLoaded", () => {
-    console.log("DOMContentLoaded, incoming scripts:", scripts);
-    if (Array.isArray(scripts) && scripts.length > 0) {
+    console.log("DOMContentLoaded, incoming scripts:", initialScripts);
+    if (Array.isArray(initialScripts) && initialScripts.length > 0) {
         console.log("Отрисовываем данные из БД");
-        scriptsData = scripts;
+        scriptsData = initialScripts;
         stepIndex = scriptsData.length + 1;
         renderSteps();
     } else {
