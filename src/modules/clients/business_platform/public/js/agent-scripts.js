@@ -256,13 +256,13 @@ document.querySelector(".save-script-button").addEventListener("click", async ()
             body: JSON.stringify(scriptsData)
         });
         if (resp.ok) {
-            alert("Скрипты сохранены");
+            showNotification("Скрипты сохранены");
         } else {
             const err = await resp.json();
-            alert("Ошибка: " + (err.detail || resp.statusText));
+            showNotification("Ошибка: " + (err.detail || resp.statusText));
         }
     } catch (e) {
         console.error(e);
-        alert("Не удалось сохранить скрипты");
+        showNotification("Не удалось сохранить скрипты");
     }
 });

@@ -119,11 +119,11 @@ function scrollToCenter(listOrId, index) {
 // Установить выбранный час/минуту
 function selHour(block, value) {
     if (block === 'Start') selHourStart = value;
-    else selHourEnd   = value;
+    else selHourEnd = value;
 }
 function selMin(block, value) {
     if (block === 'Start') selMinStart = value;
-    else selMinEnd   = value;
+    else selMinEnd = value;
 }
 
 // Обновить текстовые дисплеи

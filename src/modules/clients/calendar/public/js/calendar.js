@@ -361,8 +361,8 @@ window.onload = () => {
     renderDayNames('month-week-days');
     generateWeekDays(currentDate);
 
-    window.generateWeekDays  = generateWeekDays;
-    window.renderMonthDays   = renderMonthDays;
+    window.generateWeekDays = generateWeekDays;
+    window.renderMonthDays = renderMonthDays;
 };
 
 

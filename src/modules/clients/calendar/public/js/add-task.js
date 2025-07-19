@@ -25,7 +25,7 @@ function saveTask() {
     const endTime = document.getElementById('taskEndTime').value.trim();
 
     if (!title || !startDate || !startTime) {
-        alert("Заполните обязательные поля: название, дата начала и время начала.");
+        showNotification("Заполните обязательные поля: название, дата начала и время начала.");
         return;
     }
 

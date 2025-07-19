@@ -147,6 +147,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка при загрузке скриптов для {business_id}: {e}", exc_info=True)
 
+        logging.info(f"\n\n\nscripts {scripts}\n\n\n")
+
         return templates.TemplateResponse(
             "agent/agent-scripts.html", {"request": request, "scripts": scripts}
         )

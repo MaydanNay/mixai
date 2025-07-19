@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 row.remove();
                 updateDeleteButtons(phoneContainer, "delete-phone-btn");
             } else {
-                alert("Нельзя удалить последний номер телефона.");
+                showNotification("Нельзя удалить последний номер телефона.");
             }
         }
     });
@@ -84,7 +84,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const row = e.target.closest(".link-row");
                 row.remove();
             } else {
-                alert("Нельзя удалить последнюю ссылку.");
+                showNotification("Нельзя удалить последнюю ссылку.");
             }
         }
     });

@@ -30,7 +30,7 @@ function handleFiles(files) {
         const extension = file.name.split('.').pop().toLowerCase();
 
         if (!allowedExtensions.includes(extension)) {
-            alert(`Файл "${file.name}" имеет недопустимое расширение. Разрешены только: .pdf, .docx`);
+            showNotification(`Файл "${file.name}" имеет недопустимое расширение. Разрешены только: .pdf, .docx`);
             return;
         }
 
