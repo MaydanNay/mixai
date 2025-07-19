@@ -143,12 +143,12 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 SELECT agent_scripts FROM bots.agent_configs WHERE business_id = $1
             """, params=(business_id,), fetch=True)
             if row and row[0].get("agent_scripts"):
-                scripts = row[0]["agent_scripts"]
+                scripts = json.loads(row[0]["agent_scripts"])
         except Exception as e:
             logging.error(f"Ошибка при загрузке скриптов для {business_id}: {e}", exc_info=True)
 
         return templates.TemplateResponse(
-            "agent/agent-scripts.html", {"request": request, "initscripts": scripts}
+            "agent/agent-scripts.html", {"request": request, "scripts": scripts}
         )
 
     @business_router.post("/business/agent/scripts")
