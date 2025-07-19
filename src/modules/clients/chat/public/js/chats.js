@@ -1,4 +1,4 @@
-import { fetchChats, renderChats } from '/chat/js/chatList.js';
+import { fetchChats } from '/chat/js/chatList.js';
 import { backToChatList, currentChatId, clearHistory, deleteChat } from '/chat/js/chatDialog.js';
 import { showContextMenu } from '/chat/js/contextMenu.js';
 import { initMediaDOM, attachedFiles, uploadAttachments, renderAttachedPreviews } from '/chat/js/media.js';
@@ -17,10 +17,11 @@ import { socket } from '/chat/js/socket.js';
 const messageInput = document.getElementById('message-input');
 const chatMenuButton = document.getElementById('chatMenuButton');
 const chatMenu = document.getElementById('chatMenu');
-const clearHistoryOption = document.getElementById('clearHistoryOption');
-const deleteChatOption = document.getElementById('deleteChatOption');
 const chatMessages = document.getElementById('chat-messages');
 const backButton = document.getElementById('backButton');
+
+const clearHistoryOption = document.getElementById('clearHistoryOption');
+const deleteChatOption = document.getElementById('deleteChatOption');
 
 let isSending = false;
 
@@ -96,7 +97,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const sendButton = document.querySelector('.send-button');
     if (sendButton) sendButton.addEventListener("click", sendMessage);
 
-    // renderChats();
     fetchChats();
 
     chatMenuButton.addEventListener('click', e => {

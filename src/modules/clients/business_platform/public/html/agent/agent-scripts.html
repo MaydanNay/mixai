@@ -1,0 +1,54 @@
+{% extends "business-base.html" %}
+
+{% block title %}
+    Скрипты продаж | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/agent-scripts.css">
+    <link rel="stylesheet" href="/business/css/ai-settings.css">
+{% endblock %}
+
+{% block content %}  
+    <div class="header">
+        <div class="header-title">Скрипты</div>
+        <div class="header-right">
+            <button class="close-button" id="close-button" onclick="window.location.href='/business/agent'">
+                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+
+    {# Показываем секцию только если есть данные #}
+    {% if scripts %}
+    <section class="scripts-wrapper">
+        <h2 class="scripts-heading">Скрипты продаж</h2>
+        <p class="scripts-subheading">
+            Создайте свою воронку и на каждый<br>
+            этап впишите скрипты продаж или<br>
+            используйте шаблон.
+        </p>
+
+        <div id="scripts-container" class="scripts-container">
+            <!-- Сюда будут добавляться шаги JS'ом -->
+        </div>
+
+        <button class="add-script-step-button" onclick="addScriptStep()">+ Добавить пункт</button>
+
+        <div class="scripts-actions">
+            <button class="save-script-button">Сохранить скрипт</button>
+        </div>
+    </section>
+    {% else %}
+        <p>Скрипты не найдены.</p>
+    {% endif %}
+{% endblock %}
+
+<!-- Блок для дополнительных скриптов в дочерних шаблонах -->ы
+{% block extra_js %}
+    <script>
+        const scripts = JSON.parse('{{ scripts | tojson }}');
+        console.log(scripts);
+    </script>
+    <script src="/business/js/agent-scripts.js"></script>
+{% endblock %}
