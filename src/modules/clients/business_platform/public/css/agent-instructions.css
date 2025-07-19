@@ -1,0 +1,108 @@
+/* Контейнер страницы инструкций */
+.instructions-wrapper {
+    background-color: #101010;
+    padding: 25px 15px;
+    margin-bottom: 50px;
+    border-radius: 20px;
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+}
+
+/* Заголовок страницы */
+.page-title {
+    font-size: 24px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+/* Список инструкций */
+.instructions-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Одиночный пункт инструкции */
+.instruction-item {
+    background-color: #1A1A1A;
+    padding: 15px;
+    border-radius: 15px;
+    position: relative;
+    transition: background-color 0.3s, transform 0.2s;
+}
+
+/* Номер или заголовок шага */
+.instruction-item strong {
+    display: block;
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: #CFCFCF;
+}
+
+/* Текст инструкции */
+.instructions-text,
+.instruction-item p {
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap; /* сохраняет переводы строк */
+}
+
+/* Hover‑эффекты для пунктов */
+.instruction-item:hover {
+    background-color: #2F2F2F;
+    transform: scale(1.02);
+}
+
+/* Состояние активного/выбранного шага */
+.instruction-item.active {
+    border: 2px solid #CFCFCF;
+}
+
+/* Блок для одного большого текста (если нет списка) */
+.instructions-text {
+    background-color: #1A1A1A;
+    padding: 20px;
+    border-radius: 15px;
+    transition: background-color 0.3s;
+}
+
+.instructions-text:hover {
+    background-color: #2F2F2F;
+}
+
+/* Текст при отсутствии инструкций */
+.no-instructions {
+    text-align: center;
+    font-size: 14px;
+    color: #999;
+    margin-top: 30px;
+}
+
+/* Кнопка «Назад» или другие действия */
+.back-button-custom {
+    display: inline-block;
+    margin-bottom: 20px;
+    padding: 10px 15px;
+    background-color: #CFCFCF;
+    color: #000;
+    border: none;
+    border-radius: 40px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s, transform 0.2s;
+}
+
+.back-button-custom:hover {
+    background-color: #d9d9d9;
+    transform: scale(1.05);
+}
+
+.back-button-custom:active {
+    background-color: #888888;
+    transform: scale(0.95);
+}
