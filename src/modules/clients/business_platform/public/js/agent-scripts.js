@@ -146,7 +146,7 @@ function openEdit(stepId) {
     const step = scriptsData.find(s => s.id === stepId);
     if (step) {
         step.isEditing = true;
-        step.isOpen    = true;
+        step.isOpen = true;
         renderSteps();
     }
 }
@@ -237,7 +237,7 @@ document.addEventListener("click", () => {
 
 
 window.addEventListener("DOMContentLoaded", () => {
-    console.log("DOMContentLoaded, incoming scripts:", initialScripts);
+    console.log("DOMContentLoaded, incoming initialScripts:", initialScripts);
     if (Array.isArray(initialScripts) && initialScripts.length > 0) {
         console.log("Отрисовываем данные из БД");
         scriptsData = initialScripts;

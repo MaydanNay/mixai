@@ -42,7 +42,7 @@
 <!-- Блок для дополнительных скриптов в дочерних шаблонах -->ы
 {% block extra_js %}
     <script>
-        const initialScripts = {{ scripts | tojson }};
+        const initialScripts = {{ initscripts | tojson }};
         console.log(initialScripts);
     </script>
     <script src="/business/js/agent-scripts.js"></script>
