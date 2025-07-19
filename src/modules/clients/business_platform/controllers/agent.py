@@ -1,7 +1,7 @@
 import uuid
 import logging
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
 from src.database.db_connection import db_conn
@@ -129,9 +129,45 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     
 
     @business_router.get("/business/agent/scripts", response_class=HTMLResponse)
-    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        """Воронка и скрипты продаж"""
+    async def get_agent_scripts(request: Request, current_user: dict = Depends(get_current_user_optional)):
+        """Воронка и скрипты продаж: загрузка из БД или шаблонов"""
         if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
-        
-        return templates.TemplateResponse("agent/agent-scripts.html", {"request": request, "scripts": []})
+
+        business_id = str(current_user["business_id"])
+        scripts = []
+
+        try:
+            row = await db_conn.execute_query("""
+                SELECT agent_scripts FROM bots.agent_configs WHERE business_id = $1
+            """, params=(business_id,), fetch=True)
+            if row and row[0].get("agent_scripts"):
+                scripts = row[0]["agent_scripts"]
+        except Exception as e:
+            logging.error(f"Ошибка при загрузке скриптов для {business_id}: {e}", exc_info=True)
+
+        return templates.TemplateResponse(
+            "agent/agent-scripts.html", {"request": request, "scripts": scripts}
+        )
+
+    @business_router.post("/business/agent/scripts")
+    async def post_agent_scripts(
+        request: Request, current_user: dict = Depends(get_current_user_optional),
+    ):
+        """Сохранение скриптов продаж из JS"""
+        if not current_user or not current_user.get("business_id"):
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
+
+        business_id = str(current_user["business_id"])
+        payload = await request.json()
+
+        try:
+            await db_conn.execute_query("""
+                UPDATE bots.agent_configs
+                SET agent_scripts = $1, updated_at = CURRENT_TIMESTAMP
+                WHERE business_id = $2
+            """, params=(payload, business_id), fetch=False)
+            return JSONResponse(status_code=200, content={"status": "ok"})
+        except Exception as e:
+            logging.error(f"Ошибка при сохранении скриптов для {business_id}: {e}", exc_info=True)
+            return JSONResponse(status_code=500, content={"detail": "Ошибка сервера"})
