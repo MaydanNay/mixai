@@ -61,13 +61,13 @@
     <div id="weekCalendar">
         <div class="week-days-container">
             <button class="week-nav-button" onclick="changeWeek(-1)">
-                <img src="/mixlink/widgets/images/left.svg" alt="Назад" class="week-nav-icon" />
+                <img src="/mixlink/basic/images/left.svg" alt="Назад" class="week-nav-icon" />
             </button>
 
             <div class="week-days" id="week-days"></div>
 
             <button class="week-nav-button" onclick="changeWeek(1)">
-                <img src="/mixlink/widgets/images/right.svg" alt="Вперёд" class="week-nav-icon" />
+                <img src="/mixlink/basic/images/right.svg" alt="Вперёд" class="week-nav-icon" />
             </button>
         </div>
     </div>
@@ -84,7 +84,7 @@
     <div id="tasksContainer" class="tasks-container"></div>
 
     <button class="add-task-button" onclick="openAddTaskModal()">Добавить задачу
-        <img class="add-task" src="/mixlink/widgets/images/add.svg" alt="Добавить задачу">
+        <img class="add-task" src="/mixlink/basic/images/add.svg" alt="Добавить задачу">
     </button>
 
     <!-- ============ МОДАЛКА: Создание новой задачи ============ -->
@@ -106,7 +106,7 @@
                 <input type="text" id="taskStartDate" placeholder="Дата начала" readonly>
                 <span class="dash">–</span>
                 <input type="text" id="taskEndDate" placeholder="Дата конца" readonly>
-                <img src="/mixlink/widgets/images/calendar-black.svg" alt="Дата" class="calendar-icon" />
+                <img src="/mixlink/basic/images/calendar-black.svg" alt="Дата" class="calendar-icon" />
             </div>
 
             <label>Время:</label>
@@ -114,7 +114,7 @@
                 <input type="text" id="taskStartTime" placeholder="Время начала" readonly>
                 <span class="dash">–</span>
                 <input type="text" id="taskEndTime" placeholder="Время конца" readonly>
-                <img src="/mixlink/widgets/images/clock-black.svg" alt="Время" class="time-icon" />
+                <img src="/mixlink/basic/images/clock-black.svg" alt="Время" class="time-icon" />
             </div>
 
             <button class="confirm-btn" onclick="saveTask()">Сохранить</button>
