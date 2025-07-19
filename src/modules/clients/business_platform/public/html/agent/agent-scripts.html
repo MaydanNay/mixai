@@ -19,8 +19,6 @@
         </div>
     </div>
 
-    {# Показываем секцию только если есть данные #}
-    {% if scripts %}
     <section class="scripts-wrapper">
         <h2 class="scripts-heading">Скрипты продаж</h2>
         <p class="scripts-subheading">
@@ -39,9 +37,6 @@
             <button class="save-script-button">Сохранить скрипт</button>
         </div>
     </section>
-    {% else %}
-        <p>Скрипты не найдены.</p>
-    {% endif %}
 {% endblock %}
 
 <!-- Блок для дополнительных скриптов в дочерних шаблонах -->ы
