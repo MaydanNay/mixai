@@ -298,8 +298,8 @@
     html, body {
         overflow: auto;
     }
-    .chat-dialog-header {
+    /* .chat-dialog-header {
         margin: 15px;
         max-width: 350px;
-    }
+    } */
 }
