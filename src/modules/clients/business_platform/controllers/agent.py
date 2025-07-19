@@ -1,4 +1,5 @@
 import uuid
+import json
 import logging
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -159,7 +160,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
 
         business_id = str(current_user["business_id"])
-        payload = await request.json()
+        payload_list = await request.json()
+        payload = json.dumps(payload_list, ensure_ascii=False)
 
         try:
             await db_conn.execute_query("""

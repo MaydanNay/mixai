@@ -1,11 +1,12 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600,700,800,900" rel="stylesheet">
-    <link rel="stylesheet" href="/basic/css/public/base.css">
-    <link rel="stylesheet" href="/basic/css/header.css">
+{% extends "basic/html/mixlink-base.html" %}
+
+{% block title %}
+    Календарь | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/mixlink/basic/css/public/base.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/header.css">
     <link rel="stylesheet" href="/calendar/css/calendar-header.css">
     <link rel="stylesheet" href="/calendar/css/calendar-modal.css">
     <link rel="stylesheet" href="/calendar/css/calendar-navigation.css">
@@ -18,10 +19,9 @@
     <link rel="stylesheet" href="/calendar/css/saved-task.css">
     <link rel="stylesheet" href="/calendar/css/task-status.css">
     <link rel="stylesheet" href="https://unpkg.com/rolldate/dist/rolldate.css" />
+{% endblock %}
 
-    <title>Календарь</title>
-</head>
-<body>
+{% block content %}
     <div class="background">
         <div class="mobile-container">
             <div class="header">
@@ -31,7 +31,7 @@
                         <img src="/common/images/notification.svg" alt="Уведомления" />
                     </button>
                     <button class="close-button" id="close-button" onclick="window.location.href='/business/dashboard'">
-                        <img src="/basic/images/close_black.svg" alt="Закрыть" />
+                        <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
                     </button>
                 </div>
             </div>
@@ -42,7 +42,7 @@
                 </div>
                 <div class="calendar-controls">
                     <button id="calendar-view-toggle" onclick="toggleCalendarView()">
-                        <img src="/widgets/images/calendar-icon.svg" alt="Календарь" />
+                        <img src="/mixlink/widgets/images/calendar-icon.svg" alt="Календарь" />
                     </button>
                 </div>
             </div>
@@ -51,7 +51,7 @@
             <div class="month-year-modal" id="monthYearModal" onclick="closeMonthYearSelector(event)">
                 <div class="month-year-picker" onclick="event.stopPropagation()">
                     <button class="modal-close" onclick="closeMonthYearSelector()">
-                        <img src="/basic/images/close_black.svg" alt="Закрыть" />
+                        <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
                     </button>
                     <div class="month-list" id="monthList"></div>
                     <div class="year-list" id="yearList"></div>
@@ -62,13 +62,13 @@
             <div id="weekCalendar">
                 <div class="week-days-container">
                     <button class="week-nav-button" onclick="changeWeek(-1)">
-                        <img src="/widgets/images/left.svg" alt="Назад" class="week-nav-icon" />
+                        <img src="/mixlink/widgets/images/left.svg" alt="Назад" class="week-nav-icon" />
                     </button>
 
                     <div class="week-days" id="week-days"></div>
 
                     <button class="week-nav-button" onclick="changeWeek(1)">
-                        <img src="/widgets/images/right.svg" alt="Вперёд" class="week-nav-icon" />
+                        <img src="/mixlink/widgets/images/right.svg" alt="Вперёд" class="week-nav-icon" />
                     </button>
                 </div>
             </div>
@@ -93,7 +93,7 @@
             <div class="modal" id="addTaskModal">
                 <div class="modal-content">
                     <button class="modal-close" onclick="closeAddTaskModal()">
-                        <img src="/basic/images/close_black.svg" alt="Закрыть" />
+                        <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
                     </button>
                     <h3>Новая задача</h3>
 
@@ -108,7 +108,7 @@
                     <input type="text" id="taskStartDate" placeholder="Дата начала" readonly>
                     <span class="dash">–</span>
                     <input type="text" id="taskEndDate" placeholder="Дата конца" readonly>
-                    <img src="/widgets/images/calendar-black.svg" alt="Дата" class="calendar-icon" />
+                    <img src="/mixlink/widgets/images/calendar-black.svg" alt="Дата" class="calendar-icon" />
                     </div>
 
                     <label>Время:</label>
@@ -116,7 +116,7 @@
                     <input type="text" id="taskStartTime" placeholder="Время начала" readonly>
                     <span class="dash">–</span>
                     <input type="text" id="taskEndTime" placeholder="Время конца" readonly>
-                    <img src="/widgets/images/clock-black.svg" alt="Время" class="time-icon" />
+                    <img src="/mixlink/widgets/images/clock-black.svg" alt="Время" class="time-icon" />
                     </div>
 
                     <button class="confirm-btn" onclick="saveTask()">Сохранить</button>
@@ -128,7 +128,7 @@
                     <div class="month-year-picker">
                         
                         <button class="modal-close" onclick="closeTimeModal()">
-                             <img src="/basic/images/close_black.svg" alt="Закрыть" />
+                             <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
                         </button>
                         <h3>Время</h3>
 
@@ -165,7 +165,7 @@
                     <div class="month-year-picker" onclick="event.stopPropagation()">
                         
                         <button class="modal-close" onclick="closeDateModal()">
-                             <img src="/basic/images/close_black.svg" alt="Закрыть" />
+                             <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
                         </button>
                         <h3>Дата</h3>
 
@@ -219,12 +219,13 @@
             </a>
         </div>
     {% endif %}
-    
+{% endblock %}
+
+{% block extra_js %}
     <script src="https://unpkg.com/rolldate/dist/rolldate.min.js"></script>
-    <script src="/widgets/calendar/calendar.js"></script>
-    <script src="/widgets/calendar/month-grid.js"></script>
-    <script src="/widgets/calendar/add-task.js"></script>
-    <script src="/widgets/calendar/time-modal.js"></script>
-    <script src="/widgets/calendar/data-modal.js"></script>
-</body>
-</html>
+    <script src="/calendar/js/calendar.js"></script>
+    <script src="/calendar/js/month-grid.js"></script>
+    <script src="/calendar/js/add-task.js"></script>
+    <script src="/calendar/js/time-modal.js"></script>
+    <script src="/calendar/js/data-modal.js"></script>
+{% endblock %}
