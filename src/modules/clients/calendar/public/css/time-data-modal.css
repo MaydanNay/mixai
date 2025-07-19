@@ -1,0 +1,244 @@
+#timeModal{
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+  display: none;
+}
+
+#timeModal .month-year-picker {
+  background: #CFCFCF;
+  border-radius: 24px;
+  padding: 20px;
+  width: 370px;
+  max-height: 90vh;
+  color: #141414;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: 16px;
+  align-items: center;
+  overflow: hidden;
+}
+
+#timeModal .close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+#timeModal .close-btn img {
+  width: 24px;
+  height: 24px;
+}
+
+#timeModal .confirm-btn {
+  margin-top: auto;
+  align-self: center;
+  padding: 0.6em 2em;
+  background: #141414;
+  color: #CFCFCF;
+  border: none;
+  border-radius: 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+#timeModal .confirm-btn:hover {
+  background: #3a3a3a;
+}
+
+#timeModal h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: #141414;
+}
+
+#timeModal .time-blocks-wrapper {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#timeModal .time-block {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#timeModal .time-block .time-display {
+  margin-bottom: 12px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: bold;
+  background-color: #989898;
+  padding: 12px 40px;
+  border-radius: 25px;
+}
+
+#timeModal .time-block .carousel {
+  width: 100%;
+  max-height: 200px;
+  overflow-y: scroll;
+  scrollbar-width: none;
+  scroll-snap-type: y mandatory;
+  scroll-padding: 50% 0;
+}
+
+#timeModal .time-block .carousel::-webkit-scrollbar {
+  display: none;
+}
+
+#timeModal .carousel div {
+  padding: 10px 0;
+  text-align: center;
+  font-size: 16px;
+  color: #666;
+  scroll-snap-align: center;
+  transition: color 0.2s, transform 0.2s;
+}
+
+#timeModal .carousel div.selected::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  top: 0%;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.155);
+  pointer-events: none;
+  z-index: 1;
+  border-radius: 8px;
+}
+
+#timeModal .carousel div.selected {
+  color: #CFCFCF;
+  font-size: 18px;
+  transform: scale(1.1);
+}
+
+#timeModal .lists-wrapper {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#timeModal .lists-wrapper .hour-list,
+#timeModal .lists-wrapper .minute-list {
+  flex: 1;
+  max-height: 200px;
+  overflow-y: scroll;
+  scrollbar-width: none;
+  scroll-snap-type: y mandatory;
+  scroll-padding: 50% 0;
+}
+
+#timeModal .lists-wrapper .hour-list::-webkit-scrollbar,
+#timeModal .lists-wrapper .minute-list::-webkit-scrollbar {
+  display: none;
+}
+
+#timeModal .hour-list div,
+#timeModal .minute-list div {
+  padding: 10px 0;
+  text-align: center;
+  font-size: 16px;
+  color: #666;
+  scroll-snap-align: center;
+  transition: color 0.2s, transform 0.2s;
+}
+
+#timeModal .hour-list div.selected,
+#timeModal .minute-list div.selected {
+  color: #000000;
+  font-size: 18px;
+  font-weight: bold;
+  transform: scale(1.1);
+}
+
+#dateModal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+  display: none;
+}
+
+#dateModal .month-year-picker {
+  background: #CFCFCF;
+  border-radius: 24px;
+  padding: 20px;
+  width: 370px;
+  max-height: 90vh;
+  color: #141414;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: 16px;
+  align-items: center;
+  overflow: hidden;
+}
+
+#dateModal .date-header button {
+  background: transparent;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: #141414;
+  cursor: pointer;
+}
+
+#dateModal .calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: scroll;
+  scrollbar-width: none;
+  scroll-snap-type: y proximity;
+  margin-top: 10px;
+}
+
+#dateModal .calendar-grid::-webkit-scrollbar {
+  display: none;
+}
+
+#dateModal .calendar-day {
+  padding: 10px;
+  text-align: center;
+  font-size: 14px;
+  color: #666;
+  scroll-snap-align: start;
+  transition: background 0.2s, color 0.2s;
+  cursor: pointer;
+}
+
+#dateModal .calendar-day.selected {
+  background: #141414;
+  color: #CFCFCF;
+  border-radius: 50%;
+}
+
+#dateModal .calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+  color: #141414;
+  margin-bottom: 6px;
+}

@@ -1,0 +1,185 @@
+.add-task-button {
+    width: 90%;
+    padding: 0px 3px 0px 20px;
+    background-color: #CFCFCF;
+    border: none;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #101010;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    display: flex;
+    align-items: center;
+    margin: 0 auto;
+    justify-content: space-between;
+}
+
+.add-task-button:hover {
+    background-color: #1C1C1C;
+    color: #CFCFCF;
+}
+
+.add-task-button img {
+    width: 50px;
+    height: 50px;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1000;
+  overflow-y: auto;
+}
+
+.modal-content {
+  background: #CFCFCF;
+  padding: 20px;
+  border-radius: 24px;
+  width: 370px;
+  color: #141414;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap);
+  box-sizing: border-box;
+}
+
+
+.modal-content h3 {
+  text-align: center;
+  font-size: 15px;
+  margin-bottom: 20px;
+  color: #141414;
+}
+
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+  z-index: 10;
+}
+
+.modal-close img {
+  width: 30px;
+  height: 30px;
+  transition: all 0.3s ease;
+}
+
+.modal-close img:hover {
+  transform: scale(1.1);
+}
+
+.modal-content label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #141414;
+  padding-left: 10px;
+  margin-bottom: 3px;
+  margin-top: 10px;
+}
+
+.modal-content input[type="text"],
+.modal-content input[type="date"],
+.modal-content input[type="time"],
+.modal-content textarea {
+  padding: 16px;
+  border: none;
+  border-radius: 25px;
+  background: #989898;
+  color: #141414;
+  font-size: 14px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.modal-content textarea {
+  resize: vertical;
+  height: 160px;
+  overflow-y: scroll;     /* включаем прокрутку */
+  scrollbar-width: none;  /* Firefox: скрыть скролл */
+}
+
+/* Chrome, Safari, Яндекс.Браузер */
+.modal-content textarea::-webkit-scrollbar {
+  width: 0px;
+  height: 0px;
+  background: transparent;
+}
+
+
+.modal-content input:focus,
+.modal-content textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.416);
+}
+
+.modal-content button:not(.modal-close):not(.add-task-button) {
+  margin-top: 20px;
+  align-self: center;
+  padding: 0.7em 2em;
+  background: #1C1C1C;
+  border: none;
+  border-radius: 25px;
+  color: #CFCFCF;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.modal-content button:not(.modal-close):not(.add-task-button):hover {
+  background: #3a3a3a;
+}
+
+.time-range-wrapper,
+.date-range-wrapper {
+  display: flex;
+  align-items: center;
+  background: #979797;
+  border-radius: 30px;
+  padding: 0px 16px 0px 0px;
+  gap: 10px;}
+
+.time-range-wrapper input,
+.date-range-wrapper input {
+  background: transparent;
+  border: none;
+  color: #141414;
+  font-size: 14px;
+  flex: 1;
+  outline: none;
+}
+
+.time-range-wrapper .dash,
+.date-range-wrapper .dash {
+  color: #141414;
+  box-shadow: none
+}
+
+.time-range-wrapper .time-icon,
+.date-range-wrapper .calendar-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.calendar-day.has-task::after {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: 0 auto;
+  margin-top: 4px;
+  background-color: #28a745;
+  border-radius: 50%;
+}
+

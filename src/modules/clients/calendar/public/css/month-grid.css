@@ -1,0 +1,43 @@
+.month-grid-container {
+  display: none;
+  flex-direction: column;
+  margin: 0 8px;
+  border-radius: 8px;
+}
+
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(7, 53px);
+  gap: 3px;
+  justify-content: center;
+  margin-top: 4px;
+  margin-bottom: 15px;
+  
+}
+
+.month-day {
+  text-align: center;
+  min-width: 10px;
+  padding: 10px 0; 
+  font-size: 13px;
+  font-weight: 500;
+  color: #5D5D5D;
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+
+.month-day.today {
+  background-color: #1C1C1C;
+  color: #C0C0C0;
+}
+
+.month-day:hover {
+  background-color: #3a3a3a;
+  color: #E0E0E0;
+  cursor: pointer;
+}
+
+.month-day.selected-date {
+  background-color: #1C1C1C;
+  color: #FFFFFF;
+}

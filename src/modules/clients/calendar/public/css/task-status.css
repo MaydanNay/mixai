@@ -1,0 +1,90 @@
+.task-status {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #ccc;
+  margin-top: 5px;
+  flex-shrink: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.task-status.done {
+  background-color: #43981B;
+  border-color: #43981B;
+}
+
+.task-status.expired {
+  background-color: #981B1B;
+  border-color: #981B1B;
+}
+
+
+
+
+/* Контейнер для точек */
+.task-dots {
+    display: flex;              /* FLEX — по горизонтали по умолчанию */
+    flex-direction: row;        /* <-- ОБЯЗАТЕЛЬНО! горизонтально */
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    height: 6px;
+    margin-top: 5px;
+}
+
+/* Общий стиль точки */
+.task-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.task-dot.done {
+  background-color: #43981B;
+}
+
+.task-dot.expired {
+  background-color: #981B1B;
+}
+
+.task-dot.active {
+  background-color: #ffffff;
+}
+
+
+
+
+
+
+
+
+/* Цвета статусов */
+.week-days .task-dot.done {
+  background-color: #43981B;
+}
+.week-days .task-dot.expired {
+  background-color: #981B1B;
+}
+.week-days .task-dot.active {
+  background-color: #ffffff;
+}
+
+
+
+/* Контейнер точек внутри недельного календаря */
+.week-days .task-dots {
+  display: inline-flex;   /* inline‑flex, а не flex */
+  width: auto !important; /* не брать ширину родителя */
+  height: 1px !important;
+  flex-direction: row;
+  margin-top: 4px;
+  gap: 3px;
+}
+
+/* Точки */
+.week-days .task-dot {
+  width: 6px!important;
+  height: 6px;
+  border-radius: 50%;
+}

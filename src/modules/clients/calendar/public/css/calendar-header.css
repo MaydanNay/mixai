@@ -1,0 +1,35 @@
+.calendar-header {
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.calendar-title {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* выравнивание по левому краю */
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.month-text {
+    font-size: 26px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.year-text {
+    font-size: 17px;
+    font-weight: 400;
+    color: #C0C0C0;
+}
+
+.calendar-controls button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+}

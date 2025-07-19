@@ -6,6 +6,7 @@ from src.routers.crm_router import crm_router
 from src.routers.web_router import web_router
 from src.routers.auth_router import auth_router
 from src.routers.chat_router import mixs_router
+from src.routers.calendar_router import calendar_router
 from src.routers.private_router import private_router
 from src.routers.manager_router import manager_router
 from src.routers.business_router import business_router
@@ -23,6 +24,10 @@ async def init_routes(app: FastAPI):
     # Инициализация mixs
     app.include_router(mixs_router)
     app.mount("/chat", StaticFiles(directory="src/modules/clients/chat/public"), name="chat")
+
+    # Инициализация mixs
+    app.include_router(calendar_router)
+    app.mount("/calendar", StaticFiles(directory="src/modules/clients/calendar/public"), name="calendar")
 
     # Основная инициализация
     app.mount("/common", StaticFiles(directory="src/modules/clients/common/public"), name="common")

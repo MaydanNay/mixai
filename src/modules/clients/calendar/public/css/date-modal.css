@@ -1,0 +1,211 @@
+/* Модалка выбора даты */
+#dateModal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1000;
+  display: none;
+  justify-content: center;
+  align-items: center;
+}
+
+#dateModal .month-year-picker {
+  background: #CFCFCF;
+  border-radius: 24px;
+  padding: 20px;
+  width: 370px;
+  max-height: 90vh;
+  color: #141414;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: 16px;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* Кнопка закрытия */
+#dateModal .close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+#dateModal .close-btn img {
+  width: 24px;
+  height: 24px;
+}
+
+/* Заголовок */
+#dateModal h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #141414;
+}
+
+/* Контейнер для двух полей: Начало и Конец */
+#dateModal .date-blocks-wrapper {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+}
+
+/* Оба поля занимают по половине */
+#dateModal .date-block {
+  flex: 1;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 12px;
+  transition: background 0.2s;
+}
+
+/* #dateModal .date-block.active-block {
+  background: rgba(0,0,0,0.05);
+} */
+
+/* Метка под полем */
+#dateModal .date-block .label {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+/* Поле с датой */
+#dateModal .date-block > div:nth-child(2) {
+  background-color: #989898;
+  padding: 12px 16px;
+  border-radius: 25px;
+  font-size: 16px;
+  font-weight: bold;
+  text-align: center;
+}
+
+#dateModal .date-block.active-block > div:nth-child(2) {
+  background-color: #141414;
+  color: #CFCFCF;
+}
+
+
+/* Общий контейнер списков (день/месяц/год) под двумя полями */
+#dateModal .lists-wrapper {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding-top: 12px;
+  position: relative;
+}
+
+/* Полоса-подсветка */
+#dateModal .lists-wrapper::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 120px);
+  right: calc(50% - 120px);
+  top: 50%;
+  transform: translateY(-50%);
+  height: 40px;
+  background: rgba(255,255,255,0.155);
+  pointer-events: none;
+  border-radius: 8px;
+  z-index: 1;
+}
+
+/* Скрываем все карусели по умолчанию */
+#dateModal .lists-wrapper .carousel {
+  display: none;
+  flex: none;
+  width: 80px;
+  max-height: 200px;
+  overflow-y: scroll;
+  scrollbar-width: none;
+  scroll-snap-type: y mandatory;
+  scroll-padding: 50% 0;
+  position: relative;
+}
+#dateModal .lists-wrapper .carousel::-webkit-scrollbar {
+  display: none;
+}
+
+/* Показываем три карусели для Start */
+#dateModal .lists-wrapper.start-active #startDayList,
+#dateModal .lists-wrapper.start-active #startMonthList,
+#dateModal .lists-wrapper.start-active #startYearList {
+  display: block;
+}
+
+/* Показываем три карусели для End */
+#dateModal .lists-wrapper.end-active #endDayList,
+#dateModal .lists-wrapper.end-active #endMonthList,
+#dateModal .lists-wrapper.end-active #endYearList {
+  display: block;
+}
+
+/* Элементы внутри карусели */
+#dateModal .lists-wrapper .carousel div {
+  padding: 10px 0;
+  text-align: center;
+  font-size: 16px;
+  color: #666;
+  scroll-snap-align: center;
+  transition: color 0.2s, transform 0.2s;
+}
+
+/* Выделенный элемент */
+#dateModal .lists-wrapper .carousel div.selected {
+  color: #141414;
+  font-size: 18px;
+  font-weight: bold;
+  transform: scale(1.1);
+  position: relative;
+  z-index: 2;
+}
+
+/* Кнопка Сохранить */
+#dateModal .confirm-btn {
+  margin-top: auto;
+  align-self: center;
+  padding: 0.6em 2em;
+  background: #141414;
+  color: #CFCFCF;
+  border: none;
+  border-radius: 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+#dateModal .confirm-btn:hover {
+  background: #3a3a3a;
+}
+
+
+/* Убираем общую полосу‑подсветку */
+#dateModal .lists-wrapper::before {
+  display: none;
+}
+
+/* Подсветка выбранного элемента «под» контентом */
+#dateModal .lists-wrapper .carousel div.selected::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  top: 0;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.155);
+  pointer-events: none;
+  z-index: 1;
+  border-radius: 8px;
+}
+
+/* Чтобы ::before не оказался под фоновой заливкой самого div */
+#dateModal .lists-wrapper .carousel div.selected {
+  position: relative;
+  z-index: 2; /* поверх фона, под самим текстом */
+}
