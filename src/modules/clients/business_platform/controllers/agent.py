@@ -10,7 +10,9 @@ from src.modules.auth.auth_mixai.utils.token_security import get_current_user_op
 
 def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent", response_class=HTMLResponse)
-    async def get_agent_home(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_agent_home(
+        request: Request, current_user: dict = Depends(get_current_user_optional)
+    ):
         """Стартовая страница агента или редирект на дашборд"""
         if not current_user:
             return RedirectResponse(url="/business/login", status_code=303)
@@ -43,7 +45,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         
 
     @business_router.get("/business/agent/create", response_class=HTMLResponse)
-    async def get_create_agent(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_create_agent(
+        request: Request, current_user: dict = Depends(get_current_user_optional)
+    ):
         """Форма создания нового агента"""
         if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
@@ -53,7 +57,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             is_owner = bool(current_user.get("mxr"))
 
         return templates.TemplateResponse("agent/agent-create.html", {"request": request, "is_owner": is_owner})
-
 
     @business_router.post("/business/agent/create")
     async def post_create_agent(
@@ -122,7 +125,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         
     @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
-    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_agent_tariff(
+        request: Request, current_user: dict = Depends(get_current_user_optional)
+    ):
         """Тарифы"""
         if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
@@ -130,7 +135,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     
 
     @business_router.get("/business/agent/scripts", response_class=HTMLResponse)
-    async def get_agent_scripts(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_agent_scripts(
+        request: Request, current_user: dict = Depends(get_current_user_optional)
+    ):
         """Воронка и скрипты продаж: загрузка из БД или шаблонов"""
         if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
@@ -179,15 +186,16 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agent/instructions", response_class=HTMLResponse)
-    async def get_agent_instructions(request: Request, current_user: dict = Depends(get_current_user_optional)):
-        # Проверяем авторизацию
+    async def get_agent_instructions(
+        request: Request, current_user: dict = Depends(get_current_user_optional)
+    ):
         if not current_user or not current_user.get("business_id"):
             raise HTTPException(status_code=401, detail="Unauthorized")
-
         business_id = str(current_user["business_id"])
+
         try:
             rows = await db_conn.execute_query("""
-                SELECT agent_instructions
+                SELECT agent_instructions, agent_scripts
                 FROM bots.agent_configs
                 WHERE business_id = $1
             """, params=(business_id,), fetch=True)
@@ -195,25 +203,42 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             logging.error(f"Ошибка при загрузке agent_instructions для {business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка при работе с БД")
 
-        raw: str = rows[0].get("agent_instructions") if rows else None
+        # Получаем сырые значения
+        raw_instructions = rows[0].get("agent_instructions") if rows else None
+        raw_scripts = rows[0].get("agent_scripts") if rows else None
 
-        # Попытка распарсить JSON, если текст — JSON-массив или объект
-        instructions = None
-        if raw:
+        # Для отображения в textarea оставляем следующие сырые строки
+        instructions_raw = raw_instructions or ""
+
+        # Если JSONB вернулся как dict/list, сериализуем в красивый JSON
+        if isinstance(raw_scripts, (dict, list)):
+            scripts_raw = json.dumps(raw_scripts, ensure_ascii=False, indent=2)
+        else:
+            # может быть строка или None
+            scripts_raw = raw_scripts or ""
+
+        # Парсим для read-only отображения
+        def parse_value(raw, is_text: bool):
+            if raw is None or raw == "":
+                return None
+            if not is_text:
+                return raw if isinstance(raw, (list, dict)) else raw
             try:
                 parsed = json.loads(raw)
-                # Если JSON—список строк или объектов
-                if isinstance(parsed, (list, dict)):
-                    instructions = parsed
-                else:
-                    # в других случаях оставляем как есть
-                    instructions = raw
+                return parsed if isinstance(parsed, (list, dict)) else raw
             except json.JSONDecodeError:
-                # не JSON — оставляем как есть
-                instructions = raw
-        else:
-            instructions = None
+                return raw
+
+        instructions = parse_value(raw_instructions, is_text=True)
+        agent_scripts = parse_value(raw_scripts, is_text=False)
 
         return templates.TemplateResponse(
-            "agent/agent-instructions.html", {"request": request, "instructions": instructions}
+            "agent/agent-instructions.html",
+            {
+                "request": request,
+                "instructions": instructions,
+                "agent_scripts": agent_scripts,
+                "instructions_raw": instructions_raw,
+                "scripts_raw": scripts_raw,
+            }
         )

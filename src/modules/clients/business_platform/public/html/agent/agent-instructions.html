@@ -10,30 +10,38 @@
 
 {% block content %}
     <section class="instructions-wrapper">
-    <h1 class="page-title">Инструкции AI‑агента</h1>
+        <h1 class="page-title">Инструкции AI‑агента</h1>
 
-    {% if instructions %}
-        {# Если пришёл список #}
-        {% if instructions is iterable and instructions is not string %}
-        <ul class="instructions-list">
-            {% for item in instructions %}
-            <li class="instruction-item">
-                {% if item.title %}
-                <strong>{{ item.title }}</strong><br>
-                {% endif %}
-                {{ item.text or item }}
-            </li>
-            {% endfor %}
-        </ul>
+        {% if instructions %}
+            {% if instructions is sequence and instructions is not string %}
+            <ul class="instructions-list">
+                {% for item in instructions %}
+                    <li class="instruction-item">
+                        {% if item.title %}
+                            <strong>{{ item.title }}</strong><br>
+                        {% endif %}
+                        {{ item.text or item }}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+                <div class="instructions-text">
+                    {{ instructions | replace("\n", "<br>\n") | safe }}
+                </div>
+            {% endif %}
         {% else %}
-        {# Просто один большой текст #}
-        <div class="instructions-text">
-            {{ instructions | replace("\n", "<br>\n") | safe }}
-        </div>
+            <p class="no-instructions">Инструкции ещё не заданы.</p>
         {% endif %}
-    {% else %}
-        <p class="no-instructions">Инструкции ещё не заданы.</p>
-    {% endif %}
 
+        {% if agent_scripts %}
+            <div class="instructions-text" style="margin-top: 30px;">
+                <strong>JSON-скрипты AI-агента:</strong><br>
+                <pre>{{ scripts_raw }}</pre>
+            </div>
+        {% endif %}
+
+        {% if not instructions and not agent_scripts %}
+            <p class="no-instructions">Инструкции и скрипты ещё не заданы.</p>
+        {% endif %}
     </section>
 {% endblock %}

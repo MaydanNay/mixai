@@ -3,7 +3,7 @@ import json
 import httpx
 import base64
 import logging
-from agents import Agent, Runner, Tool
+from agents import Agent, Runner
 from typing import Dict, List, Optional
 
 from openai import AsyncOpenAI
@@ -18,7 +18,8 @@ class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
 
     def __init__(self, agent_id: str = None, access_token: str = None, customer_id: str = None, 
-            crm: str = None, channel: str = None, customer_name: str = None):
+        crm: str = None, channel: str = None, customer_name: str = None
+    ):
         super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
         self.crm = crm
         self.channel = channel
@@ -119,10 +120,14 @@ class AI_consultant(OpenAIAgents):
 
             - Когда нужно дать клиенту дополнительные подробности, сначала вызывай инструмент RAG-Retriever с коротким запросом, а потом включай полученный текст в ответ.
 
-            {cfg['agent_instructions']}
+            **Данные о бизнесе:**
+                {cfg['agent_instructions']}
 
-            Товары / услуга бизнеса:
-            {products_list_str}
+            **Товары / услуга бизнеса:**
+                {products_list_str}
+
+            **Воронка и скрипты продаж:**
+                {cfg['agent_scripts']}
         """
         # logging.info(f"[agent_inst] {agent_inst}")
 
