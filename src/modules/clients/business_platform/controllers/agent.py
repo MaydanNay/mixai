@@ -254,5 +254,5 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         return templates.TemplateResponse(
             "agent/agent-instructions.html",
-            {"request": request, "instructions": html_content,}
+            {"request": request, "html_content": html_content,}
         )
