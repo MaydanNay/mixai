@@ -1,6 +1,7 @@
 import uuid
 import json
 import logging
+import markdown
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -207,38 +208,51 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         raw_instructions = rows[0].get("agent_instructions") if rows else None
         raw_scripts = rows[0].get("agent_scripts") if rows else None
 
-        # Для отображения в textarea оставляем следующие сырые строки
-        instructions_raw = raw_instructions or ""
-
         # Если JSONB вернулся как dict/list, сериализуем в красивый JSON
         if isinstance(raw_scripts, (dict, list)):
-            scripts_raw = json.dumps(raw_scripts, ensure_ascii=False, indent=2)
+            parsed_scripts = raw_scripts
         else:
-            # может быть строка или None
-            scripts_raw = raw_scripts or ""
-
-        # Парсим для read-only отображения
-        def parse_value(raw, is_text: bool):
-            if raw is None or raw == "":
-                return None
-            if not is_text:
-                return raw if isinstance(raw, (list, dict)) else raw
             try:
-                parsed = json.loads(raw)
-                return parsed if isinstance(parsed, (list, dict)) else raw
-            except json.JSONDecodeError:
-                return raw
+                parsed_scripts = json.loads(raw_scripts)
+            except Exception:
+                parsed_scripts = []
 
-        instructions = parse_value(raw_instructions, is_text=True)
-        agent_scripts = parse_value(raw_scripts, is_text=False)
+        # 1) Берём оригинальные текстовые инструкции (они уже могут быть Markdown)
+        base_md = raw_instructions or ""
+
+        # 2) Генерируем Markdown для скриптов
+        scripts_md_lines = []
+        if parsed_scripts:
+            scripts_md_lines.append("## Скрипты AI‑агента")
+            for step in parsed_scripts:
+                # Заголовок шага
+                title = step.get("title", "Без названия")
+                scripts_md_lines.append(f"### {title}")
+                # Ответы
+                replies = step.get("replies", {})
+                for kind in ("positive", "negative"):
+                    items = replies.get(kind, [])
+                    if items:
+                        kind_label = "Позитивные" if kind == "positive" else "Негативные"
+                        scripts_md_lines.append(f"- **{kind_label} ответы:**")
+                        for r in items:
+                            agent_txt = r.get("agent", "").strip()
+                            client_txt = r.get("client", "").strip()
+                            scripts_md_lines.append(
+                                f"  - *Агент:* «{agent_txt}»  \n    *Клиент:* «{client_txt}»"
+                            )
+            scripts_md = "\n".join(scripts_md_lines)
+        else:
+            scripts_md = ""
+
+        # Собираем единый Markdown
+        full_md = "\n\n".join(filter(None, [base_md, scripts_md]))
+
+        # Конвертируем в HTML
+        html_content = markdown.markdown(full_md, extensions=["extra"])
+
 
         return templates.TemplateResponse(
             "agent/agent-instructions.html",
-            {
-                "request": request,
-                "instructions": instructions,
-                "agent_scripts": agent_scripts,
-                "instructions_raw": instructions_raw,
-                "scripts_raw": scripts_raw,
-            }
+            {"request": request, "instructions": html_content,}
         )
