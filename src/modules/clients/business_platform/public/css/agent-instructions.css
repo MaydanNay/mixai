@@ -1,5 +1,8 @@
 /* Контейнер страницы инструкций */
 .instructions-wrapper {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
     background-color: #101010;
     padding: 25px 15px;
     margin-bottom: 50px;
@@ -43,14 +46,6 @@
     color: #CFCFCF;
 }
 
-/* Текст инструкции */
-.instructions-text,
-.instruction-item p {
-    font-size: 14px;
-    line-height: 1.5;
-    white-space: pre-wrap; /* сохраняет переводы строк */
-}
-
 /* Hover‑эффекты для пунктов */
 .instruction-item:hover {
     background-color: #2F2F2F;
@@ -68,10 +63,21 @@
     padding: 20px;
     border-radius: 15px;
     transition: background-color 0.3s;
+    overflow-y: auto;
+    box-sizing: border-box;
 }
-
 .instructions-text:hover {
     background-color: #2F2F2F;
+}
+
+/* Текст инструкции */
+.instructions-text,
+.instruction-item p {
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    word-break: break-word;
 }
 
 /* Текст при отсутствии инструкций */
