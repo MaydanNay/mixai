@@ -2,7 +2,6 @@
 .instructions-wrapper {
     background-color: #101010;
     padding: 25px 15px;
-    margin-bottom: 50px;
     border-radius: 20px;
     color: #fff;
     font-family: 'Montserrat', sans-serif;
@@ -10,20 +9,10 @@
 
 /* Заголовок страницы */
 .page-title {
-    font-size: 24px;
+    font-size: 20px;
     font-weight: 600;
     text-align: center;
     margin-bottom: 20px;
-}
-
-/* Список инструкций */
-.instructions-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
 }
 
 /* Одиночный пункт инструкции */
@@ -35,42 +24,13 @@
     transition: background-color 0.3s, transform 0.2s;
 }
 
-/* Номер или заголовок шага */
-.instruction-item strong {
-    display: block;
-    font-size: 16px;
-    margin-bottom: 8px;
-    color: #CFCFCF;
-}
-
-/* Текст инструкции */
-.instructions-text,
-.instruction-item p {
-    font-size: 14px;
-    line-height: 1.5;
-    white-space: pre-wrap; /* сохраняет переводы строк */
-    word-wrap: break-word;   /* переносит слишком длинное слово */
-    word-break: break-word;
-}
-
-/* Hover‑эффекты для пунктов */
-.instruction-item:hover {
-    background-color: #2F2F2F;
-    transform: scale(1.02);
-}
-
-/* Состояние активного/выбранного шага */
-.instruction-item.active {
-    border: 2px solid #CFCFCF;
-}
-
 /* Блок для одного большого текста (если нет списка) */
 .instructions-text {
     background-color: #1A1A1A;
     padding: 20px;
     border-radius: 15px;
     transition: background-color 0.3s;
-    max-height: 70%;
+    max-height: 550px;
     overflow-y: auto;
     overflow-x: hidden;
     box-sizing: border-box;
@@ -97,7 +57,6 @@
     overflow-wrap: break-word;
     word-break: break-word;
 }
-
 
 .instructions-text::-webkit-scrollbar {
     width: 8px;
