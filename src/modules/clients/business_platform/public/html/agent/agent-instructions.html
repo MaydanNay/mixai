@@ -13,9 +13,7 @@
         <h1 class="page-title">Инструкции AI‑агента</h1>
 
         {% if html_content %}
-            <div class="instructions-text">
-            {{ html_content | safe }}
-            </div>
+            <div class="instructions-text">{{ html_content | safe }}</div>
         {% else %}
             <p class="no-instructions">Инструкции и скрипты ещё не заданы.</p>
         {% endif %} 

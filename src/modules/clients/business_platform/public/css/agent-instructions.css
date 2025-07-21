@@ -71,10 +71,36 @@
     border-radius: 15px;
     transition: background-color 0.3s;
 }
-
 .instructions-text:hover {
     background-color: #2F2F2F;
 }
+/* Гарантируем, что контейнер не «вскрывается» длинными строками */
+.instructions-text {
+    overflow-wrap: break-word; /* основное свойство для переноса */
+    word-break: break-word;    /* запасной механизм */
+    hyphens: auto;             /* перенос по слогам, если браузер поддерживает */
+}
+
+/* Переопределяем для pre/code, которые обычно не переносят */
+.instructions-text pre,
+.instructions-text code {
+    white-space: pre-wrap !important; /* разрешаем перенос внутри pre/code */
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+/* Убедимся, что заголовки и списки тоже ломают слова */
+.instructions-text h1,
+.instructions-text h2,
+.instructions-text h3,
+.instructions-text h4,
+.instructions-text h5,
+.instructions-text h6,
+.instructions-text li {
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
 
 /* Текст при отсутствии инструкций */
 .no-instructions {
@@ -108,3 +134,4 @@
     background-color: #888888;
     transform: scale(0.95);
 }
+
