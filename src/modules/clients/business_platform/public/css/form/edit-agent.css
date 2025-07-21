@@ -31,9 +31,8 @@
         cursor: pointer;
         text-align: center;
         transition: background-color 0.3s, color 0.3s;
-        width: 380px;
         position: relative;
-
+        width: calc(100% - 40px);
     }
     
     /* Ховер для кнопки */
