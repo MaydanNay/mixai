@@ -29,7 +29,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         rows = await db_conn.execute_query("""
             SELECT agent_id, agent_business_data FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
-
         if rows:
             agent_id = rows[0]["agent_id"]
             raw = rows[0]["agent_business_data"]
@@ -119,17 +118,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             DO UPDATE SET agent_business_data = EXCLUDED.agent_business_data;
         """, params=(business_id, agent_id, agent_business_data), fetch=False)
 
-        agent_instructions = await agent_config(
-            business_name, 
-            business_niche, 
-            business_description, 
-            business_address, 
-            ", ".join(payment) or "", 
-            ", ".join(delivery) or "", 
-            [item.model_dump() for item in schedule], 
-            ", ".join(phones) or "",
-            ", ".join(f"{l['type']}: {l['url']}" for l in valid_links) or ""
-        )
+        # agent_instructions = await agent_config(business_data)
 
         return RedirectResponse(url="/business/agent", status_code=303)
 

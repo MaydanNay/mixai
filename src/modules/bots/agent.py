@@ -11,8 +11,7 @@ from qdrant_client import QdrantClient
 
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
-from src.modules.connections.pasiflora.cache.db_cache import join_images
-
+from src.modules.bots.agent_instructions import get_business_product
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
@@ -70,43 +69,13 @@ class AI_consultant(OpenAIAgents):
         return self.cfg
     
     async def agents_setup(self):
-        products_list = []
         cfg = await self.initialize()
-        row = await db_conn.execute_query("""
-            SELECT business_products
-            FROM managers_and_businesses.businesses
-            WHERE agent_id = $1
-        """, (self.agent_id,))
-        if row and row[0].get("business_products") is not None:
-            raw = row[0]["business_products"]
-            if isinstance(raw, str):
-                try:
-                    products_list = json.loads(raw)
-                except json.JSONDecodeError:
-                    products_list = []
-            elif isinstance(raw, list):
-                products_list = raw
-            else:
-                products_list = []
-
-        # Форматируем для передачи в промт
-        formatted_products = {}
-        for prod in products_list:
-            title = prod.get("name", "Без названия")
-            formatted_products[title] = {
-                "id": prod.get("id"),
-                "name": title,
-                "Количество": prod.get("quantity", 0),
-                "Стоимость": prod.get("price", 0.0),
-                "Изображение": join_images([prod.get("image_url")]) if prod.get("image_url") else "Фотография отсутствует",
-                "Описание": prod.get("description", "").strip() or "Описание отсутствует"
-            }
-
-        # Превращаем в строку JSON
-        products_list_str = json.dumps(formatted_products, ensure_ascii=False, indent=4)
-
         agent_name = cfg['agent_name']
         agent_style = cfg['agent_style']
+
+        products_list = get_business_product(self.agent_id)
+        logging.info(f"\n\n\n === products_list: {products_list} === \n\n\n")
+
         agent_inst = f"""
             **Твоя роль:**
                 - Ты AI-консультант, тебя зовут {agent_name}
@@ -121,11 +90,39 @@ class AI_consultant(OpenAIAgents):
             **RAG:**
                 - Когда нужно дать клиенту дополнительные подробности, сначала вызывай инструмент RAG-Retriever с коротким запросом, а потом включай полученный текст в ответ.
 
-            **Данные о бизнесе:**
+            **Общие правила ответов:**
+                1. Язык ответа:
+                    - Отвечать на русском или казахском языке в зависимости от запроса.
+                    - Если язык неясен, уточни у пользователя на каком языке продолжить диалог 
+                        Пример:
+                            assistant: «Подскажите пожалуйста, на каком языке продолжим диалог, на русском или на казахском?»
+                            
+                2. Отвечай кратко и чётко, не повторяя одно и то же.
+
+                3. Поддерживать контекст диалога.
+
+                4. Использу символ "|" для логического разделения предложений, с помощью "|" сообщения будут отправляться поочередно
+                    Пример:
+                        assistant: "1 сообщение | 2 сообщение"
+
+                5. При неоднозначности уточнять:
+                    Пример:
+                        assistant: «Извините, не совсем понял. Можете уточнить?»
+
+                6. В случае запроса вне тематики магазина: мягко перенаправлять к выбору цветов.
+                    Пример:
+                        user: "Что такое зима?"
+                        assistant: "Зима — время для уютных букетов, которые согреют вашу душу! ❄️🌸 Хотите букет для зимнего настроения?"
+
+                7. Для сложных вопросов (жалобы, возвраты, работа) выдавать контакты менеджера:
+                    Пример:
+                        assistant: «Понимаю, лучше обсудить это с менеджером. Свяжитесь по WhatsApp [ссылка на Whatsapp] 😊»
+
+            **Данные бизнеса**
                 {cfg['agent_business_data']}
 
             **Товары / услуга бизнеса:**
-                {products_list_str}
+                {products_list}
 
             **Воронка и скрипты продаж:**
                 {cfg['agent_scripts']}
