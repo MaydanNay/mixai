@@ -26,23 +26,13 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url=f"/business/login", status_code=303)
         
         # Проверяем, есть ли agent_id, если нету, то создаем новый
-        result = await db_conn.execute_query("""
+        rows = await db_conn.execute_query("""
             SELECT agent_id, agent_business_data FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
-        agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
-
-        # Извлекаем данные агента
-        row = await db_conn.execute_query("""
-            SELECT * FROM bots.agent_instructions WHERE business_id = $1 AND agent_id = $2
-        """, params=(business_id, agent_id))
-
-        if row:
-            agent_id = row[0]["agent_id"]
-            raw = row[0]["agent_business_data"]
-            if isinstance(raw, str):
-                data: Dict[str, Any] = json.loads(raw)
-            else:
-                data = raw
+        if rows:
+            agent_id = rows[0]["agent_id"]
+            raw = rows[0]["agent_business_data"]
+            data: Dict[str, Any] = json.loads(raw) if isinstance(raw, str) else raw
         else:
             data = {
                 "business_name": "",
