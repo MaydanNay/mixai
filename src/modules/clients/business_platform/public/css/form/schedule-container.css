@@ -152,7 +152,7 @@
  
 .delete-schedule-btn {
         position: absolute;
-        top: 5px;      /* Расположить чуть выше строки — настройте при необходимости */
+        top: 43px;      /* Расположить чуть выше строки — настройте при необходимости */
         right: -5px;    /* Расположить чуть правее строки */
         width: 20px;
         height: 20px;
@@ -180,8 +180,9 @@
 .delete-phone-btn,
 .delete-link-btn {
         position: absolute;
-        right: -5px;    /* Расположить чуть правее строки */
+        right: 2px;    /* Расположить чуть правее строки */
         width: 20px;
+        margin-top: -60px;
         height: 20px;
         background-color: #953636;
         color: #101010;
