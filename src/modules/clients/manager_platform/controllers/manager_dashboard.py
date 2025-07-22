@@ -9,7 +9,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
     @manager_router.get("/manager/dashboard", response_class=HTMLResponse)
     async def get_business_dashboard(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
-            request.session["error"] = "Произошла ошибка, current_user пустой, повторите попытку позже"
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url=f"/manager/login", status_code=303)
 
         manager_id = str(current_user["manager_id"])

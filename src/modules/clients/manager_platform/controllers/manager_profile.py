@@ -38,15 +38,11 @@ def manager_profile(manager_router: APIRouter, templates):
         logger.info(f"Обновление профиля для manager_id: {manager_id}")
 
         # Получение текущих путей изображений
-        current_profile = await db_conn.execute_query(
-            "SELECT manager_profile_cover_image, manager_profile_avatar_image FROM managers_and_businesses.managers WHERE manager_id = $1",
-            (manager_id,)
-        )
-        current_cover = current_profile[0]["manager_profile_cover_image"] if current_profile else None
-        current_avatar = current_profile[0]["manager_profile_avatar_image"] if current_profile else None
-
-        cover_image = current_cover
-        avatar_image = current_avatar
+        current_profile = await db_conn.execute_query("""
+            SELECT manager_profile_cover_image, manager_profile_avatar_image FROM managers_and_businesses.managers WHERE manager_id = $1
+        """, (manager_id,))
+        cover_image = current_profile[0]["manager_profile_cover_image"] if current_profile else None
+        avatar_image = current_profile[0]["manager_profile_avatar_image"] if current_profile else None
 
         # Сохранение обложки, если загружена
         if cover_image:
@@ -134,23 +130,21 @@ def manager_profile(manager_router: APIRouter, templates):
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {str(e)}")
 
         # Обновление профиля в базе данных
-        query = """
-            UPDATE managers_and_businesses.managers
-            SET manager_name = $2,
-                full_name = $3,
-                manager_phone = $4,
-                manager_email = $5,
-                manager_city = $6,
-                manager_profile_cover_image = $7,
-                manager_profile_avatar_image = $8,
-                updated_at = NOW()
-            WHERE manager_id = $1
-        """
-        params = (manager_id, username, fullname, phone, email, city, cover_image, avatar_image)
-
         try:
-            await db_conn.execute_query(query, params, fetch=False)
+            await db_conn.execute_query("""
+                UPDATE managers_and_businesses.managers
+                SET manager_name = $2,
+                    full_name = $3,
+                    manager_phone = $4,
+                    manager_email = $5,
+                    manager_city = $6,
+                    manager_profile_cover_image = $7,
+                    manager_profile_avatar_image = $8,
+                    updated_at = NOW()
+                WHERE manager_id = $1
+            """, params = (manager_id, username, fullname, phone, email, city, cover_image, avatar_image), fetch=False)
             logger.info(f"Профиль успешно обновлён для manager_id: {manager_id}")
+
             return {"message": "Профиль успешно обновлён"}
         except Exception as e:
             logger.error(f"Ошибка базы данных: {str(e)}")
@@ -160,15 +154,15 @@ def manager_profile(manager_router: APIRouter, templates):
     @manager_router.get("/manager-profile-data")
     async def get_manager_profile_data(current_user: dict = Depends(get_current_user_optional)):
         manager_id = str(current_user["manager_id"])
-        query = """
-            SELECT manager_name, full_name, manager_phone, manager_email, manager_city, manager_profile_cover_image, manager_profile_avatar_image
-            FROM managers_and_businesses.managers
-            WHERE manager_id = $1
-        """
         try:
-            result = await db_conn.execute_query(query, (manager_id,))
+            result = await db_conn.execute_query("""
+                SELECT manager_name, full_name, manager_phone, manager_email, manager_city, manager_profile_cover_image, manager_profile_avatar_image
+                FROM managers_and_businesses.managers
+                WHERE manager_id = $1
+            """, (manager_id,))
             if result:
                 return result[0]
+            
             return {
                 "manager_name": "",
                 "full_name": "",
@@ -186,15 +180,15 @@ def manager_profile(manager_router: APIRouter, templates):
     @manager_router.get("/manager-profile", response_class=HTMLResponse)
     async def manager_profile(request: Request, current_user: dict = Depends(get_current_user_optional)):
         manager_id = str(current_user["manager_id"])
-        query = """
-            SELECT manager_name, full_name, manager_phone, manager_email, manager_city, cover_image, avatar_image
-            FROM managers_and_businesses.managers
-            WHERE manager_id = $1
-        """
         try:
-            result = await db_conn.execute_query(query, (manager_id,))
+            result = await db_conn.execute_query("""
+                SELECT manager_name, full_name, manager_phone, manager_email, manager_city, cover_image, avatar_image
+                FROM managers_and_businesses.managers
+                WHERE manager_id = $1
+            """, (manager_id,))
             if result:
                 profile = result[0]
+
                 return templates.TemplateResponse("manager-profile.html", {
                     "request": request,
                     "username": profile['manager_name'] if profile['manager_name'] is not None else "Укажите ваше имя",
@@ -213,21 +207,20 @@ def manager_profile(manager_router: APIRouter, templates):
     @manager_router.post("/manager-delete-avatar")
     async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
         manager_id = str(current_user["manager_id"])
-        result = await db_conn.execute_query(
-            "SELECT 1 FROM managers_and_businesses.managers WHERE manager_id = $1",
-            (manager_id,)
-        )
+        result = await db_conn.execute_query("""
+            SELECT 1 FROM managers_and_businesses.managers WHERE manager_id = $1
+        """, (manager_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
-        query = """
-            UPDATE managers_and_businesses.managers
-            SET avatar_image = NULL
-            WHERE manager_id = $1
-        """
         try:
-            await db_conn.execute_query(query, (manager_id,), fetch=False)
+            await db_conn.execute_query("""
+                UPDATE managers_and_businesses.managers
+                SET avatar_image = NULL
+                WHERE manager_id = $1
+            """, (manager_id,), fetch=False)
             logger.info(f"Аватар удалён для manager_id: {manager_id}")
+
             return {"message": "Аватар удалён"}
         except Exception as e:
             logger.error(f"Ошибка базы данных: {str(e)}")
@@ -237,21 +230,20 @@ def manager_profile(manager_router: APIRouter, templates):
     @manager_router.post("/manager-delete-cover")
     async def delete_cover(current_user: dict = Depends(get_current_user_optional)):
         manager_id = str(current_user["manager_id"])
-        result = await db_conn.execute_query(
-            "SELECT 1 FROM managers_and_businesses.managers WHERE manager_id = $1",
-            (manager_id,)
-        )
+        result = await db_conn.execute_query("""
+            SELECT 1 FROM managers_and_businesses.managers WHERE manager_id = $1
+        """, (manager_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
-        query = """
-            UPDATE managers_and_businesses.managers
-            SET manager_profile_cover_image = NULL
-            WHERE manager_id = $1
-        """
         try:
-            await db_conn.execute_query(query, (manager_id,), fetch=False)
+            await db_conn.execute_query("""
+                UPDATE managers_and_businesses.managers
+                SET manager_profile_cover_image = NULL
+                WHERE manager_id = $1
+            """, (manager_id,), fetch=False)
             logger.info(f"Обложка удалена для manager_id: {manager_id}")
+            
             return {"message": "Обложка удалена"}
         except Exception as e:
             logger.error(f"Ошибка базы данных: {str(e)}")
