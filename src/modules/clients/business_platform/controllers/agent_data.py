@@ -29,6 +29,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         rows = await db_conn.execute_query("""
             SELECT agent_id, agent_business_data FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
+
         if rows:
             agent_id = rows[0]["agent_id"]
             raw = rows[0]["agent_business_data"]
@@ -108,12 +109,12 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             "business_phones": phones,
             "business_links": valid_links,
         }
-        agent_business_data = json.dumps(business_data, ensure_ascii=False)
+        agent_business_data = business_data
         logging.info(f"\n\n\n=== agent_business_data: {agent_business_data}===\n\n\n")
 
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (business_id, agent_id, agent_business_data)
-            VALUES ($1, $2, $3)
+            VALUES ($1, $2, $3::jsonb)
             ON CONFLICT (business_id, agent_id)
             DO UPDATE SET agent_business_data = EXCLUDED.agent_business_data;
         """, params=(business_id, agent_id, agent_business_data), fetch=False)
