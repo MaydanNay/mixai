@@ -59,6 +59,7 @@ CREATE_agent_configs_TABLE = '''
         agent_style text,
         agent_model text,
         agent_instructions TEXT,
+        agent_business_data JSONB,
         agent_scripts JSONB,    
         agent_tools JSONB,
         agent_subagents JSONB,

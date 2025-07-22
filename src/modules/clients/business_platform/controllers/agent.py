@@ -196,16 +196,16 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         try:
             rows = await db_conn.execute_query("""
-                SELECT agent_instructions, agent_scripts
+                SELECT agent_business_data, agent_scripts
                 FROM bots.agent_configs
                 WHERE business_id = $1
             """, params=(business_id,), fetch=True)
         except Exception as e:
-            logging.error(f"Ошибка при загрузке agent_instructions для {business_id}: {e}", exc_info=True)
+            logging.error(f"Ошибка при загрузке agent_business_data для {business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка при работе с БД")
 
         # Получаем сырые значения
-        raw_instructions = rows[0].get("agent_instructions") if rows else None
+        raw_instructions = rows[0].get("agent_business_data") if rows else None
         raw_scripts = rows[0].get("agent_scripts") if rows else None
 
         # Если JSONB вернулся как dict/list, сериализуем в красивый JSON
