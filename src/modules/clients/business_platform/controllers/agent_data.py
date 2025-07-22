@@ -109,7 +109,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             "business_phones": phones,
             "business_links": valid_links,
         }
-        agent_business_data = business_data
+        agent_business_data = json.dumps(business_data, ensure_ascii=False)
         logging.info(f"\n\n\n=== agent_business_data: {agent_business_data}===\n\n\n")
 
         await db_conn.execute_query("""
