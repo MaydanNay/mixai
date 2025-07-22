@@ -13,7 +13,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
             return RedirectResponse(url=f"/manager/login", status_code=303)
 
         manager_id = str(current_user["manager_id"])
-        if manager_id == None:
+        if not manager_id:
             logging.info("Произошла ошибка в получении manager_id, повторите попытку позже")
             return RedirectResponse(url=f"/manager/login", status_code=303)
         
