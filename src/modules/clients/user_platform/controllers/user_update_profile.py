@@ -147,11 +147,11 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                 UPDATE managers_and_businesses.users
                 SET mxr = $2,
                     user_name = $3,
-                    user_phone = $5,
-                    user_email = $6,
-                    user_city = $7,
-                    user_profile_cover_image = $8,
-                    user_profile_avatar_image = $9,
+                    user_phone = $4,
+                    user_email = $5,
+                    user_city = $6,
+                    user_profile_cover_image = $7,
+                    user_profile_avatar_image = $8,
                     updated_at = NOW()
                 WHERE user_id = $1
             """, 
