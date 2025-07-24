@@ -46,24 +46,6 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Читаем поле business_products из БД
         products_list = await load_products(business_id)
-        # row = await db_conn.execute_query("""
-        #     SELECT business_products
-        #     FROM managers_and_businesses.businesses
-        #     WHERE business_id = $1
-        # """, (business_id,))
-        # if row and row[0].get("business_products") is not None:
-        #     raw = row[0]["business_products"]
-        #     if isinstance(raw, str):
-        #         try:
-        #             products_list = json.loads(raw)
-        #         except json.JSONDecodeError:
-        #             products_list = []
-        #     elif isinstance(raw, list):
-        #         products_list = raw
-        #     else:
-        #         products_list = []
-        
-        # products_list.sort(key=lambda p: p.get("created_at", ""), reverse=True)
 
         return {"products": products_list}
 
@@ -83,27 +65,12 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
         business_id = current_user.get("business_id")
+        agent_id = current_user.get("agent_id")
 
-        # 1. Считываем текущее значение business_products из БД
+        # Считываем текущее значение business_products из БД
         existing_products: List[Dict] = await load_products(business_id)
-        # row = await db_conn.execute_query("""
-        #     SELECT business_products
-        #     FROM managers_and_businesses.businesses
-        #     WHERE business_id = $1
-        # """, (business_id,))
-        # if row and row[0].get("business_products") is not None:
-        #     raw = row[0]["business_products"]
-        #     if isinstance(raw, str):
-        #         try:
-        #             existing_products = json.loads(raw)
-        #         except json.JSONDecodeError:
-        #             existing_products = []
-        #     elif isinstance(raw, list):
-        #         existing_products = raw
-        #     else:
-        #         existing_products = []
 
-        # 2. Обработка изображения
+        # Обработка изображения
         allowed_ext = ('jpg','jpeg','png')
         new_images: List[Dict] = []
         if product_images:
@@ -137,7 +104,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             if not product:
                 raise HTTPException(status_code=404, detail="Товар не найден")
             
-            # 1) Удаляем физически те, кого нет в списке kept_ids
+            # Удаляем физически те, кого нет в списке kept_ids
             kept_ids = existing_image_ids or []
             old_images = product.get("images", [])
             for img in old_images:
@@ -146,14 +113,14 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                     if os.path.exists(fp):
                         os.remove(fp)
             
-            # 2) Воссоздаём kept в порядке kept_ids
+            # Воссоздаём kept в порядке kept_ids
             kept: List[Dict] = []
             for img_id in kept_ids:
                 found = next((i for i in old_images if i["id"] == img_id), None)
                 if found:
                     kept.append(found)
 
-            # 3) Присоединяем новые изображения в конец
+            # Присоединяем новые изображения в конец
             product["images"] = kept + new_images
                 
             # Объединяем со свежезагруженными
@@ -162,13 +129,12 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             product["quantity"] = product_quantity
             product["description"] = product_description or ""
         else:
-            # 1) Сдвигаем все вручную упорядоченные товары на +1,
-            #    чтобы освободить «0» для нового
+            # Сдвигаем все вручную упорядоченные товары на +1, чтобы освободить «0» для нового
             for p in existing_products:
                 if p.get("order") is not None:
                     p["order"] += 1
 
-            # 2) Создаём новый товар с order=0 и вставляем в начало списка
+            # Создаём новый товар с order=0 и вставляем в начало списка
             tz = pytz.timezone('Asia/Almaty')
             created_at = datetime.datetime.now(tz).isoformat()
             new_product = {
@@ -198,7 +164,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         records_for_ingest = [
             {"id": p["id"], "text": f"{p['name']} {p.get('description','')}"} 
             for p in existing_products]
-        await insert_qdrant(records_for_ingest)
+        await insert_qdrant(agent_id, records_for_ingest, "products_collection")
 
         return {"products": existing_products}
 
@@ -218,16 +184,6 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Считываем текущее JSON из БД
         existing_products: List[Dict] = await load_products(business_id)
-
-        # row = await db_conn.execute_query("""
-        #     SELECT business_products
-        #     FROM managers_and_businesses.businesses
-        #     WHERE business_id = $1
-        # """, (business_id,))
-        # existing_products = []
-        # if row and row[0].get("business_products") is not None:
-        #     raw = row[0]["business_products"]
-        #     existing_products = json.loads(raw) if isinstance(raw, str) else raw
 
         # Индексируем по ID для быстрого доступа
         prod_map = {p["id"]: p for p in existing_products}
@@ -272,28 +228,10 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         if not product_id:
             raise HTTPException(status_code=400, detail="product_id обязателен")
 
-        # 1. Считываем текущий JSON из БД
+        # Считываем текущий JSON из БД
         existing_products: List[Dict] = await load_products(business_id)
 
-        # existing_products: List[Dict] = []
-        # row = await db_conn.execute_query("""
-        #     SELECT business_products
-        #     FROM managers_and_businesses.businesses
-        #     WHERE business_id = $1
-        # """, (business_id,))
-        # if row and row[0].get("business_products") is not None:
-        #     raw = row[0]["business_products"]
-        #     if isinstance(raw, str):
-        #         try:
-        #             existing_products = json.loads(raw)
-        #         except json.JSONDecodeError:
-        #             existing_products = []
-        #     elif isinstance(raw, list):
-        #         existing_products = raw
-        #     else:
-        #         existing_products = []
-
-        # 2. Найти и удалить товар по id
+        # Найти и удалить товар по id
         product_to_delete = next((p for p in existing_products if p.get("id") == product_id), None)
         if not product_to_delete:
             raise HTTPException(status_code=404, detail="Товар не найден")
@@ -309,7 +247,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         for idx, b in enumerate(sorted(existing_products, key=lambda x: (x.get("order") is None, x.get("order") or 0))):
             b["order"] = idx
             
-        # 3. Обновляем БД, записываем новый JSON
+        # Обновляем БД, записываем новый JSON
         try:
             await db_conn.execute_query("""
                 UPDATE managers_and_businesses.businesses
@@ -320,7 +258,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             logging.error(f"[delete_product] Ошибка при обновлении business_products: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при удалении товара")
 
-        # 4. Удаляем все векторные фрагменты в Qdrant по фильтру doc_id
+        # Удаляем все векторные фрагменты в Qdrant по фильтру doc_id
         try:
             qdrant.delete(
                 collection_name="test",
@@ -328,8 +266,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                     filter=Filter(must=[
                         FieldCondition(key="doc_id", match=MatchValue(value=product_id))
                     ])
-                ),
-                wait=True
+                ), wait=True
             )
             logging.info(f"Deleted vectors for doc_id={product_id} from Qdrant")
         except Exception as e:

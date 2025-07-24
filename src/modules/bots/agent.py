@@ -2,12 +2,14 @@ import os
 import json
 import httpx
 import base64
+import asyncio
 import logging
-from agents import Agent, Runner
+from agents import Agent, Runner, Tool
 from typing import Dict, List, Optional
 
 from openai import AsyncOpenAI
-from qdrant_client import QdrantClient
+from fastembed import SparseTextEmbedding
+from qdrant_client import AsyncQdrantClient, models as q_models
 
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
@@ -16,7 +18,8 @@ from src.modules.bots.agent_instructions import get_business_product
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
 
-    def __init__(self, agent_id: str = None, access_token: str = None, customer_id: str = None, 
+    def __init__(self, 
+        agent_id: str = None, access_token: str = None, customer_id: str = None, 
         crm: str = None, channel: str = None, customer_name: str = None
     ):
         super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
@@ -25,33 +28,70 @@ class AI_consultant(OpenAIAgents):
         self.customer_name = customer_name
         self._initialized = False
         
-        self.openai_key = AsyncOpenAI(api_key=os.getenv("OPENAI_KEY"))
-        if not self.openai_key:
+        openai_key = os.getenv("OPENAI_KEY")
+        if not openai_key:
             raise ValueError("[agent.py] OPENAI_KEY не найден в .env файле!")
-        
-        self.qdrant = QdrantClient(
-            url=os.getenv("QDRANT_URL", "http://qdrant:6333"),
+        self.openai_client = AsyncOpenAI(api_key=openai_key)
+
+        self.qdrant = AsyncQdrantClient(
+            url=os.getenv("QDRANT_URL"),
             api_key=os.getenv("QDRANT_API_KEY", None)
         )
-        self.collection = os.getenv("QDRANT_COLLECTION", "documents")
+        self.collection = "products_collection"
+        self.sparse_embedder = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1")
+
     
 
-    async def retrieve(self, query: str, top_k: int = 5) -> str:
-        # Эмбеддинг запроса
-        resp = self.openai_key.embeddings.create(model="text-embedding-3-small", input=query)
-        q_emb = resp["data"][0]["embedding"]
+    async def hybrid_retrieve(self, query: str, top_k: int = 5) -> str:
+        # Эмбеддинг запроса (dense)
+        resp = await self.openai_client.embeddings.create(model="text-embedding-3-small", input=query)
+        dense_vec = resp.data[0].embedding
+        
+        # Генерация sparse-вектора (через FastEmbed)
+        loop = asyncio.get_running_loop()
+        try:
+            sparse_vec = await loop.run_in_executor(None, self.sparse_embedder.embed_query, query)
+        except Exception as e:
+            logging.error(f"[agent.py] sparse embed error: {e}")
+            sparse_vec = None
 
-        # Запрос в Qdrant
-        hits = self.qdrant.search(
-            collection_name=self.collection,
-            query_vector=q_emb,
-            limit=top_k
+        # Фильтр по agent_id
+        user_filter = q_models.Filter(
+            must=[q_models.FieldCondition(
+                    key="agent_id", match=q_models.MatchValue(value=self.agent_id)
+            )]
         )
-        logging.info(f"[agent.py] retrieve | hits:\n\n\n{hits}")
+
+        # Запрос hybrid search в Qdrant
+        try:
+            if sparse_vec:
+                result = await self.qdrant.query_points(
+                    collection_name=self.collection,
+                    prefetch=[
+                        q_models.Prefetch(query=sparse_vec, using="sparse", limit=top_k*2),
+                        q_models.Prefetch(query=dense_vec, using="dense", limit=top_k*2),
+                    ],
+                    query=q_models.FusionQuery(fusion=q_models.Fusion.RRF),
+                    filter=user_filter,
+                    limit=top_k,
+                    with_payload=["text"]
+                )
+            else:
+                result = await self.qdrant.search(
+                    collection_name=self.collection,
+                    query_vector=dense_vec,
+                    limit=top_k,
+                    filter=user_filter,
+                    with_payload=["text"]
+                )
+            logging.info(f"[agent.py] hybrid_retrieve | hits: {len(result)}")
+        except Exception as e:
+            logging.error(f"[agent.py] hybrid search error: {e}")
+            return ""
 
         # Собираем payload’ы в единый блок
-        texts = [h.payload.get("text", "") for h in hits]
-        logging.info(f"[agent.py] retrieve | texts:\n\n\n{texts}")
+        texts = [p.payload.get("text", "") for p in result]
+        logging.info(f"[agent.py] hybrid_retrieve | texts:\n\n\n{texts}")
         
         return "\n\n".join(texts)
 
@@ -73,8 +113,7 @@ class AI_consultant(OpenAIAgents):
         agent_name = cfg['agent_name']
         agent_style = cfg['agent_style']
 
-        products_list = get_business_product(self.agent_id)
-        logging.info(f"\n\n\n === products_list: {products_list} === \n\n\n")
+        # products_list = await get_business_product(self.agent_id)
 
         agent_inst = f"""
             **Твоя роль:**
@@ -121,13 +160,9 @@ class AI_consultant(OpenAIAgents):
             **Данные бизнеса**
                 {cfg['agent_business_data']}
 
-            **Товары / услуга бизнеса:**
-                {products_list}
-
             **Воронка и скрипты продаж:**
                 {cfg['agent_scripts']}
         """
-        # logging.info(f"[agent_inst] {agent_inst}")
 
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
@@ -137,12 +172,12 @@ class AI_consultant(OpenAIAgents):
             mcp_servers = [self.mcp_memory],
         )
         
-        # rag_tool = Tool(
-        #     name="RAG-Retriever",
-        #     description="Делает векторный поиск по базе документов",
-        #     func=lambda query: Runner.run(self.retrieve, query)
-        # )
-        # self.AIconsultant.tools = getattr(self.AIconsultant, "tools", []) + [rag_tool]
+        rag_tool = Tool(
+            name="RAG-Retriever",
+            description="Гибридный поиск по базе (dense + sparse)",
+            func=lambda query: Runner.run(self.hybrid_retrieve, query)
+        )
+        self.AIconsultant.tools = getattr(self.AIconsultant, "tools", []) + [rag_tool]
 
         return self.AIconsultant
 
@@ -233,17 +268,6 @@ class AI_consultant(OpenAIAgents):
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)
 
-        # # Сохраняем историю диалога
-        # await self.mcp_memory.call_tool(
-        #     "save_memory", {
-        #         "agent_id": agent_id,
-        #         "agent_service": self.channel,
-        #         "customer_id": customer_id,
-        #         "customer_name": self.customer_name,
-        #         "user_message": user_message, 
-        #         "assistant_message": result.final_output
-        #     }
-        # )
         return result.final_output
     
 

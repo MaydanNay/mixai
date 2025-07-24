@@ -1,43 +1,50 @@
+import re
 import os
 import glob
-import json
 import uuid
+import asyncio
 import logging
 from typing import Union
-from openai import AsyncOpenAI
 from dotenv import load_dotenv
-from qdrant_client import QdrantClient
-from qdrant_client.models import VectorParams, PointStruct
+from openai import AsyncOpenAI
+from fastembed import SparseTextEmbedding
+from qdrant_client import QdrantClient, models
+from qdrant_client.models import VectorParams, PointStruct, SparseVectorParams
 
 # Загрузка окружения
 load_dotenv('src/config/.env.docker', override=True)
 
-# Конфиг
+# Конфигурации
 OPENAI_KEY = os.getenv("OPENAI_KEY")
-if not OPENAI_KEY:
-    raise ValueError("[ingest.py] OPENAI_KEY не найден в .env файле!")
-QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
-COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "documents")
-COLLECTION_NAME = "test"
+QDRANT_URL = os.getenv("QDRANT_URL")
+if not OPENAI_KEY or not QDRANT_URL:
+    raise ValueError("OPENAI_KEY или QDRANT_URL не найден!")
 
 # Инициализация клиентов
 client = AsyncOpenAI(api_key=OPENAI_KEY)
 qdrant = QdrantClient(url=QDRANT_URL)
 
-# Создаём коллекцию
-qdrant.recreate_collection(
-    collection_name=COLLECTION_NAME,
-    vectors_config=VectorParams(size=1536, distance="Cosine")
-)
+sparse_embedder = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1").embed_documents
+
+def clean_text(text: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
 
 async def chunk_text(text: str, chunk_size: int = 500, overlap: int = 50) -> list[str]:
-    words = text.split()
-    chunks = []
-    start = 0
-    while start < len(words):
-        end = start + chunk_size
-        chunks.append(" ".join(words[start:end]))
-        start += chunk_size - overlap
+    sentences = re.split(r'(?<=[.!?])\s+', text)
+    chunks, buf = [], []
+    count = 0
+    for sent in sentences:
+        words = sent.split()
+        if count + len(words) > chunk_size:
+            chunks.append(" ".join(buf))
+            buf, count = words.copy(), len(words)
+        else:
+            buf.extend(words)
+            count += len(words)
+    if buf:
+        chunks.append(" ".join(buf))
     return chunks
 
 async def embed_texts(texts: list[str]) -> list[list[float]]:
@@ -46,18 +53,30 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
 
 
 # Загрузка данных в векторную БД
-async def insert_qdrant(source: Union[str, list[dict[str, str]]]):
+async def insert_qdrant(
+    agent_id: str, source: Union[str, list[dict[str, str]]], collection_name: str, chunk_min_words: int = 20
+):
     logging.info(f"[ingest.py] source {source}")
 
+    # Создаём коллекцию
+    qdrant.recreate_collection(
+        collection_name=collection_name,
+        vectors_config={"dense": VectorParams(size=1536, distance="Cosine")},
+        sparse_vectors_config={"sparse": SparseVectorParams(index=models.SparseIndexParams(on_disk=False))}
+    )
+
+    # Загружаем записи
     if isinstance(source, str):
         file_paths = glob.glob(source)
         records = []
         for fp in file_paths:
             doc_id = os.path.splitext(os.path.basename(fp))[0]
-            text = open(fp, encoding="utf-8").read()
-            records.append({"id": doc_id, "text": text})
+            raw = open(fp, encoding="utf-8").read()
+            clean = clean_text(raw)   
+            records.append({"id": doc_id, "text": clean})
     else:
-        records = source
+        # Для структурированных данных применяем clean_text к каждому тексту
+        records = [ {"id": rec["id"], "text": clean_text(rec["text"]) } for rec in source ]
 
     # Разбиваем на чанки
     all_texts = []
@@ -74,23 +93,37 @@ async def insert_qdrant(source: Union[str, list[dict[str, str]]]):
         logging.info("No texts to embed")
         return
 
-    # Эмбеддим все чанки
-    embeddings = await embed_texts(all_texts)
+    # Отфильтровываем слишком короткие чанки
+    filtered = [(m, t) for m, t in zip(all_meta, all_texts) if len(t.split()) >= chunk_min_words]
+    if not filtered:
+       logging.info("[ingest.py] Нет чанков нужной длины, выходим")
+       return
+    all_meta, all_texts = zip(*filtered)
+
+    # Генерируем sparse эмбеддинги асинхронно
+    loop = asyncio.get_running_loop()
+    sparse_vectors = await loop.run_in_executor(
+        None, sparse_embedder, list(all_texts)
+    )
+                                         
+    # Эмбеддим dense чанки
+    embeddings = await embed_texts(list(all_texts))
 
     # Формируем PointStruct
     points: list[PointStruct] = []
-    for meta, emb, text in zip(all_meta, embeddings, all_texts):
-        point_id = str(uuid.uuid4())
+    for meta, dense_vec, sparse_vec, text in zip(all_meta, embeddings, sparse_vectors, all_texts):
         points.append(PointStruct(
-            id=point_id,
-            vector=emb,
+            id=str(uuid.uuid4()),
+            vector={"dense": dense_vec, "sparse": sparse_vec},
             payload={
+                "agent_id": agent_id,
                 "doc_id": meta["orig_id"],
                 "chunk_index": meta["chunk_index"],
+                "source_type": collection_name,
                 "text": text
             }
         ))
 
     # Заливка в Qdrant
-    qdrant.upsert(collection_name=COLLECTION_NAME, points=points)
-    logging.info(f"Ingested {len(points)} chunks into Qdrant collection 'test'")
+    qdrant.upsert(collection_name=collection_name, points=points)
+    logging.info(f"Ingested {len(points)} chunks into Qdrant collection '{collection_name}'")
