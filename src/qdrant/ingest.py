@@ -24,7 +24,7 @@ if not OPENAI_KEY or not QDRANT_URL:
 client = AsyncOpenAI(api_key=OPENAI_KEY)
 qdrant = QdrantClient(url=QDRANT_URL)
 
-sparse_embedder = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1").embed_documents
+sparse_embedder = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1")
 
 def clean_text(text: str) -> str:
     text = re.sub(r"<[^>]+>", " ", text)
@@ -102,9 +102,14 @@ async def insert_qdrant(
 
     # Генерируем sparse эмбеддинги асинхронно
     loop = asyncio.get_running_loop()
-    sparse_vectors = await loop.run_in_executor(
-        None, sparse_embedder, list(all_texts)
-    )
+    sparse_vectors = []
+    for chunk in all_texts:
+        try:
+            vec = await loop.run_in_executor(None, sparse_embedder.embed_query, chunk)
+            sparse_vectors.append(vec)
+        except Exception as e:
+            logging.error(f"[ingest.py] sparse embed error: {e}")
+            sparse_vectors.append([])
                                          
     # Эмбеддим dense чанки
     embeddings = await embed_texts(list(all_texts))
