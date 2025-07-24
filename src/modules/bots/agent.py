@@ -166,10 +166,9 @@ class AI_consultant(OpenAIAgents):
 
         @function_tool(
             name_override="RAG-Retriever",
-            description="Гибридный поиск по базе (dense + sparse)"
+            description_override="Гибридный поиск по базе (dense + sparse)"
         )
         async def rag_retriever(query: str) -> str:
-            # Runner.run возвращает RunResult c final_output
             result = await Runner.run(self.hybrid_retrieve, query)
             return result.final_output
 
