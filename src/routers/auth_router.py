@@ -8,6 +8,9 @@ from src.modules.auth.auth_mixai.controllers.register import create_register_rou
 from src.modules.auth.auth_pasiflora.controllers.auth_pasiflora import auth_pasiflora
 from src.modules.auth.auth_mixai.controllers.forgot_password import create_forgot_password_router
 
+from src.modules.auth.auth_users.controllers.login import user_login_router
+from src.modules.auth.auth_users.controllers.register import user_register_router
+
 # Создаем экземпляр APIRouter
 auth_router = APIRouter()
 templates = Jinja2Templates(directory="src/modules/auth/auth_mixai/public/html")
@@ -15,6 +18,7 @@ templates = Jinja2Templates(directory="src/modules/auth/auth_mixai/public/html")
 # Добавляем еще несколько директорий
 templates.env.loader = ChoiceLoader([
     FileSystemLoader("src/modules/auth/auth_mixai/public/html"),
+    FileSystemLoader("src/modules/auth/auth_users/public/html"),
     FileSystemLoader("src/modules/clients/business_platform/public/html"),
     FileSystemLoader("src/modules/clients/manager_platform/public/html")
 ])
@@ -22,6 +26,9 @@ templates.env.loader = ChoiceLoader([
 pasiflora_templates = Jinja2Templates(directory="src/modules/auth/auth_pasiflora/public/html")
 
 # Регистрируем маршруты авторизации
+user_login_router(auth_router, templates)
+user_register_router(auth_router, templates)
+
 select_role(auth_router, templates)
 auth_pasiflora(auth_router, pasiflora_templates)
 

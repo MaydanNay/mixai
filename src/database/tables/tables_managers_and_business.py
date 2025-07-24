@@ -1,5 +1,26 @@
 import logging
 
+CREATE_users_TABLE = """
+CREATE TABLE IF NOT EXISTS managers_and_businesses.users (
+    id SERIAL PRIMARY KEY,
+    role VARCHAR(20) NOT NULL,
+    mxr VARCHAR(60) NOT NULL,
+
+    user_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+    user_name VARCHAR(255) NOT NULL,
+    user_phone VARCHAR(20) NOT NULL UNIQUE,
+    user_email VARCHAR(255),
+    user_city VARCHAR(100),
+    user_password TEXT NOT NULL,
+    user_profile_avatar_image TEXT,
+    user_profile_cover_image TEXT,
+    user_profile_cover_position TEXT DEFAULT '0px 0px',
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+"""
+
 CREATE_managers_TABLE = """
 CREATE TABLE IF NOT EXISTS managers_and_businesses.managers (
     id SERIAL PRIMARY KEY,
