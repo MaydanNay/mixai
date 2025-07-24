@@ -154,6 +154,8 @@ async def setup_tables_managers_and_businesses(db_conn):
     """Создает таблицы в БД, если они еще не существуют"""
     await db_conn.execute_query(CREATE_update_at_FUNCTION)
 
+    await db_conn.execute_query(CREATE_users_TABLE)
+
     await db_conn.execute_query(CREATE_managers_TABLE)
     await db_conn.execute_query(CREATE_managers_TRIGGER)
 
