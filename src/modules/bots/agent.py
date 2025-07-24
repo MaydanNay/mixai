@@ -172,10 +172,15 @@ class AI_consultant(OpenAIAgents):
             mcp_servers = [self.mcp_memory],
         )
         
+        async def rag_retriever(query: str) -> str:
+            # Runner.run возвращает объект с полем `final_output`
+            result = await Runner.run(self.hybrid_retrieve, query)
+            return result.final_output
+
         rag_tool = Tool(
             name="RAG-Retriever",
             description="Гибридный поиск по базе (dense + sparse)",
-            func=lambda query: Runner.run(self.hybrid_retrieve, query)
+            func=rag_retriever
         )
         self.AIconsultant.tools = getattr(self.AIconsultant, "tools", []) + [rag_tool]
 
