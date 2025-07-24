@@ -4,7 +4,7 @@ import httpx
 import base64
 import asyncio
 import logging
-from agents import Agent, Runner, Tool
+from agents import Agent, Runner, Tool, function_tool
 from typing import Dict, List, Optional
 
 from openai import AsyncOpenAI
@@ -164,25 +164,23 @@ class AI_consultant(OpenAIAgents):
                 {cfg['agent_scripts']}
         """
 
+        @function_tool(
+            name_override="RAG-Retriever",
+            description="Гибридный поиск по базе (dense + sparse)"
+        )
+        async def rag_retriever(query: str) -> str:
+            # Runner.run возвращает RunResult c final_output
+            result = await Runner.run(self.hybrid_retrieve, query)
+            return result.final_output
+
         # Главный агент - AI-консультант
         self.AIconsultant = Agent(
             name = f"AI-консультант {agent_name}",
             instructions = agent_inst,
             model = "gpt-4o-mini",
+            tools=[rag_retriever],
             mcp_servers = [self.mcp_memory],
         )
-        
-        async def rag_retriever(query: str) -> str:
-            # Runner.run возвращает объект с полем `final_output`
-            result = await Runner.run(self.hybrid_retrieve, query)
-            return result.final_output
-
-        rag_tool = Tool(
-            name="RAG-Retriever",
-            description="Гибридный поиск по базе (dense + sparse)",
-            func=rag_retriever
-        )
-        self.AIconsultant.tools = getattr(self.AIconsultant, "tools", []) + [rag_tool]
 
         return self.AIconsultant
 
