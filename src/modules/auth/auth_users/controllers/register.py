@@ -35,7 +35,6 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         for validate in (
             validator.validate_passwords_match,
             validator.validate_password,
-            validator.validate_email,
             validator.validate_phone
         ):
             # Проверяем валидацию данных
