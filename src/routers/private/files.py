@@ -1,5 +1,6 @@
 import os
 import logging
+from typing import List
 from fastapi.responses import FileResponse
 from fastapi import APIRouter, HTTPException
 
@@ -20,12 +21,29 @@ def files(router: APIRouter):
         'whatsapp': os.path.join(os.getcwd(), '.download', 'audios', 'whatsapp'),
     }
 
-    # Публикуем изображения из указанных директорий в IMAGE_FOLDERS
-    # @router.get("/images/{folder}/{file_name:path}", methods=["GET", "HEAD"])
-    @router.api_route("/images/{folder}/{file_name:path}",
-        methods=["GET", "HEAD"],
-        summary="Отдает пользовательское изображение (GET/HEAD)"
-    )
+    # 1) Список категорий
+    @router.get("/images", summary="Список категорий изображений")
+    async def list_image_categories() -> List[str]:
+        return list(IMAGE_FOLDERS.keys())
+
+    # 2) Список файлов в категории
+    @router.get("/images/{folder}", summary="Список файлов в категории изображений")
+    async def list_images_in_folder(folder: str) -> List[str]:
+        if folder not in IMAGE_FOLDERS:
+            raise HTTPException(status_code=404, detail="Неверная категория изображений")
+        directory = IMAGE_FOLDERS[folder]
+        try:
+            files = [
+                f for f in os.listdir(directory)
+                if os.path.isfile(os.path.join(directory, f))
+            ]
+        except OSError as e:
+            logging.error(f"Ошибка чтения директории {directory}: {e}")
+            raise HTTPException(status_code=500, detail="Ошибка сервера")
+        return files
+
+    # 3) Отдача конкретного файла
+    @router.api_route("/images/{folder}/{file_name:path}", methods=["GET", "HEAD"])
     async def images(folder: str, file_name: str):
         if folder not in IMAGE_FOLDERS:
             raise HTTPException(status_code=404, detail="Неверная категория изображений")
