@@ -13,7 +13,7 @@ def files(router: APIRouter):
         'items_catalog_images': os.path.join(os.getcwd(), '.download', 'images','items_catalog_images'),
         'auto_lider': os.path.join(os.getcwd(), '.download', 'images','auto_lider'),
         'a_fasad_07': os.path.join(os.getcwd(), '.download', 'images','a_fasad_07'),
-        'product': os.path.join(os.getcwd(), '.uploads', 'business_profile')
+        'product': os.path.join(os.getcwd(), '.uploads', 'business')
     }
 
     AUDIO_FOLDERS = {
