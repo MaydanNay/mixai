@@ -1,0 +1,32 @@
+{% extends "user-base.html" %}
+
+{% block title %}
+    Уведомления | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/user/css/business-profile/profile-image.css">
+    <link rel="stylesheet" href="/user/css/business-profile/profile-info.css">
+    <link rel="stylesheet" href="/user/css/notification.css">
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Уведомления</div>
+        <div class="header-right">
+            <button class="close-button" id="close-button" onclick="window.location.href='/profile'">
+                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+
+    <div class="notification">
+        <p class="notification-text">У вас нет новых уведомлений :(</p>
+        <button class="notification-object">
+            <img class="notification-object-image" src="/common/images/dog.webp" alt="Добавить клиента">
+        </button>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

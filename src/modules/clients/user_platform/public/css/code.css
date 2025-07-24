@@ -1,0 +1,104 @@
+.page-title h2 {
+    font-size: 24px;
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 900;
+    color: #CFCFCF;
+    padding: 10px;
+    margin-left: 20px;
+}
+
+.social-media-info {
+    text-align: center;
+    padding: 0 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Контейнер поля */
+.profile-field {
+    background-color: #1C1C1C;
+    border: 1px solid #252525;
+    border-radius: 40px;
+    padding: 18px 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 auto 20px;
+    width: calc(100% - 40px);
+    max-width: 400px;
+    position: relative;
+}
+
+/* Ввод кода */
+.code-input {
+    background-color: transparent;
+    border: none;
+    outline: none;
+    color: #CFCFCF;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 6px;
+    padding: 0;
+    text-align: left;
+    width: 100%;
+    caret-color: #FFFFFF;
+}
+
+.profile-field:has(.code-input:focus) {
+    box-shadow: 0 0 5px #000000;
+    transition: box-shadow 0.2s ease;
+}
+
+.code-input::placeholder {
+    color: #555555;
+    letter-spacing: normal;
+    font-weight: 500;
+    text-align: left;
+    font-size: 15px;
+}
+
+/* Подзаголовок/лейбл */
+h3 {
+    display: block !important;
+    color: #878787;
+    margin-top: 15px;
+    font-size: 15px;
+    font-weight: 500;
+    margin-left: 35px;
+    font-family: 'Montserrat', sans-serif;
+    margin-bottom: 7px;
+}
+
+/* Кнопки действий */
+.profile-actions {
+    text-align: center;
+    width: 100%;
+    margin-top: 10px;
+}
+
+/* Кнопка подтверждения */
+.submit-button {
+    width: 300px;
+    padding: 18px 20px;
+    background-color: #CFCFCF;
+    color: #101010;
+    border: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 40px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    margin-top: 10px;
+    margin-bottom: 20px;
+}
+
+.submit-button:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+}

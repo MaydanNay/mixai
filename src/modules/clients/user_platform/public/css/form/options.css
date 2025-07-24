@@ -1,0 +1,122 @@
+.modal-content .option { 
+    display: inline-flex !important; 
+}
+
+/* Группы опций (Оплата / Доставка) */
+.options-group {
+        display: flex;
+        flex-wrap: wrap;     /* при нехватке места переносится на новую строку */
+        gap: 10px;
+        margin-bottom: 20px;
+        justify-content: space-between
+    }
+  
+    /* Каждая «пилюля» */
+    .option {
+        position: relative;
+        width: 48%;         /* подберите значение, чтобы уместилось слово «Рассрочка» и т.п. */
+        height: 50px;         /* чтобы круг и текст ровно влезали */
+        box-sizing: border-box; /* учитываем паддинги внутри */
+        flex-direction: row-reverse;
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between; /* текст слева, круг справа */
+        gap: 8px;                    
+        background-color: #CFCFCF;     /* серый цвет фона кнопки */
+        color: #000000;                /* чёрный цвет текста */
+        border-radius: 40px;           /* «пилюля» */
+        padding: 0 10px 0 15px;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+    }
+  
+    /* Скрываем нативный чекбокс */
+    .option input[type="checkbox"] {
+        display: none;
+    }
+  
+    /* Текст (слева) */
+    .option .option-text {
+        white-space: nowrap;       /* текст не переносится на новую строку */
+        pointer-events: none;      /* клики проходят на label */
+        text-align: left;
+    }
+  
+    /* Кружок (справа) */
+    .option .circle {
+        flex-shrink: 0;            /* чтобы круг не сжимался */
+        width: 31px;               /* чуть больше, чтобы поместилась иконка */
+        height: 31px;
+        background-color: #1C1C1C; /* тёмный круг */
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;          /* обрезаем иконку, если больше */
+    }
+    
+    /* Иконку галочки внутри круга по умолчанию скрываем */
+    .option .circle img {
+        width: 70%;
+        height: auto;
+        display: none;
+    }
+    
+    /* При наведении — немного затемняем фон кнопки */
+    .option:hover {
+        background-color: #AAAAAA;  
+    }
+
+    .option input[type="checkbox"]:checked ~ .circle img {
+        display: block;
+    }
+    
+    /* Также меняем цвет текста при выборе, если нужно */
+    .option input[type="checkbox"]:checked ~ .option-text {
+        color: #101010;
+}
+  
+/* Базовый стиль для кнопок добавления (для телефона и ссылок) */
+.add-input-btn {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;  /* Выравнивание по левому краю */
+        padding: 8px 8px 8px 18px;
+        margin: 20px 0 0 0;          /* Отступ сверху, без центрирования */
+        font-family: 'Montserrat', sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+        border-radius: 40px;
+        background-color: #1C1C1C;
+        color: #5D5D5D;
+        border: none;
+        cursor: pointer;
+        transition: background 0.3s ease, color 0.3s ease;
+    }
+    
+    .add-input-btn:hover {
+        background-color: #CFCFCF;
+        color: #1C1C1C;
+    }
+    
+    /* Вложенный спан с иконкой плюс */
+    .add-input-btn .plus {
+        background-color: #ccc;
+        color: #1C1C1C;
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        margin-left: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .add-input-btn .plus img {
+        width: 16px;
+}
+  
+  

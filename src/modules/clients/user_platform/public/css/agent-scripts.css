@@ -1,0 +1,407 @@
+.mobile-container {
+    padding-top: 0px;
+}
+
+/* Контейнер для скриптов */
+.scripts-wrapper {
+    width: calc(100% - 40px);
+    margin: 0 auto;
+    color: #CFCFCF;
+    font-family: 'Montserrat', sans-serif;
+}
+
+/* Заголовки */
+.scripts-heading {
+    font-size: 15px;
+}
+
+.scripts-subheading {
+    font-size: 15px;
+    color: #5D5D5D;
+}
+
+/* Контейнер всех этапов */
+.scripts-container {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+/* Один этап */
+.script-item {
+    position: relative;
+    padding-left: 35px;
+}
+
+/* Вертикальная пунктирная линия */
+.script-step-line {
+    position: absolute;
+    top: 45px;
+    bottom: -15px;
+    left: 13px;
+    width: 1px;
+    border-left: 1.5px dashed #3a3a3a;
+    z-index: 0;
+}
+
+/* Круглый номер поверх линии */
+.script-step-number {
+    background: #1C1C1C;
+    border: 1.5px solid #3a3a3a;
+    color: #CFCFCF;
+    font-weight: 500;
+    font-size: 14px;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    left: 0px;
+    top: 10px;
+    z-index: 2;
+}
+
+/* Блок с заголовком и меню */
+.script-step-box {
+    background: #1C1C1C;
+    border-radius: 10px;
+    padding: 10px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    /* z-index: 1; */
+    border: 1px solid #3a3a3a;
+}
+
+.drag-handle {
+    position: absolute;
+    z-index: 50;
+    display: inline-block;
+    background-color: rgb(28 28 28 / 80%);
+    border-radius: 6px;
+    transition: background-color .2s, opacity .2s;
+    cursor: grab;
+    font-size: 22px;
+    color: #aaa;
+    user-select: none;
+    padding: 0px 2px;
+}
+
+/* Заголовок блока */
+.script-step-title {
+    flex: 1;
+    background: transparent;
+    border: none;
+    box-sizing: border-box;
+    color: #CFCFCF;
+    font-size: 14px;
+    padding: 5px 15px 5px 1px;
+    margin-left: 20px;
+    resize: none; /* Отключает ручное изменение размера */
+    overflow: hidden; /* Убирает полосы прокрутки */
+    min-height: 20px; /* Устанавливает минимальную высоту */
+    line-height: 1.5; /* Улучшает читаемость текста */
+    min-height: 20px;
+}
+
+.script-step-title.editable {
+  border: 1px solid #3a3a3a;
+  border-radius: 5px;
+}
+
+
+.script-step-title:focus {
+    outline: none;
+    border-color: #888;
+}
+
+/* Меню */
+.step-menu-button {
+    background: none;
+    border: none;
+    color: #aaa;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.step-menu-button:hover {
+    color: #fff;
+}
+
+/* Кнопки переключения типа ответа */
+.script-step-actions {
+    display: flex;
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.response-button {
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s, opacity 0.2s;
+    opacity: 0.8;
+    width: 100%;
+}
+
+.response-button.active {
+    opacity: 1;
+}
+
+/* Красная кнопка */
+.response-button.negative {
+    background-color: #784040;
+    color: #FF9D9D;
+}
+.response-button.negative:hover {
+    background-color: #5c2a2a;
+    opacity: 1;
+}
+
+/* Зелёная кнопка */
+.response-button.positive {
+    background-color: #5D7C48;
+    color: #DEFFAD;
+}
+.response-button.positive:hover {
+    background-color: #2a5c2a;
+    opacity: 1;
+}
+
+/* Диалоги */
+.script-dialogs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.dialog-box {
+    background: #1C1C1C;
+    border-radius: 12px;
+    padding: 15px;
+    border: 1px dashed #3a3a3a;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: calc(100% - 30px);
+}
+
+.dialog-message {
+    display: flex;
+    flex-direction: column;
+    max-width: 70%;
+}
+
+.dialog-message.client {
+    align-items: flex-start;
+}
+
+.dialog-message.agent {
+    align-items: flex-end;
+    margin-left: auto;
+}
+
+.message-bubble {
+    padding: 12px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    word-break: break-word;
+    outline: none;
+}
+
+.dialog-message.client.negative .message-bubble {
+  background-color: #784040;
+  color: #FF9D9D;
+  border-top-left-radius: 4px;
+}
+
+.dialog-message.client.positive .message-bubble {
+  background-color: #5D7C48;
+  color: #DEFFAD;
+  border-top-left-radius: 4px;
+}
+
+.dialog-message.agent .message-bubble {
+    background-color: #d3d3d3;
+    color: black;
+    border-top-right-radius: 4px;
+}
+
+.label {
+    font-size: 10px;
+    color: #aaa;
+    margin-bottom: 4px;
+}
+
+.delete-dialog,
+.delete-step {
+    position: absolute;
+    top: 12px;
+    right: 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.delete-dialog img,
+.delete-step img {
+    width: 16px;
+    height: 16px;
+    filter: brightness(0.6);
+    transition: filter 0.3s;
+}
+
+.delete-dialog:hover img
+.gelete-step:hover img {
+    filter: brightness(1);
+}
+
+/* Кнопка "добавить ответ" */
+.add-reply-button {
+    background: none;
+    border: none;
+    color: #CFCFCF;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.add-reply-button:hover {
+    text-decoration: underline;
+}
+
+/* Добавить пункт */
+.add-script-step-button {
+    margin-top: 20px;
+    background: #1C1C1C;
+    border: 1px dashed #3a3a3a;
+    border-radius: 10px;
+    color: #aaa;
+    padding: 10px 15px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.add-script-step-button:hover {
+    background-color: #333;
+    color: #fff;
+}
+
+/* Сохранение */
+.scripts-actions {
+    margin-top: 30px;
+    text-align: center;
+}
+
+.save-script-button {
+    display: block;
+    width: 200px;
+    margin: 0 auto 20px;
+    padding: 14px 0;
+    background-color: #CFCFCF;
+    color: #101010;
+    border: none;
+    border-radius: 30px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s, color 0.3s;
+  }
+.save-script-button:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+  }
+
+
+  .task-menu {
+  position: absolute;
+  top: 15px;
+  right: 0px;
+  width: 22px;
+  height: 20px;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.task-menu-popup {
+  position: absolute;
+  top: 40px;
+  background: #202020;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  display: none;
+  flex-direction: column;
+  z-index: 3;
+  overflow: hidden;
+  min-width: 120px;
+  max-width: 160px;
+  right: 10px;
+}
+
+.task-menu-popup button:not(:last-child) {
+  border-bottom: 1px solid #333;
+}
+
+.task-menu-popup button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.popup-icon {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Цвет текста */
+.popup-text.edit-text {
+  color: #949494;
+}
+
+.popup-text.delete-text {
+  color: #953636;
+}
+
+.edit-btn .popup-icon {
+  filter: brightness(1.2);
+}
+
+.delete-btn .popup-icon {
+  filter: brightness(1);
+}
+
+.task-menu-popup.visible {
+  z-index: 2;
+}
+
+.task-menu-popup button:hover {
+  background: #292929;
+}
+
+.script-item.blurred {
+  filter: blur(2px) brightness(0.5);
+  transition: filter 0.3s ease;
+}
+

@@ -7,18 +7,18 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
+from src.modules.auth.auth_users.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
-    @auth_router.get(f"/login", response_class=HTMLResponse)
+    @auth_router.get("/login", response_class=HTMLResponse)
     async def get_login(request: Request):
         error = request.session.pop("error", None)
-        return templates.TemplateResponse(f"user-login.html", {"request": request, "error": error})
+        return templates.TemplateResponse("user-login.html", {"request": request, "error": error})
 
-    @auth_router.post(f"/login")
+    @auth_router.post("/login")
     async def post_login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
         role = "user"
         phone = form_data.username
@@ -29,13 +29,13 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         """, params=(phone,))
         if not result:
             request.session["error"] = "Пользователь с таким номером не зарегистрирован"
-            return RedirectResponse(url=f"/login", status_code=303)
+            return RedirectResponse(url="/login", status_code=303)
 
         user = result[0]
         stored_hash = user["user_password"]
         if not pwd_context.verify(password, stored_hash):
             request.session["error"] = "Неверный пароль"
-            return RedirectResponse(url=f"/login", status_code=303)
+            return RedirectResponse(url="/login", status_code=303)
 
         # Извлекаем user_id и mxr из БД
         user_id = user.get("user_id")
@@ -57,15 +57,15 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             await store_refresh_token(token_data)
         except Exception as e:
             request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
-            return RedirectResponse(url=f"/{role}/login", status_code=303)
+            return RedirectResponse(url="/login", status_code=303)
 
-        # Обновляем user_id в БД (business_id или manager_id)
+        # Обновляем user_id в БД
         await db_conn.execute_query("""
-            UPDATE managers_and_businesses.users SET {role}_id = $1 WHERE {role}_phone = $2;
+            UPDATE managers_and_businesses.users SET user_id = $1 WHERE user_phone = $2;
         """, params=(user_id, phone))
 
-        response = RedirectResponse(url=f"/mxr", status_code=303)
-        await set_cookies(response, {f"access_token": access_token, "refresh_token": refresh_token})
+        response = RedirectResponse(url="/profile", status_code=303)
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
 
         return response
 

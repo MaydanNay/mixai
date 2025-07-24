@@ -1,0 +1,53 @@
+/* Контейнер профиля */
+.profile-container {
+        position: relative;
+        padding-top: 20px; /* Убираем margin-top или заменяем его на padding-top */
+        z-index: 1;
+    }
+
+    .profile-cover-image {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 230px;
+        background: #565656;
+        z-index: 1;
+}
+
+.main-content {
+    position: relative;
+    background-color: #101010; 
+    width: 100%;
+    border-radius: 30px 30px 0 0; 
+    padding: 20px;
+    margin-top: 180px; 
+    z-index: 1; 
+    box-sizing: border-box; 
+}
+
+/* Аватар (перекрывает обложку) */
+.avatar-container {
+        position: relative;
+        margin-top: -100px; /* Подвинуть вниз, чтобы аватар перекрывал обложку */
+        display: flex;
+        justify-content: center;
+        z-index: 3;
+    }
+
+    .avatar-wrapper {
+        position: relative;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background-color: #565656;
+        border: 3px solid #101010;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .avatar {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+}

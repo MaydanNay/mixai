@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
-from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
+from src.modules.auth.auth_users.utils.token_security import create_access_token, create_refresh_token
 
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -25,14 +25,13 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         request: Request,
         username: str = Form(...),
         phone: str = Form(...),
-        email: str = Form(...),
         password: str = Form(...),
         confirm_password: str = Form(...),
     ):
         role = "user"
 
         # Валидация данных: пароли, почта, номер телефона
-        validator = AuthValidator(f"/register")
+        validator = AuthValidator("/register")
         for validate in (
             validator.validate_passwords_match,
             validator.validate_password,
@@ -44,8 +43,6 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 response = validate(request, password, confirm_password)
             elif validate == validator.validate_password:
                 response = validate(request, password)
-            elif validate == validator.validate_email:
-                response = validate(request, email)
             else:
                 response = validate(request, phone)
             if response:
@@ -80,10 +77,10 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     # Вставляем данные пользователя
                     result = await conn.fetch("""
                         INSERT INTO managers_and_businesses.businesses (role, mxr, user_id, 
-                        user_name, user_phone, user_email, user_password)
-                        VALUES ($1, $2, $3, $4, $5, $6, $7)
-                        RETURNING id, role, mxr, user_id, user_name, user_phone, user_email;
-                    """, user_params = (role, mxr, user_id, username, phone, email, hashed_password))
+                        user_name, user_phone, user_password)
+                        VALUES ($1, $2, $3, $4, $5, $6)
+                        RETURNING id, role, mxr, user_id, user_name, user_phone;
+                    """, user_params = (role, mxr, user_id, username, phone, hashed_password))
                     logger.info(f"Успешная регистрация: user_id={result[0].get('user_id')}, user_phone={phone}")
                     
                     # Сохраняем refresh-token
@@ -97,10 +94,10 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         except Exception as e:
             logging.error(f"Ошибка в транзакции регистрации: {e}")
             request.session["error"] = f"Ошибка при регистрации: {str(e)}"
-            return RedirectResponse(url=f"/register", status_code=303)
+            return RedirectResponse(url="/register", status_code=303)
 
         # Устанавливаем куки и редирект
-        response = RedirectResponse(url=f"/mxr", status_code=303)
+        response = RedirectResponse(url="/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
         
         return response
