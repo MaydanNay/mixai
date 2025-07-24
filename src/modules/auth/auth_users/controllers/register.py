@@ -75,11 +75,11 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 async with conn.transaction():
                     # Вставляем данные пользователя
                     result = await conn.fetch("""
-                        INSERT INTO managers_and_businesses.businesses (role, mxr, user_id, 
-                        user_name, user_phone, user_password)
+                        INSERT INTO managers_and_businesses.businesses (
+                            role, mxr, user_id, user_name, user_phone, user_password)
                         VALUES ($1, $2, $3, $4, $5, $6)
                         RETURNING id, role, mxr, user_id, user_name, user_phone;
-                    """, user_params = (role, mxr, user_id, username, phone, hashed_password))
+                    """, role, mxr, user_id, username, phone, hashed_password)
                     logger.info(f"Успешная регистрация: user_id={result[0].get('user_id')}, user_phone={phone}")
                     
                     # Сохраняем refresh-token
