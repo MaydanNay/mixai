@@ -47,7 +47,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async function () {
         try {
-            const response = await fetch('/business-delete-avatar', { method: 'POST' });
+            const response = await fetch('/delete-avatar', { method: 'POST' });
             if (response.ok) {
                 avatarImage.src = "/common/images/default-avatar.svg";
                 avatarInput.value = "";
@@ -64,7 +64,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Удаление обложки
     removeCoverBtn.addEventListener('click', async function () {
         try {
-            const response = await fetch('/business-delete-cover', { method: 'POST' });
+            const response = await fetch('/delete-cover', { method: 'POST' });
             if (response.ok) {
                 coverElement.style.backgroundImage = "";
                 coverInput.value = "";
@@ -81,10 +81,10 @@ document.addEventListener("DOMContentLoaded", function () {
     // Отправка формы
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
+        
         const formData = new FormData();
         formData.append('username', document.getElementById('username').value);
         formData.append('mxr', document.getElementById('mxr').value);
-        formData.append('fullname', document.getElementById('fullname').value);
         formData.append('phone', document.getElementById('phone').value);
         formData.append('email', document.getElementById('email').value);
         formData.append('city', document.getElementById('city').value);
@@ -93,12 +93,12 @@ document.addEventListener("DOMContentLoaded", function () {
         if (coverInput.files[0]) formData.append('cover_image', coverInput.files[0]);
 
         try {
-            const response = await fetch('/update-business-profile', {
+            const response = await fetch('/update-profile', {
                 method: 'POST',
                 body: formData,
             });
             if (response.ok) {
-                window.location.href = '/business-profile';
+                window.location.href = '/profile';
             } else {
                 const errorData = await response.json();
                 console.error('Ошибка при сохранении профиля:', errorData.detail);

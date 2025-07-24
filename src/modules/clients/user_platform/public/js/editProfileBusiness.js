@@ -10,7 +10,7 @@ function updateDeleteButtons() {
 
 document.addEventListener("DOMContentLoaded", async function () {
     try {
-        const response = await fetch('/business-profile-data');
+        const response = await fetch('/profile-data');
         if (!response.ok) {
             throw new Error('Не удалось загрузить данные профиля');
         }
@@ -19,7 +19,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         // Заполнение полей формы
         document.getElementById("username").value = profile.username || "";
         document.getElementById("mxr").value = profile.mxr || "";
-        document.getElementById("fullname").value = profile.fullname || "";
         document.getElementById("phone").value = profile.phone || "";
         document.getElementById("email").value = profile.email || "";
         document.getElementById("city").value = profile.city || "";
