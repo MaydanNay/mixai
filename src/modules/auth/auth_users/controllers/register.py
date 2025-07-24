@@ -75,7 +75,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 async with conn.transaction():
                     # Вставляем данные пользователя
                     result = await conn.fetch("""
-                        INSERT INTO managers_and_businesses.businesses (
+                        INSERT INTO managers_and_businesses.users (
                             role, mxr, user_id, user_name, user_phone, user_password)
                         VALUES ($1, $2, $3, $4, $5, $6)
                         RETURNING id, role, mxr, user_id, user_name, user_phone;
