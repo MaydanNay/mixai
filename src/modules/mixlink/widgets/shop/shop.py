@@ -13,24 +13,24 @@ from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadF
 
 from src.database.db_connection import db_conn
 from src.qdrant.ingest import insert_qdrant, qdrant
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_users.utils.auth_verification import get_current_user
 
 url_images = os.getenv("URL_IMAGES")
 UPLOAD_DIR = ".uploads/business"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-async def load_products(business_id: str) -> List[Dict]:
+async def load_products(user_id: str) -> List[Dict]:
     row = await db_conn.execute_query("""
-        SELECT business_products FROM managers_and_businesses.businesses WHERE business_id = $1
-    """, (business_id,))
-    raw = (row[0] if row else {}).get("business_products")
+        SELECT products FROM mxr.mixlink WHERE user_id = $1
+    """, (user_id,))
+    raw = (row[0] if row else {}).get("products")
     if not raw:
         return []
     if isinstance(raw, str):
         try:
             return json.loads(raw)
         except json.JSONDecodeError:
-            logging.warning(f"Invalid JSON for business_products of {business_id}")
+            logging.warning(f"Invalid JSON for products of {user_id}")
             return []
     if isinstance(raw, list):
         return raw
@@ -39,13 +39,13 @@ async def load_products(business_id: str) -> List[Dict]:
 
 def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink/products")
-    async def get_products(current_user: dict = Depends(get_current_user_optional)):
+    async def get_products(current_user: dict = Depends(get_current_user)):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
-        business_id = current_user.get("business_id")
+        user_id = current_user.get("user_id")
 
-        # Читаем поле business_products из БД
-        products_list = await load_products(business_id)
+        # Читаем products из БД
+        products_list = await load_products(user_id)
 
         return {"products": products_list}
 
@@ -60,15 +60,15 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         product_price: float = Form(...),
         product_quantity: int = Form(...),
         product_description: Optional[str] = Form(None),
-        current_user: dict = Depends(get_current_user_optional)
+        current_user: dict = Depends(get_current_user)
     ):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
-        business_id = current_user.get("business_id")
+        user_id = current_user.get("user_id")
         agent_id = current_user.get("agent_id")
 
         # Считываем текущее значение business_products из БД
-        existing_products: List[Dict] = await load_products(business_id)
+        existing_products: List[Dict] = await load_products(user_id)
 
         # Обработка изображения
         allowed_ext = ('jpg','jpeg','png')
@@ -85,7 +85,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                     img = Image.open(io.BytesIO(raw)).convert("RGB")
                     buf = io.BytesIO()
                     img.save(buf, format="JPEG", quality=50)
-                    filename = f"product_{business_id}_{uuid.uuid4().hex}.jpg"
+                    filename = f"product_{user_id}_{uuid.uuid4().hex}.jpg"
                     out_path  = os.path.join(UPLOAD_DIR, filename)
                     with open(out_path , "wb") as f:
                         f.write(buf.getvalue())
@@ -127,7 +127,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             product["name"] = product_name
             product["price"] = product_price
             product["quantity"] = product_quantity
-            product["description"] = product_description or ""
+            product["description"] = product_description
         else:
             # Сдвигаем все вручную упорядоченные товары на +1, чтобы освободить «0» для нового
             for p in existing_products:
@@ -152,17 +152,17 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         # Сохранение в БД
         try:
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.businesses
-                SET business_products = $2, updated_at = NOW()
-                WHERE business_id = $1
-            """, (business_id, json.dumps(existing_products)), fetch=False)
+                UPDATE mxr.mixlink
+                SET products = $2, updated_at = NOW()
+                WHERE user_id = $1
+            """, (user_id, json.dumps(existing_products)), fetch=False)
         except Exception as e:
             logging.error(f"[save_products] Ошибка при обновлении business_products: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при сохранении товара в базе")
 
         # Сохраняем в векторную БД
         records_for_ingest = [
-            {"id": p["id"], "text": f"{p['name']} {p.get('description','')}"} 
+            {"id": p["id"], "text": f"{p['name']} {p.get('description', '')}"} 
             for p in existing_products]
         await insert_qdrant(agent_id, records_for_ingest, "products_collection")
 
@@ -172,18 +172,18 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/products/reorder")
     async def reorder_products(
         payload: Dict[str, List[str]] = Body(...),
-        current_user: dict = Depends(get_current_user_optional)
+        current_user: dict = Depends(get_current_user)
     ):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
-        business_id = current_user["business_id"]
+        user_id = current_user["user_id"]
 
         new_order: List[str] = payload.get("order", [])
         if not isinstance(new_order, list):
             raise HTTPException(status_code=400, detail="Неверный формат порядка")
 
         # Считываем текущее JSON из БД
-        existing_products: List[Dict] = await load_products(business_id)
+        existing_products: List[Dict] = await load_products(user_id)
 
         # Индексируем по ID для быстрого доступа
         prod_map = {p["id"]: p for p in existing_products}
@@ -204,10 +204,10 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         # Сохраняем обратно в БД
         try:
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.businesses
-                SET business_products = $2, updated_at = NOW()
-                WHERE business_id = $1
-            """, (business_id, json.dumps(reordered)), fetch=False)
+                UPDATE mxr.mixlink
+                SET products = $2, updated_at = NOW()
+                WHERE user_id = $1
+            """, (user_id, json.dumps(reordered)), fetch=False)
         except Exception as e:
             logging.error(f"[reorder_products] Ошибка при обновлении порядка: {e}")
             raise HTTPException(status_code=500, detail="Не удалось сохранить порядок продуктов")
@@ -218,18 +218,18 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.delete("/mixlink/products/delete")
     async def delete_product(
         payload: Dict[str, str],
-        current_user: dict = Depends(get_current_user_optional)
+        current_user: dict = Depends(get_current_user)
     ):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
-        business_id = current_user.get("business_id")
+        user_id = current_user.get("user_id")
 
         product_id = payload.get("product_id")
         if not product_id:
             raise HTTPException(status_code=400, detail="product_id обязателен")
 
         # Считываем текущий JSON из БД
-        existing_products: List[Dict] = await load_products(business_id)
+        existing_products: List[Dict] = await load_products(user_id)
 
         # Найти и удалить товар по id
         product_to_delete = next((p for p in existing_products if p.get("id") == product_id), None)
@@ -250,12 +250,12 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         # Обновляем БД, записываем новый JSON
         try:
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.businesses
-                SET business_products = $2, updated_at = NOW()
-                WHERE business_id = $1
-            """, (business_id, json.dumps(existing_products)), fetch=False)
+                UPDATE mxr.mixlink
+                SET products = $2, updated_at = NOW()
+                WHERE user_id = $1
+            """, (user_id, json.dumps(existing_products)), fetch=False)
         except Exception as e:
-            logging.error(f"[delete_product] Ошибка при обновлении business_products: {e}")
+            logging.error(f"[delete_product] Ошибка при обновлении products: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при удалении товара")
 
         # Удаляем все векторные фрагменты в Qdrant по фильтру doc_id

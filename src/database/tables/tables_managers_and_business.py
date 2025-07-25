@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.users (
     is_manager BOOL DEFAULT FALSE,
     is_business BOOL DEFAULT FALSE,
 
-    user_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL UNIQUE,
     user_name VARCHAR(255) NOT NULL,
     user_phone VARCHAR(20) NOT NULL UNIQUE,
     user_email VARCHAR(255),
@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.managers (
     role VARCHAR(20) NOT NULL,
     mxr VARCHAR(60) NOT NULL,
 
-    manager_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+    manager_id UUID NOT NULL UNIQUE,
     manager_name VARCHAR(255) NOT NULL,
     full_name VARCHAR(255),
     manager_phone VARCHAR(20) NOT NULL UNIQUE,
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.businesses (
     manager TEXT,
     agent_id TEXT,
 
-    business_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+    business_id UUID NOT NULL UNIQUE,
     business_name VARCHAR(255) NOT NULL,
     business_owner_name VARCHAR(255),
     business_phone VARCHAR(20) NOT NULL UNIQUE,
@@ -94,12 +94,6 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.businesses (
     business_payment TEXT,
     business_payment_type TEXT,
     
-    business_links JSONB NOT NULL DEFAULT '[]'::jsonb,
-    business_blocks JSONB DEFAULT '[]'::jsonb,
-    business_text_blocks JSONB DEFAULT '[]'::jsonb,
-    business_youtube_blocks JSONB DEFAULT '[]'::jsonb,
-    business_products JSONB DEFAULT '[]'::jsonb,
-
     business_phone_2 VARCHAR(20),
     business_website TEXT,
     business_instagram TEXT,
