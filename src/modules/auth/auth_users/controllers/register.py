@@ -15,12 +15,13 @@ logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
-    @auth_router.get(f"/register", response_class=HTMLResponse)
+    @auth_router.get("/register", response_class=HTMLResponse)
     async def get_register(request: Request):
         error = request.session.pop("error", None)
-        return templates.TemplateResponse(f"user-register.html", {"request": request, "error": error})
 
-    @auth_router.post(f"/register")
+        return templates.TemplateResponse("user-register.html", {"request": request, "error": error})
+
+    @auth_router.post("/register")
     async def post_register(
         request: Request,
         username: str = Form(...),
@@ -73,7 +74,6 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         try:
             async with pool.acquire() as conn:
                 async with conn.transaction():
-                    # Вставляем данные пользователя
                     result = await conn.fetch("""
                         INSERT INTO role.users (
                             role, mxr, user_id, user_name, user_phone, user_password)

@@ -1,6 +1,6 @@
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">
-            {% if role == user %}
+            {% if role == 'user' %}
                 <a class="nav-btn" href="/mxr">
                     <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
                 </a>
@@ -15,7 +15,7 @@
                 </a>
             {% endif %}
 
-            {% if role == business %}
+            {% if role == 'business' %}
                 <a class="nav-btn" href="/mxr">
                     <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
                 </a>
@@ -33,7 +33,7 @@
                 </a>
             {% endif %}
 
-            {% if role == manager %}
+            {% if role == 'manager' %}
                 <a class="nav-btn" href="/mxr">
                     <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
                 </a>

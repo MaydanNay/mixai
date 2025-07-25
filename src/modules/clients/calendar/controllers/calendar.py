@@ -9,6 +9,7 @@ def calendar(calendar_router: APIRouter, templates):
         if current_user is None:
             return RedirectResponse(url=f"/business/login", status_code=303)
 
+        role = current_user.get("role")
         user_id = str(current_user.get("user_id"))
         agent_id = current_user.get("agent_id")
 
@@ -18,5 +19,5 @@ def calendar(calendar_router: APIRouter, templates):
             is_owner = bool(current_user.get("mxr"))
 
         return templates.TemplateResponse("calendar.html", {
-            "request": request, "agent_id": agent_id, "is_owner": is_owner
+            "request": request, "role": role, "agent_id": agent_id, "is_owner": is_owner
         })
