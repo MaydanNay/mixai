@@ -14,6 +14,7 @@ def links(mix_link: APIRouter, templates):
     ):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Неавторизованный")
+        
         user_id = current_user.get("user_id")
 
         try:

@@ -23,14 +23,14 @@ CREATE_mixlink_TABLE = """
 CREATE TABLE IF NOT EXISTS mxr.mixlink (
     id SERIAL PRIMARY KEY,
     role VARCHAR(20) NOT NULL DEFAULT 'user',
-
     mxr VARCHAR(60) NOT NULL,
     user_id UUID NOT NULL UNIQUE,
-    mixlink_name VARCHAR(255) NOT NULL,
+    
+    mixlink_name VARCHAR(255),
     mixlink_niche TEXT,
     mixlink_description TEXT,
     
-    links JSONB NOT NULL DEFAULT '[]'::jsonb,
+    links JSONB DEFAULT '[]'::jsonb,
     blocks JSONB DEFAULT '[]'::jsonb,
     products JSONB DEFAULT '[]'::jsonb,
 

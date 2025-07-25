@@ -104,7 +104,6 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             })
 
         elif block_type == "image":
-            # Обрабатываем загруженное изображение
             image_path = None
             if block_image and block_image.filename:
                 raw = await block_image.read()
@@ -163,8 +162,8 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Затем получаем текущее значение blocks из БД
         row = await db_conn.execute_query("""
-                SELECT blocks FROM mxr.mixlink WHERE user_id = $1
-            """, (user_id,))
+            SELECT blocks FROM mxr.mixlink WHERE user_id = $1
+        """, (user_id,))
     
         if row and row[0].get("blocks") is not None:
             raw = row[0]["blocks"]

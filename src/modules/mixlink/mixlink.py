@@ -90,7 +90,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
                 "current_user": current_user,
-                "mxr": data_mixlink.get("mxr") or "mxr.kz/",
+                "mxr": data_mixlink.get("mxr"),
                 "business_name": data_mixlink.get("mixlink_name") or current_user.get("user_name"),
                 "description": data_mixlink.get("mixlink_description") or "",
                 "cover_image": data_mixlink.get("profile_cover_image") or None,
@@ -112,9 +112,9 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     async def _get_mxr(request: Request, current_user: dict = Depends(get_current_user)):
         if current_user is None:
             return RedirectResponse(url="/login", status_code=303)
+        
         mxr = current_user.get("mxr")
         if not mxr:
-            logging.info(f"mxr отсутствует")
             return RedirectResponse(url="/login", status_code=303)
             
         return RedirectResponse(url=f"/{mxr}", status_code=303)
@@ -139,12 +139,12 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 existing_links = []
 
-        # Добавим иконки к ссылкам, если нужно
+        # Добавим иконки к ссылкам
         for link in existing_links:
             if isinstance(link, dict) and link.get("url"):
                 link["icon"] = get_platform_icon(link["url"])
 
-        # Распарсим бизнес-продукты из JSON-строки
+        # Распарсим список продуктов
         products = []
         if data_mixlink.get("products"):
             try:
@@ -171,7 +171,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "mxr": mxr,
-            "business_name": data_mixlink.get("mixlink_name") or "",
+            "business_name": data_mixlink.get("mixlink_name") or current_user.get("user_name"),
             "description": data_mixlink.get("mixlink_description") or "",
             "cover_image": data_mixlink.get("profile_cover_image") or None,
             "cover_bg_position": data_mixlink.get("profile_cover_position"),
@@ -207,8 +207,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         data_mixlink = row[0]
 
         # Достанем старые значения из data_mixlink
-        old_mxr = data_mixlink.get("mxr") or None
-        old_business_name = data_mixlink.get("mixlink_name") or None
+        old_mxr = data_mixlink.get("mxr")
+        old_business_name = data_mixlink.get("mixlink_name") or current_user.get("user_name")
         old_description = data_mixlink.get("mixlink_description") or None
         old_cover = data_mixlink.get("profile_cover_image") or None
         old_avatar = data_mixlink.get("profile_avatar_image") or None
