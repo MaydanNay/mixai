@@ -68,10 +68,12 @@ async def a(business_id):
                 FROM bots.bot_customer_messages bcm
                 WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.customer_message IS NOT NULL
                 UNION ALL
+                                            
                 SELECT 'assistant' as role, assistant_response as message, created_at
                 FROM bots.bot_customer_messages bcm
                 WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.assistant_response IS NOT NULL
                 UNION ALL
+                                            
                 SELECT 'business' as role, business_response as message, created_at
                 FROM bots.bot_customer_messages bcm
                 WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.business_response IS NOT NULL
@@ -130,15 +132,15 @@ async def a(business_id):
 def normalize_attachments(raw_atts):
     atts = []
     for att in raw_atts or []:
-        # 1) старый формат из Instagram / AI API
+        # старый формат из Instagram / AI API
         if isinstance(att, dict) and "type" in att and isinstance(att.get("payload"), dict) and "url" in att["payload"]:
             atts.append({"type": att["type"], "url": att["payload"]["url"]})
 
-        # 2) новый формат из вашего WebSocket: { type, url }
+        # новый формат из вашего WebSocket: { type, url }
         elif isinstance(att, dict) and "type" in att and "url" in att:
             atts.append({"type": att["type"], "url": att["url"]})
 
-        # 3) чистый URL-строка
+        # чистый URL-строка
         elif isinstance(att, str):
             ext = att.rsplit(".", 1)[-1].lower()
             mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
@@ -408,7 +410,7 @@ def chat(mixs_router: APIRouter, templates):
     @mixs_router.websocket("/ws/business")
     async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
-            return RedirectResponse(url=f"/business/login", status_code=303)
+            return RedirectResponse(url="/business/login", status_code=303)
         
         logging.info(f"\n\n\n WS попытка подключения, current_user={current_user} \n\n\n")
 
