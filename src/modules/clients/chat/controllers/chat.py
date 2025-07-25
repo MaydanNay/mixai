@@ -170,7 +170,7 @@ def chat(mixs_router: APIRouter, templates):
     @mixs_router.get("/api/chats")
     async def chat_get(current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
-            return RedirectResponse(url=f"/business/login", status_code=303)
+            return RedirectResponse(url="/business/login", status_code=303)
 
         business_id = str(current_user.get("business_id"))
         agent_id = str(current_user.get("agent_id"))
@@ -187,7 +187,9 @@ def chat(mixs_router: APIRouter, templates):
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
-            return RedirectResponse(url=f"/business/login", status_code=303)
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        role = current_user.get("role")
 
         business_id = str(current_user.get("business_id"))
         agent_id = current_user.get("agent_id")
@@ -201,7 +203,7 @@ def chat(mixs_router: APIRouter, templates):
         logging.info(f"business_id: {business_id}, agent_id: {agent_id}, is_owner: {is_owner}")
         logging.info(f"Chats fetched: {ready}")
         return templates.TemplateResponse("chats.html", {
-            "request": request, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
+            "request": request, "role": role, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
         })
 
     @mixs_router.get("/{service}/{customer_id}/messages")
@@ -227,7 +229,6 @@ def chat(mixs_router: APIRouter, templates):
             cm = row["customer_message"]
             if cm:
                 cm_dict = json.loads(cm)
-                # Извлекаем URL из вложений
                 customer_atts = normalize_attachments(cm_dict.get("attachments"))
                 history.append({
                     "role": "customer", 
@@ -282,6 +283,7 @@ def chat(mixs_router: APIRouter, templates):
 
         # logging.info(f"history: {history}\n\n\n")
         logging.info(f"manual_response: {manual_response}, expires_at: {expires_at}")
+        
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
 

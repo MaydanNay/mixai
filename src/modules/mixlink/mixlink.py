@@ -170,6 +170,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
+            "role": current_user.get("role"),
             "mxr": mxr,
             "business_name": data_mixlink.get("mixlink_name") or current_user.get("user_name"),
             "description": data_mixlink.get("mixlink_description") or "",

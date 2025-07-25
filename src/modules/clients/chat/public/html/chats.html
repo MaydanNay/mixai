@@ -150,11 +150,11 @@
         }
         /* Отключаем любой юзер‑селект и iOS “touch callout” */
         .message-text, .chat-message {
-            -webkit-user-select: none;   /* Chrome, Safari, Opera */
-            -moz-user-select: none;      /* Firefox */
-            -ms-user-select: none;       /* IE10+ */
-            user-select: none;           /* стандарты */
-            -webkit-touch-callout: none; /* отключает системное меню на iOS */
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
         }
     </style>
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
@@ -293,24 +293,55 @@
         </div>
     </div>
 
-
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">
-            <a class="nav-btn" href="/mxr">
-                <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
-            </a>
-            <a class="nav-btn active" href="/chats">
-                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
-            </a>
-            <a class="nav-btn" href="/business/agent">
-                <img src="/mixlink/basic/images/brain.svg" alt="Агент">
-            </a>
-            <a class="nav-btn" href="/calendar">
-                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
-            </a>
-            <a class="nav-btn" href="/business-profile">
-                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
-            </a>
+            {% if role == user %}
+                <a class="nav-btn" href="/mxr">
+                    <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
+                </a>
+                <a class="nav-btn" href="/chats">
+                    <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+                </a>
+                <a class="nav-btn" href="/calendar">
+                    <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+                </a>
+                <a class="nav-btn active" href="/profile">
+                    <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+                </a>
+            {% endif %}
+
+            {% if role == business %}
+                <a class="nav-btn" href="/mxr">
+                    <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
+                </a>
+                <a class="nav-btn active" href="/chats">
+                    <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+                </a>
+                <a class="nav-btn" href="/business/agent">
+                    <img src="/mixlink/basic/images/brain.svg" alt="Агент">
+                </a>
+                <a class="nav-btn" href="/calendar">
+                    <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+                </a>
+                <a class="nav-btn" href="/business-profile">
+                    <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+                </a>
+            {% endif %}
+
+            {% if role == manager %}
+                <a class="nav-btn" href="/mxr">
+                    <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
+                </a>
+                <a class="nav-btn" href="/manager/chats">
+                    <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+                </a>
+                <a class="nav-btn" href="/calendar">
+                    <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+                </a>
+                <a class="nav-btn active" href="/manager/profile">
+                    <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+                </a>
+            {% endif %}
         </div>
     {% endif %}
 

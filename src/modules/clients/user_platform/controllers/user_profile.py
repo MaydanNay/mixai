@@ -21,7 +21,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 is_owner = bool(current_user.get("mxr"))
                 return templates.TemplateResponse("user-profile.html", {
                     "request": request,
-                    "role": current_user.get("role"),
                     "username": current_user.get("user_name") if current_user.get("user_name") is not None else "Укажите ваше имя",
                     "mxr": current_user.get("mxr") if current_user.get("mxr") is not None else "mxr.kz/",
                     "phone": current_user.get("user_phone") if current_user.get("user_phone") is not None else "Укажите ваш номер телефона",
