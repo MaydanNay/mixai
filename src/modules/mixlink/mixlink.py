@@ -42,12 +42,6 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             return RedirectResponse(url=f"/business/login", status_code=303)
         
-        # Проверяем, является ли пользователь бизнесом
-        role = current_user.get("role")
-        if role != "business":
-            logging.info("Доступ в личный кабинет бизнеса доступен только business")
-            return RedirectResponse(url=f"/business/login", status_code=303)
-        
         business_name = current_user.get("business_name")
 
         # Извлекаем из базы текущее значение business_links (JSONB)

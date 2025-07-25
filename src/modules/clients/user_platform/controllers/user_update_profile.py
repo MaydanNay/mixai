@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, For
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_users.utils.token_security import get_current_user
+from src.modules.auth.auth_users.utils.auth_verification import get_current_user
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token
 
 # Папка для сохранения изображений
@@ -169,6 +169,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
     @user_router.post("/delete-avatar")
     async def delete_avatar(current_user: dict = Depends(get_current_user)):
+        """Удаляем аватар из БД"""
         user_id = current_user.get("user_id")
 
         # Проверяем, существует ли бизнес с таким ID
@@ -178,7 +179,6 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
-        # Удаляем аватар из базы данных
         try:
             await db_conn.execute_query("""
                 UPDATE managers_and_businesses.users
@@ -195,6 +195,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
     @user_router.post("/delete-cover")
     async def delete_cover(current_user: dict = Depends(get_current_user)):
+        """Удаляем обложку из БД"""
         user_id = current_user.get("user_id")        
         
         # Проверяем, существует ли бизнес с таким ID
@@ -204,7 +205,6 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
-        # Удаляем обложку из базы данных
         try:
             await db_conn.execute_query("""
                 UPDATE managers_and_businesses.users

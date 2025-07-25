@@ -2,16 +2,15 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from src.routers.crm_router import crm_router
-
 from src.routers.web_router import web_router
+from src.routers.user_router import user_router
 from src.routers.auth_router import auth_router
 from src.routers.chat_router import mixs_router
-from src.routers.calendar_router import calendar_router
 from src.routers.private_router import private_router
 from src.routers.manager_router import manager_router
-from src.routers.user_router import user_router
-from src.routers.business_router import business_router
 from src.routers.mixlink_router import mixlink_router
+from src.routers.calendar_router import calendar_router
+from src.routers.business_router import business_router
 
 async def init_routes(app: FastAPI):
     """Инициализация роутеров"""

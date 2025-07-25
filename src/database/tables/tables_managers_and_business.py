@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.users (
     id SERIAL PRIMARY KEY,
     role VARCHAR(20) NOT NULL,
     mxr VARCHAR(60) NOT NULL,
+    is_manager BOOL DEFAULT FALSE,
+    is_business BOOL DEFAULT FALSE,
 
     user_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
     user_name VARCHAR(255) NOT NULL,
@@ -20,6 +22,8 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.users (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 """
+
+
 
 CREATE_managers_TABLE = """
 CREATE TABLE IF NOT EXISTS managers_and_businesses.managers (
@@ -46,6 +50,24 @@ ALTER_managers_TABLE = """
     ALTER TABLE managers_and_businesses.managers
     ALTER COLUMN role SET DEFAULT 'manager';
 """
+
+CREATE_managers_TRIGGER = """
+    DO $$
+    BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'trg_update_timestamp'
+    ) THEN
+        CREATE TRIGGER trg_update_timestamp
+        BEFORE UPDATE ON managers_and_businesses.managers
+        FOR EACH ROW
+        EXECUTE PROCEDURE update_updated_at_column();
+    END IF;
+    END;
+    $$;
+"""
+
+
 
 CREATE_businesses_TABLE = """
 CREATE TABLE IF NOT EXISTS managers_and_businesses.businesses (
@@ -129,22 +151,6 @@ CREATE_businesses_TRIGGER = """
     $$;
 """
 
-CREATE_managers_TRIGGER = """
-    DO $$
-    BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_trigger
-        WHERE tgname = 'trg_update_timestamp'
-    ) THEN
-        CREATE TRIGGER trg_update_timestamp
-        BEFORE UPDATE ON managers_and_businesses.managers
-        FOR EACH ROW
-        EXECUTE PROCEDURE update_updated_at_column();
-    END IF;
-    END;
-    $$;
-"""
-
 ALTER_businesses_TABLE = """
     ALTER TABLE managers_and_businesses.businesses
     ALTER COLUMN role SET DEFAULT 'business';
@@ -158,11 +164,10 @@ async def setup_tables_managers_and_businesses(db_conn):
 
     await db_conn.execute_query(CREATE_managers_TABLE)
     await db_conn.execute_query(CREATE_managers_TRIGGER)
+    await db_conn.execute_query(ALTER_managers_TABLE)
 
     await db_conn.execute_query(CREATE_businesses_TABLE)
     await db_conn.execute_query(CREATE_businesses_TRIGGER)
-
-    await db_conn.execute_query(ALTER_managers_TABLE)
     await db_conn.execute_query(ALTER_businesses_TABLE)
 
     logging.debug(f'Все таблицы в схеме "managers_and_businesses" успешно созданы.')

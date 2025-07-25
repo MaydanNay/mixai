@@ -6,7 +6,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
 
-from src.modules.auth.auth_users.utils.token_security import get_current_user
+from src.modules.auth.auth_users.utils.auth_verification import get_current_user
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
 
 # Настройка конфигурации

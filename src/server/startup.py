@@ -40,7 +40,6 @@ scheduler.add_job(periodic_token_refresh, IntervalTrigger(days=1))
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     pool_db = await db_conn.init_db_pool()
-    logging.debug("Пул БД инициализирован и будет использоваться на протяжении всей работы приложения.")
 
     await init_db()
 
@@ -81,7 +80,6 @@ async def lifespan(app: FastAPI):
         await pool_http.aclose()
         logging.info("HTTP-клиент закрыт.")
 
-        logging.debug("Начало graceful shutdown: отмена фоновых задач и закрытие пула БД.")
         for task in (task_crm):
             task.cancel()
 

@@ -6,7 +6,7 @@ import logging
 from fastapi import HTTPException
 
 def parse_signed_request(signed_request: str, secret: str) -> dict:
-    """Разбираем signed_request от Instagram."""
+    """Разбираем signed_request от Instagram"""
     try:
         sig_encoded, payload_encoded = signed_request.split('.', 1)
 

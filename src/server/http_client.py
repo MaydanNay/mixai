@@ -4,13 +4,7 @@ from fastapi import Request
 from httpx import AsyncClient
 from httpx_retries import Retry, RetryTransport
 from httpx import AsyncClient, Timeout, Limits, AsyncHTTPTransport, HTTPStatusError, RequestError
-from tenacity import (
-    retry,
-    before_sleep_log,
-    stop_after_attempt,
-    wait_exponential,
-    retry_if_exception_type,
-)
+from tenacity import retry, before_sleep_log, stop_after_attempt, wait_exponential, retry_if_exception_type
 
 # Настраиваем таймауты
 timeout = Timeout(connect=30.0, read=15.0, write=15.0, pool=15.0,)
@@ -29,10 +23,7 @@ logger = logging.getLogger(__name__)
 @retry(
     stop=stop_after_attempt(5),
     wait=wait_exponential(multiplier=1, min=1, max=10),
-    retry=(
-        retry_if_exception_type(HTTPStatusError)
-        | retry_if_exception_type(RequestError)
-    ),
+    retry=(retry_if_exception_type(HTTPStatusError) | retry_if_exception_type(RequestError)),
     before_sleep=before_sleep_log(logger, logging.WARNING)
 )
 
@@ -40,8 +31,7 @@ def get_http_client(request: Request) -> AsyncClient:
     return request.app.state.http_client
 
 async def fetch_with_retry(url: str, params: dict) -> dict[str, Any]:
-    """Выполняет GET-запрос с повторными попытками.
-    """
+    """Выполняет GET-запрос с повторными попытками"""
     response = await client.get(url, params=params)
     response.raise_for_status()
     data = response.json()

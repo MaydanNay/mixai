@@ -18,10 +18,12 @@ class AuthValidator:
         logger.error(f"Validation error: {message}")
         return RedirectResponse(url=self.redirect_url, status_code=303)
 
+
     def validate_passwords_match(self, request: Request, password: str, confirm_password: str) -> Optional[RedirectResponse]:
         if password != confirm_password:
             return self._redirect_error(request, "Пароли не совпадают")
         return None
+
 
     def validate_password(self, request: Request, password: str) -> Optional[RedirectResponse]:
         if len(password) < 8:
@@ -38,6 +40,7 @@ class AuthValidator:
             return self._redirect_error(request, "Пароль должен содержать хотя бы одну цифру")
         return None
 
+
     def validate_email(self, request: Request, email: str) -> Optional[RedirectResponse]:
         try:
             valid = validate_email(email)
@@ -48,6 +51,7 @@ class AuthValidator:
         if not (email.endswith("@gmail.com") or email.endswith("@mail.com")):
             return self._redirect_error(request, "Email должен быть с доменом @gmail.com или @mail.com")
         return None
+
 
     def validate_phone(self, request: Request, phone: str) -> Optional[RedirectResponse]:
         try:

@@ -1,134 +1,99 @@
+import hashlib
 import logging
+import secrets
 from passlib.context import CryptContext
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_mixai.utils.token_serializer import serializer
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.clients.common.services.mailer import send_recovery_email
 
-# Инициализируем контекст для хэширования паролей с использованием bcrypt
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Конфиг
+RESET_TOKEN_TTL = 3600 
+
+# Эндпоинты
+endpoint_business = "/business/forgot-password"
 
 def create_forgot_password_router(auth_router: APIRouter, templates):
-
-    # GET – отображает страницу уведомления об отправке письма для восстановления
     @auth_router.get("/forgot-password/success", response_class=HTMLResponse)
     async def forgot_password_success(request: Request, role: str = None):
+        """Отображает страницу уведомления об отправке письма для восстановления"""
         message = request.session.pop("message", None)
-        return templates.TemplateResponse("forgot-password-success.html", {
-            "request": request, 
-            "message": message, 
-            "role": role
-        })
+        return templates.TemplateResponse("forgot-password-success.html", 
+            {"request": request, "message": message, "role": role})
 
-    # Эндпоинт
-    endpoint_business = "/business/forgot-password"
-
-    # GET – возвращает страницу восстановления пароля
     @auth_router.get(endpoint_business, response_class=HTMLResponse)
     async def forgot_password_business(request: Request):
+        """Возвращает страницу восстановления пароля"""
         error = request.session.pop("error", None)
-        return templates.TemplateResponse("/business_platform/forgot-password-business.html", {
-            "request": request,
-            "error": error,
-        })
+        phone = request.session.pop("phone", "")
+        email = request.session.pop("email", "")
+        message = request.session.pop("message", None)
+        return templates.TemplateResponse("/business_platform/forgot-password-business.html", 
+            {"request": request, "error": error, "phone": phone, "email": email, "message": message})
 
-    # POST - обрабатка данных для восстановления пароля бизнеса
     @auth_router.post(endpoint_business)
-    async def forgot_password_business(request: Request, phone: str = Form(...)):
+    async def forgot_password_business(
+        request: Request, phone: str = Form(...), email: str = Form(...)
+    ):
+        """Обрабатка данных для восстановления пароля бизнеса"""
         role = "business"
+
+        # сохраняем введённые для возврата при ошибке
+        request.session["phone"] = phone
+        request.session["email"] = email
+
         validator = AuthValidator(endpoint_business)
-        response = validator.validate_phone(request, phone)
-        if response:
+        if response := validator.validate_phone(request, phone):
             return response
         
         # Проверяем таблицу businesses
-        select_business_query = f"SELECT {role}_email FROM managers_and_businesses.businesses WHERE {role}_phone = $1;"
-        business_result = await db_conn.execute_query(select_business_query, params=(phone,))
-        if business_result:
-            email = business_result[0].get(f"{role}_email")
-        else:
-            request.session["error"] = "Пользователь с таким номером не найден"
+        row = await db_conn.execute_query("""
+            SELECT business_email FROM managers_and_businesses.businesses WHERE business_phone = $1;
+        """, params=(phone,))
+        if not row:
+            request.session["error"] = "Телефон не найден"
+            return RedirectResponse(url=endpoint_business, status_code=303)
+
+        db_email = row[0].get("business_email")
+        if db_email is None or db_email.lower() != email.lower():
+            request.session["error"] = "Email не совпадает с данными в системе"
             return RedirectResponse(url=endpoint_business, status_code=303)
         
-        if not email:
-            request.session["error"] = "Пользователь с таким номером не указал email"
-            return RedirectResponse(url=endpoint_business, status_code=303)
+        # if not business_result or not (email := business_result[0].get("business_email")):
+        #     request.session["message"] = "Если аккаунт с таким телефоном есть в системе, вы получите письмо."
+        #     return RedirectResponse(url="/forgot-password/success?role=business", status_code=303)
+
+        # Генерируем токен и сохраняем только его хеш
+        token = secrets.token_urlsafe(48)
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        expires = datetime.now(timezone.utc) + timedelta(seconds=RESET_TOKEN_TTL)
         
-        # Генерация токена восстановления
-        recovery_token = serializer.dumps({"phone": phone})
-        
-        # Генерация ссылки восстановления на основе роли
-        recovery_link = f"https://mxr.kz/business/reset-password?token={recovery_token}"
-        
-        # Отправка письма
-        send_recovery_email(email, recovery_link)
-        
-        # Маскировка email для отображения
-        at_index = email.find("@")
-        if at_index > 3:
-            masked_email = email[:3] + "****" + email[at_index:]
-        else:
-            masked_email = "****" + email[at_index:]
-        
-        # Сохранение сообщения в сессии
-        request.session["message"] = f"На почту {masked_email} отправлено сообщение для восстановления пароля"
-        request.session["role"] = role
+        # Очищаем старые токены
+        await db_conn.execute_query("""
+            DELETE FROM auth.password_reset_tokens WHERE user_phone = $1;
+        """, params=(phone,))
+
+        # Сохраняем новый
+        await db_conn.execute_query("""
+            INSERT INTO auth.password_reset_tokens 
+               (user_phone, token_hash, expires_at) 
+               VALUES ($1, $2, $3);
+        """, params=(phone, token_hash, expires))
+
+        # Формируем ссылку и отправляем письмо
+        reset_link = f"https://mxr.kz/business/reset-password?token={token}"
+        send_recovery_email(email, reset_link)
+
+        # Маскируем email и показываем успех
+        at = email.find("@")
+        masked = (email[:3] + "****" + email[at:]) if at > 3 else ("****" + email[at:])
+        request.session["message"] = f"Письмо для сброса пароля отправлено на {masked}"
+
+        # чистим сохранённые поля, чтобы форма была пустой
+        request.session.pop("phone", None)
+        request.session.pop("email", None)
+
         return RedirectResponse(url="/forgot-password/success?role=business", status_code=303)
-    
-    # Эндпоинт для менеджера
-    endpoint_manager = "/manager/forgot-password"
-
-    # GET – возвращает страницу восстановления пароля
-    @auth_router.get(endpoint_manager, response_class=HTMLResponse)
-    async def forgot_password_manager(request: Request):
-        error = request.session.pop("error", None)
-        return templates.TemplateResponse("/manager_platform/forgot-password-manager.html", {
-            "request": request,
-            "error": error,
-        })
-    
-    # POST - обрабатка данных для восстановления пароля менеджера
-    @auth_router.post(endpoint_manager)
-    async def forgot_password_manager(request: Request, phone: str = Form(...)):
-        role = "manager"
-        validator = AuthValidator(endpoint_manager)
-        response = validator.validate_phone(request, phone)
-        if response:
-            return response
-
-        # Проверяем таблицу managers
-        select_manager_query = f"SELECT {role}_email FROM managers_and_businesses.managers WHERE {role}_phone = $1;"
-        manager_result = await db_conn.execute_query(select_manager_query, params=(phone,))
-        if manager_result:
-            email = manager_result[0].get(f"{role}_email")
-        else:
-            request.session["error"] = "Пользователь с таким номером не найден"
-            return RedirectResponse(url=endpoint_manager, status_code=303)
-        
-        if not email:
-            request.session["error"] = "Пользователь с таким номером не указал email"
-            return RedirectResponse(url=endpoint_manager, status_code=303)
-        
-        # Генерация токена восстановления
-        recovery_token = serializer.dumps({"phone": phone})
-        
-        # Генерация ссылки восстановления на основе роли
-        recovery_link = f"https://mxr.kz/manager/reset-password?token={recovery_token}"
-        
-        # Отправка письма
-        send_recovery_email(email, recovery_link)
-        
-        # Маскировка email для отображения
-        at_index = email.find("@")
-        if at_index > 3:
-            masked_email = email[:3] + "****" + email[at_index:]
-        else:
-            masked_email = "****" + email[at_index:]
-        
-        # Сохранение сообщения в сессии
-        request.session["message"] = f"На почту {masked_email} отправлено сообщение для восстановления пароля"
-        request.session["role"] = role
-        return RedirectResponse(url="/forgot-password/success?role=manager", status_code=303)

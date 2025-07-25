@@ -1,11 +1,10 @@
-import os
 import httpx
 import asyncio
 import logging
 from fastapi import HTTPException
 
 async def make_api_call(url, method='GET', headers=None, params=None, json=None, retries=3):
-    """Универсальная функция для асинхронных вызовов API с повторными попытками.
+    """Универсальная функция для асинхронных вызовов API с повторными попытками
     """
     async with httpx.AsyncClient() as client:
         for attempt in range(retries):

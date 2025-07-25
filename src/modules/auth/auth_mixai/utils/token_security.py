@@ -8,7 +8,6 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from jwt import PyJWTError, ExpiredSignatureError
 
-
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 
@@ -69,7 +68,6 @@ async def store_refresh_token(token_data: dict):
     user_id = token_data.get("user_id")
     role = token_data.get("role")
 
-    # Сохраняем в БД
     try:
         await db_conn.execute_query("""
             INSERT INTO auth.refresh_tokens (jti, user_id, role, expires_at)
@@ -91,7 +89,7 @@ async def revoke_refresh_token(jti: str):
         raise
 
 
-#  Проверяем, что refresh‑token существует в БД и валиден.
+# Проверяем, что refresh‑token существует в БД и валиден.
 async def verify_refresh_token_db(jti: str):
     try:
         db_result = await db_conn.execute_query("""
@@ -138,7 +136,7 @@ async def get_current_user_optional(response: Response, access_token: str = Cook
             if None in (old_jti, phone, role, mxr, user_id):
                 return None
     
-            # проверяем в БД
+            # Проверяем в БД
             token_record = await verify_refresh_token_db(old_jti)
             if not token_record:
                 return None
@@ -146,26 +144,19 @@ async def get_current_user_optional(response: Response, access_token: str = Cook
             # отзываем старый и создаём новый batch
             await revoke_refresh_token(old_jti)
             new_jti = str(uuid4())
-            data = {
-                "jti": new_jti,
-                "phone": phone,
-                "role": role,
-                "mxr": mxr,
-                "user_id": user_id
-            }
+            data = {"jti": new_jti, "phone": phone, "role": role, "mxr": mxr, "user_id": user_id}
             new_access = create_access_token(data)
             new_refresh = create_refresh_token(data)
             await store_refresh_token(data)
 
-            # ставим куки
+            # Ставим куки
             await set_cookies(response, {"access_token":  new_access, "refresh_token": new_refresh})
 
-            # берём payload уже из нового токена
+            # Берём payload уже из нового токена
             payload = jwt.decode(new_access, SECRET_KEY, algorithms=[ALGORITHM])
         except PyJWTError:
             return None
     else:
-        # нет access_token совсем
         return None
 
     # теперь payload точно есть
@@ -176,7 +167,7 @@ async def get_current_user_optional(response: Response, access_token: str = Cook
     if None in (phone, role, mxr, user_id):
         return None
 
-    # выбираем таблицу по роли
+    # Выбираем таблицу по роли
     if role == "manager":
         query = "SELECT * FROM managers_and_businesses.managers WHERE manager_phone = $1;"
     elif role == "business":
