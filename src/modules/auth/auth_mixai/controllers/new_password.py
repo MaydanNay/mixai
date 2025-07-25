@@ -9,7 +9,7 @@ from src.database.db_connection import db_conn
 # Инициализируем контекст для хэширования паролей с использованием bcrypt
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-async def new_password(auth_router: APIRouter, templates):
+def new_password(auth_router: APIRouter, templates):
     @auth_router.get("/new-password", response_class=HTMLResponse)
     async def new_password_get(request: Request, token: str = None):
         """Отображает форму для ввода нового пароля"""
