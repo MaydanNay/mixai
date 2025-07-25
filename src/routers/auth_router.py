@@ -37,5 +37,5 @@ for role in ["business", "manager"]:
     create_login_router(auth_router, templates, role)
     create_register_router(auth_router, templates, role)
 
-create_forgot_password_router(auth_router, templates)
 new_password(auth_router, templates)
+create_forgot_password_router(auth_router, templates)
