@@ -2,7 +2,7 @@ import logging
 
 CREATE_mixlink_TABLE = """
 CREATE TABLE IF NOT EXISTS mxr.mixlink (
-    user_id SERIAL PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id SERIAL PRIMARY KEY,
     role VARCHAR(20) NOT NULL DEFAULT 'user',
 
     mxr VARCHAR(60) NOT NULL,
