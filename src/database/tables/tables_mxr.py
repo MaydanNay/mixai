@@ -12,7 +12,7 @@ ADD_CONSTRAINT = """
         ALTER TABLE mxr.mixlink
         ADD CONSTRAINT fk_mixlink_user
             FOREIGN KEY (user_id)
-            REFERENCES managers_and_businesses.users(user_id)
+            REFERENCES role.users(user_id)
             ON DELETE CASCADE;
     END IF;
     END;
