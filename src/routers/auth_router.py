@@ -7,6 +7,7 @@ from src.modules.auth.auth_mixai.controllers.login import create_login_router
 from src.modules.auth.auth_mixai.controllers.register import create_register_router
 from src.modules.auth.auth_pasiflora.controllers.auth_pasiflora import auth_pasiflora
 from src.modules.auth.auth_mixai.controllers.forgot_password import create_forgot_password_router
+from src.modules.auth.auth_mixai.controllers.new_password import new_password
 
 from src.modules.auth.auth_users.controllers.login import user_login_router
 from src.modules.auth.auth_users.controllers.register import user_register_router
@@ -37,3 +38,4 @@ for role in ["business", "manager"]:
     create_register_router(auth_router, templates, role)
 
 create_forgot_password_router(auth_router, templates)
+new_password(auth_router, templates)
