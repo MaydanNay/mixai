@@ -18,7 +18,7 @@ async def init_db():
     # Создаем таблицы
     await setup_tables_auth(db_conn)
     await setup_tables_bots(db_conn)
+    await setup_tables_role(db_conn)
     await setup_tables_mixlink(db_conn)
     await setup_tables_services(db_conn)
     await setup_tables_pasiflora(db_conn)
-    await setup_tables_role(db_conn)
