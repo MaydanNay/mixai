@@ -22,8 +22,8 @@ CREATE_reset_tokens_TABLE = """
     CREATE TABLE auth.password_reset_tokens (
         user_phone TEXT NOT NULL,
         token_hash CHAR(64) NOT NULL,
-        expires_at TIMESTAMPTZ NOT NULL
-        PRIMARY KEY(user_phone, token_hash)
+        expires_at TIMESTAMPTZ NOT NULL,
+        PRIMARY KEY (user_phone, token_hash)
     );
 """
 
