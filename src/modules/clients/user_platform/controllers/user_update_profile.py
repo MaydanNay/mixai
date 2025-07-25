@@ -128,7 +128,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         # Проверка: существует ли другой бизнес с таким же номером телефона
         existing_phone = await db_conn.execute_query("""
-            SELECT user_id FROM managers_and_businesses.users
+            SELECT user_id FROM role.users
             WHERE user_phone = $1 AND user_id != $2;
         """, (phone, user_id))
         if existing_phone:
@@ -144,7 +144,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         try:
             # Отправляем запрос на обновление данных в БД
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.users
+                UPDATE role.users
                 SET mxr = $2,
                     user_name = $3,
                     user_phone = $4,
@@ -174,14 +174,14 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         # Проверяем, существует ли бизнес с таким ID
         result = await db_conn.execute_query("""
-            SELECT 1 FROM managers_and_businesses.users WHERE user_id = $1
+            SELECT 1 FROM role.users WHERE user_id = $1
         """, (user_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.users
+                UPDATE role.users
                 SET user_profile_avatar_image = NULL
                 WHERE user_id = $1
             """, (user_id,), fetch=False)
@@ -200,14 +200,14 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         
         # Проверяем, существует ли бизнес с таким ID
         result = await db_conn.execute_query("""
-            SELECT 1 FROM managers_and_businesses.users WHERE user_id = $1
+            SELECT 1 FROM role.users WHERE user_id = $1
         """, (user_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.users
+                UPDATE role.users
                 SET user_profile_cover_image = NULL
                 WHERE user_id = $1
             """, (user_id,), fetch=False)

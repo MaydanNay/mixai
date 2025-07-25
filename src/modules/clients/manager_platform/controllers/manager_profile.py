@@ -39,7 +39,7 @@ def manager_profile(manager_router: APIRouter, templates):
 
         # Получение текущих путей изображений
         current_profile = await db_conn.execute_query("""
-            SELECT manager_profile_cover_image, manager_profile_avatar_image FROM managers_and_businesses.managers WHERE manager_id = $1
+            SELECT manager_profile_cover_image, manager_profile_avatar_image FROM role.managers WHERE manager_id = $1
         """, (manager_id,))
         cover_image = current_profile[0]["manager_profile_cover_image"] if current_profile else None
         avatar_image = current_profile[0]["manager_profile_avatar_image"] if current_profile else None
@@ -132,7 +132,7 @@ def manager_profile(manager_router: APIRouter, templates):
         # Обновление профиля в базе данных
         try:
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.managers
+                UPDATE role.managers
                 SET manager_name = $2,
                     full_name = $3,
                     manager_phone = $4,
@@ -157,7 +157,7 @@ def manager_profile(manager_router: APIRouter, templates):
         try:
             result = await db_conn.execute_query("""
                 SELECT manager_name, full_name, manager_phone, manager_email, manager_city, manager_profile_cover_image, manager_profile_avatar_image
-                FROM managers_and_businesses.managers
+                FROM role.managers
                 WHERE manager_id = $1
             """, (manager_id,))
             if result:
@@ -183,7 +183,7 @@ def manager_profile(manager_router: APIRouter, templates):
         try:
             result = await db_conn.execute_query("""
                 SELECT manager_name, full_name, manager_phone, manager_email, manager_city, cover_image, avatar_image
-                FROM managers_and_businesses.managers
+                FROM role.managers
                 WHERE manager_id = $1
             """, (manager_id,))
             if result:
@@ -208,14 +208,14 @@ def manager_profile(manager_router: APIRouter, templates):
     async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
         manager_id = str(current_user["manager_id"])
         result = await db_conn.execute_query("""
-            SELECT 1 FROM managers_and_businesses.managers WHERE manager_id = $1
+            SELECT 1 FROM role.managers WHERE manager_id = $1
         """, (manager_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.managers
+                UPDATE role.managers
                 SET avatar_image = NULL
                 WHERE manager_id = $1
             """, (manager_id,), fetch=False)
@@ -231,14 +231,14 @@ def manager_profile(manager_router: APIRouter, templates):
     async def delete_cover(current_user: dict = Depends(get_current_user_optional)):
         manager_id = str(current_user["manager_id"])
         result = await db_conn.execute_query("""
-            SELECT 1 FROM managers_and_businesses.managers WHERE manager_id = $1
+            SELECT 1 FROM role.managers WHERE manager_id = $1
         """, (manager_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.managers
+                UPDATE role.managers
                 SET manager_profile_cover_image = NULL
                 WHERE manager_id = $1
             """, (manager_id,), fetch=False)

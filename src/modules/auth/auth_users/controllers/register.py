@@ -49,7 +49,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
 
         # Определяем таблицу для поиска
         existing = await db_conn.execute_query(f"""
-            SELECT user_id FROM managers_and_businesses.users WHERE user_phone = $1;
+            SELECT user_id FROM role.users WHERE user_phone = $1;
         """, params=(phone,))
         if existing:
             request.session["error"] = "Пользователь с таким номером уже существует"
@@ -75,21 +75,26 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 async with conn.transaction():
                     # Вставляем данные пользователя
                     result = await conn.fetch("""
-                        INSERT INTO managers_and_businesses.users (
+                        INSERT INTO role.users (
                             role, mxr, user_id, user_name, user_phone, user_password)
                         VALUES ($1, $2, $3, $4, $5, $6)
                         RETURNING id, role, mxr, user_id, user_name, user_phone;
                     """, role, mxr, user_id, username, phone, hashed_password)
                     logger.info(f"Успешная регистрация: user_id={result[0].get('user_id')}, user_phone={phone}")
                     
+                    await conn.fetch("""
+                        INSERT INTO mxr.mixlink (role, mxr, user_id)
+                        VALUES ($1, $2, $3)
+                        RETURNING role, mxr, user_id;
+                    """, role, mxr, user_id)
+                                
                     # Сохраняем refresh-token
                     now = datetime.now(timezone.utc)
                     expires_at = now + timedelta(days=int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS")))
-                    insert_token_query = """
+                    await conn.execute("""
                         INSERT INTO auth.refresh_tokens (jti, user_id, role, expires_at)
                         VALUES ($1, $2, $3, $4);
-                    """
-                    await conn.execute(insert_token_query, token_data.get("jti"), token_data.get("user_id"), token_data.get("role"), expires_at)
+                    """, token_data.get("jti"), token_data.get("user_id"), token_data.get("role"), expires_at)
         except Exception as e:
             logging.error(f"Ошибка в транзакции регистрации: {e}")
             request.session["error"] = f"Ошибка при регистрации: {str(e)}"

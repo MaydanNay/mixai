@@ -51,7 +51,7 @@ def create_forgot_password_router(auth_router: APIRouter, templates):
         
         # Проверяем таблицу businesses
         row = await db_conn.execute_query("""
-            SELECT business_email FROM managers_and_businesses.businesses WHERE business_phone = $1;
+            SELECT business_email FROM role.businesses WHERE business_phone = $1;
         """, params=(phone,))
         if not row:
             request.session["error"] = "Телефон не найден"

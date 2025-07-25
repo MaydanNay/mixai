@@ -25,7 +25,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         password = form_data.password
 
         result = await db_conn.execute_query("""
-            SELECT * FROM managers_and_businesses.users WHERE user_phone = $1;
+            SELECT * FROM role.users WHERE user_phone = $1;
         """, params=(phone,))
         if not result:
             request.session["error"] = "Пользователь с таким номером не зарегистрирован"
@@ -61,7 +61,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
 
         # Обновляем user_id в БД
         await db_conn.execute_query("""
-            UPDATE managers_and_businesses.users SET user_id = $1 WHERE user_phone = $2;
+            UPDATE role.users SET user_id = $1 WHERE user_phone = $2;
         """, params=(user_id, phone))
 
         response = RedirectResponse(url="/profile", status_code=303)

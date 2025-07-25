@@ -1,7 +1,7 @@
 import logging
 
 CREATE_users_TABLE = """
-CREATE TABLE IF NOT EXISTS managers_and_businesses.users (
+CREATE TABLE IF NOT EXISTS role.users (
     id SERIAL PRIMARY KEY,
     role VARCHAR(20) NOT NULL,
     mxr VARCHAR(60) NOT NULL,
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.users (
 
 
 CREATE_managers_TABLE = """
-CREATE TABLE IF NOT EXISTS managers_and_businesses.managers (
+CREATE TABLE IF NOT EXISTS role.managers (
     id SERIAL PRIMARY KEY,
     role VARCHAR(20) NOT NULL,
     mxr VARCHAR(60) NOT NULL,
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS managers_and_businesses.managers (
 """
 
 ALTER_managers_TABLE = """
-    ALTER TABLE managers_and_businesses.managers
+    ALTER TABLE role.managers
     ALTER COLUMN role SET DEFAULT 'manager';
 """
 
@@ -59,7 +59,7 @@ CREATE_managers_TRIGGER = """
         WHERE tgname = 'trg_update_timestamp'
     ) THEN
         CREATE TRIGGER trg_update_timestamp
-        BEFORE UPDATE ON managers_and_businesses.managers
+        BEFORE UPDATE ON role.managers
         FOR EACH ROW
         EXECUTE PROCEDURE update_updated_at_column();
     END IF;
@@ -70,7 +70,7 @@ CREATE_managers_TRIGGER = """
 
 
 CREATE_businesses_TABLE = """
-CREATE TABLE IF NOT EXISTS managers_and_businesses.businesses (
+CREATE TABLE IF NOT EXISTS role.businesses (
     id SERIAL PRIMARY KEY,
     role VARCHAR(20) NOT NULL,
     mxr VARCHAR(60) NOT NULL,
@@ -137,7 +137,7 @@ CREATE_businesses_TRIGGER = """
         WHERE tgname = 'trg_update_timestamp'
     ) THEN
         CREATE TRIGGER trg_update_timestamp
-        BEFORE UPDATE ON managers_and_businesses.businesses
+        BEFORE UPDATE ON role.businesses
         FOR EACH ROW
         EXECUTE PROCEDURE update_updated_at_column();
     END IF;
@@ -146,11 +146,11 @@ CREATE_businesses_TRIGGER = """
 """
 
 ALTER_businesses_TABLE = """
-    ALTER TABLE managers_and_businesses.businesses
+    ALTER TABLE role.businesses
     ALTER COLUMN role SET DEFAULT 'business';
 """
 
-async def setup_tables_managers_and_businesses(db_conn):
+async def setup_tables_role(db_conn):
     """Создает таблицы в БД, если они еще не существуют"""
     await db_conn.execute_query(CREATE_update_at_FUNCTION)
 
@@ -164,4 +164,4 @@ async def setup_tables_managers_and_businesses(db_conn):
     await db_conn.execute_query(CREATE_businesses_TRIGGER)
     await db_conn.execute_query(ALTER_businesses_TABLE)
 
-    logging.debug(f'Все таблицы в схеме "managers_and_businesses" успешно созданы.')
+    logging.debug(f'Все таблицы в схеме "role" успешно созданы.')

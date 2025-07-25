@@ -10,7 +10,7 @@ async def get_business_product(agent_id):
     products_list = []
     row = await db_conn.execute_query("""
         SELECT business_products
-        FROM managers_and_businesses.businesses
+        FROM role.businesses
         WHERE agent_id = $1
     """, (agent_id,))
     if row and row[0].get("business_products") is not None:

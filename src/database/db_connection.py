@@ -55,7 +55,7 @@ class Database:
 
     async def _init_connection(self, conn: asyncpg.Connection) -> None:
         """Инициализирует подключение, устанавливая схему по умолчанию"""
-        await conn.execute('SET search_path TO bots, managers_and_businesses, services, pasiflora;')
+        await conn.execute('SET search_path TO bots, role, services, pasiflora;')
 
     async def execute_query(self, query: str, params: Optional[Tuple[Any, ...]] = None, fetch: bool = True) -> Any:
         """Выполняет SQL-запрос с использованием asyncpg"""

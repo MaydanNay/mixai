@@ -25,7 +25,7 @@ def create_login_router(auth_router: APIRouter, templates, role: str) -> APIRout
         table = "businesses" if role == "business" else "managers"
 
         result = await db_conn.execute_query(
-            f"SELECT * FROM managers_and_businesses.{table} WHERE {role}_phone = $1;", 
+            f"SELECT * FROM role.{table} WHERE {role}_phone = $1;", 
             params=(phone,))
         if not result:
             error_msg = (
@@ -65,7 +65,7 @@ def create_login_router(auth_router: APIRouter, templates, role: str) -> APIRout
 
         # Обновляем user_id в БД (business_id или manager_id)
         await db_conn.execute_query(
-            f"UPDATE managers_and_businesses.{table} SET {role}_id = $1 WHERE {role}_phone = $2;", 
+            f"UPDATE role.{table} SET {role}_id = $1 WHERE {role}_phone = $2;", 
             params=(user_id, phone))
 
         response = RedirectResponse(url=f"/mxr", status_code=303)

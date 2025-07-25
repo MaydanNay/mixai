@@ -169,9 +169,9 @@ async def get_current_user_optional(response: Response, access_token: str = Cook
 
     # Выбираем таблицу по роли
     if role == "manager":
-        query = "SELECT * FROM managers_and_businesses.managers WHERE manager_phone = $1;"
+        query = "SELECT * FROM role.managers WHERE manager_phone = $1;"
     elif role == "business":
-        query = "SELECT * FROM managers_and_businesses.businesses WHERE business_phone = $1;"
+        query = "SELECT * FROM role.businesses WHERE business_phone = $1;"
     else:
         return None
     

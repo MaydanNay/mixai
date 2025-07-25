@@ -1,4 +1,4 @@
-# REFERENCES managers_and_businesses.businesses(business_id)
+# REFERENCES role.businesses(business_id)
 
 # Создание таблицы agent_instructions
 CREATE_agent_instructions_TABLE = '''

@@ -15,7 +15,7 @@ ALTER_refresh_tokens_TABLE = """
     ALTER TABLE auth.refresh_tokens
     ADD CONSTRAINT fk_refresh_user
     FOREIGN KEY (user_id)
-    REFERENCES managers_and_businesses.businesses(business_id);
+    REFERENCES role.businesses(business_id);
 """
 
 CREATE_reset_tokens_TABLE = """
@@ -33,4 +33,4 @@ async def setup_tables_auth(db_conn):
     await db_conn.execute_query(CREATE_refresh_tokens_TABLE)
     await db_conn.execute_query(CREATE_reset_tokens_TABLE)
 
-    logging.debug(f'Все таблицы в схеме "managers_and_businesses" успешно созданы.')
+    logging.debug(f'Все таблицы в схеме "role" успешно созданы.')

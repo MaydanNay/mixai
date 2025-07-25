@@ -4,7 +4,7 @@ ADD_CONSTRAINT = """
     ALTER TABLE mxr.mixlink
     ADD CONSTRAINT fk_mixlink_user
         FOREIGN KEY (user_id)
-        REFERENCES managers_and_businesses.users(user_id)
+        REFERENCES role.users(user_id)
         ON DELETE CASCADE
         ON UPDATE CASCADE;
 """
@@ -61,7 +61,7 @@ CREATE_mixlink_TRIGGER = """
         WHERE tgname = 'trg_update_timestamp'
     ) THEN
         CREATE TRIGGER trg_update_timestamp
-        BEFORE UPDATE ON managers_and_businesses.businesses
+        BEFORE UPDATE ON role.businesses
         FOR EACH ROW
         EXECUTE PROCEDURE update_updated_at_column();
     END IF;

@@ -51,9 +51,9 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
 
         # Определяем таблицу для поиска (business или managers)
         table = "businesses" if role == "business" else "managers"
-        # check_query = f"SELECT {role}_id FROM managers_and_businesses.{table} WHERE {role}_phone = $1;"
+        # check_query = f"SELECT {role}_id FROM role.{table} WHERE {role}_phone = $1;"
         existing = await db_conn.execute_query(f"""
-            SELECT {role}_id FROM managers_and_businesses.{table} WHERE {role}_phone = $1;
+            SELECT {role}_id FROM role.{table} WHERE {role}_phone = $1;
         """, params=(phone,))
         if existing:
             error_msg = (
@@ -81,7 +81,7 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
         # Вставка данных в базу данных
         if role == "business":
             insert_user_query = f"""
-                INSERT INTO managers_and_businesses.businesses (role, manager, mxr, {role}_id, 
+                INSERT INTO role.businesses (role, manager, mxr, {role}_id, 
                 {role}_name, {role}_phone, {role}_email, {role}_password)
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                 RETURNING id, role, manager, mxr, {role}_id, {role}_name, {role}_phone, {role}_email;
@@ -89,7 +89,7 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
             user_params = (role, None, mxr, user_id, username, phone, email, hashed_password)
         else:
             insert_user_query = f"""
-                INSERT INTO managers_and_businesses.managers (role, {role}_id, {role}_name, {role}_phone, {role}_email, {role}_password)
+                INSERT INTO role.managers (role, {role}_id, {role}_name, {role}_phone, {role}_email, {role}_password)
                 VALUES ($1, $2, $3, $4, $5, $6)
                 RETURNING id, role, {role}_id, {role}_name, {role}_phone, {role}_email;
             """

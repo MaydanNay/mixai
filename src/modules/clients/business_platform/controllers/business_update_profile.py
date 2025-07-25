@@ -129,7 +129,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
 
         # Проверка: существует ли другой бизнес с таким же номером телефона
         check_phone_query = """
-            SELECT business_id FROM managers_and_businesses.businesses
+            SELECT business_id FROM role.businesses
             WHERE business_phone = $1 AND business_id != $2;
         """
         existing_phone = await db_conn.execute_query(check_phone_query, (phone, business_id))
@@ -139,7 +139,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
 
         # Обновление профиля в базе данных
         query = """
-            UPDATE managers_and_businesses.businesses
+            UPDATE role.businesses
             SET mxr = $2,
                 business_name = $3,
                 business_owner_name = $4,
@@ -176,13 +176,13 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         business_id = current_user.get("business_id")
 
         # Проверяем, существует ли бизнес с таким ID
-        result = await db_conn.execute_query("SELECT 1 FROM managers_and_businesses.businesses WHERE business_id = $1", (business_id,))
+        result = await db_conn.execute_query("SELECT 1 FROM role.businesses WHERE business_id = $1", (business_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         # Удаляем аватар из базы данных
         query = """
-            UPDATE managers_and_businesses.businesses
+            UPDATE role.businesses
             SET business_profile_avatar_image = NULL
             WHERE business_id = $1
         """
@@ -198,13 +198,13 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         business_id = current_user.get("business_id")        
         
         # Проверяем, существует ли бизнес с таким ID
-        result = await db_conn.execute_query("SELECT 1 FROM managers_and_businesses.businesses WHERE business_id = $1", (business_id,))
+        result = await db_conn.execute_query("SELECT 1 FROM role.businesses WHERE business_id = $1", (business_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         # Удаляем обложку из базы данных
         query = """
-            UPDATE managers_and_businesses.businesses
+            UPDATE role.businesses
             SET business_profile_cover_image = NULL
             WHERE business_id = $1
         """

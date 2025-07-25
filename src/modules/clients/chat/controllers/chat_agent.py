@@ -69,7 +69,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         
         # Берём agent_id из БД
         result = await db_conn.execute_query("""
-            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
+            SELECT agent_id FROM role.businesses WHERE business_id = $1
         """, params=(business_id,))
         if not result or not result[0]["agent_id"]:
             await websocket.close(code=1008)
@@ -130,7 +130,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         
         # Получаем agent_id
         row = await db_conn.execute_query("""
-            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id=$1
+            SELECT agent_id FROM role.businesses WHERE business_id=$1
         """, params=(business_id,))
         if not row or not row[0]["agent_id"]:
             raise HTTPException(404, "Agent not found")
@@ -172,7 +172,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         
         # Получаем agent_id
         result = await db_conn.execute_query("""
-            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
+            SELECT agent_id FROM role.businesses WHERE business_id = $1
         """, params=(business_id,))
         if not result or not result[0]["agent_id"]:
             raise HTTPException(status_code=404, detail="Agent not found")

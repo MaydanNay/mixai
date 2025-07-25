@@ -102,7 +102,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         # Обновим таблицу businesses
         try:
             await db_conn.execute_query("""
-                UPDATE managers_and_businesses.businesses
+                UPDATE role.businesses
                 SET agent_id = $1
                 WHERE business_id = $2;
             """, params=(agent_id, business_id), fetch=False)

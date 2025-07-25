@@ -70,7 +70,7 @@ async def get_current_user(
     # Выполнение запроса к БД
     try:
         rows = await db_conn.execute_query("""
-            SELECT * FROM managers_and_businesses.users WHERE user_phone = $1;
+            SELECT * FROM role.users WHERE user_phone = $1;
         """, params=(phone,))
     except Exception as e:
         logging.error(f"Ошибка при получении данных пользователя с phone {phone}: {e}")

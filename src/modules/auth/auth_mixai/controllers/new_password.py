@@ -66,7 +66,7 @@ def new_password(auth_router: APIRouter, templates):
         # Обновляем пароль
         hashed = pwd_context.hash(new_password)
         await db_conn.execute_query("""
-            UPDATE managers_and_businesses.businesses SET business_password = $1 WHERE business_phone = $2;
+            UPDATE role.businesses SET business_password = $1 WHERE business_phone = $2;
         """, params=(hashed, phone))
 
         # Удаляем все токены для этого телефона

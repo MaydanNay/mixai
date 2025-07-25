@@ -25,7 +25,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
         # Получаем данные профиля, чтобы узнать, установлен ли аватар
         query = """
             SELECT manager_profile_avatar_image 
-            FROM managers_and_businesses.managers
+            FROM role.managers
             WHERE manager_id = $1
         """
         result = await db_conn.execute_query(query, (manager_id,))

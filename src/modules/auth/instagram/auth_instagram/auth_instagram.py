@@ -120,7 +120,7 @@ def auth_instagram(private_router: APIRouter):
 
         # Берём agent_id из БД
         rows = await db_conn.execute_query("""
-            SELECT agent_id FROM managers_and_businesses.businesses WHERE business_id = $1
+            SELECT agent_id FROM role.businesses WHERE business_id = $1
         """, params=(business_id,))
         agent_id = rows[0]["agent_id"]
         if not agent_id:
