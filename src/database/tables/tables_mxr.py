@@ -20,27 +20,27 @@ ADD_CONSTRAINT = """
 """
 
 CREATE_mixlink_TABLE = """
-CREATE TABLE IF NOT EXISTS mxr.mixlink (
-    id SERIAL PRIMARY KEY,
-    role VARCHAR(20) NOT NULL DEFAULT 'user',
-    mxr VARCHAR(60) NOT NULL,
-    user_id UUID NOT NULL UNIQUE,
-    
-    mixlink_name VARCHAR(255),
-    mixlink_niche TEXT,
-    mixlink_description TEXT,
-    
-    links JSONB DEFAULT '[]'::jsonb,
-    blocks JSONB DEFAULT '[]'::jsonb,
-    products JSONB DEFAULT '[]'::jsonb,
+    CREATE TABLE IF NOT EXISTS mxr.mixlink (
+        id SERIAL PRIMARY KEY,
+        role VARCHAR(20) NOT NULL DEFAULT 'user',
+        mxr VARCHAR(60) NOT NULL UNIQUE,
+        user_id UUID NOT NULL UNIQUE,
+        
+        mixlink_name VARCHAR(255),
+        mixlink_niche TEXT,
+        mixlink_description TEXT,
+        
+        links JSONB DEFAULT '[]'::jsonb,
+        blocks JSONB DEFAULT '[]'::jsonb,
+        products JSONB DEFAULT '[]'::jsonb,
 
-    profile_avatar_image TEXT,
-    profile_cover_image TEXT,
-    profile_cover_position TEXT DEFAULT '0px 0px',
+        profile_avatar_image TEXT,
+        profile_cover_image TEXT,
+        profile_cover_position TEXT DEFAULT '0px 0px',
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
 """
 
 CREATE_update_at_FUNCTION = """

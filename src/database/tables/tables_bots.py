@@ -1,5 +1,3 @@
-# REFERENCES role.businesses(business_id)
-
 # Создание таблицы agent_instructions
 CREATE_agent_instructions_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_instructions(
@@ -183,7 +181,6 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(DROP_update_agent_instructions_updated_at_FUNCTION)
     await db_conn.execute_query(CREATE_update_agent_instructions_updated_at_FUNCTION)
     await db_conn.execute_query(CREATE_trg_agent_instructions_before_update_TRIGGER)
-
 
     await db_conn.execute_query(CREATE_bot_customers_TABLE)
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
