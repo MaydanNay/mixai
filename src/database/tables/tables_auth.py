@@ -10,7 +10,7 @@ CREATE_refresh_tokens_TABLE = """
         revoked BOOLEAN NOT NULL DEFAULT FALSE
     );
 """
-# -- При единой таблице users (например, businesses):
+# -- При единой таблице users:
 ALTER_refresh_tokens_TABLE = """
     ALTER TABLE auth.refresh_tokens
     ADD CONSTRAINT fk_refresh_user

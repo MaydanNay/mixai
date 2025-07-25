@@ -78,20 +78,17 @@ class Database:
                 raise
 
 # Создаем экземпляр класса
-# db_conn = Database()
-
-# Создаем экземпляр класса
 db_conn = Database(prefix="")
 db_replica = Database(prefix="REPLICA_")
 
 async def dual_execute(query: str, params=None, fetch=True):
-    # сначала пишем/читаем из главной
+    # Сначала пишем / читаем из главной
     is_select = query.lstrip().lower().startswith("select")
     main_res = await db_conn.execute_query(query, params, fetch=is_select)
     
-    # затем зеркалим в реплику (с флагом fetch=False, если это не SELECT)
+    # Затем зеркалим в реплику (с флагом fetch=False, если это не SELECT)
     if query.strip().lower().startswith("select"):
-        # не дублируем чтения
+        # Не дублируем чтения
         return main_res
     if not is_select:
         await db_replica.execute_query(query, params, fetch=False)
