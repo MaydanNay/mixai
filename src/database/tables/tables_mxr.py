@@ -1,12 +1,22 @@
 import logging
 
 ADD_CONSTRAINT = """
-    ALTER TABLE mxr.mixlink
-    ADD CONSTRAINT fk_mixlink_user
-        FOREIGN KEY (user_id)
-        REFERENCES role.users(user_id)
-        ON DELETE CASCADE
-        ON UPDATE CASCADE;
+    DO $$
+    BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'fk_mixlink_user'
+        AND conrelid = 'mxr.mixlink'::regclass
+    ) THEN
+        ALTER TABLE mxr.mixlink
+        ADD CONSTRAINT fk_mixlink_user
+            FOREIGN KEY (user_id)
+            REFERENCES managers_and_businesses.users(user_id)
+            ON DELETE CASCADE;
+    END IF;
+    END;
+    $$;
 """
 
 CREATE_mixlink_TABLE = """
