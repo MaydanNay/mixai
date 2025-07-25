@@ -62,10 +62,6 @@ def create_forgot_password_router(auth_router: APIRouter, templates):
             request.session["error"] = "Email не совпадает с данными в системе"
             return RedirectResponse(url=endpoint_business, status_code=303)
         
-        # if not business_result or not (email := business_result[0].get("business_email")):
-        #     request.session["message"] = "Если аккаунт с таким телефоном есть в системе, вы получите письмо."
-        #     return RedirectResponse(url="/forgot-password/success?role=business", status_code=303)
-
         # Генерируем токен и сохраняем только его хеш
         token = secrets.token_urlsafe(48)
         token_hash = hashlib.sha256(token.encode()).hexdigest()
@@ -84,7 +80,7 @@ def create_forgot_password_router(auth_router: APIRouter, templates):
         """, params=(phone, token_hash, expires))
 
         # Формируем ссылку и отправляем письмо
-        reset_link = f"https://mxr.kz/business/reset-password?token={token}"
+        reset_link = f"https://mxr.kz/new-password?token={token}"
         send_recovery_email(email, reset_link)
 
         # Маскируем email и показываем успех
