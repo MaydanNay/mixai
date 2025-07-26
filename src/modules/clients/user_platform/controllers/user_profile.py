@@ -15,7 +15,7 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 
 def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     @user_router.get("/profile", response_class=HTMLResponse)
-    async def user_profile(request: Request, current_user: dict = Depends(get_current_user)):
+    async def get_user_profile(request: Request, current_user: dict = Depends(get_current_user)):
         try:
             if current_user:
                 is_owner = bool(current_user.get("mxr"))
