@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_users.utils.auth_verification import get_current_user
+from src.modules.auth.auth_users.utils.auth_verification import get_current_user, get_optional_user
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business"
@@ -109,7 +109,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
 
     @mix_link.get("/mxr", response_class=HTMLResponse)
-    async def _get_mxr(request: Request, current_user: dict = Depends(get_current_user)):
+    async def _get_mxr(request: Request, current_user: dict = Depends(get_optional_user)):
         if current_user is None:
             return RedirectResponse(url="/login", status_code=303)
         

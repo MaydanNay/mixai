@@ -110,3 +110,18 @@ async def get_current_user(
     logging.info(f"[ПРОВЕРКА] user: {json.dumps(user, indent=4, ensure_ascii=False, default=str)}")
 
     return user
+
+
+from typing import Optional
+from fastapi import Cookie, Response
+
+async def get_optional_user(
+    response: Response,
+    access_token: str = Cookie(None),
+    refresh_token: str = Cookie(None)
+) -> Optional[Dict]:
+    """Пытаемся вытащить current_user, но в случае ошибки — возвращаем None вместо 401."""
+    try:
+        return await get_current_user(response, access_token, refresh_token)
+    except HTTPException:
+        return None
