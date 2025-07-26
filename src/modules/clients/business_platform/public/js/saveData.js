@@ -98,7 +98,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 body: formData,
             });
             if (response.ok) {
-                window.location.href = '/business-profile';
+                window.location.href = '/business/profile';
             } else {
                 const errorData = await response.json();
                 console.error('Ошибка при сохранении профиля:', errorData.detail);

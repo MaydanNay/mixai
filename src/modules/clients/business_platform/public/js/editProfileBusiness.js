@@ -10,7 +10,7 @@ function updateDeleteButtons() {
 
 document.addEventListener("DOMContentLoaded", async function () {
     try {
-        const response = await fetch('/business-profile-data');
+        const response = await fetch('/business/profile-data');
         if (!response.ok) {
             throw new Error('Не удалось загрузить данные профиля');
         }

@@ -14,7 +14,7 @@ ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 def business_profile(business_router: APIRouter, templates: Jinja2Templates):
-    @business_router.get("/business-profile", response_class=HTMLResponse)
+    @business_router.get("/business/profile", response_class=HTMLResponse)
     async def business_profile(request: Request, current_user: dict = Depends(get_current_business)):
         try:
             if current_user:
@@ -36,7 +36,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
 
 
-    @business_router.get("/business-profile-data")
+    @business_router.get("/business/profile-data")
     async def get_business_profile_data(request: Request, current_user: dict = Depends(get_current_business)):
         return {
             "username": current_user.get("business_name") or "",
