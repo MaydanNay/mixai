@@ -83,15 +83,15 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         VALUES ($1, $2, $3, $4, $5, $6, $7)
                         RETURNING id, role, manager_id, manager_name, manager_phone;
                     """, role, user_id, manager_id, username, phone, hashed_password)
-                    new_manager_id = result["manager_id"]
-                    logger.info(f"Успешная регистрация: manager_id={result[0].get('manager_id')}, manager_phone={phone}")
+                    manager_id = result[0].get("manager_id")
+                    logger.info(f"Успешная регистрация: manager_id={manager_id}, manager_phone={phone}")
                     
                     # Обновляем пользователя
                     await conn.execute("""
                         UPDATE role.users
                         SET is_manager = TRUE, manager_id = $1
                         WHERE user_phone = $2;
-                    """, new_manager_id, user_phone)
+                    """, manager_id, user_phone)
 
                     # Сохраняем refresh-token
                     now = datetime.now(timezone.utc)
