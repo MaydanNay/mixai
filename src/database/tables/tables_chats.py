@@ -35,22 +35,21 @@ CREATE_CONTACT_MESSAGES_TABLE = """
     );
 """
 
-ALTER_CONTACTS_CONSTRAINT = """
-    ALTER TABLE IF EXISTS chats.contacts
-    ADD CONSTRAINT IF NOT EXISTS uniq_user_contact
-    UNIQUE (user_id, contact_id);
+CREATE_UNIQ_CONTACTS_IDX = """
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_user_contact_idx
+  ON chats.contacts(user_id, contact_id);
 """
-CREATE_INDEX_CONTACTS_USER_ID = """
+CREATE_IDX_CONTACTS_USER_ID = """
     CREATE INDEX IF NOT EXISTS idx_contacts_user_id
-    ON chats.contacts(user_id);
+        ON chats.contacts(user_id);
 """
-CREATE_INDEX_CONTACTS_CONTACT_ID = """
+CREATE_IDX_CONTACTS_CONTACT_ID = """
     CREATE INDEX IF NOT EXISTS idx_contacts_contact_id
-    ON chats.contacts(contact_id);
+        ON chats.contacts(contact_id);
 """
-CREATE_INDEX_MSG_CONTACT_CREATED = """
+CREATE_IDX_MSG_CONTACT_CREATED = """
     CREATE INDEX IF NOT EXISTS idx_msg_contact_created
-    ON chats.contact_messages(contact_id, created_at DESC);
+        ON chats.contact_messages(contact_id, created_at DESC);
 """
 
 async def setup_tables_chats(db_conn):
@@ -58,7 +57,7 @@ async def setup_tables_chats(db_conn):
     """
     await db_conn.execute_query(CREATE_CONTACTS_TABLE)
     await db_conn.execute_query(CREATE_CONTACT_MESSAGES_TABLE)
-    await db_conn.execute_query(ALTER_CONTACTS_CONSTRAINT)
-    await db_conn.execute_query(CREATE_INDEX_CONTACTS_USER_ID)
-    await db_conn.execute_query(CREATE_INDEX_CONTACTS_CONTACT_ID)
-    await db_conn.execute_query(CREATE_INDEX_MSG_CONTACT_CREATED)
+    await db_conn.execute_query(CREATE_UNIQ_CONTACTS_IDX)
+    await db_conn.execute_query(CREATE_IDX_CONTACTS_USER_ID)
+    await db_conn.execute_query(CREATE_IDX_CONTACTS_CONTACT_ID)
+    await db_conn.execute_query(CREATE_IDX_MSG_CONTACT_CREATED)
