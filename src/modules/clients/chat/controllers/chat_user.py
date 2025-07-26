@@ -76,7 +76,7 @@ async def a(user_id):
             ORDER BY created_at DESC
             LIMIT 1
         ) lm ON TRUE
-        WHERE bc.user_id = $1
+        WHERE ct.user_id = $1
         ORDER BY lm.created_at DESC
     ''', params=(user_id,), fetch=True)
     
