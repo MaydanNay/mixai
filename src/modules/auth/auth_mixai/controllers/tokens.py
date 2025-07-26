@@ -48,7 +48,7 @@ def refresh_tokens(private_router: APIRouter):
             "phone": phone,
             "mxr": mxr,
             "jti": new_jti,
-            "active_role": "user",
+            "active_role": role,
             "accounts": {
                 "user": user_id,
                 "business": None,

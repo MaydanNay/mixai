@@ -146,7 +146,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
             "phone": phone,
             "mxr": mxr,
             "jti": jti,
-            "active_role": "user",
+            "active_role": role,
             "accounts": {
                 "user": None,
                 "business": business_id,

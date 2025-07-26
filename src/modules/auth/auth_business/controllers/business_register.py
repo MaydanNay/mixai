@@ -19,7 +19,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/business/register", response_class=HTMLResponse)
     async def get_register(request: Request):
         error = request.session.pop("error", None)
-        
+
         return templates.TemplateResponse("register-business.html", {"request": request, "error": error})
     
     @auth_router.post("/business/register")
@@ -81,7 +81,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "phone": owner_phone,
             "mxr": mxr,
             "jti": jti,
-            "active_role": "user",
+            "active_role": role,
             "accounts": {
                 "user": None,
                 "business": business_id,
@@ -96,7 +96,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             await store_refresh_token(token_data)
         except Exception as e:
             request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
-            return RedirectResponse(url="/login", status_code=303)
+            return RedirectResponse(url="/business/register", status_code=303)
         
         # Получаем пул соединений
         pool = await db_conn.init_db_pool()

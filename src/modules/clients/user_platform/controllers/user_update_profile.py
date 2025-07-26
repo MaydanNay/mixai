@@ -146,7 +146,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             "phone": phone,
             "mxr": mxr,
             "jti": jti,
-            "active_role": "user",
+            "active_role": role,
             "accounts": {
                 "user": user_id,
                 "business": None,

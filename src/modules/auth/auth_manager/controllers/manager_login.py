@@ -53,7 +53,7 @@ def manager_login_router(auth_router: APIRouter, templates) -> APIRouter:
             "phone": phone,
             "mxr": mxr,
             "jti": jti,
-            "active_role": "user",
+            "active_role": role,
             "accounts": {
                 "user": None,
                 "business": None,
