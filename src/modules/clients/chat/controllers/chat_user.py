@@ -66,12 +66,12 @@ async def a(user_id):
             FROM (
                 SELECT 'contact' as role, contact_message as message, created_at
                 FROM chats.contact_messages ctm
-                WHERE ctm.contact_id = bc.contact_id AND ctm.contact_message IS NOT NULL
+                WHERE ctm.contact_id = ct.contact_id AND ctm.contact_message IS NOT NULL
                 UNION ALL
                                             
                 SELECT 'user' as role, user_response as message, created_at
                 FROM chats.contact_messages ctm
-                WHERE ctm.contact_id = bc.contact_id AND ctm.user_response IS NOT NULL
+                WHERE ctm.contact_id = ct.contact_id AND ctm.user_response IS NOT NULL
             ) all_messages
             ORDER BY created_at DESC
             LIMIT 1
