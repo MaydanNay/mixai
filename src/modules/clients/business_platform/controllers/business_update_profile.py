@@ -23,7 +23,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
 
     @business_router.post("/update-business-profile")
     async def update_business_profile(
-        response: Response,
+        # response: Response,
         username: str = Form(...),
         mxr: str = Form(...),
         fullname: str = Form(...),
@@ -155,11 +155,12 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
                     updated_at = NOW()
                 WHERE business_id = $1
             """, params = (business_id, mxr, username, fullname, phone, email, city, current_cover, current_avatar), fetch=False)
-        
+
+            response = JSONResponse({"message": "Профиль успешно обновлён"})
             # Сохранение куки
             await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
 
-            return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
+            return response
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
         
