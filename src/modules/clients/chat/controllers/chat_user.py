@@ -161,7 +161,7 @@ async def insert_contacts(
         logging.exception(f"[insert_bot_customers] {e}")
 
 
-def chat(mixs_router: APIRouter, templates):
+def chat_user(mixs_router: APIRouter, templates):
     @mixs_router.get("/api/chats")
     async def chat_get(current_user: dict = Depends(get_current_user)):
         if current_user is None:

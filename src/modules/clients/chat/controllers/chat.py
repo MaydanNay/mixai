@@ -169,7 +169,7 @@ async def insert_bot_customers(
 
 
 def chat(mixs_router: APIRouter, templates):
-    @mixs_router.get("/api/chats")
+    @mixs_router.get("/business/api/chats")
     async def chat_get(current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
             return RedirectResponse(url="/business/login", status_code=303)
@@ -186,7 +186,7 @@ def chat(mixs_router: APIRouter, templates):
 
         return ready
 
-    @mixs_router.get("/chats")
+    @mixs_router.get("/business/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
         if current_user is None:
             return RedirectResponse(url="/business/login", status_code=303)
