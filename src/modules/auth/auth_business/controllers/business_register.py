@@ -17,16 +17,17 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def create_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/business/register", response_class=HTMLResponse)
-    async def get_register(request: Request):
+    async def get_register(request: Request, current_user: dict = Depends(get_current_user)):
         error = request.session.pop("error", None)
-        return templates.TemplateResponse("register-business.html", {"request": request, "error": error})
+        user_phone = str(current_user.get("user_phone"))
+
+        return templates.TemplateResponse("register-business.html", {"request": request, "user_phone": user_phone, "error": error})
 
     @auth_router.post("/business/register")
     async def post_register(
         request: Request,
         username: str = Form(...),
         phone: str = Form(...),
-        email: str = Form(...),
         niche: str = Form(...),
         password: str = Form(...),
         confirm_password: str = Form(...),
@@ -45,8 +46,6 @@ def create_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 response = validate(request, password, confirm_password)
             elif validate == validator.validate_password:
                 response = validate(request, password)
-            elif validate == validator.validate_email:
-                response = validate(request, email)
             else:
                 response = validate(request, phone)
             if response:
@@ -86,10 +85,10 @@ def create_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     # Вставляем данные пользователя
                     result = await conn.fetch("""
                         INSERT INTO role.businesses (
-                            role, manager, mxr, user_id, business_owner_name, business_owner_phone, business_id, business_name, business_phone, business_email, business_password, business_niche)
-                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-                        RETURNING id, role, manager, mxr, business_id, business_name, business_phone, business_email;
-                    """, role, None, mxr, user_id, user_name, user_phone, business_id, username, phone, email, hashed_password, niche)
+                            role, manager, mxr, user_id, business_owner_name, business_owner_phone, business_id, business_name, business_phone, business_password, business_niche)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                        RETURNING id, role, manager, mxr, business_id, business_name, business_phone;
+                    """, role, None, mxr, user_id, user_name, user_phone, business_id, username, phone, hashed_password, niche)
                     logger.info(f"Успешная регистрация: business_id={result[0].get('business_id')}, business_phone={phone}")
                     
                     # Сохраняем refresh-token
