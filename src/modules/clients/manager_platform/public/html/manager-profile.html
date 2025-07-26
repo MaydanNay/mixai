@@ -12,7 +12,7 @@
 
 <!-- Подключение основной контент для этой страницы -->
 {% block content %}
-    <div class="header">
+    <!-- <div class="header">
         <div class="header-title">Учетная запись</div>
         <div class="header-right">
             <button class="notification-button" id="notification-button" onclick="window.location.href='/manager-notifications'">
@@ -22,7 +22,7 @@
                 <img src="/common/images/close_button.svg" alt="Закрыть" />
             </button>
         </div>
-    </div>
+    </div> -->
 
     <div class="profile-container">
         <!-- Обложка профиля -->
@@ -64,20 +64,19 @@
 
             <!-- Кнопки действий -->
             <div class="profile-actions">
-                <!-- Кнопка «Договоры» с иконкой стрелки -->
                 <button class="action-button" id="contracts-button">
                     Договоры
-                <span class="right-icon">
-                    <img src="/common/images/right.svg">
-                </span>
+                    <span class="right-icon">
+                        <img src="/common/images/right.svg">
+                    </span>
                 </button>
 
                 <!-- Кнопка «Выхода» -->
                 <button class="logout" id="logout-button" onclick="window.location.href='/logout'">
-                    Выход
-                <span class="right-icon">
-                    <img src="/common/images/logout.svg">
-                </span>
+                    Выйти
+                    <span class="right-icon">
+                        <img src="/common/images/logout.svg">
+                    </span>
                 </button>
 
                 <!-- Кнопка «Редактировать» -->

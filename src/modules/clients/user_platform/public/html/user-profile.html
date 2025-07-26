@@ -49,14 +49,14 @@
             <div class="profile-actions">
                 {% if not is_business %}
                     <button class="action-button" id="contracts-button" onclick="location.href='/business/register'">
-                        Создать аккаунт бизнес
+                        Создать бизнес-аккаунт
                         <span class="right-icon">
                             <img src="/common/images/right.svg">
                         </span>
                     </button>
                 {% else %}
                     <button class="action-button" id="reconnect-business-button" onclick="location.href='/business/profile'">
-                        Переподключиться к бизнесу
+                        Переподключиться на бизнес
                         <span class="right-icon">
                             <img src="/common/images/right.svg">
                         </span>
@@ -73,7 +73,7 @@
                 {% endif %}
 
                 <button class="logout" id="logout-button" onclick="window.location.href='/logout'">
-                    Выход
+                    Выйти
                     <span class="right-icon">
                         <img src="/common/images/logout.svg">
                     </span>
