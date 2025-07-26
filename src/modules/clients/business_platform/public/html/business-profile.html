@@ -77,12 +77,28 @@
                     </span>
                 </button>
 
-                <button class="logout" id="logout-button" onclick="window.location.href='/logout'">
+                <!-- <button class="logout" id="logout-button" onclick="window.location.href='/logout'">
                     Выйти
                     <span class="right-icon">
                         <img src="/common/images/logout.svg">
                     </span>
-                </button>
+                </button> -->
+                
+                <!-- Форма выхода с подтверждением -->
+                <form method="get" action="/logout" onsubmit="return confirm('Вы уверены, что хотите выйти?');">
+                    <button type="submit" class="logout">
+                        Выйти
+                        <span class="right-icon"><img src="/common/images/logout.svg"></span>
+                    </button>
+                </form>
+
+                <!-- Форма удаления с подтверждением -->
+                <form method="post" action="/business/delete" onsubmit="return confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес‑аккаунт?');">
+                    <button type="submit" class="logout">
+                        Удалить бизнес‑аккаунт
+                        <span class="right-icon"><img src="/common/images/logout.svg"></span>
+                    </button>
+                </form>
 
                 <button class="action-button" id="edit-button" onclick="window.location.href='/edit-business-profile'">
                     Редактировать

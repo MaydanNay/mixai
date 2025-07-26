@@ -119,6 +119,14 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         SET is_business = TRUE, business_id = $1
                         WHERE user_phone = $2;
                     """, business_id, owner_phone)
+
+                    # Создаем страничку на mixlink
+                    await conn.fetch("""
+                        INSERT INTO mxr.mixlink (role, mxr, user_id)
+                        VALUES ($1, $2, $3)
+                        RETURNING role, mxr, user_id;
+                    """, role, mxr, business_id)
+
         except Exception as e:
             logging.error(f"Ошибка в транзакции регистрации: {e}")
             request.session["error"] = f"Ошибка при регистрации: {str(e)}"

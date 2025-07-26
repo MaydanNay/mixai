@@ -109,6 +109,13 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         SET is_manager = TRUE, manager_id = $1
                         WHERE user_phone = $2;
                     """, manager_id, user_phone)
+
+                    # Создаем страничку на mixlink
+                    await conn.fetch("""
+                        INSERT INTO mxr.mixlink (role, mxr, user_id)
+                        VALUES ($1, $2, $3)
+                        RETURNING role, mxr, user_id;
+                    """, role, mxr, manager_id)
         except Exception as e:
             request.session["error"] = f"Ошибка при регистрации: {str(e)}"
             return RedirectResponse(url="/manager/register", status_code=303)

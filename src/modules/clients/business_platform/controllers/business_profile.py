@@ -6,6 +6,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
 
+from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
@@ -73,3 +74,52 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         redirect_response.delete_cookie("refresh_token")
         
         return redirect_response
+
+    @business_router.post("/business/delete")
+    async def delete_business_account(
+        request: Request, current_user: dict = Depends(get_current_entity), current_refresh_token: str = Cookie(None)
+    ):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=302)
+
+        # ID бизнес‑аккаунта из токена
+        business_id = current_user.get("business_id")
+        if not business_id:
+            raise HTTPException(status_code=400, detail="Нет данных бизнес‑аккаунта")
+
+        # Отзовём текущий refresh_token, если есть
+        if current_refresh_token:
+            try:
+                payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+                jti = payload.get("jti")
+                if jti:
+                    await revoke_refresh_token(jti)
+            except PyJWTError:
+                pass
+
+        # Удалим бизнес, и «отключим» у пользователя пометку is_business
+        try:
+            # Удаляем бизнес-строку
+            await db_conn.execute_query("""
+                DELETE FROM role.businesses WHERE business_id = $1;
+            """, params=(business_id,), fetch=False)
+
+            # Сбрасываем флаг у пользователя
+            await db_conn.execute_query("""
+                UPDATE role.users
+                SET is_business = FALSE, business_id = NULL
+                WHERE business_id = $1;
+            """, params=(business_id,), fetch=False)
+        except Exception as e:
+            logging.error(f"Ошибка при удалении бизнес‑аккаунта {business_id}: {e}")
+            raise HTTPException(status_code=500, detail="Не удалось удалить бизнес‑аккаунт")
+
+        # Очищаем куки и редиректим на главную
+        response = RedirectResponse(url="/", status_code=302)
+        response.delete_cookie("access_token")
+        response.delete_cookie("refresh_token")
+
+        return response
+
+    return business_router
