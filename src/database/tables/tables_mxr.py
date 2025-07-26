@@ -1,24 +1,3 @@
-import logging
-
-ADD_CONSTRAINT = """
-    DO $$
-    BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM pg_constraint
-        WHERE conname = 'fk_mixlink_user'
-        AND conrelid = 'mxr.mixlink'::regclass
-    ) THEN
-        ALTER TABLE mxr.mixlink
-        ADD CONSTRAINT fk_mixlink_user
-            FOREIGN KEY (user_id)
-            REFERENCES role.users(user_id)
-            ON DELETE CASCADE;
-    END IF;
-    END;
-    $$;
-"""
-
 CREATE_mixlink_TABLE = """
     CREATE TABLE IF NOT EXISTS mxr.mixlink (
         id SERIAL PRIMARY KEY,
@@ -84,4 +63,3 @@ async def setup_tables_mixlink(db_conn):
     await db_conn.execute_query(CREATE_update_at_FUNCTION)
     await db_conn.execute_query(CREATE_mixlink_TABLE)
     await db_conn.execute_query(CREATE_mixlink_TRIGGER)
-    await db_conn.execute_query(ADD_CONSTRAINT)

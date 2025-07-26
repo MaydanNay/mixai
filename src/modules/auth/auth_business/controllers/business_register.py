@@ -124,7 +124,6 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     await conn.fetch("""
                         INSERT INTO mxr.mixlink (role, mxr, user_id)
                         VALUES ($1, $2, $3)
-                        RETURNING role, mxr, user_id;
                     """, role, mxr, business_id)
 
         except Exception as e:
