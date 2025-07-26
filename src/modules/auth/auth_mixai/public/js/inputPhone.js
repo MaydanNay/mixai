@@ -9,7 +9,7 @@ function initPhoneInput() {
         // Отключаем «национальный» формат
         nationalMode: false,
         autoHideDialCode: false,
-        separateDialCode: true,
+        separateDialCode: false,
         customPlaceholder: (placeholder, country) => "+" + country.dialCode,
         geoIpLookup: cb => cb("kz"),
         // customPlaceholder: function(selectedCountryPlaceholder, selectedCountryData) {
