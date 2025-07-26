@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.instagram.send_message_instagram import send_message_user
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile
 from src.modules.auth.instagram.auth_instagram.refresh_token import save_instagram_token, refresh_tokens_periodically
 
@@ -67,7 +67,9 @@ def auth_instagram(private_router: APIRouter):
         return RedirectResponse(auth_url)
 
     @private_router.get("/auth/instagram/callback")
-    async def instagram_callback(code: str = Query(None), state: str = Query(None), error: str = Query(None), current_user: dict = Depends(get_current_user_optional)):
+    async def instagram_callback(
+        code: str = Query(None), state: str = Query(None), error: str = Query(None), current_user: dict = Depends(get_current_entity)
+    ):
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url=f"/business/login", status_code=303)

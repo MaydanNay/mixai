@@ -15,7 +15,7 @@ from src.modules.auth.waba.auth_waba.waba_refresh_token import (
     save_whatsapp_id,
     get_whatsapp_business
 )
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 # Переменные окружения
 META_APP_ID = os.getenv("META_APP_ID")
@@ -113,10 +113,10 @@ def auth_whatsapp(private_router: APIRouter):
 
 
     @private_router.post('/oauth/whatsapp')
-    async def connect_whatsapp(token_request: TokenRequest, current_user: dict = Depends(get_current_user_optional)):
+    async def connect_whatsapp(token_request: TokenRequest, current_user: dict = Depends(get_current_entity)):
         business_id = str(current_user.get("business_id"))
         if not business_id:
-            return RedirectResponse(url=f"/business/login", status_code=303)
+            return RedirectResponse(url="/business/login", status_code=303)
     
         code = token_request.code
         if not code:
