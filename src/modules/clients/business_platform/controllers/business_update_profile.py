@@ -142,7 +142,17 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         
         # Генерация токена доступа
         jti = str(uuid.uuid4())
-        token_data = {"phone": phone, "role": role, "mxr": mxr, "user_id": business_id, "jti": jti}
+        token_data = {
+            "phone": phone,
+            "mxr": mxr,
+            "jti": jti,
+            "active_role": "user",
+            "accounts": {
+                "user": None,
+                "business": business_id,
+                "manager": None,
+            }
+        }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
 

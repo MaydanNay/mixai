@@ -37,7 +37,6 @@ def serialize_data(data: dict) -> dict:
 
 def create_access_token(data: dict):
     """Создаем access-токен с коротким сроком действия"""
-    # required_fields = ['phone', 'role', 'mxr', 'user_id', 'jti']
     required_fields = ['phone', 'mxr', 'jti', 'active_role', 'accounts']
         
     # Проверяем наличие обязательных полей
@@ -54,7 +53,6 @@ def create_access_token(data: dict):
 
 def create_refresh_token(data: dict):
     """Создаёт refresh-токен с более длительным сроком действия"""
-    # required_fields = ['phone', 'role', 'mxr', 'user_id', 'jti']
     required_fields = ['phone', 'mxr', 'jti', 'active_role', 'accounts']
 
     # Проверяем наличие обязательных полей

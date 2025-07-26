@@ -44,7 +44,17 @@ def refresh_tokens(private_router: APIRouter):
         
         # Генерируем новый идентификатор и новые токены
         new_jti = str(uuid.uuid4())
-        token_data = {"phone": phone, "role": role, "mxr": mxr, "user_id": user_id, "jti": new_jti}
+        token_data = {
+            "phone": phone,
+            "mxr": mxr,
+            "jti": new_jti,
+            "active_role": "user",
+            "accounts": {
+                "user": user_id,
+                "business": None,
+                "manager": None,
+            }
+        }
         new_access_token = create_access_token(token_data)
         new_refresh_token = create_refresh_token(token_data)
         

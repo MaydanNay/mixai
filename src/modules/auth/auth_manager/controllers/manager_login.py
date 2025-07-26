@@ -49,7 +49,17 @@ def manager_login_router(auth_router: APIRouter, templates) -> APIRouter:
         logger.debug(f"Обновление токена для {role}: {phone}, {manager_id}")
 
         # Генерируем токены доступа
-        token_data = {"phone": phone, "role": role, "mxr": mxr, "user_id": manager_id, "jti": jti}
+        token_data = {
+            "phone": phone,
+            "mxr": mxr,
+            "jti": jti,
+            "active_role": "user",
+            "accounts": {
+                "user": None,
+                "business": None,
+                "manager": manager_id,
+            }
+        }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
 

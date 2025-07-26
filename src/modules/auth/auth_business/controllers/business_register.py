@@ -78,7 +78,17 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         logger.debug(f"Для {owner_phone} сгенерирован токен: {business_id} и хэширован пароль: {hashed_password}")
 
         # Генерируем токены доступа
-        token_data = {"phone": owner_phone, "role": role, "mxr": mxr, "user_id": business_id, "jti": jti}
+        token_data = {
+            "phone": owner_phone,
+            "mxr": mxr,
+            "jti": jti,
+            "active_role": "user",
+            "accounts": {
+                "user": None,
+                "business": business_id,
+                "manager": None,
+            }
+        }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
 
