@@ -47,17 +47,24 @@
             </div>
 
             <div class="profile-actions">
-                {% if is_business == False %}
+                {% if not is_business %}
                     <button class="action-button" id="contracts-button" onclick="location.href='/business/register'">
-                        Переключиться на бизнес
+                        Создать аккаунт бизнес
+                        <span class="right-icon">
+                            <img src="/common/images/right.svg">
+                        </span>
+                    </button>
+                {% else %}
+                    <button class="action-button" id="reconnect-business-button" onclick="location.href='/business/profile'">
+                        Переподключиться к бизнесу
                         <span class="right-icon">
                             <img src="/common/images/right.svg">
                         </span>
                     </button>
                 {% endif %}
 
-                {% if is_manager == False %}
-                    <button class="action-button" id="contracts-button" onclick="location.href='/manager/dashboard'">
+                {% if not is_manager %}
+                    <button class="action-button" id="manager-button" onclick="location.href='/manager/dashboard'">
                         Стать менеджером
                         <span class="right-icon">
                             <img src="/common/images/right.svg">
