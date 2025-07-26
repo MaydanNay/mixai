@@ -4,6 +4,23 @@
     Регистрация бизнеса | MixNet
 {% endblock %}
 
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/ai-staff-section.css">
+    <link rel="stylesheet" href="/business/css/form/edit-agent.css">
+    <link rel="stylesheet" href="/business/css/form/modals.css">
+    <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
+    <link rel="stylesheet" href="/business/css/form/schedule-container.css">
+    <link rel="stylesheet" href="/business/css/form/options.css">
+    <style>
+        .hidden {
+            display: none;
+        }
+        .phone-row {
+            margin: 10px 0;
+        }
+    </style>
+{% endblock %}
+
 <!-- Подключение основной контент для этой страницы -->
 {% block content %}
     <div class="form-container">
@@ -101,4 +118,10 @@
             <p>Уже есть аккаунт? <a href="/business/login"> Допустим</a></p>
         </div>
     </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="/business/js/buttons.js"></script>
+    <script src="/business/js/form/dropdown.js"></script>
+    <script src="/business/js/form/scheduleContainer.js"></script>
 {% endblock %}

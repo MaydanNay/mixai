@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <input type="time" name="time_end" class="time-end">
             </div>
         `;
-        scheduleContainer.insertBefore(newScheduleRow, addScheduleBtn); // Вставляем перед кнопкой
+        scheduleContainer.insertBefore(newScheduleRow, addScheduleBtn);
     });
 
     // Добавление нового телефона
@@ -78,9 +78,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Собираем базовые поля
         const data = {
-            business_name:        form.business_name.value,
-            business_niche:       form.business_niche.value,
-            business_address:     form.business_address.value,
+            business_name: form.business_name.value,
+            business_niche: form.business_niche.value,
+            business_address: form.business_address.value,
             business_description: form.business_description.value,
             payment: [], delivery: [], phones: [], links: [], schedule: []
         };
@@ -88,18 +88,16 @@ document.addEventListener('DOMContentLoaded', () => {
         // Расписание
         document.querySelectorAll('.schedule-row').forEach(row => {
             data.schedule.push({
-                day_start:  row.querySelector('.day-start').value,
-                day_end:    row.querySelector('.day-end').value,
+                day_start: row.querySelector('.day-start').value,
+                day_end: row.querySelector('.day-end').value,
                 time_start: row.querySelector('.time-start').value,
-                time_end:   row.querySelector('.time-end').value,
+                time_end: row.querySelector('.time-end').value,
             });
         });
 
         // Оплата и доставка
-        document.querySelectorAll('.payment-options input:checked')
-                .forEach(i => data.payment.push(i.value));
-        document.querySelectorAll('.delivery-options input:checked')
-                .forEach(i => data.delivery.push(i.value));
+        document.querySelectorAll('.payment-options input:checked').forEach(i => data.payment.push(i.value));
+        document.querySelectorAll('.delivery-options input:checked').forEach(i => data.delivery.push(i.value));
 
         // Телефоны
         data.phones = Array.from(
@@ -112,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('#links-container .link-row'),
             row => ({
                 type: row.querySelector('.link-type').value,
-                url:  row.querySelector('input[name="link_url"]').value.trim(),
+                url: row.querySelector('input[name="link_url"]').value.trim(),
             })
         ).filter(l => l.url);
 

@@ -111,7 +111,7 @@
                                         <span>-</span>
                                         <select name="schedule[{{ loop.index0 }}].day_end" class="day-end">
                                             {% for day in ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'] %}
-                                            <option value="{{ day }}" {% if day == schedule.day_end %}selected{% endif %}>{{ day }}</option>
+                                                <option value="{{ day }}" {% if day == schedule.day_end %}selected{% endif %}>{{ day }}</option>
                                             {% endfor %}
                                         </select>
                                     </div>
@@ -124,7 +124,8 @@
                                     <button type="button" class="delete-schedule-btn">✕</button>
                                 </div>
                             {% endfor %}
-                            <button type="button" id="add-schedule" class="add-schedule-btn">Добавить график
+                            <button type="button" id="add-schedule" class="add-schedule-btn">
+                                Добавить график
                                 <span class="plus">
                                     <img src="/common/images/plus.svg" alt="plus" />
                                 </span>
