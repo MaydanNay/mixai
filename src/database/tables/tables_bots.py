@@ -112,6 +112,42 @@ CREATE_bot_customers_TABLE = '''
     );
 '''
 
+
+# Создание таблицы contacts
+CREATE_contacts_TABLE = '''
+    CREATE TABLE IF NOT EXISTS chats.contacts(
+        user_id text,
+        user_name text,
+        service text,
+        access_token text,
+        phone_id text,
+        contact_id text NOT NULL,
+        contact_name text,
+        contact_avatar text,
+        thread_id text,
+        contact_message jsonb,
+        user_response jsonb,
+        created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    );
+'''
+# Создание таблицы contact_messages
+CREATE_contact_messages_TABLE = '''
+    CREATE TABLE IF NOT EXISTS chats.contact_messages(
+        user_id text,
+        user_name text,
+        service text,
+        contact_id text NOT NULL,
+        contact_name text,
+        contact_message jsonb,
+        user_response jsonb,
+        thread_id text,
+        created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(contact_id, created_at)
+    );
+'''
+
 # CREATE INDEX idx_bot_customers_agent_id ON bots.bot_customers(agent_id);
 # CREATE INDEX idx_bot_customers_customer_id ON bots.bot_customers(customer_id);
 

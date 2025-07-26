@@ -94,7 +94,7 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
             return RedirectResponse(url="/manager/register", status_code=303)
 
         # Устанавливаем куки и редирект
-        response = RedirectResponse(url="/mxr", status_code=303)
+        response = RedirectResponse(url="/manager/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
         
         return response

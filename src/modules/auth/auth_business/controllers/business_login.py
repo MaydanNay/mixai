@@ -65,7 +65,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             UPDATE role.businesses SET business_id = $1 WHERE business_phone = $2;
         """, params=(business_id, phone))
 
-        response = RedirectResponse(url="/mxr", status_code=303)
+        response = RedirectResponse(url="/business/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
 
         return response

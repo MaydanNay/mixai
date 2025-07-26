@@ -65,7 +65,7 @@ def manager_login_router(auth_router: APIRouter, templates) -> APIRouter:
             UPDATE role.manager SET manager_id = $1 WHERE manager_phone = $2;
         """, params=(manager_id, phone))
 
-        response = RedirectResponse(url="/mxr", status_code=303)
+        response = RedirectResponse(url="/manager/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
 
         return response

@@ -26,18 +26,18 @@ SUBDIRS = {
     "image": "images",
     "audio": "audio",
     "video": "video",
-    "file":  "documents"
+    "file": "documents"
 }
 
 # Жёсткая мапа для офис‑форматов
 EXT_TO_MIME = {
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ".pdf":  "application/pdf",
-    ".txt":  "text/plain",
-    ".doc":  "application/msword",
-    ".xls":  "application/vnd.ms-excel",
-    ".ppt":  "application/vnd.ms-powerpoint",
+    ".pdf": "application/pdf",
+    ".txt": "text/plain",
+    ".doc": "application/msword",
+    ".xls": "application/vnd.ms-excel",
+    ".ppt": "application/vnd.ms-powerpoint",
     ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 }
 
@@ -57,43 +57,36 @@ if not key:
     raise ValueError("ENCRYPTION_KEY не задан")
 cipher = Fernet(key)
 
-async def a(business_id):
-    customers = await db_conn.execute_query('''
-        SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, lm.role, lm.message, lm.created_at
-        FROM bots.bot_customers bc
+async def a(user_id):
+    contacts = await db_conn.execute_query('''
+        SELECT ct.contact_id, ct.contact_name, ct.contact_avatar, ct.service, lm.role, lm.message, lm.created_at
+        FROM chats.contacts ct
         LEFT JOIN LATERAL (
             SELECT role, message, created_at
             FROM (
-                SELECT 'customer' as role, customer_message as message, created_at
-                FROM bots.bot_customer_messages bcm
-                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.customer_message IS NOT NULL
+                SELECT 'contact' as role, contact_message as message, created_at
+                FROM chats.contact_messages ctm
+                WHERE ctm.contact_id = bc.contact_id AND ctm.contact_message IS NOT NULL
                 UNION ALL
                                             
-                SELECT 'assistant' as role, assistant_response as message, created_at
-                FROM bots.bot_customer_messages bcm
-                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.assistant_response IS NOT NULL
-                UNION ALL
-                                            
-                SELECT 'business' as role, business_response as message, created_at
-                FROM bots.bot_customer_messages bcm
-                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.business_response IS NOT NULL
+                SELECT 'user' as role, user_response as message, created_at
+                FROM chats.contact_messages ctm
+                WHERE ctm.contact_id = bc.contact_id AND ctm.user_response IS NOT NULL
             ) all_messages
             ORDER BY created_at DESC
             LIMIT 1
         ) lm ON TRUE
-        WHERE bc.agent_id = $1
+        WHERE bc.user_id = $1
         ORDER BY lm.created_at DESC
-    ''', params=(business_id,), fetch=True)
+    ''', params=(user_id,), fetch=True)
     
-    # logging.info(f"[chat_get] customers: {customers}")
-
     ready = []
-    for customer in customers:
-        if customer["message"]:
+    for contact in contacts:
+        if contact["message"]:
             try:
-                msg = json.loads(customer["message"])
+                msg = json.loads(contact["message"])
             except json.JSONDecodeError:
-                msg = {"content": customer["message"]}
+                msg = {"content": contact["message"]}
         else:
             msg = {"content": ""}
 
@@ -113,16 +106,16 @@ async def a(business_id):
         else:
             preview = "Нет сообщений"
 
-        last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
+        last_time = contact["created_at"].isoformat() if contact["created_at"] else ""
 
         # Определяем статус "непрочитано" — если последнее сообщение от клиента
-        unread = customer["role"] == "customer"
+        unread = contact["role"] == "contact"
 
         ready.append({
-            "service": customer["service"],
-            "customer_id": str(customer["customer_id"]),
-            "customer_name": customer["customer_name"],
-            "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
+            "service": contact["service"],
+            "customer_id": str(contact["contact_id"]),
+            "customer_name": contact["contact_name"],
+            "customer_avatar": contact["contact_avatar"] or "/chat/images/defaultavatar.png",
             "last_message": preview,
             "last_time": last_time,
             "unread": unread
@@ -151,19 +144,19 @@ def normalize_attachments(raw_atts):
 
     return atts
 
-async def insert_bot_customers(
-    agent_id: str, customer_id: str, business_response: dict
+async def insert_contacts(
+    user_id: str, contact_id: str, user_response: dict
 ) -> None:
     try:
         await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers(
-                agent_id, customer_id, business_response)
+            INSERT INTO chats.contacts(
+                user_id, contact_id, user_response)
             VALUES 
                 ($1, $2, $3::jsonb)
-            ON CONFLICT (agent_id, customer_id) DO UPDATE
-            SET business_response = EXCLUDED.business_response,
+            ON CONFLICT (user_id, contact_id) DO UPDATE
+            SET user_response = EXCLUDED.user_response,
                 updated_at = CURRENT_TIMESTAMP
-        ''', params=(agent_id, customer_id, business_response))
+        ''', params=(user_id, contact_id, user_response))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
 
@@ -175,12 +168,6 @@ def chat(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/login", status_code=303)
 
         user_id = str(current_user.get("user_id"))
-
-        # Определяем, владеет ли этой страницей текущий пользователь
-        is_owner = False
-        if current_user:
-            is_owner = bool(current_user.get("mxr"))
-
         ready = await a(user_id)
 
         return ready
@@ -201,12 +188,13 @@ def chat(mixs_router: APIRouter, templates):
         ready = await a(user_id)
         logging.info(f"user_id: {user_id}, is_owner: {is_owner}")
         logging.info(f"Chats fetched: {ready}")
+
         return templates.TemplateResponse("chats.html", {
             "request": request, "role": role, "chats": ready, "is_owner": is_owner
         })
 
-    @mixs_router.get("/{service}/{customer_id}/messages")
-    async def get_history(service: str, customer_id: str, current_user: dict = Depends(get_current_user)):
+    @mixs_router.get("/{service}/{contact_id}/messages")
+    async def get_history(service: str, contact_id: str, current_user: dict = Depends(get_current_user)):
         if current_user is None:
             return RedirectResponse(url="/login", status_code=303)
         
@@ -214,42 +202,42 @@ def chat(mixs_router: APIRouter, templates):
 
         history = []
         rows = await db_conn.execute_query('''
-            SELECT customer_id, customer_message, assistant_response, business_response, created_at
-            FROM bots.bot_customer_messages
-            WHERE user_id = $1 AND customer_id = $2
-        ''', params=(user_id, customer_id), fetch=True)
+            SELECT contact_id, contact_name, user_response, created_at
+            FROM chats.contact_messages
+            WHERE user_id = $1 AND contact_id = $2
+        ''', params=(user_id, contact_id), fetch=True)
         if not rows:
-            return {"history": [], "manual_response": False, "expires_at": None}
+            return {"history": []}
         
         logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
             created_at = row["created_at"].isoformat()
 
-            # Обработка customer_message
-            cm = row["customer_message"]
+            # Обработка contact_message
+            cm = row["contact_message"]
             if cm:
                 cm_dict = json.loads(cm)
-                customer_atts = normalize_attachments(cm_dict.get("attachments"))
+                contact_atts = normalize_attachments(cm_dict.get("attachments"))
                 history.append({
-                    "role": "customer", 
+                    "role": "contact", 
                     "message": {
                         "text_response": cm_dict.get("content", ""),
-                        "attachments": customer_atts
+                        "attachments": contact_atts
                     }, 
                     "created_at": created_at
                 })
 
-            # Обработка ответа бизнеса
-            br = row["business_response"]
-            if br:
-                br_dict = json.loads(br)
-                business_atts = normalize_attachments(br_dict.get("attachments"))
+            # Обработка ответа пользователя
+            ur = row["user_response"]
+            if ur:
+                ur_dict = json.loads(ur)
+                user_atts = normalize_attachments(ur_dict.get("attachments"))
                 history.append({
-                    "role": "business", 
+                    "role": "user", 
                     "message": {
-                        "text_response": br_dict.get("content", ""),
-                        "attachments": business_atts
+                        "text_response": ur_dict.get("content", ""),
+                        "attachments": user_atts
                     }, 
                     "created_at": created_at
                 })
@@ -342,14 +330,14 @@ def chat(mixs_router: APIRouter, templates):
             }
         )
 
-    @mixs_router.websocket("/ws/business")
+    @mixs_router.websocket("/ws/user")
     async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user)):
         if current_user is None:
             return RedirectResponse(url="/login", status_code=303)
         
         logging.info(f"\n\n\n WS попытка подключения, current_user={current_user} \n\n\n")
 
-        customer_id = None
+        contact_id = None
         user_id = current_user["user_id"]
         await manager_chat.connect(websocket, user_id)
         try:
@@ -357,8 +345,8 @@ def chat(mixs_router: APIRouter, templates):
                 data = await websocket.receive_json()
 
                 message = data.get("message", {})
-                customer_id = data.get("customer_id")
-                if not customer_id or not isinstance(message, dict):
+                contact_id = data.get("contact_id")
+                if not contact_id or not isinstance(message, dict):
                     await manager_chat.send_personal_message({"error": "Invalid data"}, user_id)
                     continue
 
@@ -370,97 +358,36 @@ def chat(mixs_router: APIRouter, templates):
                     await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, user_id)
                     continue
 
-                business_response = {
-                    "role": "business",
+                user_response = {
+                    "role": "user",
                     "content": message_content,
                     "attachments": attachments
                 }
-                business_response_json = json.dumps(business_response, ensure_ascii=False)
+                user_response_json = json.dumps(user_response, ensure_ascii=False)
                     
-                await insert_bot_customers(user_id, customer_id, business_response_json)
+                await insert_contacts(user_id, contact_id, user_response_json)
                 await db_conn.execute_query('''
-                    INSERT INTO bots.bot_customer_messages 
-                        (user_id, customer_id, business_response)
+                    INSERT INTO chats.contact_messages 
+                        (user_id, contact_id, user_response)
                     VALUES 
                         ($1, $2, $3::jsonb)
-                ''', params=(user_id, customer_id, business_response_json))
+                ''', params=(user_id, contact_id, user_response_json))
                 
                 rows = await db_conn.execute_query('''
-                    SELECT customer_name, service, access_token, phone_id
-                    FROM bots.bot_customers
-                    WHERE user_id = $1 AND customer_id = $2
-                ''', params=(user_id, customer_id), fetch=True)
+                    SELECT contact_name, service, access_token, phone_id
+                    FROM chats.contacts
+                    WHERE user_id = $1 AND contact_id = $2
+                ''', params=(user_id, contact_id), fetch=True)
                 if not rows:
-                    logging.error(f"Клиент с customer_id {customer_id} не найден")
+                    logging.error(f"Собеседник с contact_id {contact_id} не найден")
                     continue
 
-                customer_name, service, encrypted_token, phone_number_id = rows[0]
+                contact_name, service, encrypted_token, phone_number_id = rows[0]
                 access_token = cipher.decrypt(encrypted_token.encode()).decode()
             
-                if service == "instagram":
-                    try:
-                        # Собираем список картинок из attachments
-                        business_image = [att["url"] for att in attachments if att.get("type") == "image"]
-                        await send_message_user(
-                            access_token=access_token, 
-                            user_id=customer_id, 
-                            assistant_text=message_content, 
-                            assistant_images=business_image
-                        )
-                    except Exception as e:
-                        await manager_chat.send_personal_message({"error": str(e)}, user_id)
-                        raise
-                elif service == "whatsapp_business_account":
-                    if message_content and not attachments:
-                        await send_whatsapp_message(
-                            access_token=access_token,
-                            phone_number_id=phone_number_id,
-                            recipient=customer_id,
-                            text=message_content
-                        )
-                    for attachment in attachments:
-                        url = attachment["url"]
-                        file_ext = os.path.splitext(url)[1].lower()
-                        filename = os.path.basename(url)
-                        logging.info(f"Отправляем запрос для документа: {json.dumps(message, ensure_ascii=False)}")
-                        
-                        if file_ext in ['.jpg', '.jpeg', '.png']:
-                            await send_whatsapp_message(
-                                access_token=access_token,
-                                phone_number_id=phone_number_id,
-                                recipient=customer_id,
-                                image_url=url,
-                                caption=message_content if message_content else None
-                            )
-                        elif file_ext in ['.mp4', '.3gp']:
-                            await send_whatsapp_message(
-                                access_token=access_token,
-                                phone_number_id=phone_number_id,
-                                recipient=customer_id,
-                                video_url=url,
-                                caption=message_content if message_content else None
-                            )
-                        elif file_ext in ['.mp3', '.ogg', '.aac', '.m4a', '.amr', '.opus']:
-                            await send_whatsapp_message(
-                                access_token=access_token,
-                                phone_number_id=phone_number_id,
-                                recipient=customer_id,
-                                audio_url=url
-                            )
-                        elif file_ext in ['.pdf', '.doc', '.docx', '.txt', '.xlsx', '.xls', '.ppt', '.pptx']:
-                            await send_whatsapp_message(
-                                access_token=access_token,
-                                phone_number_id=phone_number_id,
-                                recipient=customer_id,
-                                document_url=url,
-                                filename=filename
-                            )
-                        else:
-                            logging.warning(f"Неподдерживаемый тип файла: {file_ext}")
-
                 message_data = {
                     "type": "sent_message",
-                    "customer_id": customer_id,
+                    "contact_id": contact_id,
                     "message": {
                         "text_response": message_content,
                         "attachments": attachments
@@ -476,41 +403,41 @@ def chat(mixs_router: APIRouter, templates):
 
 
 
-    @mixs_router.post("/api/chats/{customer_id}/clear")
+    @mixs_router.post("/api/chats/{contact_id}/clear")
     async def clear_chat_history(
-        customer_id: str,
-        current_user: dict = Depends(get_current_user)
+        contact_id: str, current_user: dict = Depends(get_current_user)
     ):
         if current_user is None:
             raise HTTPException(status_code=401)
+        
         user_id = current_user.get("user_id")
 
         # Удаляем все сообщения этого чата
         await db_conn.execute_query('''
-            DELETE FROM bots.bot_customer_messages
-            WHERE user_id = $1 AND customer_id = $2
-        ''', params=(user_id, customer_id))
+            DELETE FROM chats.contact_messages
+            WHERE user_id = $1 AND contact_id = $2
+        ''', params=(user_id, contact_id))
 
         return {"status": "ok"}
 
-    @mixs_router.delete("/api/chats/{customer_id}")
+    @mixs_router.delete("/api/chats/{contact_id}")
     async def delete_chat(
-        customer_id: str,
-        current_user: dict = Depends(get_current_user)
+        contact_id: str, current_user: dict = Depends(get_current_user)
     ):
         if current_user is None:
             raise HTTPException(status_code=401)
+        
         user_id = current_user.get("user_id")
         
         # Удаляем записи в обеих таблицах
         await db_conn.execute_query('''
-            DELETE FROM bots.bot_customer_messages
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(user_id, customer_id))
+            DELETE FROM chats.contact_messages
+            WHERE user_id = $1 AND contact_id = $2
+        ''', params=(user_id, contact_id))
 
         await db_conn.execute_query('''
-            DELETE FROM bots.bot_customers
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(user_id, customer_id))
+            DELETE FROM chats.contacts
+            WHERE user_id = $1 AND contact_id = $2
+        ''', params=(user_id, contact_id))
 
         return {"status": "ok"}

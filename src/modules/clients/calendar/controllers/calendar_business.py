@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Request
 
 from src.modules.auth.auth_business.utils.business_verification import get_current_business
 
-def calendar(calendar_router: APIRouter, templates):
+def calendar_business(calendar_router: APIRouter, templates):
     @calendar_router.get("/business/calendar")
     async def get_calendar(request: Request, current_user: dict = Depends(get_current_business)):
         if current_user is None:
