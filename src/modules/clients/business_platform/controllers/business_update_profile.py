@@ -3,7 +3,7 @@ import os
 import uuid
 import logging
 from PIL import Image
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, Form, HTTPException
 
@@ -159,7 +159,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
             # Сохранение куки
             await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
 
-            return {"message": "Профиль успешно обновлён"}
+            return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
         
