@@ -15,7 +15,7 @@ from src.modules.auth.auth_mixai.utils.token_security import create_access_token
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def create_register_router(auth_router: APIRouter, templates, role: str) -> APIRouter:
+def create_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/business/register", response_class=HTMLResponse)
     async def get_register(request: Request):
         error = request.session.pop("error", None)
@@ -52,6 +52,7 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
             if response:
                 return response
 
+        role = "business"
         user_id = str(current_user.get("user_id"))
         user_name = str(current_user.get("user_name"))
         user_phone = str(current_user.get("user_phone"))
