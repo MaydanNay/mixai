@@ -3,14 +3,14 @@ import os
 import uuid
 import logging
 from PIL import Image
-from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, Form, HTTPException
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_mixai.utils.token_security import create_access_token
 from src.modules.auth.auth_business.utils.business_verification import get_current_business
+from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business"
@@ -139,7 +139,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         jti = str(uuid.uuid4())
         token_data = {"phone": phone, "role": role, "mxr": mxr, "user_id": business_id, "jti": jti}
         access_token = create_access_token(token_data)
-        refresh_token = create_access_token(token_data)
+        refresh_token = create_refresh_token(token_data)
 
         try:
             await db_conn.execute_query("""
