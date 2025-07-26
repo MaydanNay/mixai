@@ -2,13 +2,14 @@ import os
 import uuid
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Request, Form
+from fastapi import APIRouter, Depends, Request, Form
 from datetime import datetime, timezone, timedelta
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
+from src.modules.auth.auth_users.utils.auth_verification import get_current_user
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
 
 logger = logging.getLogger(__name__)
@@ -26,8 +27,10 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
         username: str = Form(...),
         phone: str = Form(...),
         email: str = Form(...),
+        niche: str = Form(...),
         password: str = Form(...),
         confirm_password: str = Form(...),
+        current_user: dict = Depends(get_current_user)
     ):
         # Валидация данных: пароли, почта, номер телефона
         validator = AuthValidator("/business/register")
@@ -49,6 +52,10 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
             if response:
                 return response
 
+        user_id = str(current_user.get("user_id"))
+        user_name = str(current_user.get("user_name"))
+        user_phone = str(current_user.get("user_phone"))
+
         existing = await db_conn.execute_query("""
             SELECT business_id FROM role.businesses WHERE business_phone = $1;
         """, params=(phone,))
@@ -61,12 +68,12 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
 
         # Генерируем токен и хэшируем пароль
         jti = str(uuid.uuid4())
-        user_id = str(uuid.uuid4())
+        business_id = str(uuid.uuid4())
         hashed_password = pwd_context.hash(password)
-        logger.debug(f"Для {phone} сгенерирован токен: {user_id} и хэширован пароль: {hashed_password}")
+        logger.debug(f"Для {phone} сгенерирован токен: {business_id} и хэширован пароль: {hashed_password}")
 
         # Генерируем токены доступа
-        token_data = {"phone": phone, "role": role, "mxr": mxr, "user_id": user_id, "jti": jti}
+        token_data = {"phone": phone, "role": role, "mxr": mxr, "user_id": business_id, "jti": jti}
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
 
@@ -78,10 +85,10 @@ def create_register_router(auth_router: APIRouter, templates, role: str) -> APIR
                     # Вставляем данные пользователя
                     result = await conn.fetch("""
                         INSERT INTO role.businesses (
-                            role, manager, mxr, business_id, business_name, business_phone, business_email, business_password)
-                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                            role, manager, mxr, user_id, business_owner_name, business_owner_phone, business_id, business_name, business_phone, business_email, business_password, business_niche)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
                         RETURNING id, role, manager, mxr, business_id, business_name, business_phone, business_email;
-                    """, role, None, mxr, user_id, username, phone, email, hashed_password)
+                    """, role, None, mxr, user_id, user_name, user_phone, business_id, username, phone, email, hashed_password, niche)
                     logger.info(f"Успешная регистрация: business_id={result[0].get('business_id')}, business_phone={phone}")
                     
                     # Сохраняем refresh-token

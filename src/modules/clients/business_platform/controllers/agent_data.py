@@ -23,7 +23,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         """Редактирование настроек агента"""
         business_id = str(current_user.get("business_id"))
         if not business_id:
-            return RedirectResponse(url=f"/business/login", status_code=303)
+            return RedirectResponse(url="/business/login", status_code=303)
         
         # Проверяем, есть ли agent_id, если нету, то создаем новый
         rows = await db_conn.execute_query("""

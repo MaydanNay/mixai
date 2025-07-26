@@ -23,63 +23,20 @@ CREATE TABLE IF NOT EXISTS role.users (
 );
 """
 
-
-
-CREATE_managers_TABLE = """
-CREATE TABLE IF NOT EXISTS role.managers (
-    id SERIAL PRIMARY KEY,
-    role VARCHAR(20) NOT NULL,
-    mxr VARCHAR(60) NOT NULL,
-
-    manager_id UUID NOT NULL UNIQUE,
-    manager_name VARCHAR(255) NOT NULL,
-    full_name VARCHAR(255),
-    manager_phone VARCHAR(20) NOT NULL UNIQUE,
-    manager_email VARCHAR(255),
-    manager_city VARCHAR(100),
-    manager_password TEXT NOT NULL,
-    manager_profile_cover_image TEXT,
-    manager_profile_avatar_image TEXT,
-    
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-"""
-
-ALTER_managers_TABLE = """
-    ALTER TABLE role.managers
-    ALTER COLUMN role SET DEFAULT 'manager';
-"""
-
-CREATE_managers_TRIGGER = """
-    DO $$
-    BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_trigger
-        WHERE tgname = 'trg_update_timestamp'
-    ) THEN
-        CREATE TRIGGER trg_update_timestamp
-        BEFORE UPDATE ON role.managers
-        FOR EACH ROW
-        EXECUTE PROCEDURE update_updated_at_column();
-    END IF;
-    END;
-    $$;
-"""
-
-
-
 CREATE_businesses_TABLE = """
 CREATE TABLE IF NOT EXISTS role.businesses (
     id SERIAL PRIMARY KEY,
-    role VARCHAR(20) NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'business',
     mxr VARCHAR(60) NOT NULL,
     manager TEXT,
-    agent_id TEXT,
 
+    user_id VARCHAR(255),
+    business_owner_name VARCHAR(255),
+    business_owner_phone VARCHAR(20),
+    
+    agent_id TEXT,
     business_id UUID NOT NULL UNIQUE,
     business_name VARCHAR(255) NOT NULL,
-    business_owner_name VARCHAR(255),
     business_phone VARCHAR(20) NOT NULL UNIQUE,
     business_email VARCHAR(255),
     business_city VARCHAR(100),
@@ -108,6 +65,59 @@ CREATE TABLE IF NOT EXISTS role.businesses (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 """
+CREATE_businesses_TRIGGER = """
+    DO $$
+    BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'trg_update_timestamp'
+    ) THEN
+        CREATE TRIGGER trg_update_timestamp
+        BEFORE UPDATE ON role.businesses
+        FOR EACH ROW
+        EXECUTE PROCEDURE update_updated_at_column();
+    END IF;
+    END;
+    $$;
+"""
+
+
+CREATE_managers_TABLE = """
+CREATE TABLE IF NOT EXISTS role.managers (
+    id SERIAL PRIMARY KEY,
+    role VARCHAR(20) NOT NULL DEFAULT 'manager',
+    mxr VARCHAR(60) NOT NULL,
+
+    manager_id UUID NOT NULL UNIQUE,
+    manager_name VARCHAR(255) NOT NULL,
+    full_name VARCHAR(255),
+    manager_phone VARCHAR(20) NOT NULL UNIQUE,
+    manager_email VARCHAR(255),
+    manager_city VARCHAR(100),
+    manager_password TEXT NOT NULL,
+    manager_profile_cover_image TEXT,
+    manager_profile_avatar_image TEXT,
+    
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+"""
+CREATE_managers_TRIGGER = """
+    DO $$
+    BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'trg_update_timestamp'
+    ) THEN
+        CREATE TRIGGER trg_update_timestamp
+        BEFORE UPDATE ON role.managers
+        FOR EACH ROW
+        EXECUTE PROCEDURE update_updated_at_column();
+    END IF;
+    END;
+    $$;
+"""
+
 
 CREATE_update_at_FUNCTION = """
     DO $do$
@@ -129,27 +139,6 @@ CREATE_update_at_FUNCTION = """
     $do$;
 """
 
-CREATE_businesses_TRIGGER = """
-    DO $$
-    BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_trigger
-        WHERE tgname = 'trg_update_timestamp'
-    ) THEN
-        CREATE TRIGGER trg_update_timestamp
-        BEFORE UPDATE ON role.businesses
-        FOR EACH ROW
-        EXECUTE PROCEDURE update_updated_at_column();
-    END IF;
-    END;
-    $$;
-"""
-
-ALTER_businesses_TABLE = """
-    ALTER TABLE role.businesses
-    ALTER COLUMN role SET DEFAULT 'business';
-"""
-
 async def setup_tables_role(db_conn):
     """Создает таблицы в БД, если они еще не существуют"""
     await db_conn.execute_query(CREATE_update_at_FUNCTION)
@@ -158,10 +147,8 @@ async def setup_tables_role(db_conn):
 
     await db_conn.execute_query(CREATE_managers_TABLE)
     await db_conn.execute_query(CREATE_managers_TRIGGER)
-    await db_conn.execute_query(ALTER_managers_TABLE)
 
     await db_conn.execute_query(CREATE_businesses_TABLE)
     await db_conn.execute_query(CREATE_businesses_TRIGGER)
-    await db_conn.execute_query(ALTER_businesses_TABLE)
 
     logging.debug(f'Все таблицы в схеме "role" успешно созданы.')

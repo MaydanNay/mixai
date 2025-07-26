@@ -1,0 +1,516 @@
+import os
+import re
+import uuid
+import json
+import logging
+import asyncio
+import mimetypes
+from PIL import Image
+from io import BytesIO
+from unidecode import unidecode
+from cryptography.fernet import Fernet
+from datetime import datetime, timezone
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi import HTTPException, Response, UploadFile, File
+from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
+
+from src.database.db_connection import db_conn
+from src.modules.clients.chat.controllers.conn_manager import manager_chat
+from src.modules.auth.waba.waba_send_message import send_whatsapp_message
+from src.modules.auth.instagram.send_message_instagram import send_message_user
+from src.modules.auth.auth_users.utils.auth_verification import get_current_user
+
+# --- НАСТРОЙКА ПАПОК ПРИ СТАРТЕ ---
+BASE_UPLOAD = ".uploads/business/chats"
+SUBDIRS = {
+    "image": "images",
+    "audio": "audio",
+    "video": "video",
+    "file":  "documents"
+}
+
+# Жёсткая мапа для офис‑форматов
+EXT_TO_MIME = {
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".pdf":  "application/pdf",
+    ".txt":  "text/plain",
+    ".doc":  "application/msword",
+    ".xls":  "application/vnd.ms-excel",
+    ".ppt":  "application/vnd.ms-powerpoint",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}
+
+# создаём все возможные папки раз и навсегда
+for d in SUBDIRS.values():
+    os.makedirs(os.path.join(BASE_UPLOAD, d), exist_ok=True)
+
+# Функция очистки имени файла (адаптация из download_images_crm.py)
+def sanitize_filename(filename: str) -> str:
+    filename = unidecode(filename)
+    filename = re.sub(r'[^\w\.-]', '_', filename)
+    return filename[:50]
+
+# Настройка шифрования
+key = os.getenv("ENCRYPTION_KEY")
+if not key:
+    raise ValueError("ENCRYPTION_KEY не задан")
+cipher = Fernet(key)
+
+async def a(business_id):
+    customers = await db_conn.execute_query('''
+        SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, lm.role, lm.message, lm.created_at
+        FROM bots.bot_customers bc
+        LEFT JOIN LATERAL (
+            SELECT role, message, created_at
+            FROM (
+                SELECT 'customer' as role, customer_message as message, created_at
+                FROM bots.bot_customer_messages bcm
+                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.customer_message IS NOT NULL
+                UNION ALL
+                                            
+                SELECT 'assistant' as role, assistant_response as message, created_at
+                FROM bots.bot_customer_messages bcm
+                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.assistant_response IS NOT NULL
+                UNION ALL
+                                            
+                SELECT 'business' as role, business_response as message, created_at
+                FROM bots.bot_customer_messages bcm
+                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.business_response IS NOT NULL
+            ) all_messages
+            ORDER BY created_at DESC
+            LIMIT 1
+        ) lm ON TRUE
+        WHERE bc.agent_id = $1
+        ORDER BY lm.created_at DESC
+    ''', params=(business_id,), fetch=True)
+    
+    # logging.info(f"[chat_get] customers: {customers}")
+
+    ready = []
+    for customer in customers:
+        if customer["message"]:
+            try:
+                msg = json.loads(customer["message"])
+            except json.JSONDecodeError:
+                msg = {"content": customer["message"]}
+        else:
+            msg = {"content": ""}
+
+        text = msg.get("content", "") or ""
+
+        # Нормализуем вложения к единому виду [{type, url}, …]
+        raw_atts = msg.get("attachments", []) or []
+        normalized_atts = normalize_attachments(raw_atts)
+
+        # Формируем превью сообщения
+        if normalized_atts:
+            first_url = normalized_atts[0]["url"]
+            ext = first_url.rsplit(".", 1)[-1].lower()
+            preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif", "gif") else "Файл"
+        elif text.strip():
+            preview = text
+        else:
+            preview = "Нет сообщений"
+
+        last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
+
+        # Определяем статус "непрочитано" — если последнее сообщение от клиента
+        unread = customer["role"] == "customer"
+
+        ready.append({
+            "service": customer["service"],
+            "customer_id": str(customer["customer_id"]),
+            "customer_name": customer["customer_name"],
+            "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
+            "last_message": preview,
+            "last_time": last_time,
+            "unread": unread
+        })
+    return ready
+
+def normalize_attachments(raw_atts):
+    atts = []
+    for att in raw_atts or []:
+        # старый формат из Instagram / AI API
+        if isinstance(att, dict) and "type" in att and isinstance(att.get("payload"), dict) and "url" in att["payload"]:
+            atts.append({"type": att["type"], "url": att["payload"]["url"]})
+
+        # новый формат из вашего WebSocket: { type, url }
+        elif isinstance(att, dict) and "type" in att and "url" in att:
+            atts.append({"type": att["type"], "url": att["url"]})
+
+        # чистый URL-строка
+        elif isinstance(att, str):
+            ext = att.rsplit(".", 1)[-1].lower()
+            mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
+            atts.append({"type": mime, "url": att})
+
+        else:
+            logging.warning(f"Unknown attachment format in history: {att!r}")
+
+    return atts
+
+async def insert_bot_customers(
+    agent_id: str, customer_id: str, business_response: dict
+) -> None:
+    try:
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                agent_id, customer_id, business_response)
+            VALUES 
+                ($1, $2, $3::jsonb)
+            ON CONFLICT (agent_id, customer_id) DO UPDATE
+            SET business_response = EXCLUDED.business_response,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(agent_id, customer_id, business_response))
+    except Exception as e:
+        logging.exception(f"[insert_bot_customers] {e}")
+
+
+def chat(mixs_router: APIRouter, templates):
+    @mixs_router.get("/api/chats")
+    async def chat_get(current_user: dict = Depends(get_current_user)):
+        if current_user is None:
+            return RedirectResponse(url="/login", status_code=303)
+
+        user_id = str(current_user.get("user_id"))
+
+        # Определяем, владеет ли этой страницей текущий пользователь
+        is_owner = False
+        if current_user:
+            is_owner = bool(current_user.get("mxr"))
+
+        ready = await a(user_id)
+
+        return ready
+
+    @mixs_router.get("/chats")
+    async def chat_get(request: Request, current_user: dict = Depends(get_current_user)):
+        if current_user is None:
+            return RedirectResponse(url="/login", status_code=303)
+
+        role = current_user.get("role")
+        user_id = str(current_user.get("user_id"))
+
+        # Определяем, владеет ли этой страницей текущий пользователь
+        is_owner = False
+        if current_user:
+            is_owner = bool(current_user.get("mxr"))
+
+        ready = await a(user_id)
+        logging.info(f"user_id: {user_id}, is_owner: {is_owner}")
+        logging.info(f"Chats fetched: {ready}")
+        return templates.TemplateResponse("chats.html", {
+            "request": request, "role": role, "chats": ready, "is_owner": is_owner
+        })
+
+    @mixs_router.get("/{service}/{customer_id}/messages")
+    async def get_history(service: str, customer_id: str, current_user: dict = Depends(get_current_user)):
+        if current_user is None:
+            return RedirectResponse(url="/login", status_code=303)
+        
+        user_id = str(current_user.get("user_id"))
+
+        history = []
+        rows = await db_conn.execute_query('''
+            SELECT customer_id, customer_message, assistant_response, business_response, created_at
+            FROM bots.bot_customer_messages
+            WHERE user_id = $1 AND customer_id = $2
+        ''', params=(user_id, customer_id), fetch=True)
+        if not rows:
+            return {"history": [], "manual_response": False, "expires_at": None}
+        
+        logging.info(f"[get_history] rows: {rows}")
+
+        for row in rows:
+            created_at = row["created_at"].isoformat()
+
+            # Обработка customer_message
+            cm = row["customer_message"]
+            if cm:
+                cm_dict = json.loads(cm)
+                customer_atts = normalize_attachments(cm_dict.get("attachments"))
+                history.append({
+                    "role": "customer", 
+                    "message": {
+                        "text_response": cm_dict.get("content", ""),
+                        "attachments": customer_atts
+                    }, 
+                    "created_at": created_at
+                })
+
+            # Обработка ответа бизнеса
+            br = row["business_response"]
+            if br:
+                br_dict = json.loads(br)
+                business_atts = normalize_attachments(br_dict.get("attachments"))
+                history.append({
+                    "role": "business", 
+                    "message": {
+                        "text_response": br_dict.get("content", ""),
+                        "attachments": business_atts
+                    }, 
+                    "created_at": created_at
+                })
+
+        return {"history": history}
+
+
+    @mixs_router.post("/api/upload_attachment")
+    async def upload_attachment(request: Request, file: UploadFile = File(...)):
+        ctype = file.content_type
+        if ctype.startswith("image/"):
+            key = "image"
+        elif ctype.startswith("audio/"):
+            key = "audio"
+        elif ctype.startswith("video/"):
+            key = "video"
+        else:
+            key = "file"
+        folder = SUBDIRS[key]
+        upload_dir = os.path.join(BASE_UPLOAD, folder)
+
+        # Проверяем и создаём
+        os.makedirs(upload_dir, exist_ok=True)
+
+        # Проверка размера файла
+        max_size = 100 * 1024 * 1024
+        content = await file.read()
+        if len(content) > max_size:
+            raise HTTPException(status_code=400, detail="Файл слишком большой, максимум 100 МБ")
+        
+        # Генерируем уникальное имя файла
+        ext = os.path.splitext(file.filename)[1].lower()
+        unique_id = uuid.uuid4().hex
+        base_name = sanitize_filename(os.path.splitext(file.filename)[0])
+
+        # По умолчанию сохраняем под оригинальным расширением
+        new_filename = f"{unique_id}_{base_name}{ext}"
+        file_path = os.path.join(upload_dir, new_filename)
+
+        # Сохраняем, конвертируя изображения в JPEG
+        if key == "image" and ext not in (".svg", ".svgz"):
+            try:
+                image = Image.open(BytesIO(content)).convert("RGB")
+                new_filename = f"{unique_id}_{base_name}.jpg"
+                file_path = os.path.join(upload_dir, new_filename)
+                image.save(file_path, "JPEG")
+            except Exception as e:
+                logging.error(f"Ошибка обработки изображения: {e}")
+                with open(file_path, "wb") as f:
+                    f.write(content)
+        else:
+            with open(file_path, "wb") as f:
+                f.write(content)
+
+        # Формируем URL для ответа
+        url = f"https://mxr.kz/uploads/{folder}/{new_filename}"
+        return {"url": url}
+
+    @mixs_router.get("/uploads/{folder}/{filename}")
+    async def serve_uploaded(folder: str, filename: str):
+        # Проверяем, что папка разрешена
+        if folder not in SUBDIRS.values():
+            raise HTTPException(status_code=404, detail="Not found")
+        
+        # Собираем путь
+        path = os.path.join(BASE_UPLOAD, folder, filename)
+        if not os.path.exists(path):
+            logging.error(f"Файл не найден: {path}")
+            raise HTTPException(status_code=404, detail="Not found")
+        
+        # Получаем расширение и определяем media_type
+        ext = os.path.splitext(filename)[1].lower()
+
+        # 1) Жёсткая мапа
+        media_type = EXT_TO_MIME.get(ext)
+        if not media_type:
+            media_type, _ = mimetypes.guess_type(filename)
+        if not media_type:
+            media_type = "application/octet-stream"
+
+        if folder == "images":
+            media_type = "image/jpeg"
+
+        return FileResponse(
+            path, 
+            media_type=media_type, 
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Allow-Origin": "*"
+            }
+        )
+
+    @mixs_router.websocket("/ws/business")
+    async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user)):
+        if current_user is None:
+            return RedirectResponse(url="/login", status_code=303)
+        
+        logging.info(f"\n\n\n WS попытка подключения, current_user={current_user} \n\n\n")
+
+        customer_id = None
+        user_id = current_user["user_id"]
+        await manager_chat.connect(websocket, user_id)
+        try:
+            while True:
+                data = await websocket.receive_json()
+
+                message = data.get("message", {})
+                customer_id = data.get("customer_id")
+                if not customer_id or not isinstance(message, dict):
+                    await manager_chat.send_personal_message({"error": "Invalid data"}, user_id)
+                    continue
+
+                message_content = message.get("text_response", "")
+                raw_atts = message.get("attachments", [])
+                attachments = normalize_attachments(raw_atts)
+
+                if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
+                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, user_id)
+                    continue
+
+                business_response = {
+                    "role": "business",
+                    "content": message_content,
+                    "attachments": attachments
+                }
+                business_response_json = json.dumps(business_response, ensure_ascii=False)
+                    
+                await insert_bot_customers(user_id, customer_id, business_response_json)
+                await db_conn.execute_query('''
+                    INSERT INTO bots.bot_customer_messages 
+                        (user_id, customer_id, business_response)
+                    VALUES 
+                        ($1, $2, $3::jsonb)
+                ''', params=(user_id, customer_id, business_response_json))
+                
+                rows = await db_conn.execute_query('''
+                    SELECT customer_name, service, access_token, phone_id
+                    FROM bots.bot_customers
+                    WHERE user_id = $1 AND customer_id = $2
+                ''', params=(user_id, customer_id), fetch=True)
+                if not rows:
+                    logging.error(f"Клиент с customer_id {customer_id} не найден")
+                    continue
+
+                customer_name, service, encrypted_token, phone_number_id = rows[0]
+                access_token = cipher.decrypt(encrypted_token.encode()).decode()
+            
+                if service == "instagram":
+                    try:
+                        # Собираем список картинок из attachments
+                        business_image = [att["url"] for att in attachments if att.get("type") == "image"]
+                        await send_message_user(
+                            access_token=access_token, 
+                            user_id=customer_id, 
+                            assistant_text=message_content, 
+                            assistant_images=business_image
+                        )
+                    except Exception as e:
+                        await manager_chat.send_personal_message({"error": str(e)}, user_id)
+                        raise
+                elif service == "whatsapp_business_account":
+                    if message_content and not attachments:
+                        await send_whatsapp_message(
+                            access_token=access_token,
+                            phone_number_id=phone_number_id,
+                            recipient=customer_id,
+                            text=message_content
+                        )
+                    for attachment in attachments:
+                        url = attachment["url"]
+                        file_ext = os.path.splitext(url)[1].lower()
+                        filename = os.path.basename(url)
+                        logging.info(f"Отправляем запрос для документа: {json.dumps(message, ensure_ascii=False)}")
+                        
+                        if file_ext in ['.jpg', '.jpeg', '.png']:
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                image_url=url,
+                                caption=message_content if message_content else None
+                            )
+                        elif file_ext in ['.mp4', '.3gp']:
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                video_url=url,
+                                caption=message_content if message_content else None
+                            )
+                        elif file_ext in ['.mp3', '.ogg', '.aac', '.m4a', '.amr', '.opus']:
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                audio_url=url
+                            )
+                        elif file_ext in ['.pdf', '.doc', '.docx', '.txt', '.xlsx', '.xls', '.ppt', '.pptx']:
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                document_url=url,
+                                filename=filename
+                            )
+                        else:
+                            logging.warning(f"Неподдерживаемый тип файла: {file_ext}")
+
+                message_data = {
+                    "type": "sent_message",
+                    "customer_id": customer_id,
+                    "message": {
+                        "text_response": message_content,
+                        "attachments": attachments
+                    }
+                }
+                await manager_chat.send_personal_message(message_data, user_id)
+        except WebSocketDisconnect as e:
+            logging.info(f"WebSocketDisconnect: {e}")
+        finally:
+            manager_chat.disconnect(websocket, user_id)
+
+
+
+
+
+    @mixs_router.post("/api/chats/{customer_id}/clear")
+    async def clear_chat_history(
+        customer_id: str,
+        current_user: dict = Depends(get_current_user)
+    ):
+        if current_user is None:
+            raise HTTPException(status_code=401)
+        user_id = current_user.get("user_id")
+
+        # Удаляем все сообщения этого чата
+        await db_conn.execute_query('''
+            DELETE FROM bots.bot_customer_messages
+            WHERE user_id = $1 AND customer_id = $2
+        ''', params=(user_id, customer_id))
+
+        return {"status": "ok"}
+
+    @mixs_router.delete("/api/chats/{customer_id}")
+    async def delete_chat(
+        customer_id: str,
+        current_user: dict = Depends(get_current_user)
+    ):
+        if current_user is None:
+            raise HTTPException(status_code=401)
+        user_id = current_user.get("user_id")
+        
+        # Удаляем записи в обеих таблицах
+        await db_conn.execute_query('''
+            DELETE FROM bots.bot_customer_messages
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(user_id, customer_id))
+
+        await db_conn.execute_query('''
+            DELETE FROM bots.bot_customers
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(user_id, customer_id))
+
+        return {"status": "ok"}

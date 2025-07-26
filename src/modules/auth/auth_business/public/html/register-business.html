@@ -1,0 +1,104 @@
+{% extends "auth_base.html" %}
+
+{% block title %}
+    Регистрация бизнеса | MixNet
+{% endblock %}
+
+<!-- Подключение основной контент для этой страницы -->
+{% block content %}
+    <div class="form-container">
+        <h1>Регистрация <br> для бизнеса</h1>
+        <p>Используй наши AI-решения <br> для эффективности своего бизнеса</p>
+
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+
+        <!-- Форма заполнения -->
+        <form id="registerForm" method="post" action="/business/register">
+            <!-- Поле для ввода никнейма -->
+            <label class="nickname-label">
+                <span class="fixed-text">mxr.kz/</span>
+                <input type="text" id="nickname" name="username" placeholder="название бизнеса" required>
+            </label>                                           
+            
+            <!-- Поле для ввода номера телефона -->
+            <label>
+                <input type="tel" id="phone" name="phone" placeholder="Номер телефона" required>
+            </label>
+
+            <!-- Поле для ввода email -->
+            <label>
+                <input type="email" id="email" name="email" placeholder="Email" required>
+            </label>
+
+            <div class="input-dropdown">
+                <button type="button" id="business_niche_btn" class="dropdown-btn">
+                    <span class="btn-text">{{ 'Ниша бизнеса' }}</span>
+                    <span class="arrow">
+                        <img src="/common/images/vector.svg" alt="arrow" />
+                    </span>
+                </button>
+                <input type="hidden" id="business_niche" name="niche" required>
+                <ul id="business_niche_list" class="dropdown-list">
+                    <li data-value="IT">IT</li>
+                    <li data-value="Ресторан">Ресторан</li>
+                    <li data-value="Кафе">Кафе</li>
+                    <li data-value="Флористика">Флористика</li>
+                    <li data-value="Кондитерская">Кондитерская</li>
+                    <li data-value="Розничная торговля">Розничная торговля</li>
+                    <li data-value="Интернет-магазин">Интернет-магазин</li>
+                    <!-- <li data-value="Маркетинговое агентство">Маркетинговое агентство</li> -->
+                    <!-- <li data-value="Дизайн‑студия">Дизайн‑студия</li> -->
+                    <li data-value="Производство">Производство</li>
+                    <!-- <li data-value="Складская логистика">Складская логистика</li> -->
+                    <!-- <li data-value="Образовательный центр">Образовательный центр</li> -->
+                    <!-- <li data-value="Языковая школа">Языковая школа</li> -->
+                    <!-- <li data-value="Консалтинг">Консалтинг</li> -->
+                    <li data-value="Бухгалтерские услуги">Бухгалтерские услуги</li>
+                    <li data-value="Юридические услуги">Юридические услуги</li>
+                    <!-- <li data-value="Туристическое агентство">Туристическое агентство</li> -->
+                    <!-- <li data-value="Ивент‑агентство">Ивент‑агентство</li> -->
+                    <li data-value="Фитнес‑центр">Фитнес‑центр</li>
+                    <li data-value="Салон красоты">Салон красоты</li>
+                    <!-- <li data-value="Медицинская клиника">Медицинская клиника</li> -->
+                    <!-- <li data-value="Коворкинг">Коворкинг</li> -->
+                    <!-- <li data-value="Услуги по уборке">Услуги по уборке</li> -->
+                    <!-- <li data-value="Ремонт и сервис техники">Ремонт и сервис техники</li> -->
+                    <!-- <li data-value="Агропредприятие">Агропредприятие</li> -->
+                    <li data-value="Недвижимость">Недвижимость</li>
+                    <!-- <li data-value="Пет‑сервис">Услуги для животных</li> -->
+                </ul>                              
+            </div>
+
+            <!-- Поле для ввода пароля -->
+            <label class="password-input">
+                <input type="password" id="password" name="password" placeholder="Пароль" required>
+                <span class="toggle-password" onclick="togglePasswordVisibility('password', 'passwordIcon')">
+                    <img id="passwordIcon" src="/common/images/on.ico">
+                </span>
+            </label>
+            
+            <!-- Поле для повторного ввода пароля -->
+            <label class="password-input">
+                <input type="password" id="confirm_password" name="confirm_password" placeholder="Повторить пароль" required>
+                <span class="toggle-password" onclick="togglePasswordVisibility('confirm_password', 'confirmPasswordIcon')">
+                    <img id="confirmPasswordIcon" src="/common/images/on.ico">
+                </span>
+            </label>
+
+            <!-- Основная кнопка -->
+            <button type="submit">
+                Зарегистрироваться
+                <span class="arrow-icon">
+                    <img src="/common/images/arrow.svg" alt="Стрелка">
+                </span>
+            </button>
+        </form>
+        
+        <!-- Дополнительная кнопка -->
+        <div class="additional-button">
+            <p>Уже есть аккаунт? <a href="/business/login"> Допустим</a></p>
+        </div>
+    </div>
+{% endblock %}
