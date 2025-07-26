@@ -50,13 +50,15 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 return response
 
         role = "business"
-        user_id, user_name = await db_conn.execute_query("""
+        row = await db_conn.execute_query("""
             SELECT user_id, user_name FROM role.users WHERE user_phone = $1;
         """, params=(owner_phone,))
-        if existing:
+        if not row:
             request.session["error"] = "Вы ввели не ваш номер телефона"
             return RedirectResponse(url="/business/register", status_code=303)
-        
+        user_id = row["user_id"]
+        user_name = row["user_name"]
+
         existing = await db_conn.execute_query("""
             SELECT business_id FROM role.businesses WHERE business_phone = $1;
         """, params=(owner_phone,))
