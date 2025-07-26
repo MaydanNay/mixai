@@ -5,8 +5,12 @@ CREATE TABLE IF NOT EXISTS role.users (
     id SERIAL PRIMARY KEY,
     role VARCHAR(20) NOT NULL,
     mxr VARCHAR(60) NOT NULL,
+    
     is_manager BOOL DEFAULT FALSE,
+    manager_id UUID NOT NULL UNIQUE,
+
     is_business BOOL DEFAULT FALSE,
+    business_id UUID NOT NULL UNIQUE,
     
     user_id UUID NOT NULL UNIQUE,
     user_name VARCHAR(255) NOT NULL,
@@ -30,7 +34,7 @@ CREATE TABLE IF NOT EXISTS role.businesses (
     mxr VARCHAR(60) NOT NULL,
     manager TEXT,
 
-    user_id VARCHAR(255),
+    user_id UUID NOT NULL UNIQUE,
     business_owner_name VARCHAR(255),
     business_owner_phone VARCHAR(20),
     
@@ -87,6 +91,7 @@ CREATE TABLE IF NOT EXISTS role.managers (
     id SERIAL PRIMARY KEY,
     role VARCHAR(20) NOT NULL DEFAULT 'manager',
     mxr VARCHAR(60) NOT NULL,
+    user_id UUID NOT NULL UNIQUE,
 
     manager_id UUID NOT NULL UNIQUE,
     manager_name VARCHAR(255) NOT NULL,

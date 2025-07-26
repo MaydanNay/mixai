@@ -20,11 +20,8 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
     async def get_register(request: Request, current_user: dict = Depends(get_current_user)):
         error = request.session.pop("error", None)
         user_phone = str(current_user.get("user_phone"))
-        logging.info(f"user_phone {user_phone}")
 
-        return templates.TemplateResponse("register-business.html", {
-            "request": request, "user_phone": user_phone, "error": error,
-        })
+        return templates.TemplateResponse("register-business.html", {"request": request, "error": error})
     
     @auth_router.post("/business/register")
     async def post_register(
@@ -33,8 +30,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         owner_phone: str = Form(...),
         niche: str = Form(...),
         password: str = Form(...),
-        confirm_password: str = Form(...),
-        current_user: dict = Depends(get_current_user)
+        confirm_password: str = Form(...)
     ):
         # Валидация данных: пароли, номер телефона
         validator = AuthValidator("/business/register")
@@ -54,10 +50,13 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 return response
 
         role = "business"
-        user_id = str(current_user.get("user_id"))
-        user_name = str(current_user.get("user_name"))
-        user_phone = str(current_user.get("user_phone"))
-
+        user_id, user_name = await db_conn.execute_query("""
+            SELECT user_id, user_name FROM role.users WHERE user_phone = $1;
+        """, params=(owner_phone,))
+        if existing:
+            request.session["error"] = "Вы ввели не ваш номер телефона"
+            return RedirectResponse(url="/business/register", status_code=303)
+        
         existing = await db_conn.execute_query("""
             SELECT business_id FROM role.businesses WHERE business_phone = $1;
         """, params=(owner_phone,))
@@ -91,8 +90,16 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                         RETURNING id, role, manager, mxr, business_id, business_name, business_phone;
                     """, role, None, mxr, user_id, user_name, owner_phone, business_id, username, owner_phone, hashed_password, niche)
+                    new_business_id = result["business_id"]
                     logger.info(f"Успешная регистрация: business_id={result[0].get('business_id')}, business_phone={owner_phone}")
                     
+                    # Обновляем пользователя
+                    await conn.execute("""
+                        UPDATE role.users
+                        SET is_business = TRUE, business_id = $1
+                        WHERE user_phone = $2;
+                    """, new_business_id, owner_phone)
+
                     # Сохраняем refresh-token
                     now = datetime.now(timezone.utc)
                     expires_at = now + timedelta(days=int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS")))

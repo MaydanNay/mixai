@@ -2,13 +2,14 @@ import os
 import uuid
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Request, Form
+from fastapi import APIRouter, Depends, Request, Form
 from datetime import datetime, timezone, timedelta
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
+from src.modules.auth.auth_users.utils.user_verification import get_current_user
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
         phone: str = Form(...),
         password: str = Form(...),
         confirm_password: str = Form(...),
+        current_user: dict = Depends(get_current_user)
     ):
         # Валидация данных: пароли, номер телефона
         validator = AuthValidator("/manager/register")
@@ -46,6 +48,8 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 return response
 
         role = "manager"
+        user_id = str(current_user.get("user_id"))
+        user_phone = str(current_user.get("user_phone"))
         
         existing = await db_conn.execute_query(f"""
             SELECT manager_id FROM role.manager WHERE manager_phone = $1;
@@ -75,12 +79,20 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 async with conn.transaction():
                     # Вставляем данные пользователя
                     result = await conn.fetch("""
-                        INSERT INTO role.managers (role, manager_id, manager_name, manager_phone, manager_password)
-                        VALUES ($1, $2, $3, $4, $5, $6)
+                        INSERT INTO role.managers (role, user_id, manager_id, manager_name, manager_phone, manager_password)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7)
                         RETURNING id, role, manager_id, manager_name, manager_phone;
-                    """, role, manager_id, username, phone, hashed_password)
+                    """, role, user_id, manager_id, username, phone, hashed_password)
+                    new_manager_id = result["manager_id"]
                     logger.info(f"Успешная регистрация: manager_id={result[0].get('manager_id')}, manager_phone={phone}")
                     
+                    # Обновляем пользователя
+                    await conn.execute("""
+                        UPDATE role.users
+                        SET is_manager = TRUE, manager_id = $1
+                        WHERE user_phone = $2;
+                    """, new_manager_id, user_phone)
+
                     # Сохраняем refresh-token
                     now = datetime.now(timezone.utc)
                     expires_at = now + timedelta(days=int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS")))
