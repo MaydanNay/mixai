@@ -29,9 +29,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         password: str = Form(...),
         confirm_password: str = Form(...),
     ):
-        role = "user"
-
-        # Валидация данных: пароли, почта, номер телефона
+        # Валидация данных: пароли, номер телефона
         validator = AuthValidator("/register")
         for validate in (
             validator.validate_passwords_match,
@@ -47,6 +45,8 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 response = validate(request, phone)
             if response:
                 return response
+
+        role = "user"
 
         # Определяем таблицу для поиска
         existing = await db_conn.execute_query(f"""

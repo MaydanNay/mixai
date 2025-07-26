@@ -31,7 +31,7 @@ def create_forgot_password_router(auth_router: APIRouter, templates):
         phone = request.session.pop("phone", "")
         email = request.session.pop("email", "")
         message = request.session.pop("message", None)
-        return templates.TemplateResponse("/business_platform/forgot-password-business.html", 
+        return templates.TemplateResponse("/forgot-password-business.html", 
             {"request": request, "error": error, "phone": phone, "email": email, "message": message})
 
     @auth_router.post(endpoint_business)

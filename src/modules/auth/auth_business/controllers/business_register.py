@@ -15,7 +15,7 @@ from src.modules.auth.auth_mixai.utils.token_security import create_access_token
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def create_register_router(auth_router: APIRouter, templates) -> APIRouter:
+def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/business/register", response_class=HTMLResponse)
     async def get_register(request: Request, current_user: dict = Depends(get_current_user)):
         error = request.session.pop("error", None)
@@ -34,7 +34,7 @@ def create_register_router(auth_router: APIRouter, templates) -> APIRouter:
         confirm_password: str = Form(...),
         current_user: dict = Depends(get_current_user)
     ):
-        # Валидация данных: пароли, почта, номер телефона
+        # Валидация данных: пароли, номер телефона
         validator = AuthValidator("/business/register")
         for validate in (
             validator.validate_passwords_match,

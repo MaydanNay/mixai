@@ -23,18 +23,12 @@ async def do_refresh(response, refresh_token):
         # Refresh тоже просрочен — сбросим куки и 401
         response.delete_cookie("access_token")
         response.delete_cookie("refresh_token")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token expired"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired")
 
     # Берём необходимые поля
     old_jti = old.get("jti")
     phone, role, mxr, user_id = (
-        old.get("phone"),
-        old.get("role"),
-        old.get("mxr"),
-        old.get("user_id"),
+        old.get("phone"), old.get("role"), old.get("mxr"), old.get("user_id"),
     )
     if None in (old_jti, phone, role, mxr, user_id):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
@@ -58,10 +52,7 @@ async def do_refresh(response, refresh_token):
     await store_refresh_token(data)
 
     # Ставим куки
-    await set_cookies(response, {
-        "access_token": new_access,
-        "refresh_token": new_refresh
-    })
+    await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh})
 
     # Возвращаем payload из нового access
     return jwt.decode(new_access, SECRET_KEY, algorithms=[ALGORITHM])
@@ -97,15 +88,15 @@ async def get_current_business(
             SELECT * FROM role.businesses WHERE business_phone = $1;
         """, params=(phone,))
     except Exception as e:
-        logging.error(f"Ошибка при получении данных пользователя с phone {phone}: {e}")
+        logging.error(f"Ошибка при получении данных бизнеса с phone {phone}: {e}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
     if not rows or str(rows[0].get(f"{role}_id")) != user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
     
     # Проверка соответствия токена в БД
-    user = dict(rows[0])
-    user["role"] = role
-    # logging.info(f"[ПРОВЕРКА] user_dict: {json.dumps(user_dict, indent=4, ensure_ascii=False, default=str)}")
+    business = dict(rows[0])
+    business["role"] = role
+    # logging.info(f"[ПРОВЕРКА] business: {json.dumps(business, indent=4, ensure_ascii=False, default=str)}")
 
-    return user
+    return business
