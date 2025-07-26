@@ -20,36 +20,12 @@ from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_users.utils.user_verification import get_current_user
 
-# --- НАСТРОЙКА ПАПОК ПРИ СТАРТЕ ---
+from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
+
+# Создаём все возможные папки раз и навсегда
 BASE_UPLOAD = ".uploads/business/chats"
-SUBDIRS = {
-    "image": "images",
-    "audio": "audio",
-    "video": "video",
-    "file": "documents"
-}
-
-# Жёсткая мапа для офис‑форматов
-EXT_TO_MIME = {
-    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ".pdf": "application/pdf",
-    ".txt": "text/plain",
-    ".doc": "application/msword",
-    ".xls": "application/vnd.ms-excel",
-    ".ppt": "application/vnd.ms-powerpoint",
-    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-}
-
-# создаём все возможные папки раз и навсегда
 for d in SUBDIRS.values():
     os.makedirs(os.path.join(BASE_UPLOAD, d), exist_ok=True)
-
-# Функция очистки имени файла (адаптация из download_images_crm.py)
-def sanitize_filename(filename: str) -> str:
-    filename = unidecode(filename)
-    filename = re.sub(r'[^\w\.-]', '_', filename)
-    return filename[:50]
 
 # Настройка шифрования
 key = os.getenv("ENCRYPTION_KEY")
@@ -121,28 +97,6 @@ async def a(user_id):
             "unread": unread
         })
     return ready
-
-def normalize_attachments(raw_atts):
-    atts = []
-    for att in raw_atts or []:
-        # старый формат из Instagram / AI API
-        if isinstance(att, dict) and "type" in att and isinstance(att.get("payload"), dict) and "url" in att["payload"]:
-            atts.append({"type": att["type"], "url": att["payload"]["url"]})
-
-        # новый формат из вашего WebSocket: { type, url }
-        elif isinstance(att, dict) and "type" in att and "url" in att:
-            atts.append({"type": att["type"], "url": att["url"]})
-
-        # чистый URL-строка
-        elif isinstance(att, str):
-            ext = att.rsplit(".", 1)[-1].lower()
-            mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
-            atts.append({"type": mime, "url": att})
-
-        else:
-            logging.warning(f"Unknown attachment format in history: {att!r}")
-
-    return atts
 
 async def insert_contacts(
     user_id: str, contact_id: str, user_response: dict
