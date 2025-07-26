@@ -23,19 +23,19 @@
             <!-- Поле для ввода никнейма -->
             <label class="nickname-label">
                 <span class="fixed-text">mxr.kz/</span>
-                <input type="text" id="nickname" name="username" placeholder="Название бизнеса" required>
+                <input type="text" id="nickname" name="username" placeholder="название бизнеса" required>
             </label>                                           
             
             <!-- Номер владельца бизнеса -->
             <label>
-                <input type="tel" id="owner_phone" name="owner_phone" placeholder="Номер владельца" value="{{ user_phone or ''}}" required>
+                <input type="tel" id="phone" name="owner_phone" placeholder="Владелец" value="{{ user_phone or ''}}"required>
             </label>
 
             <div class="input-dropdown">
                 <button type="button" id="business_niche_btn" class="dropdown-btn">
                     <span class="btn-text">{{ 'Ниша бизнеса' }}</span>
                     <span class="arrow">
-                        <img src="/common/images/vector.svg" alt="arrow"/>
+                        <img src="/common/images/vector.svg" alt="arrow" />
                     </span>
                 </button>
                 <input type="hidden" id="business_niche" name="niche" required>
