@@ -28,7 +28,6 @@
         </p>
 
         <div id="scripts-container" class="scripts-container">
-            <!-- Сюда будут добавляться шаги JS'ом -->
         </div>
 
         <button class="add-script-step-button" onclick="addScriptStep()">+ Добавить пункт</button>
@@ -39,7 +38,6 @@
     </section>
 {% endblock %}
 
-<!-- Блок для дополнительных скриптов в дочерних шаблонах -->ы
 {% block extra_js %}
     <script>
         const initialScripts = {{ scripts | tojson }};

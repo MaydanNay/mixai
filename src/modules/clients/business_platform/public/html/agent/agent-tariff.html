@@ -4,13 +4,11 @@
     Сменить тариф | MixNet
 {% endblock %}
     
-<!-- Блок для дополнительных стилей в дочерних шаблонах -->
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/change_tariff.css">
 {% endblock %}
     
 {% block content %} 
-    <!-- Заголовок и крестик -->
     <div class="header">
         <div class="header-title">Тарифы</div>
         <div class="header-right">
@@ -115,20 +113,21 @@
 {% endblock %}
 
 {% block extra_js %}
-    <!-- Опциональный JS для переключения табов -->
     <script>
         document.querySelectorAll('.tariff-switcher__btn').forEach(btn => {
             btn.addEventListener('click', () => {
-            // снять active у кнопок
-            document.querySelectorAll('.tariff-switcher__btn').forEach(b=>b.classList.remove('active'));
-            btn.classList.add('active');
-            // переключить панели
-            const target = btn.dataset.tariff;
-            document.querySelectorAll('.tariff-panel').forEach(panel=>{
-                panel.id === target
-                ? panel.classList.add('active')
-                : panel.classList.remove('active');
-            });
+
+                // Снять active у кнопок
+                document.querySelectorAll('.tariff-switcher__btn').forEach(b=>b.classList.remove('active'));
+                btn.classList.add('active');
+
+                // Переключить панели
+                const target = btn.dataset.tariff;
+                document.querySelectorAll('.tariff-panel').forEach(panel=>{
+                    panel.id === target
+                    ? panel.classList.add('active')
+                    : panel.classList.remove('active');
+                });
             });
         });
     </script>

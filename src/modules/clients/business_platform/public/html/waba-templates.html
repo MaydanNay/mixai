@@ -112,8 +112,8 @@
             if (event.target.tagName.toLowerCase() !== 'textarea') return;
 
             const textarea = event.target;
-            textarea.style.height = 'auto'; // сначала сбросить высоту
-            textarea.style.height = textarea.scrollHeight + 'px'; // задать новую
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
         });
     </script>
 {% endblock %}

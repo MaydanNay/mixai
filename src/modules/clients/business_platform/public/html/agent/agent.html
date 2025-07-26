@@ -4,7 +4,6 @@
     AI-сотрудник | MixNet
 {% endblock %}
 
-<!-- Блок для дополнительных стилей в дочерних шаблонах -->
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/ai-settings.css">
     <link rel="stylesheet" href="/business/css/connections.css">
@@ -12,9 +11,7 @@
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
 {% endblock %}
 
-<!-- Подключение основной контент для этой страницы -->
 {% block content %}
-    <!-- Шапка -->
     <!-- <div class="header">
         <div class="header-title">AI-сотрудник</div>
         <div class="header-right">
@@ -103,7 +100,6 @@
             </div>
         </div>
     {% else %}
-        <!-- Основной контент -->
         <div class="ai-settings">
             <div class="connect-ai">
                 <h2> У вас нет подключенных<br>AI-сотрудников</h2>
@@ -138,7 +134,6 @@
     {% endif %}
 {% endblock %}
 
-<!-- Блок для дополнительных скриптов в дочерних шаблонах -->
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
