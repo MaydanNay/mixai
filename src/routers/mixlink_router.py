@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
 
 from src.modules.mixlink.mixlink import mix_link
+from src.modules.mixlink.mxr import mxr_public
 from src.modules.mixlink.widgets.shop.shop import shop
 from src.modules.mixlink.widgets.block.block import block
 from src.modules.mixlink.widgets.links.links import links
@@ -12,6 +13,7 @@ templates_chat = Jinja2Templates(directory="src/modules/mixlink")
 
 # Подключаем маршруты private
 mix_link(mixlink_router, templates_chat)
+mxr_public(mixlink_router, templates_chat)
 shop(mixlink_router, templates_chat)
 
 links(mixlink_router, templates_chat)
