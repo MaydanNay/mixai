@@ -14,13 +14,13 @@ from src.modules.auth.auth_mixai.utils.token_security import create_access_token
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def manager_register_router(auth_router: APIRouter, templates, role: str) -> APIRouter:
+def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/manager/register", response_class=HTMLResponse)
     async def get_register(request: Request):
         error = request.session.pop("error", None)
         return templates.TemplateResponse("/register-manager.html", {"request": request, "error": error})
 
-    @auth_router.post(f"/{role}/register")
+    @auth_router.post("/manager/register")
     async def post_register(
         request: Request,
         username: str = Form(...),
@@ -45,6 +45,8 @@ def manager_register_router(auth_router: APIRouter, templates, role: str) -> API
             if response:
                 return response
 
+        role = "manager"
+        
         existing = await db_conn.execute_query(f"""
             SELECT manager_id FROM role.manager WHERE manager_phone = $1;
         """, params=(phone,))

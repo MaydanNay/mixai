@@ -12,7 +12,7 @@ from src.modules.auth.auth_mixai.utils.token_security import create_access_token
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def manager_login_router(auth_router: APIRouter, templates, role: str) -> APIRouter:
+def manager_login_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/manager/login", response_class=HTMLResponse)
     async def get_login(request: Request):
         error = request.session.pop("error", None)
@@ -20,6 +20,7 @@ def manager_login_router(auth_router: APIRouter, templates, role: str) -> APIRou
 
     @auth_router.post("/manager/login")
     async def post_login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
+        role = "manager"
         phone = form_data.username
         password = form_data.password
 
