@@ -8,6 +8,7 @@ import datetime
 from PIL import Image
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, RedirectResponse
 from qdrant_client.models import Filter, FieldCondition, MatchValue, FilterSelector
 from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadFile, Depends
 
@@ -39,9 +40,10 @@ async def load_products(user_id: str) -> List[Dict]:
 
 def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink/products")
-    async def get_products(current_user: dict = Depends(get_current_user)):
+    async def get_products(request: Request, current_user: dict = Depends(get_current_user)):
         if current_user is None:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")
 
         # Читаем products из БД
@@ -63,7 +65,8 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_current_user)
     ):
         if current_user is None:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")
         agent_id = current_user.get("agent_id")
 
@@ -171,11 +174,11 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.post("/mixlink/products/reorder")
     async def reorder_products(
-        payload: Dict[str, List[str]] = Body(...),
-        current_user: dict = Depends(get_current_user)
+        request: Request, payload: Dict[str, List[str]] = Body(...), current_user: dict = Depends(get_current_user)
     ):
         if current_user is None:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user["user_id"]
 
         new_order: List[str] = payload.get("order", [])
@@ -217,11 +220,11 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.delete("/mixlink/products/delete")
     async def delete_product(
-        payload: Dict[str, str],
-        current_user: dict = Depends(get_current_user)
+        request: Request, payload: Dict[str, str], current_user: dict = Depends(get_current_user)
     ):
         if current_user is None:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")
 
         product_id = payload.get("product_id")

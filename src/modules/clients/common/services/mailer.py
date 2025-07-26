@@ -7,8 +7,6 @@ from email.mime.multipart import MIMEMultipart
 
 load_dotenv()
 
-logger = logging.getLogger(__name__)
-
 # SMTP‑настройки из окружения
 SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
 SMTP_PORT = int(os.getenv("SMTP_PORT", 587))
@@ -52,6 +50,6 @@ def send_recovery_email(recipient_email: str, recovery_link: str):
             server.starttls()
             server.login(SMTP_USERNAME, SMTP_PASSWORD)
             server.send_message(msg)
-        logger.info(f"Recovery email sent to {recipient_email}")
+        logging.info(f"Recovery email sent to {recipient_email}")
     except Exception as e:
-        logger.error(f"Failed to send recovery email to {recipient_email}: {e}")
+        logging.error(f"Failed to send recovery email to {recipient_email}: {e}")

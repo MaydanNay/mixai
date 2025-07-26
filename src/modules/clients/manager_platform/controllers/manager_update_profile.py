@@ -4,12 +4,12 @@ import uuid
 import logging
 from PIL import Image
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, Form, HTTPException
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_manager.utils.manager_verification import get_current_manager
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
 
 # Папка для сохранения изображений
@@ -23,6 +23,7 @@ def manager_update_profile(manager_router: APIRouter, templates: Jinja2Templates
     
     @manager_router.post("/update-manager-profile")
     async def update_manager_profile(
+        request: Request,
         response: Response,
         username: str = Form(...),
         fullname: str = Form(...),
@@ -31,8 +32,12 @@ def manager_update_profile(manager_router: APIRouter, templates: Jinja2Templates
         city: str = Form(...),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
-        current_user: dict = Depends(get_current_manager)
+        current_user: dict = Depends(get_current_entity)
     ):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
+            return RedirectResponse(url="/manager/login", status_code=303)
+
         role = current_user.get("role")
         mxr = current_user.get("mxr")
         manager_id = str(current_user["manager_id"])
@@ -171,7 +176,11 @@ def manager_update_profile(manager_router: APIRouter, templates: Jinja2Templates
         
 
     @manager_router.post("/manager-delete-avatar")
-    async def delete_avatar(current_user: dict = Depends(get_current_manager)):
+    async def delete_avatar(request: Request, current_user: dict = Depends(get_current_entity)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
+            return RedirectResponse(url="/manager/login", status_code=303)
+
         manager_id = str(current_user["manager_id"])
         result = await db_conn.execute_query("""
             SELECT 1 FROM role.managers WHERE manager_id = $1
@@ -194,7 +203,11 @@ def manager_update_profile(manager_router: APIRouter, templates: Jinja2Templates
 
 
     @manager_router.post("/manager-delete-cover")
-    async def delete_cover(current_user: dict = Depends(get_current_manager)):
+    async def delete_cover(request: Request, current_user: dict = Depends(get_current_entity)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
+            return RedirectResponse(url="/manager/login", status_code=303)
+
         manager_id = str(current_user["manager_id"])
         result = await db_conn.execute_query("""
             SELECT 1 FROM role.managers WHERE manager_id = $1

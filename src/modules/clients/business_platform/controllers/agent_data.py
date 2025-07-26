@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
 from src.database.db_connection import db_conn
 from src.modules.bots.agent_instructions import agent_config
-from src.modules.auth.auth_business.utils.business_verification import get_current_business
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+
 
 class ScheduleItem(BaseModel):
     day_start: str
@@ -19,19 +20,19 @@ class ScheduleItem(BaseModel):
 
 def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent/edit", response_class=HTMLResponse)
-    async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_business)):
+    async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_entity)):
         """Редактирование настроек агента"""
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        if not business_id:
-            return RedirectResponse(url="/business/login", status_code=303)
         
         # Проверяем, есть ли agent_id, если нету, то создаем новый
-        rows = await db_conn.execute_query("""
-            SELECT agent_id, agent_business_data FROM bots.agent_configs WHERE business_id = $1
+        result = await db_conn.execute_query("""
+            SELECT agent_business_data FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
-        if rows:
-            agent_id = rows[0]["agent_id"]
-            raw = rows[0]["agent_business_data"]
+        if result:
+            raw = result[0]["agent_business_data"]
             data: Dict[str, Any] = json.loads(raw) if isinstance(raw, str) else raw
         else:
             data = {
@@ -61,14 +62,17 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         phones: List[str] = Form(default=[], alias="phones[]"),
         link_types: List[str] = Form(default=[], alias="link_types[]"),
         link_urls: List[str] = Form(default=[], alias="link_urls[]"),
-        current_user: dict = Depends(get_current_business)
+        current_user: dict = Depends(get_current_entity)
     ):
         if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
+
+        # Проверяем, есть ли agent_id
         agent_id = str(current_user.get("agent_id"))
         if not agent_id:
-            return RedirectResponse(url="/business/login", status_code=303)
+            return RedirectResponse(url="/business/agent/create", status_code=303)
 
         # Фильтрация телефонов
         phones = [phone for phone in phones if phone.strip()]
@@ -122,18 +126,18 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agent/skills", response_class=HTMLResponse)
-    async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_business)):
+    async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
         """Управление навыками агента"""
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        if not business_id:
-            return RedirectResponse(url=f"/business/login", status_code=303)
         
-        # Проверяем, есть ли agent_id, если нет — создаем новый
-        result = await db_conn.execute_query("""
-            SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
-        """, params=(business_id,))
-        agent_id = result[0]["agent_id"] if result else str(uuid.uuid4())
-
+        # Проверяем, есть ли agent_id
+        agent_id = str(current_user.get("agent_id"))
+        if not agent_id:
+            return RedirectResponse(url="/business/agent/create", status_code=303)
+        
         selected_tools = []
         selected_subagents = []
         await db_conn.execute_query("""
@@ -144,11 +148,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             DO UPDATE SET
                 agent_tools = EXCLUDED.agent_tools,
                 agent_subagents = EXCLUDED.agent_subagents;
-        """, params=(
-            business_id,
-            agent_id,
-            json.dumps(selected_tools),
-            json.dumps(selected_subagents),
-        ), fetch=False)
+        """, params=(business_id, agent_id, json.dumps(selected_tools), json.dumps(selected_subagents),), fetch=False)
 
         return templates.TemplateResponse("agent/agent-skills.html", {"request": request})

@@ -4,12 +4,12 @@ import uuid
 import logging
 from PIL import Image
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, Form, HTTPException
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_users.utils.user_verification import get_current_user
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
 
 # Папка для сохранения изображений
@@ -23,6 +23,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
     @user_router.post("/update-profile")
     async def update_user_profile(
+        request: Request,
         response: Response,
         username: str = Form(...),
         mxr: str = Form(...),
@@ -31,8 +32,12 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         city: str = Form(...),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
-        current_user: dict = Depends(get_current_user)
+        current_user: dict = Depends(get_current_entity)
     ):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
+
         role = "user"
         user_id = current_user.get("user_id")
         logging.info(f"Обновление профиля для user_id: {user_id}")
@@ -169,8 +174,11 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         
 
     @user_router.post("/delete-avatar")
-    async def delete_avatar(current_user: dict = Depends(get_current_user)):
+    async def delete_avatar(request: Request, current_user: dict = Depends(get_current_entity)):
         """Удаляем аватар из БД"""
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")
 
         # Проверяем, существует ли бизнес с таким ID
@@ -195,8 +203,11 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
 
     @user_router.post("/delete-cover")
-    async def delete_cover(current_user: dict = Depends(get_current_user)):
+    async def delete_cover(request: Request, current_user: dict = Depends(get_current_entity)):
         """Удаляем обложку из БД"""
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")        
         
         # Проверяем, существует ли бизнес с таким ID

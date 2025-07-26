@@ -18,7 +18,7 @@ from src.database.db_connection import db_conn
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
 
 # Создаём все возможные папки раз и навсегда
@@ -123,10 +123,10 @@ async def insert_bot_customers(
 
 def chat(mixs_router: APIRouter, templates):
     @mixs_router.get("/business/api/chats")
-    async def chat_get(current_user: dict = Depends(get_current_user_optional)):
+    async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-
         business_id = str(current_user.get("business_id"))
         agent_id = str(current_user.get("agent_id"))
 
@@ -140,12 +140,12 @@ def chat(mixs_router: APIRouter, templates):
         return ready
 
     @mixs_router.get("/business/chats")
-    async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
         role = current_user.get("role")
-
         business_id = str(current_user.get("business_id"))
         agent_id = current_user.get("agent_id")
 
@@ -155,17 +155,13 @@ def chat(mixs_router: APIRouter, templates):
             is_owner = bool(current_user.get("mxr"))
 
         ready = await a(agent_id)
-        logging.info(f"business_id: {business_id}, agent_id: {agent_id}, is_owner: {is_owner}")
-        logging.info(f"Chats fetched: {ready}")
+
         return templates.TemplateResponse("chats.html", {
             "request": request, "role": role, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
         })
 
     @mixs_router.get("/{service}/{customer_id}/messages")
-    async def get_history(service: str, customer_id: str, agent_id: str = Query(...), current_user: dict = Depends(get_current_user_optional)):
-        if current_user is None:
-            return RedirectResponse(url=f"/business/login", status_code=303)
-        
+    async def get_history(service: str, customer_id: str, agent_id: str = Query(...)):
         history = []
         rows = await db_conn.execute_query('''
             SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
@@ -243,7 +239,7 @@ def chat(mixs_router: APIRouter, templates):
 
 
     @mixs_router.post("/api/set_manual_response")
-    async def set_manual_response(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def set_manual_response(request: Request):
         data = await request.json()
         customer_id = data.get("customer_id")
         agent_id = data.get("agent_id")
@@ -264,8 +260,8 @@ def chat(mixs_router: APIRouter, templates):
             expires_at_dt = None
         
         await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers(
-                agent_id, customer_id, manual_response, manual_response_expires_at)
+            INSERT INTO bots.bot_customers
+                (agent_id, customer_id, manual_response, manual_response_expires_at)
             VALUES
                 ($1, $2, $3, $4)
             ON CONFLICT (agent_id, customer_id)
@@ -276,7 +272,7 @@ def chat(mixs_router: APIRouter, templates):
 
 
     @mixs_router.post("/api/upload_attachment")
-    async def upload_attachment(request: Request, file: UploadFile = File(...)):
+    async def upload_attachment(file: UploadFile = File(...)):
         ctype = file.content_type
         if ctype.startswith("image/"):
             key = "image"
@@ -324,6 +320,7 @@ def chat(mixs_router: APIRouter, templates):
 
         # Формируем URL для ответа
         url = f"https://mxr.kz/uploads/{folder}/{new_filename}"
+
         return {"url": url}
 
     @mixs_router.get("/uploads/{folder}/{filename}")
@@ -361,11 +358,10 @@ def chat(mixs_router: APIRouter, templates):
         )
 
     @mixs_router.websocket("/ws/business")
-    async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
+    async def websocket_endpoint(request: Request, websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
-        logging.info(f"\n\n\n WS попытка подключения, current_user={current_user} \n\n\n")
 
         customer_id = None
         agent_id = current_user["agent_id"]
@@ -495,14 +491,7 @@ def chat(mixs_router: APIRouter, templates):
 
 
     @mixs_router.post("/api/chats/{customer_id}/clear")
-    async def clear_chat_history(
-        customer_id: str,
-        agent_id: str = Query(...),
-        current_user: dict = Depends(get_current_user_optional)
-    ):
-        if current_user is None:
-            raise HTTPException(status_code=401)
-        
+    async def clear_chat_history(customer_id: str, agent_id: str = Query(...)):
         # Удаляем все сообщения этого чата
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customer_messages
@@ -512,14 +501,7 @@ def chat(mixs_router: APIRouter, templates):
         return {"status": "ok"}
 
     @mixs_router.delete("/api/chats/{customer_id}")
-    async def delete_chat(
-        customer_id: str,
-        agent_id: str = Query(...),
-        current_user: dict = Depends(get_current_user_optional)
-    ):
-        if current_user is None:
-            raise HTTPException(status_code=401)
-        
+    async def delete_chat(customer_id: str, agent_id: str = Query(...)):
         # Удаляем записи в обеих таблицах
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customer_messages

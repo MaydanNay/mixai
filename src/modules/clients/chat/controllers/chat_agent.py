@@ -13,7 +13,7 @@ from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
 from src.modules.clients.chat.controllers.conn_manager import ConnectionAgent
 from src.modules.auth.instagram.send_message_instagram import send_message_user
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from src.database.db_queries_history import delete_bot_customer_history, insert_bot_customer_messages, get_bot_customer_messages
 
@@ -50,18 +50,23 @@ def chat_agent(mixs_router: APIRouter, templates):
 
 
     @mixs_router.get("/chat")
-    async def chat_get(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        if not business_id:
-            return RedirectResponse(url="/business/login", status_code=303)
         
-        return templates.TemplateResponse("chat-agent.html", {"request": request, "business_id": business_id})
+        return templates.TemplateResponse("chat-agent.html", {
+            "request": request, "business_id": business_id
+        })
 
 
     @mixs_router.websocket("/ws/chat")
-    async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_user_optional)):
+    async def websocket_chat(request: Request, websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
         if not business_id:
             await websocket.close(code=1008)
@@ -88,7 +93,7 @@ def chat_agent(mixs_router: APIRouter, templates):
                 # Обрабатываем сообщения пользователя
                 user_msg = data.get("message", "")
 
-                # --- СОХРАНЯЕМ сообщение пользователя в память ---
+                # СОХРАНЯЕМ сообщение пользователя в память
                 await insert_bot_customer_messages(
                     business_id=business_id,
                     agent_id=agent_id,
@@ -122,10 +127,13 @@ def chat_agent(mixs_router: APIRouter, templates):
 
 
     @mixs_router.get("/chat/history/{customer_id}")
-    async def get_history(customer_id: str, current_user: dict = Depends(get_current_user_optional)
-    ):
+    async def get_history(request: Request, customer_id: str, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
-        if not business_id or business_id != customer_id:
+        if business_id != customer_id:
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
         # Получаем agent_id
@@ -136,9 +144,9 @@ def chat_agent(mixs_router: APIRouter, templates):
             raise HTTPException(404, "Agent not found")
         agent_id = row[0]["agent_id"]
 
-        # читаем историю из таблицы
-        rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
+        # Читаем историю из БД
         messages = []
+        rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
         for r in rows:
             if r.get("customer_message"):
                 msg = json.loads(r["customer_message"])
@@ -157,17 +165,20 @@ def chat_agent(mixs_router: APIRouter, templates):
 
         # Сортируем по времени
         messages.sort(key=lambda m: m["created_at"])
+
         return JSONResponse(messages)
 
 
 
 
     @mixs_router.delete("/chat/history/{customer_id}")
-    async def clear_history(
-        customer_id: str, current_user: dict = Depends(get_current_user_optional)
-    ):
+    async def clear_history(request: Request, customer_id: str, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
-        if not business_id or business_id != customer_id:
+        if business_id != customer_id:
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
         # Получаем agent_id
@@ -180,4 +191,5 @@ def chat_agent(mixs_router: APIRouter, templates):
 
         # Удаляем из БД
         await delete_bot_customer_history(business_id, agent_id, customer_id)
+
         return JSONResponse({"status": "ok"})

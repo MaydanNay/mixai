@@ -4,12 +4,12 @@ import uuid
 import logging
 from PIL import Image
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, Form, HTTPException
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_business.utils.business_verification import get_current_business
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
 
 # Папка для сохранения изображений
@@ -23,7 +23,8 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
 
     @business_router.post("/update-business-profile")
     async def update_business_profile(
-        # response: Response,
+        request: Request,
+        response: Response,
         username: str = Form(...),
         mxr: str = Form(...),
         fullname: str = Form(...),
@@ -32,8 +33,12 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         city: str = Form(...),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
-        current_user: dict = Depends(get_current_business)
+        current_user: dict = Depends(get_current_entity)
     ):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         role = current_user.get("role")
         business_id = current_user.get("business_id")
         logging.info(f"Обновление профиля для business_id: {business_id}")
@@ -155,18 +160,20 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
                     updated_at = NOW()
                 WHERE business_id = $1
             """, params = (business_id, mxr, username, fullname, phone, email, city, current_cover, current_avatar), fetch=False)
-
-            response = JSONResponse({"message": "Профиль успешно обновлён"})
+        
             # Сохранение куки
             await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
 
-            return response
+            return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
         
         
     @business_router.post("/business-delete-avatar")
-    async def delete_avatar(current_user: dict = Depends(get_current_business)):
+    async def delete_avatar(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
         business_id = current_user.get("business_id")
 
         # Проверяем, существует ли бизнес с таким ID
@@ -188,7 +195,10 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
 
     @business_router.post("/business-delete-cover")
-    async def delete_cover(current_user: dict = Depends(get_current_business)):
+    async def delete_cover(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
         business_id = current_user.get("business_id")        
         
         # Проверяем, существует ли бизнес с таким ID

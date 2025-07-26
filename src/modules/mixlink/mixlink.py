@@ -39,6 +39,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink", response_class=HTMLResponse)
     async def get_mix_link(request: Request, current_user: dict = Depends(get_current_user)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
         
         user_id = current_user.get("user_id")
@@ -109,6 +110,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     
     @mix_link.post("/mixlink/save")
     async def save_mixlink(
+        request: Request,
         mxr: Optional[str] = Form(None),
         business_name: Optional[str] = Form(None),
         description: Optional[str] = Form(None),
@@ -119,6 +121,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_current_user)
     ):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
         
         user_id = current_user.get("user_id")
@@ -279,9 +282,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
 
     @mix_link.post("/mixlink/delete/avatar")
-    async def delete_avatar(current_user: dict = Depends(get_current_user)):
-        if not current_user:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+    async def delete_avatar(request: Request, current_user: dict = Depends(get_current_user)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")
 
         # Получаем старый путь аватара, чтобы удалить файл
@@ -306,9 +310,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
 
     @mix_link.post("/mixlink/delete/cover")
-    async def delete_cover(current_user: dict = Depends(get_current_user)):
-        if not current_user:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+    async def delete_cover(request: Request, current_user: dict = Depends(get_current_user)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")
 
         # Получаем старый путь обложки, чтобы удалить файл

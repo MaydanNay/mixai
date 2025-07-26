@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
 
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
-from src.modules.auth.auth_business.utils.business_verification import get_current_business
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
@@ -15,29 +15,36 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 
 def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/profile", response_class=HTMLResponse)
-    async def get_business_profile(request: Request, current_user: dict = Depends(get_current_business)):
+    async def get_business_profile(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         try:
-            if current_user:
-                is_owner = bool(current_user.get("mxr"))
-                return templates.TemplateResponse("business-profile.html", {
-                    "request": request,
-                    "username": current_user.get("business_name") if current_user.get("business_name") is not None else "Укажите название вашего бизнеса",
-                    "mxr": current_user.get("mxr") if current_user.get("mxr") is not None else "mxr.kz/",
-                    "fullname": current_user.get("business_owner_name") if current_user.get("business_owner_name") is not None else "Укажите ваше ФИО",
-                    "phone": current_user.get("business_phone") if current_user.get("business_phone") is not None else "Укажите ваш номер телефона",
-                    "email": current_user.get("business_email") if current_user.get("business_email") is not None else "Укажите вашу почту",
-                    "city": current_user.get("business_city") if current_user.get("business_city") is not None else "Укажите ваш город",
-                    "cover_image": current_user.get("business_profile_cover_image") if current_user.get("business_profile_cover_image") is not None else "",
-                    "avatar_image": current_user.get("business_profile_avatar_image"),
-                    "is_owner": is_owner
-                })
+            is_owner = bool(current_user.get("mxr"))
+            return templates.TemplateResponse("business-profile.html", {
+                "request": request,
+                "username": current_user.get("business_name") if current_user.get("business_name") is not None else "Укажите название вашего бизнеса",
+                "mxr": current_user.get("mxr") if current_user.get("mxr") is not None else "mxr.kz/",
+                "fullname": current_user.get("business_owner_name") if current_user.get("business_owner_name") is not None else "Укажите ваше ФИО",
+                "phone": current_user.get("business_phone") if current_user.get("business_phone") is not None else "Укажите ваш номер телефона",
+                "email": current_user.get("business_email") if current_user.get("business_email") is not None else "Укажите вашу почту",
+                "city": current_user.get("business_city") if current_user.get("business_city") is not None else "Укажите ваш город",
+                "cover_image": current_user.get("business_profile_cover_image") if current_user.get("business_profile_cover_image") is not None else "",
+                "avatar_image": current_user.get("business_profile_avatar_image"),
+                "is_owner": is_owner
+            })
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
 
 
     @business_router.get("/business/profile-data")
-    async def get_business_profile_data(request: Request, current_user: dict = Depends(get_current_business)):
+    async def get_business_profile_data(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         return {
             "username": current_user.get("business_name") or "",
             "mxr": current_user.get("mxr") or "",
@@ -50,7 +57,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         }
     
     @business_router.get("/logout")
-    async def logout(response: Response, current_refresh_token: str = Cookie(None)):
+    async def logout(current_refresh_token: str = Cookie(None)):
         if current_refresh_token:
             try:
                 # Извлекаем jti из refresh_token
@@ -60,6 +67,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                     await revoke_refresh_token(jti)
             except PyJWTError:
                 pass
+            
         redirect_response = RedirectResponse(url="/business/login", status_code=302)
         redirect_response.delete_cookie("access_token")
         redirect_response.delete_cookie("refresh_token")

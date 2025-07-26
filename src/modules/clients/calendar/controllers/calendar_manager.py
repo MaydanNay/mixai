@@ -1,12 +1,13 @@
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, Depends, Request
 
-from src.modules.auth.auth_manager.utils.manager_verification import get_current_manager
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 def calendar_manager(calendar_router: APIRouter, templates):
     @calendar_router.get("/manager/calendar")
-    async def calendar_get(request: Request, current_user: dict = Depends(get_current_manager)):
+    async def calendar_get(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
             return RedirectResponse(url="/manager/login", status_code=303)
 
         role = current_user.get("role")

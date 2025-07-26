@@ -1,12 +1,14 @@
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, Depends, Request
 
-from src.modules.auth.auth_business.utils.business_verification import get_current_business
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+
 
 def calendar_business(calendar_router: APIRouter, templates):
     @calendar_router.get("/business/calendar")
-    async def get_calendar(request: Request, current_user: dict = Depends(get_current_business)):
+    async def get_calendar(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
         role = current_user.get("role")

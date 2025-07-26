@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
@@ -19,7 +19,7 @@ def home(web_router: APIRouter, templates: Jinja2Templates):
     
     # Маршрут для обработки клика по кнопке "Перейти в свой кабинет"
     @web_router.get("/continue")
-    async def continue_route(request: Request, current_user=Depends(get_current_user_optional)):
+    async def continue_route(request: Request, current_user=Depends(get_current_entity)):
         if current_user:
             role = current_user.get("role")
             if role == "manager":

@@ -34,11 +34,11 @@ def get_platform_icon(url):
         
     return '/mixlink/widgets/images/link.png'
 
-
 def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mxr", response_class=HTMLResponse)
     async def _get_mxr(request: Request, current_user: dict = Depends(get_optional_user)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
         
         mxr = current_user.get("mxr")
@@ -49,7 +49,10 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.get("/{mxr}", response_class=HTMLResponse)
     async def get_public_mxr(request: Request, mxr: str, current_user: dict = Depends(get_optional_user)):
-
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
+        
         # Находим в БД данные, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
             SELECT * FROM mxr.mixlink WHERE mxr = $1

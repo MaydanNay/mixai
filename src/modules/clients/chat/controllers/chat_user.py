@@ -16,9 +16,8 @@ from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisc
 
 from src.database.db_connection import db_conn
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
-from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
-from src.modules.auth.auth_users.utils.user_verification import get_current_user
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
 
@@ -98,9 +97,7 @@ async def a(user_id):
         })
     return ready
 
-async def insert_contacts(
-    user_id: str, contact_id: str, user_response: dict
-) -> None:
+async def insert_contacts(user_id: str, contact_id: str, user_response: dict) -> None:
     try:
         await db_conn.execute_query('''
             INSERT INTO chats.contacts(
@@ -117,20 +114,20 @@ async def insert_contacts(
 
 def chat_user(mixs_router: APIRouter, templates):
     @mixs_router.get("/api/chats")
-    async def chat_get(current_user: dict = Depends(get_current_user)):
+    async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-
         user_id = str(current_user.get("user_id"))
         ready = await a(user_id)
 
         return ready
 
     @mixs_router.get("/chats")
-    async def chat_get(request: Request, current_user: dict = Depends(get_current_user)):
+    async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-
         role = current_user.get("role")
         user_id = str(current_user.get("user_id"))
 
@@ -148,10 +145,10 @@ def chat_user(mixs_router: APIRouter, templates):
         })
 
     @mixs_router.get("/{service}/{contact_id}/messages")
-    async def get_history(service: str, contact_id: str, current_user: dict = Depends(get_current_user)):
+    async def get_history(request: Request, service: str, contact_id: str, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        
         user_id = str(current_user.get("user_id"))
 
         history = []
@@ -200,7 +197,7 @@ def chat_user(mixs_router: APIRouter, templates):
 
 
     @mixs_router.post("/api/upload_attachment")
-    async def upload_attachment(request: Request, file: UploadFile = File(...)):
+    async def upload_attachment(file: UploadFile = File(...)):
         ctype = file.content_type
         if ctype.startswith("image/"):
             key = "image"
@@ -248,6 +245,7 @@ def chat_user(mixs_router: APIRouter, templates):
 
         # Формируем URL для ответа
         url = f"https://mxr.kz/uploads/{folder}/{new_filename}"
+
         return {"url": url}
 
     @mixs_router.get("/uploads/{folder}/{filename}")
@@ -285,10 +283,10 @@ def chat_user(mixs_router: APIRouter, templates):
         )
 
     @mixs_router.websocket("/ws/user")
-    async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_user)):
+    async def websocket_endpoint(request: Request, websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        
         logging.info(f"\n\n\n WS попытка подключения, current_user={current_user} \n\n\n")
 
         contact_id = None
@@ -297,7 +295,6 @@ def chat_user(mixs_router: APIRouter, templates):
         try:
             while True:
                 data = await websocket.receive_json()
-
                 message = data.get("message", {})
                 contact_id = data.get("contact_id")
                 if not contact_id or not isinstance(message, dict):
@@ -358,12 +355,10 @@ def chat_user(mixs_router: APIRouter, templates):
 
 
     @mixs_router.post("/api/chats/{contact_id}/clear")
-    async def clear_chat_history(
-        contact_id: str, current_user: dict = Depends(get_current_user)
-    ):
-        if current_user is None:
-            raise HTTPException(status_code=401)
-        
+    async def clear_chat_history(request: Request, contact_id: str, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")
 
         # Удаляем все сообщения этого чата
@@ -375,12 +370,10 @@ def chat_user(mixs_router: APIRouter, templates):
         return {"status": "ok"}
 
     @mixs_router.delete("/api/chats/{contact_id}")
-    async def delete_chat(
-        contact_id: str, current_user: dict = Depends(get_current_user)
-    ):
-        if current_user is None:
-            raise HTTPException(status_code=401)
-        
+    async def delete_chat(request: Request, contact_id: str, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")
         
         # Удаляем записи в обеих таблицах

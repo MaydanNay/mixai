@@ -7,66 +7,56 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_business.utils.business_verification import get_current_business
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+
 
 def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent", response_class=HTMLResponse)
-    async def get_agent_home(
-        request: Request, current_user: dict = Depends(get_current_business)
-    ):
+    async def get_agent_home(request: Request, current_user: dict = Depends(get_current_entity)):
         """Стартовая страница агента или редирект на дашборд"""
         if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        if not business_id:
-            return RedirectResponse(url="/business/login", status_code=303)
 
-        # Проверяем agent_id
-        agent_id = current_user.get("agent_id")
-        if not agent_id:
-            try:
-                rows = await db_conn.execute_query("""
-                    SELECT agent_id FROM bots.agent_configs WHERE business_id = $1;
-                """, params=(business_id,), fetch=True)
-                agent_id = rows[0]["agent_id"] if rows else None
-            except Exception as e:
-                agent_id = None
-                logging.error(f"Ошибка при получении agent_id для business_id={business_id}: {e}", exc_info=True)
-        
+        # Проверяем, есть ли agent_id
+        agent_id = str(current_user.get("agent_id"))
         if not agent_id:
             return RedirectResponse(url="/business/agent/create", status_code=303)
-
+        
         is_owner = False
         if current_user:
             is_owner = bool(current_user.get("mxr"))
 
-        return templates.TemplateResponse(
-            "agent/agent.html", {"request": request, "agent_id": agent_id, "is_owner": is_owner}
-        )
+        return templates.TemplateResponse("agent/agent.html", {
+            "request": request, "agent_id": agent_id, "is_owner": is_owner
+        })
         
 
     @business_router.get("/business/agent/create", response_class=HTMLResponse)
-    async def get_create_agent(
-        request: Request, current_user: dict = Depends(get_current_business)
-    ):
+    async def get_create_agent(request: Request, current_user: dict = Depends(get_current_entity)):
         """Форма создания нового агента"""
         if not current_user or not current_user.get("business_id"):
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
         is_owner = False
         if current_user:
             is_owner = bool(current_user.get("mxr"))
 
-        return templates.TemplateResponse("agent/agent-create.html", {"request": request, "is_owner": is_owner})
+        return templates.TemplateResponse("agent/agent-create.html", {
+            "request": request, "is_owner": is_owner
+        })
 
     @business_router.post("/business/agent/create")
     async def post_create_agent(
         request: Request,
         agent_name: str = Form(...),
         bot_style: str = Form(...),
-        current_user: dict = Depends(get_current_business),
+        current_user: dict = Depends(get_current_entity),
     ):
-        if not current_user or not current_user.get("business_id"):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
 
@@ -126,26 +116,24 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         
     @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
-    async def get_agent_tariff(
-        request: Request, current_user: dict = Depends(get_current_business)
-    ):
+    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
         """Тарифы"""
         if not current_user or not current_user.get("business_id"):
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
+        
         return templates.TemplateResponse("agent/agent-tariff.html", {"request": request})
     
 
     @business_router.get("/business/agent/scripts", response_class=HTMLResponse)
-    async def get_agent_scripts(
-        request: Request, current_user: dict = Depends(get_current_business)
-    ):
+    async def get_agent_scripts(request: Request, current_user: dict = Depends(get_current_entity)):
         """Воронка и скрипты продаж: загрузка из БД или шаблонов"""
-        if not current_user or not current_user.get("business_id"):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-
         business_id = str(current_user["business_id"])
-        scripts = []
 
+        scripts = []
         try:
             row = await db_conn.execute_query("""
                 SELECT agent_scripts FROM bots.agent_configs WHERE business_id = $1
@@ -155,16 +143,15 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка при загрузке скриптов для {business_id}: {e}", exc_info=True)
 
-        return templates.TemplateResponse(
-            "agent/agent-scripts.html", {"request": request, "scripts": scripts}
-        )
+        return templates.TemplateResponse("agent/agent-scripts.html", {
+            "request": request, "scripts": scripts
+        })
 
     @business_router.post("/business/agent/scripts")
-    async def post_agent_scripts(
-        request: Request, current_user: dict = Depends(get_current_business),
-    ):
+    async def post_agent_scripts(request: Request, current_user: dict = Depends(get_current_entity)):
         """Сохранение скриптов продаж из JS"""
-        if not current_user or not current_user.get("business_id"):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
 
         business_id = str(current_user["business_id"])
@@ -187,10 +174,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agent/instructions", response_class=HTMLResponse)
-    async def get_agent_instructions(
-        request: Request, current_user: dict = Depends(get_current_business)
-    ):
-        if not current_user or not current_user.get("business_id"):
+    async def get_agent_instructions(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             raise HTTPException(status_code=401, detail="Unauthorized")
         business_id = str(current_user["business_id"])
 
@@ -217,10 +203,10 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             except Exception:
                 parsed_scripts = []
 
-        # 1) Берём оригинальные текстовые инструкции (они уже могут быть Markdown)
+        # Берём оригинальные текстовые инструкции
         base_md = raw_instructions or ""
 
-        # 2) Генерируем Markdown для скриптов
+        # Генерируем Markdown для скриптов
         scripts_md_lines = []
         if parsed_scripts:
             scripts_md_lines.append("## Скрипты AI‑агента")
@@ -228,6 +214,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 # Заголовок шага
                 title = step.get("title", "Без названия")
                 scripts_md_lines.append(f"### {title}")
+
                 # Ответы
                 replies = step.get("replies", {})
                 for kind in ("positive", "negative"):
@@ -247,14 +234,12 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         # Собираем единый Markdown
         full_md = "\n\n".join(filter(None, [base_md, scripts_md]))
-
         logging.info(full_md)
 
         # Конвертируем в HTML
         html_content = markdown.markdown(full_md, extensions=["extra"])
-
         logging.info(html_content)
 
-        return templates.TemplateResponse("agent/agent-instructions.html",
-            {"request": request, "html_content": html_content,}
-        )
+        return templates.TemplateResponse("agent/agent-instructions.html", {
+            "request": request, "html_content": html_content,
+        })

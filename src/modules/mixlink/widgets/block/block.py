@@ -6,10 +6,11 @@ import aiofiles
 from urllib.parse import urlparse
 from typing import Any, Dict, List, Optional
 from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_users.utils.user_verification import get_current_user
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 # Размеры блоков (пока не используется в коде, но оставляем для будущего)
 SIZE_MAP = {"large": (1520, 720), "small": (360, 360),}
@@ -35,9 +36,10 @@ def extract_youtube_id(url: str) -> Optional[str]:
 def block(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.post("/mixlink/save_block")
     async def save_block(
+        request: Request,
         block_type: str = Form(...),
         block_id: Optional[str] = Form(None),
-        current_user: dict = Depends(get_current_user),
+        current_user: dict = Depends(get_current_entity),
 
         # Для text
         title: Optional[str] = Form(None),
@@ -56,7 +58,8 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         existing_image: Optional[str] = Form(None),
     ):
         if current_user is None:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user["user_id"]
 
         # Получаем и парсим текущие блоки
@@ -148,11 +151,11 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.delete("/mixlink/delete_block")
     async def delete_block(
-        payload: Dict[str, str] = Body(...),
-        current_user: dict = Depends(get_current_user)
+        request: Request, payload: Dict[str, str] = Body(...), current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
         user_id = current_user.get("user_id")
 
         # Сначала извлекаем block_id из payload
