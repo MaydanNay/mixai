@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity, get_optional_entity
 from src.modules.auth.auth_users.utils.user_verification import get_current_user, get_optional_user
 
 # Папка для сохранения изображений
@@ -36,7 +37,7 @@ def get_platform_icon(url):
 
 def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mxr", response_class=HTMLResponse)
-    async def _get_mxr(request: Request, current_user: dict = Depends(get_optional_user)):
+    async def _get_mxr(request: Request, current_user: dict = Depends(get_optional_entity)):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
@@ -48,7 +49,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
         return RedirectResponse(url=f"/{mxr}", status_code=303)
 
     @mix_link.get("/{mxr}", response_class=HTMLResponse)
-    async def get_public_mxr(request: Request, mxr: str, current_user: dict = Depends(get_optional_user)):
+    async def get_public_mxr(request: Request, mxr: str, current_user: dict = Depends(get_optional_entity)):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)

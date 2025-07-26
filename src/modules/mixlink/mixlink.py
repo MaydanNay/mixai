@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.auth_users.utils.user_verification import get_current_user, get_optional_user
 
 # Папка для сохранения изображений
@@ -37,7 +38,7 @@ def get_platform_icon(url):
 
 def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink", response_class=HTMLResponse)
-    async def get_mix_link(request: Request, current_user: dict = Depends(get_current_user)):
+    async def get_mix_link(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
@@ -118,7 +119,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         avatar_image: UploadFile = File(None),
         blocks_order: Optional[str] = Form(None),
         cover_bg_position: Optional[str] = Form(None),
-        current_user: dict = Depends(get_current_user)
+        current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
@@ -282,7 +283,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
 
     @mix_link.post("/mixlink/delete/avatar")
-    async def delete_avatar(request: Request, current_user: dict = Depends(get_current_user)):
+    async def delete_avatar(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
@@ -310,7 +311,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
 
     @mix_link.post("/mixlink/delete/cover")
-    async def delete_cover(request: Request, current_user: dict = Depends(get_current_user)):
+    async def delete_cover(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
