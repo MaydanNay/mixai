@@ -19,7 +19,7 @@ def create_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/business/register", response_class=HTMLResponse)
     async def get_register(request: Request):
         error = request.session.pop("error", None)
-        return templates.TemplateResponse("business_platform/register-business.html", {"request": request, "error": error})
+        return templates.TemplateResponse("register-business.html", {"request": request, "error": error})
 
     @auth_router.post("/business/register")
     async def post_register(

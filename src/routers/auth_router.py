@@ -20,9 +20,10 @@ templates = Jinja2Templates(directory="src/modules/auth/auth_mixai/public/html")
 # Добавляем еще несколько директорий
 templates.env.loader = ChoiceLoader([
     FileSystemLoader("src/modules/auth/auth_mixai/public/html"),
+    FileSystemLoader("src/modules/auth/auth_business/public/html"),
     FileSystemLoader("src/modules/auth/auth_users/public/html"),
     FileSystemLoader("src/modules/clients/business_platform/public/html"),
-    FileSystemLoader("src/modules/clients/manager_platform/public/html")
+    FileSystemLoader("src/modules/clients/manager_platform/public/html"),
 ])
 
 pasiflora_templates = Jinja2Templates(directory="src/modules/auth/auth_pasiflora/public/html")
