@@ -47,6 +47,15 @@
             </div>
 
             <div class="profile-actions">
+                {% if is_business == False %}
+                    <button class="action-button" id="contracts-button" onclick="location.href='/business/register'">
+                        Создать пространство для бизнеса
+                        <span class="right-icon">
+                            <img src="/common/images/right.svg">
+                        </span>
+                    </button>
+                {% endif %}
+
                 <button class="logout" id="logout-button" onclick="window.location.href='/logout'">
                     Выход
                     <span class="right-icon">
@@ -57,15 +66,6 @@
                 {% if is_manager == False %}
                     <button class="action-button" id="contracts-button" onclick="location.href='/manager/dashboard'">
                         Стать менеджером
-                        <span class="right-icon">
-                            <img src="/common/images/right.svg">
-                        </span>
-                    </button>
-                {% endif %}
-
-                {% if is_business == False %}
-                    <button class="action-button" id="contracts-button" onclick="location.href='/business/register'">
-                        Создать пространство для бизнеса
                         <span class="right-icon">
                             <img src="/common/images/right.svg">
                         </span>
