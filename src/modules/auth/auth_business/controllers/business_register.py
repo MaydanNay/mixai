@@ -20,6 +20,7 @@ def create_register_router(auth_router: APIRouter, templates) -> APIRouter:
     async def get_register(request: Request, current_user: dict = Depends(get_current_user)):
         error = request.session.pop("error", None)
         user_phone = str(current_user.get("user_phone"))
+        logging.info(f"user_phone {user_phone}")
 
         return templates.TemplateResponse("register-business.html", {"request": request, "user_phone": user_phone, "error": error})
 
