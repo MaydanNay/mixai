@@ -17,10 +17,9 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/business/register", response_class=HTMLResponse)
-    async def get_register(request: Request, current_user: dict = Depends(get_current_user)):
+    async def get_register(request: Request):
         error = request.session.pop("error", None)
-        user_phone = str(current_user.get("user_phone"))
-
+        
         return templates.TemplateResponse("register-business.html", {"request": request, "error": error})
     
     @auth_router.post("/business/register")
