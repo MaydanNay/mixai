@@ -96,7 +96,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 body: formData,
             });
             if (response.ok) {
-                window.location.href = '/manager-profile';
+                window.location.href = '/manager/profile';
             } else {
                 const errorData = await response.json();
                 console.error('Ошибка при сохранении профиля:', errorData.detail);

@@ -20,6 +20,7 @@ def manager_profile(manager_router: APIRouter, templates):
     async def logout(response: Response):
         redirect_response = RedirectResponse(url="/select-role", status_code=302)
         redirect_response.delete_cookie("manager_access_token")
+
         return redirect_response
 
     # POST-запрос на обновление профиля
@@ -151,7 +152,7 @@ def manager_profile(manager_router: APIRouter, templates):
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
 
 
-    @manager_router.get("/manager-profile-data")
+    @manager_router.get("/manager/profile-data")
     async def get_manager_profile_data(current_user: dict = Depends(get_current_user_optional)):
         manager_id = str(current_user["manager_id"])
         try:
@@ -177,8 +178,8 @@ def manager_profile(manager_router: APIRouter, templates):
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
 
 
-    @manager_router.get("/manager-profile", response_class=HTMLResponse)
-    async def manager_profile(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    @manager_router.get("/manager/profile", response_class=HTMLResponse)
+    async def get_manager_profile(request: Request, current_user: dict = Depends(get_current_user_optional)):
         manager_id = str(current_user["manager_id"])
         try:
             result = await db_conn.execute_query("""
@@ -192,6 +193,7 @@ def manager_profile(manager_router: APIRouter, templates):
                 return templates.TemplateResponse("manager-profile.html", {
                     "request": request,
                     "username": profile['manager_name'] if profile['manager_name'] is not None else "Укажите ваше имя",
+                    "mxr": profile['mxr'] if profile['mxr'] is not None else "mxr.kz/",
                     "fullname": profile['full_name'] if profile['full_name'] is not None else "Укажите ваше ФИО",
                     "phone": profile['manager_phone'] if profile['manager_phone'] is not None else "Укажите ваш номер телефона",
                     "email": profile['manager_email'] if profile['manager_email'] is not None else "Укажите вашу почту",

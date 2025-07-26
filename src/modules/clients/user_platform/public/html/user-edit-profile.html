@@ -9,11 +9,11 @@
 {% endblock %}
 
 {% block content %}
-    <div class="header">
+    <!-- <div class="header">
         <button class="close-button" id="close-button" onclick="window.location.href='/profile'">
             <img src="/common/images/close_button.svg" alt="Закрыть" />
         </button>
-    </div>
+    </div> -->
 
     <div class="profile-edit-container">
         <div class="profile-cover-image" style="
@@ -49,7 +49,6 @@
 
         <form class="edit-form" id="edit-profile-form">
             <input type="text" id="username" placeholder="Имя" value="{{ username }}">
-            <span class="mxr-prefix">mxr.kz/</span>
             <input type="text" id="mxr" placeholder="mxr.kz/" value="{{ mxr }}">
             <input type="text" id="phone" placeholder="Номер телефона" value="{{ phone }}">
             <input type="email" id="email" placeholder="Email" value="{{ email }}">
