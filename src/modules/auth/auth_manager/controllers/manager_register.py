@@ -10,7 +10,7 @@ from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.auth.auth_users.utils.user_verification import get_current_user
-from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
+from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -82,6 +82,13 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
 
+        # Сохраняем refresh-token в БД
+        try:
+            await store_refresh_token(token_data)
+        except Exception as e:
+            request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
+            return RedirectResponse(url="/login", status_code=303)
+        
         # Получаем пул соединений
         pool = await db_conn.init_db_pool()
         try:
@@ -102,15 +109,6 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         SET is_manager = TRUE, manager_id = $1
                         WHERE user_phone = $2;
                     """, manager_id, user_phone)
-
-                    # Сохраняем refresh-token
-                    now = datetime.now(timezone.utc)
-                    expires_at = now + timedelta(days=int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS")))
-                    insert_token_query = """
-                        INSERT INTO auth.refresh_tokens (jti, user_id, role, expires_at)
-                        VALUES ($1, $2, $3, $4);
-                    """
-                    await conn.execute(insert_token_query, token_data.get("jti"), token_data.get("user_id"), token_data.get("role"), expires_at)
         except Exception as e:
             request.session["error"] = f"Ошибка при регистрации: {str(e)}"
             return RedirectResponse(url="/manager/register", status_code=303)
