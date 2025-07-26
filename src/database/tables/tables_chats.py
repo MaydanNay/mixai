@@ -1,6 +1,7 @@
 # Создание таблицы contacts
 CREATE_contacts_TABLE = '''
     CREATE TABLE IF NOT EXISTS chats.contacts(
+        id SERIAL PRIMARY KEY,
         user_id text,
         user_name text,
         service text,
@@ -13,7 +14,7 @@ CREATE_contacts_TABLE = '''
         contact_message jsonb,
         user_response jsonb,
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     );
 '''
 # Создание таблицы contact_messages
