@@ -7,10 +7,10 @@ CREATE TABLE IF NOT EXISTS role.users (
     mxr VARCHAR(60) NOT NULL,
     
     is_manager BOOL DEFAULT FALSE,
-    manager_id UUID NOT NULL UNIQUE,
+    manager_id UUID UNIQUE,
 
     is_business BOOL DEFAULT FALSE,
-    business_id UUID NOT NULL UNIQUE,
+    business_id UUID UNIQUE,
     
     user_id UUID NOT NULL UNIQUE,
     user_name VARCHAR(255) NOT NULL,
