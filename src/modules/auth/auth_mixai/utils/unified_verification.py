@@ -1,4 +1,3 @@
-
 # unified_verification.py
 
 import os
@@ -33,10 +32,10 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired")
 
     old_jti = old.get("jti")
-    phone = old.get("phone")
-    role = old.get("role")
     mxr = old.get("mxr")
-    user_id = old.get("user_id")
+    phone = old.get("phone")
+    role = old.get("active_role")
+    user_id = old.get("accounts", {}).get(role)
     if None in (old_jti, phone, role, mxr, user_id):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
@@ -45,23 +44,26 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
 
     await revoke_refresh_token(old_jti)
     new_jti = str(uuid4())
-    data = {"jti": new_jti, "phone": phone, "role": role, "mxr": mxr, "user_id": user_id}
-
-    new_access = create_access_token(data)
-    new_refresh = create_refresh_token(data)
-    await store_refresh_token(data)
+    new_payload = {
+        "phone": old["phone"],
+        "mxr": old["mxr"],
+        "jti": new_jti,
+        "active_role": old["active_role"],
+        "accounts": old["accounts"]
+    }
+    new_access = create_access_token(new_payload)
+    new_refresh = create_refresh_token(new_payload)
+    await store_refresh_token(new_payload)
     await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh})
 
     return jwt.decode(new_access, SECRET_KEY, algorithms=[ALGORITHM])
 
+
 # Универсальная точка входа
 async def get_current_entity(
-    response: Response,
-    access_token: Optional[str] = Cookie(None),
-    refresh_token: Optional[str] = Cookie(None),
+    response: Response, access_token: Optional[str] = Cookie(None), refresh_token: Optional[str] = Cookie(None),
 ) -> Optional[Dict]:
-    """
-    Возвращает словарь с данными того, кто зашёл: user, business или manager.
+    """Возвращает словарь с данными того, кто зашёл: user, business или manager.
     По полю `role` внутри JWT выбирает нужную таблицу и ключи для сравнения.
     """
     if not access_token and not refresh_token:
@@ -80,24 +82,25 @@ async def get_current_entity(
 
     # 2) Проверяем, что payload валидный
     phone = payload.get("phone")
-    role = payload.get("role")
     mxr = payload.get("mxr")
-    user_id = payload.get("user_id")
+    role = payload["active_role"]
+    accounts = payload["accounts"]
+    user_id = accounts.get(role)
     if None in (phone, role, mxr, user_id):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
     # 3) Для каждой роли определяем, с какой таблицей и колонками работать
     config = {
-        "user":     {"table": "role.users",      "phone_col": "user_phone",     "id_col": "user_id"},
-        "business": {"table": "role.businesses","phone_col": "business_phone", "id_col": f"{role}_id"},
-        "manager":  {"table": "role.managers",   "phone_col": "manager_phone",  "id_col": f"{role}_id"},
+        "user": {"table": "role.users", "phone_col": "user_phone", "id_col": "user_id"},
+        "business": {"table": "role.businesses","phone_col": "business_phone", "id_col": "business_id"},
+        "manager": {"table": "role.managers", "phone_col": "manager_phone", "id_col": "manager_id"},
     }
     if role not in config:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
-    table     = config[role]["table"]
+    table = config[role]["table"]
     phone_col = config[role]["phone_col"]
-    id_col    = config[role]["id_col"]
+    id_col = config[role]["id_col"]
 
     # 4) Запрашиваем из БД по телефону
     try:
@@ -121,9 +124,7 @@ async def get_current_entity(
 
 # Полезный optional вариант
 async def get_optional_entity(
-    response: Response,
-    access_token: Optional[str] = Cookie(None),
-    refresh_token: Optional[str] = Cookie(None),
+    response: Response, access_token: Optional[str] = Cookie(None), refresh_token: Optional[str] = Cookie(None),
 ) -> Optional[Dict]:
     try:
         return await get_current_entity(response, access_token, refresh_token)
