@@ -17,7 +17,6 @@ from src.modules.auth.waba.auth_waba.waba_refresh_token import refresh_whatsapp_
 # sub-apps агентов
 from src.modules.bots.assistant.agent_server import assistant
 from src.modules.bots.foryouflowers.agent_server import consultant
-from src.modules.bots.auto_lider.agent_server import consultant_3
 
 # Инициализация планировщика
 scheduler = AsyncIOScheduler()
@@ -51,7 +50,6 @@ async def lifespan(app: FastAPI):
 
     # Монтируем A2A-агентов на нужные префиксы
     app.mount("/a2a/foryouflowers", consultant.app, name="foryouflowers")
-    app.mount("/a2a/burbon", consultant_3.app, name="burbon")
     app.mount("/a2a/maydan", assistant.app, name="maydan")
 
     # Создаем клиент с таймаутом 30 секунд
