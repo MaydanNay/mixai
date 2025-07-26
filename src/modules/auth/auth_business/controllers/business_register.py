@@ -94,7 +94,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                         RETURNING id, role, manager, mxr, business_id, business_name, business_phone;
                     """, role, None, mxr, user_id, user_name, owner_phone, business_id, username, owner_phone, hashed_password, niche)
-                    new_business_id = result["business_id"]
+                    new_business_id = rows[0]["business_id"]
                     logger.info(f"Успешная регистрация: business_id={result[0].get('business_id')}, business_phone={owner_phone}")
                     
                     # Обновляем пользователя
