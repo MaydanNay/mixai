@@ -13,7 +13,7 @@ from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadF
 
 from src.database.db_connection import db_conn
 from src.qdrant.ingest import insert_qdrant, qdrant
-from src.modules.auth.auth_users.utils.auth_verification import get_current_user
+from src.modules.auth.auth_users.utils.user_verification import get_current_user
 
 url_images = os.getenv("URL_IMAGES")
 UPLOAD_DIR = ".uploads/business"

@@ -7,12 +7,12 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_business.utils.business_verification import get_current_business
 
 def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent", response_class=HTMLResponse)
     async def get_agent_home(
-        request: Request, current_user: dict = Depends(get_current_user_optional)
+        request: Request, current_user: dict = Depends(get_current_business)
     ):
         """Стартовая страница агента или редирект на дашборд"""
         if not current_user:
@@ -47,7 +47,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.get("/business/agent/create", response_class=HTMLResponse)
     async def get_create_agent(
-        request: Request, current_user: dict = Depends(get_current_user_optional)
+        request: Request, current_user: dict = Depends(get_current_business)
     ):
         """Форма создания нового агента"""
         if not current_user or not current_user.get("business_id"):
@@ -64,7 +64,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         request: Request,
         agent_name: str = Form(...),
         bot_style: str = Form(...),
-        current_user: dict = Depends(get_current_user_optional),
+        current_user: dict = Depends(get_current_business),
     ):
         if not current_user or not current_user.get("business_id"):
             return RedirectResponse(url="/business/login", status_code=303)
@@ -127,7 +127,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         
     @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
     async def get_agent_tariff(
-        request: Request, current_user: dict = Depends(get_current_user_optional)
+        request: Request, current_user: dict = Depends(get_current_business)
     ):
         """Тарифы"""
         if not current_user or not current_user.get("business_id"):
@@ -137,7 +137,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.get("/business/agent/scripts", response_class=HTMLResponse)
     async def get_agent_scripts(
-        request: Request, current_user: dict = Depends(get_current_user_optional)
+        request: Request, current_user: dict = Depends(get_current_business)
     ):
         """Воронка и скрипты продаж: загрузка из БД или шаблонов"""
         if not current_user or not current_user.get("business_id"):
@@ -161,7 +161,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.post("/business/agent/scripts")
     async def post_agent_scripts(
-        request: Request, current_user: dict = Depends(get_current_user_optional),
+        request: Request, current_user: dict = Depends(get_current_business),
     ):
         """Сохранение скриптов продаж из JS"""
         if not current_user or not current_user.get("business_id"):
@@ -188,7 +188,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.get("/business/agent/instructions", response_class=HTMLResponse)
     async def get_agent_instructions(
-        request: Request, current_user: dict = Depends(get_current_user_optional)
+        request: Request, current_user: dict = Depends(get_current_business)
     ):
         if not current_user or not current_user.get("business_id"):
             raise HTTPException(status_code=401, detail="Unauthorized")
@@ -255,7 +255,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         logging.info(html_content)
 
-        return templates.TemplateResponse(
-            "agent/agent-instructions.html",
+        return templates.TemplateResponse("agent/agent-instructions.html",
             {"request": request, "html_content": html_content,}
         )

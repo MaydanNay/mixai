@@ -3,7 +3,7 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Form, Request, HTTPException, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_users.utils.auth_verification import get_current_user
+from src.modules.auth.auth_users.utils.user_verification import get_current_user
 
 def links(mix_link: APIRouter, templates):
     @mix_link.post("/mixlink/save_links")

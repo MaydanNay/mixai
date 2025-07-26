@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, For
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_users.utils.auth_verification import get_current_user
+from src.modules.auth.auth_users.utils.user_verification import get_current_user
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token
 
 # Папка для сохранения изображений

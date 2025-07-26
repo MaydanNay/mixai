@@ -1,20 +1,20 @@
 import logging
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, Depends, Cookie, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Depends, Cookie, Form, Request
 
 from src.database.db_connection import db_conn
 from src.modules.auth.waba.waba_phone import waba_phone_register
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_business.utils.business_verification import get_current_business
 
 def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/social-media", response_class=HTMLResponse)
     async def get_social_media(
-        request: Request,
-        current_user: dict = Depends(get_current_user_optional)
+        request: Request, current_user: dict = Depends(get_current_business)
     ):
         if not current_user:
             return RedirectResponse(url="/business/login", status_code=303)
+        
         business_id = str(current_user.get("business_id"))
         if not business_id:
             return RedirectResponse(url="/business/login", status_code=303)
@@ -39,9 +39,10 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         waba_connected = True if waba_token_result else False
 
         return templates.TemplateResponse("social-media.html", {
-                "request": request, 
-                "instagram_connected": instagram_connected,
-                "waba_connected": waba_connected})
+            "request": request, 
+            "instagram_connected": instagram_connected,
+            "waba_connected": waba_connected
+        })
     
     
     @business_router.get("/business/instagram", response_class=HTMLResponse)
@@ -56,7 +57,9 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             business_name = first["business_name"]
         else:
             business_name = "Неизвестно"
+
         return templates.TemplateResponse("instagram.html", {"request": request, "business_name": business_name})
+
 
     @business_router.get("/business/instagram/logout", response_class=HTMLResponse)
     async def get_instagram(request: Request):
@@ -88,8 +91,8 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             logging.error(f"Ошибка в get_whatsapp: {e}")
             error = str(e)
 
-        return templates.TemplateResponse(
-            "waba.html", {"request": request, "waba_phone_number": waba_phone_number, "waba_access_token": waba_access_token, "error": error}
+        return templates.TemplateResponse("waba.html", 
+            {"request": request, "waba_phone_number": waba_phone_number, "waba_access_token": waba_access_token, "error": error}
         )
     
     @business_router.get("/business/waba/logout", response_class=HTMLResponse)

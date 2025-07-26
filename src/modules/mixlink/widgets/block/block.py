@@ -9,7 +9,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_users.utils.auth_verification import get_current_user
+from src.modules.auth.auth_users.utils.user_verification import get_current_user
 
 # Размеры блоков (пока не используется в коде, но оставляем для будущего)
 SIZE_MAP = {"large": (1520, 720), "small": (360, 360),}

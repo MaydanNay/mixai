@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, For
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_business.utils.business_verification import get_current_business
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business"
@@ -32,7 +32,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         city: str = Form(...),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
-        current_user: dict = Depends(get_current_user_optional)
+        current_user: dict = Depends(get_current_business)
     ):
         role = current_user.get("role")
         business_id = current_user.get("business_id")
@@ -128,30 +128,12 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {str(e)}")
 
         # Проверка: существует ли другой бизнес с таким же номером телефона
-        check_phone_query = """
+        existing_phone = await db_conn.execute_query("""
             SELECT business_id FROM role.businesses
             WHERE business_phone = $1 AND business_id != $2;
-        """
-        existing_phone = await db_conn.execute_query(check_phone_query, (phone, business_id))
+        """, (phone, business_id))
         if existing_phone:
-            logging.error(f"Бизнес с номером {phone} уже существует.")
             raise HTTPException(status_code=400, detail="Бизнес с таким номером уже существует")
-
-        # Обновление профиля в базе данных
-        query = """
-            UPDATE role.businesses
-            SET mxr = $2,
-                business_name = $3,
-                business_owner_name = $4,
-                business_phone = $5,
-                business_email = $6,
-                business_city = $7,
-                business_profile_cover_image = $8,
-                business_profile_avatar_image = $9,
-                updated_at = NOW()
-            WHERE business_id = $1
-        """
-        params = (business_id, mxr, username, fullname, phone, email, city, current_cover, current_avatar)
         
         # Генерация токена доступа
         jti = str(uuid.uuid4())
@@ -160,57 +142,68 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         refresh_token = create_access_token(token_data)
 
         try:
-            # Отправляем запрос на обновление данных в БД
-            await db_conn.execute_query(query, params, fetch=False)
+            await db_conn.execute_query("""
+                UPDATE role.businesses
+                SET mxr = $2,
+                    business_name = $3,
+                    business_owner_name = $4,
+                    business_phone = $5,
+                    business_email = $6,
+                    business_city = $7,
+                    business_profile_cover_image = $8,
+                    business_profile_avatar_image = $9,
+                    updated_at = NOW()
+                WHERE business_id = $1
+            """, params = (business_id, mxr, username, fullname, phone, email, city, current_cover, current_avatar), fetch=False)
         
             # Сохранение куки
             await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
+
             return {"message": "Профиль успешно обновлён"}
         except Exception as e:
-            logging.error(f"Ошибка базы данных: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
         
         
     @business_router.post("/business-delete-avatar")
-    async def delete_avatar(current_user: dict = Depends(get_current_user_optional)):
+    async def delete_avatar(current_user: dict = Depends(get_current_business)):
         business_id = current_user.get("business_id")
 
         # Проверяем, существует ли бизнес с таким ID
-        result = await db_conn.execute_query("SELECT 1 FROM role.businesses WHERE business_id = $1", (business_id,))
+        result = await db_conn.execute_query("""
+            SELECT 1 FROM role.businesses WHERE business_id = $1
+        """, (business_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
-        # Удаляем аватар из базы данных
-        query = """
-            UPDATE role.businesses
-            SET business_profile_avatar_image = NULL
-            WHERE business_id = $1
-        """
         try:
-            await db_conn.execute_query(query, (business_id,), fetch=False)
+            await db_conn.execute_query("""
+                UPDATE role.businesses
+                SET business_profile_avatar_image = NULL
+                WHERE business_id = $1
+            """, (business_id,), fetch=False)
+
             return {"message": "Аватар удалён"}
         except Exception as e:
-            logging.error(f"Ошибка базы данных: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
 
     @business_router.post("/business-delete-cover")
-    async def delete_cover(current_user: dict = Depends(get_current_user_optional)):
+    async def delete_cover(current_user: dict = Depends(get_current_business)):
         business_id = current_user.get("business_id")        
         
         # Проверяем, существует ли бизнес с таким ID
-        result = await db_conn.execute_query("SELECT 1 FROM role.businesses WHERE business_id = $1", (business_id,))
+        result = await db_conn.execute_query("""
+            SELECT 1 FROM role.businesses WHERE business_id = $1
+        """, (business_id,))
         if not result:
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
-        # Удаляем обложку из базы данных
-        query = """
-            UPDATE role.businesses
-            SET business_profile_cover_image = NULL
-            WHERE business_id = $1
-        """
         try:
-            await db_conn.execute_query(query, (business_id,), fetch=False)
+            await db_conn.execute_query("""
+                UPDATE role.businesses
+                SET business_profile_cover_image = NULL
+                WHERE business_id = $1
+            """, (business_id,), fetch=False)
+            
             return {"message": "Обложка удалена"}
         except Exception as e:
-            logging.error(f"Ошибка базы данных: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")

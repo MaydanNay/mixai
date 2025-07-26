@@ -1,13 +1,13 @@
 import os
-import logging
 import jwt
+import logging
 from jwt import PyJWTError
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
 
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_business.utils.business_verification import get_current_business
 
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
@@ -15,7 +15,7 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 
 def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business-profile", response_class=HTMLResponse)
-    async def business_profile(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def business_profile(request: Request, current_user: dict = Depends(get_current_business)):
         try:
             if current_user:
                 is_owner = bool(current_user.get("mxr"))
@@ -37,7 +37,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business-profile-data")
-    async def get_business_profile_data(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_business_profile_data(request: Request, current_user: dict = Depends(get_current_business)):
         return {
             "username": current_user.get("business_name") or "",
             "mxr": current_user.get("mxr") or "",

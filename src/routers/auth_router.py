@@ -3,8 +3,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, FileSystemLoader
 
 from src.modules.auth.auth_mixai.controllers.select_role import select_role
-from src.modules.auth.auth_mixai.controllers.login import create_login_router
-# from src.modules.auth.auth_mixai.controllers.register import create_register_router
+from src.modules.auth.auth_business.controllers.business_login import create_login_router
 from src.modules.auth.auth_business.controllers.business_register import create_register_router
 from src.modules.auth.auth_pasiflora.controllers.auth_pasiflora import auth_pasiflora
 from src.modules.auth.auth_mixai.controllers.forgot_password import create_forgot_password_router
@@ -36,10 +35,7 @@ select_role(auth_router, templates)
 auth_pasiflora(auth_router, pasiflora_templates)
 
 create_register_router(auth_router, templates)
-
-for role in ["business", "manager"]:
-    create_login_router(auth_router, templates, role)
-    # create_register_router(auth_router, templates, role)
+create_login_router(auth_router, templates)
 
 new_password(auth_router, templates)
 create_forgot_password_router(auth_router, templates)

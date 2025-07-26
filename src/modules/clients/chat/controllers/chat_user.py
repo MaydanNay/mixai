@@ -18,7 +18,7 @@ from src.database.db_connection import db_conn
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
-from src.modules.auth.auth_users.utils.auth_verification import get_current_user
+from src.modules.auth.auth_users.utils.user_verification import get_current_user
 
 # --- НАСТРОЙКА ПАПОК ПРИ СТАРТЕ ---
 BASE_UPLOAD = ".uploads/business/chats"

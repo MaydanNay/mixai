@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
-from src.modules.auth.auth_users.utils.auth_verification import get_current_user
+from src.modules.auth.auth_users.utils.user_verification import get_current_user
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
 
 logger = logging.getLogger(__name__)
@@ -39,7 +39,6 @@ def create_register_router(auth_router: APIRouter, templates) -> APIRouter:
         for validate in (
             validator.validate_passwords_match,
             validator.validate_password,
-            validator.validate_email,
             validator.validate_phone
         ):
             # Проверяем валидацию данных

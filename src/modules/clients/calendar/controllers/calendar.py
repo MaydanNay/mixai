@@ -1,16 +1,16 @@
 from fastapi.responses import RedirectResponse
 from fastapi import APIRouter, Depends, Request
 
-from src.modules.auth.auth_users.utils.auth_verification import get_current_user
+from src.modules.auth.auth_business.utils.business_verification import get_current_business
 
 def calendar(calendar_router: APIRouter, templates):
-    @calendar_router.get("/calendar")
-    async def calendar_get(request: Request, current_user: dict = Depends(get_current_user)):
+    @calendar_router.get("/business/calendar")
+    async def get_calendar(request: Request, current_user: dict = Depends(get_current_business)):
         if current_user is None:
-            return RedirectResponse(url=f"/business/login", status_code=303)
+            return RedirectResponse(url="/business/login", status_code=303)
 
         role = current_user.get("role")
-        user_id = str(current_user.get("user_id"))
+        business_id = str(current_user.get("business_id"))
         agent_id = current_user.get("agent_id")
 
         # Определяем, владеет ли этой страницей текущий пользователь

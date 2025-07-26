@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
 from src.database.db_connection import db_conn
 from src.modules.bots.agent_instructions import agent_config
-from src.modules.auth.auth_mixai.utils.token_security import get_current_user_optional
+from src.modules.auth.auth_business.utils.business_verification import get_current_business
 
 class ScheduleItem(BaseModel):
     day_start: str
@@ -19,7 +19,7 @@ class ScheduleItem(BaseModel):
 
 def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent/edit", response_class=HTMLResponse)
-    async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_business)):
         """Редактирование настроек агента"""
         business_id = str(current_user.get("business_id"))
         if not business_id:
@@ -46,9 +46,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 "business_links": []
             }
             
-        return templates.TemplateResponse(
-            "agent/agent-data.html", {"request": request, "agent_data": data}
-        )
+        return templates.TemplateResponse("agent/agent-data.html", {"request": request, "agent_data": data})
 
 
     @business_router.post("/business/agent/edit")
@@ -63,7 +61,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         phones: List[str] = Form(default=[], alias="phones[]"),
         link_types: List[str] = Form(default=[], alias="link_types[]"),
         link_urls: List[str] = Form(default=[], alias="link_urls[]"),
-        current_user: dict = Depends(get_current_user_optional)
+        current_user: dict = Depends(get_current_business)
     ):
         if not current_user:
             return RedirectResponse(url="/business/login", status_code=303)
@@ -124,7 +122,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agent/skills", response_class=HTMLResponse)
-    async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_user_optional)):
+    async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_business)):
         """Управление навыками агента"""
         business_id = str(current_user.get("business_id"))
         if not business_id:

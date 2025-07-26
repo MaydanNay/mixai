@@ -112,9 +112,6 @@ async def get_current_user(
     return user
 
 
-from typing import Optional
-from fastapi import Cookie, Response
-
 async def get_optional_user(
     response: Response,
     access_token: str = Cookie(None),

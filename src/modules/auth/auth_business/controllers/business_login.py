@@ -16,7 +16,7 @@ def create_login_router(auth_router: APIRouter, templates, role: str) -> APIRout
     @auth_router.get("/business/login", response_class=HTMLResponse)
     async def get_login(request: Request):
         error = request.session.pop("error", None)
-        return templates.TemplateResponse("business_platform/login-business.html", {"request": request, "error": error})
+        return templates.TemplateResponse("login-business.html", {"request": request, "error": error})
 
     @auth_router.post("/business/login")
     async def post_login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):

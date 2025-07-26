@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, Depends
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_users.utils.auth_verification import get_current_user, get_optional_user
+from src.modules.auth.auth_users.utils.user_verification import get_current_user, get_optional_user
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business"
