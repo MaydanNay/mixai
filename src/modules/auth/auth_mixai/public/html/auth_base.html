@@ -18,7 +18,16 @@
     <link rel="stylesheet" href="/auth/css/input-phone.css">
     <link rel="stylesheet" href="/auth/css/auth_button.css">
     <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
-        
+    
+    <style>
+        /* auth_base.css или input-phone.css */
+        .iti__selected-dial-code {
+            user-select: none;
+            -webkit-user-select: none;
+            pointer-events: none;
+        }
+    </style>
+    
     <!-- Блок для дополнительных стилей в дочерних шаблонах -->
     {% block extra_css %}
     {% endblock %}
