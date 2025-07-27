@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/manager/css/manager-dashboard/add-client-section.css">
     <link rel="stylesheet" href="/manager/css/manager-dashboard/education-section.css">
     <link rel="stylesheet" href="/common/modal/modal.css">
+    <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
 {% endblock %}
 
 {% block content %}
@@ -92,9 +93,29 @@
             <img src="/common/images/ea8b137fbc46bea2f12cc9087e57053d.gif" alt="Cat coding" class="modal-gif"/>
         </div>
     </div>
+    {% if is_owner %}
+        <div class="bottom-nav" id="bottomNav">
+            <a class="nav-btn" href="/mxr">
+                <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
+            </a>
+            <a class="nav-btn" href="/manager/chats">
+                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+            </a>
+            <a class="nav-btn active" href="/manager/dashboard">
+                <img src="/mixlink/basic/images/brain.svg" alt="Кабинет менеджера">
+            </a>
+            <a class="nav-btn" href="/calendar">
+                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+            </a>
+            <a class="nav-btn" href="/manager/profile">
+                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+            </a>
+        </div>
+    {% endif %}
 {% endblock %}
 
 {% block extra_js %}
     <script src="/manager/js/openProfile.js"></script>
     <script src="/common/modal/modal.js"></script>
+    <script src="/mixlink/basic/js/buttom-nav.js"></script>
 {% endblock %}

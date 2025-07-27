@@ -13,7 +13,8 @@ def manager_dashboard(manager_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
             return RedirectResponse(url="/manager/login", status_code=303)
         manager_id = str(current_user.get("manager_id"))
-        
+        is_owner = bool(current_user.get("mxr"))
+
         role = current_user.get("role")
         if role != "manager":
             logging.info(f"Доступ в личный кабинет менеджера доступен только manager")
@@ -23,5 +24,5 @@ def manager_dashboard(manager_router: APIRouter, templates):
         avatar_image = current_user.get("manager_profile_avatar_image")
 
         return templates.TemplateResponse("manager-dashboard.html", {
-            "request": request, "user": current_user, "avatar_image": avatar_image
+            "request": request, "user": current_user, "avatar_image": avatar_image, "is_owner": is_owner
         })
