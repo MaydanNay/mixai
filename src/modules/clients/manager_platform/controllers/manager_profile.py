@@ -49,28 +49,15 @@ def manager_profile(manager_router: APIRouter, templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
             return RedirectResponse(url="/manager/login", status_code=303)
-        manager_id = str(current_user["manager_id"])
 
-        try:
-            result = await db_conn.execute_query("""
-                SELECT manager_name, full_name, manager_phone, manager_email, manager_city, cover_image, avatar_image
-                FROM role.managers
-                WHERE manager_id = $1
-            """, (manager_id,))
-            if result:
-                profile = result[0]
-
-                return templates.TemplateResponse("manager-profile.html", {
-                    "request": request,
-                    "username": profile['manager_name'] if profile['manager_name'] is not None else "Укажите ваше имя",
-                    "mxr": profile['mxr'] if profile['mxr'] is not None else "mxr.kz/",
-                    "fullname": profile['full_name'] if profile['full_name'] is not None else "Укажите ваше ФИО",
-                    "phone": profile['manager_phone'] if profile['manager_phone'] is not None else "Укажите ваш номер телефона",
-                    "email": profile['manager_email'] if profile['manager_email'] is not None else "Укажите вашу почту",
-                    "city": profile['manager_city'] if profile['manager_city'] is not None else "Укажите ваш город",
-                    "cover_image": profile['cover_image'] if profile['cover_image'] is not None else "cover_image",
-                    "avatar_image": profile['avatar_image']
-                })
-        except Exception as e:
-            logging.error(f"Ошибка базы данных: {str(e)}")
-            raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
+        return templates.TemplateResponse("manager-profile.html", {
+            "request": request,
+            "username": current_user.get('manager_name') or "Укажите ваше имя",
+            "mxr": current_user.get('mxr') or "mxr.kz/",
+            "fullname": current_user.get('full_name') or "Укажите ваше ФИО",
+            "phone": current_user.get('manager_phone') or "Укажите ваш номер телефона",
+            "email": current_user.get('manager_email') or "Укажите вашу почту",
+            "city": current_user.get('manager_city') or "Укажите ваш город",
+            "cover_image": current_user.get('manager_profile_cover_image'),
+            "avatar_image": current_user.get('manager_profile_avatar_image')
+        })
