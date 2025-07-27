@@ -104,9 +104,10 @@ async def get_current_entity(
 
     # 4) Запрашиваем из БД по телефону
     try:
-        rows = await db_conn.execute_query(f"""
-            SELECT * FROM {table} WHERE {id_col} = $1;
-        """, params=(id_col,))
+        rows = await db_conn.execute_query(
+            f"SELECT * FROM {table} WHERE {id_col} = $1;",
+            params=(id_col,),
+        )
     except Exception as e:
         logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
