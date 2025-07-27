@@ -48,8 +48,8 @@
 
             <div class="profile-actions">
                 {% if is_business %}
-                    <form class="switch-business-form" method="post" action="/profile/switch-business">
-                        <button type="submit" class="action-button" onsubmit="return confirm('Переключиться на бизнес‑аккаунт?');">
+                    <form class="switch-business-form" method="post" action="/profile/switch-business" onsubmit="return confirm('Переключиться на бизнес‑аккаунт?');">
+                        <button type="submit" class="action-button">
                             Перейти на бизнес‑аккаунт
                             <span class="right-icon">
                                 <img src="/common/images/right.svg">

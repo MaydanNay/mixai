@@ -135,6 +135,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     ):
         # Проверка аутентификации
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=302)
 
         # Убедимся, что у пользователя вообще есть бизнес-аккаунт
@@ -143,21 +144,25 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/profile", status_code=302)
 
         # Отзовём старый refresh‑токен
+        old_payload = {}
         if current_refresh_token:
             try:
-                payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-                old_jti = payload.get("jti")
+                old_payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+                old_jti = old_payload.get("jti")
                 if old_jti:
                     await revoke_refresh_token(old_jti)
             except PyJWTError:
-                pass
+                old_payload = {}
 
-        # Подготовим новый payload: активная роль - business
-        new_payload = payload.copy()
-        new_payload["active_role"] = "business"
-
-        # Убедимся, что в accounts есть бизнес‑ID
-        new_payload["accounts"]["business"] = current_user["business_id"]
+        # Формируем новый payload. 
+        new_payload = {
+            **old_payload,
+            "active_role": "business",
+            "accounts": {
+                **old_payload.get("accounts", {}),
+                "business": current_user["business_id"]
+            }
+        }
 
         # Сгенерируем новые токены
         access_token = create_access_token(new_payload)
