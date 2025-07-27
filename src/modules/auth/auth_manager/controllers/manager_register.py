@@ -52,7 +52,7 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
         user_phone = str(current_user.get("user_phone"))
         
         existing = await db_conn.execute_query(f"""
-            SELECT manager_id FROM role.manager WHERE manager_phone = $1;
+            SELECT manager_id FROM role.managers WHERE manager_phone = $1;
         """, params=(phone,))
         if existing:
             request.session["error"] = "Менеджер с таким номером уже существует"
