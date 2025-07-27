@@ -54,6 +54,8 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
         
+        role = current_user.get("role")
+
         # Находим в БД данные, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
             SELECT * FROM mxr.mixlink WHERE mxr = $1
@@ -100,11 +102,18 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 all_blocks = []
 
+        if role == "business":
+            mixlink_name = data_mixlink.get("mixlink_name") or current_user.get("business_name")
+        elif role == "manager":
+            mixlink_name = data_mixlink.get("mixlink_name") or current_user.get("manager_name")
+        else:
+            mixlink_name = data_mixlink.get("mixlink_name") or current_user.get("user_name")
+
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "role": current_user.get("role"),
             "mxr": mxr,
-            "business_name": data_mixlink.get("mixlink_name") or current_user.get("user_name"),
+            "business_name": mixlink_name,
             "description": data_mixlink.get("mixlink_description") or "",
             "cover_image": data_mixlink.get("profile_cover_image") or None,
             "cover_bg_position": data_mixlink.get("profile_cover_position"),
