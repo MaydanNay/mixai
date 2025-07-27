@@ -3,7 +3,6 @@ import uuid
 import logging
 from passlib.context import CryptContext
 from fastapi import APIRouter, Depends, Request, Form
-from datetime import datetime, timezone, timedelta
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -12,7 +11,6 @@ from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
-logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
@@ -65,7 +63,7 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
         jti = str(uuid.uuid4())
         manager_id = str(uuid.uuid4())
         hashed_password = pwd_context.hash(password)
-        logger.debug(f"Для {phone} сгенерирован токен: {manager_id} и хэширован пароль: {hashed_password}")
+        logging.info(f"Для {phone} сгенерирован токен: {manager_id} и хэширован пароль: {hashed_password}")
 
         # Генерируем токены доступа
         token_data = {
@@ -87,7 +85,7 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
             await store_refresh_token(token_data)
         except Exception as e:
             request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
-            return RedirectResponse(url="/login", status_code=303)
+            return RedirectResponse(url="/manager/login", status_code=303)
         
         # Получаем пул соединений
         pool = await db_conn.init_db_pool()
@@ -97,11 +95,11 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     # Вставляем данные пользователя
                     result = await conn.fetch("""
                         INSERT INTO role.managers (role, user_id, manager_id, manager_name, manager_phone, manager_password)
-                        VALUES ($1, $2, $3, $4, $5, $6, $7)
+                        VALUES ($1, $2, $3, $4, $5, $6)
                         RETURNING id, role, manager_id, manager_name, manager_phone;
                     """, role, user_id, manager_id, username, phone, hashed_password)
                     manager_id = result[0].get("manager_id")
-                    logger.info(f"Успешная регистрация: manager_id={manager_id}, manager_phone={phone}")
+                    logging.info(f"Успешная регистрация: manager_id={manager_id}, manager_phone={phone}")
                     
                     # Обновляем пользователя
                     await conn.execute("""
