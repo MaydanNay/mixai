@@ -82,4 +82,4 @@ def new_password(auth_router: APIRouter, templates):
             DELETE FROM auth.password_reset_tokens WHERE user_phone = $1;
         """, params=(phone,))
 
-        return templates.TemplateResponse("password-changed.html", {"request": request})
+        return templates.TemplateResponse("password-changed.html", {"request": request, "role": role})
