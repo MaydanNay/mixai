@@ -185,7 +185,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         # Установим куки и редирект
         response = RedirectResponse(url="/business/profile", status_code=302)
-        response.set_cookie("access_token", access_token, httponly=True)
-        response.set_cookie("refresh_token", refresh_token, httponly=True)
+        response.set_cookie("access_token", access_token, httponly=True, path="/")
+        response.set_cookie("refresh_token", refresh_token, httponly=True, path="/")
 
         return response
