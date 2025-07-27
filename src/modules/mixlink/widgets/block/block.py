@@ -60,12 +60,12 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        user_id = current_user["user_id"]
+        mxr = current_user["mxr"]
 
         # Получаем и парсим текущие блоки
         row = await db_conn.execute_query("""
-            SELECT blocks FROM mxr.mixlink WHERE user_id = $1
-        """, (user_id,))
+            SELECT blocks FROM mxr.mixlink WHERE mxr = $1
+        """, (mxr,))
         raw = row[0].get("blocks") if row else None
         try:
             blocks: List[Dict[str, Any]] = json.loads(raw) if raw else []
@@ -113,7 +113,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
 
                 # Генерируем уникальное имя файла с оригинальным расширением
                 orig_ext = os.path.splitext(block_image.filename)[1]
-                filename = f"block_{user_id}_{uuid.uuid4().hex}{orig_ext}"
+                filename = f"block_{mxr}_{uuid.uuid4().hex}{orig_ext}"
                 save_path = os.path.join(UPLOAD_DIR, filename)
                 
                 # Сохраняем файл без изменений
@@ -142,8 +142,8 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         await db_conn.execute_query("""
             UPDATE mxr.mixlink
             SET blocks = $2
-            WHERE user_id = $1
-        """, params=(user_id, json.dumps(blocks)), fetch=False)
+            WHERE mxr = $1
+        """, params=(mxr, json.dumps(blocks)), fetch=False)
 
         return {"block": block}
 
@@ -156,7 +156,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        user_id = current_user.get("user_id")
+        mxr = current_user.get("mxr")
 
         # Сначала извлекаем block_id из payload
         block_id = payload.get("id")
@@ -165,8 +165,8 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Затем получаем текущее значение blocks из БД
         row = await db_conn.execute_query("""
-            SELECT blocks FROM mxr.mixlink WHERE user_id = $1
-        """, (user_id,))
+            SELECT blocks FROM mxr.mixlink WHERE mxr = $1
+        """, (mxr,))
     
         if row and row[0].get("blocks") is not None:
             raw = row[0]["blocks"]
@@ -200,8 +200,8 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
                 SET blocks = $2
-                WHERE user_id = $1
-            """, (user_id, json.dumps(existing_blocks)), fetch=False)
+                WHERE mxr = $1
+            """, (mxr, json.dumps(existing_blocks)), fetch=False)
         except Exception as e:
             logging.error(f"[delete_block] Ошибка при обновлении blocks: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")

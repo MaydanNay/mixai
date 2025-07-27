@@ -20,10 +20,10 @@ url_images = os.getenv("URL_IMAGES")
 UPLOAD_DIR = ".uploads/business"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-async def load_products(user_id: str) -> List[Dict]:
+async def load_products(mxr: str) -> List[Dict]:
     row = await db_conn.execute_query("""
-        SELECT products FROM mxr.mixlink WHERE user_id = $1
-    """, (user_id,))
+        SELECT products FROM mxr.mixlink WHERE mxr = $1
+    """, (mxr,))
     raw = (row[0] if row else {}).get("products")
     if not raw:
         return []
@@ -31,10 +31,11 @@ async def load_products(user_id: str) -> List[Dict]:
         try:
             return json.loads(raw)
         except json.JSONDecodeError:
-            logging.warning(f"Invalid JSON for products of {user_id}")
+            logging.warning(f"Invalid JSON for products of {mxr}")
             return []
     if isinstance(raw, list):
         return raw
+    
     return []
 
 
@@ -44,10 +45,10 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        user_id = current_user.get("user_id")
+        mxr = current_user.get("mxr")
 
         # Читаем products из БД
-        products_list = await load_products(user_id)
+        products_list = await load_products(mxr)
 
         return {"products": products_list}
 
@@ -67,11 +68,11 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        user_id = current_user.get("user_id")
+        mxr = current_user.get("mxr")
         agent_id = current_user.get("agent_id")
 
         # Считываем текущее значение business_products из БД
-        existing_products: List[Dict] = await load_products(user_id)
+        existing_products: List[Dict] = await load_products(mxr)
 
         # Обработка изображения
         allowed_ext = ('jpg','jpeg','png')
@@ -88,7 +89,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
                     img = Image.open(io.BytesIO(raw)).convert("RGB")
                     buf = io.BytesIO()
                     img.save(buf, format="JPEG", quality=50)
-                    filename = f"product_{user_id}_{uuid.uuid4().hex}.jpg"
+                    filename = f"product_{mxr}_{uuid.uuid4().hex}.jpg"
                     out_path  = os.path.join(UPLOAD_DIR, filename)
                     with open(out_path , "wb") as f:
                         f.write(buf.getvalue())
@@ -157,8 +158,8 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
                 SET products = $2, updated_at = NOW()
-                WHERE user_id = $1
-            """, (user_id, json.dumps(existing_products)), fetch=False)
+                WHERE mxr = $1
+            """, (mxr, json.dumps(existing_products)), fetch=False)
         except Exception as e:
             logging.error(f"[save_products] Ошибка при обновлении business_products: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при сохранении товара в базе")
@@ -179,14 +180,14 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        user_id = current_user["user_id"]
+        mxr = current_user["mxr"]
 
         new_order: List[str] = payload.get("order", [])
         if not isinstance(new_order, list):
             raise HTTPException(status_code=400, detail="Неверный формат порядка")
 
         # Считываем текущее JSON из БД
-        existing_products: List[Dict] = await load_products(user_id)
+        existing_products: List[Dict] = await load_products(mxr)
 
         # Индексируем по ID для быстрого доступа
         prod_map = {p["id"]: p for p in existing_products}
@@ -209,8 +210,8 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
                 SET products = $2, updated_at = NOW()
-                WHERE user_id = $1
-            """, (user_id, json.dumps(reordered)), fetch=False)
+                WHERE mxr = $1
+            """, (mxr, json.dumps(reordered)), fetch=False)
         except Exception as e:
             logging.error(f"[reorder_products] Ошибка при обновлении порядка: {e}")
             raise HTTPException(status_code=500, detail="Не удалось сохранить порядок продуктов")
@@ -225,14 +226,14 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        user_id = current_user.get("user_id")
+        mxr = current_user.get("mxr")
 
         product_id = payload.get("product_id")
         if not product_id:
             raise HTTPException(status_code=400, detail="product_id обязателен")
 
         # Считываем текущий JSON из БД
-        existing_products: List[Dict] = await load_products(user_id)
+        existing_products: List[Dict] = await load_products(mxr)
 
         # Найти и удалить товар по id
         product_to_delete = next((p for p in existing_products if p.get("id") == product_id), None)
@@ -255,8 +256,8 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
                 SET products = $2, updated_at = NOW()
-                WHERE user_id = $1
-            """, (user_id, json.dumps(existing_products)), fetch=False)
+                WHERE mxr = $1
+            """, (mxr, json.dumps(existing_products)), fetch=False)
         except Exception as e:
             logging.error(f"[delete_product] Ошибка при обновлении products: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при удалении товара")
