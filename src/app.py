@@ -30,9 +30,13 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 
 @app.middleware("http")
 async def refresh_jwt_middleware(request: Request, call_next):
-    # Сначала пропускаем запрос к эндпоинту
     response = await call_next(request)
 
+    # Пропускаем public-эндпоинты
+    public_paths = ("/favicon.ico", "/static/", "/docs", "/openapi.json")
+    if any(request.url.path.startswith(p) for p in public_paths):
+        return response
+    
     # Достаём куки из запроса
     access_token = request.cookies.get("access_token")
     refresh_token = request.cookies.get("refresh_token")
@@ -40,16 +44,16 @@ async def refresh_jwt_middleware(request: Request, call_next):
     # Если у нас есть refresh-token, но access протух — обновляем оба
     if refresh_token and access_token:
         try:
-            # Пробуем декодировать access; если жив — ничего не делаем
             jwt.decode(access_token, SECRET_KEY, algorithms=[ALGORITHM])
         except ExpiredSignatureError:
-            # access истёк — рефрешим и ставим новые куки прямо в response
-            await _do_refresh(response, refresh_token)
+            try:
+                await _do_refresh(response, refresh_token)
+            except HTTPException:
+                logging.info("Не удалось обновить токен — позволяем downstream получить 401")
         except PyJWTError:
-            # access–токен повреждён или невалиден — игнорируем здесь
             pass
 
-    # 4) Отдаём response (либо с добавленными куки, либо без изменений)
+    # Отдаём response (либо с добавленными куки, либо без изменений)
     return response
 
 
