@@ -155,21 +155,28 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 old_payload = {}
 
         # Формируем новый payload. 
-        new_payload = {
-            **old_payload,
-            "active_role": "business",
+        mxr = old_payload.get("mxr")
+        phone = old_payload.get("phone")
+        phone = old_payload.get("phone")
+        role = "business"
+
+        token_data = {
+            "phone": phone,
+            "mxr": mxr,
+            "jti": old_jti,
+            "active_role": role,
             "accounts": {
-                **old_payload.get("accounts", {}),
-                "business": current_user["business_id"]
+                "user": None,
+                "business": current_user["business_id"],
+                "manager": None,
             }
         }
-
         # Сгенерируем новые токены
-        access_token = create_access_token(new_payload)
-        refresh_token = create_refresh_token(new_payload)
+        access_token = create_access_token(token_data)
+        refresh_token = create_refresh_token(token_data)
 
         # Сохраним refresh в БД
-        await store_refresh_token(new_payload)
+        await store_refresh_token(token_data)
 
         # Установим куки и редирект
         response = RedirectResponse(url="/business/profile", status_code=302)
