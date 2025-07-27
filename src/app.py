@@ -3,7 +3,7 @@ import logging
 import uvicorn
 from dotenv import load_dotenv
 from fastapi.responses import JSONResponse
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from starlette.middleware.sessions import SessionMiddleware
 
 from src.server.startup import lifespan
@@ -13,12 +13,45 @@ from src.server.middleware.exception import handle_exceptions
 from src.server.middleware.rate_limit import RateLimitMiddleware
 from src.server.middleware.gzip_middleware import gzip_middleware
 
+import jwt
+from jwt import ExpiredSignatureError, PyJWTError
+from src.modules.auth.auth_mixai.utils.unified_verification import _do_refresh
+from fastapi import Cookie
+
 # Загрузка переменных окружения
 load_dotenv('src/config/.env', override=True)
 
 # Запускаем логирование и приложение
 log.setup()
 app = FastAPI(lifespan=lifespan)
+
+ALGORITHM = os.getenv("ALGORITHM")
+SECRET_KEY = os.getenv("SECRET_KEY")
+
+@app.middleware("http")
+async def refresh_jwt_middleware(request: Request, call_next):
+    # Сначала пропускаем запрос к эндпоинту
+    response = await call_next(request)
+
+    # Достаём куки из запроса
+    access_token = request.cookies.get("access_token")
+    refresh_token = request.cookies.get("refresh_token")
+
+    # Если у нас есть refresh-token, но access протух — обновляем оба
+    if refresh_token and access_token:
+        try:
+            # Пробуем декодировать access; если жив — ничего не делаем
+            jwt.decode(access_token, SECRET_KEY, algorithms=[ALGORITHM])
+        except ExpiredSignatureError:
+            # access истёк — рефрешим и ставим новые куки прямо в response
+            await _do_refresh(response, refresh_token)
+        except PyJWTError:
+            # access–токен повреждён или невалиден — игнорируем здесь
+            pass
+
+    # 4) Отдаём response (либо с добавленными куки, либо без изменений)
+    return response
+
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):

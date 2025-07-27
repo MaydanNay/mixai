@@ -67,6 +67,7 @@ async def lifespan(app: FastAPI):
         # Запускаем планировщик при старте приложения
         scheduler.start()
         yield
+        
     finally:
         try:
             scheduler.shutdown()
