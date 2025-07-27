@@ -172,7 +172,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
             """, params = (business_id, mxr, username, fullname, phone, email, city, current_cover, current_avatar), fetch=False)
         
             # Сохранение куки
-            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
+            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
             return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
         except Exception as e:

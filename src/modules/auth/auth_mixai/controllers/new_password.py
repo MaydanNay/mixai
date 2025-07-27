@@ -2,7 +2,7 @@ import hashlib
 from datetime import datetime, timezone
 from passlib.context import CryptContext
 from fastapi.responses import HTMLResponse
-from fastapi import APIRouter, Request, Form
+from fastapi import APIRouter, Cookie, Request, Form
 
 from src.database.db_connection import db_conn
 
@@ -31,9 +31,9 @@ def new_password(auth_router: APIRouter, templates):
             else:
                 phone = row[0]["user_phone"]
 
-        return templates.TemplateResponse("new-password.html",
-            {"request": request, "error": error, "phone": phone, "token": token}
-        )
+        return templates.TemplateResponse("new-password.html", {
+            "request": request, "error": error, "phone": phone, "token": token
+        })
 
 
 
@@ -42,16 +42,24 @@ def new_password(auth_router: APIRouter, templates):
         request: Request,
         phone: str = Form(...),
         token: str = Form(...),
-        new_password: str = Form(...),
-        confirm_password: str = Form(...)
+        password: str = Form(...),
+        confirm_password: str = Form(...),
+        role: str | None = Cookie(None)
     ):
         """Обновляет пароль в базе данных"""
-        if new_password != confirm_password:
-            return templates.TemplateResponse(
-                "new-password.html",
-                {"request": request, "phone": phone, "token": token, "error": "Пароли не совпадают"}
-            )
+        if password != confirm_password:
+            return templates.TemplateResponse("new-password.html", {
+                "request": request, "phone": phone, "token": token, "error": "Пароли не совпадают"
+            })
         
+        # Выбираем из нужной таблицы поле email и имя колонки
+        if role == "business":
+            table, phone_col, password_col = "role.businesses", "business_phone", "business_password"
+        elif role == "manager":
+            table, phone_col, password_col = "role.managers", "manager_phone", "manager_password"
+        else:
+            table, phone_col, password_col = "role.users", "user_phone", "user_password"
+
         # Повторная валидация токена
         token_hash = hashlib.sha256(token.encode()).hexdigest()
         row = await db_conn.execute_query("""
@@ -59,14 +67,14 @@ def new_password(auth_router: APIRouter, templates):
             WHERE user_phone = $1 AND token_hash = $2;
         """, params=(phone, token_hash))
         if not row or row[0]["expires_at"] < datetime.now(timezone.utc):
-            return templates.TemplateResponse("new-password.html",
-                {"request": request, "phone": phone, "token": token, "error": "Неверный или просроченный токен"}
-            )
+            return templates.TemplateResponse("new-password.html",{
+                "request": request, "phone": phone, "token": token, "error": "Неверный или просроченный токен"
+            })
 
         # Обновляем пароль
-        hashed = pwd_context.hash(new_password)
-        await db_conn.execute_query("""
-            UPDATE role.businesses SET business_password = $1 WHERE business_phone = $2;
+        hashed = pwd_context.hash(password)
+        await db_conn.execute_query(f"""
+            UPDATE {table} SET {password_col} = $1 WHERE {phone_col} = $2;
         """, params=(hashed, phone))
 
         # Удаляем все токены для этого телефона

@@ -76,7 +76,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         """, params=(business_id, phone))
 
         response = RedirectResponse(url="/business/profile", status_code=303)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
         return response
 

@@ -52,7 +52,7 @@ async def do_refresh(response, refresh_token):
     await store_refresh_token(data)
 
     # Ставим куки
-    await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh})
+    await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh, "role": role})
 
     # Возвращаем payload из нового access
     return jwt.decode(new_access, SECRET_KEY, algorithms=[ALGORITHM])

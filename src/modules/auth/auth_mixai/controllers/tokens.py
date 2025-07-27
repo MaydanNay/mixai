@@ -62,7 +62,7 @@ def refresh_tokens(private_router: APIRouter):
         await store_refresh_token(token_data)
         
         # Устанавливаем куки с новыми токенами
-        await set_cookies(response, {"access_token": new_access_token, "refresh_token": new_refresh_token})
+        await set_cookies(response, {"access_token": new_access_token, "refresh_token": new_refresh_token, "role": role})
         
         return {"message": "Tokens refreshed"}
     

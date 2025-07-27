@@ -1,7 +1,8 @@
 function initPhoneInput() {
     const phoneInput = document.querySelector("#phone");
-    const form = document.getElementById("loginForm") || document.getElementById("registerForm");
+    if (!phoneInput) return;
 
+    const form = document.getElementById("loginForm") || document.getElementById("registerForm");
     const iti = window.intlTelInput(phoneInput, {
         initialCountry: "kz",
         onlyCountries: ["kz", "ru", "uz", "kg", "by", "ua"],

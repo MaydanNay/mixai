@@ -173,7 +173,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             params = (user_id, mxr, username, phone, email, city, current_cover, current_avatar), fetch=False)
             
             # Сохранение куки
-            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
+            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
             return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
         

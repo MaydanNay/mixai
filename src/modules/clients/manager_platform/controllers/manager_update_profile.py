@@ -174,7 +174,7 @@ def manager_update_profile(manager_router: APIRouter, templates: Jinja2Templates
             logging.info(f"Профиль успешно обновлён для manager_id: {manager_id}")
 
             # Сохранение куки
-            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
+            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
             return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
         except Exception as e:

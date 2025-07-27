@@ -200,6 +200,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
 
         # Установим куки и редирект
         response = RedirectResponse(url="/profile", status_code=302)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
         return response
