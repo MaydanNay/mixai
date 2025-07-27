@@ -25,6 +25,7 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 # Общая функция refresh-а
 async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     try:
+        # Декодируем старый refresh‑токен и валидируем поля
         old = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
         logging.info(f"🔄 Decoded old refresh payload: {old}")
     except ExpiredSignatureError:
@@ -34,21 +35,19 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired")
 
     old_jti = old.get("jti")
-    mxr = old.get("mxr")
     phone = old.get("phone")
+    mxr = old.get("mxr")
     role = old.get("active_role")
     user_id = old.get("accounts", {}).get(role)
-    logging.info(f"🔄 old_jti={old_jti}, mxr={mxr}, phone={phone}, role={role}, user_id={user_id}")
+    if None in (old_jti, phone, mxr, role, user_id):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+
+    # Проверяем, что refresh есть и ещё не отозван
+    token_record = await verify_refresh_token_db(old_jti)
+    if not token_record:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
     
-    if None in (old_jti, phone, role, mxr, user_id):
-        logging.error("🔄 Missing field in old payload")
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
-
-    if not await verify_refresh_token_db(old_jti):
-        logging.error(f"🔄 Refresh token {old_jti} not found or revoked")
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
-
-    await revoke_refresh_token(old_jti)
+    # Генерируем новый JTI и payload
     new_jti = str(uuid4())
     new_payload = {
         "phone": phone,
@@ -58,10 +57,17 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
         "accounts": old["accounts"]
     }
     logging.info(f"🔄 New payload for tokens: {new_payload}")
+
+    # Создаём и сохраняем новые токены
     new_access = create_access_token(new_payload)
     new_refresh = create_refresh_token(new_payload)
     await store_refresh_token(new_payload)
+
+    # Ставим новые куки в ответ
     await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh})
+
+    # 5. Только теперь отзываем старый JTI
+    await revoke_refresh_token(old_jti)
 
     return jwt.decode(new_access, SECRET_KEY, algorithms=[ALGORITHM])
 
