@@ -103,6 +103,11 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             await db_conn.execute_query("""
                 DELETE FROM role.users WHERE user_id = $1;
             """, params=(user_id,), fetch=False)
+
+            # Удаляем аккаунт mixlink
+            await db_conn.execute_query("""
+                DELETE FROM mxr.mixlink WHERE user_id = $1;
+            """, params=(user_id,), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")

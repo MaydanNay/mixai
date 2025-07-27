@@ -100,9 +100,14 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
 
         # Удалим бизнес, и «отключим» у пользователя пометку is_business
         try:
-            # Удаляем бизнес-строку
+            # Удаляем бизнес-аккаунт
             await db_conn.execute_query("""
                 DELETE FROM role.businesses WHERE business_id = $1;
+            """, params=(business_id,), fetch=False)
+
+            # Удаляем аккаунт mixlink
+            await db_conn.execute_query("""
+                DELETE FROM mxr.mixlink WHERE user_id = $1;
             """, params=(business_id,), fetch=False)
 
             # Сбрасываем флаг у пользователя
@@ -111,6 +116,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                 SET is_business = FALSE, business_id = NULL
                 WHERE business_id = $1;
             """, params=(business_id,), fetch=False)
+
         except Exception as e:
             logging.error(f"Ошибка при удалении бизнес‑аккаунта {business_id}: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить бизнес‑аккаунт")
