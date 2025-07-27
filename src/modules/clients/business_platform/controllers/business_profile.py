@@ -57,7 +57,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             "avatar_image": current_user.get("business_profile_avatar_image") or ""
         }
     
-    @business_router.get("/logout")
+    @business_router.get("/business/logout")
     async def logout(current_refresh_token: str = Cookie(None)):
         if current_refresh_token:
             try:

@@ -47,16 +47,18 @@
             </div>
 
             <div class="profile-actions">
-                {% if not is_business %}
+                {% if is_business %}
+                    <form class="switch-business-form" method="post" action="/profile/switch-business">
+                        <button type="submit" class="action-button" onsubmit="return confirm('Переключиться на бизнес‑аккаунт?');">
+                            Перейти на бизнес‑аккаунт
+                            <span class="right-icon">
+                                <img src="/common/images/right.svg">
+                            </span>
+                        </button>
+                    </form>
+                {% else %}
                     <button class="action-button" id="contracts-button" onclick="location.href='/business/register'">
                         Создать бизнес-аккаунт
-                        <span class="right-icon">
-                            <img src="/common/images/right.svg">
-                        </span>
-                    </button>
-                {% else %}
-                    <button class="action-button" id="reconnect-business-button" onclick="location.href='/business/profile'">
-                        Перейти на бизнес-аккаунт
                         <span class="right-icon">
                             <img src="/common/images/right.svg">
                         </span>

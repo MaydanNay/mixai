@@ -9,6 +9,12 @@ from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.auth.auth_mixai.utils.token_security import (
+    revoke_refresh_token,
+    create_access_token,
+    create_refresh_token,
+    store_refresh_token
+)
 
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
@@ -119,4 +125,50 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         return response
 
-    return user_router
+
+    @user_router.post("/profile/switch-business")
+    async def switch_to_business(
+        request: Request,
+        response: Response,
+        current_user: dict = Depends(get_current_entity),
+        current_refresh_token: str = Cookie(None)
+    ):
+        # Проверка аутентификации
+        if current_user is None:
+            return RedirectResponse(url="/login", status_code=302)
+
+        # Убедимся, что у пользователя вообще есть бизнес-аккаунт
+        if not current_user.get("is_business"):
+            request.session["error"] = "У вас нет бизнес‑аккаунта"
+            return RedirectResponse(url="/profile", status_code=302)
+
+        # Отзовём старый refresh‑токен
+        if current_refresh_token:
+            try:
+                payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+                old_jti = payload.get("jti")
+                if old_jti:
+                    await revoke_refresh_token(old_jti)
+            except PyJWTError:
+                pass
+
+        # Подготовим новый payload: активная роль - business
+        new_payload = payload.copy()
+        new_payload["active_role"] = "business"
+
+        # Убедимся, что в accounts есть бизнес‑ID
+        new_payload["accounts"]["business"] = current_user["business_id"]
+
+        # Сгенерируем новые токены
+        access_token = create_access_token(new_payload)
+        refresh_token = create_refresh_token(new_payload)
+
+        # Сохраним refresh в БД
+        await store_refresh_token(new_payload)
+
+        # Установим куки и редирект
+        response = RedirectResponse(url="/business/profile", status_code=302)
+        response.set_cookie("access_token", access_token, httponly=True)
+        response.set_cookie("refresh_token", refresh_token, httponly=True)
+
+        return response
