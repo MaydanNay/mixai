@@ -176,6 +176,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 "manager": manager_id,
             }
         }
+        
         # Сгенерируем новые токены
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)

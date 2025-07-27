@@ -26,7 +26,9 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     try:
         old = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+        logging.info(f"🔄 Decoded old refresh payload: {old}")
     except ExpiredSignatureError:
+        logging.warning("🔄 Refresh token expired")
         response.delete_cookie("access_token")
         response.delete_cookie("refresh_token")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired")
@@ -36,21 +38,26 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     phone = old.get("phone")
     role = old.get("active_role")
     user_id = old.get("accounts", {}).get(role)
+    logging.info(f"🔄 old_jti={old_jti}, mxr={mxr}, phone={phone}, role={role}, user_id={user_id}")
+    
     if None in (old_jti, phone, role, mxr, user_id):
+        logging.error("🔄 Missing field in old payload")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
     if not await verify_refresh_token_db(old_jti):
+        logging.error(f"🔄 Refresh token {old_jti} not found or revoked")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
     await revoke_refresh_token(old_jti)
     new_jti = str(uuid4())
     new_payload = {
-        "phone": old["phone"],
-        "mxr": old["mxr"],
+        "phone": phone,
+        "mxr": mxr,
         "jti": new_jti,
-        "active_role": old["active_role"],
+        "active_role": role,
         "accounts": old["accounts"]
     }
+    logging.info(f"🔄 New payload for tokens: {new_payload}")
     new_access = create_access_token(new_payload)
     new_refresh = create_refresh_token(new_payload)
     await store_refresh_token(new_payload)
@@ -66,10 +73,12 @@ async def get_current_entity(
     """Возвращает словарь с данными того, кто зашёл: user, business или manager.
     По полю `role` внутри JWT выбирает нужную таблицу и ключи для сравнения.
     """
+    logging.info(f"➡️ Enter get_current_entity: access={bool(access_token)}, refresh={bool(refresh_token)}")
     if not access_token and not refresh_token:
+        logging.warning("❌ No tokens provided")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
-    # 1) Декодим токен или делаем рефреш
+    # Декодим токен или делаем рефреш
     try:
         if access_token:
             payload = jwt.decode(access_token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -86,6 +95,8 @@ async def get_current_entity(
     role = payload["active_role"]
     accounts = payload["accounts"]
     user_id = accounts.get(role)
+
+    logging.info(f"🛂 payload fields: phone={phone}, mxr={mxr}, role={role}, user_id={user_id}")
     if None in (phone, role, mxr, user_id):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
@@ -93,7 +104,7 @@ async def get_current_entity(
     config = {
         "user": {"table": "role.users", "phone_col": "user_phone", "id_col": "user_id"},
         "business": {"table": "role.businesses","phone_col": "business_phone", "id_col": "user_id"},
-        "manager": {"table": "role.managers", "phone_col": "manager_phone", "id_col": "manager_id"},
+        "manager": {"table": "role.managers", "phone_col": "manager_phone", "id_col": "user_id"},
     }
     if role not in config:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
@@ -101,13 +112,14 @@ async def get_current_entity(
     table = config[role]["table"]
     phone_col = config[role]["phone_col"]
     id_col = config[role]["id_col"]
+    logging.info(f"🛂 Will query table={table} by {id_col}={user_id}")
 
     # 4) Запрашиваем из БД по телефону
     try:
         rows = await db_conn.execute_query(
             f"SELECT * FROM {table} WHERE {id_col} = $1;",
-            params=(user_id,),
-        )
+            params=(user_id,),)
+        logging.info(f"🛂 DB returned rows count={len(rows)}")
     except Exception as e:
         logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -119,7 +131,8 @@ async def get_current_entity(
     entity = dict(rows[0])
     entity["role"] = role
     logging.info(f"[ПРОВЕРКА] {role}: {json.dumps(entity, ensure_ascii=False, default=str)}")
-
+    logging.info(f"✅ Authenticated entity: {entity}")
+    
     return entity
 
 # Полезный optional вариант
