@@ -14,12 +14,8 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 def home(web_router: APIRouter, templates: Jinja2Templates):
     # Маршрут для отображения главной страницы
     @web_router.get("/", response_class=HTMLResponse)
-    async def landing_page(request: Request, current_user=Depends(get_optional_entity)):
-        if current_user:
-            role = current_user.get("role")
-        else:
-            role = "user"
-        return templates.TemplateResponse("home.html", {"request": request, "role": role})
+    async def landing_page(request: Request):
+        return templates.TemplateResponse("home.html", {"request": request})
     
     # Маршрут для обработки клика по кнопке "Перейти в свой кабинет"
     @web_router.get("/continue")
