@@ -103,8 +103,8 @@ async def get_current_entity(
     # 3) Для каждой роли определяем, с какой таблицей и колонками работать
     config = {
         "user": {"table": "role.users", "phone_col": "user_phone", "id_col": "user_id"},
-        "business": {"table": "role.businesses","phone_col": "business_phone", "id_col": "user_id"},
-        "manager": {"table": "role.managers", "phone_col": "manager_phone", "id_col": "user_id"},
+        "business": {"table": "role.businesses","phone_col": "business_phone", "id_col": "business_id"},
+        "manager": {"table": "role.managers", "phone_col": "manager_phone", "id_col": "manager_id"},
     }
     if role not in config:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)

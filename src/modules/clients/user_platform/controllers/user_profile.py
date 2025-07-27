@@ -164,8 +164,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         try:
             rows = await db_conn.execute_query(
-                "SELECT * FROM role.businesses WHERE user_id = $1;",
-                params=(user_id,),)
+                "SELECT * FROM role.businesses WHERE business_id = $1;",
+                params=(business_id,),)
         except Exception as e:
             logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
