@@ -49,7 +49,7 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
         user_id = str(current_user.get("user_id"))
         user_phone = str(current_user.get("user_phone"))
         
-        existing = await db_conn.execute_query(f"""
+        existing = await db_conn.execute_query("""
             SELECT manager_id FROM role.managers WHERE manager_phone = $1;
         """, params=(phone,))
         if existing:
@@ -72,7 +72,7 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "jti": jti,
             "active_role": role,
             "accounts": {
-                "user": None,
+                "user": user_id,
                 "business": None,
                 "manager": manager_id,
             }
@@ -94,10 +94,10 @@ def manager_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 async with conn.transaction():
                     # Вставляем данные пользователя
                     result = await conn.fetch("""
-                        INSERT INTO role.managers (role, user_id, manager_id, manager_name, manager_phone, manager_password)
-                        VALUES ($1, $2, $3, $4, $5, $6)
-                        RETURNING id, role, manager_id, manager_name, manager_phone;
-                    """, role, user_id, manager_id, username, phone, hashed_password)
+                        INSERT INTO role.managers (role, user_id, mxr, manager_id, manager_name, manager_phone, manager_password)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7)
+                        RETURNING id, role, mxr, manager_id, manager_name, manager_phone;
+                    """, role, user_id, mxr, manager_id, username, phone, hashed_password)
                     manager_id = result[0].get("manager_id")
                     logging.info(f"Успешная регистрация: manager_id={manager_id}, manager_phone={phone}")
                     
