@@ -10,7 +10,6 @@ from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, D
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from src.modules.auth.auth_users.utils.user_verification import get_current_user, get_optional_user
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business"
@@ -43,10 +42,11 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
         
-        user_id = current_user.get("user_id")
+        mxr = current_user.get("mxr")
+        role = current_user.get("role")
         row = await db_conn.execute_query("""
-            SELECT * FROM mxr.mixlink WHERE user_id = $1
-        """, (user_id,))
+            SELECT * FROM mxr.mixlink WHERE mxr = $1
+        """, (mxr,))
 
         data_mixlink = row[0]
 
@@ -88,12 +88,19 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         elif tariff == "mixsinergy":
             mixsinergy = True
 
+        if role == "business":
+            mixlink_name = data_mixlink.get("mixlink_name") or current_user.get("business_name")
+        elif role == "manager":
+            mixlink_name = data_mixlink.get("mixlink_name") or current_user.get("manager_name")
+        else:
+            mixlink_name = data_mixlink.get("mixlink_name") or current_user.get("user_name")
+
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
                 "current_user": current_user,
                 "mxr": data_mixlink.get("mxr"),
-                "business_name": data_mixlink.get("mixlink_name") or current_user.get("user_name"),
+                "business_name": mixlink_name,
                 "description": data_mixlink.get("mixlink_description") or "",
                 "cover_image": data_mixlink.get("profile_cover_image") or None,
                 "cover_bg_position": data_mixlink.get("profile_cover_position"),

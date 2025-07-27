@@ -73,23 +73,21 @@ document.addEventListener("DOMContentLoaded", () => {
     coverInput.addEventListener('change', () => {
         const file = coverInput.files[0];
         if (!file) return;
-
-        // Блокируем кнопку и показываем спиннер на обложке
         LoadingOverlay.show(coverElement);
 
         // Читаем файл
         const reader = new FileReader();
         reader.onload = e => {
-            // 1) Устанавливаем превью временно, чтобы определить размер контейнера
+            // Устанавливаем превью временно, чтобы определить размер контейнера
             coverElement.style.backgroundImage = `url(${e.target.result})`;
             coverElement.style.backgroundSize = 'cover';
             coverElement.style.backgroundRepeat = 'no-repeat';
             coverElement.style.backgroundPosition = '0px 0px';
 
-            // 2) Подгружаем Image для получения натуральных размеров
+            // Подгружаем Image для получения натуральных размеров
             const img = new Image();
             img.onload = () => {
-                // 3) Вычисляем minX / minY для drag
+                // Вычисляем minX / minY для drag
                 const cw = coverElement.clientWidth;
                 const ch = coverElement.clientHeight;
                 const scale = Math.max(cw / img.width, ch / img.height);
@@ -99,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 coverElement.dataset.minX = cw - img.width * scale;
                 coverElement.dataset.minY = ch - img.height * scale;
 
-                // 4) Убираем спиннер и показываем кнопку «Удалить»
+                // Убираем спиннер и показываем кнопку «Удалить»
                 LoadingOverlay.hide(coverElement);
                 removeCoverBtn.style.display = 'flex';
             };
@@ -125,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Удаление обложки (POST /mixlink/delete/cover)
+    // Удаление обложки
     removeCoverBtn.addEventListener('click', async () => {
         try {
             const response = await fetch('/mixlink/delete/cover', { method: 'POST' });
@@ -183,8 +181,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Функция для автоматической подстройки высоты
         function autoResizeTextarea(textarea) {
-            textarea.style.height = 'auto'; // Сбрасываем высоту
-            textarea.style.height = `${textarea.scrollHeight}px`; // Устанавливаем высоту по содержимому
+            textarea.style.height = 'auto';
+            textarea.style.height = `${textarea.scrollHeight}px`;
         }
 
         // Привязываем обработчик к textarea

@@ -10,7 +10,6 @@ from fastapi import APIRouter, File, Form, Request, HTTPException, UploadFile, D
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity, get_optional_entity
-from src.modules.auth.auth_users.utils.user_verification import get_current_user, get_optional_user
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business"

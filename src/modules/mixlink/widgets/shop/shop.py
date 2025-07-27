@@ -14,7 +14,7 @@ from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadF
 
 from src.database.db_connection import db_conn
 from src.qdrant.ingest import insert_qdrant, qdrant
-from src.modules.auth.auth_users.utils.user_verification import get_current_user
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 url_images = os.getenv("URL_IMAGES")
 UPLOAD_DIR = ".uploads/business"
@@ -40,7 +40,7 @@ async def load_products(user_id: str) -> List[Dict]:
 
 def shop(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mixlink/products")
-    async def get_products(request: Request, current_user: dict = Depends(get_current_user)):
+    async def get_products(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
@@ -62,7 +62,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         product_price: float = Form(...),
         product_quantity: int = Form(...),
         product_description: Optional[str] = Form(None),
-        current_user: dict = Depends(get_current_user)
+        current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
@@ -174,7 +174,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.post("/mixlink/products/reorder")
     async def reorder_products(
-        request: Request, payload: Dict[str, List[str]] = Body(...), current_user: dict = Depends(get_current_user)
+        request: Request, payload: Dict[str, List[str]] = Body(...), current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
@@ -220,7 +220,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
     @mix_link.delete("/mixlink/products/delete")
     async def delete_product(
-        request: Request, payload: Dict[str, str], current_user: dict = Depends(get_current_user)
+        request: Request, payload: Dict[str, str], current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
