@@ -11,7 +11,6 @@ from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
-logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
@@ -73,7 +72,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         jti = str(uuid.uuid4())
         business_id = str(uuid.uuid4())
         hashed_password = pwd_context.hash(password)
-        logger.debug(f"Для {owner_phone} сгенерирован токен: {business_id} и хэширован пароль: {hashed_password}")
+        logging.debug(f"Для {owner_phone} сгенерирован токен: {business_id} и хэширован пароль: {hashed_password}")
 
         # Генерируем токены доступа
         token_data = {
@@ -110,7 +109,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         RETURNING id, role, manager, mxr, business_id, business_name, business_phone;
                     """, role, None, mxr, user_id, user_name, owner_phone, business_id, username, owner_phone, hashed_password, niche)
                     business_id = result[0].get('business_id')
-                    logger.info(f"Успешная регистрация: business_id={business_id}, business_phone={owner_phone}")
+                    logging.info(f"Успешная регистрация: business_id={business_id}, business_phone={owner_phone}")
                     
                     # Обновляем пользователя
                     await conn.execute("""
@@ -133,6 +132,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         # Устанавливаем куки и редирект
         response = RedirectResponse(url="/business/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
+        
         return response
     
     return auth_router

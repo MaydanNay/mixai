@@ -48,7 +48,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             logging.error(f"Ошибка базы данных: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
 
-
     @user_router.get("/profile-data")
     async def get_business_profile_data(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
@@ -65,6 +64,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             "avatar_image": current_user.get("user_profile_avatar_image") or ""
         }
     
+
+
     @user_router.get("/logout")
     async def logout(response: Response, current_refresh_token: str = Cookie(None)):
         if current_refresh_token:

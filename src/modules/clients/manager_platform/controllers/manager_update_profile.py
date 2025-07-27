@@ -44,11 +44,8 @@ def manager_update_profile(manager_router: APIRouter, templates: Jinja2Templates
         logging.info(f"Обновление профиля для manager_id: {manager_id}")
 
         # Получение текущих путей изображений
-        current_profile = await db_conn.execute_query("""
-            SELECT manager_profile_cover_image, manager_profile_avatar_image FROM role.managers WHERE manager_id = $1
-        """, (manager_id,))
-        cover_image = current_profile[0]["manager_profile_cover_image"] if current_profile else None
-        avatar_image = current_profile[0]["manager_profile_avatar_image"] if current_profile else None
+        cover_image = current_user.get("manager_profile_cover_image")
+        avatar_image = current_user.get("manager_profile_avatar_image")
 
         # Сохранение обложки, если загружена
         if cover_image:

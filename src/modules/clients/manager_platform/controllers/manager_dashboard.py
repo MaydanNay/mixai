@@ -20,12 +20,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
             return RedirectResponse(url="/manager/login", status_code=303)
         
         # Получаем данные профиля, чтобы узнать, установлен ли аватар
-        result = await db_conn.execute_query("""
-            SELECT manager_profile_avatar_image 
-            FROM role.managers
-            WHERE manager_id = $1
-        """, (manager_id,))
-        avatar_image = result[0]["manager_profile_avatar_image"] if result and result[0]["manager_profile_avatar_image"] else None
+        avatar_image = current_user.get("manager_profile_avatar_image")
 
         return templates.TemplateResponse("manager-dashboard.html", {
             "request": request, "user": current_user, "avatar_image": avatar_image
