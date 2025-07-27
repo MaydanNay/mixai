@@ -157,8 +157,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         # Формируем новый payload.
         role = "business"
-        mxr = current_user.get("mxr")
-        phone = current_user.get("phone")
+        mxr = old_payload.get("mxr")
+        phone = old_payload.get("phone")
         new_jti = str(uuid.uuid4())
 
         user_id = current_user.get("user_id")
@@ -176,7 +176,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 "manager": manager_id,
             }
         }
-        
+
         # Сгенерируем новые токены
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
