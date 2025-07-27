@@ -106,7 +106,7 @@ async def get_current_entity(
     try:
         rows = await db_conn.execute_query(
             f"SELECT * FROM {table} WHERE {id_col} = $1;",
-            params=(id_col,),
+            params=(user_id,),
         )
     except Exception as e:
         logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
