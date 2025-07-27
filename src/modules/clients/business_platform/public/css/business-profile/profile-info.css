@@ -101,7 +101,8 @@
 
 .logout {
     width: 100%;
-    max-width: 320px;
+    /* max-width: 320px; */
+    max-width: 383px;
     padding: 18px 20px;
     background-color: #101010;
     border-radius: 30px;
@@ -114,19 +115,20 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    
+    text-align: left;
+    justify-content: flex-start;
+    padding-left: 20px;
 }
-    #logout-button {
-        max-width: 383px;
-        text-align: left;
-        justify-content: flex-start;
-        padding-left: 20px;
-    }
-
-    .logout:hover{
-        border-color: #5a1e1e;
-        color: #5a1e1e;
+.logout:hover{
+    border-color: #5a1e1e;
+    color: #5a1e1e;
 }
+/* #logout-button {
+    max-width: 383px;
+    text-align: left;
+    justify-content: flex-start;
+    padding-left: 20px;
+} */
 
 .mobile-container {
     padding-top: 0px;
