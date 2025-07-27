@@ -1,5 +1,6 @@
 import json
 from urllib.parse import urlparse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Form, Request, HTTPException, Depends
 
 from src.database.db_connection import db_conn
@@ -13,9 +14,11 @@ def links(mix_link: APIRouter, templates):
         current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None:
-            raise HTTPException(status_code=401, detail="Неавторизованный")
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=302)
+            # raise HTTPException(status_code=401, detail="Неавторизованный")
         
-        user_id = current_user.get("user_id")
+        mxr = current_user.get("mxr")
 
         try:
             links_list = json.loads(links)
@@ -30,7 +33,7 @@ def links(mix_link: APIRouter, templates):
         await db_conn.execute_query("""
             UPDATE mxr.mixlink
             SET links = $2
-            WHERE user_id = $1
-        """, (user_id, json.dumps(links_list)), fetch=False)
+            WHERE mxr = $1
+        """, (mxr, json.dumps(links_list)), fetch=False)
 
         return {"status": "ok"}
