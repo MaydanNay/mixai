@@ -6,6 +6,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
 
+from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
@@ -72,3 +73,45 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         redirect_response.delete_cookie("refresh_token")
 
         return redirect_response
+
+    @user_router.post("/delete")
+    async def delete_user_account(
+        request: Request, current_user: dict = Depends(get_current_entity), current_refresh_token: str = Cookie(None)
+    ):
+        # Проверяем аутентификацию
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=302)
+
+        user_id = current_user.get("user_id")
+        if not user_id:
+            raise HTTPException(status_code=400, detail="Нет данных для удаления аккаунта")
+
+        # Отзываем refresh‑токен
+        if current_refresh_token:
+            try:
+                payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+                jti = payload.get("jti")
+                if jti:
+                    await revoke_refresh_token(jti)
+            except PyJWTError:
+                pass
+
+        # Удаляем пользователя из БД
+        try:
+            # Если есть связанные таблицы, они должны быть настроены с ON DELETE CASCADE
+            await db_conn.execute_query("""
+                DELETE FROM role.users WHERE user_id = $1;
+            """, params=(user_id,), fetch=False)
+        except Exception as e:
+            logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
+            raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
+
+        # Чистим куки и редиректим на главную или на страницу регистрации
+        response = RedirectResponse(url="/", status_code=302)
+        response.delete_cookie("access_token")
+        response.delete_cookie("refresh_token")
+
+        return response
+
+    return user_router
