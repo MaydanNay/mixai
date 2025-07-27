@@ -1,4 +1,5 @@
 import os
+import uuid
 import jwt
 import logging
 from jwt import PyJWTError
@@ -154,16 +155,16 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             except PyJWTError:
                 old_payload = {}
 
-        # Формируем новый payload. 
+        # Формируем новый payload.
+        role = "business"
         mxr = old_payload.get("mxr")
         phone = old_payload.get("phone")
-        phone = old_payload.get("phone")
-        role = "business"
+        new_jti = str(uuid.uuid4())
 
         token_data = {
             "phone": phone,
             "mxr": mxr,
-            "jti": old_jti,
+            "jti": new_jti,
             "active_role": role,
             "accounts": {
                 "user": None,
