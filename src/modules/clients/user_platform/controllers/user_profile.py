@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException, status
 
 from src.database.db_connection import db_conn
+from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.auth_mixai.utils.token_security import (
@@ -163,12 +164,13 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         business_id = current_user.get("business_id")
 
         try:
-            rows = await db_conn.execute_query(
-                "SELECT * FROM role.businesses WHERE business_id = $1;",
-                params=(business_id,),)
+            rows = await db_conn.execute_query("""
+                SELECT * FROM role.businesses WHERE business_id = $1;
+            """, params=(business_id,),)
         except Exception as e:
             logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
         row = rows[0]
         mxr = row.get("mxr")
         phone = row.get("business_owner_phone")
@@ -194,7 +196,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         # Установим куки и редирект
         response = RedirectResponse(url="/business/profile", status_code=302)
-        response.set_cookie("access_token", access_token, httponly=True, path="/")
-        response.set_cookie("refresh_token", refresh_token, httponly=True, path="/")
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token})
 
         return response

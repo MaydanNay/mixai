@@ -143,7 +143,19 @@
     display: flex;           /* чтобы button.logout занял всю ширину */
 }
 
-.profile-actions .logout-form .logout {
-    /* тут можно вообще ничего не писать — наследует ваши .logout */
+/* .profile-actions .logout-form .logout { */
+    /* width: 100%;
+} */
+
+/* Сброс отступов формы, чтобы кнопка точно растянулась */
+.switch-user-form {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 383px;
+}
+
+/* Кнопка внутри формы унаследует .action-button, но явно задаём 100% */
+.switch-user-form .action-button {
     width: 100%;
 }

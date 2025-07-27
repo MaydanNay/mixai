@@ -139,10 +139,6 @@
     display: flex;           /* чтобы button.logout занял всю ширину */
 }
 
-/* .profile-actions .logout-form .logout {
-    width: 100%;
-} */
-
 /* Сброс отступов формы, чтобы кнопка точно растянулась */
 .switch-business-form {
     margin: 0;
