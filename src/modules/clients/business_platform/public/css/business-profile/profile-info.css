@@ -133,3 +133,17 @@
 .mobile-container {
     padding-top: 0px;
 }
+
+/* Внутри .profile-actions формируем одинаковый контейнер */
+.profile-actions .logout-form {
+    width: 100%;
+    max-width: 383px;        /* как у ваших logout-кнопок */
+    margin: 0;               /* сбрасываем внешние отступы формы */
+    padding: 0;              /* сбрасываем внутренние отступы формы */
+    display: flex;           /* чтобы button.logout занял всю ширину */
+}
+
+.profile-actions .logout-form .logout {
+    /* тут можно вообще ничего не писать — наследует ваши .logout */
+    width: 100%;
+}

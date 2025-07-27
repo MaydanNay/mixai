@@ -85,7 +85,8 @@
                 </button>
 
                 <!-- Форма выхода с подтверждением -->
-                <form method="get" action="/logout" onsubmit="return confirm('Вы уверены, что хотите выйти?');">
+                <form class="logout-form" method="get" action="/logout"
+                    onsubmit="return confirm('Вы уверены, что хотите выйти?');">
                     <button type="submit" class="logout">
                         Выйти
                         <span class="right-icon"><img src="/common/images/logout.svg"></span>
@@ -93,7 +94,8 @@
                 </form>
 
                 <!-- Форма удаления с подтверждением -->
-                <form method="post" action="/business/delete" onsubmit="return confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес‑аккаунт?');">
+                <form class="logout-form" method="post" action="/business/delete"
+                    onsubmit="return confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес‑аккаунт?');">
                     <button type="submit" class="logout">
                         Удалить бизнес‑аккаунт
                         <span class="right-icon"><img src="/common/images/logout.svg"></span>
