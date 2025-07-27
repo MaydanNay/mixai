@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity, get_optional_entity
 
 ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
@@ -14,8 +14,9 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 def home(web_router: APIRouter, templates: Jinja2Templates):
     # Маршрут для отображения главной страницы
     @web_router.get("/", response_class=HTMLResponse)
-    async def landing_page(request: Request):
-        return templates.TemplateResponse("home.html", {"request": request})
+    async def landing_page(request: Request, current_user=Depends(get_optional_entity)):
+        role = current_user.get("role")
+        return templates.TemplateResponse("home.html", {"request": request, "role": role})
     
     # Маршрут для обработки клика по кнопке "Перейти в свой кабинет"
     @web_router.get("/continue")

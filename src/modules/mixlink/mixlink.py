@@ -132,10 +132,10 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
         
-        user_id = current_user.get("user_id")
+        mxr = current_user.get("mxr")
         row = await db_conn.execute_query("""
-            SELECT * FROM mxr.mixlink WHERE user_id = $1
-        """, (user_id,))
+            SELECT * FROM mxr.mixlink WHERE mxr = $1
+        """, (mxr,))
         if not row:
             raise HTTPException(status_code=404, detail="Страница не найдена")
         
@@ -195,7 +195,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 image.save(output_buffer, format="WEBP", quality=85, method=6)
                 output_buffer.seek(0)
 
-                cover_filename = f"cover_{user_id}_{os.path.splitext(cover_image.filename)[0]}.webp"
+                cover_filename = f"cover_{mxr}_{os.path.splitext(cover_image.filename)[0]}.webp"
                 cover_full = os.path.join(UPLOAD_DIR, cover_filename)
                 with open(cover_full, "wb") as f:
                     f.write(output_buffer.read())
@@ -227,7 +227,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 image.save(output_buffer, format="WEBP", quality=85, method=6)
                 output_buffer.seek(0)
 
-                avatar_filename = f"avatar_{user_id}_{os.path.splitext(avatar_image.filename)[0]}.webp"
+                avatar_filename = f"avatar_{mxr}_{os.path.splitext(avatar_image.filename)[0]}.webp"
                 avatar_full = os.path.join(UPLOAD_DIR, avatar_filename)
                 with open(avatar_full, "wb") as f:
                     f.write(output_buffer.read())
@@ -275,8 +275,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                     profile_avatar_image = $7,
                     blocks = $8,
                     updated_at = NOW()
-                WHERE user_id = $1
-            """, params = (user_id, new_mxr, new_business_name, new_description, current_cover, new_current_cover_position, current_avatar, json.dumps(blocks)), fetch=False)
+                WHERE mxr = $1
+            """, params = (mxr, new_mxr, new_business_name, new_description, current_cover, new_current_cover_position, current_avatar, json.dumps(blocks)), fetch=False)
             
             return {"url": f"/{new_mxr}"}
         except Exception as e:
@@ -294,12 +294,12 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        user_id = current_user.get("user_id")
+        mxr = current_user.get("mxr")
 
         # Получаем старый путь аватара, чтобы удалить файл
         row = await db_conn.execute_query("""
-                SELECT profile_avatar_image FROM mxr.mixlink WHERE user_id = $1
-            """, (user_id,))
+                SELECT profile_avatar_image FROM mxr.mixlink WHERE mxr = $1
+            """, (mxr,))
         old_avatar = row[0].get("profile_avatar_image") if row else None
         if old_avatar:
             try:
@@ -310,8 +310,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
                 SET profile_avatar_image = NULL
-                WHERE user_id = $1
-            """, (user_id,), fetch=False)
+                WHERE mxr = $1
+            """, (mxr,), fetch=False)
             return {"message": "Аватар удалён"}
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")
@@ -322,12 +322,12 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-        user_id = current_user.get("user_id")
+        mxr = current_user.get("mxr")
 
         # Получаем старый путь обложки, чтобы удалить файл
         row = await db_conn.execute_query("""
-                SELECT profile_cover_image FROM mxr.mixlink WHERE user_id = $1
-            """, (user_id,))
+                SELECT profile_cover_image FROM mxr.mixlink WHERE mxr = $1
+            """, (mxr,))
         old_cover = row[0].get("profile_cover_image") if row else None
         if old_cover:
             try:
@@ -338,8 +338,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
                 SET profile_cover_image = NULL
-                WHERE user_id = $1
-            """, (user_id,), fetch=False)
+                WHERE mxr = $1
+            """, (mxr,), fetch=False)
             return {"message": "Обложка удалена"}
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")
