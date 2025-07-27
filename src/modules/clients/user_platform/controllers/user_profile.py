@@ -5,7 +5,7 @@ import logging
 from jwt import PyJWTError
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
+from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException, status
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
@@ -157,13 +157,21 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         # Формируем новый payload.
         role = "business"
-        mxr = old_payload.get("mxr")
-        phone = old_payload.get("phone")
         new_jti = str(uuid.uuid4())
-
         user_id = current_user.get("user_id")
         manager_id = current_user.get("manager_id")
         business_id = current_user.get("business_id")
+
+        try:
+            rows = await db_conn.execute_query(
+                "SELECT * FROM role.businesses WHERE user_id = $1;",
+                params=(user_id,),)
+        except Exception as e:
+            logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        row = rows[0]
+        mxr = row.get("mxr")
+        phone = row.get("business_owner_phone")
 
         token_data = {
             "phone": phone,
