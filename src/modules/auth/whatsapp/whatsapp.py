@@ -12,6 +12,10 @@ from selenium.common.exceptions import NoSuchElementException
 from PIL import Image
 from webdriver_manager.chrome import ChromeDriverManager
 from selenium.webdriver.chrome.service import Service as ChromeService
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.by import By
+from selenium.common.exceptions import TimeoutException
 
 # Папка для хранения сессии Chrome (user-data)
 SESSION_DIR = os.path.abspath("wa_session")
@@ -32,15 +36,20 @@ def init_whatsapp():
 
     # Используем минимум опций для headless в Docker
     chrome_opts.add_argument(f"--user-data-dir={session_subdir}")
-    chrome_opts.add_argument("--headless")
+    # chrome_opts.add_argument("--headless")
     chrome_opts.add_argument("--disable-gpu")
     chrome_opts.add_argument("--no-sandbox")
     chrome_opts.add_argument("--disable-dev-shm-usage")
     chrome_opts.add_argument("--remote-debugging-port=9222")
     chrome_opts.add_argument("--window-size=1200,800")
+    chrome_opts.add_argument("--disable-blink-features=AutomationControlled")
+    chrome_opts.add_experimental_option("excludeSwitches", ["enable-automation"])
+    chrome_opts.add_experimental_option('useAutomationExtension', False)
 
-    service = ChromeService("/usr/bin/chromedriver")
+
+    # service = ChromeService("/usr/bin/chromedriver")
     try:
+        service = ChromeService(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=chrome_opts)
         logging.info(f"✅ ChromeDriver запущен, профиль в {session_subdir}")
     except Exception as e:
@@ -48,35 +57,21 @@ def init_whatsapp():
         return
 
     driver.get("https://web.whatsapp.com/")
-
-    # Ждём загрузки: либо чаты, либо QR‑код
-    for i in range(60):
-        time.sleep(1)
-        logging.debug(f"[init_whatsapp] ожидание {i+1}/120")
-
-        # если чат-панель есть — сессия уже валидна
-        try:
-            driver.find_element("id", "pane-side")
-            print("✅ WhatsApp Web готово, QR не нужен.")
-            return
-        except NoSuchElementException:
-            pass
-
-        # иначе пробуем снять QR‑canvas
-        try:
-            canvas = driver.find_element(
-                "css selector",
-                "canvas[aria-label='Scan me!'], canvas[aria-label='Scan QR code']"
-            )
-            logging.info("🔄 canvas с QR найден — снимаем изображение.")
-            png = canvas.screenshot_as_png
+    try:
+        # ждем либо панели чатов, либо QR
+        elem = WebDriverWait(driver, 60).until(
+            lambda d: d.find_element(By.ID, "pane-side")
+                if d.find_elements(By.ID, "pane-side") else
+                d.find_element(By.XPATH, "//canvas[contains(@aria-label,'Scan') and contains(@aria-label,'QR')]")
+        )
+        if elem.tag_name == "canvas":
+            png = elem.screenshot_as_png
             qr_image = Image.open(io.BytesIO(png))
-            print("🔄 QR обновлён — готов к сканированию.")
-            return
-        except NoSuchElementException:
-            pass
-
-    print("❌ Не удалось найти ни панель чатов, ни QR‑canvas за 120 секунд.")
+            print("🔄 QR обновлён")
+        else:
+            print("✅ WhatsApp Web готово")
+    except TimeoutException:
+        print("❌ WhatsApp Web не ответил за 60 секунд")
 
 def whatsapp_listener():
     global driver
@@ -90,20 +85,26 @@ def whatsapp_listener():
         time.sleep(5)
         try:
             # ищем непрочитанные
-            # dots = driver.find_elements("css selector", "span[aria-label*=' new message']")
-            dots = driver.find_elements("css selector", "span[data-icon='unread-count']")
-
+            dots = driver.find_elements(By.CSS_SELECTOR, "span[data-icon='unread-count']")
             for dot in dots:
-                chat = dot.find_element("xpath", "../../..")
+                chat = dot.find_element(By.XPATH, "../../..")
                 chat.click()
-                msgs = driver.find_elements("css selector", "div.message-in .copyable-text")
+                msgs = driver.find_elements(By.CSS_SELECTOR, "div.message-in .copyable-text")
                 if msgs:
                     last = msgs[-1].text
-                    sender = driver.find_element("css selector", "header span[title]").get_attribute("title")
+                    sender = driver.find_element(By.CSS_SELECTOR, "header span[title]").get_attribute("title")
                     print(f"{sender}: {last}")
                     # здесь можно пересылать в БД или отвечать
         except Exception as e:
             print("Listener error:", e)
+            try:
+                driver.quit()
+            except:
+                pass
+            driver = None
+            init_whatsapp()
+            break
+
 
 def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.get("/qr")
@@ -131,9 +132,12 @@ def whatsapp_init(auth_router: APIRouter, templates):
         try:
             driver.get(f"https://web.whatsapp.com/send?phone={to}")
             time.sleep(5)  # ждём загрузки чата
-            inp = driver.find_element("css selector", "div[contenteditable='true'][data-tab='10']")
+            inp = WebDriverWait(driver, 10).until(
+                EC.element_to_be_clickable((By.CSS_SELECTOR, "div._13NKt.copyable-text.selectable-text[contenteditable='true']"))
+            )
             inp.click()
             inp.send_keys(text, "\n")
+
             return {"status": "sent"}
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
