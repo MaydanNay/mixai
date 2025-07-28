@@ -49,7 +49,6 @@ def init_whatsapp():
     # Базовые флаги для Docker
     chrome_opts.add_argument("--no-sandbox")
     chrome_opts.add_argument("--disable-dev-shm-usage")
-    # chrome_opts.add_argument("--disable-gpu")
 
     # Для маскировки автоматизации
     chrome_opts.add_argument("--disable-blink-features=AutomationControlled")
@@ -57,10 +56,7 @@ def init_whatsapp():
     chrome_opts.add_experimental_option("useAutomationExtension", False)
 
     try:
-        driver_path = ChromeDriverManager().install()
-        service = ChromeService(executable_path=driver_path)
-
-        # service = ChromeService(executable_path="/usr/bin/chromedriver")
+        service = ChromeService(executable_path="/usr/bin/chromedriver")
         driver = webdriver.Chrome(service=service, options=chrome_opts)
         logging.info(f"✅ ChromeDriver запущен, профиль в {SESSION_DIR}")
     except Exception as e:
