@@ -42,11 +42,12 @@ def init_whatsapp():
         return
     
     try:
-        session_path = tempfile.mkdtemp(prefix="wa_")
 
         chrome_opts = Options()
         chrome_opts.binary_location = "/usr/bin/chromium-browser"
-        chrome_opts.add_argument(f"--user-data-dir={session_path}")
+
+        # session_path = tempfile.mkdtemp(prefix="wa_")
+        # chrome_opts.add_argument(f"--user-data-dir={session_path}")
         # chrome_opts.add_argument("--headless=new")
         chrome_opts.add_argument("--window-size=1920,1080")
         chrome_opts.add_argument("--disable-gpu")
@@ -66,7 +67,7 @@ def init_whatsapp():
         try:
             logging.info("❓ Запускаю ChromeDriver...")
             driver = webdriver.Chrome(service=service, options=chrome_opts)
-            logging.info(f"✅ ChromeDriver запущен, профиль в {session_path}")
+            # logging.info(f"✅ ChromeDriver запущен, профиль в {session_path}")
 
             driver.get("https://web.whatsapp.com/")
             wait = WebDriverWait(driver, 120)
@@ -95,7 +96,7 @@ def init_whatsapp():
             try: driver.quit()
             except: pass
             driver, qr_image = None, None
-            shutil.rmtree(session_path, ignore_errors=True)
+            # shutil.rmtree(session_path, ignore_errors=True)
 
     except Exception:
         logging.exception("❌ Не удалось запустить ChromeDriver, очищаем временную папку")
@@ -104,7 +105,7 @@ def init_whatsapp():
         except: pass
         driver = None
         qr_image = None
-        shutil.rmtree(session_path, ignore_errors=True)
+        # shutil.rmtree(session_path, ignore_errors=True)
 
 def whatsapp_listener():
     global driver
