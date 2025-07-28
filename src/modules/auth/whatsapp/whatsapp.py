@@ -50,8 +50,10 @@ def init_whatsapp():
     driver.get("https://web.whatsapp.com/")
 
     # Ждём загрузки: либо чаты, либо QR‑код
-    for _ in range(60):
+    for i in range(60):
         time.sleep(1)
+        logging.debug(f"[init_whatsapp] ожидание {i+1}/120")
+
         # если чат-панель есть — сессия уже валидна
         try:
             driver.find_element("id", "pane-side")
@@ -62,16 +64,19 @@ def init_whatsapp():
 
         # иначе пробуем снять QR‑canvas
         try:
-            # canvas = driver.find_element("css selector", "canvas[aria-label='Scan me!']")
-            canvas = driver.find_element("css selector", "canvas[aria-label='Scan me!'], canvas[aria-label='Scan QR code']")
-
+            canvas = driver.find_element(
+                "css selector",
+                "canvas[aria-label='Scan me!'], canvas[aria-label='Scan QR code']"
+            )
+            logging.info("🔄 canvas с QR найден — снимаем изображение.")
             png = canvas.screenshot_as_png
             qr_image = Image.open(io.BytesIO(png))
             print("🔄 QR обновлён — готов к сканированию.")
+            return
         except NoSuchElementException:
             pass
 
-    print("❌ Не удалось получить QR‑код или загрузить сессию.")
+    print("❌ Не удалось найти ни панель чатов, ни QR‑canvas за 120 секунд.")
 
 def whatsapp_listener():
     global driver
