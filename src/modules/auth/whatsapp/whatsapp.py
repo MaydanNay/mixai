@@ -1,6 +1,8 @@
+import logging
 import os
 import io
 import time
+import uuid
 
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
@@ -20,15 +22,24 @@ driver = None
 def init_whatsapp():
     global qr_image, driver
 
-
+    # создаём уникальную папку для профиля
+    session_subdir = os.path.join(SESSION_DIR, str(uuid.uuid4()))
+    os.makedirs(session_subdir, exist_ok=True)
+    
     chrome_opts = Options()
-    chrome_opts.add_argument(f"--user-data-dir={SESSION_DIR}")
+    chrome_opts.add_argument(f"--user-data-dir={session_subdir}")
     chrome_opts.add_argument("--headless")
     chrome_opts.add_argument("--disable-gpu")
     chrome_opts.add_argument("--window-size=1200,800")
 
-    driver = webdriver.Chrome(options=chrome_opts)
-    # driver = webdriver.Chrome(ChromeDriverManager().install(), options=chrome_opts)
+    try:
+        driver = webdriver.Chrome(
+            executable_path=ChromeDriverManager().install(),
+            options=chrome_opts
+        )
+    except Exception as e:
+        logging.error(f"❌ ChromeDriver init failed: {e}")
+        return
 
     driver.get("https://web.whatsapp.com/")
 
