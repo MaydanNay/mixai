@@ -2,9 +2,10 @@ FROM python:3.13-slim-bookworm
 
 # 1) Обновляем OS‑пакеты, ставим Chromium + chromium-driver + postgresql-client
 RUN apt-get update \
-    && apt-get install -y \
+    && apt-get install -y --no-install-recommends \
         chromium \
         chromium-driver \
+        chromium-chromedriver \
         fonts-liberation \
         libnss3 \
         libxss1 \
@@ -12,7 +13,6 @@ RUN apt-get update \
         libgtk-3-0 \
         postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
-    # Пробрасываем симлинки в PATH
     && ln -sf /usr/bin/chromium /usr/bin/chromium-browser \
     && ln -sf /usr/lib/chromium-driver/chromedriver /usr/bin/chromedriver
 
