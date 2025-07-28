@@ -75,9 +75,10 @@ def init_whatsapp():
 
 def whatsapp_listener():
     global driver
-    if driver is None:
-        print("❌ Драйвер не инициализирован, слушатель остановлен.")
-        return
+
+    # Ждём, пока init_whatsapp не заведёт driver
+    while driver is None:
+        time.sleep(1)
 
     # запустить слушание входящих сообщений
     while True:
