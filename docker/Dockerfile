@@ -2,7 +2,7 @@ FROM python:3.13-slim-bookworm
 
 # 1) Обновляем OS‑пакеты, ставим Chromium + chromium-driver + postgresql-client
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+    && apt-get install -y \
         chromium \
         chromium-driver \
         chromium-chromedriver \
