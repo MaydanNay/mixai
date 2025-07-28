@@ -5,7 +5,6 @@ RUN apt-get update \
     && apt-get install -y \
         chromium \
         chromium-driver \
-        chromium-chromedriver \
         fonts-liberation \
         libnss3 \
         libxss1 \
