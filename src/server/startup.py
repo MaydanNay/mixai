@@ -1,7 +1,8 @@
 import asyncio
+import subprocess
 import logging
+import signal
 from fastapi import FastAPI
-from threading import Thread
 from contextlib import asynccontextmanager
 from apscheduler.triggers.interval import IntervalTrigger
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -14,8 +15,6 @@ from src.routers.private.init_crm import run_bot_crm_process
 from src.server.initializers.init_first_agent_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
 from src.modules.auth.waba.auth_waba.waba_refresh_token import refresh_whatsapp_tokens_periodically
-
-from src.modules.auth.whatsapp.whatsapp import init_whatsapp, whatsapp_listener
 
 # sub-apps агентов
 from src.modules.bots.assistant.agent_server import assistant
@@ -55,6 +54,12 @@ async def lifespan(app: FastAPI):
     app.mount("/a2a/foryouflowers", consultant.app, name="foryouflowers")
     app.mount("/a2a/maydan", assistant.app, name="maydan")
 
+    process = subprocess.Popen(
+        ["node", "src/modules/auth/whatsapp/whatsapp.js"],
+        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_IGN)
+    )
+    app.state.whatsapp_proc = process
+
     # Создаем клиент с таймаутом 30 секунд
     pool_http = app.state.http_client = client
     logging.info("HTTP-клиент инициализирован.")
@@ -66,13 +71,6 @@ async def lifespan(app: FastAPI):
     try:
         # Вызов обновления токенов сразу при старте
         await periodic_token_refresh()
-
-        # await asyncio.get_event_loop().run_in_executor(None, init_whatsapp)
-
-        # loop = asyncio.get_event_loop()
-        # loop.run_in_executor(None, init_whatsapp)
-        # loop.run_in_executor(None, whatsapp_listener)
-        # logging.info("=== === === wa запущен === === ===")
 
         # Запускаем планировщик при старте приложения
         scheduler.start()
@@ -92,6 +90,13 @@ async def lifespan(app: FastAPI):
 
         for task in (task_crm):
             task.cancel()
+
+        proc: subprocess.Popen = app.state.whatsapp_proc
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
 
         # Дожидаемся завершения задач с подавлением исключений (если задачи были отменены)
         await asyncio.gather(task_crm, return_exceptions=True)

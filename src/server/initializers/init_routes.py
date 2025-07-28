@@ -1,5 +1,8 @@
+import signal
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from asyncio import subprocess
+
 
 from src.routers.crm_router import crm_router
 from src.routers.web_router import web_router
@@ -38,7 +41,7 @@ async def init_routes(app: FastAPI):
     
     # Инициализация auth 
     app.include_router(auth_router)
-    app.mount("/auth", StaticFiles(directory="src/modules/auth/auth_mixai/public"), name="auth")
+    app.mount("/auth", StaticFiles(directory="src/modules/auth/auth_mixai/public"), name="auth")    
 
     # Инициализация user
     app.include_router(user_router)

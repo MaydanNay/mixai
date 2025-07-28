@@ -69,7 +69,7 @@ app.get(QR_PATH, (req, res) => {
 });
 
 // 7) Запускаем веб‑сервер
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Express запущен на http://localhost:${PORT}${QR_PATH}`);
 });
 
