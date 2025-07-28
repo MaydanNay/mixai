@@ -1,4 +1,33 @@
+async function loadTasks() {
+    try {
+        const response = await fetch('/calendar/tasks');
+        if (!response.ok) throw new Error('Failed to load tasks');
+        const tasks = await response.json();
+        tasksByDate = {};
+        tasks.forEach(task => {
+            const key = task.start_date.split('-').reverse().join('.'); // "YYYY-MM-DD" -> "DD.MM.YYYY"
+            if (!tasksByDate[key]) tasksByDate[key] = [];
+            tasksByDate[key].push({
+                id: task.id,
+                title: task.title,
+                description: task.description,
+                startDate: task.start_date.split('-').reverse().join('.'),
+                endDate: task.end_date ? task.end_date.split('-').reverse().join('.') : '',
+                time: `${task.start_time} – ${task.end_time || ''}`,
+                status: task.status,
+                expanded: false
+            });
+        });
+        renderAllTasks();
+        generateWeekDays(new Date());
+    } catch (error) {
+        console.error('Ошибка при загрузке задач', error);
+    }
+}
+
 window.onload = () => {
+    loadTasks();
+
     const savedTasks = JSON.parse(localStorage.getItem('tasksByDate'));
     if (savedTasks) Object.assign(tasksByDate, savedTasks);
     const weekDaysContainer = document.getElementById('week-days');

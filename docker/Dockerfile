@@ -38,10 +38,11 @@ COPY src/modules/auth/whatsapp/package.json \
      src/modules/auth/whatsapp/package-lock.json \
      src/modules/auth/whatsapp/whatsapp.js \
      src/modules/auth/whatsapp/
-
-# Перейдём внутрь модуля, чтобы npm install поставил зависимости именно туда
 WORKDIR /app/src/modules/auth/whatsapp
 RUN npm install --production
+
+# Возвращаемся в корень приложения
+WORKDIR /app
 
 # Копируем исходники
 COPY src/ src/

@@ -16,7 +16,7 @@ function closeAddTaskModal() {
     document.getElementById('taskEndTime').value = '';
 }
 
-function saveTask() {
+async function saveTask() {
     const title = document.getElementById('taskTitle').value.trim();
     const description = document.getElementById('taskDescription').value.trim();
     const startDate = document.getElementById('taskStartDate').value.trim();
@@ -32,11 +32,11 @@ function saveTask() {
     const task = {
         title,
         description,
-        startDate,
-        endDate,
-        time: `${startTime} – ${endTime}`,
-        status: 'none',
-        expanded: false
+        start_date: startDate.split('.').reverse().join('-'), // "DD.MM.YYYY" -> "YYYY-MM-DD"
+        end_date: endDate ? endDate.split('.').reverse().join('-') : null,
+        start_time: startTime,
+        end_time: endTime || null,
+        status: 'none'
     };
 
     // формируем ключ в формате "DD.MM.YYYY"
@@ -49,6 +49,21 @@ function saveTask() {
     closeAddTaskModal();
     renderAllTasks();
     generateWeekDays(new Date());
+
+    try {
+        const response = await fetch('/calendar/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(task)
+        });
+
+        if (!response.ok) throw new Error('Failed to save task');
+        const savedTask = await response.json();
+        closeAddTaskModal();
+        loadTasks(); // Обновить задачи с сервера
+    } catch (error) {
+        showNotification('Ошибка при сохранении задачи');
+    }
 }
 
 function renderAllTasks() {
@@ -202,25 +217,59 @@ function toggleTaskStatus(date, index) {
     renderAllTasks();
 }
 
-function editTask(date, index) {
+async function editTask(date, index) {
     const task = tasksByDate[date][index];
     openAddTaskModal();
     document.getElementById('taskTitle').value = task.title;
-    document.getElementById('taskDescription').value = task.description;
+    document.getElementById('taskDescription').value = task.description || '';
     document.getElementById('taskStartDate').value = task.startDate;
     document.getElementById('taskEndDate').value = task.endDate;
     document.getElementById('taskStartTime').value = task.time.split(' – ')[0];
-    document.getElementById('taskEndTime').value = task.time.split(' – ')[1];
+    document.getElementById('taskEndTime').value = task.time.split(' – ')[1] || '';
 
     tasksByDate[date].splice(index, 1);
     if (tasksByDate[date].length === 0) delete tasksByDate[date];
     renderAllTasks();
+
+    const updatedTask = {
+        title: document.getElementById('taskTitle').value.trim(),
+        description: document.getElementById('taskDescription').value.trim(),
+        start_date: task.startDate.split('.').reverse().join('-'),
+        end_date: task.endDate ? task.endDate.split('.').reverse().join('-') : null,
+        start_time: task.time.split(' – ')[0],
+        end_time: task.time.split(' – ')[1] || null,
+        status: task.status
+    };
+
+    try {
+        const response = await fetch(`/calendar/tasks/${task.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updatedTask)
+        });
+        if (!response.ok) throw new Error('Failed to update task');
+        loadTasks();
+    } catch (error) {
+        showNotification('Ошибка при обновлении задачи');
+    }
 }
 
-function deleteTask(date, index) {
+async function deleteTask(date, index) {
+    const task = tasksByDate[date][index];
     tasksByDate[date].splice(index, 1);
     if (tasksByDate[date].length === 0) delete tasksByDate[date];
     renderAllTasks();
+
+    try {
+        const response = await fetch(`/calendar/tasks/${task.id}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        if (!response.ok) throw new Error('Failed to delete task');
+        loadTasks();
+    } catch (error) {
+        showNotification('Ошибка при удалении задачи');
+    }
 }
 
 // Формат даты: "YYYY-MM-DD" → "DD месяц YYYY"
@@ -232,3 +281,4 @@ function formatDate(dateStr) {
     const [year, month, day] = dateStr.split('-');
     return `${parseInt(day)} ${months[parseInt(month) - 1]} ${year}`;
 }
+
