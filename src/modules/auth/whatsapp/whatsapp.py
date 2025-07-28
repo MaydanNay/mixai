@@ -6,6 +6,7 @@ import shutil
 import time
 import uuid
 import subprocess
+import tempfile
 
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
@@ -45,10 +46,7 @@ def init_whatsapp():
         base = os.getenv("WA_SESSIONS_BASE", "/data/wa_session")
         os.makedirs(base , exist_ok=True)
         
-        # Каждый запуск - своя папка
-        session_id = str(uuid.uuid4())
-        session_path = os.path.join(base, session_id)
-        os.makedirs(session_path, exist_ok=True)
+        session_path = tempfile.mkdtemp(prefix="wa_")
 
         chrome_opts = Options()
         chrome_opts.binary_location = "/usr/bin/chromium-browser"
@@ -68,16 +66,17 @@ def init_whatsapp():
         chrome_opts.add_experimental_option("excludeSwitches", ["enable-automation"])
         chrome_opts.add_experimental_option("useAutomationExtension", False)
 
-        logging.info("❓ Запускаю ChromeDriver...")
         service = ChromeService(executable_path="/usr/bin/chromedriver")
-        driver = webdriver.Chrome(service=service, options=chrome_opts)
-        logging.info(f"✅ ChromeDriver запущен, профиль в {session_path}")
 
-        driver.get("https://web.whatsapp.com/")
-        wait = WebDriverWait(driver, 60)
-        logging.info("⏳ Ждём QR или чат-панель (до 60 сек)")
-        
         try:
+            logging.info("❓ Запускаю ChromeDriver...")
+            driver = webdriver.Chrome(service=service, options=chrome_opts)
+            logging.info(f"✅ ChromeDriver запущен, профиль в {session_path}")
+
+            driver.get("https://web.whatsapp.com/")
+            wait = WebDriverWait(driver, 60)
+            logging.info("⏳ Ждём QR или чат-панель (до 60 сек)")
+        
             elem = wait.until(EC.any_of(
                 EC.presence_of_element_located((By.ID, "pane-side")),
                 EC.presence_of_element_located((By.XPATH, "//canvas[contains(@aria-label,'Scan me')]")),
@@ -106,15 +105,16 @@ def init_whatsapp():
                 logging.error("   📄 HTML: %s", html_dump)
             except Exception as ex:
                 logging.error("Ошибка при сохранении скрина/HTML: %s", ex)
-
-            qr_image = None
-            driver.quit()
-            driver = None
-            shutil.rmtree(session_path, ignore_errors=True)
-            logging.info(f"🗑 Удалён каталог сессии {session_path}")
     except Exception:
-        logging.exception("❌ Ошибка внутри init_whatsapp")
+        logging.exception("❌ Не удалось запустить ChromeDriver, очищаем временную папку")
         driver = None
+        try:
+            driver.quit()
+        except:
+            pass
+        driver = None
+        shutil.rmtree(session_path, ignore_errors=True)
+        qr_image = None
 
 def whatsapp_listener():
     global driver
