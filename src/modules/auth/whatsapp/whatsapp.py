@@ -83,7 +83,7 @@ def whatsapp_listener():
 
     # Ждём, пока init_whatsapp не заведёт driver
     while driver is None:
-        time.sleep(1)
+        time.sleep(5)
 
     # запустить слушание входящих сообщений
     while True:
