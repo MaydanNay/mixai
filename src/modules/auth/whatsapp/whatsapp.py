@@ -29,9 +29,14 @@ def init_whatsapp():
     
     chrome_opts = Options()
     chrome_opts.binary_location = "/usr/bin/chromium"
+
+    # Используем минимум опций для headless в Docker
     chrome_opts.add_argument(f"--user-data-dir={session_subdir}")
     chrome_opts.add_argument("--headless")
     chrome_opts.add_argument("--disable-gpu")
+    chrome_opts.add_argument("--no-sandbox")
+    chrome_opts.add_argument("--disable-dev-shm-usage")
+    chrome_opts.add_argument("--remote-debugging-port=9222")
     chrome_opts.add_argument("--window-size=1200,800")
 
     try:
