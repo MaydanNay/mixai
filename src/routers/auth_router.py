@@ -15,6 +15,7 @@ from src.modules.auth.auth_mixai.controllers.forgot_password import create_forgo
 from src.modules.auth.auth_mixai.controllers.new_password import new_password
 
 from src.modules.auth.auth_pasiflora.controllers.auth_pasiflora import auth_pasiflora
+from src.modules.auth.whatsapp.whatsapp import whatsapp_init
 
 # Создаем экземпляр APIRouter
 auth_router = APIRouter()
@@ -48,3 +49,5 @@ create_forgot_password_router(auth_router, templates)
 new_password(auth_router, templates)
 
 auth_pasiflora(auth_router, pasiflora_templates)
+
+whatsapp_init(auth_router, templates)

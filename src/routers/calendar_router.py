@@ -2,9 +2,7 @@ from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, FileSystemLoader
 
-from src.modules.clients.calendar.controllers.calendar_user import calendar_user
-from src.modules.clients.calendar.controllers.calendar_manager import calendar_manager
-from src.modules.clients.calendar.controllers.calendar_business import calendar_business
+from src.modules.clients.calendar.controllers.calendar import calendar
 
 calendar_router = APIRouter()
 
@@ -18,6 +16,4 @@ templates_chat.env.loader = ChoiceLoader([
 ])
 
 # Регистрируем роуты
-calendar_user(calendar_router, templates_chat)
-calendar_manager(calendar_router, templates_chat)
-calendar_business(calendar_router, templates_chat)
+calendar(calendar_router, templates_chat)

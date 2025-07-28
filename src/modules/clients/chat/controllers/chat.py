@@ -104,9 +104,7 @@ async def a(business_id):
         })
     return ready
 
-async def insert_bot_customers(
-    agent_id: str, customer_id: str, business_response: dict
-) -> None:
+async def insert_bot_customers(agent_id: str, customer_id: str, business_response: dict) -> None:
     try:
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
