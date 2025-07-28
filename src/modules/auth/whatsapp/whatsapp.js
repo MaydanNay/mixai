@@ -5,7 +5,7 @@ const qrcode = require('qrcode');
 
 const app = express();
 const PORT = 3000;
-const QR_PATH = 'wa/qr';
+const QR_PATH = '/wa/qr';
 
 let lastQrDataUrl = null;
 

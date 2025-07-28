@@ -8,7 +8,7 @@ import uuid
 import subprocess
 import tempfile
 
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -141,6 +141,19 @@ def whatsapp_listener():
 
 
 def whatsapp_init(auth_router: APIRouter, templates):
+    @auth_router.get("/wa/qr", response_class=Response)
+    async def qr_code():
+        url = get_last_qr_data_url()
+        if not url:
+            return Response("QR ещё не сгенерирован, подождите...", media_type="text/plain")
+        html = f"""
+        <html><body style="text-align:center;">
+        <h2>Сканируйте QR в WhatsApp</h2>
+        <img src="{url}" />
+        </body></html>
+        """
+        return Response(html, media_type="text/html")
+
     @auth_router.get("/qr")
     def get_qr():
         """Возвращает текущий QR‑код в PNG."""
