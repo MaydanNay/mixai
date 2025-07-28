@@ -11,8 +11,10 @@ RUN apt-get update \
         libatk-bridge2.0-0 \
         libgtk-3-0 \
         postgresql-client \
-    && rm -rf /var/lib/apt/lists/*
-
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /usr/bin/chromium /usr/bin/chromium-browser \
+    && ln -sf /usr/lib/chromium/chromedriver /usr/bin/chromedriver
+    
 # 2) Рабочая папка
 WORKDIR /app
 
