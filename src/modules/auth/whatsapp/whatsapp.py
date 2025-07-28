@@ -42,13 +42,12 @@ def init_whatsapp():
         return
     
     try:
-
         chrome_opts = Options()
         chrome_opts.binary_location = "/usr/bin/chromium-browser"
 
         # session_path = tempfile.mkdtemp(prefix="wa_")
         # chrome_opts.add_argument(f"--user-data-dir={session_path}")
-        # chrome_opts.add_argument("--headless=new")
+        chrome_opts.add_argument("--headless=new")
         chrome_opts.add_argument("--window-size=1920,1080")
         chrome_opts.add_argument("--disable-gpu")
         chrome_opts.add_argument("--no-sandbox")
