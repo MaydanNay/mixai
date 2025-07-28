@@ -13,7 +13,10 @@ RUN apt-get update \
         postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
     && ln -sf /usr/bin/chromium /usr/bin/chromium-browser \
-    && ln -sf /usr/lib/chromium-driver/chromedriver /usr/bin/chromedriver
+    && chmod +x /usr/lib/chromium/chromedriver \
+    && ls -l /usr/lib/chromium/chromedriver \
+    && ln -sf /usr/lib/chromium/chromedriver /usr/bin/chromedriver \
+    && ls -l /usr/bin/chromedriver
 
 # 2) Рабочая папка
 WORKDIR /app
