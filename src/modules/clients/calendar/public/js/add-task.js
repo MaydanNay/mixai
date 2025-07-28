@@ -39,28 +39,18 @@ async function saveTask() {
         status: 'none'
     };
 
-    // формируем ключ в формате "DD.MM.YYYY"
-    const key = startDate.split('-').reverse().join('.'); // из "2025-07-02" в "02.07.2025"
-    if (!tasksByDate[key]) tasksByDate[key] = [];
-    tasksByDate[key].push(task);
-
-    localStorage.setItem('tasksByDate', JSON.stringify(tasksByDate));
-
-    closeAddTaskModal();
-    renderAllTasks();
-    generateWeekDays(new Date());
-
     try {
         const response = await fetch('/calendar/tasks', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(task)
+            body: JSON.stringify(task),
+            credentials: 'include'
         });
 
         if (!response.ok) throw new Error('Failed to save task');
         const savedTask = await response.json();
         closeAddTaskModal();
-        loadTasks(); // Обновить задачи с сервера
+        loadTasks();
     } catch (error) {
         showNotification('Ошибка при сохранении задачи');
     }
@@ -84,7 +74,6 @@ function renderAllTasks() {
             statusEl.className = 'task-status';
             if (task.status === 'done') statusEl.classList.add('done');
             if (task.status === 'expired') statusEl.classList.add('expired');
-
             statusEl.onclick = e => {
                 e.stopPropagation();
                 toggleTaskStatus(date, index);
@@ -101,7 +90,7 @@ function renderAllTasks() {
 
             const timeEl = document.createElement('div');
             timeEl.className = 'task-time';
-            timeEl.textContent = task.time;
+            timeEl.textContent = `${task.start_time} – ${task.end_time || ''}`;
 
             const titleTimeWrapper = document.createElement('div');
             titleTimeWrapper.className = 'task-title-wrapper';
@@ -109,7 +98,6 @@ function renderAllTasks() {
             titleTimeWrapper.appendChild(timeEl);
             detailsEl.appendChild(titleTimeWrapper);
 
-            // 2b) Описание (если есть)
             if (task.description) {
                 const descriptionEl = document.createElement('div');
                 descriptionEl.className = 'task-description';
@@ -177,7 +165,6 @@ function renderAllTasks() {
                         taskEl.classList.remove('blurred');
                     }
                 };
-
                 taskEl.appendChild(menuEl);
             }
 

@@ -114,3 +114,4 @@ fastembed==0.7.1
 qdrant-client[fastembed]==1.14.3
 selenium>=4.6.0
 webdriver-manager==4.0.2
+sqlmodel==0.0.24

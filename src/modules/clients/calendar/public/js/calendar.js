@@ -1,6 +1,8 @@
 async function loadTasks() {
     try {
-        const response = await fetch('/calendar/tasks');
+        const response = await fetch('/calendar/tasks', {
+            credentials: 'include'
+        });
         if (!response.ok) throw new Error('Failed to load tasks');
         const tasks = await response.json();
         tasksByDate = {};
@@ -11,9 +13,8 @@ async function loadTasks() {
                 id: task.id,
                 title: task.title,
                 description: task.description,
-                startDate: task.start_date.split('-').reverse().join('.'),
-                endDate: task.end_date ? task.end_date.split('-').reverse().join('.') : '',
-                time: `${task.start_time} – ${task.end_time || ''}`,
+                start_time: task.start_time,
+                end_time: task.end_time,
                 status: task.status,
                 expanded: false
             });
@@ -28,8 +29,6 @@ async function loadTasks() {
 window.onload = () => {
     loadTasks();
 
-    const savedTasks = JSON.parse(localStorage.getItem('tasksByDate'));
-    if (savedTasks) Object.assign(tasksByDate, savedTasks);
     const weekDaysContainer = document.getElementById('week-days');
     const monthDaysContainer = document.getElementById('monthDays');
     const monthYearTitle = document.getElementById('month-year');
