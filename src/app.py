@@ -1,13 +1,11 @@
 import os
 import logging
-from threading import Thread
 import uvicorn
 from dotenv import load_dotenv
 from fastapi.responses import JSONResponse
 from fastapi import FastAPI, HTTPException, Request
 from starlette.middleware.sessions import SessionMiddleware
 
-from src.modules.auth.whatsapp.whatsapp import init_whatsapp, whatsapp_listener
 from src.server.startup import lifespan
 from src.config.logging_config import log
 from src.server.middleware.core import core_middleware
@@ -25,12 +23,6 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 # Запускаем логирование и приложение
 log.setup()
 app = FastAPI(lifespan=lifespan)
-
-@app.on_event("startup")
-def startup_event():
-    # инициализируем WS и слушатель в фоне
-    Thread(target=init_whatsapp, daemon=True).start()
-    Thread(target=whatsapp_listener, daemon=True).start()
 
 # Регистрируем JWT‑refresh middleware
 app.middleware("http")(jwt_refresh_middleware)

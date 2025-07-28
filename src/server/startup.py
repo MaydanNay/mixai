@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from fastapi import FastAPI
+from threading import Thread
 from contextlib import asynccontextmanager
 from apscheduler.triggers.interval import IntervalTrigger
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -13,6 +14,8 @@ from src.routers.private.init_crm import run_bot_crm_process
 from src.server.initializers.init_first_agent_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
 from src.modules.auth.waba.auth_waba.waba_refresh_token import refresh_whatsapp_tokens_periodically
+
+from src.modules.auth.whatsapp.whatsapp import init_whatsapp, whatsapp_listener
 
 # sub-apps агентов
 from src.modules.bots.assistant.agent_server import assistant
@@ -66,6 +69,11 @@ async def lifespan(app: FastAPI):
 
         # Запускаем планировщик при старте приложения
         scheduler.start()
+
+        # Запускаем серый WhatsApp-клиент и listener в фоне
+        Thread(target=init_whatsapp, daemon=True).start()
+        Thread(target=whatsapp_listener, daemon=True).start()
+
         yield
         
     finally:
