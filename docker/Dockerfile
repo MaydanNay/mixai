@@ -1,8 +1,16 @@
 FROM python:3.13-slim-bookworm
 
-# 1) Обновляем OS-патчи и ставим postgresql-client
+# 1) Обновляем OS-патчи, ставим Chromium (или Google Chrome) + chromedriver + postgresql-client
 RUN apt-get update \
-    && apt-get install -y postgresql-client \
+    && apt-get install -y \
+        chromium \
+        chromium-driver \
+        fonts-liberation \
+        libnss3 \
+        libxss1 \
+        libatk-bridge2.0-0 \
+        libgtk-3-0 \
+        postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 # 2) Рабочая папка
