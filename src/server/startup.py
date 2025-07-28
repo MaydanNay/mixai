@@ -67,9 +67,10 @@ async def lifespan(app: FastAPI):
         # Вызов обновления токенов сразу при старте
         await periodic_token_refresh()
 
-        await asyncio.get_event_loop().run_in_executor(None, init_whatsapp)
+        # await asyncio.get_event_loop().run_in_executor(None, init_whatsapp)
 
         loop = asyncio.get_event_loop()
+        loop.run_in_executor(None, init_whatsapp)
         loop.run_in_executor(None, whatsapp_listener)
         logging.info("=== === === wa запущен === === ===")
 

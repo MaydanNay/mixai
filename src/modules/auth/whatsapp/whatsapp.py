@@ -47,7 +47,7 @@ def init_whatsapp():
         chrome_opts = Options()
         chrome_opts.binary_location = "/usr/bin/chromium-browser"
         chrome_opts.add_argument(f"--user-data-dir={session_path}")
-        chrome_opts.add_argument("--headless=new")
+        # chrome_opts.add_argument("--headless=new")
         chrome_opts.add_argument("--window-size=1920,1080")
         chrome_opts.add_argument("--disable-gpu")
         chrome_opts.add_argument("--no-sandbox")
@@ -69,13 +69,18 @@ def init_whatsapp():
             logging.info(f"✅ ChromeDriver запущен, профиль в {session_path}")
 
             driver.get("https://web.whatsapp.com/")
-            wait = WebDriverWait(driver, 60)
-            logging.info("⏳ Ждём QR или чат-панель (до 60 сек)")
+            wait = WebDriverWait(driver, 120)
+            logging.info("⏳ Ждём QR или чат-панель (до 120 сек)")
+        
+            qr_xpath_variants = [
+                "//canvas[contains(@aria-label,'Scan me')]",
+                "//canvas[contains(@aria-label,'Сканировать')]",
+                "//img[contains(@src,'data:image/png')]"
+            ]
         
             elem = wait.until(EC.any_of(
                 EC.presence_of_element_located((By.ID, "pane-side")),
-                EC.presence_of_element_located((By.XPATH, "//canvas[contains(@aria-label,'Scan me')]")),
-                EC.presence_of_element_located((By.XPATH, "//canvas[contains(@aria-label,'Сканировать')]"))
+                *[EC.presence_of_element_located((By.XPATH, x)) for x in qr_xpath_variants]
             ))
             logging.info("🔍 Найден элемент: %s", elem.tag_name)
 
@@ -86,7 +91,7 @@ def init_whatsapp():
                 logging.info("✅ WhatsApp Web уже залогинен (панель чатов)")
                 
         except TimeoutException:
-            logging.error("❌ Таймаут (60 с) ожидания WhatsApp Web (28.07.2025)")
+            logging.error("❌ Таймаут (120 с) ожидания WhatsApp Web (28.07.2025)")
             try: driver.quit()
             except: pass
             driver, qr_image = None, None
