@@ -33,30 +33,23 @@ class SendMessage(BaseModel):
 def init_whatsapp():
     global qr_image, driver
 
-    # создаём уникальную папку для профиля
+    # Создаём уникальную папку для профиля
     SESSION_DIR = os.getenv("WA_SESSION_DIR", "/data/wa_session")
     os.makedirs(SESSION_DIR, exist_ok=True)
     
     chrome_opts = Options()
     chrome_opts.binary_location = "/usr/bin/chromium-browser"
-    
-    # Папка для профиля
     chrome_opts.add_argument(f"--user-data-dir={SESSION_DIR}")
-
-    # Новый headless-режим
     chrome_opts.add_argument("--headless=new")
-
-    # Базовые флаги для Docker
     chrome_opts.add_argument("--no-sandbox")
     chrome_opts.add_argument("--disable-dev-shm-usage")
-
-    # Для маскировки автоматизации
     chrome_opts.add_argument("--disable-blink-features=AutomationControlled")
     chrome_opts.add_experimental_option("excludeSwitches", ["enable-automation"])
     chrome_opts.add_experimental_option("useAutomationExtension", False)
 
     try:
-        service = ChromeService(executable_path="/usr/bin/chromedriver")
+        driver_path = ChromeDriverManager().install()
+        service = ChromeService(executable_path=driver_path)
         driver = webdriver.Chrome(service=service, options=chrome_opts)
         logging.info(f"✅ ChromeDriver запущен, профиль в {SESSION_DIR}")
     except Exception as e:
