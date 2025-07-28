@@ -13,17 +13,7 @@ RUN apt-get update \
         postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
     && ln -sf /usr/bin/chromium /usr/bin/chromium-browser \
-    && chmod +x /usr/lib/chromium/chromedriver \
-    && ls -l /usr/lib/chromium/chromedriver \
-    && ln -sf /usr/lib/chromium/chromedriver /usr/bin/chromedriver \
-    && ls -l /usr/bin/chromedriver\
-    && echo "Проверка установки ChromeDriver:" \
-    && find / -name chromedriver 2>/dev/null || echo "ChromeDriver не найден"
-
-RUN CHROMEDRIVER_PATH=$(find / -name chromedriver 2>/dev/null | head -n 1) \
-    && if [ -z "$CHROMEDRIVER_PATH" ]; then echo "ChromeDriver не найден"; exit 1; fi \
-    && ln -sf "$CHROMEDRIVER_PATH" /usr/bin/chromedriver \
-    && chmod +x "$CHROMEDRIVER_PATH" \
+    && echo "ChromeDriver установлен:" \
     && ls -l /usr/bin/chromedriver
 
 # Рабочая папка

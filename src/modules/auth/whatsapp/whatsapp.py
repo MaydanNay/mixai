@@ -49,11 +49,6 @@ def init_whatsapp():
     chrome_opts.add_experimental_option("useAutomationExtension", False)
 
     try:
-        # driver_path = ChromeDriverManager(chrome_type=ChromeType.CHROMIUM).install()
-        # service = ChromeService(executable_path=driver_path)
-        # driver = webdriver.Chrome(service=service, options=chrome_opts)
-        # logging.info(f"✅ ChromeDriver запущен, профиль в {SESSION_DIR}")
-        
         # Проверка версии ChromeDriver
         chrome_driver_version = subprocess.check_output(["/usr/bin/chromedriver", "--version"]).decode().strip()
         logging.info(f"ChromeDriver version: {chrome_driver_version}")
