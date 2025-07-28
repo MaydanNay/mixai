@@ -74,23 +74,30 @@ def init_whatsapp():
 
         logging.info("➡️ Перехожу на web.whatsapp.com")
         driver.get("https://web.whatsapp.com/")
+        wait = WebDriverWait(driver, 60)
 
         logging.info("⏳ Ждём QR или чат-панель (до 60 сек)")
         
-        # ждем либо панели чатов, либо QR
-        elem = WebDriverWait(driver, 60).until(
-            lambda d: d.find_element(By.ID, "pane-side")
-                if d.find_elements(By.ID, "pane-side") else
-                d.find_element(By.XPATH, "//canvas[contains(@aria-label,'Scan') and contains(@aria-label,'QR')]")
-        )
-        logging.info("🔍 Найден элемент: %s", elem.tag_name)
+        try:
+            # ждем либо панели чатов, либо QR
+            elem = wait.until(EC.any_of(
+                EC.presence_of_element_located((By.ID, "pane-side")),
+                EC.presence_of_element_located((By.XPATH, "//canvas[contains(@aria-label,'Scan me')]")),
+                EC.presence_of_element_located((By.XPATH, "//canvas[contains(@aria-label,'Сканировать')]"))
+            ))
+            logging.info("🔍 Найден элемент: %s", elem.tag_name)
 
-        if elem.tag_name == "canvas":
-            png = elem.screenshot_as_png
-            qr_image = Image.open(io.BytesIO(png))
-            logging.info("🔄 QR обновлён, сохраняем в память")
-        else:
-            logging.info("✅ WhatsApp Web уже залогинен (панель чатов)")
+            if elem.tag_name.lower() == "canvas":
+                png = elem.screenshot_as_png
+                qr_image = Image.open(io.BytesIO(png))
+                logging.info("🔄 QR обновлён, сохраняем в память")
+            else:
+                logging.info("✅ WhatsApp Web уже залогинен (панель чатов)")
+        except TimeoutException:
+            logging.error("❌ Таймаут ожидания WhatsApp Web (28.07.2025)")
+            qr_image = None
+            driver.quit()
+            driver = None
     except Exception:
         logging.exception("❌ Ошибка внутри init_whatsapp")
         driver = None
