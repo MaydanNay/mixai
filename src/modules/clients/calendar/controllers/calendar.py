@@ -65,9 +65,7 @@ def calendar(calendar_router: APIRouter, templates):
 
     # Создание задачи
     @calendar_router.post("/calendar/tasks")
-    async def create_task(
-        task: Task, current_user: dict = Depends(get_current_entity), db: Session = Depends(db_conn)
-    ):
+    async def create_task(task: Task, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Unauthorized")
 
@@ -85,18 +83,16 @@ def calendar(calendar_router: APIRouter, templates):
             end_time=task.end_time,
             status=task.status
         )
-        db.add(new_task)
-        db.commit()
-        db.refresh(new_task)
+        # db.add(new_task)
+        # db.commit()
+        # db.refresh(new_task)
 
         return new_task
     
         
     # Получение списка задач
     @calendar_router.get("/calendar/tasks")
-    async def get_tasks(
-        current_user: dict = Depends(get_current_entity), db: Session = Depends(db_conn)
-    ):
+    async def get_tasks(current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Unauthorized")
 
@@ -104,55 +100,53 @@ def calendar(calendar_router: APIRouter, templates):
         entity_id = current_user.get("entity_id")
 
         query = select(Calendar).where(Calendar.user_id == entity_id, Calendar.role == role)
-        tasks = db.exec(query).all()
+        # tasks = db.exec(query).all()
+        tasks = ""
 
         return tasks
 
     # Обновление задачи
     @calendar_router.put("/calendar/tasks/{task_id}")
-    async def update_task(
-        task_id: int, task: Task, current_user: dict = Depends(get_current_entity),  db: Session = Depends(db_conn)
-    ):
+    async def update_task(task_id: int, task: Task, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Unauthorized")
 
         role = current_user.get("role")
         entity_id = current_user.get("entity_id")
 
-        db_task = db.get(Calendar, task_id)
-        if db_task is None or db_task.user_id != entity_id or db_task.role != role:
-            raise HTTPException(status_code=404, detail="Task not found")
+        # db_task = db.get(Calendar, task_id)
+        # if db_task is None or db_task.user_id != entity_id or db_task.role != role:
+        #     raise HTTPException(status_code=404, detail="Task not found")
 
-        db_task.title = task.title
-        db_task.description = task.description
-        db_task.start_date = task.start_date
-        db_task.end_date = task.end_date
-        db_task.start_time = task.start_time
-        db_task.end_time = task.end_time
-        db_task.status = task.status
+        # db_task.title = task.title
+        # db_task.description = task.description
+        # db_task.start_date = task.start_date
+        # db_task.end_date = task.end_date
+        # db_task.start_time = task.start_time
+        # db_task.end_time = task.end_time
+        # db_task.status = task.status
 
-        db.add(db_task)
-        db.commit()
-        db.refresh(db_task)
+        # db.add(db_task)
+        # db.commit()
+        # db.refresh(db_task)
 
+        db_task = ""
         return db_task
 
     # Удаление задачи
     @calendar_router.delete("/calendar/tasks/{task_id}")
-    async def delete_task(
-        task_id: int, current_user: dict = Depends(get_current_entity), db: Session = Depends(db_conn)
-    ):
+    async def delete_task(task_id: int, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             raise HTTPException(status_code=401, detail="Unauthorized")
 
         role = current_user.get("role")
         entity_id = current_user.get("entity_id")
 
-        db_task = db.get(Calendar, task_id)
-        if db_task is None or db_task.user_id != entity_id or db_task.role != role:
-            raise HTTPException(status_code=404, detail="Task not found")
+        # db_task = db.get(Calendar, task_id)
+        # if db_task is None or db_task.user_id != entity_id or db_task.role != role:
+        #     raise HTTPException(status_code=404, detail="Task not found")
 
-        db.delete(db_task)
-        db.commit()
-        
+        # db.delete(db_task)
+        # db.commit()
+
         return {"message": "Task deleted"}
