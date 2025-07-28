@@ -11,10 +11,16 @@ RUN apt-get update \
         libatk-bridge2.0-0 \
         libgtk-3-0 \
         postgresql-client \
+        curl \
+        gnupg \
     && rm -rf /var/lib/apt/lists/* \
     && ln -sf /usr/bin/chromium /usr/bin/chromium-browser \
-    && echo "ChromeDriver установлен:" \
     && ls -l /usr/bin/chromedriver
+
+# --- Устанавливаем Node.js 20.x + npm ---
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y nodejs \
+    && rm -rf /var/lib/apt/lists/*
 
 # Рабочая папка
 WORKDIR /app
@@ -24,6 +30,18 @@ COPY requirements.txt wait-for-pg.sh ./
 RUN chmod +x wait-for-pg.sh \
     && pip install --no-cache-dir -r requirements.txt \
     && mkdir -p .uploads/business .uploads/manager .download
+
+# --- Копируем Node‑модуль и ставим JS‑зависимости ---
+# Предполагаем, что в контексте билда рядом с Dockerfile лежит папка src
+# со всем вашим исходниками
+COPY src/modules/auth/whatsapp/package.json \
+     src/modules/auth/whatsapp/package-lock.json \
+     src/modules/auth/whatsapp/whatsapp.js \
+     src/modules/auth/whatsapp/
+
+# Перейдём внутрь модуля, чтобы npm install поставил зависимости именно туда
+WORKDIR /app/src/modules/auth/whatsapp
+RUN npm install --production
 
 # Копируем исходники
 COPY src/ src/

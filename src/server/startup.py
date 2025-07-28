@@ -69,10 +69,10 @@ async def lifespan(app: FastAPI):
 
         # await asyncio.get_event_loop().run_in_executor(None, init_whatsapp)
 
-        loop = asyncio.get_event_loop()
-        loop.run_in_executor(None, init_whatsapp)
-        loop.run_in_executor(None, whatsapp_listener)
-        logging.info("=== === === wa запущен === === ===")
+        # loop = asyncio.get_event_loop()
+        # loop.run_in_executor(None, init_whatsapp)
+        # loop.run_in_executor(None, whatsapp_listener)
+        # logging.info("=== === === wa запущен === === ===")
 
         # Запускаем планировщик при старте приложения
         scheduler.start()
