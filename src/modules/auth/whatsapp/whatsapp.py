@@ -57,6 +57,11 @@ def init_whatsapp():
     print("❌ Не удалось получить QR‑код или загрузить сессию.")
 
 def whatsapp_listener():
+    global driver
+    if driver is None:
+        print("❌ Драйвер не инициализирован, слушатель остановлен.")
+        return
+
     # запустить слушание входящих сообщений
     while True:
         time.sleep(5)
