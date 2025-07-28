@@ -37,22 +37,17 @@ def init_whatsapp():
     global qr_image, driver
     logging.info("🔄 init_whatsapp: вход в функцию")
 
-    try:
-        if driver is not None:
-            logging.info("❕ WhatsApp уже инициализирован, выходим")
-            return
+    if driver is not None:
+        logging.info("❕ WhatsApp уже инициализирован, выходим")
+        return
     
-        # Создаём уникальную папку для профиля
-        base = os.getenv("WA_SESSIONS_BASE", "/data/wa_session")
-        os.makedirs(base , exist_ok=True)
-        
+    try:
         session_path = tempfile.mkdtemp(prefix="wa_")
 
         chrome_opts = Options()
         chrome_opts.binary_location = "/usr/bin/chromium-browser"
         chrome_opts.add_argument(f"--user-data-dir={session_path}")
-
-        # chrome_opts.add_argument("--headless=new")
+        chrome_opts.add_argument("--headless=new")
         chrome_opts.add_argument("--window-size=1920,1080")
         chrome_opts.add_argument("--disable-gpu")
         chrome_opts.add_argument("--no-sandbox")
@@ -85,36 +80,26 @@ def init_whatsapp():
             logging.info("🔍 Найден элемент: %s", elem.tag_name)
 
             if elem.tag_name.lower() == "canvas":
-                png = elem.screenshot_as_png
-                qr_image = Image.open(io.BytesIO(png))
-                logging.info("🔄 QR обновлён, сохраняем в память")
+                qr_image = Image.open(io.BytesIO(elem.screenshot_as_png))
+                logging.info("🔄 QR обновлён")
             else:
                 logging.info("✅ WhatsApp Web уже залогинен (панель чатов)")
+                
         except TimeoutException:
             logging.error("❌ Таймаут (60 с) ожидания WhatsApp Web (28.07.2025)")
+            try: driver.quit()
+            except: pass
+            driver, qr_image = None, None
+            shutil.rmtree(session_path, ignore_errors=True)
 
-            # снимем скрин и сохраним HTML для анализа
-            try:
-                screenshot = os.path.join(session_path, "timeout.png")
-                driver.save_screenshot(screenshot)
-                logging.error("   📸 Скриншот: %s", screenshot)
-
-                html_dump = os.path.join(session_path, "page.html")
-                with open(html_dump, "w", encoding="utf-8") as f:
-                    f.write(driver.page_source)
-                logging.error("   📄 HTML: %s", html_dump)
-            except Exception as ex:
-                logging.error("Ошибка при сохранении скрина/HTML: %s", ex)
     except Exception:
         logging.exception("❌ Не удалось запустить ChromeDriver, очищаем временную папку")
         driver = None
-        try:
-            driver.quit()
-        except:
-            pass
+        try: driver.quit()
+        except: pass
         driver = None
-        shutil.rmtree(session_path, ignore_errors=True)
         qr_image = None
+        shutil.rmtree(session_path, ignore_errors=True)
 
 def whatsapp_listener():
     global driver
