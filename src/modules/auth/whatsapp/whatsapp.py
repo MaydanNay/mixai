@@ -39,8 +39,8 @@ def init_whatsapp():
     chrome_opts.add_argument("--remote-debugging-port=9222")
     chrome_opts.add_argument("--window-size=1200,800")
 
+    service = ChromeService("/usr/bin/chromedriver")
     try:
-        service = ChromeService(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=chrome_opts)
         logging.info(f"✅ ChromeDriver запущен, профиль в {session_subdir}")
     except Exception as e:
