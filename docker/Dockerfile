@@ -1,10 +1,10 @@
 FROM python:3.13-slim-bookworm
 
-# 1) Обновляем OS-патчи, ставим Chromium (или Google Chrome) + chromedriver + postgresql-client
+# 1) Обновляем OS‑пакеты, ставим Chromium + chromium‑chromedriver + postgresql-client
 RUN apt-get update \
     && apt-get install -y \
         chromium \
-        chromium-driver \
+        chromium-chromedriver \
         fonts-liberation \
         libnss3 \
         libxss1 \
@@ -12,9 +12,10 @@ RUN apt-get update \
         libgtk-3-0 \
         postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
+    # 1.a) Симлинки, чтобы бинарник и драйвер лежали в стандартных местах
     && ln -sf /usr/bin/chromium /usr/bin/chromium-browser \
     && ln -sf /usr/lib/chromium/chromedriver /usr/bin/chromedriver
-    
+
 # 2) Рабочая папка
 WORKDIR /app
 
@@ -27,7 +28,7 @@ RUN chmod +x wait-for-pg.sh \
 # 4) Копируем исходники
 COPY src/ src/
 
-# 5) Запуск приложения: ждём БД и стартуем uvicorn без SSL
+# 5) Запуск приложения: ждём БД и стартуем uvicorn
 CMD ["bash","-lc","\
     ./wait-for-pg.sh db 5432 30 -- \
     uvicorn src.app:app --host 0.0.0.0 --port 8080\

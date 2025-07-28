@@ -32,7 +32,7 @@ def init_whatsapp():
     os.makedirs(session_subdir, exist_ok=True)
     
     chrome_opts = Options()
-    chrome_opts.binary_location = "/usr/bin/chromium"
+    chrome_opts.binary_location = "/usr/bin/chromium-browser"
 
     # Папка для профиля
     chrome_opts.add_argument(f"--user-data-dir={session_subdir}")
