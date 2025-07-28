@@ -53,6 +53,7 @@ def init_whatsapp():
         chrome_opts = Options()
         chrome_opts.binary_location = "/usr/bin/chromium-browser"
         chrome_opts.add_argument(f"--user-data-dir={session_path}")
+
         # chrome_opts.add_argument("--headless=new")
         chrome_opts.add_argument("--window-size=1920,1080")
         chrome_opts.add_argument("--disable-gpu")
@@ -64,31 +65,19 @@ def init_whatsapp():
             "AppleWebKit/537.36 (KHTML, like Gecko) "
             "Chrome/138.0.7204.168 Safari/537.36"
         )
-
         chrome_opts.add_experimental_option("excludeSwitches", ["enable-automation"])
         chrome_opts.add_experimental_option("useAutomationExtension", False)
-
-        # Проверка версии ChromeDriver
-        chrome_driver_version = subprocess.check_output(["/usr/bin/chromedriver", "--version"]).decode().strip()
-        logging.info(f"ChromeDriver version: {chrome_driver_version}")
-
-        # Проверка версии Chromium
-        chromium_version = subprocess.check_output(["/usr/bin/chromium-browser", "--version"]).decode().strip()
-        logging.info(f"Chromium version: {chromium_version}")
 
         logging.info("❓ Запускаю ChromeDriver...")
         service = ChromeService(executable_path="/usr/bin/chromedriver")
         driver = webdriver.Chrome(service=service, options=chrome_opts)
         logging.info(f"✅ ChromeDriver запущен, профиль в {session_path}")
 
-        logging.info("➡️ Перехожу на web.whatsapp.com")
         driver.get("https://web.whatsapp.com/")
         wait = WebDriverWait(driver, 60)
-
         logging.info("⏳ Ждём QR или чат-панель (до 60 сек)")
         
         try:
-            # ждем либо панели чатов, либо QR
             elem = wait.until(EC.any_of(
                 EC.presence_of_element_located((By.ID, "pane-side")),
                 EC.presence_of_element_located((By.XPATH, "//canvas[contains(@aria-label,'Scan me')]")),
@@ -104,6 +93,7 @@ def init_whatsapp():
                 logging.info("✅ WhatsApp Web уже залогинен (панель чатов)")
         except TimeoutException:
             logging.error("❌ Таймаут (60 с) ожидания WhatsApp Web (28.07.2025)")
+
             # снимем скрин и сохраним HTML для анализа
             try:
                 screenshot = os.path.join(session_path, "timeout.png")
@@ -116,14 +106,15 @@ def init_whatsapp():
                 logging.error("   📄 HTML: %s", html_dump)
             except Exception as ex:
                 logging.error("Ошибка при сохранении скрина/HTML: %s", ex)
+
             qr_image = None
             driver.quit()
             driver = None
             shutil.rmtree(session_path, ignore_errors=True)
+            logging.info(f"🗑 Удалён каталог сессии {session_path}")
     except Exception:
         logging.exception("❌ Ошибка внутри init_whatsapp")
         driver = None
-        return
 
 def whatsapp_listener():
     global driver
