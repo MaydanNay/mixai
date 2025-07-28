@@ -34,10 +34,19 @@ class SendMessage(BaseModel):
 def init_whatsapp():
     global qr_image, driver
 
-    # Создаём уникальную папку для профиля
-    SESSION_DIR = os.getenv("WA_SESSION_DIR", "/data/wa_session")
-    os.makedirs(SESSION_DIR, exist_ok=True)
+    if driver is not None:
+        logging.info("❕ WhatsApp уже инициализирован")
+        return
     
+    # Создаём уникальную папку для профиля
+    base = os.getenv("WA_SESSIONS_BASE", "/data/wa_session")
+    os.makedirs(base , exist_ok=True)
+    
+    # Каждый запуск - своя папка
+    session_id = str(uuid.uuid4())
+    SESSION_DIR = os.path.join(base, session_id)
+    os.makedirs(SESSION_DIR, exist_ok=True)
+
     chrome_opts = Options()
     chrome_opts.binary_location = "/usr/bin/chromium-browser"
     chrome_opts.add_argument(f"--user-data-dir={SESSION_DIR}")
@@ -62,6 +71,7 @@ def init_whatsapp():
         logging.info(f"✅ ChromeDriver запущен, профиль в {SESSION_DIR}")
     except Exception as e:
         logging.error(f"❌ ChromeDriver init failed: {e}")
+        driver = None
         return
 
     driver.get("https://web.whatsapp.com/")
