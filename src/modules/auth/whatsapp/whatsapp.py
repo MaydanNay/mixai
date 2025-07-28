@@ -2,6 +2,7 @@ import asyncio
 import logging
 import os
 import io
+import shutil
 import time
 import uuid
 import subprocess
@@ -46,12 +47,12 @@ def init_whatsapp():
         
         # Каждый запуск - своя папка
         session_id = str(uuid.uuid4())
-        SESSION_DIR = os.path.join(base, session_id)
-        os.makedirs(SESSION_DIR, exist_ok=True)
+        session_path = os.path.join(base, session_id)
+        os.makedirs(session_path, exist_ok=True)
 
         chrome_opts = Options()
         chrome_opts.binary_location = "/usr/bin/chromium-browser"
-        chrome_opts.add_argument(f"--user-data-dir={SESSION_DIR}")
+        chrome_opts.add_argument(f"--user-data-dir={session_path}")
         # chrome_opts.add_argument("--headless=new")
         chrome_opts.add_argument("--window-size=1920,1080")
         chrome_opts.add_argument("--disable-gpu")
@@ -78,7 +79,7 @@ def init_whatsapp():
         logging.info("❓ Запускаю ChromeDriver...")
         service = ChromeService(executable_path="/usr/bin/chromedriver")
         driver = webdriver.Chrome(service=service, options=chrome_opts)
-        logging.info(f"✅ ChromeDriver запущен, профиль в {SESSION_DIR}")
+        logging.info(f"✅ ChromeDriver запущен, профиль в {session_path}")
 
         logging.info("➡️ Перехожу на web.whatsapp.com")
         driver.get("https://web.whatsapp.com/")
@@ -105,10 +106,11 @@ def init_whatsapp():
             logging.error("❌ Таймаут (60 с) ожидания WhatsApp Web (28.07.2025)")
             # снимем скрин и сохраним HTML для анализа
             try:
-                screenshot = os.path.join(SESSION_DIR, "timeout.png")
+                screenshot = os.path.join(session_path, "timeout.png")
                 driver.save_screenshot(screenshot)
                 logging.error("   📸 Скриншот: %s", screenshot)
-                html_dump = os.path.join(SESSION_DIR, "page.html")
+
+                html_dump = os.path.join(session_path, "page.html")
                 with open(html_dump, "w", encoding="utf-8") as f:
                     f.write(driver.page_source)
                 logging.error("   📄 HTML: %s", html_dump)
@@ -117,6 +119,7 @@ def init_whatsapp():
             qr_image = None
             driver.quit()
             driver = None
+            shutil.rmtree(session_path, ignore_errors=True)
     except Exception:
         logging.exception("❌ Ошибка внутри init_whatsapp")
         driver = None
