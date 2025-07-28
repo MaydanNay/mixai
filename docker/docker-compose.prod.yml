@@ -41,5 +41,6 @@ services:
             - ./uploads_business:/app/.uploads/business
             - ./uploads_manager:/app/.uploads/manager
             - ./download:/app/.download
+            - ./wa_session:/data/wa_session
 volumes:
     prod_pgdata:

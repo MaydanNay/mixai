@@ -52,10 +52,18 @@ def init_whatsapp():
         chrome_opts = Options()
         chrome_opts.binary_location = "/usr/bin/chromium-browser"
         chrome_opts.add_argument(f"--user-data-dir={SESSION_DIR}")
-        chrome_opts.add_argument("--headless=new")
+        # chrome_opts.add_argument("--headless=new")
+        chrome_opts.add_argument("--window-size=1920,1080")
+        chrome_opts.add_argument("--disable-gpu")
         chrome_opts.add_argument("--no-sandbox")
         chrome_opts.add_argument("--disable-dev-shm-usage")
         chrome_opts.add_argument("--disable-blink-features=AutomationControlled")
+        chrome_opts.add_argument(
+            "user-agent=Mozilla/5.0 (X11; Linux x86_64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/138.0.7204.168 Safari/537.36"
+        )
+
         chrome_opts.add_experimental_option("excludeSwitches", ["enable-automation"])
         chrome_opts.add_experimental_option("useAutomationExtension", False)
 
@@ -94,7 +102,18 @@ def init_whatsapp():
             else:
                 logging.info("✅ WhatsApp Web уже залогинен (панель чатов)")
         except TimeoutException:
-            logging.error("❌ Таймаут ожидания WhatsApp Web (28.07.2025)")
+            logging.error("❌ Таймаут (60 с) ожидания WhatsApp Web (28.07.2025)")
+            # снимем скрин и сохраним HTML для анализа
+            try:
+                screenshot = os.path.join(SESSION_DIR, "timeout.png")
+                driver.save_screenshot(screenshot)
+                logging.error("   📸 Скриншот: %s", screenshot)
+                html_dump = os.path.join(SESSION_DIR, "page.html")
+                with open(html_dump, "w", encoding="utf-8") as f:
+                    f.write(driver.page_source)
+                logging.error("   📄 HTML: %s", html_dump)
+            except Exception as ex:
+                logging.error("Ошибка при сохранении скрина/HTML: %s", ex)
             qr_image = None
             driver.quit()
             driver = None
