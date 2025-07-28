@@ -50,10 +50,8 @@ def init_whatsapp():
     chrome_opts.add_experimental_option("excludeSwitches", ["enable-automation"])
     chrome_opts.add_experimental_option("useAutomationExtension", False)
 
-
-    # service = ChromeService("/usr/bin/chromedriver")
     try:
-        service = ChromeService(ChromeDriverManager().install())
+        service = ChromeService("/usr/bin/chromedriver")
         driver = webdriver.Chrome(service=service, options=chrome_opts)
         logging.info(f"✅ ChromeDriver запущен, профиль в {session_subdir}")
     except Exception as e:
