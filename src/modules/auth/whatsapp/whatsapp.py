@@ -11,6 +11,7 @@ from selenium.webdriver.chrome.options import Options
 from selenium.common.exceptions import NoSuchElementException
 from PIL import Image
 from webdriver_manager.chrome import ChromeDriverManager
+from selenium.webdriver.chrome.service import Service as ChromeService
 
 # Папка для хранения сессии Chrome (user-data)
 SESSION_DIR = os.path.abspath("wa_session")
@@ -27,16 +28,16 @@ def init_whatsapp():
     os.makedirs(session_subdir, exist_ok=True)
     
     chrome_opts = Options()
+    chrome_opts.binary_location = "/usr/bin/chromium"
     chrome_opts.add_argument(f"--user-data-dir={session_subdir}")
     chrome_opts.add_argument("--headless")
     chrome_opts.add_argument("--disable-gpu")
     chrome_opts.add_argument("--window-size=1200,800")
 
     try:
-        driver = webdriver.Chrome(
-            executable_path=ChromeDriverManager().install(),
-            options=chrome_opts
-        )
+        service = ChromeService(ChromeDriverManager().install())
+        driver = webdriver.Chrome(service=service, options=chrome_opts)
+        logging.info(f"✅ ChromeDriver запущен, профиль в {session_subdir}")
     except Exception as e:
         logging.error(f"❌ ChromeDriver init failed: {e}")
         return
