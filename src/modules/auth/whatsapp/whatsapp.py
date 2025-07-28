@@ -4,6 +4,7 @@ import os
 import io
 import time
 import uuid
+import subprocess
 
 from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
@@ -11,7 +12,7 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.common.exceptions import NoSuchElementException
 from PIL import Image
-from webdriver_manager.chrome import ChromeDriverManager
+from webdriver_manager.chrome import ChromeDriverManager, ChromeType
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
@@ -48,7 +49,7 @@ def init_whatsapp():
     chrome_opts.add_experimental_option("useAutomationExtension", False)
 
     try:
-        driver_path = ChromeDriverManager().install()
+        driver_path = ChromeDriverManager(chrome_type=ChromeType.CHROMIUM).install()
         service = ChromeService(executable_path=driver_path)
         driver = webdriver.Chrome(service=service, options=chrome_opts)
         logging.info(f"✅ ChromeDriver запущен, профиль в {SESSION_DIR}")
