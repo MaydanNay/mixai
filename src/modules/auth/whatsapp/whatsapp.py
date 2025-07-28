@@ -33,31 +33,32 @@ class SendMessage(BaseModel):
 
 def init_whatsapp():
     global qr_image, driver
-
-    if driver is not None:
-        logging.info("❕ WhatsApp уже инициализирован")
-        return
-    
-    # Создаём уникальную папку для профиля
-    base = os.getenv("WA_SESSIONS_BASE", "/data/wa_session")
-    os.makedirs(base , exist_ok=True)
-    
-    # Каждый запуск - своя папка
-    session_id = str(uuid.uuid4())
-    SESSION_DIR = os.path.join(base, session_id)
-    os.makedirs(SESSION_DIR, exist_ok=True)
-
-    chrome_opts = Options()
-    chrome_opts.binary_location = "/usr/bin/chromium-browser"
-    chrome_opts.add_argument(f"--user-data-dir={SESSION_DIR}")
-    chrome_opts.add_argument("--headless=new")
-    chrome_opts.add_argument("--no-sandbox")
-    chrome_opts.add_argument("--disable-dev-shm-usage")
-    chrome_opts.add_argument("--disable-blink-features=AutomationControlled")
-    chrome_opts.add_experimental_option("excludeSwitches", ["enable-automation"])
-    chrome_opts.add_experimental_option("useAutomationExtension", False)
+    logging.info("🔄 init_whatsapp: вход в функцию")
 
     try:
+        if driver is not None:
+            logging.info("❕ WhatsApp уже инициализирован, выходим")
+            return
+    
+        # Создаём уникальную папку для профиля
+        base = os.getenv("WA_SESSIONS_BASE", "/data/wa_session")
+        os.makedirs(base , exist_ok=True)
+        
+        # Каждый запуск - своя папка
+        session_id = str(uuid.uuid4())
+        SESSION_DIR = os.path.join(base, session_id)
+        os.makedirs(SESSION_DIR, exist_ok=True)
+
+        chrome_opts = Options()
+        chrome_opts.binary_location = "/usr/bin/chromium-browser"
+        chrome_opts.add_argument(f"--user-data-dir={SESSION_DIR}")
+        chrome_opts.add_argument("--headless=new")
+        chrome_opts.add_argument("--no-sandbox")
+        chrome_opts.add_argument("--disable-dev-shm-usage")
+        chrome_opts.add_argument("--disable-blink-features=AutomationControlled")
+        chrome_opts.add_experimental_option("excludeSwitches", ["enable-automation"])
+        chrome_opts.add_experimental_option("useAutomationExtension", False)
+
         # Проверка версии ChromeDriver
         chrome_driver_version = subprocess.check_output(["/usr/bin/chromedriver", "--version"]).decode().strip()
         logging.info(f"ChromeDriver version: {chrome_driver_version}")
@@ -66,30 +67,34 @@ def init_whatsapp():
         chromium_version = subprocess.check_output(["/usr/bin/chromium-browser", "--version"]).decode().strip()
         logging.info(f"Chromium version: {chromium_version}")
 
+        logging.info("❓ Запускаю ChromeDriver...")
         service = ChromeService(executable_path="/usr/bin/chromedriver")
         driver = webdriver.Chrome(service=service, options=chrome_opts)
         logging.info(f"✅ ChromeDriver запущен, профиль в {SESSION_DIR}")
-    except Exception as e:
-        logging.error(f"❌ ChromeDriver init failed: {e}")
-        driver = None
-        return
 
-    driver.get("https://web.whatsapp.com/")
-    try:
+        logging.info("➡️ Перехожу на web.whatsapp.com")
+        driver.get("https://web.whatsapp.com/")
+
+        logging.info("⏳ Ждём QR или чат-панель (до 60 сек)")
+        
         # ждем либо панели чатов, либо QR
         elem = WebDriverWait(driver, 60).until(
             lambda d: d.find_element(By.ID, "pane-side")
                 if d.find_elements(By.ID, "pane-side") else
                 d.find_element(By.XPATH, "//canvas[contains(@aria-label,'Scan') and contains(@aria-label,'QR')]")
         )
+        logging.info("🔍 Найден элемент: %s", elem.tag_name)
+
         if elem.tag_name == "canvas":
             png = elem.screenshot_as_png
             qr_image = Image.open(io.BytesIO(png))
-            print("🔄 QR обновлён")
+            logging.info("🔄 QR обновлён, сохраняем в память")
         else:
-            print("✅ WhatsApp Web готово")
-    except TimeoutException:
-        print("❌ WhatsApp Web не ответил за 60 секунд")
+            logging.info("✅ WhatsApp Web уже залогинен (панель чатов)")
+    except Exception:
+        logging.exception("❌ Ошибка внутри init_whatsapp")
+        driver = None
+        return
 
 def whatsapp_listener():
     global driver
