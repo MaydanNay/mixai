@@ -71,7 +71,7 @@ async def lifespan(app: FastAPI):
         scheduler.start()
 
         # Запускаем серый WhatsApp-клиент и listener в фоне
-        await asyncio.to_thread(init_whatsapp)
+        # await asyncio.to_thread(init_whatsapp)
         asyncio.create_task(asyncio.to_thread(whatsapp_listener))
         logging.info("=== === === wa запущен === === ===")
 
