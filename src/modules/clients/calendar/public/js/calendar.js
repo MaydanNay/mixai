@@ -181,11 +181,7 @@ window.onload = () => {
             cell.dataset.date = formattedDate;
             cell.addEventListener('click', () => handleDateClick(formattedDate));
 
-            if (
-                today.getFullYear() === year &&
-                today.getMonth() === month &&
-                today.getDate() === day
-            ) {
+            if ( today.getFullYear() === year && today.getMonth() === month && today.getDate() === day) {
                 cell.classList.add('today');
             }
             cell.textContent = day;

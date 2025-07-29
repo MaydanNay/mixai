@@ -1,4 +1,4 @@
-CREATE_mixlink_TABLE = """
+CREATE_calendar_TABLE = """
     CREATE TABLE IF NOT EXISTS mxr.calendar (
         id SERIAL PRIMARY KEY,
         role VARCHAR(20) NOT NULL DEFAULT 'user',
@@ -82,3 +82,4 @@ async def setup_tables_mixlink(db_conn):
     await db_conn.execute_query(CREATE_update_at_FUNCTION)
     await db_conn.execute_query(CREATE_mixlink_TABLE)
     await db_conn.execute_query(CREATE_mixlink_TRIGGER)
+    await db_conn.execute_query(CREATE_calendar_TABLE)
