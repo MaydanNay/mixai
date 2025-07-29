@@ -1,3 +1,5 @@
+let tasksByDate = {};
+
 async function loadTasks() {
     try {
         const response = await fetch('/calendar/tasks', {

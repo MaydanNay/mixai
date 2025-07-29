@@ -1,5 +1,3 @@
-const tasksByDate = {};
-
 function openAddTaskModal() {
     document.getElementById('addTaskModal').style.display = 'block';
 }
