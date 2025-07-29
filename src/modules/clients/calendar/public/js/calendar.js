@@ -1,30 +1,4 @@
-async function loadTasks() {
-    try {
-        const response = await fetch('/calendar/tasks', {
-            credentials: 'include'
-        });
-        if (!response.ok) throw new Error('Failed to load tasks');
-        const tasks = await response.json();
-        tasksByDate = {};
-        tasks.forEach(task => {
-            const key = task.start_date.split('-').reverse().join('.'); // "YYYY-MM-DD" -> "DD.MM.YYYY"
-            if (!tasksByDate[key]) tasksByDate[key] = [];
-            tasksByDate[key].push({
-                id: task.id,
-                title: task.title,
-                description: task.description,
-                start_time: task.start_time,
-                end_time: task.end_time,
-                status: task.status,
-                expanded: false
-            });
-        });
-        renderAllTasks();
-        generateWeekDays(new Date());
-    } catch (error) {
-        console.error('Ошибка при загрузке задач', error);
-    }
-}
+import { loadTasks } from "/calendar/js/taskManager.js";
 
 window.onload = () => {
     loadTasks();
@@ -159,7 +133,6 @@ window.onload = () => {
 
         const year = date.getFullYear();
         const month = date.getMonth();
-
         const firstDayOfMonth = new Date(year, month, 1);
         const lastDayOfMonth = new Date(year, month + 1, 0);
         const startDay = firstDayOfMonth.getDay() || 7;
@@ -219,8 +192,6 @@ window.onload = () => {
             container.appendChild(cell);
         }
     }
-
-
 
     // ====== Обновление заголовка с месяцем и годом ======
     function updateMonthYearTitle(date) {
@@ -401,7 +372,6 @@ function handleDateClick(selectedDate) {
     });
     const selectedMonthDay = document.querySelector(`.month-day[data-date="${selectedDate}"]`);
     if (selectedMonthDay) selectedMonthDay.classList.add('selected-date');
-
 
     // Подсветить текущий активный день
     const selected = document.querySelector(`.week-days div[data-date="${selectedDate}"]`);

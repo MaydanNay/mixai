@@ -1,8 +1,11 @@
+import uuid
+from uuid import UUID
+from fastapi import status
 from pydantic import BaseModel
-from sqlmodel import SQLModel, Field
-from datetime import date, datetime, time
-from fastapi.responses import RedirectResponse
-from fastapi import APIRouter, Cookie, Depends, Request, Depends, HTTPException
+from datetime import date, time
+from asyncpg import UniqueViolationError
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi import APIRouter, Cookie, Request, Depends, HTTPException
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
@@ -17,19 +20,13 @@ class Task(BaseModel):
     end_time: time | None = None
     status: str = "none"
 
-class Calendar(SQLModel, table=True):
-    id: int | None = Field(default=None, primary_key=True)
-    user_id: str
-    role: str
-    title: str
-    description: str | None = None
-    start_date: date
-    end_date: date | None = None
-    start_time: time
-    end_time: time | None = None
-    status: str = "none"
-    created_at: datetime | None = Field(default_factory=datetime.utcnow)
-    updated_at: datetime | None = Field(default_factory=datetime.utcnow, sa_column_kwargs={"onupdate": datetime.utcnow})
+def get_user_id(role: str, current_user: dict) -> str:
+    key = {
+        "business": "business_id",
+        "manager": "manager_id"
+    }.get(role, "user_id")
+
+    return str(current_user.get(key))
 
 
 def calendar(calendar_router: APIRouter, templates):
@@ -41,15 +38,15 @@ def calendar(calendar_router: APIRouter, templates):
     ):
         if current_user is None:
             login_map = {
+                "user": "/login",
                 "business": "/business/login", 
                 "manager": "/manager/login", 
-                "user": "/login"
             }
             login_url = login_map.get(role or "", "/login")
             request.session["error"] = {
+                "/login": "Авторизуйтесь пожалуйста",
                 "/business/login": "Авторизуйтесь как бизнес пожалуйста", 
-                "/manager/login": "Авторизуйтесь как менеджер пожалуйста", 
-                "/login": "Авторизуйтесь пожалуйста"
+                "/manager/login": "Авторизуйтесь как менеджер пожалуйста" 
             }[login_url]
             return RedirectResponse(url=login_url, status_code=303)
 
@@ -76,19 +73,26 @@ def calendar(calendar_router: APIRouter, templates):
             raise HTTPException(status_code=401, detail="Unauthorized")
 
         role = current_user.get("role")
-        entity_id = current_user.get("entity_id")
+        user_id = get_user_id(role, current_user)
+        task_id = str(uuid.uuid4())
 
-        # Сохранение в БД
-        result = await db_conn.execute_query("""
-            INSERT INTO mxr.calendar (user_id, role, title, description,
-                start_date, end_date, start_time, end_time, status)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-            RETURNING *;
-        """, params = (entity_id, role, task.title, task.description, task.start_date, 
-            task.end_date, task.start_time, task.end_time, task.status), fetch=True)
+        try:
+            result = await db_conn.execute_query("""
+                INSERT INTO mxr.calendar (user_id, role, task_id, title, description,
+                    start_date, end_date, start_time, end_time, status)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                RETURNING *;
+            """, params = (user_id, role, task_id, task.title, task.description, task.start_date, 
+                task.end_date, task.start_time, task.end_time, task.status), fetch=True)
+        except UniqueViolationError:
+            raise HTTPException(status_code=400, detail="Задача с таким ID уже существует")
+        except Exception as e:
+            raise HTTPException(500, detail=f"Ошибка БД: {e}")
+        
         record = result[0]
 
-        return dict(record)
+        return JSONResponse(status_code=status.HTTP_201_CREATED, content=dict(record))
+
 
 
 
@@ -99,60 +103,73 @@ def calendar(calendar_router: APIRouter, templates):
             raise HTTPException(status_code=401, detail="Unauthorized")
 
         role = current_user.get("role")
-        entity_id = current_user.get("entity_id")
+        user_id = get_user_id(role, current_user)
 
-        rows = await db_conn.execute_query("""
-            SELECT id, user_id, role, title, description,
-                start_date, end_date, start_time, end_time,
-                status, created_at, updated_at
-            FROM mxr.calendar
-            WHERE user_id = $1 AND role = $2
-            ORDER BY start_date, start_time;
-        """, (entity_id, role), fetch=True)
-
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT task_id, user_id, role, title, description,
+                    start_date, end_date, start_time, end_time,
+                    status, created_at, updated_at
+                FROM mxr.calendar
+                WHERE user_id = $1 AND role = $2
+                ORDER BY start_date, start_time;
+            """, (user_id, role), fetch=True)
+        except Exception as e:
+            raise HTTPException(500, detail=f"Ошибка чтения из БД: {e}")
+        
         return [dict(r) for r in rows]
 
 
 
     @calendar_router.put("/calendar/tasks/{task_id}")
-    async def update_task(task_id: int, task: Task, current_user: dict = Depends(get_current_entity)):
+    async def update_task(task_id: UUID, task: Task, current_user: dict = Depends(get_current_entity)):
         """Обновление задачи"""
         if current_user is None:
             raise HTTPException(status_code=401, detail="Unauthorized")
 
         role = current_user.get("role")
-        entity_id = current_user.get("entity_id")
+        user_id = get_user_id(role, current_user)
 
-        result = await db_conn.execute_query("""
-            UPDATE mxr.calendar
-            SET title = $1, description = $2, start_date = $3, end_date = $4, 
-                start_time = $5, end_time = $6, status = $7, updated_at = CURRENT_TIMESTAMP
-            WHERE id = $8 AND user_id = $9 AND role = $10
-            RETURNING *;
-        """, params = (task.title, task.description, task.start_date, task.end_date,
-            task.start_time, task.end_time, task.status, task_id, entity_id, role), fetch=True)
+        try:
+            result = await db_conn.execute_query("""
+                UPDATE mxr.calendar
+                SET title = $1, description = $2, start_date = $3, end_date = $4, 
+                    start_time = $5, end_time = $6, status = $7, updated_at = CURRENT_TIMESTAMP
+                WHERE task_id = $8 AND user_id = $9 AND role = $10
+                RETURNING *;
+            """, params = (task.title, task.description, task.start_date, task.end_date, task.start_time, task.end_time, task.status, 
+                task_id, user_id, role), fetch=True)
+        except UniqueViolationError:
+            raise HTTPException(status_code=400, detail="Задача с таким ID уже существует")
+        except Exception as e:
+            raise HTTPException(500, detail=f"Ошибка БД: {e}")
+    
         if not result:
             raise HTTPException(status_code=404, detail="Task not found")
-        
+
         return dict(result[0])
 
 
 
     @calendar_router.delete("/calendar/tasks/{task_id}")
-    async def delete_task(task_id: int, current_user: dict = Depends(get_current_entity)):
+    async def delete_task(task_id: UUID, current_user: dict = Depends(get_current_entity)):
         """Удаление задачи"""
         if current_user is None:
             raise HTTPException(status_code=401, detail="Unauthorized")
 
         role = current_user.get("role")
-        entity_id = current_user.get("entity_id")
+        user_id = get_user_id(role, current_user)
 
-        result = await db_conn.execute_query("""
-            DELETE FROM mxr.calendar
-            WHERE id = $1 AND user_id = $2 AND role = $3
-            RETURNING id;
-        """, params = (task_id, entity_id, role), fetch=True)
+        try:
+            result = await db_conn.execute_query("""
+                DELETE FROM mxr.calendar
+                WHERE task_id = $1 AND user_id = $2 AND role = $3
+                RETURNING task_id;
+            """, params = (task_id, user_id, role), fetch=True)
+        except Exception as e:
+            raise HTTPException(400, detail=f"Ошибка БД при удалении: {e}")
+        
         if not result:
             raise HTTPException(status_code=404, detail="Task not found")
-        
-        return {"deleted_id": result[0]["id"]}
+
+        return {"status": "ok"}

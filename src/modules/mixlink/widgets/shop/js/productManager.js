@@ -128,7 +128,6 @@ async function fetchProducts(retries = 3) {
 // Функция для сохрания товаров
 async function saveProduct(formData) {
     LoadingOverlay.show(shopEditorModal);
-
     try {
         const response = await fetch('/mixlink/products/save', {
             method: 'POST',

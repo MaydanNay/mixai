@@ -1,3 +1,5 @@
+import { saveTask, editTask, deleteTask } from "/calendar/js/taskManager.js";
+
 const tasksByDate = {};
 
 function openAddTaskModal() {
@@ -12,44 +14,6 @@ function closeAddTaskModal() {
     document.getElementById('taskEndDate').value = '';
     document.getElementById('taskStartTime').value = '';
     document.getElementById('taskEndTime').value = '';
-}
-
-async function saveTask() {
-    const title = document.getElementById('taskTitle').value.trim();
-    const description = document.getElementById('taskDescription').value.trim();
-    const startDate = document.getElementById('taskStartDate').value.trim();
-    const endDate = document.getElementById('taskEndDate').value.trim();
-    const startTime = document.getElementById('taskStartTime').value.trim();
-    const endTime = document.getElementById('taskEndTime').value.trim();
-
-    if (!title || !startDate || !startTime) {
-        showNotification("Заполните обязательные поля: название, дата начала и время начала.");
-        return;
-    }
-
-    const task = {
-        title,
-        description,
-        start_date: startDate.split('.').reverse().join('-'), // "DD.MM.YYYY" -> "YYYY-MM-DD"
-        end_date: endDate ? endDate.split('.').reverse().join('-') : null,
-        start_time: startTime,
-        end_time: endTime || null,
-        status: 'none'
-    };
-
-    try {
-        const response = await fetch('/calendar/tasks', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(task)
-        });
-        if (!response.ok) throw new Error();
-        closeAddTaskModal();
-        loadTasks();
-    } catch (error) {
-        showNotification('Ошибка при сохранении задачи');
-    }
 }
 
 function renderAllTasks() {
@@ -200,65 +164,6 @@ function toggleTaskStatus(date, index) {
 
 document.getElementById('saveButton').onclick = saveTask;
 
-async function editTask(date, index) {
-    const task = tasksByDate[date][index];
-
-    // Открываем модалку и заполняем поля реальными snake_case
-    openAddTaskModal();
-    document.getElementById('taskTitle').value = task.title;
-    document.getElementById('taskDescription').value = task.description || '';
-    document.getElementById('taskStartDate').value = task.start_date;
-    document.getElementById('taskEndDate').value = task.end_date;
-    document.getElementById('taskStartTime').value = task.start_time.split(' – ')[0];
-    document.getElementById('taskEndTime').value = task.end_time.split(' – ')[1] || '';
-
-    // Подписываем кнопку «Сохранить» на обновление, не трогая tasksByDate заранее
-    document.getElementById('saveButton').onclick = async () => {
-        const updatedTask = {
-            title: document.getElementById('taskTitle').value.trim(),
-            description: document.getElementById('taskDescription').value.trim(),
-            start_date: task.start_date.split('.').reverse().join('-'),
-            end_date: task.end_date ? task.end_date.split('.').reverse().join('-') : null,
-            start_time: task.start_time.split(' – ')[0],
-            end_time: task.end_time.split(' – ')[1] || null,
-            status: task.status
-        };
-
-        try {
-            const response = await fetch(`/calendar/tasks/${task.id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify(updatedTask)
-            });
-            if (!response.ok) throw new Error('Failed to update task');
-            closeAddTaskModal();
-            loadTasks();
-        } catch (error) {
-            showNotification('Ошибка при обновлении задачи');
-        }
-    };
-}
-
-async function deleteTask(date, index) {
-    const task = tasksByDate[date][index];
-    tasksByDate[date].splice(index, 1);
-    if (tasksByDate[date].length === 0) delete tasksByDate[date];
-    renderAllTasks();
-
-    try {
-        const response = await fetch(`/calendar/tasks/${task.id}`, {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include'
-        });
-        if (!response.ok) throw new Error('Failed to delete task');
-        loadTasks();
-    } catch (error) {
-        showNotification('Ошибка при удалении задачи');
-    }
-}
-
 // Формат даты: "YYYY-MM-DD" → "DD месяц YYYY"
 function formatDate(dateStr) {
     const months = [
@@ -268,4 +173,3 @@ function formatDate(dateStr) {
     const [year, month, day] = dateStr.split('-');
     return `${parseInt(day)} ${months[parseInt(month) - 1]} ${year}`;
 }
-

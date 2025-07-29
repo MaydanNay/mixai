@@ -4,6 +4,7 @@ CREATE_calendar_TABLE = """
         role VARCHAR(20) NOT NULL DEFAULT 'user',
         user_id TEXT NOT NULL,
 
+        task_id UUID NOT NULL UNIQUE,
         title TEXT NOT NULL,
         description TEXT,
         start_date DATE NOT NULL,
