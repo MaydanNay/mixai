@@ -69,7 +69,11 @@ async function saveTask() {
             credentials: 'include',
             body: JSON.stringify(task)
         });
-        if (!response.ok) throw new Error();
+        if (!response.ok) {
+            const err = await response.json();
+            console.error('Validation failed:', err);
+            throw new Error('Validation');
+        }
         closeAddTaskModal();
         await loadTasks();
     } catch (error) {
