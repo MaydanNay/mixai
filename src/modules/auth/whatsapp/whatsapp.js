@@ -3,7 +3,7 @@ const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode');
 
 const app = express();
-const PORT = 0;
+const PORT = 8070;
 const QR_PATH = '/wa/qr';
 
 let lastQrDataUrl = null;
