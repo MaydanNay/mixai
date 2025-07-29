@@ -1,4 +1,23 @@
 CREATE_mixlink_TABLE = """
+    CREATE TABLE IF NOT EXISTS mxr.calendar (
+        id SERIAL PRIMARY KEY,
+        role VARCHAR(20) NOT NULL DEFAULT 'user',
+        user_id TEXT NOT NULL,
+
+        title TEXT NOT NULL,
+        description TEXT,
+        start_date DATE NOT NULL,
+        end_date DATE,
+        start_time TIME NOT NULL,
+        end_time TIME,
+        status TEXT NOT NULL DEFAULT 'none',
+
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+"""
+
+CREATE_mixlink_TABLE = """
     CREATE TABLE IF NOT EXISTS mxr.mixlink (
         id SERIAL PRIMARY KEY,
         role VARCHAR(20) NOT NULL DEFAULT 'user',

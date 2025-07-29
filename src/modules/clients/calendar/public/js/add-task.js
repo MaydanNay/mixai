@@ -6,8 +6,6 @@ function openAddTaskModal() {
 
 function closeAddTaskModal() {
     document.getElementById('addTaskModal').style.display = 'none';
-
-    // Очищаем форму
     document.getElementById('taskTitle').value = '';
     document.getElementById('taskDescription').value = '';
     document.getElementById('taskStartDate').value = '';
@@ -43,12 +41,10 @@ async function saveTask() {
         const response = await fetch('/calendar/tasks', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(task),
-            credentials: 'include'
+            credentials: 'include',
+            body: JSON.stringify(task)
         });
-
-        if (!response.ok) throw new Error('Failed to save task');
-        const savedTask = await response.json();
+        if (!response.ok) throw new Error();
         closeAddTaskModal();
         loadTasks();
     } catch (error) {
@@ -60,16 +56,14 @@ function renderAllTasks() {
     const container = document.getElementById('tasksContainer');
     container.innerHTML = '';
 
-    const sortedDates = Object.keys(tasksByDate).sort();
-    sortedDates.forEach(date => {
-
+    Object.keys(tasksByDate).sort().forEach(date => {
         // Задачи
         tasksByDate[date].forEach((task, index) => {
             const taskEl = document.createElement('div');
             taskEl.className = 'task-item';
             if (task.expanded) taskEl.classList.add('expanded');
 
-            // 1) Статус (кружок) — абсолютное позиционирование
+            // Статус (кружок)
             const statusEl = document.createElement('div');
             statusEl.className = 'task-status';
             if (task.status === 'done') statusEl.classList.add('done');
@@ -79,11 +73,11 @@ function renderAllTasks() {
                 toggleTaskStatus(date, index);
             };
 
-            // 2) Детали задачи
+            // Детали задачи
             const detailsEl = document.createElement('div');
             detailsEl.className = 'task-details';
 
-            // 2a) Название + время
+            // Название + время
             const titleEl = document.createElement('div');
             titleEl.className = 'task-title';
             titleEl.textContent = task.title;
@@ -109,7 +103,7 @@ function renderAllTasks() {
             taskEl.appendChild(statusEl);
             taskEl.appendChild(detailsEl);
 
-            // 3) Меню «три точки»
+            // Меню «три точки»
             if (task.expanded) {
                 const menuEl = document.createElement('div');
                 menuEl.className = 'task-menu';
@@ -204,41 +198,46 @@ function toggleTaskStatus(date, index) {
     renderAllTasks();
 }
 
+document.getElementById('saveButton').onclick = saveTask;
+
 async function editTask(date, index) {
     const task = tasksByDate[date][index];
+
+    // Открываем модалку и заполняем поля реальными snake_case
     openAddTaskModal();
     document.getElementById('taskTitle').value = task.title;
     document.getElementById('taskDescription').value = task.description || '';
-    document.getElementById('taskStartDate').value = task.startDate;
-    document.getElementById('taskEndDate').value = task.endDate;
-    document.getElementById('taskStartTime').value = task.time.split(' – ')[0];
-    document.getElementById('taskEndTime').value = task.time.split(' – ')[1] || '';
+    document.getElementById('taskStartDate').value = task.start_date;
+    document.getElementById('taskEndDate').value = task.end_date;
+    document.getElementById('taskStartTime').value = task.start_time.split(' – ')[0];
+    document.getElementById('taskEndTime').value = task.end_time.split(' – ')[1] || '';
 
-    tasksByDate[date].splice(index, 1);
-    if (tasksByDate[date].length === 0) delete tasksByDate[date];
-    renderAllTasks();
+    // Подписываем кнопку «Сохранить» на обновление, не трогая tasksByDate заранее
+    document.getElementById('saveButton').onclick = async () => {
+        const updatedTask = {
+            title: document.getElementById('taskTitle').value.trim(),
+            description: document.getElementById('taskDescription').value.trim(),
+            start_date: task.start_date.split('.').reverse().join('-'),
+            end_date: task.end_date ? task.end_date.split('.').reverse().join('-') : null,
+            start_time: task.start_time.split(' – ')[0],
+            end_time: task.end_time.split(' – ')[1] || null,
+            status: task.status
+        };
 
-    const updatedTask = {
-        title: document.getElementById('taskTitle').value.trim(),
-        description: document.getElementById('taskDescription').value.trim(),
-        start_date: task.startDate.split('.').reverse().join('-'),
-        end_date: task.endDate ? task.endDate.split('.').reverse().join('-') : null,
-        start_time: task.time.split(' – ')[0],
-        end_time: task.time.split(' – ')[1] || null,
-        status: task.status
+        try {
+            const response = await fetch(`/calendar/tasks/${task.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(updatedTask)
+            });
+            if (!response.ok) throw new Error('Failed to update task');
+            closeAddTaskModal();
+            loadTasks();
+        } catch (error) {
+            showNotification('Ошибка при обновлении задачи');
+        }
     };
-
-    try {
-        const response = await fetch(`/calendar/tasks/${task.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updatedTask)
-        });
-        if (!response.ok) throw new Error('Failed to update task');
-        loadTasks();
-    } catch (error) {
-        showNotification('Ошибка при обновлении задачи');
-    }
 }
 
 async function deleteTask(date, index) {
@@ -250,7 +249,8 @@ async function deleteTask(date, index) {
     try {
         const response = await fetch(`/calendar/tasks/${task.id}`, {
             method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' }
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include'
         });
         if (!response.ok) throw new Error('Failed to delete task');
         loadTasks();

@@ -32,12 +32,10 @@ RUN chmod +x wait-for-pg.sh \
     && mkdir -p .uploads/business .uploads/manager .download
 
 # --- Копируем Node‑модуль и ставим JS‑зависимости ---
-# Предполагаем, что в контексте билда рядом с Dockerfile лежит папка src
-# со всем вашим исходниками
 COPY src/modules/auth/whatsapp/package.json \
-     src/modules/auth/whatsapp/package-lock.json \
-     src/modules/auth/whatsapp/whatsapp.js \
-     src/modules/auth/whatsapp/
+    src/modules/auth/whatsapp/package-lock.json \
+    src/modules/auth/whatsapp/whatsapp.js \
+    src/modules/auth/whatsapp/
 WORKDIR /app/src/modules/auth/whatsapp
 RUN npm install --production
 EXPOSE 3000
@@ -52,6 +50,6 @@ RUN npm install -g concurrently
 
 # Запуск приложения
 CMD ["bash","-lc","\
-  ./wait-for-pg.sh db 5432 30 -- \
-  concurrently \"node src/modules/auth/whatsapp/whatsapp.js\" \"uvicorn src.app:app --host 0.0.0.0 --port 8080\" \
+    ./wait-for-pg.sh db 5432 30 -- \
+    concurrently \"node src/modules/auth/whatsapp/whatsapp.js\" \"uvicorn src.app:app --host 0.0.0.0 --port 8080\" \
 "]
