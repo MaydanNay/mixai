@@ -1,5 +1,3 @@
-import { saveTask, editTask, deleteTask } from "/calendar/js/taskManager.js";
-
 const tasksByDate = {};
 
 function openAddTaskModal() {

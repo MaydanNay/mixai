@@ -1,7 +1,3 @@
-import { loadTasks } from "/calendar/js/taskManager.js";
-
-let tasksByDate = {};
-
 window.onload = () => {
     loadTasks();
 

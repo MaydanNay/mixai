@@ -1,4 +1,4 @@
-export async function loadTasks() {
+async function loadTasks() {
     try {
         const response = await fetch('/calendar/tasks', {
             credentials: 'include'
@@ -29,7 +29,7 @@ export async function loadTasks() {
 }
 
 
-export async function saveTask() {
+async function saveTask() {
     const title = document.getElementById('taskTitle').value.trim();
     const description = document.getElementById('taskDescription').value.trim();
     const startDate = document.getElementById('taskStartDate').value.trim();
@@ -76,7 +76,7 @@ export async function saveTask() {
 }
 
 
-export async function editTask(date, index) {
+async function editTask(date, index) {
     const task = tasksByDate[date][index];
 
     // Открываем модалку и заполняем поля
@@ -132,7 +132,7 @@ export async function editTask(date, index) {
 }
 
 
-export async function deleteTask(date, index) {
+async function deleteTask(date, index) {
     const task = tasksByDate[date][index];
     try {
         const response = await fetch(`/calendar/tasks/${task.task_id}`, {
