@@ -359,30 +359,28 @@ window.onload = () => {
 };
 
 
+
+
+
 function handleDateClick(selectedDate) {
     // Сброс подсветки предыдущей даты
-    document.querySelectorAll('.week-days div').forEach(el => {
-        el.classList.remove('selected-date');
-    });
-    document.querySelectorAll('.month-day').forEach(el => {
+    document.querySelectorAll('.week-days div, .month-day').forEach(el => {
         el.classList.remove('selected-date');
     });
 
     // Подсветка выбранной ячейки в месячном и недельном виде
     const selectedMonthDay = document.querySelector(`.month-day[data-date="${selectedDate}"]`);
     if (selectedMonthDay) selectedMonthDay.classList.add('selected-date');
-
     const selectedWeekDay = document.querySelector(`.week-days div[data-date="${selectedDate}"]`);
     if (selectedWeekDay) selectedWeekDay.classList.add('selected-date');
 
     // Отфильтровать и показать задачи на выбранную дату
     const filtered = tasksByDate[selectedDate] || [];
-
-    // Рисуем контейнер
     const container = document.getElementById('tasksContainer');
     container.innerHTML = '';
 
-    if (filtered.length === 0) {
+    // Если нет задач - выводим сообщение и выходим
+    if (!filtered.length) {
         container.innerHTML = '<p class="no-tasks">Нет задач на эту дату</p>';
         return;
     }
@@ -390,13 +388,24 @@ function handleDateClick(selectedDate) {
     // Отрисовываем каждую задачу
     filtered.forEach(task => {
         const taskEl = document.createElement('div');
-        taskEl.className = 'task-item';
+        taskEl.classList.add('task-item');
+        const statusClass = task.status === 'done'
+            ? 'done'
+            : task.status === 'expired'
+                ? 'expired'
+                : 'active';
+        taskEl.classList.add(statusClass);
+
+        // Основной контент задачи
         taskEl.innerHTML = `
-            <div class="task-title-wrapper">
-                <span class="task-title">${task.title}</span>
-                <span class="task-time">${task.start_time}</span>
+            <span class="status-dot"></span>
+            <div class="task-content">
+                <div class="task-title-wrapper">
+                    <span class="task-title">${task.title}</span>
+                    <span class="task-time">${task.start_time}</span>
+                </div>
+                <div class="task-description">${task.description || ''}</div>
             </div>
-            <div class="task-description">${task.description || ''}</div>
         `;
         container.appendChild(taskEl);
     });
