@@ -23,19 +23,10 @@ window.onload = async () => {
         }
     });
 
-    const weekDaysContainer = document.getElementById('week-days');
-    const monthDaysContainer = document.getElementById('monthDays');
-    const monthYearTitle = document.getElementById('month-year');
-
     let currentDate = new Date();
     let selectedMonth = currentDate.getMonth();
     let selectedYear = currentDate.getFullYear();
     let isWeekView = true;
-
-    const monthNames = [
-        'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-        'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
-    ];
 
     // ====== Переключение между неделей и месяцем ======
     function toggleCalendarView() {

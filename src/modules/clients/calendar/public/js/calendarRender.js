@@ -1,3 +1,12 @@
+const weekDaysContainer = document.getElementById('week-days');
+const monthYearTitle = document.getElementById('month-year');
+const monthDaysContainer = document.getElementById('monthDays');
+const daysContainer = document.getElementById('month-week-days');
+const monthNames = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+];
+
 function handleDateClick(selectedDate) {
     // Сброс подсветки предыдущей даты
     document.querySelectorAll('.week-days div, .month-day').forEach(el => {
@@ -78,6 +87,7 @@ function generateWeekDays(date) {
     startOfWeek.setDate(date.getDate() + dayOffset);
 
     const daysOfWeek = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
     weekDaysContainer.innerHTML = '';
 
     for (let i = 0; i < 7; i++) {
@@ -147,8 +157,6 @@ function generateWeekDays(date) {
 
 // ====== Генерация месячного календаря ======
 function renderMonthDays(date) {
-    const container = document.getElementById('monthDays');
-    const daysContainer = document.getElementById('month-week-days');
 
     // Показать дни недели
     const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -160,7 +168,7 @@ function renderMonthDays(date) {
         daysContainer.appendChild(div);
     });
 
-    container.innerHTML = '';
+    monthDaysContainer.innerHTML = '';
 
     const year = date.getFullYear();
     const month = date.getMonth();
@@ -173,7 +181,7 @@ function renderMonthDays(date) {
     for (let i = 1; i < startDay; i++) {
         const emptyCell = document.createElement('div');
         emptyCell.className = 'month-day empty';
-        container.appendChild(emptyCell);
+        monthDaysContainer.appendChild(emptyCell);
     }
 
     const today = new Date();
@@ -220,6 +228,6 @@ function renderMonthDays(date) {
 
             cell.appendChild(dotContainer);
         }
-        container.appendChild(cell);
+        monthDaysContainer.appendChild(cell);
     }
 }

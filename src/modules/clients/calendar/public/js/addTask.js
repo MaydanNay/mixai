@@ -74,7 +74,7 @@ function renderAllTasks() {
 
                 const editBtn = document.createElement('button');
                 editBtn.innerHTML = `<span class="popup-text edit-text">Редактировать</span>
-                    <img src="/mixlink/widgets/calendar/images/edit-icon.svg" class="popup-icon">`;
+                    <img src="/common/images/edit.svg" class="popup-icon">`;
                 editBtn.onclick = e => {
                     e.stopPropagation();
                     editTask(date, index);
@@ -82,7 +82,7 @@ function renderAllTasks() {
 
                 const deleteBtn = document.createElement('button');
                 deleteBtn.innerHTML = `<span class="popup-text delete-text">Удалить</span>
-                    <img src="/mixlink/widgets/calendar/images/delete-icon.svg" class="popup-icon">`;
+                    <img src="/common/images/delete.svg" class="popup-icon">`;
                 deleteBtn.onclick = e => {
                     e.stopPropagation();
                     deleteTask(date, index);
