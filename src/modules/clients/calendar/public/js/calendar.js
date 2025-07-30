@@ -204,6 +204,9 @@ window.onload = async () => {
             const menuEl  = e.target.closest('.task-menu');
             const popupEl = taskEl.querySelector('.task-menu-popup');
 
+            // если попапа нет - выходим
+            if (!popupEl) return;
+
             // Если ещё не вставляли в body - перенесём его туда
             if (popupEl.parentElement !== document.body) {
                 document.body.appendChild(popupEl);
