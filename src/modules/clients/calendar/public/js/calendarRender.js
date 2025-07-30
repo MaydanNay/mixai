@@ -12,7 +12,7 @@ function renderTasksList(tasks, date) {
     tasks.forEach((task, index) => {
         const taskEl = document.createElement('div');
         taskEl.className = 'task-item';
-        taskEl.dataset.date  = date;
+        taskEl.dataset.date = date;
         taskEl.dataset.index = index;
         if (task.expanded) taskEl.classList.add('expanded');
 
