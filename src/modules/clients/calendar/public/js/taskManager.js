@@ -46,22 +46,20 @@ async function saveTask() {
     const description = document.getElementById('taskDescription').value.trim();
     const startTime = document.getElementById('taskStartTime').value.trim();
     const endTime = document.getElementById('taskEndTime').value.trim();
-
-    if (!title || !startDate || !startTime) {
+    const rawStart = document.getElementById('taskStartDate').value.trim();
+    const rawEnd = document.getElementById('taskEndDate').value.trim();
+    if (!title || !rawStart || !startTime) {
         showNotification("Заполните обязательные поля: название, дата начала и время начала.");
         return;
     }
-    if (endDate && endDate < startDate) {
+    if (rawEnd && rawEnd < rawStart) {
         showNotification("Дата окончания должна быть ≥ даты начала");
         return;
     }
-    if (endTime && startDate === endDate && endTime < startTime) {
+    if (endTime && rawStart === rawEnd && endTime < startTime) {
         showNotification("Время окончания должно быть ≥ времени начала");
         return;
     }
-
-    const rawStart = document.getElementById('taskStartDate').value.trim();
-    const rawEnd   = document.getElementById('taskEndDate').value.trim();
 
     const isoStart = toIsoDate(rawStart);
     const isoEnd = rawEnd ? toIsoDate(rawEnd) : null;
