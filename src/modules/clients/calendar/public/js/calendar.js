@@ -360,25 +360,25 @@ window.onload = () => {
 
 
 function handleDateClick(selectedDate) {
-    // Сброс прошлой активности
+    // Сброс подсветки предыдущей даты
     document.querySelectorAll('.week-days div').forEach(el => {
         el.classList.remove('selected-date');
     });
-
     document.querySelectorAll('.month-day').forEach(el => {
         el.classList.remove('selected-date');
     });
+
+    // Подсветка выбранной ячейки в месячном и недельном виде
     const selectedMonthDay = document.querySelector(`.month-day[data-date="${selectedDate}"]`);
     if (selectedMonthDay) selectedMonthDay.classList.add('selected-date');
 
-    // Подсветить текущий активный день
-    const selected = document.querySelector(`.week-days div[data-date="${selectedDate}"]`);
-    if (selected) selected.classList.add('selected-date');
+    const selectedWeekDay = document.querySelector(`.week-days div[data-date="${selectedDate}"]`);
+    if (selectedWeekDay) selectedWeekDay.classList.add('selected-date');
 
     // Отфильтровать и показать задачи на выбранную дату
-    const allTasks = JSON.parse(localStorage.getItem('tasks')) || [];
-    const filtered = allTasks.filter(task => task.date === selectedDate);
+    const filtered = tasksByDate[selectedDate] || [];
 
+    // Рисуем контейнер
     const container = document.getElementById('tasksContainer');
     container.innerHTML = '';
 
@@ -387,15 +387,16 @@ function handleDateClick(selectedDate) {
         return;
     }
 
+    // Отрисовываем каждую задачу
     filtered.forEach(task => {
         const taskEl = document.createElement('div');
         taskEl.className = 'task-item';
         taskEl.innerHTML = `
             <div class="task-title-wrapper">
                 <span class="task-title">${task.title}</span>
-                <span class="task-time">${task.time}</span>
+                <span class="task-time">${task.start_time}</span>
             </div>
-            <div class="task-description">${task.description}</div>
+            <div class="task-description">${task.description || ''}</div>
         `;
         container.appendChild(taskEl);
     });
