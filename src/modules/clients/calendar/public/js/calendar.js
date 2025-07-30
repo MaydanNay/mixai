@@ -191,9 +191,30 @@ window.onload = async () => {
             return;
         }
 
+        // if (e.target.closest('.task-menu')) {
+        //     const popup = taskEl.querySelector('.task-menu-popup');
+        //     popup.classList.toggle('visible');
+        //     return;
+        // }
+
         if (e.target.closest('.task-menu')) {
-            const popup = taskEl.querySelector('.task-menu-popup');
-            popup.classList.toggle('visible');
+            const menuEl  = e.target.closest('.task-menu');
+            const popupEl = taskEl.querySelector('.task-menu-popup');
+
+            // Если ещё не вставляли в body — перенесём его туда
+            if (popupEl.parentElement !== document.body) {
+                document.body.appendChild(popupEl);
+            }
+
+            // Рассчитаем позицию всплывашки под иконкой
+            const rect = menuEl.getBoundingClientRect();
+            popupEl.style.position = 'absolute';
+            popupEl.style.top  = `${window.scrollY + rect.bottom + 4}px`;
+            popupEl.style.left = `${window.scrollX + rect.right - popupEl.offsetWidth}px`;
+
+            // Показываем / прячем
+            const isVisible = popupEl.classList.toggle('visible');
+            taskEl.classList.toggle('blurred', isVisible);
             return;
         }
 
