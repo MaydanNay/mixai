@@ -32,12 +32,18 @@ function renderTasksList(tasks, date) {
                 ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
             </div>
             ${task.expanded ? `
-                <div class="task-menu">
-                    <div class="task-menu-popup">
-                        <button class="edit-btn">Редактировать</button>
-                        <button class="delete-btn">Удалить</button>
-                    </div>
+            <div class="task-menu">
+                <div class="task-menu-popup">
+                    <button class="edit-btn">
+                        <span class="popup-text edit-text">Редактировать</span>
+                        <img src="/common/images/edit.svg" class="popup-icon" alt="Редактировать"/>
+                    </button>
+                    <button class="delete-btn">
+                        <span class="popup-text delete-text">Удалить</span>
+                        <img src="/common/images/delete.svg" class="popup-icon" alt="Удалить"/>
+                    </button>
                 </div>
+            </div>
             ` : ''}
         `;
         container.appendChild(taskEl);

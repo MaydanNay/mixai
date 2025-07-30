@@ -191,17 +191,11 @@ window.onload = async () => {
             return;
         }
 
-        // if (e.target.closest('.task-menu')) {
-        //     const popup = taskEl.querySelector('.task-menu-popup');
-        //     popup.classList.toggle('visible');
-        //     return;
-        // }
-
         if (e.target.closest('.task-menu')) {
             const menuEl  = e.target.closest('.task-menu');
             const popupEl = taskEl.querySelector('.task-menu-popup');
 
-            // Если ещё не вставляли в body — перенесём его туда
+            // Если ещё не вставляли в body - перенесём его туда
             if (popupEl.parentElement !== document.body) {
                 document.body.appendChild(popupEl);
             }

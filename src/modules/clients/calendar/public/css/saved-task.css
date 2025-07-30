@@ -1,129 +1,121 @@
 .task-item {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: #1C1C1C;
-  color: #fff;
-  padding: 15px 15px 15px 15px; 
-  margin: 8px 20px;
-  border-radius: 25px;
-  overflow: visible;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  width: 312px;
-  left: 31px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #1C1C1C;
+    color: #fff;
+    padding: 15px 15px 15px 15px; 
+    margin: 8px 20px;
+    border-radius: 25px;
+    overflow: visible;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    width: 312px;
+    left: 31px;
 }
-
-
 .task-item.expanded {
-  flex-direction: column;
+    flex-direction: column;
 }
 .task-item:hover {
-  background: #292929;
-}
-.task-status {
-  position: absolute;
-  left: -30px; 
-  top: 16px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid #ccc;
-  cursor: pointer;
-  z-index: 3;
-  background-color: #1C1C1C;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
+    background: #292929;
 }
 
+.task-status {
+    position: absolute;
+    left: -30px; 
+    top: 16px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #ccc;
+    cursor: pointer;
+    z-index: 3;
+    background-color: #1C1C1C;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
 .task-status.done {
-  background-color: #4caf50;
-  border-color: #4caf50;
+    background-color: #4caf50;
+    border-color: #4caf50;
 }
 
 .task-details {
-  flex-grow: 1;
-  overflow: auto;
+    flex-grow: 1;
+    overflow: auto;
 }
 
 .task-title-wrapper {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 4px;
 }
-
-
-
 .task-title-wrapper .task-title {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-weight: 600;
-  font-size: 15px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.4;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4;
 }
-
 .task-title-wrapper .task-time {
-  flex-shrink: 0;
-  font-size: 12px;
-  background-color: #495E60;
-  color: #fff;
-  padding: 1px 6px;
-  border-radius: 25px;
-  white-space: nowrap;
-  align-self: flex-start;
+    flex-shrink: 0;
+    font-size: 12px;
+    background-color: #495E60;
+    color: #fff;
+    padding: 1px 6px;
+    border-radius: 25px;
+    white-space: nowrap;
+    align-self: flex-start;
 }
 
 .task-item.expanded .task-title-wrapper {
-  flex-direction: column;
-  align-items: flex-start;
+    flex-direction: column;
+    align-items: flex-start;
 }
-
 .task-item.expanded .task-title-wrapper .task-title {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: unset;
-  word-break: break-word;
-  margin-bottom: 2px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    word-break: break-word;
+    margin-bottom: 2px;
 }
-
 .task-item.expanded .task-title-wrapper .task-time {
   margin-top: 4px;
 }
 
 .task-description {
-  font-size: 14px;
-  color: #ccc;
-  max-height: 2.8em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  white-space: pre-wrap;
-  line-height: 1.4;
+    font-size: 14px;
+    color: #ccc;
+    max-height: 2.8em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: pre-wrap;
+    line-height: 1.4;
 }
 
 .task-item.expanded .task-description {
-  max-height: none;
-  -webkit-line-clamp: unset;
-  overflow: visible;
-  display: block;
+    max-height: none;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+    display: block;
 }
 
 .task-menu {
-  position: absolute;
-  top: 15px;
-  right: 12px;
-  width: 20px;
-  height: 20px;
-  background: url('/common/images/dots.svg') center/contain no-repeat;
-  cursor: pointer;
-  z-index: 2;
+    position: absolute;
+    top: 15px;
+    right: 12px;
+    width: 20px;
+    height: 20px;
+    background: url('/common/images/dots.svg') center/contain no-repeat;
+    cursor: pointer;
+    z-index: 2;
 }
 
 .task-menu-popup {
@@ -141,59 +133,57 @@
 }
 
 .task-menu-popup button:not(:last-child) {
-  border-bottom: 1px solid #333;
+    border-bottom: 1px solid #333;
 }
 
 .task-menu-popup button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  padding: 10px 12px;
-  background: none;
-  border: none;
-  text-align: left;
-  font-size: 14px;
-  cursor: pointer;
-  width: 100%;
-  box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 12px;
+    background: none;
+    border: none;
+    text-align: left;
+    font-size: 14px;
+    cursor: pointer;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .popup-icon {
-  width: 15px;
-  height: 15px;
-  object-fit: contain;
-  flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    object-fit: contain;
+    flex-shrink: 0;
 }
 
 /* Цвет текста */
 .popup-text.edit-text {
-  color: #949494;
+    color: #949494;
 }
-
 .popup-text.delete-text {
-  color: #953636;
+    color: #953636;
 }
 
 .edit-btn .popup-icon {
-  filter: brightness(1.2);
+    filter: brightness(1.2);
 }
-
 .delete-btn .popup-icon {
-  filter: brightness(1);
+    filter: brightness(1);
 }
 
 .task-menu-popup.visible {
-  display: flex;
-  z-index: 1000;
+    display: flex;
+    z-index: 1000;
 }
 
 .task-menu-popup button:hover {
-  display: flex; 
-  background: #292929;
+    display: flex; 
+    background: #292929;
 }
 
 .task-item.blurred {
-  filter: blur(2px) brightness(0.5);
-  transition: filter 0.3s ease;
+    filter: blur(2px) brightness(0.5);
+    transition: filter 0.3s ease;
 }
