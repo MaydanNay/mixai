@@ -177,17 +177,26 @@ window.onload = async () => {
         const { date, index } = taskEl.dataset;
 
         if (e.target.classList.contains('task-status')) {
+            e.stopPropagation();
             toggleTaskStatus(date, index);
             return;
         }
 
         if (e.target.classList.contains('edit-btn')) {
+            e.stopPropagation();
             editTask(date, index);
+
+            // Сразу закрываем меню
+            document.querySelectorAll('.task-menu-popup.visible').forEach(p => p.classList.remove('visible'));
+            taskEl.classList.remove('blurred');
             return;
         }
 
         if (e.target.classList.contains('delete-btn')) {
+            e.stopPropagation();
             deleteTask(date, index);
+            document.querySelectorAll('.task-menu-popup.visible').forEach(p => p.classList.remove('visible'));
+            taskEl.classList.remove('blurred');
             return;
         }
 
