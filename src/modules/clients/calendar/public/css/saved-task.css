@@ -174,7 +174,7 @@
 }
 
 .task-menu-popup.visible {
-    display: flex;
+    display: block;
     z-index: 1000;
 }
 
