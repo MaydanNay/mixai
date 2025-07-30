@@ -44,3 +44,5 @@ services:
             - ./wa_session:/data/wa_session
 volumes:
     prod_pgdata:
+
+

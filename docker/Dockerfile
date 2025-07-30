@@ -38,7 +38,7 @@ COPY src/modules/auth/whatsapp/package.json \
     src/modules/auth/whatsapp/
 WORKDIR /app/src/modules/auth/whatsapp
 RUN npm install --production
-EXPOSE 3000
+EXPOSE 8070
 
 # Возвращаемся в корень приложения
 WORKDIR /app
