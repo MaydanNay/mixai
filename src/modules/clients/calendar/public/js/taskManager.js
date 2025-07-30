@@ -1,14 +1,12 @@
 let tasksByDate = {};
 
 function toIsoDate(localDateStr) {
-    // если формат "DD.MM.YYYY", превратим в "YYYY-MM-DD"
     if (/^\d{2}\.\d{2}\.\d{4}$/.test(localDateStr)) {
         const [day, month, year] = localDateStr.split('.');
         return `${year}-${month}-${day}`;
     }
     return localDateStr;
 }
-
 
 async function loadTasks() {
     try {

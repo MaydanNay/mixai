@@ -117,20 +117,17 @@
                 <button class="modal-close" onclick="closeTimeModal()">
                     <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть" />
                 </button>
-                <h3>Время</h3>
 
-                <!-- Блок для начала -->
+                <h3>Время</h3>
                 <div class="time-blocks-wrapper">
                     <!-- Блок для начала -->
                     <div class="time-block">Начало: 
                         <div class="time-display" id="displayStartTime">--:--</div>
-                        <!-- New wrapper -->
                         <div class="lists-wrapper">
                             <div class="hour-list carousel" id="startHourList"></div>
                             <div class="minute-list carousel" id="startMinuteList"></div>
                         </div>
                     </div>
-
 
                     <!-- Блок для конца -->
                     <div class="time-block">Конец:
@@ -141,7 +138,6 @@
                         </div>
                     </div>
                 </div>
-
                 <button class="confirm-btn" onclick="confirmTime()">Сохранить</button>
             </div>
         </div>
@@ -243,6 +239,7 @@
 
 {% block extra_js %}
     <script src="https://unpkg.com/rolldate/dist/rolldate.min.js"></script>
+    <script src="/calendar/js/calendarRender.js"></script>
     <script src="/calendar/js/taskManager.js"></script>
     <script src="/calendar/js/calendar.js"></script>
     <script src="/calendar/js/month-grid.js"></script>

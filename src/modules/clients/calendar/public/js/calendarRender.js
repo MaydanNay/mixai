@@ -1,0 +1,225 @@
+function handleDateClick(selectedDate) {
+    // Сброс подсветки предыдущей даты
+    document.querySelectorAll('.week-days div, .month-day').forEach(el => {
+        el.classList.remove('selected-date');
+    });
+
+    // Подсветка выбранной ячейки в месячном и недельном виде
+    const selectedMonthDay = document.querySelector(`.month-day[data-date="${selectedDate}"]`);
+    if (selectedMonthDay) selectedMonthDay.classList.add('selected-date');
+    const selectedWeekDay = document.querySelector(`.week-days div[data-date="${selectedDate}"]`);
+    if (selectedWeekDay) selectedWeekDay.classList.add('selected-date');
+
+    // Отфильтровать и показать задачи на выбранную дату
+    const filtered = tasksByDate[selectedDate] || [];
+    const container = document.getElementById('tasksContainer');
+    container.innerHTML = '';
+
+    // Если нет задач - выводим сообщение и выходим
+    if (!filtered.length) {
+        container.innerHTML = '<p class="no-tasks">Нет задач на эту дату</p>';
+        return;
+    }
+
+    // Отрисовываем каждую задачу
+    filtered.forEach(task => {
+        const taskEl = document.createElement('div');
+        taskEl.classList.add('task-item');
+
+        const statusClass = task.status === 'done'
+            ? 'done'
+            : task.status === 'expired'
+                ? 'expired'
+                : 'active';
+        taskEl.classList.add(statusClass);
+
+        // Основной контент задачи
+        taskEl.innerHTML = `
+            <div class="task-status"></div>
+            <div class="task-details">
+                <div class="task-title-wrapper">
+                    <div class="task-title">${task.title}</div>
+                    <div class="task-time">${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}</div>
+                </div>
+            </div>
+        `;
+        container.appendChild(taskEl);
+    });
+}
+
+// ====== Обновление заголовка с месяцем и годом ======
+function updateMonthYearTitle(date) {
+    monthYearTitle.innerHTML = `
+        <span class="month-text">${monthNames[date.getMonth()]}</span>
+        <span class="year-text">${date.getFullYear()}</span>
+    `;
+}
+
+// ====== Создание дней недели в месячном календаре ======
+function renderDayNames(containerId) {
+    const container = document.getElementById(containerId);
+    const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+    container.innerHTML = '';
+    dayNames.forEach(name => {
+        const div = document.createElement('div');
+        div.className = 'day-name';
+        div.textContent = name;
+        container.appendChild(div);
+    });
+}
+
+// ====== Генерация недельного календаря ======
+function generateWeekDays(date) {
+    const today = new Date();
+    const currentDay = date.getDay();
+    const dayOffset = currentDay === 0 ? -6 : 1 - currentDay;
+    const startOfWeek = new Date(date);
+    startOfWeek.setDate(date.getDate() + dayOffset);
+
+    const daysOfWeek = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    weekDaysContainer.innerHTML = '';
+
+    for (let i = 0; i < 7; i++) {
+        const dayDate = new Date(startOfWeek);
+        dayDate.setDate(startOfWeek.getDate() + i);
+
+        const day = dayDate.getDate();
+        const dayName = daysOfWeek[i];
+        const isToday = dayDate.toDateString() === today.toDateString();
+
+        const dayDiv = document.createElement('div');
+        if (isToday) dayDiv.classList.add('active');
+
+        // Название дня
+        const dayNameSpan = document.createElement('span');
+        dayNameSpan.className = 'day-name';
+        dayNameSpan.textContent = dayName;
+
+        // Число
+        const dayNumberSpan = document.createElement('span');
+        dayNumberSpan.className = 'day-number';
+        dayNumberSpan.textContent = day;
+
+        // Добавляем их в блок
+        dayDiv.appendChild(dayNameSpan);
+        dayDiv.appendChild(dayNumberSpan);
+
+        // Форматированная дата
+        const formattedDate = `${String(dayDate.getDate()).padStart(2, '0')}.${String(dayDate.getMonth() + 1).padStart(2, '0')}.${dayDate.getFullYear()}`;
+        dayDiv.dataset.date = formattedDate;
+        dayDiv.addEventListener('click', () => handleDateClick(formattedDate));
+
+        // Контейнер для точек (всегда добавляется)
+        const dotContainer = document.createElement('div');
+        dotContainer.className = 'task-dots';
+
+        const tasks = tasksByDate[formattedDate];
+        if (tasks && tasks.length > 0) {
+            const hasDone = tasks.some(t => t.status === 'done');
+            const hasExpired = tasks.some(t => t.status === 'expired');
+            const hasActive = tasks.some(t => !t.status || t.status === 'none');
+
+            if (hasExpired) {
+                const dot = document.createElement('div');
+                dot.className = 'task-dot expired';
+                dotContainer.appendChild(dot);
+            }
+            if (hasDone) {
+                const dot = document.createElement('div');
+                dot.className = 'task-dot done';
+                dotContainer.appendChild(dot);
+            }
+            if (hasActive) {
+                const dot = document.createElement('div');
+                dot.className = 'task-dot active';
+                dotContainer.appendChild(dot);
+            }
+        }
+        // Всегда добавляем контейнер с точками
+        dayDiv.appendChild(dotContainer);
+        weekDaysContainer.appendChild(dayDiv);
+    }
+    updateMonthYearTitle(date);
+}
+
+
+
+// ====== Генерация месячного календаря ======
+function renderMonthDays(date) {
+    const container = document.getElementById('monthDays');
+    const daysContainer = document.getElementById('month-week-days');
+
+    // Показать дни недели
+    const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    daysContainer.innerHTML = '';
+    dayNames.forEach(name => {
+        const div = document.createElement('div');
+        div.className = 'day-name';
+        div.textContent = name;
+        daysContainer.appendChild(div);
+    });
+
+    container.innerHTML = '';
+
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const firstDayOfMonth = new Date(year, month, 1);
+    const lastDayOfMonth = new Date(year, month + 1, 0);
+    const startDay = firstDayOfMonth.getDay() || 7;
+    const daysInMonth = lastDayOfMonth.getDate();
+
+    // Заполнить пустыми ячейками до начала месяца
+    for (let i = 1; i < startDay; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'month-day empty';
+        container.appendChild(emptyCell);
+    }
+
+    const today = new Date();
+    for (let day = 1; day <= daysInMonth; day++) {
+        const cell = document.createElement('div');
+        cell.className = 'month-day';
+
+        const formattedDate = `${day.toString().padStart(2, '0')}.${(month + 1).toString().padStart(2, '0')}.${year}`;
+        cell.dataset.date = formattedDate;
+        cell.addEventListener('click', () => handleDateClick(formattedDate));
+
+        if ( today.getFullYear() === year && today.getMonth() === month && today.getDate() === day) {
+            cell.classList.add('today');
+        }
+        cell.textContent = day;
+
+        // ===== Добавляем точки =====
+        const tasks = tasksByDate[formattedDate];
+        if (tasks && tasks.length > 0) {
+            const dotContainer = document.createElement('div');
+            dotContainer.classList.add('task-dots');
+
+            const hasDone = tasks.some(t => t.status === 'done');
+            const hasExpired = tasks.some(t => t.status === 'expired');
+            const hasActive = tasks.some(t => !t.status || t.status === 'none');
+
+            if (hasExpired) {
+                const dot = document.createElement('div');
+                dot.className = 'task-dot expired';
+                dotContainer.appendChild(dot);
+            }
+
+            if (hasDone) {
+                const dot = document.createElement('div');
+                dot.className = 'task-dot done';
+                dotContainer.appendChild(dot);
+            }
+
+            if (hasActive) {
+                const dot = document.createElement('div');
+                dot.className = 'task-dot active';
+                dotContainer.appendChild(dot);
+            }
+
+            cell.appendChild(dotContainer);
+        }
+        container.appendChild(cell);
+    }
+}
