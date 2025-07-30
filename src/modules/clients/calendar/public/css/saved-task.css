@@ -185,7 +185,7 @@
 
 .task-menu-popup.visible {
   display: flex;
-  z-index: 2;
+  z-index: 1000;
 }
 
 .task-menu-popup button:hover {

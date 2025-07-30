@@ -19,7 +19,7 @@ function renderAllTasks() {
     // Перебираем даты в порядке возрастания
     const dates = Object.keys(tasksByDate).sort();
     dates.forEach(date => renderTasksList(tasksByDate[date], date));
-    
+
         // tasksByDate[date].forEach((task, index) => {
         //     const taskEl = document.createElement('div');
         //     taskEl.className = 'task-item';
@@ -169,15 +169,31 @@ function renderAllTasks() {
 }
 
 // Закрытие меню по клику вне его
+// if (!window._calendarOutsideClickListener) {
+//     document.addEventListener('click', e => {
+//         if (!e.target.closest('.task-menu') && !e.target.closest('.task-menu-popup')) {
+//             document.querySelectorAll('.task-menu-popup').forEach(p => p.style.display = 'none');
+//             document.querySelectorAll('.task-item.blurred').forEach(el => el.classList.remove('blurred'));
+//         }
+//     });
+//     window._calendarOutsideClickListener = true;
+// }
 if (!window._calendarOutsideClickListener) {
     document.addEventListener('click', e => {
+        // если клик вне меню и вне иконки меню
         if (!e.target.closest('.task-menu') && !e.target.closest('.task-menu-popup')) {
-            document.querySelectorAll('.task-menu-popup').forEach(p => p.style.display = 'none');
-            document.querySelectorAll('.task-item.blurred').forEach(el => el.classList.remove('blurred'));
+        // просто убираем у всех попапов класс visible
+        document.querySelectorAll('.task-menu-popup.visible').forEach(p => {
+            p.classList.remove('visible');
+        });
+        document.querySelectorAll('.task-item.blurred').forEach(el => {
+            el.classList.remove('blurred');
+        });
         }
     });
     window._calendarOutsideClickListener = true;
 }
+
 
 function toggleTaskStatus(date, index) {
     const task = tasksByDate[date][index];

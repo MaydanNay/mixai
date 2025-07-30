@@ -9,8 +9,6 @@ const monthNames = [
 
 function renderTasksList(tasks, date) {
     const container = document.getElementById('tasksContainer');
-    // container.innerHTML = '';
-
     tasks.forEach((task, index) => {
         const taskEl = document.createElement('div');
         taskEl.className = 'task-item';
@@ -70,31 +68,6 @@ function handleDateClick(selectedDate) {
         container.innerHTML = '';
         renderTasksList(filtered, selectedDate);
     }
-
-    // // Отрисовываем каждую задачу
-    // filtered.forEach(task => {
-    //     const taskEl = document.createElement('div');
-    //     taskEl.classList.add('task-item');
-
-    //     const statusClass = task.status === 'done'
-    //         ? 'done'
-    //         : task.status === 'expired'
-    //             ? 'expired'
-    //             : 'active';
-    //     taskEl.classList.add(statusClass);
-
-    //     // Основной контент задачи
-    //     taskEl.innerHTML = `
-    //         <div class="task-status"></div>
-    //         <div class="task-details">
-    //             <div class="task-title-wrapper">
-    //                 <div class="task-title">${task.title}</div>
-    //                 <div class="task-time">${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}</div>
-    //             </div>
-    //         </div>
-    //     `;
-    //     container.appendChild(taskEl);
-    // });
 }
 
 // ====== Обновление заголовка с месяцем и годом ======
