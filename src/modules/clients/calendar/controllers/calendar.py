@@ -4,6 +4,7 @@ from fastapi import status
 from pydantic import BaseModel
 from datetime import date, time
 from asyncpg import UniqueViolationError
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Request, Depends, HTTPException
 
@@ -90,8 +91,9 @@ def calendar(calendar_router: APIRouter, templates):
             raise HTTPException(500, detail=f"Ошибка БД: {e}")
         
         record = result[0]
+        payload = jsonable_encoder(dict(record))
 
-        return JSONResponse(status_code=status.HTTP_201_CREATED, content=dict(record))
+        return JSONResponse(status_code=status.HTTP_201_CREATED, content=payload)
 
 
 
