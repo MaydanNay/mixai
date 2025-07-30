@@ -210,11 +210,6 @@ window.onload = async () => {
             // если попапа нет - выходим
             if (!popupEl) return;
 
-            // Если ещё не вставляли в body - перенесём его туда
-            if (popupEl.parentElement !== document.body) {
-                document.body.appendChild(popupEl);
-            }
-
             // Рассчитаем позицию всплывашки под иконкой
             const rect = menuEl.getBoundingClientRect();
             popupEl.style.position = 'absolute';
