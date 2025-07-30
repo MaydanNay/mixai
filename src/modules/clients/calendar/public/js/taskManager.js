@@ -31,7 +31,6 @@ async function loadTasks() {
                 expanded: false
             });
         });
-        renderAllTasks();
         generateWeekDays(new Date());
     } catch (error) {
         console.error('Ошибка при загрузке задач', error);

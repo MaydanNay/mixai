@@ -165,9 +165,6 @@ window.onload = async () => {
     window.generateWeekDays = generateWeekDays;
     window.renderMonthDays = renderMonthDays;
 
-    // Показываем все задачи
-    renderAllTasks();
-
     // Делегированный обработчик для кликов по задачам
     const tasksContainer = document.getElementById('tasksContainer');
     tasksContainer.addEventListener('click', e => {
@@ -206,15 +203,21 @@ window.onload = async () => {
         if (e.target.closest('.task-menu')) {
             const menuEl  = e.target.closest('.task-menu');
             const popupEl = taskEl.querySelector('.task-menu-popup');
-
-            // если попапа нет - выходим
             if (!popupEl) return;
 
-            // Рассчитаем позицию всплывашки под иконкой
-            const rect = menuEl.getBoundingClientRect();
+            // // Если ещё не вставляли в body - перенесём его туда
+            // if (popupEl.parentElement !== document.body) {
+            //     document.body.appendChild(popupEl);
+            // }
+
+            // Рассчитываем позицию попапа внутри task-item
+            const menuRect = menuEl.getBoundingClientRect();
+            const taskRect = taskEl.getBoundingClientRect();
+            const top = menuRect.bottom - taskRect.top + 4; // 4px отступ снизу
+            const left = menuRect.right - taskRect.left - popupEl.offsetWidth; // Выравнивание по правому краю меню
             popupEl.style.position = 'absolute';
-            popupEl.style.top  = `${window.scrollY + rect.bottom + 4}px`;
-            popupEl.style.left = `${window.scrollX + rect.right - popupEl.offsetWidth}px`;
+            popupEl.style.top = `${top}px`;
+            popupEl.style.left = `${left}px`;
 
             // Показываем / прячем
             const isVisible = popupEl.classList.toggle('visible');

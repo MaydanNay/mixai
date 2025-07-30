@@ -140,7 +140,7 @@ function generateWeekDays(date) {
         dayDiv.dataset.date = formattedDate;
         dayDiv.addEventListener('click', () => handleDateClick(formattedDate));
 
-        // Контейнер для точек (всегда добавляется)
+        // Контейнер для точек
         const dotContainer = document.createElement('div');
         dotContainer.className = 'task-dots';
 
@@ -166,19 +166,35 @@ function generateWeekDays(date) {
                 dotContainer.appendChild(dot);
             }
         }
-        // Всегда добавляем контейнер с точками
         dayDiv.appendChild(dotContainer);
         weekDaysContainer.appendChild(dayDiv);
     }
     updateMonthYearTitle(date);
+
+    // Автоматический выбор сегодняшней даты или первой в неделе
+    const todayStr = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`;
+    let selectedDateEl = weekDaysContainer.querySelector(`[data-date="${todayStr}"]`);
+    if (!selectedDateEl) {
+        selectedDateEl = weekDaysContainer.querySelector('.week-days div');
+    }
+    if (selectedDateEl) {
+        const selectedDate = selectedDateEl.dataset.date;
+        selectedDateEl.classList.add('selected-date');
+        handleDateClick(selectedDate);
+    }
 }
 
 // ====== Генерация месячного календаря ======
 function renderMonthDays(date) {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const firstDayOfMonth = new Date(year, month, 1);
+    const lastDayOfMonth = new Date(year, month + 1, 0);
+    const startDay = firstDayOfMonth.getDay() || 7;
+    const daysInMonth = lastDayOfMonth.getDate();
 
-    // Показать дни недели
-    const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     daysContainer.innerHTML = '';
+    const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     dayNames.forEach(name => {
         const div = document.createElement('div');
         div.className = 'day-name';
@@ -188,14 +204,6 @@ function renderMonthDays(date) {
 
     monthDaysContainer.innerHTML = '';
 
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const firstDayOfMonth = new Date(year, month, 1);
-    const lastDayOfMonth = new Date(year, month + 1, 0);
-    const startDay = firstDayOfMonth.getDay() || 7;
-    const daysInMonth = lastDayOfMonth.getDate();
-
-    // Заполнить пустыми ячейками до начала месяца
     for (let i = 1; i < startDay; i++) {
         const emptyCell = document.createElement('div');
         emptyCell.className = 'month-day empty';
@@ -211,12 +219,11 @@ function renderMonthDays(date) {
         cell.dataset.date = formattedDate;
         cell.addEventListener('click', () => handleDateClick(formattedDate));
 
-        if ( today.getFullYear() === year && today.getMonth() === month && today.getDate() === day) {
+        if (today.getFullYear() === year && today.getMonth() === month && today.getDate() === day) {
             cell.classList.add('today');
         }
         cell.textContent = day;
 
-        // ===== Добавляем точки =====
         const tasks = tasksByDate[formattedDate];
         if (tasks && tasks.length > 0) {
             const dotContainer = document.createElement('div');
@@ -231,21 +238,105 @@ function renderMonthDays(date) {
                 dot.className = 'task-dot expired';
                 dotContainer.appendChild(dot);
             }
-
             if (hasDone) {
                 const dot = document.createElement('div');
                 dot.className = 'task-dot done';
                 dotContainer.appendChild(dot);
             }
-
             if (hasActive) {
                 const dot = document.createElement('div');
                 dot.className = 'task-dot active';
                 dotContainer.appendChild(dot);
             }
-
             cell.appendChild(dotContainer);
         }
         monthDaysContainer.appendChild(cell);
     }
+
+    // Автоматический выбор сегодняшней даты или первой в месяце
+    const todayStr = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`;
+    let selectedDateEl = monthDaysContainer.querySelector(`[data-date="${todayStr}"]`);
+    if (!selectedDateEl) {
+        selectedDateEl = monthDaysContainer.querySelector('.month-day:not(.empty)');
+    }
+    if (selectedDateEl) {
+        const selectedDate = selectedDateEl.dataset.date;
+        selectedDateEl.classList.add('selected-date');
+        handleDateClick(selectedDate);
+    }
 }
+
+// function renderMonthDays(date) {
+//     // Показать дни недели
+//     const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+//     daysContainer.innerHTML = '';
+//     dayNames.forEach(name => {
+//         const div = document.createElement('div');
+//         div.className = 'day-name';
+//         div.textContent = name;
+//         daysContainer.appendChild(div);
+//     });
+
+//     monthDaysContainer.innerHTML = '';
+
+//     const year = date.getFullYear();
+//     const month = date.getMonth();
+//     const firstDayOfMonth = new Date(year, month, 1);
+//     const lastDayOfMonth = new Date(year, month + 1, 0);
+//     const startDay = firstDayOfMonth.getDay() || 7;
+//     const daysInMonth = lastDayOfMonth.getDate();
+
+//     // Заполнить пустыми ячейками до начала месяца
+//     for (let i = 1; i < startDay; i++) {
+//         const emptyCell = document.createElement('div');
+//         emptyCell.className = 'month-day empty';
+//         monthDaysContainer.appendChild(emptyCell);
+//     }
+
+//     const today = new Date();
+//     for (let day = 1; day <= daysInMonth; day++) {
+//         const cell = document.createElement('div');
+//         cell.className = 'month-day';
+
+//         const formattedDate = `${day.toString().padStart(2, '0')}.${(month + 1).toString().padStart(2, '0')}.${year}`;
+//         cell.dataset.date = formattedDate;
+//         cell.addEventListener('click', () => handleDateClick(formattedDate));
+
+//         if ( today.getFullYear() === year && today.getMonth() === month && today.getDate() === day) {
+//             cell.classList.add('today');
+//         }
+//         cell.textContent = day;
+
+//         // ===== Добавляем точки =====
+//         const tasks = tasksByDate[formattedDate];
+//         if (tasks && tasks.length > 0) {
+//             const dotContainer = document.createElement('div');
+//             dotContainer.classList.add('task-dots');
+
+//             const hasDone = tasks.some(t => t.status === 'done');
+//             const hasExpired = tasks.some(t => t.status === 'expired');
+//             const hasActive = tasks.some(t => !t.status || t.status === 'none');
+
+//             if (hasExpired) {
+//                 const dot = document.createElement('div');
+//                 dot.className = 'task-dot expired';
+//                 dotContainer.appendChild(dot);
+//             }
+
+//             if (hasDone) {
+//                 const dot = document.createElement('div');
+//                 dot.className = 'task-dot done';
+//                 dotContainer.appendChild(dot);
+//             }
+
+//             if (hasActive) {
+//                 const dot = document.createElement('div');
+//                 dot.className = 'task-dot active';
+//                 dotContainer.appendChild(dot);
+//             }
+
+//             cell.appendChild(dotContainer);
+//         }
+//         monthDaysContainer.appendChild(cell);
+//     }
+// }

@@ -5,7 +5,6 @@
 {% endblock %}
 
 {% block extra_css %}
-    <!-- <link rel="stylesheet" href="/mixlink/basic/css/base.css"> -->
     <link rel="stylesheet" href="/calendar/css/calendar-header.css">
     <link rel="stylesheet" href="/calendar/css/calendar-week.css">
     <link rel="stylesheet" href="/calendar/css/month-year-modal.css">
@@ -68,7 +67,8 @@
     
     <div id="tasksContainer" class="tasks-container"></div>
 
-    <button class="add-task-button" onclick="openAddTaskModal()">Добавить задачу
+    <button class="add-task-button" onclick="openAddTaskModal()">
+        Добавить задачу
         <img class="add-task" src="/mixlink/basic/images/add.svg" alt="Добавить задачу">
     </button>
 
@@ -118,7 +118,8 @@
                 <h3>Время</h3>
                 <div class="time-blocks-wrapper">
                     <!-- Блок для начала -->
-                    <div class="time-block">Начало: 
+                    <div class="time-block">
+                        Начало: 
                         <div class="time-display" id="displayStartTime">--:--</div>
                         <div class="lists-wrapper">
                             <div class="hour-list carousel" id="startHourList"></div>
@@ -127,7 +128,8 @@
                     </div>
 
                     <!-- Блок для конца -->
-                    <div class="time-block">Конец:
+                    <div class="time-block">
+                        Конец:
                         <div class="time-display" id="displayEndTime">--:--</div>
                         <div class="lists-wrapper">
                             <div class="hour-list carousel" id="endHourList"></div>

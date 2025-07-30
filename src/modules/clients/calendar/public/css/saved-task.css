@@ -119,14 +119,11 @@
 }
 
 .task-menu-popup {
+    display: none;
     position: absolute;
-    /* top: 28px; */
-    top: calc(100% + 4px);
-    left: 0;
     background: #202020;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-    display: none;
     flex-direction: column;
     z-index: 10;
     overflow: hidden;
