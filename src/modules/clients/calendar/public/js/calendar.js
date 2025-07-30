@@ -158,16 +158,17 @@ window.onload = async () => {
     window.openMonthYearSelector = openMonthYearSelector;
     window.closeMonthYearSelector = closeMonthYearSelector;
 
-    // ====== Инициализация ======
+    // Инициализация календаря
     renderDayNames('month-week-days');
     generateWeekDays(currentDate);
 
     window.generateWeekDays = generateWeekDays;
     window.renderMonthDays = renderMonthDays;
 
+    // Показываем все задачи
+    renderAllTasks();
 
-
-
+    // Делегированный обработчик для кликов по задачам
     const tasksContainer = document.getElementById('tasksContainer');
     tasksContainer.addEventListener('click', e => {
         const taskEl = e.target.closest('.task-item');
@@ -175,34 +176,28 @@ window.onload = async () => {
 
         const { date, index } = taskEl.dataset;
 
-        // Клик по статусу
         if (e.target.classList.contains('task-status')) {
             toggleTaskStatus(date, index);
             return;
         }
 
-        // Редактировать
         if (e.target.classList.contains('edit-btn')) {
             editTask(date, index);
             return;
         }
 
-        // Удалить
         if (e.target.classList.contains('delete-btn')) {
             deleteTask(date, index);
             return;
         }
 
-        // Открыть / закрыть меню «три точки»
         if (e.target.closest('.task-menu')) {
             const popup = taskEl.querySelector('.task-menu-popup');
             popup.classList.toggle('visible');
             return;
         }
 
-        // Развернуть / свернуть карточку
         tasksByDate[date][index].expanded = !tasksByDate[date][index].expanded;
         renderAllTasks();
     });
-
 };

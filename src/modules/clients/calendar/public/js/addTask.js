@@ -17,13 +17,15 @@ function renderAllTasks() {
     container.innerHTML = '';
 
     // Перебираем даты в порядке возрастания
-    Object.keys(tasksByDate).sort().forEach(date => {
-        tasksByDate[date].forEach((task, index) => {
-            const taskEl = document.createElement('div');
-            taskEl.className = 'task-item';
-            taskEl.dataset.date  = date;
-            taskEl.dataset.index = index;
-            if (task.expanded) taskEl.classList.add('expanded');
+    const dates = Object.keys(tasksByDate).sort();
+    dates.forEach(date => renderTasksList(tasksByDate[date], date));
+    
+        // tasksByDate[date].forEach((task, index) => {
+        //     const taskEl = document.createElement('div');
+        //     taskEl.className = 'task-item';
+        //     taskEl.dataset.date  = date;
+        //     taskEl.dataset.index = index;
+        //     if (task.expanded) taskEl.classList.add('expanded');
 
             // // Статус (кружок)
             // const statusEl = document.createElement('div');
@@ -136,34 +138,34 @@ function renderAllTasks() {
             //     renderAllTasks();
             // };
 
-            // Собираем классы для статуса
-            let statusClass = '';
-            if (task.status === 'done') statusClass = ' done';
-            else if (task.status === 'expired') statusClass = ' expired';
+            // // Собираем классы для статуса
+    //         let statusClass = '';
+    //         if (task.status === 'done') statusClass = ' done';
+    //         else if (task.status === 'expired') statusClass = ' expired';
             
-            taskEl.innerHTML = `
-                <div class="task-status${statusClass}"></div>
-                <div class="task-details">
-                    <div class="task-title-wrapper">
-                        <div class="task-title">${task.title}</div>
-                        <div class="task-time">
-                            ${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}
-                        </div>
-                    </div>
-                    ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
-                </div>
-                ${task.expanded ? `
-                    <div class="task-menu">
-                        <div class="task-menu-popup">
-                            <button class="edit-btn">Редактировать</button>
-                            <button class="delete-btn">Удалить</button>
-                        </div>
-                    </div>
-                ` : ''}
-            `;
-            container.appendChild(taskEl);
-        });
-    });
+    //         taskEl.innerHTML = `
+    //             <div class="task-status${statusClass}"></div>
+    //             <div class="task-details">
+    //                 <div class="task-title-wrapper">
+    //                     <div class="task-title">${task.title}</div>
+    //                     <div class="task-time">
+    //                         ${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}
+    //                     </div>
+    //                 </div>
+    //                 ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
+    //             </div>
+    //             ${task.expanded ? `
+    //                 <div class="task-menu">
+    //                     <div class="task-menu-popup">
+    //                         <button class="edit-btn">Редактировать</button>
+    //                         <button class="delete-btn">Удалить</button>
+    //                     </div>
+    //                 </div>
+    //             ` : ''}
+    //         `;
+    //         container.appendChild(taskEl);
+    //     });
+    // });
 }
 
 // Закрытие меню по клику вне его
@@ -194,8 +196,8 @@ document.getElementById('saveButton').onclick = saveTask;
 // Формат даты: "YYYY-MM-DD" → "DD месяц YYYY"
 function formatDate(dateStr) {
     const months = [
-        "января","февраля","марта","апреля","мая","июня",
-        "июля","августа","сентября","октября","ноября","декабря"
+        "января", "февраля", "марта", "апреля", "мая", "июня",
+        "июля", "августа", "сентября", "октября", "ноября", "декабря"
     ];
     const [year, month, day] = dateStr.split('-');
     return `${parseInt(day)} ${months[parseInt(month) - 1]} ${year}`;

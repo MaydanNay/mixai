@@ -7,6 +7,46 @@ const monthNames = [
     'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
 ];
 
+function renderTasksList(tasks, date) {
+    const container = document.getElementById('tasksContainer');
+    // container.innerHTML = '';
+
+    tasks.forEach((task, index) => {
+        const taskEl = document.createElement('div');
+        taskEl.className = 'task-item';
+        taskEl.dataset.date  = date;
+        taskEl.dataset.index = index;
+        if (task.expanded) taskEl.classList.add('expanded');
+
+        let statusClass = '';
+        if (task.status === 'done')    statusClass = ' done';
+        else if (task.status === 'expired') statusClass = ' expired';
+
+        taskEl.innerHTML = `
+            <div class="task-status${statusClass}"></div>
+            <div class="task-details">
+                <div class="task-title-wrapper">
+                    <div class="task-title">${task.title}</div>
+                    <div class="task-time">
+                        ${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}
+                    </div>
+                </div>
+                ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
+            </div>
+            ${task.expanded ? `
+                <div class="task-menu">
+                    <div class="task-menu-popup">
+                        <button class="edit-btn">Редактировать</button>
+                        <button class="delete-btn">Удалить</button>
+                    </div>
+                </div>
+            ` : ''}
+        `;
+        container.appendChild(taskEl);
+    });
+}
+
+
 function handleDateClick(selectedDate) {
     // Сброс подсветки предыдущей даты
     document.querySelectorAll('.week-days div, .month-day').forEach(el => {
@@ -20,40 +60,41 @@ function handleDateClick(selectedDate) {
     if (selectedWeekDay) selectedWeekDay.classList.add('selected-date');
 
     // Отфильтровать и показать задачи на выбранную дату
-    const filtered = tasksByDate[selectedDate] || [];
     const container = document.getElementById('tasksContainer');
-    container.innerHTML = '';
+    const filtered = tasksByDate[selectedDate] || [];
 
     // Если нет задач - выводим сообщение и выходим
     if (!filtered.length) {
         container.innerHTML = '<p class="no-tasks">Нет задач на эту дату</p>';
-        return;
+    } else {
+        container.innerHTML = '';
+        renderTasksList(filtered, selectedDate);
     }
 
-    // Отрисовываем каждую задачу
-    filtered.forEach(task => {
-        const taskEl = document.createElement('div');
-        taskEl.classList.add('task-item');
+    // // Отрисовываем каждую задачу
+    // filtered.forEach(task => {
+    //     const taskEl = document.createElement('div');
+    //     taskEl.classList.add('task-item');
 
-        const statusClass = task.status === 'done'
-            ? 'done'
-            : task.status === 'expired'
-                ? 'expired'
-                : 'active';
-        taskEl.classList.add(statusClass);
+    //     const statusClass = task.status === 'done'
+    //         ? 'done'
+    //         : task.status === 'expired'
+    //             ? 'expired'
+    //             : 'active';
+    //     taskEl.classList.add(statusClass);
 
-        // Основной контент задачи
-        taskEl.innerHTML = `
-            <div class="task-status"></div>
-            <div class="task-details">
-                <div class="task-title-wrapper">
-                    <div class="task-title">${task.title}</div>
-                    <div class="task-time">${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}</div>
-                </div>
-            </div>
-        `;
-        container.appendChild(taskEl);
-    });
+    //     // Основной контент задачи
+    //     taskEl.innerHTML = `
+    //         <div class="task-status"></div>
+    //         <div class="task-details">
+    //             <div class="task-title-wrapper">
+    //                 <div class="task-title">${task.title}</div>
+    //                 <div class="task-time">${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}</div>
+    //             </div>
+    //         </div>
+    //     `;
+    //     container.appendChild(taskEl);
+    // });
 }
 
 // ====== Обновление заголовка с месяцем и годом ======
@@ -152,8 +193,6 @@ function generateWeekDays(date) {
     }
     updateMonthYearTitle(date);
 }
-
-
 
 // ====== Генерация месячного календаря ======
 function renderMonthDays(date) {
