@@ -1,28 +1,6 @@
 window.onload = async () => {
     await loadTasks();
 
-    document.getElementById('tasksContainer').addEventListener('click', e => {
-        // Клик по статусу
-        if (e.target.classList.contains('task-status')) {
-            const taskEl = e.target.closest('.task-item');
-            
-            // Переключаем статус
-            if (taskEl.classList.toggle('done')) {
-                taskEl.classList.remove('active', 'expired');
-            } else {
-                taskEl.classList.add('active');
-                taskEl.classList.remove('expired');
-            }
-            return;
-        }
-
-        // Клик по карточке
-        const taskEl = e.target.closest('.task-item');
-        if (taskEl) {
-            taskEl.classList.toggle('expanded');
-        }
-    });
-
     let currentDate = new Date();
     let selectedMonth = currentDate.getMonth();
     let selectedYear = currentDate.getFullYear();
@@ -186,4 +164,45 @@ window.onload = async () => {
 
     window.generateWeekDays = generateWeekDays;
     window.renderMonthDays = renderMonthDays;
+
+
+
+
+    const tasksContainer = document.getElementById('tasksContainer');
+    tasksContainer.addEventListener('click', e => {
+        const taskEl = e.target.closest('.task-item');
+        if (!taskEl) return;
+
+        const { date, index } = taskEl.dataset;
+
+        // Клик по статусу
+        if (e.target.classList.contains('task-status')) {
+            toggleTaskStatus(date, index);
+            return;
+        }
+
+        // Редактировать
+        if (e.target.classList.contains('edit-btn')) {
+            editTask(date, index);
+            return;
+        }
+
+        // Удалить
+        if (e.target.classList.contains('delete-btn')) {
+            deleteTask(date, index);
+            return;
+        }
+
+        // Открыть / закрыть меню «три точки»
+        if (e.target.closest('.task-menu')) {
+            const popup = taskEl.querySelector('.task-menu-popup');
+            popup.classList.toggle('visible');
+            return;
+        }
+
+        // Развернуть / свернуть карточку
+        tasksByDate[date][index].expanded = !tasksByDate[date][index].expanded;
+        renderAllTasks();
+    });
+
 };
