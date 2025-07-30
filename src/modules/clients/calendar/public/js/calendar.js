@@ -177,14 +177,14 @@ window.onload = async () => {
         const { date, index } = taskEl.dataset;
 
         // Статус
-        if (e.target.closest('task-status')) {
+        if (e.target.closest('.task-status')) {
             e.stopPropagation();
             toggleTaskStatus(date, index);
             return;
         }
 
         // Редактировать
-        if (e.target.closest('edit-btn')) {
+        if (e.target.closest('.edit-btn')) {
             e.stopPropagation();
             editTask(date, index);
 
@@ -195,7 +195,7 @@ window.onload = async () => {
         }
 
         // Удалить
-        if (e.target.closest('delete-btn')) {
+        if (e.target.closest('.delete-btn')) {
             e.stopPropagation();
             deleteTask(date, index);
             document.querySelectorAll('.task-menu-popup.visible').forEach(p => p.classList.remove('visible'));
