@@ -194,7 +194,6 @@ window.onload = async () => {
         if (e.target.closest('.task-menu')) {
             const popup = taskEl.querySelector('.task-menu-popup');
             popup.classList.toggle('visible');
-            taskEl.classList.toggle('blurred');
             return;
         }
 
