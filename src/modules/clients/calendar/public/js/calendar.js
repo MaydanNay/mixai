@@ -1,12 +1,6 @@
 window.onload = async () => {
     await loadTasks();
 
-    const today = new Date();
-    const formatted = `${String(today.getDate()).padStart(2,'0')}.` +
-        `${String(today.getMonth()+1).padStart(2,'0')}.` +
-        `${today.getFullYear()}`;
-    handleDateClick(formatted);
-
     const weekDaysContainer = document.getElementById('week-days');
     const monthDaysContainer = document.getElementById('monthDays');
     const monthYearTitle = document.getElementById('month-year');
