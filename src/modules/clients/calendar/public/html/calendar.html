@@ -91,10 +91,10 @@
             <textarea id="taskDescription"></textarea>
 
             <label>Дата:</label>
-            <div class="date-range-wrapper">
-                <input type="date" id="taskStartDate" placeholder="Дата начала">
+            <div class="date-range-wrapper" onclick="openDateModal()">
+                <input type="text" id="taskStartDate" placeholder="Дата начала" readonly>
                 <span class="dash">–</span>
-                <input type="date" id="taskEndDate" placeholder="Дата конца">
+                <input type="text" id="taskEndDate" placeholder="Дата конца" readonly>
                 <img src="/mixlink/basic/images/calendar-black.svg" alt="Дата" class="calendar-icon" />
             </div>
 
@@ -172,14 +172,14 @@
                 <!-- 2) единый общий контейнер списков под двумя полями -->
                 <div class="lists-wrapper">
                     <!-- для Start -->
-                    <div class="day-list carousel" id="startDayList"></div>
+                    <div class="day-list carousel"   id="startDayList"></div>
                     <div class="month-list carousel" id="startMonthList"></div>
-                    <div class="year-list carousel" id="startYearList"></div>
+                    <div class="year-list carousel"  id="startYearList"></div>
                     
                     <!-- для End -->
-                    <div class="day-list carousel" id="endDayList"></div>
+                    <div class="day-list carousel"   id="endDayList"></div>
                     <div class="month-list carousel" id="endMonthList"></div>
-                    <div class="year-list carousel" id="endYearList"></div>
+                    <div class="year-list carousel"  id="endYearList"></div>
                 </div>
 
                 <button class="confirm-btn" onclick="confirmDate()">Сохранить</button>
@@ -246,7 +246,7 @@
     <script src="/calendar/js/taskManager.js"></script>
     <script src="/calendar/js/calendar.js"></script>
     <script src="/calendar/js/month-grid.js"></script>
-    <script src="/calendar/js/addTask.js"></script>
+    <script src="/calendar/js/add-task.js"></script>
     <script src="/calendar/js/time-modal.js"></script>
     <script src="/calendar/js/data-modal.js"></script>
 {% endblock %}

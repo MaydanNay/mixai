@@ -1,5 +1,15 @@
 let tasksByDate = {};
 
+function toIsoDate(localDateStr) {
+    // если формат "DD.MM.YYYY", превратим в "YYYY-MM-DD"
+    if (/^\d{2}\.\d{2}\.\d{4}$/.test(localDateStr)) {
+        const [day, month, year] = localDateStr.split('.');
+        return `${year}-${month}-${day}`;
+    }
+    return localDateStr;
+}
+
+
 async function loadTasks() {
     try {
         const response = await fetch('/calendar/tasks', {
@@ -34,8 +44,6 @@ async function loadTasks() {
 async function saveTask() {
     const title = document.getElementById('taskTitle').value.trim();
     const description = document.getElementById('taskDescription').value.trim();
-    const startDate = document.getElementById('taskStartDate').value.trim();
-    const endDate = document.getElementById('taskEndDate').value.trim();
     const startTime = document.getElementById('taskStartTime').value.trim();
     const endTime = document.getElementById('taskEndTime').value.trim();
 
@@ -52,11 +60,17 @@ async function saveTask() {
         return;
     }
 
+    const rawStart = document.getElementById('taskStartDate').value.trim();
+    const rawEnd   = document.getElementById('taskEndDate').value.trim();
+
+    const isoStart = toIsoDate(rawStart);
+    const isoEnd = rawEnd ? toIsoDate(rawEnd) : null;
+
     const task = {
         title,
         description,
-        start_date: startDate,
-        end_date: endDate || null,
+        start_date: isoStart,
+        end_date: isoEnd || null,
         start_time: startTime,
         end_time: endTime || null,
         status: 'none'
@@ -100,22 +114,20 @@ async function editTask(date, index) {
     const newBtn = oldBtn.cloneNode();
     oldBtn.replaceWith(newBtn);
     newBtn.onclick = async () => {
-        const startDate = document.getElementById('taskStartDate').value;
-        const endDate = document.getElementById('taskEndDate').value;
-        if (endDate && endDate < startDate) {
+        const rawStart = document.getElementById('taskStartDate').value.trim();
+        const rawEnd   = document.getElementById('taskEndDate').value.trim();
+        if (rawEnd && rawEnd < rawStart) {
             showNotification("Дата окончания должна быть ≥ даты начала");
             return;
         }
+        const isoStart = toIsoDate(rawStart);
+        const isoEnd = rawEnd ? toIsoDate(rawEnd) : null;
 
         const updatedTask = {
             title: document.getElementById('taskTitle').value.trim(),
             description: document.getElementById('taskDescription').value.trim(),
-            // start_date: task.start_date.split('.').reverse().join('-'),
-            // end_date: task.end_date ? task.end_date.split('.').reverse().join('-') : null,
-            start_date: startDate,
-            end_date: endDate || null,
-            // start_time: task.start_time.split(' – ')[0],
-            // end_time: task.end_time.split(' – ')[1] || null,
+            start_date: isoStart,
+            end_date: isoEnd || null,
             start_time: document.getElementById('taskStartTime').value,
             end_time: document.getElementById('taskEndTime').value || null,
             status: task.status
