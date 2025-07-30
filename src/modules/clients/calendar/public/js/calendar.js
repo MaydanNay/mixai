@@ -1,6 +1,27 @@
 window.onload = async () => {
     await loadTasks();
 
+    document.getElementById('tasksContainer').addEventListener('click', e => {
+        // Клик по статусу
+        if (e.target.classList.contains('task-status')) {
+            const taskEl = e.target.closest('.task-item');
+            // переключаем статус
+            if (taskEl.classList.toggle('done')) {
+                taskEl.classList.remove('active', 'expired');
+            } else {
+                taskEl.classList.add('active');
+                taskEl.classList.remove('expired');
+            }
+            return;
+        }
+        
+        // Клик по карточке (но не по самому статусу)
+        const taskEl = e.target.closest('.task-item');
+        if (taskEl) {
+            taskEl.classList.toggle('expanded');
+        }
+    });
+
     const weekDaysContainer = document.getElementById('week-days');
     const monthDaysContainer = document.getElementById('monthDays');
     const monthYearTitle = document.getElementById('month-year');
@@ -357,9 +378,6 @@ window.onload = async () => {
     window.generateWeekDays = generateWeekDays;
     window.renderMonthDays = renderMonthDays;
 };
-
-
-
 
 
 function handleDateClick(selectedDate) {
