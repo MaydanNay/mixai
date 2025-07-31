@@ -32,7 +32,6 @@ window.onload = async () => {
         currentDate.setDate(currentDate.getDate() + offset * 7);
         generateWeekDays(currentDate);
     }
-
     window.changeWeek = changeWeek;
 
     // ====== Выбор месяца / года через модалку ======
@@ -79,7 +78,6 @@ window.onload = async () => {
         list.innerHTML = '';
         list.appendChild(emptyItem(className));
         list.appendChild(emptyItem(className));
-
         items.forEach((item, i) => {
             const div = document.createElement('div');
             div.classList.add(className);
@@ -93,9 +91,7 @@ window.onload = async () => {
 
     function scrollToSelected(list) {
         const selected = list.querySelector('.selected');
-        if (selected) {
-            selected.scrollIntoView({ block: 'center', behavior: 'auto' });
-        }
+        if (selected) selected.scrollIntoView({ block: 'center', behavior: 'auto' });
     }
 
     function centerClosestItem(list, isMonth = true) {
@@ -182,10 +178,8 @@ window.onload = async () => {
         if (e.target.closest('.edit-btn')) {
             e.stopPropagation();
             editTask(date, index);
-
-            // Сразу закрываем меню
+            document.querySelectorAll('.task-item.blurred').forEach(el => el.classList.remove('blurred'));
             document.querySelectorAll('.task-menu-popup.visible').forEach(p => p.classList.remove('visible'));
-            taskEl.classList.remove('blurred');
             return;
         }
 
@@ -193,33 +187,34 @@ window.onload = async () => {
         if (e.target.closest('.delete-btn')) {
             e.stopPropagation();
             deleteTask(date, index);
+            document.querySelectorAll('.task-item.blurred').forEach(el => el.classList.remove('blurred'));
             document.querySelectorAll('.task-menu-popup.visible').forEach(p => p.classList.remove('visible'));
-            taskEl.classList.remove('blurred');
             return;
         }
 
+        // Открытие меню "Три точки"
         if (e.target.closest('.task-menu')) {
+            e.stopPropagation();
             const popupEl = taskEl.querySelector('.task-menu-popup');
             if (!popupEl) return;
 
             // Закрываем все открытые попапы и убираем блюр
-            document.querySelectorAll('.task-menu-popup.visible').forEach(other => {
-                if (other !== popupEl) {
-                    other.classList.remove('visible');
-                    const otherItem = other.closest('.task-item');
-                    const otherContent = otherItem.querySelector('.task-content');
-                    if (otherContent) otherContent.classList.remove('blurred-content');
-                }
-            });
+            // document.querySelectorAll('.task-menu-popup.visible').forEach(other => {
+            //     if (other !== popupEl) {
+            //         other.classList.remove('visible');
+            //         const otherItem = other.closest('.task-item');
+            //         const otherContent = otherItem.querySelector('.task-content');
+            //         if (otherContent) otherContent.classList.remove('blurred-content');
+            //     }
+            // });
+            document.querySelectorAll('.task-item.blurred').forEach(el => el.classList.remove('blurred'));
+            document.querySelectorAll('.task-menu-popup.visible').forEach(p => p.classList.remove('visible'));
 
             // Позиционируем текущий
             popupEl.style.position = 'absolute';
             popupEl.style.top = `100%`;
-
-            // Открываем / закрываем текущий и ставим блюр
-            const isNowVisible = popupEl.classList.toggle('visible');
-            const content = taskEl.querySelector('.task-content');
-            if (content) content.classList.toggle('blurred-content', isNowVisible);
+            const isVisible = popupEl.classList.toggle('visible');
+            taskEl.classList.toggle('blurred', isVisible);
 
             return;
         }
