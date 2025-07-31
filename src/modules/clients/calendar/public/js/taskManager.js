@@ -42,8 +42,6 @@ async function loadTasks() {
 
 
 async function saveTask() {
-    LoadingOverlay.show(addTaskModal);
-
     const title = document.getElementById('taskTitle').value.trim();
     const description = document.getElementById('taskDescription').value.trim();
     const startTime = document.getElementById('taskStartTime').value.trim();
@@ -77,6 +75,8 @@ async function saveTask() {
         status: 'none'
     };
 
+    LoadingOverlay.show(addTaskModal);
+
     try {
         const response = await fetch('/calendar/tasks', {
             method: 'POST',
@@ -101,11 +101,11 @@ async function saveTask() {
 
 
 async function editTask(date, index) {
-    LoadingOverlay.show(addTaskModal);
     const task = tasksByDate[date][index];
 
     // Открываем модалку и заполняем поля
     openAddTaskModal();
+    LoadingOverlay.show(addTaskModal);
 
     document.getElementById('taskTitle').value = task.title;
     document.getElementById('taskDescription').value = task.description || '';
@@ -161,7 +161,7 @@ async function editTask(date, index) {
 
 async function deleteTask(date, index) {
     if (!confirm("Удалить эту задачу?")) return;
-    LoadingOverlay.show(addTaskModal);
+    LoadingOverlay.show();
 
     const task = tasksByDate[date][index];
     try {
@@ -179,6 +179,6 @@ async function deleteTask(date, index) {
         showNotification('Ошибка при удалении задачи');
         console.error(error);
     } finally {    
-        LoadingOverlay.hide(addTaskModal);
+        LoadingOverlay.hide();
     }
 }
