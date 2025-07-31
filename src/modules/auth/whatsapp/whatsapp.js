@@ -7,7 +7,7 @@ const winston = require('winston');
 
 // в whatsapp.js, перед созданием логгера
 if (!fs.existsSync('logs')) fs.mkdirSync('logs');
-const SESSION_DIR = path.resolve(__dirname, 'wa_session');
+const SESSION_DIR = '/app/wa_session';
 if (!fs.existsSync(SESSION_DIR)) fs.mkdirSync(SESSION_DIR, { recursive: true });
 
 // Настройка логгера Winston
