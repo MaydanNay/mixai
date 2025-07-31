@@ -155,7 +155,7 @@ p#modal-product-description {
     background-color: rgba(92, 92, 92, 0.2); 
 }
 
-/* .shop-item {
+.shop-item {
     width: 180px;
     height: 230px;
     background-color: rgba(255, 255, 255, 0.1);
@@ -166,14 +166,12 @@ p#modal-product-description {
     align-items: center;
     transition: background 0.3s ease;
     cursor: pointer;
-} */
-
+}
 .shop-item img {
     max-width: 100%;
     height: auto;
     border-radius: 15px;
 }
-
 .shop-item:hover {
     background-color: rgba(92, 92, 92, 0.2);
 }
