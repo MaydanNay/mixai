@@ -78,7 +78,7 @@ client.on('ready', () => {
      // Чаты
      client.getChats().then(chats => {
           // chats — массив Chat: { id, name, unreadCount, timestamp, ... }
-          logger.info(`Чатов в сессии: ${chats.length}`);
+          logger.info(`Чатов в сессии: ${chats}`);
      });
 
      // История переписки
@@ -86,7 +86,6 @@ client.on('ready', () => {
           const chat = chats.find(c => c.id._serialized === '79161234567-123456@g.us');
           if (chat) {
                chat.fetchMessages({ limit: 50 }).then(messages => {
-                    // последние 50 сообщений в этом чате
                     logger.info(messages);
                });
           }
@@ -154,11 +153,11 @@ app.get('/wa/success', (req, res) => {
                <head>
                     <meta charset="UTF-8">
                     <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
-                    <title>WhatsApp Ready</title>
+                    <title>WhatsApp</title>
                </head>
                <body style="text-align:center;font-family:sans-serif;padding:2rem">
-                    <h2>✅ WhatsApp client is ready!</h2>
-                    <p>Сессия сохранена, QR-код больше не нужен.</p>
+                    <h2>🎉 Авторизация прошла успешно!</h2>
+                    <p>Теперь можно работать с WhatsApp-клиентом</p>
                </body>
           </html>
      `);
