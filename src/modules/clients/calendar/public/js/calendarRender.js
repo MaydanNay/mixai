@@ -10,7 +10,7 @@ const monthNames = [
 
 function renderTasksList(tasks, date) {
     const container = document.getElementById('tasksContainer');
-    
+
     tasks.forEach((task, index) => {
         const taskEl = document.createElement('div');
         taskEl.className = 'task-item';
@@ -23,8 +23,8 @@ function renderTasksList(tasks, date) {
         else if (task.status === 'expired') statusClass = ' expired';
 
         taskEl.innerHTML = `
+            <div class="task-status${statusClass}"></div>
             <div class="task-content">
-                <div class="task-status${statusClass}"></div>
                 <div class="task-details">
                     <div class="task-title-wrapper">
                         <div class="task-title">${task.title}</div>

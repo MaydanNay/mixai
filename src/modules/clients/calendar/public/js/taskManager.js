@@ -102,10 +102,7 @@ async function saveTask() {
 
 async function editTask(date, index) {
     const task = tasksByDate[date][index];
-
-    // Открываем модалку и заполняем поля
     openAddTaskModal();
-    LoadingOverlay.show(addTaskModal);
 
     document.getElementById('taskTitle').value = task.title;
     document.getElementById('taskDescription').value = task.description || '';
@@ -119,16 +116,16 @@ async function editTask(date, index) {
     // const newBtn = oldBtn.cloneNode();
     // oldBtn.replaceWith(newBtn);
     const saveBtn = document.getElementById('saveButton');
-    saveBtn.onclick = async () => {
+    saveBtn.addEventListener('click', async () => {
         const rawStart = document.getElementById('taskStartDate').value.trim();
         const rawEnd = document.getElementById('taskEndDate').value.trim();
         if (rawEnd && rawEnd < rawStart) {
             showNotification("Дата окончания должна быть ≥ даты начала");
             return;
         }
+
         const isoStart = toIsoDate(rawStart);
         const isoEnd = rawEnd ? toIsoDate(rawEnd) : null;
-
         const updatedTask = {
             title: document.getElementById('taskTitle').value.trim(),
             description: document.getElementById('taskDescription').value.trim(),
@@ -138,6 +135,8 @@ async function editTask(date, index) {
             end_time: document.getElementById('taskEndTime').value || null,
             status: task.status
         };
+
+        LoadingOverlay.show(addTaskModal);
 
         try {
             const response = await fetch(`/calendar/tasks/${task.task_id}`, {
@@ -155,7 +154,7 @@ async function editTask(date, index) {
         } finally {    
             LoadingOverlay.hide(addTaskModal);
         }
-    };
+    });
 }
 
 
