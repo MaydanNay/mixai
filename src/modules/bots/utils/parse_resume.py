@@ -20,10 +20,10 @@ def parse_document(file_path):
 
     if ext == '.pdf':
         with open(file_path, 'rb') as file:
-            reader = PyPDF2.PdfFileReader(file)
+            reader = PyPDF2.PdfReader(file)  # Заменили PdfFileReader на PdfReader
             text = ''
-            for page in range(reader.numPages):
-                text += reader.getPage(page).extractText()
+            for page in reader.pages:  # Итерируемся по reader.pages
+                text += page.extract_text()  # Используем extract_text()
         return text
 
     elif ext == '.docx':
@@ -41,7 +41,7 @@ def parse_document(file_path):
 # Пример использования
 if __name__ == "__main__":
     try:
-        text = parse_document('path/to/resume.pdf')
+        text = parse_document('src/modules/bots/utils/obrazec_rez.pdf')
         print(text)
     except Exception as e:
         print(f"Ошибка: {e}")

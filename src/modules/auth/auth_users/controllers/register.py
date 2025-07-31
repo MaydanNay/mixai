@@ -1,9 +1,7 @@
-import os
 import uuid
 import logging
 from passlib.context import CryptContext
 from fastapi import APIRouter, Request, Form
-from datetime import datetime, timezone, timedelta
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
