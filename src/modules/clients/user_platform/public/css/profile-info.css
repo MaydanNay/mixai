@@ -139,15 +139,26 @@
     display: flex;           /* чтобы button.logout занял всю ширину */
 }
 
-/* Сброс отступов формы, чтобы кнопка точно растянулась */
 .switch-business-form {
     margin: 0;
     padding: 0;
     width: 100%;
-    max-width: 383px;  /* чтобы совпадало с #contracts-button и #logout-button */
+    max-width: 383px;
 }
 
 /* Кнопка внутри формы унаследует .action-button, но явно задаём 100% */
-.switch-business-form .action-button {
+/* .switch-business-form .action-button { */
+    /* width: 100%; */
+/* } */
+
+.switch-manager-form {
+    margin: 0;
+    padding: 0;
     width: 100%;
+    max-width: 383px;
 }
+
+/* Кнопка внутри формы унаследует .action-button, но явно задаём 100% */
+/* .switch-business-form .action-button {
+    width: 100%;
+} */
