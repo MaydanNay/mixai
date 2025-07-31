@@ -1,10 +1,10 @@
 window.onload = async () => {
     await loadTasks();
 
+    let isWeekView = true;
     let currentDate = new Date();
     let selectedMonth = currentDate.getMonth();
     let selectedYear = currentDate.getFullYear();
-    let isWeekView = true;
 
     // ====== Переключение между неделей и месяцем ======
     function toggleCalendarView() {
@@ -170,7 +170,7 @@ window.onload = async () => {
         // Статус
         if (e.target.closest('.task-status')) {
             e.stopPropagation();
-            toggleTaskStatus(date, index);
+            toggleTaskStatus(date, index, isWeekView, currentDate);
             return;
         }
 

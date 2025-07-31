@@ -25,7 +25,7 @@ if (!window._calendarOutsideClickListener) {
 }
 
 
-function toggleTaskStatus(date, index) {
+function toggleTaskStatus(date, index, isWeekView, currentDate) {
     const task = tasksByDate[date][index];
     if (task.status === 'none') {
         task.status = 'done';
@@ -44,6 +44,17 @@ function toggleTaskStatus(date, index) {
 }
 
 document.getElementById('saveButton').onclick = saveTask;
+
+
+
+
+
+
+
+
+
+
+
 
 // Формат даты: "YYYY-MM-DD" → "DD месяц YYYY"
 function formatDate(dateStr) {
