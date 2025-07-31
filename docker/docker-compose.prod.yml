@@ -25,15 +25,21 @@ services:
         restart: unless-stopped
 
     whatsapp:
-        build: ./whatsapp
-        container_name: wa-server
+        build: 
+            context: ../src/modules/auth/whatsapp
+            dockerfile: Dockerfile
+        container_name: wa
         ports:
             - "8070:8070"
-        
+        volumes:
+            - ./wa_session:/app/wa_session
+            - ./logs/whatsapp:/app/logs
+
     app:
         build:
             context: ..
             dockerfile: docker/Dockerfile
+        container_name: app
         ports: 
             - "8000:8080"
         env_file:
@@ -53,5 +59,3 @@ services:
             - ./wa_session:/data/wa_session
 volumes:
     prod_pgdata:
-
-
