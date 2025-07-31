@@ -26,6 +26,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
         """, params=(manager_id,))
         row = rows[0] if rows else None
         businesses_list = row["businesses"] if row else []
+        logging.info(f"=== {businesses_list} ===")
         businesses_count = len(businesses_list)
 
         return templates.TemplateResponse("manager-dashboard.html", {
@@ -47,15 +48,16 @@ def manager_dashboard(manager_router: APIRouter, templates):
         """, params=(manager_id,))
         row = rows[0] if rows else None
 
-        businesses = []
+        business = []
         businesses_list = row["businesses"] if row else []
-        for b in businesses_list:
-            businesses.append({
-                "business_id": b.get("business_id"),
-                "business_name": b.get("business_name"),
-                "business_phone":b.get("business_phone"),
-            })
+        if businesses_list:
+            for b in businesses_list:
+                business.append({
+                    "business_id": b.get("business_id"),
+                    "business_name": b.get("business_name"),
+                    "business_phone": b.get("business_phone"),
+                })
 
         return templates.TemplateResponse("manager-businesses.html", {
-            "request": request, "businesses": businesses, "user": current_user, "is_owner": is_owner
+            "request": request, "businesses": business, "user": current_user, "is_owner": is_owner
         })
