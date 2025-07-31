@@ -1,14 +1,16 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode');
 const winston = require('winston');
-const path = require('path');
 
 // в whatsapp.js, перед созданием логгера
-const fs = require('fs');
 if (!fs.existsSync('logs')) fs.mkdirSync('logs');
+const SESSION_DIR = path.resolve(__dirname, 'wa_session');
+if (!fs.existsSync(SESSION_DIR)) fs.mkdirSync(SESSION_DIR, { recursive: true });
 
-// 1. Настройка логгера Winston
+// Настройка логгера Winston
 const logger = winston.createLogger({
      level: 'debug',
      format: winston.format.combine(
@@ -29,9 +31,9 @@ const PORT = 8070;
 const QR_PATH = '/wa/qr';
 let lastQrDataUrl = null;
 
-// 1) Настраиваем WhatsApp‑клиент
+// Настраиваем WhatsApp‑клиент
 const client = new Client({
-     authStrategy: new LocalAuth(),
+     authStrategy: new LocalAuth({ dataPath: SESSION_DIR }),
      puppeteer: { 
           headless: true, 
           executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
@@ -39,7 +41,7 @@ const client = new Client({
      }
 });
 
-// 2) Получаем QR и конвертим в DataURL
+// Получаем QR и конвертим в DataURL
 client.on('qr', qr => {
      qrcode.toDataURL(qr).then(url => {
           lastQrDataUrl = url;
@@ -57,12 +59,12 @@ client.on('auth_failure', msg => {
      logger.warn('Authentication failure', { message: msg });
 });
 
-// 3) Когда сессия готова
+// Когда сессия готова
 client.on('ready', () => {
      logger.info('✅ WhatsApp client is ready');
 });
 
-// 4) Обработка входящих сообщений
+// Обработка входящих сообщений
 client.on('message', msg => {
      logger.debug('Incoming message', { from: msg.from, body: msg.body });
      if (msg.body.toLowerCase() === 'hi') {
@@ -72,10 +74,10 @@ client.on('message', msg => {
      }
 });
 
-// 5) Инициализируем клиента
+// Инициализируем клиента
 client.initialize();
 
-// 6) Эндпоинт для показа QR в браузере
+// Эндпоинт для показа QR в браузере
 app.get(QR_PATH, (req, res) => {
      if (!lastQrDataUrl) {
           logger.warn('QR requested before generation');
@@ -88,7 +90,7 @@ app.get(QR_PATH, (req, res) => {
                     <meta charset="UTF-8">
                     <title>WhatsApp QR</title>
                     <style>
-                         body { text-align:center;font-family:sans-serif; padding:2rem; }
+                         body { text-align:center; font-family:sans-serif; padding:2rem; }
                          img { margin-top:1rem; }
                     </style>
                </head>
@@ -100,12 +102,12 @@ app.get(QR_PATH, (req, res) => {
      `);
 });
 
-// 7) Запускаем веб‑сервер
+// Запускаем веб‑сервер
 app.listen(PORT, '0.0.0.0', () => {
      logger.info(`Express server listening at http://localhost:${PORT}${QR_PATH}`);
 });
 
-// 8) Функция отправки сообщения (если нужна где-то ещё)
+// Функция отправки сообщения (если нужна где-то ещё)
 async function sendMessage(toNumber, text) {
      try {
           const chatId = `${toNumber}@c.us`;
