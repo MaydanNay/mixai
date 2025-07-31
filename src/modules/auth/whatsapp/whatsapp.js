@@ -2,6 +2,7 @@ const express = require('express');
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode');
 const winston = require('winston');
+const path = require('path');
 
 // в whatsapp.js, перед созданием логгера
 const fs = require('fs');
@@ -31,7 +32,11 @@ let lastQrDataUrl = null;
 // 1) Настраиваем WhatsApp‑клиент
 const client = new Client({
      authStrategy: new LocalAuth(),
-     puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] }
+     puppeteer: { 
+          headless: true, 
+          executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
+          args: ['--no-sandbox', '--disable-setuid-sandbox'] 
+     }
 });
 
 // 2) Получаем QR и конвертим в DataURL
