@@ -7,11 +7,11 @@
     color: #fff;
     padding: 15px 15px 15px 15px; 
     margin: 8px 20px;
-    border-radius: 25px;
+    border-radius: 20px;
     overflow: visible;
     cursor: pointer;
     transition: all 0.3s ease;
-    width: 312px;
+    /* width: 312px; */
     left: 31px;
 }
 .task-item.expanded {

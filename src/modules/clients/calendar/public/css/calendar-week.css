@@ -13,7 +13,7 @@
 
 /* Только для недельного */
 #weekCalendar .week-days div {
-  width: 50px; 
+  width: 14%; 
   flex-shrink: 0;
   flex: none;
   scroll-snap-align: start;
