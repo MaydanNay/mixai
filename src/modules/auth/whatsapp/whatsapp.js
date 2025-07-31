@@ -52,6 +52,7 @@ client.on('qr', qr => {
 // Пользователь отсканировал (аутентификация успешна)
 client.on('authenticated', session => {
      logger.info('WhatsApp authenticated', { session });
+     lastQrDataUrl = null;
 });
 
 // Ошибка аутентификации (например, неправильный QR или тайм-аут)
@@ -62,6 +63,7 @@ client.on('auth_failure', msg => {
 // Когда сессия готова
 client.on('ready', () => {
      logger.info('✅ WhatsApp client is ready');
+     lastQrDataUrl = null;
 });
 
 // Обработка входящих сообщений
@@ -79,27 +81,41 @@ client.initialize();
 
 // Эндпоинт для показа QR в браузере
 app.get(QR_PATH, (req, res) => {
-     if (!lastQrDataUrl) {
-          logger.warn('QR requested before generation');
-          return res.send('QR ещё не сгенерирован. Подождите пару секунд после старта.');
+     if (lastQrDataUrl) {
+          return res.send(`
+               <!DOCTYPE html>
+               <html lang="ru">
+                    <head>
+                         <meta charset="UTF-8">
+                         <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
+                         <title>WhatsApp QR</title>
+                         <style>
+                              body { text-align:center; font-family:sans-serif; padding:2rem; }
+                              img { margin-top:1rem; }
+                         </style>
+                    </head>
+                    <body>
+                         <h2>Сканируйте QR‑код в WhatsApp</h2>
+                         <img src="${lastQrDataUrl}" alt="WhatsApp QR">
+                    </body>
+               </html>
+          `);
+     } else {
+          return res.send(`
+               <!DOCTYPE html>
+               <html lang="ru">
+                    <head>
+                         <meta charset="UTF-8">
+                         <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
+                         <title>WhatsApp Ready</title>
+                    </head>
+                    <body style="text-align:center;font-family:sans-serif;padding:2rem">
+                         <h2>✅ WhatsApp client is ready!</h2>
+                         <p>Сессия сохранена, QR-код больше не нужен.</p>
+                    </body>
+               </html>
+          `);
      }
-     res.send(`
-          <!DOCTYPE html>
-          <html lang="ru">
-               <head>
-                    <meta charset="UTF-8">
-                    <title>WhatsApp QR</title>
-                    <style>
-                         body { text-align:center; font-family:sans-serif; padding:2rem; }
-                         img { margin-top:1rem; }
-                    </style>
-               </head>
-               <body>
-                    <h2>Сканируйте QR‑код в WhatsApp</h2>
-                    <img src="${lastQrDataUrl}" alt="WhatsApp QR">
-               </body>
-          </html>
-     `);
 });
 
 // Запускаем веб‑сервер
