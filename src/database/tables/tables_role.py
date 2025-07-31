@@ -103,7 +103,7 @@ CREATE_managers_TABLE = """
         manager_profile_cover_image TEXT,
         manager_profile_avatar_image TEXT,
 
-        businesses JSONB DEFAULT '[]'::jsonb
+        businesses JSONB DEFAULT '[]'::jsonb,
         
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

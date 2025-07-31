@@ -13,9 +13,8 @@ def manager_dashboard(manager_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
             return RedirectResponse(url="/manager/login", status_code=303)
 
-        role = current_user.get("role")
-        if role != "manager":
-            logging.info(f"Доступ в личный кабинет менеджера доступен только manager")
+        if current_user.get("role") != "manager":
+            logging.info("Доступ в личный кабинет менеджера доступен только manager")
             return RedirectResponse(url="/manager/login", status_code=303)
         
         manager_id = str(current_user.get("manager_id"))
