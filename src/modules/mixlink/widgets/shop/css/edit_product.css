@@ -288,9 +288,9 @@
 }
 
 #shop-editor-add-more {
-  display: inline-flex;    /* чтобы иконка/текст центрировались */
-  width: 70px;
-  height: 70px;
+  display: inline-flex;
+  min-width: 70px;
+  min-height: 70px;
   background: #1b1b1b;
   border-radius: 12px;
   cursor: pointer;
@@ -299,12 +299,9 @@
   border: 1px solid #3a3a3a;
   z-index: 99;
 }
-
 #shop-editor-add-more:hover {
   background-color: #292929;
 }
-
-/* Иконка внутри кнопки */
 #shop-editor-add-more img {
   width: 32px;
   height: 32px;
