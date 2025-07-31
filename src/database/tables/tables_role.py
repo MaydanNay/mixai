@@ -1,73 +1,73 @@
 import logging
 
 CREATE_users_TABLE = """
-CREATE TABLE IF NOT EXISTS role.users (
-    id SERIAL PRIMARY KEY,
-    role VARCHAR(20) NOT NULL,
-    mxr VARCHAR(60) NOT NULL,
-    
-    is_manager BOOL DEFAULT FALSE,
-    manager_id UUID UNIQUE,
+    CREATE TABLE IF NOT EXISTS role.users (
+        id SERIAL PRIMARY KEY,
+        role VARCHAR(20) NOT NULL,
+        mxr VARCHAR(60) NOT NULL,
+        
+        is_manager BOOL DEFAULT FALSE,
+        manager_id UUID UNIQUE,
 
-    is_business BOOL DEFAULT FALSE,
-    business_id UUID UNIQUE,
-    
-    user_id UUID NOT NULL UNIQUE,
-    user_name VARCHAR(255) NOT NULL,
-    user_phone VARCHAR(20) NOT NULL UNIQUE,
-    user_email VARCHAR(255),
-    user_city VARCHAR(100),
-    user_password TEXT NOT NULL,
-    user_profile_avatar_image TEXT,
-    user_profile_cover_image TEXT,
-    user_profile_cover_position TEXT DEFAULT '0px 0px',
+        is_business BOOL DEFAULT FALSE,
+        business_id UUID UNIQUE,
+        
+        user_id UUID NOT NULL UNIQUE,
+        user_name VARCHAR(255) NOT NULL,
+        user_phone VARCHAR(20) NOT NULL UNIQUE,
+        user_email VARCHAR(255),
+        user_city VARCHAR(100),
+        user_password TEXT NOT NULL,
+        user_profile_avatar_image TEXT,
+        user_profile_cover_image TEXT,
+        user_profile_cover_position TEXT DEFAULT '0px 0px',
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
 """
 
 CREATE_businesses_TABLE = """
-CREATE TABLE IF NOT EXISTS role.businesses (
-    id SERIAL PRIMARY KEY,
-    role VARCHAR(20) NOT NULL DEFAULT 'business',
-    mxr VARCHAR(60) NOT NULL,
-    manager TEXT,
+    CREATE TABLE IF NOT EXISTS role.businesses (
+        id SERIAL PRIMARY KEY,
+        role VARCHAR(20) NOT NULL DEFAULT 'business',
+        mxr VARCHAR(60) NOT NULL,
+        manager JSONB DEFAULT '{}'::jsonb,
 
-    user_id UUID NOT NULL UNIQUE,
-    business_owner_name VARCHAR(255),
-    business_owner_phone VARCHAR(20),
-    
-    agent_id TEXT,
-    business_id UUID NOT NULL UNIQUE,
-    business_name VARCHAR(255) NOT NULL,
-    business_phone VARCHAR(20) NOT NULL UNIQUE,
-    business_email VARCHAR(255),
-    business_city VARCHAR(100),
-    business_password TEXT NOT NULL,
-    
-    business_niche TEXT,
-    business_description TEXT,
-    business_address TEXT,
-    business_days TEXT,
-    business_hours TEXT,
-    business_delivery TEXT,
-    business_payment TEXT,
-    business_payment_type TEXT,
-    
-    business_phone_2 VARCHAR(20),
-    business_website TEXT,
-    business_instagram TEXT,
-    business_whatsapp TEXT,
-    business_telegram TEXT,
+        user_id UUID NOT NULL UNIQUE,
+        business_owner_name VARCHAR(255),
+        business_owner_phone VARCHAR(20),
+        
+        agent_id TEXT,
+        business_id UUID NOT NULL UNIQUE,
+        business_name VARCHAR(255) NOT NULL,
+        business_phone VARCHAR(20) NOT NULL UNIQUE,
+        business_email VARCHAR(255),
+        business_city VARCHAR(100),
+        business_password TEXT NOT NULL,
+        
+        business_niche TEXT,
+        business_description TEXT,
+        business_address TEXT,
+        business_days TEXT,
+        business_hours TEXT,
+        business_delivery TEXT,
+        business_payment TEXT,
+        business_payment_type TEXT,
+        
+        business_phone_2 VARCHAR(20),
+        business_website TEXT,
+        business_instagram TEXT,
+        business_whatsapp TEXT,
+        business_telegram TEXT,
 
-    business_profile_avatar_image TEXT,
-    business_profile_cover_image TEXT,
-    business_profile_cover_position TEXT DEFAULT '0px 0px',
+        business_profile_avatar_image TEXT,
+        business_profile_cover_image TEXT,
+        business_profile_cover_position TEXT DEFAULT '0px 0px',
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
 """
 CREATE_businesses_TRIGGER = """
     DO $$
@@ -87,25 +87,27 @@ CREATE_businesses_TRIGGER = """
 
 
 CREATE_managers_TABLE = """
-CREATE TABLE IF NOT EXISTS role.managers (
-    id SERIAL PRIMARY KEY,
-    role VARCHAR(20) NOT NULL DEFAULT 'manager',
-    mxr VARCHAR(60) NOT NULL,
-    user_id UUID NOT NULL UNIQUE,
+    CREATE TABLE IF NOT EXISTS role.managers (
+        id SERIAL PRIMARY KEY,
+        role VARCHAR(20) NOT NULL DEFAULT 'manager',
+        mxr VARCHAR(60) NOT NULL,
+        user_id UUID NOT NULL UNIQUE,
 
-    manager_id UUID NOT NULL UNIQUE,
-    manager_name VARCHAR(255) NOT NULL,
-    full_name VARCHAR(255),
-    manager_phone VARCHAR(20) NOT NULL UNIQUE,
-    manager_email VARCHAR(255),
-    manager_city VARCHAR(100),
-    manager_password TEXT NOT NULL,
-    manager_profile_cover_image TEXT,
-    manager_profile_avatar_image TEXT,
-    
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+        manager_id UUID NOT NULL UNIQUE,
+        manager_name VARCHAR(255) NOT NULL,
+        full_name VARCHAR(255),
+        manager_phone VARCHAR(20) NOT NULL UNIQUE,
+        manager_email VARCHAR(255),
+        manager_city VARCHAR(100),
+        manager_password TEXT NOT NULL,
+        manager_profile_cover_image TEXT,
+        manager_profile_avatar_image TEXT,
+
+        businesses JSONB DEFAULT '[]'::jsonb
+        
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
 """
 CREATE_managers_TRIGGER = """
     DO $$

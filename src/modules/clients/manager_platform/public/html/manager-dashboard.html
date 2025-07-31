@@ -36,8 +36,8 @@
         </div>
 
         <!-- Кнопка "Мои клиенты" -->
-        <button class="clients-button">
-            Мои клиенты (0)
+        <button class="clients-button" onclick="window.location.href='/manager/businesses'">
+            Мои клиенты ({{ businesses_count }})
             <span class="right-icon">
                 <img src="/common/images/right.svg">
             </span>
@@ -49,7 +49,7 @@
         <p class="add-client-info">
             Добавьте нового клиента и расширьте свою базу - чем больше клиентов, тем выше ваш доход.
         </p>
-        <button class="add-client-card">
+        <button class="add-client-card" onclick="window.location.href='/business/register'">
             <img class="add-client-image" src="/common/images/add_client.svg" alt="Добавить клиента">
             <span class="add-client-text">Добавить<br>клиента</span>
             <span class="add-icon">

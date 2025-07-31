@@ -168,8 +168,8 @@
 }
 
 #taskDescription {
-    height: 30px;
-    min-height: 30px;
+    height: 100px;
+    min-height:50px;
     resize: vertical;
     overflow-y: auto;
 }

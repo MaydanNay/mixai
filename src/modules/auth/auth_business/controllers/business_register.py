@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -27,7 +28,8 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         owner_phone: str = Form(...),
         niche: str = Form(...),
         password: str = Form(...),
-        confirm_password: str = Form(...)
+        confirm_password: str = Form(...),
+        current_user: dict = Depends(get_current_entity)
     ):
         # Валидация данных: пароли, номер телефона
         validator = AuthValidator("/business/register")
@@ -45,6 +47,13 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 response = validate(request, owner_phone)
             if response:
                 return response
+
+        manager = {}
+        if current_user and current_user.get("role") == "manager":
+            manager = {
+                "manager_id": current_user["manager_id"],
+                "manager_name": current_user["manager_name"],
+            }
 
         role = "business"
         rows = await db_conn.execute_query("""
@@ -107,7 +116,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                             (role, manager, mxr, user_id, business_owner_name, business_owner_phone, business_id, business_name, business_phone, business_password, business_niche)
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                         RETURNING id, role, manager, mxr, business_id, business_name, business_phone;
-                    """, role, None, mxr, user_id, user_name, owner_phone, business_id, username, owner_phone, hashed_password, niche)
+                    """, role, manager, mxr, user_id, user_name, owner_phone, business_id, username, owner_phone, hashed_password, niche)
                     business_id = result[0].get('business_id')
                     logging.info(f"Успешная регистрация: business_id={business_id}, business_phone={owner_phone}")
                     
@@ -123,7 +132,6 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         INSERT INTO mxr.mixlink (role, mxr, user_id)
                         VALUES ($1, $2, $3)
                     """, role, mxr, business_id)
-
         except Exception as e:
             logging.error(f"Ошибка в транзакции регистрации: {e}")
             request.session["error"] = f"Ошибка при регистрации: {str(e)}"
