@@ -57,6 +57,6 @@ def manager_dashboard(manager_router: APIRouter, templates):
                 "business_phone":b.get("business_phone"),
             })
 
-        return templates.TemplateResponse("manager-dashboard.html", {
+        return templates.TemplateResponse("manager-businesses.html", {
             "request": request, "businesses": business, "user": current_user, "is_owner": is_owner
         })
