@@ -69,7 +69,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     async def logout(current_refresh_token: str = Cookie(None)):
         if current_refresh_token:
             try:
-                # Извлекаем jti из refresh_token
                 payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
                 jti = payload.get("jti")
                 if jti:

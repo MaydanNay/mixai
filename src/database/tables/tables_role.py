@@ -39,6 +39,7 @@ CREATE_businesses_TABLE = """
         business_owner_phone VARCHAR(20),
         
         agent_id TEXT,
+        business_tariff TEXT DEFAULT 'Spark',
         business_id UUID NOT NULL UNIQUE,
         business_name VARCHAR(255) NOT NULL,
         business_phone VARCHAR(20) NOT NULL UNIQUE,
