@@ -1,3 +1,4 @@
+import json
 import logging
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -25,7 +26,18 @@ def manager_dashboard(manager_router: APIRouter, templates):
             SELECT businesses FROM role.managers WHERE manager_id = $1
         """, params=(manager_id,))
         row = rows[0] if rows else None
-        businesses_list = row["businesses"] if row else []
+        raw = row["businesses"] if row else []
+
+        # если БД отдала строку — распарсим её, иначе оставим как есть
+        if isinstance(raw, str):
+            try:
+                businesses_list = json.loads(raw)
+            except json.JSONDecodeError:
+                logging.error("Не удалось распознать JSON в поле businesses")
+                businesses_list = []
+        else:
+            businesses_list = raw
+
         logging.info(f"=== {businesses_list} ===")
         businesses_count = len(businesses_list)
 
