@@ -35,6 +35,12 @@ function toggleTaskStatus(date, index) {
         task.status = 'none';
     }
     handleDateClick(date);
+
+    if (isWeekView) {
+        generateWeekDays(currentDate);
+    } else {
+        renderMonthDays(currentDate);
+    }
 }
 
 document.getElementById('saveButton').onclick = saveTask;
