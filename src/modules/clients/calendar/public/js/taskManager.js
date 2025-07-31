@@ -9,6 +9,13 @@ function toIsoDate(localDateStr) {
     return localDateStr;
 }
 
+// Формат даты: "YYYY-MM-DD" → "DD.MM.YYYY"
+function isoToLocal(iso) {
+    const [year, month, day] = iso.split('-');
+    return `${day}.${month}.${year}`;
+}
+
+
 async function loadTasks() {
     try {
         const response = await fetch('/calendar/tasks', {
@@ -106,8 +113,8 @@ async function editTask(date, index) {
 
     document.getElementById('taskTitle').value = task.title;
     document.getElementById('taskDescription').value = task.description || '';
-    document.getElementById('taskStartDate').value = task.start_date;
-    document.getElementById('taskEndDate').value = task.end_date || '';
+    document.getElementById('taskStartDate').value = isoToLocal(task.start_date);
+    document.getElementById('taskEndDate').value = task.end_date ? isoToLocal(task.end_date) : '';
     document.getElementById('taskStartTime').value = task.start_time;
     document.getElementById('taskEndTime').value = task.end_time || '';
 
