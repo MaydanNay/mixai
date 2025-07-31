@@ -282,7 +282,7 @@
         document.addEventListener("DOMContentLoaded", () => {
             initProductModalHandlers();
 
-            document.querySelectorAll('.shop-item').forEach(card => {
+            document.querySelectorAll('.shop-items').forEach(card => {
                 const imagesJson = card.getAttribute('data-images-json');
                 const images = imagesJson ? JSON.parse(imagesJson) : [];
                 card.addEventListener('click', () => openProductModal({

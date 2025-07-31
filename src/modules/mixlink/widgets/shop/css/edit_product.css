@@ -175,7 +175,7 @@
 .close-modal:hover img {
     filter: brightness(1.2);
 }
-
+/* 
 .shop-item {
     height: 250px;
     background: #1b1b1b;
@@ -187,7 +187,7 @@
     overflow: hidden;
     cursor: pointer;
     width: 100%;
-}
+} */
 
 .drag-handle {
     position: absolute;
