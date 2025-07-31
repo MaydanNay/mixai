@@ -24,12 +24,18 @@ def whatsapp_init(auth_router: APIRouter, templates):
     async def qr_code():
         logger.info("GET /wa/qr — forwarding to WhatsApp server")
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=5.0, follow_redirects=False) as client:
                 resp = await client.get(url)
         except httpx.RequestError as e:
             logger.error("502 Bad Gateway: cannot reach WhatsApp server", exc_info=e)
             raise HTTPException(502, detail=f"Не удалось достучаться до WhatsApp‑сервера: {e}")
         
+        # Проксируем 3xx-редиректы:
+        if 300 <= resp.status_code < 400:
+            location = resp.headers.get('location', '/wa/qr')
+            return Response(status_code=resp.status_code, headers={'Location': location})
+        
+        # Ошибки
         if resp.status_code != 200:
             logger.error("Error response from WhatsApp server", extra={"status": resp.status_code})
             raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp‑сервера")

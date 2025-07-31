@@ -130,7 +130,9 @@ app.get(QR_PATH, (req, res) => {
                </html>
                <script>
                     setInterval(() => {
-                         window.location.reload();
+                         fetch('/wa/status').then(r => r.json()).then(s => {
+                              if (s.ready) window.location = '/wa/success';
+                         });
                     }, 3000);
                </script>
           `);
@@ -139,6 +141,10 @@ app.get(QR_PATH, (req, res) => {
           <h2>Пожалуйста, подождите…</h2>
           <p>Сервер ещё инициализируется.</p>
      `);
+});
+
+app.get('/wa/status', (req, res) => {
+     res.json({ ready: isReady });
 });
 
 app.get('/wa/success', (req, res) => {
