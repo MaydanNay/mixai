@@ -1,7 +1,5 @@
 import asyncio
-import subprocess
 import logging
-import signal
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from apscheduler.triggers.interval import IntervalTrigger

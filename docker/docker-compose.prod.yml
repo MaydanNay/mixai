@@ -1,6 +1,7 @@
 services:
     db:
         image: postgres:16
+        container_name: mxr_postgres
         ports:
             - "5433:5432"
         environment:
@@ -17,6 +18,7 @@ services:
 
     qdrant:
         image: qdrant/qdrant:latest
+        container_name: mxr_qdrant
         ports:
             - "6333:6333"
         volumes:
@@ -28,7 +30,7 @@ services:
         build: 
             context: ../src/modules/auth/whatsapp
             dockerfile: Dockerfile
-        container_name: whatsapp
+        container_name: mxr_whatsapp
         ports:
             - "8070:8070"
         volumes:
@@ -41,7 +43,7 @@ services:
         build:
             context: ..
             dockerfile: docker/Dockerfile
-        container_name: app
+        container_name: mxr_app
         ports: 
             - "8000:8080"
         env_file:
