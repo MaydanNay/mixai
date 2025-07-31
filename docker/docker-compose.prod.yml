@@ -28,7 +28,7 @@ services:
         build: 
             context: ../src/modules/auth/whatsapp
             dockerfile: Dockerfile
-        container_name: wa
+        container_name: whatsapp
         ports:
             - "8070:8070"
         volumes:
