@@ -43,7 +43,7 @@ function toggleTaskStatus(date, index) {
     } else {
         task.status = 'none';
     }
-    renderAllTasks();
+    handleDateClick(date);
 }
 
 document.getElementById('saveButton').onclick = saveTask;
