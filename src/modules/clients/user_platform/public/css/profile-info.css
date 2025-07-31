@@ -130,13 +130,12 @@
     padding-top: 0px;
 }
 
-/* Внутри .profile-actions формируем одинаковый контейнер */
 .profile-actions .logout-form {
     width: 100%;
-    max-width: 383px;        /* как у ваших logout-кнопок */
-    margin: 0;               /* сбрасываем внешние отступы формы */
-    padding: 0;              /* сбрасываем внутренние отступы формы */
-    display: flex;           /* чтобы button.logout занял всю ширину */
+    max-width: 383px;
+    margin: 0;
+    padding: 0;
+    display: flex;
 }
 
 .switch-business-form {
@@ -145,20 +144,9 @@
     width: 100%;
     max-width: 383px;
 }
-
-/* Кнопка внутри формы унаследует .action-button, но явно задаём 100% */
-/* .switch-business-form .action-button { */
-    /* width: 100%; */
-/* } */
-
 .switch-manager-form {
     margin: 0;
     padding: 0;
     width: 100%;
     max-width: 383px;
 }
-
-/* Кнопка внутри формы унаследует .action-button, но явно задаём 100% */
-/* .switch-business-form .action-button {
-    width: 100%;
-} */

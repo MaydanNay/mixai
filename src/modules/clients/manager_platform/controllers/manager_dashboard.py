@@ -21,7 +21,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
         is_owner = bool(current_user.get("mxr"))
         avatar_image = current_user.get("manager_profile_avatar_image")
 
-        rows = await db_conn.conn.fetchrow("""
+        rows = await db_conn.execute_query("""
             SELECT businesses FROM mxr.mixlink WHERE manager_id = $1
         """, params=(manager_id,))
 
