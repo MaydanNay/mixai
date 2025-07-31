@@ -181,3 +181,7 @@
     filter: blur(2px) brightness(0.5);
     transition: filter 0.3s ease;
 }
+
+#tasksContainer {
+    width: calc(100% - 40px);
+}

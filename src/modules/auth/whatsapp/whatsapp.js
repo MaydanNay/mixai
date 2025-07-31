@@ -105,7 +105,7 @@ client.initialize();
 
 // Эндпоинт для показа QR в браузере
 app.get(QR_PATH, (req, res) => {
-     if (isReady) return res.redirect('/success');
+     if (isReady) return res.redirect('/wa/success');
      
      if (lastQrDataUrl) {
           return res.send(`
@@ -144,7 +144,7 @@ app.get('/wa/status', (req, res) => {
      res.json({ ready: isReady });
 });
 
-app.get('/success', (req, res) => {
+app.get('/wa/success', (req, res) => {
      res.send(`
           <!DOCTYPE html>
           <html lang="ru">

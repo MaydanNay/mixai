@@ -40,16 +40,16 @@ def whatsapp_init(auth_router: APIRouter, templates):
             logger.error("Error response from WhatsApp server", extra={"status": resp.status_code})
             raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp‑сервера")
         
-        logger.info("200 OK - returning QR HTML")
+        logger.info("200 OK — returning QR HTML")
 
         return Response(content=resp.content, media_type="text/html")
     
-    @auth_router.get("/success", response_class=Response)
+    @auth_router.get("/wa/success", response_class=Response)
     async def success_page():
-        logger.info("GET /success - forwarding to WhatsApp server")
+        logger.info("GET /wa/success — forwarding to WhatsApp server")
         try:
             async with httpx.AsyncClient(timeout=5.0, follow_redirects=True) as client:
-                resp = await client.get(f"http://{host}:{port}/success")
+                resp = await client.get(f"http://{host}:{port}/wa/success")
         except httpx.RequestError as e:
             logger.error("502 Bad Gateway: cannot reach WhatsApp server", exc_info=e)
             raise HTTPException(502, detail=str(e))
