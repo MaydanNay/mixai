@@ -2,12 +2,12 @@
 # import PyPDF2
 # import docx
 # import textract
-# from striprtf.striprtf import rtf_to_text
-# from odf.opendocument import load
-# from odf.text import P
+# # from striprtf.striprtf import rtf_to_text
+# # from odf.opendocument import load
+# # from odf.text import P
 # from bs4 import BeautifulSoup
-# import pytesseract
-# from pdf2image import convert_from_path
+# # import pytesseract
+# # from pdf2image import convert_from_path
 
 # def parse_document(file_path):
 #     """
@@ -32,10 +32,10 @@
 #                 for page in reader.pages:
 #                     text += page.extract_text()
 
-#             pages = convert_from_path(file_path)
-#             text = ''
-#             for page in pages:
-#                 text += pytesseract.image_to_string(page)
+#             # pages = convert_from_path(file_path)
+#             # text = ''
+#             # for page in pages:
+#             #     text += pytesseract.image_to_string(page)
 #             return text
 
 #         elif ext == '.docx':
@@ -52,16 +52,16 @@
 #                 text = file.read()
 #             return text
 
-#         elif ext == '.rtf':
-#             with open(file_path, 'r') as file:
-#                 rtf = file.read()
-#             text = rtf_to_text(rtf)
-#             return text
+#         # elif ext == '.rtf':
+#         #     with open(file_path, 'r') as file:
+#         #         rtf = file.read()
+#         #     text = rtf_to_text(rtf)
+#         #     return text
 
-#         elif ext == '.odt':
-#             doc = load(file_path)
-#             text = '\n'.join([para.text for para in doc.getElementsByType(P)])
-#             return text
+#         # elif ext == '.odt':
+#         #     doc = load(file_path)
+#         #     text = '\n'.join([para.text for para in doc.getElementsByType(P)])
+#         #     return text
 
 #         elif ext == '.html':
 #             with open(file_path, 'r', encoding='utf-8') as file:
@@ -71,14 +71,13 @@
 
 #         else:
 #             raise ValueError(f"Неподдерживаемый формат файла: {ext}")
-
 #     except Exception as e:
 #         raise ValueError(f"Ошибка при обработке файла {file_path}: {str(e)}")
 
 # # Пример использования
 # if __name__ == "__main__":
 #     try:
-#         text = parse_document('src/modules/bots/utils/obrazec_rez.pdf')
+#         text = parse_document('src/modules/bots/utils/test.pdf')
 #         print(text)
 #     except Exception as e:
 #         print(f"Ошибка: {e}")
