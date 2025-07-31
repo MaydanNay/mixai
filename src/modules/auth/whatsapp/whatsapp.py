@@ -17,13 +17,17 @@ console_handler.setFormatter(logging.Formatter(
 ))
 logger.addHandler(console_handler)
 
+host = os.getenv("WHA_HOST", "127.0.0.1")
+port = os.getenv("WHA_PORT", "8070")
+url = f"http://{host}:{port}/wa/qr"
+
 def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.get("/wa/qr", response_class=Response)
     async def qr_code():
         logger.info("GET /wa/qr — forwarding to WhatsApp server")
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
-                resp = await client.get("http://127.0.0.1:8070/wa/qr")
+                resp = await client.get(url)
         except httpx.RequestError as e:
             logger.error("502 Bad Gateway: cannot reach WhatsApp server", exc_info=e)
             raise HTTPException(502, detail=f"Не удалось достучаться до WhatsApp‑сервера: {e}")

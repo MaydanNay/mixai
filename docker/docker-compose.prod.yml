@@ -24,6 +24,12 @@ services:
             - ../src/qdrant/qdrant.yaml:/qdrant/config.yaml
         restart: unless-stopped
 
+    whatsapp:
+        build: ./whatsapp
+        container_name: wa-server
+        ports:
+            - "8070:8070"
+        
     app:
         build:
             context: ..
@@ -34,9 +40,12 @@ services:
             - ../src/config/.env.production
         environment:
             - ENV=product
+            - WHA_HOST=whatsapp
+            - WHA_PORT=8070
         depends_on:
             - db
             - qdrant
+            - whatsapp
         volumes:
             - ./uploads_business:/app/.uploads/business
             - ./uploads_manager:/app/.uploads/manager
