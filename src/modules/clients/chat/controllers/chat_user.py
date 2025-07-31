@@ -22,7 +22,7 @@ from src.modules.auth.auth_mixai.utils.unified_verification import get_current_e
 from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
 
 # Создаём все возможные папки раз и навсегда
-BASE_UPLOAD = ".uploads/business/chats"
+BASE_UPLOAD = ".uploads/user/chats"
 for d in SUBDIRS.values():
     os.makedirs(os.path.join(BASE_UPLOAD, d), exist_ok=True)
 

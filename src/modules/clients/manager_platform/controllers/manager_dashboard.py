@@ -49,14 +49,14 @@ def manager_dashboard(manager_router: APIRouter, templates):
         row = rows[0] if rows else None
 
         business = []
-        businesses_list = row["businesses"] if row else []
-        if businesses_list:
-            for b in businesses_list:
-                business.append({
-                    "business_id": b.get("business_id"),
-                    "business_name": b.get("business_name"),
-                    "business_phone": b.get("business_phone"),
-                })
+        # businesses_list = row["businesses"] if row else []
+        # if businesses_list:
+        #     for b in businesses_list:
+        #         business.append({
+        #             "business_id": b.get("business_id"),
+        #             "business_name": b.get("business_name"),
+        #             "business_phone": b.get("business_phone"),
+        #         })
 
         return templates.TemplateResponse("manager-businesses.html", {
             "request": request, "businesses": business, "user": current_user, "is_owner": is_owner
