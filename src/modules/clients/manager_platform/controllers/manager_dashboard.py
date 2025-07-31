@@ -28,7 +28,6 @@ def manager_dashboard(manager_router: APIRouter, templates):
         row = rows[0] if rows else None
         raw = row["businesses"] if row else []
 
-        # если БД отдала строку — распарсим её, иначе оставим как есть
         if isinstance(raw, str):
             try:
                 businesses_list = json.loads(raw)

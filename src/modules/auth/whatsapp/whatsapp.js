@@ -1,40 +1,69 @@
 const express = require('express');
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode');
+const winston = require('winston');
+
+// в whatsapp.js, перед созданием логгера
+const fs = require('fs');
+if (!fs.existsSync('logs')) fs.mkdirSync('logs');
+
+// 1. Настройка логгера Winston
+const logger = winston.createLogger({
+     level: 'debug',
+     format: winston.format.combine(
+          winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+          winston.format.printf(
+               ({ timestamp, level, message, meta }) =>
+               `${timestamp} [${level.toUpperCase()}] ${message}` + (meta ? ` ${JSON.stringify(meta)}` : '')
+          )
+     ),
+     transports: [
+          new winston.transports.Console(),
+          new winston.transports.File({ filename: 'logs/whatsapp.log' })
+     ],
+});
 
 const app = express();
 const PORT = 8070;
 const QR_PATH = '/wa/qr';
-
 let lastQrDataUrl = null;
 
 // 1) Настраиваем WhatsApp‑клиент
 const client = new Client({
      authStrategy: new LocalAuth(),
-     puppeteer: {
-          headless: true,
-          args: ['--no-sandbox', '--disable-setuid-sandbox']
-     }
+     puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] }
 });
 
 // 2) Получаем QR и конвертим в DataURL
 client.on('qr', qr => {
      qrcode.toDataURL(qr).then(url => {
           lastQrDataUrl = url;
-          console.log(`QR обновлён — откройте в браузере http://localhost:${PORT}${QR_PATH}`);
-     }).catch(err => console.error('Ошибка генерации QR:', err));
+          logger.info('QR code generated', { length: qr.length });
+     }).catch(err => logger.error('Failed to generate QR DataURL', { error: err.message }));
+});
+
+// Пользователь отсканировал (аутентификация успешна)
+client.on('authenticated', session => {
+     logger.info('WhatsApp authenticated', { session });
+});
+
+// Ошибка аутентификации (например, неправильный QR или тайм-аут)
+client.on('auth_failure', msg => {
+     logger.warn('Authentication failure', { message: msg });
 });
 
 // 3) Когда сессия готова
 client.on('ready', () => {
-     console.log('✅ WhatsApp клиент готов!');
+     logger.info('✅ WhatsApp client is ready');
 });
 
 // 4) Обработка входящих сообщений
 client.on('message', msg => {
-     console.log(`Получено сообщение от ${msg.from}: ${msg.body}`);
+     logger.debug('Incoming message', { from: msg.from, body: msg.body });
      if (msg.body.toLowerCase() === 'hi') {
-          msg.reply('Привет! Как дела?');
+          msg.reply('Привет! Как дела?')
+               .then(() => logger.debug('Replied to hi', { to: msg.from }))
+               .catch(err => logger.error('Failed to send reply', { error: err.message }));
      }
 });
 
@@ -44,6 +73,7 @@ client.initialize();
 // 6) Эндпоинт для показа QR в браузере
 app.get(QR_PATH, (req, res) => {
      if (!lastQrDataUrl) {
+          logger.warn('QR requested before generation');
           return res.send('QR ещё не сгенерирован. Подождите пару секунд после старта.');
      }
      res.send(`
@@ -67,14 +97,17 @@ app.get(QR_PATH, (req, res) => {
 
 // 7) Запускаем веб‑сервер
 app.listen(PORT, '0.0.0.0', () => {
-     console.log(`Express запущен на http://localhost:${PORT}${QR_PATH}`);
+     logger.info(`Express server listening at http://localhost:${PORT}${QR_PATH}`);
 });
 
 // 8) Функция отправки сообщения (если нужна где-то ещё)
 async function sendMessage(toNumber, text) {
-    const chatId = `${toNumber}@c.us`;
-    await client.sendMessage(chatId, text);
-    console.log(`Сообщение "${text}" отправлено на ${toNumber}`);
+     try {
+          const chatId = `${toNumber}@c.us`;
+          await client.sendMessage(chatId, text);
+          logger.info('Message sent', { to: toNumber, text });
+     } catch (err) {
+          logger.error('Failed to send message', { to: toNumber, error: err.message });
+     }
 }
-
 module.exports = { sendMessage };
