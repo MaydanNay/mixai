@@ -171,19 +171,21 @@
                     {% endif %}
 
                     {% for p in products %}
-                        <div class="shop-items"
-                            data-id="{{ p.id }}"
-                            data-name="{{ p.name }}"
-                            data-price="{{ p.price }}"
-                            data-description="{{ p.description }}"
-                            data-images-json='{{ p.images|default([])|tojson }}'>
+                        <div class="shop-items">
+                            <div class="shop-item"
+                                data-id="{{ p.id }}"
+                                data-name="{{ p.name }}"
+                                data-price="{{ p.price }}"
+                                data-description="{{ p.description }}"
+                                data-images-json='{{ p.images|default([])|tojson }}'>
 
-                            <div class="product-image">
-                                <img src="{{ p.images[0].url if p.images else '/mixlink/widgets/images/defult_product.svg' }}" alt="{{ p.name }}">
-                            </div>
-                            <div class="product-info">
-                                <p>{{ p.name }}</p>
-                                <span>{{ "{:,.0f}".format(p.price) }} ₸</span>
+                                <div class="product-image">
+                                    <img src="{{ p.images[0].url if p.images else '/mixlink/widgets/images/defult_product.svg' }}" alt="{{ p.name }}">
+                                </div>
+                                <div class="product-info">
+                                    <p>{{ p.name }}</p>
+                                    <span>{{ "{:,.0f}".format(p.price) }} ₸</span>
+                                </div>
                             </div>
                         </div>
                     {% endfor %}
@@ -282,7 +284,7 @@
         document.addEventListener("DOMContentLoaded", () => {
             initProductModalHandlers();
 
-            document.querySelectorAll('.shop-items').forEach(card => {
+            document.querySelectorAll('.shop-item').forEach(card => {
                 const imagesJson = card.getAttribute('data-images-json');
                 const images = imagesJson ? JSON.parse(imagesJson) : [];
                 card.addEventListener('click', () => openProductModal({

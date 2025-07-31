@@ -179,6 +179,24 @@ p#modal-product-description {
     cursor: pointer;
     width: 100%;
 }
+
+
+
+.shop-item {
+    width: 160px;
+    height: 210px;
+    background: #1b1b1b;
+    border-radius: 25px;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; 
+    gap: 5px;
+    margin-block-end:5px;
+    margin: 3px;
+    position: relative;
+    overflow: hidden;
+}
 .shop-item img {
     max-width: 100%;
     height: auto;
