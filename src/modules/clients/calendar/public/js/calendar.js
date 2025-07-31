@@ -202,12 +202,25 @@ window.onload = async () => {
             const popupEl = taskEl.querySelector('.task-menu-popup');
             if (!popupEl) return;
 
+            // Закрываем все открытые попапы и убираем блюр
+            document.querySelectorAll('.task-menu-popup.visible').forEach(other => {
+                if (other !== popupEl) {
+                    other.classList.remove('visible');
+                    const otherItem = other.closest('.task-item');
+                    const otherContent = otherItem.querySelector('.task-content');
+                    if (otherContent) otherContent.classList.remove('blurred-content');
+                }
+            });
+
+            // Позиционируем текущий
             popupEl.style.position = 'absolute';
             popupEl.style.top = `100%`;
 
-            // Показываем / прячем
-            const isVisible = popupEl.classList.toggle('visible');
-            taskEl.classList.toggle('blurred', isVisible);
+            // Открываем / закрываем текущий и ставим блюр
+            const isNowVisible = popupEl.classList.toggle('visible');
+            const content = taskEl.querySelector('.task-content');
+            if (content) content.classList.toggle('blurred-content', isNowVisible);
+
             return;
         }
         tasksByDate[date][index].expanded = !tasksByDate[date][index].expanded;
