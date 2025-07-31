@@ -65,31 +65,29 @@ client.on('auth_failure', msg => {
 client.on('ready', () => {
      isReady = true;
      logger.info('✅ WhatsApp client is ready');
-     lastQrDataUrl = null;
 
      // Контакты
      client.getContacts().then(contacts => {
-          // contacts — массив объектов Contact: { id, name, pushname, isBusiness, ... }
           logger.info(`Всего контактов: ${contacts.length}`);
-          logger.debug('Контакты:', { contacts });
-          logger.info('Контакты:', { contacts: JSON.stringify(contacts, null, 2) });
-     });
+          logger.info(`Контакты:\n${JSON.stringify(contacts, null, 2)}`);
+     })
+     .catch(err => logger.error('Ошибка при getContacts', { error: err.message }));
 
      // Чаты
      client.getChats().then(chats => {
-          // chats — массив Chat: { id, name, unreadCount, timestamp, ... }
-          logger.info(`Чатов в сессии: ${chats}`);
-     });
+          logger.info(`Чатов в сессии:\n${JSON.stringify(chats, null, 2)}`);
+          logger.info(`Список чатов:\n${JSON.stringify(chats, null, 2)}`);
 
-     // История переписки
-     client.getChats().then(chats => {
+          // История переписки
           const chat = chats.find(c => c.id._serialized === '79161234567-123456@g.us');
-          if (chat) {
-               chat.fetchMessages({ limit: 50 }).then(messages => {
-                    logger.info(messages);
-               });
+          if (!chat) return [];
+          return chat.fetchMessages({ limit: 50 });
+     })
+     .then(messages => {
+          if (messages.length) {
+               logger.info(`Последние ${messages.length} сообщений:\n${JSON.stringify(messages, null, 2)}`);
           }
-     });
+     }).catch(err => logger.error('Ошибка при getChats/fetchMessages', { error: err.message }));
 });
 
 // Входящие в реальном времени
@@ -107,7 +105,7 @@ client.initialize();
 
 // Эндпоинт для показа QR в браузере
 app.get(QR_PATH, (req, res) => {
-     if (isReady) return res.redirect('/wa/success');
+     if (isReady) return res.redirect('/success');
      
      if (lastQrDataUrl) {
           return res.send(`
@@ -146,7 +144,7 @@ app.get('/wa/status', (req, res) => {
      res.json({ ready: isReady });
 });
 
-app.get('/wa/success', (req, res) => {
+app.get('/success', (req, res) => {
      res.send(`
           <!DOCTYPE html>
           <html lang="ru">
