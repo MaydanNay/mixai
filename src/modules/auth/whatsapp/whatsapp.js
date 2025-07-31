@@ -30,6 +30,7 @@ const app = express();
 const PORT = 8070;
 const QR_PATH = '/wa/qr';
 let lastQrDataUrl = null;
+let isReady = false;
 
 // Настраиваем WhatsApp‑клиент
 const client = new Client({
@@ -62,11 +63,37 @@ client.on('auth_failure', msg => {
 
 // Когда сессия готова
 client.on('ready', () => {
+     isReady = true;
      logger.info('✅ WhatsApp client is ready');
      lastQrDataUrl = null;
+
+     // Контакты
+     client.getContacts().then(contacts => {
+          // contacts — массив объектов Contact: { id, name, pushname, isBusiness, ... }
+          logger.info(`Всего контактов: ${contacts.length}`);
+          logger.debug('Контакты:', { contacts });
+          logger.info('Контакты:', { contacts: JSON.stringify(contacts, null, 2) });
+     });
+
+     // Чаты
+     client.getChats().then(chats => {
+          // chats — массив Chat: { id, name, unreadCount, timestamp, ... }
+          logger.info(`Чатов в сессии: ${chats.length}`);
+     });
+
+     // История переписки
+     client.getChats().then(chats => {
+          const chat = chats.find(c => c.id._serialized === '79161234567-123456@g.us');
+          if (chat) {
+               chat.fetchMessages({ limit: 50 }).then(messages => {
+                    // последние 50 сообщений в этом чате
+                    logger.info(messages);
+               });
+          }
+     });
 });
 
-// Обработка входящих сообщений
+// Входящие в реальном времени
 client.on('message', msg => {
      logger.debug('Incoming message', { from: msg.from, body: msg.body });
      if (msg.body.toLowerCase() === 'hi') {
@@ -81,6 +108,8 @@ client.initialize();
 
 // Эндпоинт для показа QR в браузере
 app.get(QR_PATH, (req, res) => {
+     if (isReady) return res.redirect('/wa/success');
+     
      if (lastQrDataUrl) {
           return res.send(`
                <!DOCTYPE html>
@@ -99,24 +128,36 @@ app.get(QR_PATH, (req, res) => {
                          <img src="${lastQrDataUrl}" alt="WhatsApp QR">
                     </body>
                </html>
-          `);
-     } else {
-          return res.send(`
-               <!DOCTYPE html>
-               <html lang="ru">
-                    <head>
-                         <meta charset="UTF-8">
-                         <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
-                         <title>WhatsApp Ready</title>
-                    </head>
-                    <body style="text-align:center;font-family:sans-serif;padding:2rem">
-                         <h2>✅ WhatsApp client is ready!</h2>
-                         <p>Сессия сохранена, QR-код больше не нужен.</p>
-                    </body>
-               </html>
+               <script>
+                    setInterval(() => {
+                         window.location.reload();
+                    }, 3000);
+               </script>
           `);
      }
+     return res.send(`
+          <h2>Пожалуйста, подождите…</h2>
+          <p>Сервер ещё инициализируется.</p>
+     `);
 });
+
+app.get('/wa/success', (req, res) => {
+     res.send(`
+          <!DOCTYPE html>
+          <html lang="ru">
+               <head>
+                    <meta charset="UTF-8">
+                    <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
+                    <title>WhatsApp Ready</title>
+               </head>
+               <body style="text-align:center;font-family:sans-serif;padding:2rem">
+                    <h2>✅ WhatsApp client is ready!</h2>
+                    <p>Сессия сохранена, QR-код больше не нужен.</p>
+               </body>
+          </html>
+     `);
+});
+
 
 // Запускаем веб‑сервер
 app.listen(PORT, '0.0.0.0', () => {
