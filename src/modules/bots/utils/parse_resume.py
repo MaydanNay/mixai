@@ -20,10 +20,10 @@ def parse_document(file_path):
 
     if ext == '.pdf':
         with open(file_path, 'rb') as file:
-            reader = PyPDF2.PdfReader(file)  # Заменили PdfFileReader на PdfReader
+            reader = PyPDF2.PdfReader(file)
             text = ''
-            for page in reader.pages:  # Итерируемся по reader.pages
-                text += page.extract_text()  # Используем extract_text()
+            for page in reader.pages:
+                text += page.extract_text()
         return text
 
     elif ext == '.docx':
