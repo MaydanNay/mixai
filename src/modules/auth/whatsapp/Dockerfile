@@ -16,7 +16,6 @@ COPY package.json package-lock.json ./
 
 # Устанавливаем ВСЕ зависимости 
 RUN npm ci
-# RUN npm install --production
 
 COPY whatsapp.js ./
 
