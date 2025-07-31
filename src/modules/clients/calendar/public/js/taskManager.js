@@ -112,11 +112,8 @@ async function editTask(date, index) {
     document.getElementById('taskEndTime').value = task.end_time || '';
 
     // Подписываем кнопку «Сохранить» на обновление
-    // const oldBtn = document.getElementById('saveButton');
-    // const newBtn = oldBtn.cloneNode();
-    // oldBtn.replaceWith(newBtn);
     const saveBtn = document.getElementById('saveButton');
-    saveBtn.addEventListener('click', async () => {
+    saveBtn.onclick = async () => {
         const rawStart = document.getElementById('taskStartDate').value.trim();
         const rawEnd = document.getElementById('taskEndDate').value.trim();
         if (rawEnd && rawEnd < rawStart) {
@@ -154,7 +151,7 @@ async function editTask(date, index) {
         } finally {    
             LoadingOverlay.hide(addTaskModal);
         }
-    });
+    };
 }
 
 

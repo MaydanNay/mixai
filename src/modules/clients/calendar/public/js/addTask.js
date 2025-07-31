@@ -13,15 +13,6 @@ function closeAddTaskModal() {
     document.getElementById('saveButton').onclick = saveTask;
 }
 
-function renderAllTasks() {
-    const container = document.getElementById('tasksContainer');
-    container.innerHTML = '';
-
-    // Перебираем даты в порядке возрастания
-    const dates = Object.keys(tasksByDate).sort();
-    dates.forEach(date => renderTasksList(tasksByDate[date], date));
-}
-
 // Закрытие меню по клику вне его
 if (!window._calendarOutsideClickListener) {
     document.addEventListener('click', e => {
