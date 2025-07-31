@@ -24,11 +24,9 @@ def manager_dashboard(manager_router: APIRouter, templates):
         rows = await db_conn.execute_query("""
             SELECT businesses FROM role.managers WHERE manager_id = $1
         """, params=(manager_id,))
-        if rows:
-            row = rows[0]
-            logging.info(row)
-
-        businesses_count = 0
+        row = rows[0] if rows else None
+        businesses_list = row["businesses"] if row else []
+        businesses_count = len(businesses_list)
 
         return templates.TemplateResponse("manager-dashboard.html", {
             "request": request, "user": current_user, "avatar_image": avatar_image, 
@@ -47,12 +45,10 @@ def manager_dashboard(manager_router: APIRouter, templates):
         rows = await db_conn.execute_query("""
             SELECT businesses FROM role.managers WHERE manager_id = $1
         """, params=(manager_id,))
-
-        # если в базе есть запись — берем её, иначе None
         row = rows[0] if rows else None
 
         businesses = []
-        businesses_list = row["businesses"] if row and "businesses" in row else []
+        businesses_list = row["businesses"] if row else []
         for b in businesses_list:
             businesses.append({
                 "business_id": b.get("business_id"),
