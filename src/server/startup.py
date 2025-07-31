@@ -54,11 +54,11 @@ async def lifespan(app: FastAPI):
     app.mount("/a2a/foryouflowers", consultant.app, name="foryouflowers")
     app.mount("/a2a/maydan", assistant.app, name="maydan")
 
-    process = subprocess.Popen(
-        ["node", "src/modules/auth/whatsapp/whatsapp.js"],
-        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_IGN)
-    )
-    app.state.whatsapp_proc = process
+    # process = subprocess.Popen(
+    #     ["node", "src/modules/auth/whatsapp/whatsapp.js"],
+    #     preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_IGN)
+    # )
+    # app.state.whatsapp_proc = process
 
     # Создаем клиент с таймаутом 30 секунд
     pool_http = app.state.http_client = client
@@ -91,12 +91,12 @@ async def lifespan(app: FastAPI):
         for task in (task_crm):
             task.cancel()
 
-        proc: subprocess.Popen = app.state.whatsapp_proc
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        # proc: subprocess.Popen = app.state.whatsapp_proc
+        # proc.terminate()
+        # try:
+        #     proc.wait(timeout=5)
+        # except subprocess.TimeoutExpired:
+        #     proc.kill()
 
         # Дожидаемся завершения задач с подавлением исключений (если задачи были отменены)
         await asyncio.gather(task_crm, return_exceptions=True)
