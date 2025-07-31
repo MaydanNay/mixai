@@ -147,6 +147,7 @@ async function saveProduct(formData) {
         products = data.products || [];
         updateProductList();
 
+        showNotification("Товар добавлен!");
         shopEditorImageInput.value = "";
         shopEditorModal.style.display = "none";
         resetEditForm();
@@ -176,7 +177,6 @@ async function deleteProduct(productId) {
         });
         if (!response.ok) {
             if (response.status === 401) {
-                window.location.href = "/business/login";
                 showNotification('Пожалуйста, войдите в систему');
             } else {
                 showNotification('Ошибка сервера. Попробуйте позже');

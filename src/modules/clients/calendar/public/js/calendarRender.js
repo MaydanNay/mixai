@@ -2,6 +2,7 @@ const weekDaysContainer = document.getElementById('week-days');
 const monthYearTitle = document.getElementById('month-year');
 const monthDaysContainer = document.getElementById('monthDays');
 const daysContainer = document.getElementById('month-week-days');
+
 const monthNames = [
     'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
     'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
@@ -9,6 +10,7 @@ const monthNames = [
 
 function renderTasksList(tasks, date) {
     const container = document.getElementById('tasksContainer');
+    
     tasks.forEach((task, index) => {
         const taskEl = document.createElement('div');
         taskEl.className = 'task-item';
@@ -17,19 +19,21 @@ function renderTasksList(tasks, date) {
         if (task.expanded) taskEl.classList.add('expanded');
 
         let statusClass = '';
-        if (task.status === 'done')    statusClass = ' done';
+        if (task.status === 'done') statusClass = ' done';
         else if (task.status === 'expired') statusClass = ' expired';
 
         taskEl.innerHTML = `
-            <div class="task-status${statusClass}"></div>
-            <div class="task-details">
-                <div class="task-title-wrapper">
-                    <div class="task-title">${task.title}</div>
-                    <div class="task-time">
-                        ${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}
+            <div class="task-content">
+                <div class="task-status${statusClass}"></div>
+                <div class="task-details">
+                    <div class="task-title-wrapper">
+                        <div class="task-title">${task.title}</div>
+                        <div class="task-time">
+                            ${task.start_time}${task.end_time ? ' – ' + task.end_time : ''}
+                        </div>
                     </div>
+                    ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
                 </div>
-                ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
             </div>
             ${task.expanded ? `
             <div class="task-menu">
@@ -52,7 +56,6 @@ function renderTasksList(tasks, date) {
 
 
 function handleDateClick(selectedDate) {
-    // Сброс подсветки предыдущей даты
     document.querySelectorAll('.week-days div, .month-day').forEach(el => {
         el.classList.remove('selected-date');
     });
@@ -265,78 +268,3 @@ function renderMonthDays(date) {
         handleDateClick(selectedDate);
     }
 }
-
-// function renderMonthDays(date) {
-//     // Показать дни недели
-//     const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-//     daysContainer.innerHTML = '';
-//     dayNames.forEach(name => {
-//         const div = document.createElement('div');
-//         div.className = 'day-name';
-//         div.textContent = name;
-//         daysContainer.appendChild(div);
-//     });
-
-//     monthDaysContainer.innerHTML = '';
-
-//     const year = date.getFullYear();
-//     const month = date.getMonth();
-//     const firstDayOfMonth = new Date(year, month, 1);
-//     const lastDayOfMonth = new Date(year, month + 1, 0);
-//     const startDay = firstDayOfMonth.getDay() || 7;
-//     const daysInMonth = lastDayOfMonth.getDate();
-
-//     // Заполнить пустыми ячейками до начала месяца
-//     for (let i = 1; i < startDay; i++) {
-//         const emptyCell = document.createElement('div');
-//         emptyCell.className = 'month-day empty';
-//         monthDaysContainer.appendChild(emptyCell);
-//     }
-
-//     const today = new Date();
-//     for (let day = 1; day <= daysInMonth; day++) {
-//         const cell = document.createElement('div');
-//         cell.className = 'month-day';
-
-//         const formattedDate = `${day.toString().padStart(2, '0')}.${(month + 1).toString().padStart(2, '0')}.${year}`;
-//         cell.dataset.date = formattedDate;
-//         cell.addEventListener('click', () => handleDateClick(formattedDate));
-
-//         if ( today.getFullYear() === year && today.getMonth() === month && today.getDate() === day) {
-//             cell.classList.add('today');
-//         }
-//         cell.textContent = day;
-
-//         // ===== Добавляем точки =====
-//         const tasks = tasksByDate[formattedDate];
-//         if (tasks && tasks.length > 0) {
-//             const dotContainer = document.createElement('div');
-//             dotContainer.classList.add('task-dots');
-
-//             const hasDone = tasks.some(t => t.status === 'done');
-//             const hasExpired = tasks.some(t => t.status === 'expired');
-//             const hasActive = tasks.some(t => !t.status || t.status === 'none');
-
-//             if (hasExpired) {
-//                 const dot = document.createElement('div');
-//                 dot.className = 'task-dot expired';
-//                 dotContainer.appendChild(dot);
-//             }
-
-//             if (hasDone) {
-//                 const dot = document.createElement('div');
-//                 dot.className = 'task-dot done';
-//                 dotContainer.appendChild(dot);
-//             }
-
-//             if (hasActive) {
-//                 const dot = document.createElement('div');
-//                 dot.className = 'task-dot active';
-//                 dotContainer.appendChild(dot);
-//             }
-
-//             cell.appendChild(dotContainer);
-//         }
-//         monthDaysContainer.appendChild(cell);
-//     }
-// }

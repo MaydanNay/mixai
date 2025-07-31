@@ -14,11 +14,13 @@ async function loadTasks() {
             credentials: 'include'
         });
         if (!response.ok) throw new Error('Failed to load tasks');
+
         const tasks = await response.json();
         tasksByDate = {};
         tasks.forEach(task => {
             const key = task.start_date.split('-').reverse().join('.');
             if (!tasksByDate[key]) tasksByDate[key] = [];
+
             tasksByDate[key].push({
                 task_id: task.task_id,
                 title: task.title,
@@ -39,12 +41,15 @@ async function loadTasks() {
 
 
 async function saveTask() {
+    LoadingOverlay.show(shopEditorModal);
+
     const title = document.getElementById('taskTitle').value.trim();
     const description = document.getElementById('taskDescription').value.trim();
     const startTime = document.getElementById('taskStartTime').value.trim();
     const endTime = document.getElementById('taskEndTime').value.trim();
     const rawStart = document.getElementById('taskStartDate').value.trim();
     const rawEnd = document.getElementById('taskEndDate').value.trim();
+
     if (!title || !rawStart || !startTime) {
         showNotification("Заполните обязательные поля: название, дата начала и время начала.");
         return;
@@ -85,13 +90,17 @@ async function saveTask() {
         }
         closeAddTaskModal();
         await loadTasks();
+        showNotification("Задача добавлена!");
     } catch (error) {
         showNotification('Ошибка при сохранении задачи');
+    } finally {    
+        LoadingOverlay.hide(shopEditorModal);
     }
 }
 
 
 async function editTask(date, index) {
+    LoadingOverlay.show(shopEditorModal);
     const task = tasksByDate[date][index];
 
     // Открываем модалку и заполняем поля
@@ -105,12 +114,13 @@ async function editTask(date, index) {
     document.getElementById('taskEndTime').value = task.end_time || '';
 
     // Подписываем кнопку «Сохранить» на обновление
-    const oldBtn = document.getElementById('saveButton');
-    const newBtn = oldBtn.cloneNode();
-    oldBtn.replaceWith(newBtn);
-    newBtn.onclick = async () => {
+    // const oldBtn = document.getElementById('saveButton');
+    // const newBtn = oldBtn.cloneNode();
+    // oldBtn.replaceWith(newBtn);
+    const saveBtn = document.getElementById('saveButton');
+    saveBtn.onclick = async () => {
         const rawStart = document.getElementById('taskStartDate').value.trim();
-        const rawEnd   = document.getElementById('taskEndDate').value.trim();
+        const rawEnd = document.getElementById('taskEndDate').value.trim();
         if (rawEnd && rawEnd < rawStart) {
             showNotification("Дата окончания должна быть ≥ даты начала");
             return;
@@ -138,14 +148,20 @@ async function editTask(date, index) {
             if (!response.ok) throw new Error('Failed to update task');
             closeAddTaskModal();
             await loadTasks();
+            showNotification("Задача изменена!");
         } catch (error) {
             showNotification('Ошибка при обновлении задачи');
+        } finally {    
+            LoadingOverlay.hide(shopEditorModal);
         }
     };
 }
 
 
 async function deleteTask(date, index) {
+    if (!confirm("Удалить эту задачу?")) return;
+    LoadingOverlay.show(shopEditorModal);
+
     const task = tasksByDate[date][index];
     try {
         const response = await fetch(`/calendar/tasks/${task.task_id}`, {
@@ -155,8 +171,13 @@ async function deleteTask(date, index) {
         });
         if (!response.ok) throw new Error();
         await loadTasks();
+
+        showNotification("Задача удалена!");
+
     } catch (error) {
         showNotification('Ошибка при удалении задачи');
         console.error(error);
+    } finally {    
+        LoadingOverlay.hide(shopEditorModal);
     }
 }

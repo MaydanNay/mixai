@@ -204,11 +204,10 @@ window.onload = async () => {
 
             popupEl.style.position = 'absolute';
             popupEl.style.top = `100%`;
-            // popupEl.style.left = `0`;
 
             // Показываем / прячем
             const isVisible = popupEl.classList.toggle('visible');
-            // taskEl.classList.toggle('blurred', isVisible);
+            taskEl.classList.toggle('blurred', isVisible);
             return;
         }
         tasksByDate[date][index].expanded = !tasksByDate[date][index].expanded;

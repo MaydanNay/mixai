@@ -10,6 +10,7 @@ function closeAddTaskModal() {
     document.getElementById('taskEndDate').value = '';
     document.getElementById('taskStartTime').value = '';
     document.getElementById('taskEndTime').value = '';
+    document.getElementById('saveButton').onclick = saveTask;
 }
 
 function renderAllTasks() {
