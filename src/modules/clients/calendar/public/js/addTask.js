@@ -25,8 +25,10 @@ if (!window._calendarOutsideClickListener) {
 }
 
 
-function toggleTaskStatus(date, index, isWeekView, currentDate) {
+async function toggleTaskStatus(date, index, isWeekView, currentDate) {
     const task = tasksByDate[date][index];
+
+    // Локально переключаем статус
     if (task.status === 'none') {
         task.status = 'done';
     } else if (task.status === 'done') {
@@ -34,12 +36,39 @@ function toggleTaskStatus(date, index, isWeekView, currentDate) {
     } else {
         task.status = 'none';
     }
-    handleDateClick(date);
 
-    if (isWeekView) {
-        generateWeekDays(currentDate);
-    } else {
-        renderMonthDays(currentDate);
+    // Формируем payload
+    const updatedTask = {
+        title: task.title,
+        description: task.description,
+        start_date: task.start_date,
+        end_date: task.end_date,
+        start_time: task.start_time,
+        end_time: task.end_time,
+        status: task.status
+    };
+
+    LoadingOverlay.show();
+    try {
+        const resp = await fetch(`/calendar/tasks/${task.task_id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(updatedTask)
+        });
+        if (!resp.ok) throw new Error('Failed to update status');
+
+        handleDateClick(date);
+        if (isWeekView) {
+            generateWeekDays(currentDate);
+        } else {
+            renderMonthDays(currentDate);
+        }
+    } catch (err) {
+        console.error('Не удалось сохранить статус на сервере:', err);
+        showNotification('Ошибка при смене статуса задачи');
+    } finally {    
+        LoadingOverlay.hide();
     }
 }
 
