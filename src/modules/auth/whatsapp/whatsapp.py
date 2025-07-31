@@ -12,12 +12,10 @@ logger.setLevel(logging.INFO)
 
 # Вывод в консоль
 console_handler = logging.StreamHandler()
-console_handler.setFormatter(logging.Formatter(
-    "%(asctime)s [%(levelname)s] %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
-))
+console_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s", datefmt="%Y-%m-%d %H:%M:%S"))
 logger.addHandler(console_handler)
 
-host = os.getenv("WHA_HOST", "127.0.0.1")
+host = os.getenv("WHA_HOST", "whatsapp")
 port = os.getenv("WHA_PORT", "8070")
 url = f"http://{host}:{port}/wa/qr"
 
