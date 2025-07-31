@@ -44,19 +44,22 @@ def manager_dashboard(manager_router: APIRouter, templates):
         manager_id = str(current_user.get("manager_id"))
         is_owner = bool(current_user.get("mxr"))
         
-        row = await db_conn.execute_query("""
+        rows = await db_conn.execute_query("""
             SELECT businesses FROM role.managers WHERE manager_id = $1
         """, params=(manager_id,))
 
-        business = []
-        businesses = row and row["businesses"] or []
-        for b in businesses:
-            business.append({
+        # если в базе есть запись — берем её, иначе None
+        row = rows[0] if rows else None
+
+        businesses = []
+        businesses_list = row["businesses"] if row and "businesses" in row else []
+        for b in businesses_list:
+            businesses.append({
                 "business_id": b.get("business_id"),
                 "business_name": b.get("business_name"),
                 "business_phone":b.get("business_phone"),
             })
 
         return templates.TemplateResponse("manager-businesses.html", {
-            "request": request, "businesses": business, "user": current_user, "is_owner": is_owner
+            "request": request, "businesses": businesses, "user": current_user, "is_owner": is_owner
         })
