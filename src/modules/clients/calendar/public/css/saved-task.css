@@ -1,6 +1,6 @@
 .task-item {
-    position: relative;
     display: flex;
+    position: relative;
     flex-direction: column;
     gap: 12px;
     background: #1C1C1C;
@@ -84,7 +84,7 @@
     margin-bottom: 2px;
 }
 .task-item.expanded .task-title-wrapper .task-time {
-  margin-top: 4px;
+    margin-top: 4px;
 }
 
 .task-description {
@@ -121,6 +121,8 @@
 .task-menu-popup {
     display: none;
     position: absolute;
+    top: 100%; /* Размещаем ниже кнопки меню */
+    right: 0;  /* Выравниваем по правому краю кнопки меню */
     background: #202020;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
@@ -130,11 +132,13 @@
     min-width: 120px;
     max-width: 160px;
 }
-
+.task-menu-popup.visible {
+    display: block;
+    z-index: 1000;
+}
 .task-menu-popup button:not(:last-child) {
     border-bottom: 1px solid #333;
 }
-
 .task-menu-popup button {
     display: flex;
     justify-content: space-between;
@@ -149,6 +153,10 @@
     width: 100%;
     box-sizing: border-box;
 }
+.task-menu-popup button:hover {
+    display: flex; 
+    background: #292929;
+}
 
 .popup-icon {
     width: 15px;
@@ -156,30 +164,17 @@
     object-fit: contain;
     flex-shrink: 0;
 }
-
-/* Цвет текста */
 .popup-text.edit-text {
     color: #949494;
 }
 .popup-text.delete-text {
     color: #953636;
 }
-
 .edit-btn .popup-icon {
     filter: brightness(1.2);
 }
 .delete-btn .popup-icon {
     filter: brightness(1);
-}
-
-.task-menu-popup.visible {
-    display: block;
-    z-index: 1000;
-}
-
-.task-menu-popup button:hover {
-    display: flex; 
-    background: #292929;
 }
 
 .task-item.blurred {

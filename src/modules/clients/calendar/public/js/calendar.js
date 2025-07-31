@@ -35,14 +35,13 @@ window.onload = async () => {
 
     window.changeWeek = changeWeek;
 
-    // ====== Выбор месяца/года через модалку ======
+    // ====== Выбор месяца / года через модалку ======
     const modal = document.getElementById('monthYearModal');
     const monthList = document.getElementById('monthList');
     const yearList = document.getElementById('yearList');
     const confirmBtn = document.getElementById('confirm-date');
     const thisYear = new Date().getFullYear();
 
-    
     function openMonthYearSelector() {
         modal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
@@ -88,7 +87,6 @@ window.onload = async () => {
             if (i === selectedIndex) div.classList.add('selected');
             list.appendChild(div);
         });
-
         list.appendChild(emptyItem(className));
         list.appendChild(emptyItem(className));
     }
@@ -201,31 +199,20 @@ window.onload = async () => {
         }
 
         if (e.target.closest('.task-menu')) {
-            const menuEl  = e.target.closest('.task-menu');
             const popupEl = taskEl.querySelector('.task-menu-popup');
             if (!popupEl) return;
 
-            // // Если ещё не вставляли в body - перенесём его туда
-            // if (popupEl.parentElement !== document.body) {
-            //     document.body.appendChild(popupEl);
-            // }
-
-            // Рассчитываем позицию попапа внутри task-item
-            const menuRect = menuEl.getBoundingClientRect();
-            const taskRect = taskEl.getBoundingClientRect();
-            const top = menuRect.bottom - taskRect.top + 4; // 4px отступ снизу
-            const left = menuRect.right - taskRect.left - popupEl.offsetWidth; // Выравнивание по правому краю меню
             popupEl.style.position = 'absolute';
-            popupEl.style.top = `${top}px`;
-            popupEl.style.left = `${left}px`;
+            popupEl.style.top = `100%`;
+            popupEl.style.left = `0`;
 
             // Показываем / прячем
             const isVisible = popupEl.classList.toggle('visible');
             taskEl.classList.toggle('blurred', isVisible);
             return;
         }
-
         tasksByDate[date][index].expanded = !tasksByDate[date][index].expanded;
-        renderAllTasks();
+        const selectedDate = document.querySelector('.selected-date').dataset.date;
+        handleDateClick(selectedDate);
     });
 };
