@@ -48,6 +48,15 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             if response:
                 return response
 
+        # Проверяем свободен ли ник
+        mxr = {username}
+        exists = await conn.fetchval("""
+            SELECT 1 FROM mxr.mixlink WHERE mxr = $1
+        """, params=(mxr,))
+        if exists:
+            request.session["error"] = "Такой ник уже занят"
+            return RedirectResponse(url="/business/register", status_code=303)
+        
         manager = {}
         if current_user and current_user.get("role") == "manager":
             manager = {
@@ -73,9 +82,6 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         if existing:
             request.session["error"] = "Бизнес с таким номером уже существует"
             return RedirectResponse(url="/business/register", status_code=303)
-
-        # Добавляем mxr.kz/ к username пользователя
-        mxr = f"{username}"
 
         # Генерируем токен и хэшируем пароль
         jti = str(uuid.uuid4())
