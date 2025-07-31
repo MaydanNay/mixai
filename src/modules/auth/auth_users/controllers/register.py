@@ -45,7 +45,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 return response
 
         # Проверяем свободен ли ник
-        mxr = {username}
+        mxr = username
         exists = await db_conn.execute_query("""
             SELECT 1 FROM mxr.mixlink WHERE mxr = $1
         """, params=(mxr,))
