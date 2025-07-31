@@ -1,6 +1,6 @@
 import os
-import uuid
 import jwt
+import uuid
 import logging
 from jwt import PyJWTError
 from fastapi.templating import Jinja2Templates
@@ -108,7 +108,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         # Удаляем пользователя из БД
         try:
-            # Если есть связанные таблицы, они должны быть настроены с ON DELETE CASCADE
             await db_conn.execute_query("""
                 DELETE FROM role.users WHERE user_id = $1;
             """, params=(user_id,), fetch=False)

@@ -21,13 +21,18 @@ def manager_dashboard(manager_router: APIRouter, templates):
         is_owner = bool(current_user.get("mxr"))
         avatar_image = current_user.get("manager_profile_avatar_image")
 
-        row = await db_conn.conn.fetchrow("""
-            SELECT COUNT(*) AS cnt FROM mxr.mixlink WHERE manager_id = $1
+        rows = await db_conn.conn.fetchrow("""
+            SELECT businesses FROM mxr.mixlink WHERE manager_id = $1
         """, params=(manager_id,))
-        businesses_count = row["cnt"] if row else 0
+
+        row = rows[0]
+        logging.info(row)
+
+        businesses_count = 0
 
         return templates.TemplateResponse("manager-dashboard.html", {
-            "request": request, "user": current_user, "avatar_image": avatar_image, "is_owner": is_owner, "businesses_count": businesses_count
+            "request": request, "user": current_user, "avatar_image": avatar_image, 
+            "is_owner": is_owner, "businesses_count": businesses_count
         })
     
     @manager_router.get("/manager/businesses", response_class=HTMLResponse)
