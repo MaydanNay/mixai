@@ -177,7 +177,7 @@
     filter: brightness(1);
 }
 
-.task-item.blurred {
+.task-item.blurred .task-content {
     filter: blur(2px) brightness(0.5);
     transition: filter 0.3s ease;
 }

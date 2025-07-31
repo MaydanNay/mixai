@@ -1,3 +1,4 @@
+const addTaskModal = document.getElementById('addTaskModal');
 let tasksByDate = {};
 
 function toIsoDate(localDateStr) {
@@ -41,7 +42,7 @@ async function loadTasks() {
 
 
 async function saveTask() {
-    LoadingOverlay.show(shopEditorModal);
+    LoadingOverlay.show(addTaskModal);
 
     const title = document.getElementById('taskTitle').value.trim();
     const description = document.getElementById('taskDescription').value.trim();
@@ -94,13 +95,13 @@ async function saveTask() {
     } catch (error) {
         showNotification('Ошибка при сохранении задачи');
     } finally {    
-        LoadingOverlay.hide(shopEditorModal);
+        LoadingOverlay.hide(addTaskModal);
     }
 }
 
 
 async function editTask(date, index) {
-    LoadingOverlay.show(shopEditorModal);
+    LoadingOverlay.show(addTaskModal);
     const task = tasksByDate[date][index];
 
     // Открываем модалку и заполняем поля
@@ -152,7 +153,7 @@ async function editTask(date, index) {
         } catch (error) {
             showNotification('Ошибка при обновлении задачи');
         } finally {    
-            LoadingOverlay.hide(shopEditorModal);
+            LoadingOverlay.hide(addTaskModal);
         }
     };
 }
@@ -160,7 +161,7 @@ async function editTask(date, index) {
 
 async function deleteTask(date, index) {
     if (!confirm("Удалить эту задачу?")) return;
-    LoadingOverlay.show(shopEditorModal);
+    LoadingOverlay.show(addTaskModal);
 
     const task = tasksByDate[date][index];
     try {
@@ -178,6 +179,6 @@ async function deleteTask(date, index) {
         showNotification('Ошибка при удалении задачи');
         console.error(error);
     } finally {    
-        LoadingOverlay.hide(shopEditorModal);
+        LoadingOverlay.hide(addTaskModal);
     }
 }
