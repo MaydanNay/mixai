@@ -22,11 +22,11 @@ def manager_dashboard(manager_router: APIRouter, templates):
         avatar_image = current_user.get("manager_profile_avatar_image")
 
         rows = await db_conn.execute_query("""
-            SELECT businesses FROM mxr.mixlink WHERE manager_id = $1
+            SELECT businesses FROM role.managers WHERE manager_id = $1
         """, params=(manager_id,))
-
-        row = rows[0]
-        logging.info(row)
+        if rows:
+            row = rows[0]
+            logging.info(row)
 
         businesses_count = 0
 
