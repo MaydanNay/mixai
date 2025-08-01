@@ -311,6 +311,15 @@
             {% include "widgets/block/images.html" %}
             {% include "widgets/text/text.html" %}
             {% include "widgets/youtube/youtube.html" %}
+            <div class="tab-panel shop-panel">
+                {% if business %}
+                    {% include "widgets/shop/shop.html" %}
+                {% else %}
+                    <div class="no-shop-message" style="padding: 20px; text-align: center;">
+                        Онлайн-магазин доступен у бизнеса
+                    </div>
+                {% endif %}
+            </div>
         </div>
     </div>
 {% endblock %}
