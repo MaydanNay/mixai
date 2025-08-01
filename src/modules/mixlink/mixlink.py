@@ -98,7 +98,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         try:
             return templates.TemplateResponse("basic/html/main.html", {
                 "request": request,
-                "is_business": current_user.get('is_business'),
+                "role": current_user.get("role"),
+                "is_business": current_user.get("is_business"),
                 "current_user": current_user,
                 "mxr": data_mixlink.get("mxr"),
                 "business_name": mixlink_name,

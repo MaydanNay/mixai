@@ -311,15 +311,19 @@
             {% include "widgets/block/images.html" %}
             {% include "widgets/text/text.html" %}
             {% include "widgets/youtube/youtube.html" %}
-            <div class="tab-panel shop-panel">
-                {% if is_business %}
-                    {% include "widgets/shop/shop.html" %}
-                {% else %}
-                    <p class="empty-message">
-                        Онлайн-магазин доступен у бизнеса
-                    </p>
-                {% endif %}
-            </div>
+            
+            {% if role == 'user' %}
+                <div class="tab-panel shop-panel">
+                    {% if is_business %}
+                        {% include "widgets/shop/shop.html" %}
+                    {% else %}
+                        <p class="empty-message">
+                            Онлайн-магазин доступен у бизнеса
+                        </p>
+                    {% endif %}
+                </div>
+            {% endif %}
+
         </div>
     </div>
 {% endblock %}
