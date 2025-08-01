@@ -57,7 +57,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             request.session["error"] = "Такой ник уже занят"
             return RedirectResponse(url="/business/register", status_code=303)
         
-        manager = ""
+        manager = {}
         # if current_user and current_user.get("role") == "manager":
         #     manager = {
         #         "manager_id": current_user["manager_id"],
