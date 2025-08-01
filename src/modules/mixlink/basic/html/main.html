@@ -175,14 +175,27 @@
 
     <!-- Вкладки Виджеты / Магазин -->
     <div class="tabs-container">
-        <div class="tabs">
+        <!-- <div class="tabs">
             <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
                 <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
             </button>
             <button id="tab-shop" class="tab" onclick="changeTab('shop')">
                 <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
             </button>
-        </div>
+        </div> -->
+        {% if role == 'user' %}
+            {% if is_business %}
+                <div class="tabs">
+                    <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
+                        <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
+                    </button>
+
+                    <button id="tab-shop" class="tab" onclick="changeTab('shop')">
+                        <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
+                    </button>
+                </div>
+            {% endif %}
+        {% endif %}
 
         <div class="tabs-content">
             <div class="tab-panel widgets-panel">

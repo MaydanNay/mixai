@@ -44,7 +44,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
         return RedirectResponse(url=f"/{mxr}", status_code=303)
 
     @mix_link.get("/{mxr}", response_class=HTMLResponse)
-    async def get_public_mxr(request: Request, mxr: str):
+    async def get_public_mxr(request: Request, mxr: str, current_user: dict = Depends(get_optional_entity)):
         # Находим в БД данные, у которой mxr = переданное в URL
         row = await db_conn.execute_query("""
             SELECT * FROM mxr.mixlink WHERE mxr = $1
@@ -53,6 +53,8 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=404, detail="Страница не найдена")
         data_mixlink = row[0]
         
+        is_owner = bool(current_user and current_user.get("mxr") == mxr)
+
         # Распарсим ссылки и блоки из JSON-строк
         existing_links = []
         if data_mixlink.get("links"):
@@ -83,7 +85,6 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 all_blocks = []
 
-        is_owner = False
         is_business = True
         role = data_mixlink.get("role")
 
@@ -92,29 +93,20 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             user = await db_conn.execute_query("""
                 SELECT * FROM role.users WHERE mxr = $1
             """, (mxr,))
-            owner_mxr = user[0].get("mxr")
-            if owner_mxr and owner_mxr == mxr:
-                is_owner = True
             is_business = user[0].get("is_business")
-            mixlink_name = data_mixlink.get("mixlink_name") or user.get("user_name")
+            mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("user_name")
         
         elif role == "business":
             user = await db_conn.execute_query("""
                 SELECT * FROM role.businesses WHERE mxr = $1
             """, (mxr,))
-            owner_mxr = user[0].get("mxr")
-            if owner_mxr and owner_mxr == mxr:
-                is_owner = True
-            mixlink_name = data_mixlink.get("mixlink_name") or user.get("business_name")
+            mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("business_name")
 
         elif role == "managers":
             user = await db_conn.execute_query("""
                 SELECT * FROM role.managers WHERE mxr = $1
             """, (mxr,))
-            owner_mxr = user[0].get("mxr")
-            if owner_mxr and owner_mxr == mxr:
-                is_owner = True
-            mixlink_name = data_mixlink.get("mixlink_name") or user.get("manager_name")
+            mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("manager_name")
         
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
@@ -129,5 +121,5 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             "blocks": all_blocks,
             "products": products,
             "is_owner": is_owner,
-            "is_business": is_business,
+            "is_business": is_business
         })
