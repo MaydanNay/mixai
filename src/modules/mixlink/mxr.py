@@ -107,7 +107,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
                 is_owner = True
             mixlink_name = data_mixlink.get("mixlink_name") or user.get("business_name")
 
-        else:
+        elif role == "managers":
             user = await db_conn.execute_query("""
                 SELECT * FROM role.managers WHERE mxr = $1
             """, (mxr,))
