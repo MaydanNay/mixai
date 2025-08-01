@@ -85,6 +85,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             except:
                 all_blocks = []
 
+        is_manager = False
         is_business = True
         role = data_mixlink.get("role")
 
@@ -93,6 +94,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             user = await db_conn.execute_query("""
                 SELECT * FROM role.users WHERE mxr = $1
             """, (mxr,))
+            is_manager = user[0].get("is_manager")
             is_business = user[0].get("is_business")
             mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("user_name")
         
@@ -121,5 +123,6 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             "blocks": all_blocks,
             "products": products,
             "is_owner": is_owner,
-            "is_business": is_business
+            "is_business": is_business,
+            "is_manager": is_manager,
         })

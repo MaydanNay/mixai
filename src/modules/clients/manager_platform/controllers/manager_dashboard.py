@@ -20,10 +20,10 @@ def manager_dashboard(manager_router: APIRouter, templates):
         
         manager_id = str(current_user.get("manager_id"))
         is_owner = bool(current_user.get("mxr"))
-        avatar_image = current_user.get("manager_profile_avatar_image")
+        avatar_image = current_user.get("profile_avatar_image")
 
         rows = await db_conn.execute_query("""
-            SELECT businesses FROM role.managers WHERE manager_id = $1
+            SELECT businesses FROM role.users WHERE manager_id = $1
         """, params=(manager_id,))
         row = rows[0] if rows else None
         raw = row["businesses"] if row else []
@@ -55,7 +55,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
         is_owner = bool(current_user.get("mxr"))
         
         rows = await db_conn.execute_query("""
-            SELECT businesses FROM role.managers WHERE manager_id = $1
+            SELECT businesses FROM role.users WHERE manager_id = $1
         """, params=(manager_id,))
         row = rows[0] if rows else None
 

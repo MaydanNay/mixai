@@ -6,11 +6,6 @@ CREATE_users_TABLE = """
         role VARCHAR(20) NOT NULL,
         mxr VARCHAR(60) NOT NULL,
         
-        is_business BOOL DEFAULT FALSE,
-        business_id UUID UNIQUE,
-        is_manager BOOL DEFAULT FALSE,
-        manager_id UUID UNIQUE,
-        
         user_id UUID NOT NULL UNIQUE,
         user_name VARCHAR(255) NOT NULL,
         user_phone VARCHAR(20) NOT NULL UNIQUE,
@@ -20,6 +15,14 @@ CREATE_users_TABLE = """
         user_profile_avatar_image TEXT,
         user_profile_cover_image TEXT,
         user_profile_cover_position TEXT DEFAULT '0px 0px',
+
+        is_business BOOL DEFAULT FALSE,
+        business_id UUID UNIQUE,
+
+        is_manager BOOL DEFAULT FALSE,
+        manager_id UUID UNIQUE,
+        businesses JSONB DEFAULT '[]'::jsonb,
+
 
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

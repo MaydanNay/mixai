@@ -131,6 +131,9 @@ def chat_user(mixs_router: APIRouter, templates):
         role = current_user.get("role")
         user_id = str(current_user.get("user_id"))
 
+        is_manager = current_user.get("is_manager")
+        is_business = current_user.get("is_business")
+        
         # Определяем, владеет ли этой страницей текущий пользователь
         is_owner = False
         if current_user:
@@ -141,7 +144,7 @@ def chat_user(mixs_router: APIRouter, templates):
         logging.info(f"Chats fetched: {ready}")
 
         return templates.TemplateResponse("chats.html", {
-            "request": request, "role": role, "chats": ready, "is_owner": is_owner
+            "request": request, "role": role, "chats": ready, "is_owner": is_owner, "is_manager": is_manager, "is_business": is_business
         })
 
     @mixs_router.get("/{service}/{contact_id}/messages")

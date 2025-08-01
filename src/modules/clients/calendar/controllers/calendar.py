@@ -51,8 +51,11 @@ def calendar(calendar_router: APIRouter, templates):
             }[login_url]
             return RedirectResponse(url=login_url, status_code=303)
 
+        is_manager = current_user.get("is_manager")
+        is_business = current_user.get("is_business")
+
         is_owner = bool(current_user.get("mxr"))
-        context = {"request": request, "role": role, "is_owner": is_owner,}
+        context = {"request": request, "role": role, "is_owner": is_owner, "is_manager": is_manager, "is_business": is_business}
 
         # Добавляем специфичные для роли поля в контекст
         if role == "business":
