@@ -312,10 +312,10 @@
             {% include "widgets/text/text.html" %}
             {% include "widgets/youtube/youtube.html" %}
             <div class="tab-panel shop-panel">
-                {% if business %}
+                {% if is_business %}
                     {% include "widgets/shop/shop.html" %}
                 {% else %}
-                    <p class="no-shop-message" style="padding: 20px; text-align: center;">
+                    <p class="empty-message">
                         Онлайн-магазин доступен у бизнеса
                     </p>
                 {% endif %}
