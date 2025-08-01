@@ -207,7 +207,6 @@ textarea {
     font-size: 15px;
     text-align: center;
     font-weight: 600;
-    /* margin-bottom: 0px; */
 }
 
 
@@ -221,20 +220,23 @@ textarea {
     z-index: 10;
     transition: transform 0.2s ease, opacity 0.2s ease;
 }
-
 .close-modal-button img {
     width: 38px;
     height: 38px;
     transition: filter 0.2s ease;
 }
-
 .close-modal-button:hover {
     transform: scale(1.2);
     opacity: 0.9;
 }
-
 .close-modal-button:hover img {
     filter: brightness(1.2);
+}
+
+.tab.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 
