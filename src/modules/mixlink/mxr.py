@@ -88,32 +88,34 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
         role = data_mixlink.get("role")
 
         # Определяем, владеет ли этой страницей текущий пользователь
-        if role == "business":
+        if role == "user":
+            user = await db_conn.execute_query("""
+                SELECT * FROM role.users WHERE mxr = $1
+            """, (mxr,))
+            owner_mxr = user[0].get("mxr")
+            if owner_mxr and owner_mxr == mxr:
+                is_owner = True
+            is_business = user[0].get("is_business")
+            mixlink_name = data_mixlink.get("mixlink_name") or user.get("user_name")
+        
+        elif role == "business":
             user = await db_conn.execute_query("""
                 SELECT * FROM role.businesses WHERE mxr = $1
             """, (mxr,))
+            owner_mxr = user[0].get("mxr")
+            if owner_mxr and owner_mxr == mxr:
+                is_owner = True
             mixlink_name = data_mixlink.get("mixlink_name") or user.get("business_name")
-            owner_mxr = user[0].get("mxr")
-            if owner_mxr and owner_mxr == mxr:
-                is_owner = True
-        elif role == "manager":
-            user = await db_conn.execute_query("""
-                SELECT * FROM role.users WHERE mxr = $1
-            """, (mxr,))
-            mixlink_name = data_mixlink.get("mixlink_name") or user.get("manager_name")
-            owner_mxr = user[0].get("mxr")
-            if owner_mxr and owner_mxr == mxr:
-                is_owner = True
+
         else:
             user = await db_conn.execute_query("""
-                SELECT * FROM role.users WHERE mxr = $1
+                SELECT * FROM role.managers WHERE mxr = $1
             """, (mxr,))
-            is_business = user[0].get("is_business")
-            mixlink_name = data_mixlink.get("mixlink_name") or user.get("user_name")
             owner_mxr = user[0].get("mxr")
             if owner_mxr and owner_mxr == mxr:
                 is_owner = True
-
+            mixlink_name = data_mixlink.get("mixlink_name") or user.get("manager_name")
+        
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "role": role,
