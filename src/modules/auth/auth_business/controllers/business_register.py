@@ -1,10 +1,8 @@
 import json
-import os
 import uuid
 import logging
 from passlib.context import CryptContext
 from fastapi import APIRouter, Depends, Request, Form
-from datetime import datetime, timezone, timedelta
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -59,13 +57,13 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             return RedirectResponse(url="/business/register", status_code=303)
         
         manager = {}
-        # if current_user and current_user.get("role") == "manager":
-        #     manager = {
-        #         "manager_id": current_user["manager_id"],
-        #         "manager_name": current_user["manager_name"],
-        #     }
-
+        if current_user and current_user.get("role") == "manager":
+            manager = {
+                "manager_id": current_user["manager_id"],
+                "manager_name": current_user["manager_name"],
+            }
         manager_json = json.dumps(manager)
+
         role = "business"
         rows = await db_conn.execute_query("""
             SELECT user_id, user_name FROM role.users WHERE user_phone = $1;
@@ -126,7 +124,6 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         RETURNING id, role, manager, mxr, business_id, business_name, business_phone;
                     """, role, manager_json, mxr, user_id, user_name, owner_phone, business_id, username, owner_phone, hashed_password, niche)
                     business_id = result[0].get('business_id')
-                    logging.info(f"Успешная регистрация: business_id={business_id}, business_phone={owner_phone}")
                     
                     # Обновляем пользователя
                     await conn.execute("""

@@ -88,7 +88,6 @@ async def dual_execute(query: str, params=None, fetch=True):
     
     # Затем зеркалим в реплику (с флагом fetch=False, если это не SELECT)
     if query.strip().lower().startswith("select"):
-        # Не дублируем чтения
         return main_res
     if not is_select:
         await db_replica.execute_query(query, params, fetch=False)

@@ -6,11 +6,10 @@ CREATE_users_TABLE = """
         role VARCHAR(20) NOT NULL,
         mxr VARCHAR(60) NOT NULL,
         
-        is_manager BOOL DEFAULT FALSE,
-        manager_id UUID UNIQUE,
-
         is_business BOOL DEFAULT FALSE,
         business_id UUID UNIQUE,
+        is_manager BOOL DEFAULT FALSE,
+        manager_id UUID UNIQUE,
         
         user_id UUID NOT NULL UNIQUE,
         user_name VARCHAR(255) NOT NULL,
@@ -34,7 +33,7 @@ CREATE_businesses_TABLE = """
         mxr VARCHAR(60) NOT NULL,
         manager JSONB DEFAULT '{}'::jsonb,
 
-        user_id UUID NOT NULL UNIQUE,
+        user_id UUID UNIQUE,
         business_owner_name VARCHAR(255),
         business_owner_phone VARCHAR(20),
         
