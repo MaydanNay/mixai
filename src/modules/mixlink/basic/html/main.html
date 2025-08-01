@@ -179,7 +179,7 @@
             <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
                 <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
             </button>
-            <button id="tab-shop" class="tab {% if not business %}disabled{% endif %}" onclick="changeTab('shop')">
+            <button id="tab-shop" class="tab" onclick="changeTab('shop')">
                 <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
             </button>
         </div>
@@ -315,9 +315,9 @@
                 {% if business %}
                     {% include "widgets/shop/shop.html" %}
                 {% else %}
-                    <div class="no-shop-message" style="padding: 20px; text-align: center;">
+                    <p class="no-shop-message" style="padding: 20px; text-align: center;">
                         Онлайн-магазин доступен у бизнеса
-                    </div>
+                    </p>
                 {% endif %}
             </div>
         </div>

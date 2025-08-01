@@ -233,13 +233,6 @@ textarea {
     filter: brightness(1.2);
 }
 
-.tab.disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    pointer-events: none;
-}
-
-
 @media (max-width: 768px) {
     
     .background {
