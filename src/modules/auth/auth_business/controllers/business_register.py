@@ -1,3 +1,4 @@
+import json
 import os
 import uuid
 import logging
@@ -64,6 +65,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         #         "manager_name": current_user["manager_name"],
         #     }
 
+        manager_json = json.dumps(manager)
         role = "business"
         rows = await db_conn.execute_query("""
             SELECT user_id, user_name FROM role.users WHERE user_phone = $1;
@@ -122,7 +124,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                             (role, manager, mxr, user_id, business_owner_name, business_owner_phone, business_id, business_name, business_phone, business_password, business_niche)
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                         RETURNING id, role, manager, mxr, business_id, business_name, business_phone;
-                    """, role, manager, mxr, user_id, user_name, owner_phone, business_id, username, owner_phone, hashed_password, niche)
+                    """, role, manager_json, mxr, user_id, user_name, owner_phone, business_id, username, owner_phone, hashed_password, niche)
                     business_id = result[0].get('business_id')
                     logging.info(f"Успешная регистрация: business_id={business_id}, business_phone={owner_phone}")
                     
