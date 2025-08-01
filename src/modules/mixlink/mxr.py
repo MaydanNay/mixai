@@ -93,7 +93,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
                 SELECT * FROM role.businesses WHERE mxr = $1
             """, (mxr,))
             mixlink_name = data_mixlink.get("mixlink_name") or user.get("business_name")
-            owner_mxr = user.get("mxr")
+            owner_mxr = user[0].get("mxr")
             if owner_mxr and owner_mxr == mxr:
                 is_owner = True
         elif role == "manager":
@@ -101,16 +101,16 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
                 SELECT * FROM role.users WHERE mxr = $1
             """, (mxr,))
             mixlink_name = data_mixlink.get("mixlink_name") or user.get("manager_name")
-            owner_mxr = user.get("mxr")
+            owner_mxr = user[0].get("mxr")
             if owner_mxr and owner_mxr == mxr:
                 is_owner = True
         else:
             user = await db_conn.execute_query("""
                 SELECT * FROM role.users WHERE mxr = $1
             """, (mxr,))
-            is_business = user.get("is_business")
+            is_business = user[0].get("is_business")
             mixlink_name = data_mixlink.get("mixlink_name") or user.get("user_name")
-            owner_mxr = user.get("mxr")
+            owner_mxr = user[0].get("mxr")
             if owner_mxr and owner_mxr == mxr:
                 is_owner = True
 
