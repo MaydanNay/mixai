@@ -48,7 +48,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 "is_manager": current_user.get("is_manager"),
                 "is_business": current_user.get("is_business"),
 
-                "manager_phone": current_user.get("manager_phone")
+                "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone") or "Укажите номер телефона"
             })
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")
