@@ -1,6 +1,7 @@
 import re
 import json
 import logging
+import uuid
 from fastapi import APIRouter, Form, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -163,12 +164,14 @@ def manager_dashboard(manager_router: APIRouter, templates):
             request.session["error"] = "Недостаточно прав"
             return RedirectResponse(url="/profile", status_code=303)
 
+        manager_id = str(uuid.uuid4())
+
         # Обновляем запись в БД
         await db_conn.execute_query("""
             UPDATE role.users
-            SET is_manager = TRUE
+            SET is_manager = TRUE, manager_id = $2
             WHERE user_phone = $1
-        """, params=(phone,))
+        """, params=(phone, manager_id))
 
         request.session["success"] = f"Пользователь с телефоном {phone} теперь менеджер"
         return RedirectResponse(url="/profile", status_code=303)
