@@ -1,0 +1,48 @@
+{% extends "manager-base.html" %}
+
+{% block title %}
+    Заявка на роль менеджера | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css">
+{% endblock %}
+
+{% block content %}
+    <h2>Заявка: стать менеджером</h2>
+
+    {% if request.session.get("error") %}
+        <div class="alert alert-danger">{{ request.session.pop("error") }}</div>
+    {% endif %}
+
+    {% if request.session.get("success") %}
+        <div class="alert alert-success">{{ request.session.pop("success") }}</div>
+    {% endif %}
+
+    <form method="post" action="/manager/apply" class="manager-apply-form">
+        <div class="form-group">
+            <label for="full_name">ФИО:</label>
+            <input type="text" id="full_name" name="full_name" required maxlength="100" />
+        </div>
+
+        <div class="form-group">
+            <label for="phone">Номер телефона:</label>
+            <input type="tel" id="phone" name="phone"  title="Нужно в формате +77024383624" placeholder="+7XXXXXXXXXX" pattern="^\+\d{11}$" required />
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email (необязательно):</label>
+            <input type="email" id="email" name="email" />
+        </div>
+
+        <div class="form-group">
+            <label for="comment">Кратко о себе / мотивация:</label>
+            <textarea id="comment" name="comment" rows="4" required maxlength="500"></textarea>
+        </div>
+
+        <button type="submit">Отправить заявку</button>
+    </form>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

@@ -31,6 +31,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         try:
             is_owner = bool(current_user.get("mxr"))
+            is_admin = current_user.get("is_admin")
+
             return templates.TemplateResponse("user-profile.html", {
                 "request": request,
                 "is_manager": current_user.get("is_manager"),
@@ -42,7 +44,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 "city": current_user.get("user_city") if current_user.get("user_city") is not None else "Укажите ваш город",
                 "cover_image": current_user.get("user_profile_cover_image") if current_user.get("user_profile_cover_image") is not None else "",
                 "avatar_image": current_user.get("user_profile_avatar_image"),
-                "is_owner": is_owner
+                "is_owner": is_owner,
+                "is_admin": is_admin
             })
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")

@@ -16,6 +16,8 @@ CREATE_users_TABLE = """
         user_profile_cover_image TEXT,
         user_profile_cover_position TEXT DEFAULT '0px 0px',
 
+        is_admin BOOL DEFAULT FALSE,
+
         is_business BOOL DEFAULT FALSE,
         business_id UUID UNIQUE,
 
@@ -23,11 +25,28 @@ CREATE_users_TABLE = """
         manager_id UUID UNIQUE,
         businesses JSONB DEFAULT '[]'::jsonb,
 
-
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 """
+
+CREATE_manager_applications_TABLE = """
+    CREATE TABLE IF NOT EXISTS role.manager_applications (
+        id SERIAL PRIMARY KEY,
+        user_id UUID NOT NULL,
+        full_name TEXT NOT NULL,
+        user_phone TEXT NOT NULL,
+        email TEXT,
+        comment TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        
+        UNIQUE(user_id, status) WHERE status = 'pending'
+    );
+"""
+
 
 CREATE_businesses_TABLE = """
     CREATE TABLE IF NOT EXISTS role.businesses (
@@ -152,6 +171,7 @@ CREATE_update_at_FUNCTION = """
 async def setup_tables_role(db_conn):
     """Создает таблицы в БД, если они еще не существуют"""
     await db_conn.execute_query(CREATE_update_at_FUNCTION)
+    await db_conn.execute_query(CREATE_manager_applications_TABLE)
 
     await db_conn.execute_query(CREATE_users_TABLE)
 

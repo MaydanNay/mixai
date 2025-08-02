@@ -84,17 +84,18 @@
                             <img src="/common/images/right.svg">
                         </span>
                     </button>
-                    <form class="switch-manager-form" method="post" action="/profile/switch-manager" onsubmit="return confirm('Перейти в кабинет менеджера?');">
-                        <button type="submit" class="action-button">
-                            Перейти в кабинет менеджера
-                            <span class="right-icon">
-                                <img src="/common/images/right.svg">
-                            </span>
-                        </button>
-                    </form>
                 {% else %}
                     <button class="action-button" id="manager-button" onclick="location.href='/manager/register'">
                         Стать менеджером
+                        <span class="right-icon">
+                            <img src="/common/images/right.svg">
+                        </span>
+                    </button>
+                {% endif %}
+
+                {% if is_admin %}
+                    <button class="action-button" id="contracts-button" onclick="location.href='/admin/manager/assign'">
+                        Админ-панель
                         <span class="right-icon">
                             <img src="/common/images/right.svg">
                         </span>

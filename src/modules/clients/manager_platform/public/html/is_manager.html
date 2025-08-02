@@ -1,0 +1,32 @@
+{% extends "manager-base.html" %}
+
+{% block title %}
+   Назначение менеджера | admin | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css">
+{% endblock %}
+
+{% block content %}
+
+    {% if request.session.get("error") %}
+        <div class="alert alert-danger">{{ request.session.pop("error") }}</div>
+    {% endif %}
+
+    {% if request.session.get("success") %}
+        <div class="alert alert-success">{{ request.session.pop("success") }}</div>
+    {% endif %}
+
+    <h2>Назначить пользователя менеджером</h2>
+    <form method="post" action="/admin/manager/assign" class="manager-assign-form">
+        <div class="form-group">
+            <label for="phone">Номер телефона:</label>
+            <input type="tel" id="phone" name="phone" title="Надо в формате +77024383624" placeholder="+7XXXXXXXXXX" pattern="^\+\d{11}$" required/>
+        </div>
+        <button type="submit">Сделать менеджером</button>
+    </form>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

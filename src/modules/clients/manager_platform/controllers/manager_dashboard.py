@@ -1,6 +1,7 @@
+import re
 import json
 import logging
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter, Form, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -72,3 +73,94 @@ def manager_dashboard(manager_router: APIRouter, templates):
         return templates.TemplateResponse("manager-businesses.html", {
             "request": request, "businesses": business, "user": current_user, "is_owner": is_owner
         })
+    
+
+
+    @manager_router.get("/manager/apply", response_class=HTMLResponse)
+    async def get_manager_apply(request: Request, current_user: dict = Depends(get_current_entity)):
+        if current_user is None:
+            request.session["error"] = "Пожалуйста, авторизуйтесь."
+            return RedirectResponse(url="/manager/login", status_code=303)
+
+        if current_user.get("is_manager"):
+            request.session["error"] = "Вы уже являетесь менеджером."
+            return RedirectResponse(url="/manager/dashboard", status_code=303)
+
+        return templates.TemplateResponse("manager-application.html", {
+            "request": request, "user": current_user
+        })
+
+
+    @manager_router.post("/manager/apply")
+    async def post_manager_apply(
+        request: Request,
+        full_name: str = Form(...),
+        phone: str = Form(...),
+        email: str = Form(None),
+        comment: str = Form(...),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        if current_user is None:
+            request.session["error"] = "Пожалуйста, авторизуйтесь."
+            return RedirectResponse(url="/manager/login", status_code=303)
+
+        if current_user.get("is_manager"):
+            request.session["error"] = "Вы уже менеджер."
+            return RedirectResponse(url="/manager/dashboard", status_code=303)
+
+        if not re.match(r"^\+\d{11}$", phone):
+            request.session["error"] = "Неверный формат телефона"
+            return RedirectResponse(url="/manager/apply", status_code=303)
+
+        rows = await db_conn.execute_query("""
+            SELECT 1 FROM role.manager_applications WHERE user_id = $1 AND status = 'pending'
+        """, params=(str(current_user["user_id"]),))
+        if rows:
+            request.session["error"] = "У вас уже есть незавершённая заявка"
+            return RedirectResponse(url="/manager/apply", status_code=303)
+
+        try:
+            await db_conn.execute_query("""
+                INSERT INTO role.manager_applications
+                    (user_id, full_name, user_phone, email, comment, status, created_at)
+                VALUES ($1, $2, $3, $4, $5, 'pending', NOW())
+            """, params=(str(current_user["user_id"]), full_name, phone, email, comment))
+        except Exception as e:
+            logging.error(f"Ошибка сохранения заявки: {e}")
+            request.session["error"] = "Не удалось отправить заявку, попробуйте позже"
+            return RedirectResponse(url="/manager/apply", status_code=303)
+        
+        request.session["success"] = "Заявка отправлена! Мы свяжемся с вами."
+        return RedirectResponse(url="/manager/dashboard", status_code=303)
+
+
+
+
+
+
+
+    @manager_router.get("/admin/manager/assign", response_class=HTMLResponse)
+    async def get_manager_apply(request: Request, current_user: dict = Depends(get_current_entity)):
+        if current_user is None or current_user.get("is_admin") is False:
+            request.session["error"] = "Недостаточно прав"
+            return RedirectResponse(url="/manager/dashboard", status_code=303)
+
+        return templates.TemplateResponse("is_manager.html", {
+            "request": request, "user": current_user
+        })
+
+    @manager_router.post("/admin/manager/assign")
+    async def assign_manager(request: Request, phone: str = Form(...), current_user: dict = Depends(get_current_entity)):
+        if current_user is None or current_user.get("is_admin") is False:
+            request.session["error"] = "Недостаточно прав"
+            return RedirectResponse(url="/profile", status_code=303)
+
+        # Обновляем запись в БД
+        await db_conn.execute_query("""
+            UPDATE role.users
+            SET is_manager = TRUE
+            WHERE user_phone = $1
+        """, params=(phone,))
+
+        request.session["success"] = f"Пользователь с телефоном {phone} теперь менеджер"
+        return RedirectResponse(url="/profile", status_code=303)
