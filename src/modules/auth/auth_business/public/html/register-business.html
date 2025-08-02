@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
 {% endblock %}
 
-<!-- Подключение основной контент для этой страницы -->
 {% block content %}
     <div class="form-container">
         <h1>Регистрация <br> для бизнеса</h1>
@@ -20,15 +19,13 @@
 
         <!-- Форма заполнения -->
         <form id="registerForm" method="post" action="/business/register">
-            <!-- Поле для ввода никнейма -->
             <label class="nickname-label">
                 <span class="fixed-text">mxr.kz/</span>
                 <input type="text" id="nickname" name="username" placeholder="Название бизнеса" required>
             </label>                                           
             
-            <!-- Номер владельца бизнеса -->
             <label>
-                <input type="tel" id="phone" name="owner_phone" placeholder="Владелец бизнеса" value="{{ user_phone or ''}}"required>
+                <input type="tel" id="phone" name="business_phone" placeholder="Номер бизнеса" required>
             </label>
 
             <div class="input-dropdown">
