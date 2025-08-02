@@ -161,62 +161,40 @@
 {% endblock %}
 
 {% block content %}
+    <div class="filter-wrapper">
+        <div class="filter-toggle" id="filterToggle">
+            <div class="filter-header">
+                <h2>Фильтр</h2>
+                <button class="filter-icon">
+                    <img src="/chat/images/filter-icon.svg" alt="filter">
+                </button>
+                <button class="filter-close">
+                    <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
+                </button>
+            </div>
+            <div class="filter-content">
+                <p>Статус:</p>
+                <div class="filter-buttons">
+                    <button class="filter-btn">Оплатили</button>
+                    <button class="filter-btn">Не оплатили</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="search-container">
         <input type="text" id="search-input" placeholder="Поиск">
         <img src="/chat/images/search.png" alt="Search" class="search-icon">
     </div>
-
-    <!-- Основной список чатов -->
-    <div class="chat-list" id="main-chat-list">
-        <!-- Чаты будут добавляться сюда -->
-    </div>
-
-    <!-- Оверлей поиска -->
     <div class="search-overlay hidden" id="search-overlay">
         <div class="search-results" id="search-results">
             <p class="no-results">Введите имя или сообщение для поиска</p>
         </div>
     </div>
 
-    <div class="chat-dialog hidden" id="chat-dialog">
-        <!-- <div class="chat2-header">
-            <button class="back-button" id="backButton">
-                <img src="/chat/images/back.png" alt="Back" class="back-icon">
-            </button>
-        </div> -->
-        
-        <!-- Кнопка меню -->
-        <!-- <button class="chat-menu-button" id="chatMenuButton" title="Меню"> ⋮ </button>
-            <div class="chat-menu hidden" id="chatMenu">
-                <button class="chat-menu-item" id="clearHistoryOption">Очистить историю</button>
-                <button class="chat-menu-item" id="deleteChatOption">Удалить чат</button>
-            </div> -->
+    <!-- Основной список чатов -->
+    <div class="chat-list" id="main-chat-list"><!-- Чаты будут добавляться сюда --></div>
 
-        <div class="chat-dialog-header">
-            <button class="back-button" id="backButton">
-                <img src="/chat/images/back.png" alt="Back" class="back-icon">
-            </button>
-
-            <div class="avatar-wrapper-chat">
-                <img src="/chat/images/defaultavatar.png" alt="Avatar" class="dialog-avatar" id="dialog-avatar">
-                <img id="social-icon" class="social-icon" src="" alt="Social Icon">
-            </div>
-            <div class="chat-info">
-                <p class="chat-name" id="chat-title"></p>
-                <p class="chat-status">Был(а) недавно</p>
-            </div>
-
-            <button class="chat-menu-button" id="chatMenuButton" title="Меню"> ⋮ </button>
-                <div class="chat-menu hidden" id="chatMenu">
-                    <button class="chat-menu-item" id="clearHistoryOption">Очистить чат
-                        <img src="/common/images/clean.svg" alt="clean" class="popup-icon">
-                    </button>
-                    <button class="chat-menu-item" id="deleteChatOption">Удалить чат
-                        <img src="/common/images/delete.svg" alt="delete" class="popup-icon">
-                    </button>
-                </div>
-        </div>
-    </div>
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">
             <a class="nav-btn" href="/mxr">
