@@ -106,6 +106,9 @@ def manager_dashboard(manager_router: APIRouter, templates):
         full_name: str = Form(...),
         phone: str = Form(...),
         email: str = Form(None),
+        bank_name: str = Form(...),
+        bank_bik: str = Form(...),
+        bank_number: str = Form(...),
         comment: str = Form(...),
         current_user: dict = Depends(get_current_entity)
     ):
