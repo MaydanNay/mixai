@@ -42,11 +42,14 @@ CREATE_manager_applications_TABLE = """
         
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        
-        UNIQUE(user_id, status) WHERE status = 'pending'
     );
 """
 
+CREATE_ux_manager_applications_user_pending_UNIQUE = """
+    CREATE UNIQUE INDEX IF NOT EXISTS ux_manager_applications_user_pending
+        ON role.manager_applications (user_id)
+        WHERE status = 'pending';
+"""
 
 CREATE_businesses_TABLE = """
     CREATE TABLE IF NOT EXISTS role.businesses (
@@ -172,6 +175,7 @@ async def setup_tables_role(db_conn):
     """Создает таблицы в БД, если они еще не существуют"""
     await db_conn.execute_query(CREATE_update_at_FUNCTION)
     await db_conn.execute_query(CREATE_manager_applications_TABLE)
+    await db_conn.execute_query(CREATE_ux_manager_applications_user_pending_UNIQUE)
 
     await db_conn.execute_query(CREATE_users_TABLE)
 
