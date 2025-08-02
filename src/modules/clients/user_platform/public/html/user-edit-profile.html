@@ -58,13 +58,9 @@
             <input type="text" id="city" placeholder="Город" value="{{ city }}">
 
             {% if is_manager %}
-                <p>Данные менеджера - будут отображаться у бизнеса для связи с вами</p>
-    
-                <p>Номер телефона</p>
-                <div class="profile-field">
-                    <span class="field-label">Номер телефона</span>
-                    <input type="text" id="manager_phone" placeholder="Номер телефона менеджера" value="{{ manager_phone }}">
-                </div>
+                <p>Данные менеджера<br>будут отображаться у бизнеса для связи с вами</p>
+                <p>Номер телефона менеджера</p>
+                <input type="text" id="manager_phone" placeholder="Номер телефона менеджера" value="{{ manager_phone }}">
             {% endif %}
             <button type="submit">Сохранить</button>
         </form>        

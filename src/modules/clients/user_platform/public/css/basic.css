@@ -1,4 +1,3 @@
-/* Сброс основных отступов и базовые настройки */
 body {
     margin: 0;
     padding: 0;
@@ -6,29 +5,27 @@ body {
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    min-height: 100vh; /* Для активации вертикального скролла */
-    overflow-x: hidden; /* Убираем горизонтальный скролл */
+    min-height: 100vh;
+    overflow-x: hidden;
     font-family: 'Montserrat', sans-serif;
-    scrollbar-width: thin; /* Для Firefox — тонкий скролл */
-    scrollbar-color: #3B3B3B #101010; /* Цвет ползунка и фона */
+    scrollbar-width: thin;
+    scrollbar-color: #3B3B3B #101010;
 }
 
-/* Стили для скроллбара */
 ::-webkit-scrollbar {
     width: 10px;
     height: 12px;
-    }
-
-    ::-webkit-scrollbar-thumb {
-        background: #1C1C1C;
-        border-radius: 10px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-        background: #717171;
 }
 
-/* Общий фон/контейнер */
+::-webkit-scrollbar-thumb {
+    background: #1C1C1C;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #717171;
+}
+
 .background {
     width: 100%;
     height: 100%;
