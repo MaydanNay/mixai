@@ -41,27 +41,33 @@
             {% endif %}
         </div>
 
-        <form class="edit-form" id="edit-profile-form">
-            <p> Ник</p>
-            <input type="text" id="username" placeholder="Имя" value="{{ username }}">
+        <form class="edit-form" id="edit-profile-form" method="post" action="/update-profile" enctype="multipart/form-data">
+            <h3>Данные пользователя</h3>
 
-            <p> URL mxr.kz</p>
-            <input type="text" id="mxr" placeholder="mxr.kz/" value="mxr.kz/{{ mxr }}">
+            <p>Ник</p>
+            <input type="text" id="username" name="username" placeholder="Имя" value="{{ username }}">
 
-            <p> Номер телефона</p>
-            <input type="text" id="phone" placeholder="Номер телефона" value="{{ phone }}">
+            <p>Ссылка на вашу страницу</p>
+            <input type="text" id="mxr" name="mxr" placeholder="mxr.kz/" value="mxr.kz/{{ mxr }}">
 
-            <p> Почта</p>
-            <input type="email" id="email" placeholder="Email" value="{{ email }}">
+            <p>Номер телефона</p>
+            <input type="text" id="phone" name="phone" placeholder="Номер телефона" value="{{ phone }}">
 
-            <p> Город</p>
-            <input type="text" id="city" placeholder="Город" value="{{ city }}">
+            <p>Почта</p>
+            <input type="email" id="email" name="email" placeholder="Email" value="{{ email }}">
+
+            <p>Город</p>
+            <input type="text" id="city" name="city" placeholder="Город" value="{{ city }}">
 
             {% if is_manager %}
-                <h3>Данные менеджера<br>будут отображаться у бизнеса для связи с вами</h3>
-                <p> Номер телефона менеджера</p>
-                <input type="text" id="manager_phone" placeholder="Номер телефона менеджера" value="{{ manager_phone }}">
+                <h3>Данные менеджера</h3>
+                <p>Номер телефона менеджера</p>
+                <input type="text" id="manager_phone" name="manager_phone" placeholder="Номер телефона менеджера" value="{{ manager_phone }}">
             {% endif %}
+            
+            <input type="file" name="cover_image" id="cover-upload" accept="image/*">
+            <input type="file" name="avatar_image" id="avatar-upload" accept="image/*">
+
             <button type="submit">Сохранить</button>
         </form>        
     </div>

@@ -31,8 +31,9 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         
         try:
             is_owner = bool(current_user.get("mxr"))
+            if_manager = bool(current_user.get("manager"))
             manager = current_user.get("manager")
-            logging.info(f"manager === {manager}")
+            manager_phone = manager.get("manager_phone") or "Менеджер не указал свой номер"
 
             return templates.TemplateResponse("business-profile.html", {
                 "request": request,
@@ -45,7 +46,8 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                 "cover_image": current_user.get("business_profile_cover_image") if current_user.get("business_profile_cover_image") is not None else "",
                 "avatar_image": current_user.get("business_profile_avatar_image"),
                 "is_owner": is_owner,
-                "manager": manager
+                "if_manager": if_manager,
+                "manager_phone": manager_phone
             })
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")

@@ -164,19 +164,7 @@
 }
 
 p {
-    text-align: center;
     color: #C0C0C0;
-    padding: 0 20px;
+    padding: 0 40px;
     text-align: left;
-}
-
-h3 {
-    display: block !important;
-    color: #878787;
-    margin-top: 15px;
-    font-size: 15px;
-    font-weight: 500;
-    margin-left: 35px;
-    font-family: 'Montserrat', sans-serif;
-    margin-bottom: 7px;
 }

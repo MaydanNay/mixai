@@ -52,6 +52,12 @@ body {
     padding-top: 30px;
 }
 
+h3 {
+    color: #878787;
+    font-weight: 500;
+    margin: 25px;
+    text-align: center;
+}
 
 @media (max-width: 768px) {
     html, body {
