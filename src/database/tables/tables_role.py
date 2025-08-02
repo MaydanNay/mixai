@@ -41,7 +41,7 @@ CREATE_manager_applications_TABLE = """
         status TEXT NOT NULL DEFAULT 'pending',
         
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 """
 
