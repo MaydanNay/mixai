@@ -1,0 +1,94 @@
+/* Обёртка формы */
+.manager-apply-section {
+    width: 100%;
+    max-width: 380px;
+    background-color: #1C1C1C;
+    border-radius: 20px;
+    box-shadow:
+    -2px -2px 0 #000000,
+        1px  1px 0 #3B3B3B;
+    padding: 24px;
+    margin: 30px auto;
+    box-sizing: border-box;
+}
+
+.manager-apply-section h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #CFCFCF;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.manager-apply-form .form-group {
+    margin-bottom: 16px;
+}
+
+.manager-apply-form label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: #CFCFCF;
+}
+
+.manager-apply-form input,
+.manager-apply-form textarea {
+    width: 100%;
+    background-color: #101010;
+    border: 1px solid #252525;
+    border-radius: 12px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    font-size: 14px;
+    color: #FFFFFF;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.manager-apply-form input::placeholder {
+    color: #5D5D5D;
+}
+
+.manager-apply-form input:focus,
+.manager-apply-form textarea:focus {
+    border-color: #5B9D5D;
+    box-shadow: 0 0 4px rgba(91, 157, 93, 0.4);
+}
+
+.manager-apply-form textarea {
+    resize: vertical;
+}
+
+.manager-apply-form button[type="submit"] {
+    width: 100%;
+    background-color: #CFCFCF;
+    color: #1C1C1C;
+    border: none;
+    border-radius: 30px;
+    padding: 12px 0;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s, color 0.3s;
+    margin-top: 10px;
+}
+
+.manager-apply-form button[type="submit"]:hover {
+    background-color: #1C1C1C;
+    color: #949494;
+}
+
+.alert {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+.alert-danger {
+    background-color: #3B1C1C;
+    color: #F08080;
+}
+.alert-success {
+    background-color: #1C3B1C;
+    color: #5B9D5D;
+}
