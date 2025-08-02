@@ -11,7 +11,7 @@
 
 {% block content %}
     <div class="manager-apply-section">
-        <h2>Заявка: стать менеджером</h2>
+        <h2>Заявка<br>на менеджера</h2>
 
         {% if request.session.get("error") %}
             <div class="alert alert-danger">{{ request.session.pop("error") }}</div>

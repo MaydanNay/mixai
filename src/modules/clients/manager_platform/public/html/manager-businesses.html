@@ -1,4 +1,4 @@
-{% extends "basic/html/mixlink-base.html" %}
+{% extends "mixlink-base.html" %}
 
 {% block title %}
     Бизнесы | MixNet
@@ -217,24 +217,30 @@
                 </div>
         </div>
     </div>
-
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">
             <a class="nav-btn" href="/mxr">
                 <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
             </a>
-            <a class="nav-btn active" href="/manager/chats">
+            <a class="nav-btn" href="/chats">
                 <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
             </a>
+            <a class="nav-btn">
+                <img src="/mixlink/basic/images/star.svg" alt="Главная">
+            </a>
+            {% if is_manager %}
+                <a class="nav-btn" href="/manager/dashboard">
+                    <img src="/mixlink/basic/images/work.svg" alt="Кабинет менеджера">
+                </a>
+            {% endif %}
             <a class="nav-btn" href="/calendar">
                 <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
             </a>
-            <a class="nav-btn" href="/manager/profile">
+            <a class="nav-btn active">
                 <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
             </a>
         </div>
     {% endif %}
-
 {% endblock %}
 
 {% block extra_js %}
