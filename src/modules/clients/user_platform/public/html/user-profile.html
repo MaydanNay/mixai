@@ -58,6 +58,14 @@
                 <span class="field-value">{{ city }}</span>
             </div>
 
+            {% if is_manager %}
+                <p>Данные менеджера</p>
+                <div class="profile-field">
+                    <span class="field-label">Номер телефона менеджера</span>
+                    <span class="field-value">{{ manager_phone }}</span>
+                </div>
+            {% endif %}
+
             <div class="profile-actions">
                 {% if is_business %}
                     <form class="switch-business-form" method="post" action="/profile/switch-business" onsubmit="return confirm('Переключиться на бизнес‑аккаунт?');">

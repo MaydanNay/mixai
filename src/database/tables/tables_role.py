@@ -22,7 +22,8 @@ CREATE_users_TABLE = """
         business_id UUID UNIQUE,
 
         is_manager BOOL DEFAULT FALSE,
-        manager_id UUID UNIQUE,
+        manager_id UUID UNIQUE DEFAULT NULL,
+        manager_phone VARCHAR(20) UNIQUE DEFAULT NULL,
         businesses JSONB DEFAULT '[]'::jsonb,
 
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

@@ -67,6 +67,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         if current_user and current_user.get("is_manager"):
             manager = {
                 "manager_id": str(current_user.get("manager_id")),
+                "manager_phone": str(current_user.get("manager_phone")),
             }
         manager_json = json.dumps(manager)
 
