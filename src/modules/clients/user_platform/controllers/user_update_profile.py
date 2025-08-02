@@ -17,13 +17,32 @@ UPLOAD_DIR = ".uploads/business"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
-    @user_router.get("/edit-profile", response_class=HTMLResponse)
+    @user_router.get("/profile/edit", response_class=HTMLResponse)
     async def edit_user_profile(request: Request, current_user: dict = Depends(get_current_entity)):
-        return templates.TemplateResponse("user-edit-profile.html", {
-            "request": request, "is_manager": current_user.get("is_manager"),
+        # return templates.TemplateResponse("user-edit-profile.html", {
+        #     "request": request, "is_manager": current_user.get("is_manager"),
+        # })
+        is_owner = bool(current_user.get("mxr"))
+        is_admin = current_user.get("is_admin")
+        return templates.TemplateResponse("user-profile.html", {
+            "request": request,
+            "username": current_user.get("user_name") or "Укажите ваше имя",
+            "mxr": f"mxr.kz/{current_user.get("mxr")}" or "mxr.kz/",
+            "phone": current_user.get("user_phone") if current_user.get("user_phone") is not None else "Укажите ваш номер телефона",
+            "email": current_user.get("user_email") or "Укажите вашу почту",
+            "city": current_user.get("user_city") or "Укажите ваш город",
+            "cover_image": current_user.get("user_profile_cover_image") ,
+            "avatar_image": current_user.get("user_profile_avatar_image") or "/common/images/default-avatar.svg",
+
+            "is_owner": is_owner,
+            "is_admin": is_admin,
+            "is_manager": current_user.get("is_manager"),
+            "is_business": current_user.get("is_business"),
+
+            "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone") or "Укажите номер телефона"
         })
 
-    @user_router.post("/update-profile")
+    @user_router.post("/profile/update")
     async def update_user_profile(
         request: Request,
         response: Response,
@@ -213,8 +232,6 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
-
-
 
     @user_router.post("/delete-cover")
     async def delete_cover(request: Request, current_user: dict = Depends(get_current_entity)):

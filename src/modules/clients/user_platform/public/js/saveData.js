@@ -93,7 +93,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (coverInput.files[0]) formData.append('cover_image', coverInput.files[0]);
 
         try {
-            const response = await fetch('/update-profile', {
+            const response = await fetch('/profile/update', {
                 method: 'POST',
                 body: formData,
             });

@@ -17,29 +17,28 @@ document.addEventListener("DOMContentLoaded", async function () {
         const profile = await response.json();
 
         // Заполнение полей формы
-        document.getElementById("username").value = profile.username || "";
-        document.getElementById("mxr").value = profile.mxr || "";
-        document.getElementById("phone").value = profile.phone || "";
-        document.getElementById("email").value = profile.email || "";
-        document.getElementById("city").value = profile.city || "";
+        // document.getElementById("username").value = profile.username || "";
+        // document.getElementById("mxr").value = profile.mxr || "";
+        // document.getElementById("phone").value = profile.phone || "";
+        // document.getElementById("email").value = profile.email || "";
+        // document.getElementById("city").value = profile.city || "";
         
         // Установка изображений
-        const avatarImage = document.querySelector('.avatar');
-        const coverElement = document.querySelector('.profile-cover-image');
-        if (profile.avatar_image) {
-            avatarImage.src = profile.avatar_image;
-        } else {
-            avatarImage.src = "/common/images/default-avatar.svg";
-        }
-        if (profile.cover_image) {
-            coverElement.style.backgroundImage = `url(${profile.cover_image})`;
-        } else {
-            coverElement.style.backgroundImage = "";
-        }
+        // const avatarImage = document.querySelector('.avatar');
+        // const coverElement = document.querySelector('.profile-cover-image');
+        // if (profile.avatar_image) {
+        //     avatarImage.src = profile.avatar_image;
+        // } else {
+        //     avatarImage.src = "/common/images/default-avatar.svg";
+        // }
+        // if (profile.cover_image) {
+        //     coverElement.style.backgroundImage = `url(${profile.cover_image})`;
+        // } else {
+        //     coverElement.style.backgroundImage = "";
+        // }
 
         // Обновление состояния кнопок удаления
         updateDeleteButtons();
-
     } catch (error) {
         console.error('Ошибка загрузки данных:', error);
         showNotification('Не удалось загрузить данные профиля. Попробуйте позже.');

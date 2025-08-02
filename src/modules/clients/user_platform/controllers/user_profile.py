@@ -29,30 +29,26 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
 
-        try:
-            is_owner = bool(current_user.get("mxr"))
-            is_admin = current_user.get("is_admin")
+        is_owner = bool(current_user.get("mxr"))
+        is_admin = current_user.get("is_admin")
 
-            return templates.TemplateResponse("user-profile.html", {
-                "request": request,
-                "username": current_user.get("user_name") or "Укажите ваше имя",
-                "mxr": current_user.get("mxr") or "mxr.kz/",
-                "phone": current_user.get("user_phone") if current_user.get("user_phone") is not None else "Укажите ваш номер телефона",
-                "email": current_user.get("user_email") or "Укажите вашу почту",
-                "city": current_user.get("user_city") or "Укажите ваш город",
-                "cover_image": current_user.get("user_profile_cover_image") if current_user.get("user_profile_cover_image") is not None else "",
-                "avatar_image": current_user.get("user_profile_avatar_image"),
+        return templates.TemplateResponse("user-profile.html", {
+            "request": request,
+            "username": current_user.get("user_name") or "Укажите ваше имя",
+            "mxr": current_user.get("mxr") or "mxr.kz/",
+            "phone": current_user.get("user_phone") if current_user.get("user_phone") is not None else "Укажите ваш номер телефона",
+            "email": current_user.get("user_email") or "Укажите вашу почту",
+            "city": current_user.get("user_city") or "Укажите ваш город",
+            "cover_image": current_user.get("user_profile_cover_image") if current_user.get("user_profile_cover_image") is not None else "",
+            "avatar_image": current_user.get("user_profile_avatar_image"),
 
-                "is_owner": is_owner,
-                "is_admin": is_admin,
-                "is_manager": current_user.get("is_manager"),
-                "is_business": current_user.get("is_business"),
+            "is_owner": is_owner,
+            "is_admin": is_admin,
+            "is_manager": current_user.get("is_manager"),
+            "is_business": current_user.get("is_business"),
 
-                "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone") or "Укажите номер телефона"
-            })
-        except Exception as e:
-            logging.error(f"Ошибка базы данных: {str(e)}")
-            raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
+            "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone") or "Укажите номер телефона"
+        })
 
     @user_router.get("/profile-data")
     async def get_business_profile_data(request: Request, current_user: dict = Depends(get_current_entity)):
@@ -61,11 +57,11 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/login", status_code=303)
 
         return {
-            "username": current_user.get("user_name") or "",
-            "mxr": current_user.get("mxr") or "",
-            "phone": current_user.get("user_phone") or "",
-            "email": current_user.get("user_email") or "",
-            "city": current_user.get("user_city") or "",
+            # "username": current_user.get("user_name") or "",
+            # "mxr": current_user.get("mxr") or "",
+            # "phone": current_user.get("user_phone") or "",
+            # "email": current_user.get("user_email") or "",
+            # "city": current_user.get("user_city") or "",
             "cover_image": current_user.get("user_profile_cover_image") or "",
             "avatar_image": current_user.get("user_profile_avatar_image") or ""
         }

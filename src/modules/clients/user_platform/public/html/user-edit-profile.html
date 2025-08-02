@@ -15,7 +15,7 @@
                 background-size: cover;
                 background-position: center;
                 background-repeat: no-repeat;">
-            <input type="file" id="cover-upload" accept="image/*" style="display: none;">
+            <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
 
             {% if cover_image %}
                 <button class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
@@ -30,8 +30,8 @@
 
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Default Avatar" class="avatar">
-                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
+                <img src="{{ avatar_image }}" alt="Default Avatar" class="avatar">
+                <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
             </label>
             
             {% if avatar_image %}
@@ -41,7 +41,7 @@
             {% endif %}
         </div>
 
-        <form class="edit-form" id="edit-profile-form" method="post" action="/update-profile" enctype="multipart/form-data">
+        <form class="edit-form" id="edit-profile-form" method="post" action="/profile/update" enctype="multipart/form-data">
             <h3>Данные пользователя</h3>
 
             <p>Ник</p>
@@ -65,9 +65,6 @@
                 <input type="text" id="manager_phone" name="manager_phone" placeholder="Номер телефона менеджера" value="{{ manager_phone }}">
             {% endif %}
             
-            <input type="file" name="cover_image" id="cover-upload" accept="image/*">
-            <input type="file" name="avatar_image" id="avatar-upload" accept="image/*">
-
             <button type="submit">Сохранить</button>
         </form>        
     </div>
