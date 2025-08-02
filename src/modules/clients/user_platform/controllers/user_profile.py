@@ -38,7 +38,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 "username": current_user.get("user_name") if current_user.get("user_name") is not None else "Укажите ваше имя",
                 "mxr": current_user.get("mxr") if current_user.get("mxr") is not None else "mxr.kz/",
                 "phone": current_user.get("user_phone") if current_user.get("user_phone") is not None else "Укажите ваш номер телефона",
-                "email": current_user.get("user_email") if current_user.get("user_email") is not None else "Укажите вашу почту",
+                "email": current_user.get("user_email") or "Укажите вашу почту",
                 "city": current_user.get("user_city") if current_user.get("user_city") is not None else "Укажите ваш город",
                 "cover_image": current_user.get("user_profile_cover_image") if current_user.get("user_profile_cover_image") is not None else "",
                 "avatar_image": current_user.get("user_profile_avatar_image"),
