@@ -1,7 +1,7 @@
 {% extends "manager-base.html" %}
 
 {% block title %}
-    Назначение менеджера | admin | MixNet
+    Управление менеджерами | admin | MixNet
 {% endblock %}
 
 {% block extra_css %}
@@ -10,6 +10,8 @@
 {% endblock %}
 
 {% block content %}
+
+
     <div class="manager-assign-section">
         {% if request.session.get("error") %}
             <div class="alert alert-danger">{{ request.session.pop("error") }}</div>
@@ -19,12 +21,18 @@
             <div class="alert alert-success">{{ request.session.pop("success") }}</div>
         {% endif %}
 
+        <!-- Переключатель действий -->
+        <div class="tab-switch">
+            <button id="tab-add" class="active">Добавить</button>
+            <button id="tab-remove">Удалить</button>
+        </div>
+
         <h2>Назначить пользователя менеджером</h2>
 
-        <form method="post" action="/admin/manager/assign" class="manager-assign-form">
+        <form id="manager-form" method="post" action="/admin/manager/assign" class="manager-assign-form">
             <div class="form-group">
-                <label for="phone">Номер телефона:</label>
-                <input type="tel" id="phone" name="phone" title="Надо в формате +77024383624" placeholder="+77024383624" pattern="^\+\d{11}$" required/>
+                <label for="phone">Номер телефона</label>
+                <input type="tel" id="phone" name="phone" placeholder="+77024383624" pattern="^\+\d{11}$" title="Надо в формате +77024383624" required/>
             </div>
             <button type="submit">Сделать менеджером</button>
         </form>
@@ -32,4 +40,31 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        const tabAdd = document.getElementById('tab-add');
+        const tabRemove = document.getElementById('tab-remove');
+        const form = document.getElementById('manager-form');
+        const title = document.getElementById('form-title');
+        const submit = document.getElementById('form-submit');
+
+        function activate(tab) {
+            if (tab === 'add') {
+                tabAdd.classList.add('active');
+                tabRemove.classList.remove('active');
+                form.action = '/admin/manager/assign';
+                title.textContent = 'Сделать менеджером';
+                submit.textContent = 'Сделать менеджером';
+                submit.classList.remove('remove');
+            } else {
+                tabRemove.classList.add('active');
+                tabAdd.classList.remove('active');
+                form.action = '/admin/manager/remove';
+                title.textContent = 'Убрать статус менеджера';
+                submit.textContent = 'Удалить менеджера';
+                submit.classList.add('remove');
+            }
+        }
+        tabAdd.addEventListener('click', () => activate('add'));
+        tabRemove.addEventListener('click', () => activate('remove'));
+    </script>
 {% endblock %}

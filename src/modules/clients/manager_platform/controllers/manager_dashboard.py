@@ -159,12 +159,14 @@ def manager_dashboard(manager_router: APIRouter, templates):
         })
 
     @manager_router.post("/admin/manager/assign")
-    async def assign_manager(request: Request, phone: str = Form(...), current_user: dict = Depends(get_current_entity)):
+    async def assign_manager(
+        request: Request, phone: str = Form(...), current_user: dict = Depends(get_current_entity)
+    ):
         if current_user is None or current_user.get("is_admin") is False:
             request.session["error"] = "Недостаточно прав"
             return RedirectResponse(url="/profile", status_code=303)
 
-        manager_id = str(uuid.uuid4())
+        manager_id = uuid.uuid4()
 
         # Обновляем запись в БД
         await db_conn.execute_query("""
@@ -175,3 +177,20 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         request.session["success"] = f"Пользователь с телефоном {phone} теперь менеджер"
         return RedirectResponse(url="/profile", status_code=303)
+    
+    @manager_router.post("/admin/manager/remove")
+    async def remove_manager(
+        request: Request, phone: str = Form(...), current_user: dict = Depends(get_current_entity)
+    ):
+        if current_user is None or not current_user.get("is_admin"):
+            request.session["error"] = "Недостаточно прав"
+            return RedirectResponse(url="/profile", status_code=303)
+
+        await db_conn.execute_query("""
+            UPDATE role.users
+            SET is_manager = FALSE, manager_id = NULL
+            WHERE user_phone = $1
+        """, params=(phone,))
+
+        request.session["success"] = f"У пользователя {phone} снят статус менеджера"
+        return RedirectResponse(url="/admin/manager/assign", status_code=303)
