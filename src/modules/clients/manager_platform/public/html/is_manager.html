@@ -27,14 +27,14 @@
             <button id="tab-remove">Удалить</button>
         </div>
 
-        <h2>Назначить пользователя менеджером</h2>
+        <h2 id="form-title">Сделать менеджером</h2>
 
         <form id="manager-form" method="post" action="/admin/manager/assign" class="manager-assign-form">
             <div class="form-group">
                 <label for="phone">Номер телефона</label>
                 <input type="tel" id="phone" name="phone" placeholder="+77024383624" pattern="^\+\d{11}$" title="Надо в формате +77024383624" required/>
             </div>
-            <button type="submit">Сделать менеджером</button>
+            <button type="submit" id="form-submit" class="">Сделать менеджером</button>
         </form>
     </div>
 {% endblock %}
