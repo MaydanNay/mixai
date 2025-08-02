@@ -18,8 +18,10 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
     @user_router.get("/edit-profile", response_class=HTMLResponse)
-    async def edit_user_profile(request: Request):
-        return templates.TemplateResponse("user-edit-profile.html", {"request": request})
+    async def edit_user_profile(request: Request, current_user: dict = Depends(get_current_entity)):
+        return templates.TemplateResponse("user-edit-profile.html", {
+            "request": request, "is_manager": current_user.get("is_manager"),
+        })
 
     @user_router.post("/update-profile")
     async def update_user_profile(
@@ -32,6 +34,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         city: str = Form(...),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
+        manager_phone: str = Form(...),
         current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None:
@@ -167,16 +170,17 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                     user_city = $6,
                     user_profile_cover_image = $7,
                     user_profile_avatar_image = $8,
+
+                    manager_phone = $9,
+
                     updated_at = NOW()
                 WHERE user_id = $1
             """, 
-            params = (user_id, mxr, username, phone, email, city, current_cover, current_avatar), fetch=False)
+            params = (user_id, mxr, username, phone, email, city, current_cover, current_avatar, manager_phone), fetch=False)
             
             # Сохранение куки
             await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
-
             return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
-        
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")

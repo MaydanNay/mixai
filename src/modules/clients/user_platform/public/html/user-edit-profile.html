@@ -42,11 +42,30 @@
         </div>
 
         <form class="edit-form" id="edit-profile-form">
+            <p>Ник</p>
             <input type="text" id="username" placeholder="Имя" value="{{ username }}">
-            <input type="text" id="mxr" placeholder="mxr.kz/" value="{{ mxr }}">
+
+            <p>URL mxr.kz</p>
+            <input type="text" id="mxr" placeholder="mxr.kz/" value="mxr.kz/{{ mxr }}">
+
+            <p>Номер телефона</p>
             <input type="text" id="phone" placeholder="Номер телефона" value="{{ phone }}">
+
+            <p>Почта</p>
             <input type="email" id="email" placeholder="Email" value="{{ email }}">
+
+            <p>Город</p>
             <input type="text" id="city" placeholder="Город" value="{{ city }}">
+
+            {% if is_manager %}
+                <p>Данные менеджера - будут отображаться у бизнеса для связи с вами</p>
+    
+                <p>Номер телефона</p>
+                <div class="profile-field">
+                    <span class="field-label">Номер телефона</span>
+                    <input type="text" id="manager_phone" placeholder="Номер телефона менеджера" value="{{ manager_phone }}">
+                </div>
+            {% endif %}
             <button type="submit">Сохранить</button>
         </form>        
     </div>
