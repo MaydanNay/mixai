@@ -6,6 +6,7 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css">
+    <link rel="stylesheet" href="/manager/css/is_manager.css">
 {% endblock %}
 
 {% block content %}
@@ -19,7 +20,7 @@
         {% endif %}
 
         <h2>Назначить пользователя менеджером</h2>
-        
+
         <form method="post" action="/admin/manager/assign" class="manager-assign-form">
             <div class="form-group">
                 <label for="phone">Номер телефона:</label>
