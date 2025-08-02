@@ -13,11 +13,15 @@ def manager_dashboard(manager_router: APIRouter, templates):
     async def get_manager_dashboard(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
-            return RedirectResponse(url="/manager/login", status_code=303)
+            return RedirectResponse(url="/login", status_code=303)
 
-        if current_user.get("role") != "manager":
-            logging.info("Доступ в личный кабинет менеджера доступен только manager")
-            return RedirectResponse(url="/manager/login", status_code=303)
+        # if current_user.get("role") != "manager":
+        #     request.session["error"] = "Вы не менеджер, чтобы получить доступ к кабинету менеджера оставьте заявку в профиле."
+        #     return RedirectResponse(url="/login", status_code=303)
+        
+        if current_user.get("is_manager") is None:
+            request.session["error"] = "Вы не менеджер, чтобы получить доступ к кабинету менеджера оставьте заявку в профиле."
+            return RedirectResponse(url="/profile", status_code=303)
         
         manager_id = str(current_user.get("manager_id"))
         is_owner = bool(current_user.get("mxr"))
@@ -49,8 +53,12 @@ def manager_dashboard(manager_router: APIRouter, templates):
     @manager_router.get("/manager/businesses", response_class=HTMLResponse)
     async def get_manager_businesses(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
-            request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
-            return RedirectResponse(url="/manager/login", status_code=303)
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
+        
+        if current_user.get("is_manager") is None:
+            request.session["error"] = "Вы не менеджер, чтобы получить доступ к кабинету менеджера оставьте заявку в профиле."
+            return RedirectResponse(url="/profile", status_code=303)
         
         manager_id = str(current_user.get("manager_id"))
         is_owner = bool(current_user.get("mxr"))
@@ -80,7 +88,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
     async def get_manager_apply(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
             request.session["error"] = "Пожалуйста, авторизуйтесь."
-            return RedirectResponse(url="/manager/login", status_code=303)
+            return RedirectResponse(url="/login", status_code=303)
 
         if current_user.get("is_manager"):
             request.session["error"] = "Вы уже являетесь менеджером."
@@ -102,7 +110,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
     ):
         if current_user is None:
             request.session["error"] = "Пожалуйста, авторизуйтесь."
-            return RedirectResponse(url="/manager/login", status_code=303)
+            return RedirectResponse(url="/login", status_code=303)
 
         if current_user.get("is_manager"):
             request.session["error"] = "Вы уже менеджер."
@@ -131,7 +139,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
             return RedirectResponse(url="/manager/apply", status_code=303)
         
         request.session["success"] = "Заявка отправлена! Мы свяжемся с вами."
-        return RedirectResponse(url="/manager/dashboard", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
 
 

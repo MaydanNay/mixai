@@ -1,15 +1,6 @@
-/* Обёртка формы */
 .manager-apply-section {
-    width: 100%;
-    max-width: 380px;
-    background-color: #1C1C1C;
-    border-radius: 20px;
-    box-shadow:
-    -2px -2px 0 #000000,
-        1px  1px 0 #3B3B3B;
-    padding: 24px;
+    width: calc(100% - 40px);
     margin: 30px auto;
-    box-sizing: border-box;
 }
 
 .manager-apply-section h2 {
