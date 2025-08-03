@@ -8,6 +8,34 @@
     <link rel="stylesheet" href="/user/css/profile-image.css">
     <link rel="stylesheet" href="/user/css/profile-info.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
+    <style>
+        .manager-header {
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+            margin-top: 1em;
+        }
+
+        .info-button {
+            background: none;
+            border: none;
+            padding: 0;
+            margin-left: 0.5em;
+            cursor: pointer;
+            font-size: 1em;
+            line-height: 1;
+        }
+
+        /* На десктопах, которые поддерживают hover, покажем нативный tooltip */
+        @media (hover: hover) {
+            .info-button { cursor: help; }
+        }
+
+        /* На тач-устройствах курсор не нужен */
+        @media (hover: none) {
+            .info-button { cursor: default; }
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -61,7 +89,14 @@
             </div>
 
             {% if is_manager %}
-                <p>Данные менеджера<br>будут отображаться у бизнеса для связи с вами</p>
+                <p class="manager-header">
+                    Данные менеджера
+                    <button type="button" class="info-button" 
+                        title="Данные менеджера будут отображаться у ваших бизнес-клиентов для обратной связи"
+                        data-tooltip="Данные менеджера будут отображаться у ваших бизнес-клиентов для обратной связи">
+                    ℹ️
+                    </button>
+                </p>
                 <div class="profile-field">
                     <span class="field-label">Номер телефона</span>
                     <span class="field-value">{{ manager_phone }}</span>
@@ -166,4 +201,17 @@
 
 {% block extra_js %}
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+            if (!isTouch) return;
+
+            document.querySelectorAll('.info-button').forEach(function(btn) {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    alert(this.dataset.tooltip);
+                });
+            });
+        });
+    </script>
 {% endblock %}

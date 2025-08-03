@@ -29,7 +29,7 @@
 
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image }}" alt="Default Avatar" class="avatar">
+                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Default Avatar" class="avatar">
                 <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
             </label>
             
