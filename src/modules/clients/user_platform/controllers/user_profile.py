@@ -4,9 +4,10 @@ import uuid
 import logging
 from jwt import PyJWTError
 from pydantic import BaseModel
+from passlib.context import CryptContext
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException, status
+from fastapi import APIRouter, Cookie, Depends, Form, Request, Response, HTTPException, status
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
@@ -18,10 +19,13 @@ from src.modules.auth.auth_mixai.utils.token_security import (
     create_refresh_token,
     store_refresh_token
 )
+from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 class SwitchPayload(BaseModel):
     id: uuid.UUID
@@ -247,3 +251,117 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         current_refresh_token: str = Cookie(None)
     ):
         return await _switch_role(current_user, current_refresh_token, "business")
+    
+
+    @user_router.post("/profile/add-user")
+    async def add_personal_account(
+        request: Request,
+        username: str = Form(...),
+        phone: str = Form(...),
+        password: str = Form(...),
+        confirm_password: str = Form(...),
+        current_user: dict = Depends(get_current_entity),
+    ):
+        if not current_user:
+            raise HTTPException(401, "Нужно быть залогиненным")
+
+        validator = AuthValidator("/profile")
+        resp = validator.validate_passwords_match(request, password, confirm_password)
+        if resp: return resp
+        resp = validator.validate_password(request, password)
+        if resp: return resp
+        
+        main_user_id = current_user["accounts"]["main_user"]
+
+        # Проверить, не занят ли телефон/ник
+        exists = await db_conn.execute_query("""
+            SELECT 1 FROM mxr.mixlink WHERE mxr = $1
+        """, params=(username,))
+        if exists:
+            request.session["error"] = "Ник занят"
+            return RedirectResponse("/profile", status_code=303)
+
+        exists_phone = await db_conn.execute_query("""
+            SELECT 1 FROM role.users WHERE user_phone = $1
+        """, params=(phone,))
+        if exists_phone:
+            request.session["error"] = "Этот номер уже используется"
+            return RedirectResponse("/profile", status_code=303)
+
+
+        # Создать user_id и запихнуть в БД
+        new_user_id = str(uuid.uuid4())
+        hashed = pwd_context.hash(password)
+        async with (await db_conn.init_db_pool()).acquire() as conn:
+            async with conn.transaction():
+                await conn.execute("""
+                    INSERT INTO role.users(role, mxr, user_id, user_name, user_phone, user_password) 
+                    VALUES($1, $2, $3, $4, $5, $6)
+                """, "user", username, new_user_id, username, phone, hashed)
+                
+                await conn.execute("""
+                    INSERT INTO auth.user_accounts(main_user_id, account_type, account_id) 
+                    VALUES($1, 'user', $2)
+                """, main_user_id, new_user_id)
+
+                await conn.execute("""
+                    INSERT INTO mxr.mixlink(role, mxr, user_id) 
+                    VALUES($1, $2, $3)
+                """, "user", username, new_user_id)
+
+        return RedirectResponse("/profile", status_code=303)
+    
+
+    @user_router.post("/profile/add-business")
+    async def add_business_account(
+        request: Request,
+        business_name: str = Form(...),
+        phone: str = Form(...),
+        password: str = Form(...),
+        confirm_password: str = Form(...),
+        current_user: dict = Depends(get_current_entity),
+    ):
+        if not current_user:
+            raise HTTPException(401, "Нужно быть залогиненным")
+
+        validator = AuthValidator("/business/profile")
+        resp = validator.validate_passwords_match(request, password, confirm_password)
+        if resp: return resp
+        resp = validator.validate_password(request, password)
+        if resp: return resp
+        
+        main_user_id = current_user["accounts"]["main_user"]
+
+        exists = await db_conn.execute_query("SELECT 1 FROM mxr.mixlink WHERE mxr = $1", (business_name,))
+        if exists:
+            request.session["error"] = "Ник занят"
+            return RedirectResponse("/profile", status_code=303)
+
+        exists_phone = await db_conn.execute_query("SELECT 1 FROM role.businesses WHERE business_phone = $1", (phone,))
+        if exists_phone:
+            request.session["error"] = "Этот номер уже используется"
+            return RedirectResponse("/profile", status_code=303)
+
+
+        # Проверки аналогично add-personal-account...
+        new_biz_id = str(uuid.uuid4())
+        hashed = pwd_context.hash(password)
+        async with (await db_conn.init_db_pool()).acquire() as conn:
+            async with conn.transaction():
+                await conn.execute("""
+                    INSERT INTO role.businesses (
+                        role, mxr, business_id, business_name, business_phone, business_password) 
+                    VALUES($1, $2, $3, $4, $5, $6)
+                """, "business", business_name, new_biz_id, business_name, phone, hashed)
+                
+                await conn.execute("""
+                    INSERT INTO auth.user_accounts(main_user_id, account_type, account_id) 
+                    VALUES($1, 'business', $2)
+                """, main_user_id, new_biz_id)
+
+                await conn.execute("""
+                    INSERT INTO mxr.mixlink(role, mxr, user_id) 
+                    VALUES($1, $2, $3)
+                """, "business", business_name, new_biz_id)
+
+        return RedirectResponse("/profile", status_code=303)

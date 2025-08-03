@@ -10,6 +10,22 @@
     <link rel="stylesheet" href="/user/css/switch-account.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <style>
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background: #fff;
+            padding: 1.5em;
+            border-radius: 6px;
+            max-width: 400px;
+            width: 100%;
+        }
+
         .info-button {
             position: relative;
             background: none;
@@ -138,13 +154,13 @@
             </div>
         </div>
 
-        <div class="account-actions" id="account-actions" style="display: none;">
+        <!-- <div class="account-actions" id="account-actions" style="display: none;">
             <h3 id="actions-title"></h3>
             <div class="actions-buttons">
                 <button class="action-btn" id="btn-login">Войти в аккаунт</button>
                 <button class="action-btn" id="btn-register">Зарегистрироваться</button>
             </div>
-        </div>
+        </div> -->
     </div>
     
     <div class="profile-container">
@@ -285,6 +301,35 @@
         </div>
     {% endif %}
     
+    <!-- Модалка для добавления личного -->
+    <div id="modal-add-user" class="modal" style="display:none;">
+        <form action="/profile/add-user" method="post" class="modal-content">
+            <h2>Добавить личный аккаунт</h2>
+            <label>Имя <input name="username" required></label>
+            <label>Телефон <input name="phone" required></label>
+            <label>Пароль <input name="password" type="password" required></label>
+            <label>Подтверждение <input name="confirm_password" type="password" required></label>
+
+            <button type="submit">Создать</button>
+            <button type="button" onclick="closeAddUser()">Отмена</button>
+        </form>
+    </div>
+
+    <!-- Модалка для добавления бизнеса -->
+    <div id="modal-add-biz" class="modal" style="display:none;">
+        <form action="/profile/add-business" method="post" class="modal-content">
+            <h2>Добавить бизнес-аккаунт</h2>
+            <label>Название <input name="business_name" required></label>
+            <label>Телефон <input name="phone" required></label>
+            <label>Пароль <input name="password" type="password" required></label>
+            <label>Подтверждение <input name="confirm_password" type="password" required></label>
+            
+            <button type="submit">Создать</button>
+            <button type="button" onclick="closeAddBiz()">Отмена</button>
+        </form>
+    </div>
+
+
 {% endblock %}
 
 {% block extra_js %}

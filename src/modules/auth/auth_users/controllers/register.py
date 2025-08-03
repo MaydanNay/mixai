@@ -139,3 +139,4 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
         
         return response
+    
