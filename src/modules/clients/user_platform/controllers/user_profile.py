@@ -39,7 +39,7 @@ async def _switch_role(
     # Проверка авторизации
     if current_user is None or not current_user["accounts"].get(new_role):
         raise HTTPException(status_code=403, detail="Нет доступа к роли")
-
+        
     # Отзываем старый refresh-токен
     try:
         data = jwt.decode(current_refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
@@ -49,6 +49,10 @@ async def _switch_role(
     except PyJWTError:
         pass
 
+    # # Проверка доступа бизнес-аккаунта
+    # if new_role == "business" and not current_user["accounts"].get("business"):
+    #     raise HTTPException(403, "Нет доступа к бизнес-аккаунту")
+    
     # Формируем payload и URL редиректа
     if new_role == 'user':
         row = await db_conn.execute_query("""
@@ -62,7 +66,7 @@ async def _switch_role(
         redirect_url = '/profile'
     else:
         biz_id = str(new_id)
-        if str(current_user["accounts"].get("business")) != str(biz_id):
+        if current_user["accounts"].get("business") != biz_id:
             raise HTTPException(status_code=403, detail="Нет доступа к этому бизнес-аккаунту")
         
         row = await db_conn.execute_query("""
@@ -75,13 +79,17 @@ async def _switch_role(
         mxr = row[0].get("mxr") or current_user.get('mxr')
         redirect_url = '/business/profile'
 
+    # Скопировать старый словарь и обновить нужный ключ
+    new_accounts = dict(current_user["accounts"])
+    new_accounts[new_role] = str(new_id) 
+
     # Генерим и сохраняем новые токены
     token_data = {
         "phone": phone,
         "mxr": mxr,
         "jti": str(uuid.uuid4()),
         "active_role": new_role,
-        "accounts": current_user["accounts"],
+        "accounts": new_accounts,
     }
     access_token = create_access_token(token_data)
     refresh_token = create_refresh_token(token_data)
