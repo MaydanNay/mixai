@@ -44,6 +44,26 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+    // Отправка формы
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const formData = new FormData(form);
+        try {
+            const response = await fetch('/profile/update', {
+                method: 'POST',
+                body: formData,
+            });
+            if (response.ok) {
+                window.location.href = '/profile';
+            } else {
+                const errorData = await response.json();
+                showNotification('Ошибка при сохранении: ' + errorData.detail);
+            }
+        } catch (error) {
+            showNotification('Произошла ошибка при отправке данных');
+        }
+    });
+
     // Удаление аватара
     removeAvatarBtn.addEventListener('click', async () => {
         try {
@@ -77,26 +97,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         } catch (error) {
             showNotification('Не удалось удалить обложку');
-        }
-    });
-
-    // Отправка формы
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
-        const formData = new FormData(form);
-        try {
-            const response = await fetch('/profile/update', {
-                method: 'POST',
-                body: formData,
-            });
-            if (response.ok) {
-                window.location.href = '/profile';
-            } else {
-                const errorData = await response.json();
-                showNotification('Ошибка при сохранении: ' + errorData.detail);
-            }
-        } catch (error) {
-            showNotification('Произошла ошибка при отправке данных');
         }
     });
 });

@@ -24,11 +24,11 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         return templates.TemplateResponse("user-edit-profile.html", {
             "request": request,
-            "username": current_user.get("user_name") or "Укажите ваше имя",
-            "mxr": current_user.get("mxr") or "",
-            "phone": current_user.get("user_phone") if current_user.get("user_phone") is not None else "Укажите ваш номер телефона",
-            "email": current_user.get("user_email") or "Укажите вашу почту",
-            "city": current_user.get("user_city") or "Укажите ваш город",
+            "username": current_user.get("user_name"),
+            "mxr": current_user.get("mxr"),
+            "phone": current_user.get("user_phone"),
+            "email": current_user.get("user_email"),
+            "city": current_user.get("user_city"),
             "cover_image": current_user.get("user_profile_cover_image"),
             "avatar_image": current_user.get("user_profile_avatar_image") or "/common/images/default-avatar.svg",
 
