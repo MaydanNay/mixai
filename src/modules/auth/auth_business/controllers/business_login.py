@@ -1,4 +1,5 @@
 import uuid
+import json
 import logging
 from passlib.context import CryptContext
 from fastapi import APIRouter, Request, Depends
@@ -49,7 +50,16 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         manager_id = None
 
         # Парсим JSONB manager-данные
-        mgr = biz.get("manager") or {}
+        # mgr = biz.get("manager") or {}
+        # manager_id = mgr.get("manager_id")
+        raw_mgr = biz.get("manager") or {}
+        if isinstance(raw_mgr, str):
+            try:
+                mgr = json.loads(raw_mgr)
+            except json.JSONDecodeError:
+                mgr = {}
+        else:
+            mgr = raw_mgr
         manager_id = mgr.get("manager_id")
 
         # Достаём связанный личный аккаунт
