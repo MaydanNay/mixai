@@ -137,11 +137,11 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         return templates.TemplateResponse("user-profile.html", {
             "request": request,
-            "username": current_user.get("user_name") or "Укажите ваше имя",
+            "username": current_user.get("user_name") or "Укажите имя",
             "mxr": current_user.get("mxr") or "mxr.kz/",
-            "phone": current_user.get("user_phone") or "Укажите ваш номер телефона",
-            "email": current_user.get("user_email") or "Укажите вашу почту",
-            "city": current_user.get("user_city") or "Укажите ваш город",
+            "phone": current_user.get("user_phone") or "Укажите номер телефона",
+            "email": current_user.get("user_email") or "Укажите почту",
+            "city": current_user.get("user_city") or "Укажите город",
             "cover_image": current_user.get("user_profile_cover_image") or "",
             "avatar_image": current_user.get("user_profile_avatar_image") or "/common/images/default-avatar.svg",
 
@@ -181,16 +181,16 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     async def delete_user_account(
         request: Request, current_user: dict = Depends(get_current_entity), current_refresh_token: str = Cookie(None)
     ):
-        # Проверяем аутентификацию
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=302)
 
+        # Провека ID личного аккаунта
         user_id = current_user.get("user_id")
         if not user_id:
             raise HTTPException(status_code=400, detail="Нет данных для удаления аккаунта")
 
-        # Отзываем refresh‑токен
+        # Отзовём текущий refresh_token
         if current_refresh_token:
             try:
                 payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
