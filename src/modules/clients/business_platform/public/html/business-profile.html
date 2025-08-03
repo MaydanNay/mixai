@@ -35,7 +35,7 @@
 
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
+                <img src="{{ avatar_image }}" alt="Avatar" class="avatar">
             </label>
         </div>
 
@@ -68,6 +68,18 @@
 
             {% if if_manager %}
                 <p>Данные вашего менеджера</p>
+                <div class="profile-field">
+                    <span class="field-label">ФИО</span>
+                    <span class="field-value">{{ manager_fullname }}</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Whatsapp</span>
+                    <span class="field-value">{{ manager_whatsapp }}</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Telegram</span>
+                    <span class="field-value">{{ manager_telegram }}</span>
+                </div>
                 <div class="profile-field">
                     <span class="field-label">Номер телефона</span>
                     <span class="field-value">{{ manager_phone }}</span>

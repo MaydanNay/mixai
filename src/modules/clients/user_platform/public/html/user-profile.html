@@ -93,7 +93,7 @@
 
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
+                <img src="{{ avatar_image }}" alt="Avatar" class="avatar">
             </label>
         </div>
 
@@ -119,8 +119,7 @@
             </div>
 
             {% if is_manager %}
-                <h3>
-                    Данные менеджера
+                <h3>Данные менеджера
                     <button type="button" class="info-button" 
                         data-tooltip="Данные менеджера будут отображаться у ваших бизнес-клиентов для обратной связи"
                         aria-label="Информация о данных менеджера">ⓘ

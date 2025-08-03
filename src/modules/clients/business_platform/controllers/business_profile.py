@@ -43,21 +43,27 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             else:
                 manager = raw_manager or {}
 
-            manager_phone = manager.get("manager_phone") or "Менеджер не указал свой номер"
+            manager_fullname = manager.get("manager_fullname") or "Менеджер не указал ФИО"
+            manager_whatsapp = manager.get("manager_whatsapp") or "Менеджер не указал whatsapp"
+            manager_telegram = manager.get("manager_telegram") or "Менеджер не указал telegram"
+            manager_phone = manager.get("manager_phone") or "Менеджер не указал номер"
             if_manager = bool(manager)
 
             return templates.TemplateResponse("business-profile.html", {
                 "request": request,
-                "username": current_user.get("business_name") if current_user.get("business_name") is not None else "Укажите название вашего бизнеса",
-                "mxr": current_user.get("mxr") if current_user.get("mxr") is not None else "mxr.kz/",
-                "fullname": current_user.get("business_owner_name") if current_user.get("business_owner_name") is not None else "Укажите ваше ФИО",
-                "phone": current_user.get("business_phone") if current_user.get("business_phone") is not None else "Укажите ваш номер телефона",
-                "email": current_user.get("business_email") if current_user.get("business_email") is not None else "Укажите вашу почту",
-                "city": current_user.get("business_city") if current_user.get("business_city") is not None else "Укажите ваш город",
-                "cover_image": current_user.get("business_profile_cover_image") if current_user.get("business_profile_cover_image") is not None else "",
-                "avatar_image": current_user.get("business_profile_avatar_image"),
+                "username": current_user.get("business_name") or "Укажите название вашего бизнеса",
+                "mxr": current_user.get("mxr") or "mxr.kz/",
+                "fullname": current_user.get("business_owner_name") or "Укажите ваше ФИО",
+                "phone": current_user.get("business_phone") or "Укажите ваш номер телефона",
+                "email": current_user.get("business_email") or "Укажите вашу почту",
+                "city": current_user.get("business_city") or "Укажите ваш город",
+                "cover_image": current_user.get("business_profile_cover_image") or "",
+                "avatar_image": current_user.get("business_profile_avatar_image") or "/common/images/default-avatar.svg",
                 "is_owner": is_owner,
                 "if_manager": if_manager,
+                "manager_fullname": manager_fullname,
+                "manager_whatsapp": manager_whatsapp,
+                "manager_telegram": manager_telegram,
                 "manager_phone": manager_phone
             })
         except Exception as e:
