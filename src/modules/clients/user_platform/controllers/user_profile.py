@@ -233,25 +233,25 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                     # Удаляем mixlink
                     await conn.execute("""
                         DELETE FROM mxr.mixlink WHERE user_id = $1
-                    """, params=(user_id,))
+                    """, user_id,)
 
                     # Удаляем связь в user_accounts
                     await conn.execute("""
                         DELETE FROM auth.user_accounts
                         WHERE main_user_id = $1 AND account_type = 'user' AND account_id = $2;
-                    """, params=(main_user, user_id,))
+                    """, main_user, user_id,)
 
                     # Отзываем все токены
                     await conn.execute("""
                         UPDATE auth.refresh_tokens
                         SET revoked = TRUE
                         WHERE user_id = $1
-                    """, params=(user_id,),)
+                    """, user_id,)
 
                     # Удаляем личный аккаунт
                     await conn.execute("""
                         DELETE FROM role.users WHERE user_id = $1
-                    """, params=(user_id,))
+                    """, user_id,)
         except Exception as e:
             logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
