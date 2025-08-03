@@ -41,7 +41,7 @@
                 font-size: 0.875em;
                 text-align: center;
                 /* фиксированная или максимальная ширина */
-                max-width: 200px;
+                max-width: 500px;
                 width: auto;
                 z-index: 1000;
                 pointer-events: none;
@@ -126,6 +126,18 @@
                         aria-label="Информация о данных менеджера">ⓘ
                     </button>
                 </h3>
+                <div class="profile-field">
+                    <span class="field-label">ФИО</span>
+                    <span class="field-value">{{ manager_fullname }}</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Whatsapp</span>
+                    <span class="field-value">{{ manager_whatsapp }}</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Telegram</span>
+                    <span class="field-value">{{ manager_telegram }}</span>
+                </div>
                 <div class="profile-field">
                     <span class="field-label">Номер телефона</span>
                     <span class="field-value">{{ manager_phone }}</span>

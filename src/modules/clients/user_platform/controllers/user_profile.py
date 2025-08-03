@@ -32,6 +32,11 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         is_owner = bool(current_user.get("mxr"))
         is_admin = current_user.get("is_admin")
 
+        manager_fullname = current_user.get("manager_fullname") or "Укажите ваше ФИО"
+        manager_whatsapp = current_user.get("manager_whatsapp") or "Укажите ваш whatsapp"
+        manager_telegram = current_user.get("manager_telegram") or "Укажите ваш telegram"
+        manager_phone = current_user.get("manager_phone") or current_user.get("user_phone")
+
         return templates.TemplateResponse("user-profile.html", {
             "request": request,
             "username": current_user.get("user_name") or "Укажите ваше имя",
@@ -47,7 +52,10 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             "is_manager": current_user.get("is_manager"),
             "is_business": current_user.get("is_business"),
 
-            "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone") or "Укажите номер телефона"
+            "manager_fullname": manager_fullname,
+            "manager_whatsapp": manager_whatsapp,
+            "manager_telegram": manager_telegram,
+            "manager_phone": manager_phone
         })
 
     @user_router.get("/logout")
