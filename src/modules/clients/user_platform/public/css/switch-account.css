@@ -1,0 +1,197 @@
+.account-switch-button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: #CFCFCF;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.account-switch-button .account-name {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-switch-button .arrow-down {
+    width: 9px;
+    height: 9px;
+    transition: transform 0.2s ease;
+}
+
+/* Можно добавить анимацию поворота при открытии */
+.account-switch-button.open .arrow-down {
+    transform: rotate(180deg);
+}
+
+
+
+
+
+
+.user-account-list,
+.business-account-list{
+    display: flex;
+    flex-direction: column;
+    background-color: #0D0D0D;
+    border: 1px solid #252525;
+    border-bottom: 1px solid #252525;
+    border-radius: 11px;
+    margin-inline: 20px;
+}
+
+.user-account-list .account-entry,
+.business-account-list .account-entry {
+  border-bottom: 1px solid #252525;
+}
+
+.user-account-list .account-entry:last-child,
+.business-account-list .account-entry:last-child {
+  border-bottom: none;
+}
+
+.account-drawer {
+    position: absolute;
+    top: 60px;
+    width: 100%;
+    background: #151515;
+    border: 1px solid #252525;
+    border-radius: 0px 0px 30px 30px;
+    padding: 20px 0px 30px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 1000;
+
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
+
+    transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.account-drawer.open {
+    /* display: flex; */
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.account-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.account-entry {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.account-entry:hover {
+    background: #181818;
+    border-radius: 11px;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.account-entry .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    margin-right: 12px;
+}
+
+.account-entry .username {
+    flex-grow: 1;
+    color: #C0C0C0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.business-label {
+    font-size: 13px;
+    padding: 10px 30px 2px;
+    color: #5D5D5D;
+}
+
+.plus img {
+    margin-right: 12px;
+}
+
+
+
+
+
+/* Скроем overlay пока шторка закрыта */
+#drawer-overlay {
+  position: absolute;
+  top: 60px;      /* ровно под header */
+  left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 999;   /* ниже шторки (1000+), но выше контента */
+}
+
+/* Когда шторка открыта, покажем overlay */
+#drawer-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+
+
+
+
+
+.account-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 0px 20px;
+}
+
+.account-actions h3 {
+  color: #cdcdcd;
+  font-size: 15px;
+  font-weight: 500;
+  margin-right: 12px;
+}
+
+.actions-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.actions-buttons .action-btn {
+  padding: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 41px;
+  cursor: pointer;
+  border: none;
+  color: black;
+  background-color: #CFCFCF;
+  transition: background-color 0.3s;
+}
+
+
+.actions-buttons .action-btn:hover{
+    background-color: #1C1C1C;
+    color: #949494;
+    border: 1px solid #252525;
+}

@@ -7,6 +7,7 @@
 {% block extra_css %}
     <link rel="stylesheet" href="/user/css/profile-image.css">
     <link rel="stylesheet" href="/user/css/profile-info.css">
+    <link rel="stylesheet" href="/user/css/switch-account.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <style>
         .info-button {
@@ -80,6 +81,89 @@
             </button>
         </div>
     </div> -->
+    <div class="header">
+        <button class="account-switch-button" id="account-switch-button">
+            <span class="account-name">{{ username }}</span>
+            <img class="arrow-down" src="/common/images/arrow-down.svg" alt="Открыть список аккаунтов">
+        </button>
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" />
+            </button>    
+            <button class="close-button" id="close-button" onclick="window.location.href='/mxr'">
+                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+
+    <div id="drawer-overlay"></div>
+    <div class="account-drawer" id="account-drawer">
+        <div class="account-list">
+            
+            <div class="user-account-list">
+                <!-- Личные аккаунты -->
+                {% for acct in personal_accounts %}
+                <div class="account-entry {% if acct.is_current %}selected{% endif %}">
+                    <img class="avatar" src="{{ acct.avatar_url }}" alt="{{ acct.username }}">
+                    <span class="username">{{ acct.username }}</span>
+                    {% if acct.is_current %}
+                        <span class="checkmark">
+                            <img src="/common/images/selected-account.svg" alt="Выбранный аккаунт">
+                        </span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                <div class="account-entry selected">
+                    <img class="avatar" src="/common/images/example-avatar.jpg" alt="nailstudio00_">
+                    <span class="username">nailstudio00_</span>
+                    <span class="checkmark">
+                        <img src="/common/images/selected-account.svg" alt="Выбранный аккаунт">
+                    </span>
+                </div>
+
+                <!-- Кнопка «Добавить личный аккаунт» -->
+                <div class="account-entry add-entry" id="add-personal">
+                    <span class="plus">
+                        <img src="/common/images/add-account.svg" alt="Добавить личный аккаунт">
+                    </span>
+                    <span class="username">Добавить личный аккаунт</span>
+                </div>
+            </div>
+  
+            <!-- Разделитель -->
+            <div class="business-label">Ваш бизнес аккаунт</div>
+
+            <div class="business-account-list">
+                <!-- Бизнес аккаунты -->
+                {% for acct in business_accounts %}
+                <div class="account-entry{% if acct.is_current %} selected{% endif %}">
+                    <img class="avatar" src="{{ acct.avatar_url }}" alt="{{ acct.username }}">
+                    <span class="username">{{ acct.username }}</span>
+                    {% if acct.is_current %}
+                        <span class="checkmark">✔</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                <!-- Кнопка «Добавить бизнес аккаунт» -->
+                <div class="account-entry add-entry" id="add-business">
+                    <span class="plus">
+                        <img src="/common/images/add-account.svg" alt="Добавить бизнес аккаунт">
+                    </span>
+                    <span class="username">Добавить бизнес аккаунт</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="account-actions" id="account-actions" style="display: none;">
+            <h3 id="actions-title"></h3>
+            <div class="actions-buttons">
+                <button class="action-btn" id="btn-register">Зарегистрироваться</button>
+                <button class="action-btn" id="btn-login">Войти в аккаунт</button>
+            </div>
+        </div>
+    </div>
     
     <div class="profile-container">
         <div class="profile-cover-image" style="
@@ -240,7 +324,8 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/mixlink/basic/js/buttom-nav.js"></script>
+    <script src="/mixlink/basic/js/switch-account.js"></script>
+    <script src="/user/js/buttom-nav.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;

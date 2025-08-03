@@ -43,10 +43,10 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             else:
                 manager = raw_manager or {}
 
-            manager_fullname = manager.get("manager_fullname") or "Менеджер не указал ФИО"
-            manager_whatsapp = manager.get("manager_whatsapp") or "Менеджер не указал whatsapp"
-            manager_telegram = manager.get("manager_telegram") or "Менеджер не указал telegram"
-            manager_phone = manager.get("manager_phone") or "Менеджер не указал номер"
+            manager_fullname = manager.get("manager_fullname") or ""
+            manager_whatsapp = manager.get("manager_whatsapp") or ""
+            manager_telegram = manager.get("manager_telegram") or ""
+            manager_phone = manager.get("manager_phone") or ""
             if_manager = bool(manager)
 
             return templates.TemplateResponse("business-profile.html", {
