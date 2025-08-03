@@ -25,7 +25,6 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 # Общая функция refresh-а
 async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     try:
-        # Декодируем старый refresh‑токен и валидируем поля
         old = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
         logging.info(f"🔄 Decoded old refresh payload: {old}")
     except ExpiredSignatureError:
@@ -66,7 +65,7 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     # Ставим новые куки в ответ
     await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh, "role": role})
 
-    # 5. Только теперь отзываем старый JTI
+    # Только теперь отзываем старый JTI
     await revoke_refresh_token(old_jti)
 
     return jwt.decode(new_access, SECRET_KEY, algorithms=[ALGORITHM])
@@ -120,17 +119,17 @@ async def get_current_entity(
     id_col = config[role]["id_col"]
     logging.info(f"🛂 Will query table={table} by {id_col}={user_id}")
 
-    # 4) Запрашиваем из БД по телефону
+    # Запрашиваем из БД
     try:
-        rows = await db_conn.execute_query(
-            f"SELECT * FROM {table} WHERE {id_col} = $1;",
-            params=(user_id,),)
+        rows = await db_conn.execute_query(f"""
+            SELECT * FROM {table} WHERE {id_col} = $1;
+        """, params=(user_id,),)
         logging.info(f"🛂 DB returned rows count={len(rows)}")
     except Exception as e:
         logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    # 5) Сравниваем поля и возвращаем
+    # Сравниваем поля и возвращаем
     if not rows or str(rows[0].get(id_col)) != user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 

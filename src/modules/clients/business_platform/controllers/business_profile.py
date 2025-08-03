@@ -1,3 +1,4 @@
+import json
 import os
 import uuid
 import jwt
@@ -31,9 +32,19 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         
         try:
             is_owner = bool(current_user.get("mxr"))
-            if_manager = bool(current_user.get("manager"))
-            manager = current_user.get("manager")
+
+            raw_manager = current_user.get("manager")
+            if isinstance(raw_manager, str):
+                try:
+                    manager = json.loads(raw_manager)
+                except json.JSONDecodeError:
+                    logging.error(f"Не удалось распарсить manager JSON: {raw_manager}")
+                    manager = {}
+            else:
+                manager = raw_manager or {}
+
             manager_phone = manager.get("manager_phone") or "Менеджер не указал свой номер"
+            if_manager = bool(manager)
 
             return templates.TemplateResponse("business-profile.html", {
                 "request": request,
