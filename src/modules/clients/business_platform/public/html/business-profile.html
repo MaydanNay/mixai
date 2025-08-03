@@ -39,9 +39,7 @@
                         <img class="avatar" src="{{ acct.avatar_url }}" alt="{{ acct.username }}">
                         <span class="username">{{ acct.username }}</span>
                         {% if acct.is_current %}
-                            <span class="checkmark">
-                                <img src="/common/images/selected-account.svg" alt="Выбранный аккаунт">
-                            </span>
+                            <span class="checkmark">✔</span>
                         {% endif %}
                     </div>
                 {% endfor %}
@@ -49,7 +47,7 @@
                 <!-- Кнопка «Добавить личный аккаунт» -->
                 <div class="account-entry add-entry" id="add-personal">
                     <span class="plus">
-                        <img src="/common/images/add-account.svg" alt="Добавить личный аккаунт">
+                        <img src="/common/images/selected-account.svg" alt="Выбранный аккаунт">
                     </span>
                     <span class="username">Добавить личный аккаунт</span>
                 </div>
@@ -65,7 +63,9 @@
                         <img class="avatar" src="{{ acct.avatar_url }}" alt="{{ acct.username }}">
                         <span class="username">{{ acct.username }}</span>
                         {% if acct.is_current %}
-                            <span class="checkmark">✔</span>
+                            <span class="checkmark">
+                                <img src="/common/images/add-account.svg" alt="Добавить бизнес-аккаунт">
+                            </span>
                         {% endif %}
                     </div>
                 {% endfor %}
