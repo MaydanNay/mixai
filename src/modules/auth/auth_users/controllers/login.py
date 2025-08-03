@@ -22,7 +22,9 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
 
     @auth_router.post("/login")
     async def post_login(
-        request: Request, form_data: OAuth2PasswordRequestForm = Depends(), main_user_id: str = Form(None),
+        request: Request, 
+        form_data: OAuth2PasswordRequestForm = Depends(), 
+        main_user_id: str = Form(None),
     ):
         role = "user"
         phone = form_data.username
@@ -65,6 +67,12 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         # Устанавливаем главный user_id
         if not main_user_id:
             main_user_id = user_id
+
+        await db_conn.execute_query("""
+            INSERT INTO auth.user_accounts(main_user_id, account_type, account_id)
+            VALUES($1, $2, $3)
+            ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
+        """, params=(main_user_id, role, user_id),)
 
         # Генерируем токены доступа
         jti = str(uuid.uuid4())

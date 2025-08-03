@@ -216,6 +216,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         redirect_response = RedirectResponse(url="/login", status_code=302)
         redirect_response.delete_cookie("access_token")
         redirect_response.delete_cookie("refresh_token")
+        redirect_response.delete_cookie("role")
 
         return redirect_response
 
@@ -258,19 +259,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         try:
             async with (await db_conn.init_db_pool()).acquire() as conn:
                 async with conn.transaction():
-                    # # Сначала найдём все бизнесы, где он был owner
-                    # biz_rows = await conn.fetch("""
-                    #     SELECT business_id FROM role.businesses WHERE user_id = $1
-                    # """, user_id)
-                    # biz_ids = [r["business_id"] for r in biz_rows]
-
-                    # # «Отключаем» связь у users
-                    # await conn.execute("""
-                    #     UPDATE role.users
-                    #     SET is_business = FALSE, business_id = NULL
-                    #     WHERE user_id = $1
-                    # """, user_id)
-
                     # Удаляем mixlink
                     await conn.execute("""
                         DELETE FROM mxr.mixlink WHERE user_id = $1
