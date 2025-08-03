@@ -163,7 +163,15 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
 
     @user_router.get("/logout")
-    async def logout(response: Response, current_refresh_token: str = Cookie(None)):
+    async def logout(
+        response: Response,
+        current_user: dict = Depends(get_current_entity),
+        current_refresh_token: str = Cookie(None)
+    ):
+        if current_user is None:
+            return RedirectResponse(url="/login", status_code=302)
+        
+        # Отзываем текущий refresh-токен
         if current_refresh_token:
             try:
                 payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -172,7 +180,29 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                     await revoke_refresh_token(jti)
             except PyJWTError:
                 pass
-            
+        
+        # Определяем, из какой роли сейчас выходим
+        active_role = current_user["active_role"]
+        accounts = current_user["accounts"]
+        main_user = accounts["main_user"]
+
+        # Смотрим, какие ещё аккаунты остались помимо активного
+        remaining = []
+        for role in ("user", "business"):
+            acct_id = accounts.get(role)
+            if role != active_role and acct_id:
+                remaining.append((role, acct_id))
+
+        # Если есть куда «переключиться», используем общий _switch_role
+        if remaining:
+            next_role, next_id = remaining[0]
+            return await _switch_role(
+                current_user,
+                current_refresh_token,
+                next_role,
+                next_id,
+            )
+        
         redirect_response = RedirectResponse(url="/login", status_code=302)
         redirect_response.delete_cookie("access_token")
         redirect_response.delete_cookie("refresh_token")
