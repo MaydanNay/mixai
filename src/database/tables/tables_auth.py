@@ -33,7 +33,7 @@ CREATE_user_accounts_TABLE = """
         account_id UUID NOT NULL,
 
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
         PRIMARY KEY (main_user_id, account_type, account_id)
     );
