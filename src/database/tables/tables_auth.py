@@ -31,6 +31,10 @@ CREATE_user_accounts_TABLE = """
         main_user_id UUID NOT NULL,
         account_type TEXT NOT NULL CHECK (account_type IN ('user','business')),
         account_id UUID NOT NULL,
+
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
         PRIMARY KEY (main_user_id, account_type, account_id)
     );
 """

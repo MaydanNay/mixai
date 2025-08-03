@@ -148,7 +148,8 @@ async def get_current_entity(
         FROM auth.user_accounts ua
         JOIN role.users u ON ua.account_id = u.user_id
         JOIN mxr.mixlink m ON u.user_id = m.user_id
-        WHERE ua.main_user_id = $1 AND ua.account_type = 'user';
+        WHERE ua.main_user_id = $1 AND ua.account_type = 'user'
+        ORDER BY ua.created_at ASC;
     """, params=(main_user_id,))
 
     personal_accounts = [{
@@ -164,7 +165,8 @@ async def get_current_entity(
         SELECT b.business_id, b.business_name AS username, b.business_profile_avatar_image AS avatar_url, b.mxr
         FROM auth.user_accounts ua
         JOIN role.businesses b ON ua.account_id = b.business_id
-        WHERE ua.main_user_id = $1 AND ua.account_type = 'business';
+        WHERE ua.main_user_id = $1 AND ua.account_type = 'business'
+        ORDER BY ua.created_at ASC;
     """, params=(main_user_id,))
 
     business_accounts = [{
