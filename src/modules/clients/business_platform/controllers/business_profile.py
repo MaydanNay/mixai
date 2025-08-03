@@ -188,7 +188,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             async with (await db_conn.init_db_pool()).acquire() as conn:
                 async with conn.transaction():
                     # Удаляем аккаунт mixlink
-                    await db_conn.execute("""
+                    await conn.execute("""
                         DELETE FROM mxr.mixlink WHERE user_id = $1;
                     """, business_id,)
 
@@ -206,12 +206,12 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                     """, business_id,)
 
                     # Удаляем бизнес-аккаунт
-                    await db_conn.execute("""
+                    await conn.execute("""
                         DELETE FROM role.businesses WHERE business_id = $1;
                     """, business_id,)
 
                     # Сбрасываем флаг у пользователя
-                    await db_conn.execute("""
+                    await conn.execute("""
                         UPDATE role.users
                         SET is_business = FALSE, business_id = NULL
                         WHERE business_id = $1;
