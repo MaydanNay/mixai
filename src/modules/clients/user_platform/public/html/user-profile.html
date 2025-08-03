@@ -103,7 +103,7 @@
             <div class="user-account-list">
                 <!-- Личные аккаунты -->
                 {% for acct in personal_accounts %}
-                <div class="account-entry {% if acct.is_current %}selected{% endif %}">
+                <div class="account-entry{% if acct.is_current %}selected{% endif %}">
                     <img class="avatar" src="{{ acct.avatar_url }}" alt="{{ acct.username }}">
                     <span class="username">{{ acct.username }}</span>
                     {% if acct.is_current %}
@@ -324,8 +324,8 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="/mixlink/basic/js/switch-account.js"></script>
-    <script src="/user/js/buttom-nav.js"></script>
+    <script src="/user/js/switch-account.js"></script>
+    <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
