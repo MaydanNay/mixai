@@ -97,11 +97,13 @@ async def get_current_entity(
     except PyJWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
+    # Берём из payload полный словарь accounts, чтобы потом вернуть его в entity
+    accounts = payload.get("accounts", {})
+
     # Проверяем, что payload валидный
     phone = payload.get("phone")
     mxr = payload.get("mxr")
     role = payload.get("active_role") or payload.get("role")
-    accounts = payload.get("accounts", {})
     user_id = accounts.get(role)
 
     logging.info(f"🛂 payload fields: phone={phone}, mxr={mxr}, role={role}, user_id={user_id}")
@@ -173,6 +175,7 @@ async def get_current_entity(
         "is_current": role == "business" and str(r["business_id"]) == user_id,
     } for r in rows_biz]
 
+    # Собираем всю информацию об entity и возвращаем старый список accounts из токена
     entity = dict(rows[0])
     entity["role"] = role
     entity["accounts"] = accounts
