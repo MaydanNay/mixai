@@ -34,6 +34,7 @@ async def _switch_role(
     current_user: dict,
     current_refresh_token: str,
     new_role: str,
+    new_id: uuid.UUID,
 ):
     # Проверка авторизации
     if current_user is None or not current_user["accounts"].get(new_role):
@@ -50,13 +51,19 @@ async def _switch_role(
 
     # Формируем payload и URL редиректа
     if new_role == 'user':
-        phone = current_user.get('user_phone') or current_user.get('business_phone')
-        mxr = current_user.get('mxr')
+        row = await db_conn.execute_query("""
+            SELECT user_phone, mxr FROM role.users WHERE user_id = $1
+        """, (new_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="Пользователь не найден")
+        
+        phone = row[0].get('user_phone')
+        mxr = row[0].get('mxr') or current_user.get("mxr")
         redirect_url = '/profile'
     else:
-        biz_id = current_user["accounts"].get("business")
-        if not biz_id:
-            raise HTTPException(status_code=403, detail="Нет доступа к бизнес-аккаунту")
+        biz_id = str(new_id)
+        if str(current_user["accounts"].get("business")) != str(biz_id):
+            raise HTTPException(status_code=403, detail="Нет доступа к этому бизнес-аккаунту")
         
         row = await db_conn.execute_query("""
             SELECT business_phone, mxr FROM role.businesses WHERE business_id = $1
@@ -64,7 +71,7 @@ async def _switch_role(
         if not row:
             raise HTTPException(status_code=404, detail="Бизнес-аккаунт не найден")
         
-        phone = row[0]["business_phone"]
+        phone = row[0].get("business_phone")
         mxr = row[0].get("mxr") or current_user.get('mxr')
         redirect_url = '/business/profile'
 
@@ -241,7 +248,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_current_entity),
         current_refresh_token: str = Cookie(None)
     ):
-        return await _switch_role(current_user, current_refresh_token, "user")
+        return await _switch_role(current_user, current_refresh_token, "user", payload.id)
 
     @user_router.post("/profile/switch-business")
     async def switch_to_business(
@@ -249,4 +256,4 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_current_entity),
         current_refresh_token: str = Cookie(None)
     ):
-        return await _switch_role(current_user, current_refresh_token, "business")
+        return await _switch_role(current_user, current_refresh_token, "business", payload.id)
