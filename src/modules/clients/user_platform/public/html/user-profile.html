@@ -303,7 +303,7 @@
 
 {% block extra_js %}
     <script>
-        window.MAIN_USER_ID = "{{ current_user.accounts.main_user or '' }}";
+        window.MAIN_USER_ID = "{{ main_user_id or '' }}";
     </script>
     <script src="/user/js/switch-account.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
