@@ -19,12 +19,10 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
     @user_router.get("/profile/edit", response_class=HTMLResponse)
     async def edit_user_profile(request: Request, current_user: dict = Depends(get_current_entity)):
-        # return templates.TemplateResponse("user-edit-profile.html", {
-        #     "request": request, "is_manager": current_user.get("is_manager"),
-        # })
         is_owner = bool(current_user.get("mxr"))
         is_admin = current_user.get("is_admin")
-        return templates.TemplateResponse("user-profile.html", {
+
+        return templates.TemplateResponse("user-edit-profile.html", {
             "request": request,
             "username": current_user.get("user_name") or "Укажите ваше имя",
             "mxr": current_user.get("mxr") or "",
@@ -39,7 +37,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             "is_manager": current_user.get("is_manager"),
             "is_business": current_user.get("is_business"),
 
-            "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone") or "Укажите номер телефона"
+            "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone")
         })
 
     @user_router.post("/profile/update")

@@ -18,9 +18,9 @@
             <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
 
             {% if cover_image %}
-                <button class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
+                <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
             {% else %}
-                <button class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
+                <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
             {% endif %}
         </div>
 
@@ -35,9 +35,9 @@
             </label>
             
             {% if avatar_image %}
-                <button class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
+                <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
             {% else %}
-                <button class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
+                <button type="button" class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
             {% endif %}
         </div>
 
@@ -54,7 +54,7 @@
             <input type="text" id="phone" name="phone" placeholder="Укажите ваш номер телефона" value="{{ phone }}">
 
             <p>Почта</p>
-            <input type="email" id="email" name="email" placeholder="Укажите вашу почту" value="{{ email }}">
+            <input type="email" id="email" name="email" value="{{ email }}">
 
             <p>Город</p>
             <input type="text" id="city" name="city" placeholder="Укажите ваш город" value="{{ city }}">
@@ -72,5 +72,5 @@
 
 {% block extra_js %}
     <script src="/user/js/saveData.js"></script>
-    <script src="/user/js/editProfile.js"></script>
+    <!-- <script src="/user/js/editProfile.js"></script> -->
 {% endblock %}

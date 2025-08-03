@@ -1,26 +1,26 @@
 document.addEventListener("DOMContentLoaded", function () {
-    const form = document.getElementById('edit-profile-form');
-    const avatarInput = document.getElementById('avatar-upload');
-    const coverInput = document.getElementById('cover-upload');
     const avatarImage = document.querySelector('.avatar');
     const coverElement = document.querySelector('.profile-cover-image');
-    const changeCoverButton = document.getElementById('change-cover-btn');
     const removeAvatarBtn = document.getElementById('remove-avatar-btn');
     const removeCoverBtn = document.getElementById('remove-cover-btn');
+    const avatarInput = document.getElementById('avatar-upload');
+    const coverInput = document.getElementById('cover-upload');
+    const changeCoverButton = document.getElementById('change-cover-btn');
+    const form = document.getElementById('edit-profile-form');
 
-    // Функция для обновления видимости кнопок удаления
     function updateDeleteButtons() {
         removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
-        removeCoverBtn.style.display = coverElement.style.backgroundImage && coverElement.style.backgroundImage !== "none" ? "flex" : "none";
+        const bg = coverElement.style.backgroundImage;
+        removeCoverBtn.style.display = (bg && bg !== "none") ? "flex" : "none";
     }
     updateDeleteButtons();
 
     // Предпросмотр аватара
-    avatarInput.addEventListener('change', function () {
-        const file = this.files[0];
+    avatarInput.addEventListener('change', () => {
+        const file = avatarInput.files[0];
         if (file) {
             const reader = new FileReader();
-            reader.onload = function (e) {
+            reader.onload = e => {
                 avatarImage.src = e.target.result;
                 updateDeleteButtons();
             };
@@ -30,11 +30,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Предпросмотр обложки
     changeCoverButton.addEventListener('click', () => coverInput.click());
-    coverInput.addEventListener('change', function () {
-        const file = this.files[0];
+    coverInput.addEventListener('change', () => {
+        const file = coverInput.files[0];
         if (file) {
             const reader = new FileReader();
-            reader.onload = function (e) {
+            reader.onload = e => {
                 coverElement.style.backgroundImage = `url(${e.target.result})`;
                 coverElement.style.backgroundSize = '100%';
                 coverElement.style.backgroundPosition = '50% 50%';
@@ -45,9 +45,11 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Удаление аватара
-    removeAvatarBtn.addEventListener('click', async function () {
+    removeAvatarBtn.addEventListener('click', async () => {
         try {
-            const response = await fetch('/delete-avatar', { method: 'POST' });
+            const response = await fetch('/delete-avatar', { 
+                method: 'POST' 
+            });
             if (response.ok) {
                 avatarImage.src = "/common/images/default-avatar.svg";
                 avatarInput.value = "";
@@ -56,7 +58,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 showNotification('Ошибка при удалении аватара');
             }
         } catch (error) {
-            console.error('Ошибка при удалении аватара:', error);
             showNotification('Не удалось удалить аватар');
         }
     });
@@ -64,7 +65,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // Удаление обложки
     removeCoverBtn.addEventListener('click', async function () {
         try {
-            const response = await fetch('/delete-cover', { method: 'POST' });
+            const response = await fetch('/delete-cover', { 
+                method: 'POST' 
+            });
             if (response.ok) {
                 coverElement.style.backgroundImage = "";
                 coverInput.value = "";
@@ -73,25 +76,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 showNotification('Ошибка при удалении обложки');
             }
         } catch (error) {
-            console.error('Ошибка при удалении обложки:', error);
             showNotification('Не удалось удалить обложку');
         }
     });
 
     // Отправка формы
-    form.addEventListener('submit', async function (event) {
+    form.addEventListener('submit', async event => {
         event.preventDefault();
-        
-        const formData = new FormData();
-        formData.append('username', document.getElementById('username').value);
-        formData.append('mxr', document.getElementById('mxr').value);
-        formData.append('phone', document.getElementById('phone').value);
-        formData.append('email', document.getElementById('email').value);
-        formData.append('city', document.getElementById('city').value);
-
-        if (avatarInput.files[0]) formData.append('avatar_image', avatarInput.files[0]);
-        if (coverInput.files[0]) formData.append('cover_image', coverInput.files[0]);
-
+        const formData = new FormData(form);
         try {
             const response = await fetch('/profile/update', {
                 method: 'POST',
@@ -101,11 +93,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 window.location.href = '/profile';
             } else {
                 const errorData = await response.json();
-                console.error('Ошибка при сохранении профиля:', errorData.detail);
                 showNotification('Ошибка при сохранении: ' + errorData.detail);
             }
         } catch (error) {
-            console.error('Ошибка:', error);
             showNotification('Произошла ошибка при отправке данных');
         }
     });
