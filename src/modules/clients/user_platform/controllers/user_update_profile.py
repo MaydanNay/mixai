@@ -62,7 +62,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         manager_fullname: str = Form(None),
         manager_whatsapp: str = Form(None),
         manager_telegram: str = Form(None),
-        manager_phone: str = Form(...),
+        manager_phone: str = Form(None),
         current_user: dict = Depends(get_current_entity)
     ):
         if current_user is None:
@@ -71,6 +71,8 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         # if mxr.startswith("mxr.kz/"):
         #     mxr = mxr.split("mxr.kz/", 1)[1]
+
+        manager_phone = manager_phone or current_user.get("manager_phone") or current_user.get("user_phone")
 
         role = "user"
         user_id = current_user.get("user_id")

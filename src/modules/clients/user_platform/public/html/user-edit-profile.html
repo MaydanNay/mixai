@@ -60,12 +60,16 @@
 
             {% if is_manager %}
                 <h3>Данные менеджера</h3>
+
                 <p>ФИО</p>
                 <input type="text" id="manager_fullname" name="manager_fullname" placeholder="Укажите ФИО" value="{{ manager_fullname }}">
+                
                 <p>Whatsapp</p>
                 <input type="text" id="manager_whatsapp" name="manager_whatsapp" placeholder="Укажите whatsapp" value="{{ manager_whatsapp }}">
+                
                 <p>Telegram</p>
                 <input type="text" id="manager_telegram" name="manager_telegram" placeholder="Укажите telegram" value="{{ manager_telegram }}">
+                
                 <p>Номер телефона</p>
                 <input type="text" id="manager_phone" name="manager_phone" placeholder="Укажите номер телефона" value="{{ manager_phone }}">
             {% endif %}
