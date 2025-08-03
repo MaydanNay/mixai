@@ -99,6 +99,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         is_admin = current_user.get("is_admin")
 
         # Просто достаём готовые списки из unified_verification
+        main_user_id = current_user["accounts"]["main_user"]
         personal_accounts = current_user.get("personal_accounts", [])
         business_accounts = current_user.get("business_accounts", [])
 
@@ -122,6 +123,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             "is_manager": current_user.get("is_manager"),
             "is_business": current_user.get("is_business"),
 
+            "main_user_id": main_user_id,
             "personal_accounts": personal_accounts,
             "business_accounts": business_accounts,
             
