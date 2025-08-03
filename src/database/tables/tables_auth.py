@@ -27,7 +27,7 @@ CREATE_reset_tokens_TABLE = """
     );
 """
 CREATE_user_accounts_TABLE = """
-    CREATE TABLE auth.user_accounts (
+    CREATE TABLE IF NOT EXISTS auth.user_accounts (
         main_user_id UUID NOT NULL,
         account_type TEXT NOT NULL CHECK (account_type IN ('user','business')),
         account_id UUID NOT NULL,
