@@ -3,6 +3,7 @@ import jwt
 import uuid
 import logging
 from jwt import PyJWTError
+from pydantic import BaseModel
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException, status
@@ -21,6 +22,56 @@ from src.modules.auth.auth_mixai.utils.token_security import (
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
+
+class SwitchPayload(BaseModel):
+    id: uuid.UUID
+
+async def _switch_role(
+    current_user: dict,
+    current_refresh_token: str,
+    new_role: str,
+):
+    # Проверка авторизации
+    if current_user is None or not current_user["accounts"].get(new_role):
+        raise HTTPException(status_code=403, detail="Нет доступа к роли")
+
+    # Отзываем старый refresh-токен
+    try:
+        data = jwt.decode(current_refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
+        jti = data.get("jti")
+        if jti:
+            await revoke_refresh_token(jti)
+    except PyJWTError:
+        pass
+
+    # Формируем payload и URL редиректа
+    if new_role == 'user':
+        phone = current_user['user_phone']
+        mxr = current_user['mxr']
+        redirect_url = '/profile'
+    else:
+        phone = current_user.get('business_owner_phone') or current_user.get('business_phone')
+        mxr = current_user['mxr']
+        redirect_url = '/business/profile'
+
+    # Генерим и сохраняем новые токены
+    token_data = {
+        "phone": phone,
+        "mxr": mxr,
+        "jti": str(uuid.uuid4()),
+        "active_role": new_role,
+        "accounts": current_user["accounts"],
+    }
+    access_token = create_access_token(token_data)
+    refresh_token = create_refresh_token(token_data)
+    await store_refresh_token(token_data)
+
+    # Возвращаем редирект с куками
+    response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
+    await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": new_role})
+
+    return response
+
 
 def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     @user_router.get("/profile", response_class=HTMLResponse)
@@ -139,16 +190,57 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             except PyJWTError:
                 pass
 
-        # Удаляем пользователя из БД
-        try:
-            await db_conn.execute_query("""
-                DELETE FROM role.users WHERE user_id = $1;
-            """, params=(user_id,), fetch=False)
+        # # Удаляем пользователя из БД
+        # try:
+        #     await db_conn.execute_query("""
+        #         DELETE FROM role.users WHERE user_id = $1;
+        #     """, params=(user_id,), fetch=False)
 
-            # Удаляем аккаунт mixlink
-            await db_conn.execute_query("""
-                DELETE FROM mxr.mixlink WHERE user_id = $1;
-            """, params=(user_id,), fetch=False)
+        #     # Удаляем аккаунт mixlink
+        #     await db_conn.execute_query("""
+        #         DELETE FROM mxr.mixlink WHERE user_id = $1;
+        #     """, params=(user_id,), fetch=False)
+        # except Exception as e:
+        #     logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
+        #     raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
+
+        try:
+            async with (await db_conn.init_db_pool()).acquire() as conn:
+                async with conn.transaction():
+                    # Сначала найдём все бизнесы, где он был owner
+                    biz_rows = await conn.fetch("""
+                        SELECT business_id FROM role.businesses WHERE user_id = $1
+                    """, user_id)
+                    biz_ids = [r["business_id"] for r in biz_rows]
+
+                    # «Отключаем» связь у users
+                    await conn.execute("""
+                        UPDATE role.users
+                        SET is_business = FALSE, business_id = NULL
+                        WHERE user_id = $1
+                    """, user_id)
+
+                    # Удаляем сами бизнес-аккаунты
+                    if biz_ids:
+                        await conn.execute("""
+                            DELETE FROM role.businesses WHERE user_id = $1
+                        """, user_id)
+
+                    # Удаляем mixlink для пользователя и бизнес-аккаунта
+                    await conn.execute("""
+                        DELETE FROM mxr.mixlink WHERE user_id = $1
+                    """, user_id)
+                    for bid in biz_ids:
+                        await conn.execute("""
+                            DELETE FROM mxr.mixlink WHERE user_id = $1
+                        """, bid)
+
+                    # Отзываем все refresh-токены пользователя и бизнесов
+                    await conn.execute("""
+                        UPDATE auth.refresh_tokens
+                        SET revoked = TRUE
+                        WHERE user_id = $1 OR user_id = ANY($2::uuid[])
+                    """, user_id, biz_ids)
         except Exception as e:
             logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
@@ -160,212 +252,20 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         return response
 
+
+
     @user_router.post("/profile/switch-user")
     async def switch_to_user(
-    request: Request,
-    response: Response,
-    current_user: dict = Depends(get_current_entity),
-    current_refresh_token: str = Cookie(None)
+        payload: SwitchPayload,
+        current_user: dict = Depends(get_current_entity),
+        current_refresh_token: str = Cookie(None)
     ):
-        if current_user is None:
-            request.session["error"] = "Авторизуйтесь пожалуйста"
-            return RedirectResponse(url="/login", status_code=302)
-
-        # Убедимся, что у пользователя вообще есть личный аккаунт
-        if not current_user["accounts"].get("user"):
-            request.session["error"] = "У вас нет личного‑аккаунта"
-            return RedirectResponse(url="/profile", status_code=302)
-
-        # Отзовём старый refresh‑токен
-        old_payload = {}
-        if current_refresh_token:
-            try:
-                old_payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-                old_jti = old_payload.get("jti")
-                if old_jti:
-                    await revoke_refresh_token(old_jti)
-            except PyJWTError:
-                old_payload = {}
-
-        # Формируем новый payload.
-        role = "user"
-        new_jti = str(uuid.uuid4())
-        user_id = current_user.get("user_id")
-        manager_id = current_user.get("manager_id")
-        business_id = current_user.get("business_id")
-
-        try:
-            rows = await db_conn.execute_query("""
-                SELECT * FROM role.businesses WHERE business_id = $1;
-            """, params=(business_id,),)
-        except Exception as e:
-            logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        row = rows[0]
-        mxr = row.get("mxr")
-        phone = row.get("business_owner_phone")
-
-        token_data = {
-            "phone": current_user["user_phone"],
-            "mxr": current_user["mxr"],
-            "jti": new_jti,
-            "active_role": role,
-            "accounts": current_user["accounts"]
-        }
-
-        # Сгенерируем новые токены
-        access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
-
-        # Сохраним refresh в БД
-        await store_refresh_token(token_data)
-
-        # Установим куки и редирект
-        response = RedirectResponse(url="/business/profile", status_code=302)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
-
-        return RedirectResponse(url="/profile", status_code=302)
-
+        return await _switch_role(current_user, current_refresh_token, "user", payload.id)
 
     @user_router.post("/profile/switch-business")
     async def switch_to_business(
-        request: Request,
-        response: Response,
+        payload: SwitchPayload,
         current_user: dict = Depends(get_current_entity),
         current_refresh_token: str = Cookie(None)
     ):
-        if current_user is None:
-            request.session["error"] = "Авторизуйтесь пожалуйста"
-            return RedirectResponse(url="/login", status_code=302)
-
-        # Убедимся, что у пользователя вообще есть бизнес-аккаунт
-        if not current_user.get("is_business"):
-            request.session["error"] = "У вас нет бизнес‑аккаунта"
-            return RedirectResponse(url="/profile", status_code=302)
-
-        # Отзовём старый refresh‑токен
-        old_payload = {}
-        if current_refresh_token:
-            try:
-                old_payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-                old_jti = old_payload.get("jti")
-                if old_jti:
-                    await revoke_refresh_token(old_jti)
-            except PyJWTError:
-                old_payload = {}
-
-        # Формируем новый payload.
-        role = "business"
-        new_jti = str(uuid.uuid4())
-        user_id = current_user.get("user_id")
-        manager_id = current_user.get("manager_id")
-        business_id = current_user.get("business_id")
-
-        try:
-            rows = await db_conn.execute_query("""
-                SELECT * FROM role.businesses WHERE business_id = $1;
-            """, params=(business_id,),)
-        except Exception as e:
-            logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        row = rows[0]
-        mxr = row.get("mxr")
-        phone = row.get("business_owner_phone")
-
-        token_data = {
-            "phone": phone,
-            "mxr": mxr,
-            "jti": new_jti,
-            "active_role": role,
-            "accounts": {
-                "user": user_id,
-                "business": business_id,
-                "manager": manager_id,
-            }
-        }
-
-        # Сгенерируем новые токены
-        access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
-
-        # Сохраним refresh в БД
-        await store_refresh_token(token_data)
-
-        # Установим куки и редирект
-        response = RedirectResponse(url="/business/profile", status_code=302)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
-
-        return response
-    
-    @user_router.post("/profile/switch-manager")
-    async def switch_to_business(
-        request: Request,
-        response: Response,
-        current_user: dict = Depends(get_current_entity),
-        current_refresh_token: str = Cookie(None)
-    ):
-        if current_user is None:
-            request.session["error"] = "Авторизуйтесь пожалуйста"
-            return RedirectResponse(url="/login", status_code=302)
-
-        # Убедимся, что у пользователя вообще есть бизнес-аккаунт
-        if not current_user.get("is_manager"):
-            request.session["error"] = "У вас нет аккаунт менеджера"
-            return RedirectResponse(url="/profile", status_code=302)
-
-        # Отзовём старый refresh‑токен
-        old_payload = {}
-        if current_refresh_token:
-            try:
-                old_payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-                old_jti = old_payload.get("jti")
-                if old_jti:
-                    await revoke_refresh_token(old_jti)
-            except PyJWTError:
-                old_payload = {}
-
-        # Формируем новый payload.
-        role = "manager"
-        new_jti = str(uuid.uuid4())
-        user_id = current_user.get("user_id")
-        manager_id = current_user.get("manager_id")
-        business_id = current_user.get("business_id")
-
-        try:
-            rows = await db_conn.execute_query("""
-                SELECT * FROM role.managers WHERE manager_id = $1;
-            """, params=(manager_id,),)
-        except Exception as e:
-            logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        row = rows[0]
-        mxr = row.get("mxr")
-        phone = row.get("manager_phone")
-
-        token_data = {
-            "phone": phone,
-            "mxr": mxr,
-            "jti": new_jti,
-            "active_role": role,
-            "accounts": {
-                "user": user_id,
-                "business": business_id,
-                "manager": manager_id,
-            }
-        }
-
-        # Сгенерируем новые токены
-        access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
-
-        # Сохраним refresh в БД
-        await store_refresh_token(token_data)
-
-        # Установим куки и редирект
-        response = RedirectResponse(url="/manager/profile", status_code=302)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
-
-        return response
+        return await _switch_role(current_user, current_refresh_token, "business", payload.id)

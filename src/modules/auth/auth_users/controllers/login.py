@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
+from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token, revoke_refresh_token
 
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -24,6 +24,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         phone = form_data.username
         password = form_data.password
 
+        # Находим пользователя по телефону
         result = await db_conn.execute_query("""
             SELECT * FROM role.users WHERE user_phone = $1;
         """, params=(phone,))
@@ -44,10 +45,21 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             request.session["error"] = "Ошибка извлечения идентификатора пользователя"
             return RedirectResponse(url="/login", status_code=303)
 
-        # Генерируем уникальный токен
-        jti = str(uuid.uuid4())
+        # Отзываем все старые refresh-токены этого пользователя
+        old_rows = await db_conn.execute_query("""
+            SELECT jti FROM auth.refresh_tokens WHERE user_id = $1 AND revoked = FALSE;
+        """, params=(user_id,),)
+        for row in old_rows:
+            await revoke_refresh_token(row["jti"])
+
+        # Подхватываем бизнес-аккаунт если есть
+        biz_rows = await db_conn.execute_query("""
+            SELECT business_id FROM role.businesses WHERE user_id = $1;
+        """, params=(user_id,),)
+        business_id = biz_rows[0]["business_id"] if biz_rows else None
 
         # Генерируем токены доступа
+        jti = str(uuid.uuid4())
         token_data = {
             "phone": phone,
             "mxr": mxr,
@@ -55,7 +67,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             "active_role": role,
             "accounts": {
                 "user": user_id,
-                "business": None,
+                "business": business_id,
                 "manager": None,
             }
         }
@@ -69,14 +81,8 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
             return RedirectResponse(url="/login", status_code=303)
 
-        # Обновляем user_id в БД
-        await db_conn.execute_query("""
-            UPDATE role.users SET user_id = $1 WHERE user_phone = $2;
-        """, params=(user_id, phone))
-
+        request.session.pop("error", None)
         response = RedirectResponse(url="/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
         return response
-
-    return auth_router

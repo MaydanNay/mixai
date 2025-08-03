@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
+from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, revoke_refresh_token, store_refresh_token
 
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -33,7 +33,8 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             return RedirectResponse(url="/business/login", status_code=303)
 
         biz = result[0]
-        if not pwd_context.verify(password, biz["business_password"]):
+        stored_hash = biz["business_password"]
+        if not pwd_context.verify(password, stored_hash):
             request.session["error"] = "Неверный пароль"
             return RedirectResponse(url="/business/login", status_code=303)
 
@@ -44,18 +45,19 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             request.session["error"] = "Ошибка извлечения идентификатора бизнеса"
             return RedirectResponse(url="/business/login", status_code=303)
 
-        # # Достаём связанный личный аккаунт (если номер совпадает)
-        # user_rows = await db_conn.execute_query("""
-        #     SELECT user_id FROM role.users WHERE user_phone = $1;
-        # """, params=(phone,))
-        # user_id = user_rows[0]["user_id"] if user_rows else None
         user_id = None
-
-        # 4) Парсим JSONB manager-данные
-        mgr = biz.get("manager") or {}
-        # manager_id = mgr.get("manager_id")
         manager_id = None
-        
+
+        # Парсим JSONB manager-данные
+        mgr = biz.get("manager") or {}
+        manager_id = mgr.get("manager_id")
+
+        # Достаём связанный личный аккаунт
+        user_rows = await db_conn.execute_query("""
+            SELECT user_id FROM role.users WHERE user_phone = $1;
+        """, params=(phone,))
+        user_id = user_rows[0]["user_id"] if user_rows else None
+
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
         token_data = {

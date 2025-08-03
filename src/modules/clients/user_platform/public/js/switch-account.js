@@ -22,77 +22,64 @@ document.addEventListener('DOMContentLoaded', () => {
         overlay.classList.remove('open');
 
         // Возвращаемся к списку аккаунтов при закрытии
-        accountList.style.display = 'block';
+        // accountList.style.display = 'block';
+        accountList.style.display = '';
         actionsPanel.style.display = 'none';
     }
 
-    btnSwitch.addEventListener('click', () => {
+    btnSwitch.addEventListener('click', (e) => {
         if (isAnimating) return;
+        e.stopPropagation();
         isAnimating = true;
-
-        if (drawer.classList.contains('open')) {
-            closeAll();
-        } else {
-            openAll();
-        }
-
-        setTimeout(() => {
-            isAnimating = false;
-        }, 350);
+        drawer.classList.contains('open') ? closeAll() : openAll();
+        setTimeout(() => { isAnimating = false; }, 350);
     });
 
     // Закрытие по клику вне или на overlay
+    overlay.addEventListener('click', closeAll);
     document.addEventListener('click', (e) => {
-        if (overlay.contains(e.target)) {
-            closeAll();
-        } else if (
-            drawer.classList.contains('open') && !drawer.contains(e.target) && !btnSwitch.contains(e.target)
-        ) {
+        if (drawer.classList.contains('open') && !drawer.contains(e.target) && e.target !== btnSwitch) {
             closeAll();
         }
     });
 
-    // Обработчики для "Добавить аккаунт"
-    const setupActionPanel = (type) => {
+    // Показать панель регистрации/логина
+    function showActions(type) {
         accountList.style.display = 'none';
         actionsPanel.style.display = 'block';
-
+        actionsTitle.textContent = type === 'personal' ? 'Личный аккаунт' : 'Бизнес-аккаунт';
         if (type === 'personal') {
-            actionsTitle.textContent = 'Личный аккаунт';
-            btnRegister.onclick = () => window.location.href = '/register/personal';
-            btnLogin.onclick = () => window.location.href = '/login/personal';
-        } else if (type === 'business') {
-            actionsTitle.textContent = 'Бизнес аккаунт';
-            btnRegister.onclick = () => window.location.href = '/register/business';
-            btnLogin.onclick = () => window.location.href = '/login/business';
+            btnLogin.onclick = () => window.location.href = '/login';
+            btnRegister.onclick = () => window.location.href = '/register';
+        } else {
+            btnLogin.onclick = () => window.location.href = '/business/login';
+            btnRegister.onclick = () => window.location.href = '/business/register';
         }
-    };
+    }
+    document.getElementById('add-personal').addEventListener('click', (e) => { e.stopPropagation(); showActions('personal'); });
+    document.getElementById('add-business').addEventListener('click', (e) => { e.stopPropagation(); showActions('business'); });
 
-    // после setupActionPanel…
     drawer.querySelectorAll('.account-entry').forEach(div => {
-        if (!div.classList.contains('add-entry')) {
-            div.addEventListener('click', async () => {
-                const role = div.dataset.role;
-                const url  = role === 'user' ? '/profile/switch-user' : '/profile/switch-business';
-                // если нужно передать id:
-                // await fetch(url, {
-                //   method: 'POST',
-                //   headers: {'Content-Type': 'application/json'},
-                //   body: JSON.stringify({id: div.dataset.id}),
-                //   credentials: 'same-origin'
-                // });
-                await fetch(url, { method: 'POST', credentials: 'same-origin' });
+        if (div.classList.contains('add-entry')) return;
+        div.addEventListener('click', async (e) => {
+            e.stopPropagation()
+            
+            const role = div.dataset.role;
+            const id = div.dataset.id;
+            const url = role === 'user' ? '/profile/switch-user' : '/profile/switch-business';
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ id: div.dataset.id })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 window.location.reload();
-            });
-        }
-    });
-
-
-    document.getElementById('add-personal').addEventListener('click', () => {
-        setupActionPanel('personal');
-    });
-
-    document.getElementById('add-business').addEventListener('click', () => {
-        setupActionPanel('business');
+            } catch (err) {
+                console.error('Switch account error:', err);
+                alert('Не удалось переключить аккаунт. Попробуйте позже.');
+            }
+        });
     });
 });

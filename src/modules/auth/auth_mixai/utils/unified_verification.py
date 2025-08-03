@@ -65,8 +65,11 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     # Ставим новые куки в ответ
     await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh, "role": role})
 
-    # Только теперь отзываем старый JTI
-    await revoke_refresh_token(old_jti)
+    # Отзываем старый токен
+    try:
+        await revoke_refresh_token(old_jti)
+    except Exception as e:
+        logging.warning(f"Не удалось отозвать старый токен {old_jti}: {e}")
 
     return jwt.decode(new_access, SECRET_KEY, algorithms=[ALGORITHM])
 
@@ -105,7 +108,7 @@ async def get_current_entity(
     if None in (phone, role, mxr, user_id):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
-    # 3) Для каждой роли определяем, с какой таблицей и колонками работать
+    # Для каждой роли определяем, с какой таблицей и колонками работать
     config = {
         "user": {"table": "role.users", "phone_col": "user_phone", "id_col": "user_id"},
         "business": {"table": "role.businesses","phone_col": "business_phone", "id_col": "business_id"},

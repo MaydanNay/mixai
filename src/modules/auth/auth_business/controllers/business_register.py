@@ -127,7 +127,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             async with pool.acquire() as conn:
                 async with conn.transaction():
                     # Вставляем данные пользователя
-                    result = await conn.execute("""
+                    await conn.execute("""
                         INSERT INTO role.businesses(
                             role, manager, mxr, user_id, business_owner_name, business_owner_phone, business_id, business_name, business_phone, business_password, business_niche)
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
