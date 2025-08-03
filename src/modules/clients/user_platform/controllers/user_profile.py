@@ -50,8 +50,18 @@ async def _switch_role(
         mxr = current_user['mxr']
         redirect_url = '/profile'
     else:
-        phone = current_user.get('business_owner_phone') or current_user.get('business_phone')
-        mxr = current_user['mxr']
+        biz_id = current_user["accounts"].get("business")
+        if not biz_id:
+            raise HTTPException(status_code=403, detail="Нет доступа к бизнес-аккаунту")
+        
+        row = await db_conn.execute_query("""
+            SELECT business_phone, mxr FROM role.businesses WHERE business_id = $1
+        """, (biz_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="Бизнес-аккаунт не найден")
+        
+        phone = row[0]["business_phone"]
+        mxr = row[0].get("mxr") or current_user['mxr']
         redirect_url = '/business/profile'
 
     # Генерим и сохраняем новые токены
