@@ -10,8 +10,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function updateDeleteButtons() {
         removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
-        const bg = coverElement.style.backgroundImage;
-        removeCoverBtn.style.display = (bg && bg !== "none") ? "flex" : "none";
+        const bg = window.getComputedStyle(coverElement).backgroundImage;
+        removeCoverBtn.style.display = (bg && bg !== 'none') ? 'flex' : 'none';
     }
     updateDeleteButtons();
 
