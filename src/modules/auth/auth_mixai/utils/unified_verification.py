@@ -135,10 +135,50 @@ async def get_current_entity(
     if not rows or str(rows[0].get(id_col)) != user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
+    # main_user_id — тот, кто вошёл в систему
+    main_user_id = accounts.get("main_user")
+    if main_user_id is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+
+    # Достаём ВСЕ личные аккаунты, привязанные к main_user_id
+    rows_user = await db_conn.execute_query("""
+        SELECT u.user_id, u.user_name AS username, u.user_profile_avatar_image AS avatar_url, m.mxr
+        FROM auth.user_accounts ua
+        JOIN role.users u ON ua.account_id = u.user_id
+        JOIN mxr.mixlink m ON u.user_id = m.user_id
+        WHERE ua.main_user_id = $1 AND ua.account_type = 'user';
+    """, params=(main_user_id,))
+
+    personal_accounts = [{
+        "user_id": r["user_id"],
+        "username": r["username"],
+        "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
+        "mxr": r["mxr"],
+        "is_current": role == "user" and r["user_id"] == user_id,
+    } for r in rows_user]
+
+    # Достаём ВСЕ бизнес-аккаунты
+    rows_biz = await db_conn.execute_query("""
+        SELECT b.business_id, b.business_name AS username, b.business_profile_avatar_image AS avatar_url, b.mxr
+        FROM auth.user_accounts ua
+        JOIN role.businesses b ON ua.account_id = b.business_id
+        WHERE ua.main_user_id = $1 AND ua.account_type = 'business';
+    """, params=(main_user_id,))
+
+    business_accounts = [{
+        "business_id": r["business_id"],
+        "username": r["username"],
+        "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
+        "mxr": r["mxr"],
+        "is_current": role == "business" and r["business_id"] == user_id,
+    } for r in rows_biz]
+
     entity = dict(rows[0])
     entity["role"] = role
     entity["accounts"] = accounts
     entity["active_role"] = role
+    entity["personal_accounts"] = personal_accounts
+    entity["business_accounts"] = business_accounts
 
     logging.info(f"[ПРОВЕРКА] {role}: {json.dumps(entity, ensure_ascii=False, default=str)}")
     logging.info(f"✅ Authenticated entity: {entity}")

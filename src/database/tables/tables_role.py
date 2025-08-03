@@ -23,6 +23,9 @@ CREATE_users_TABLE = """
 
         is_manager BOOL DEFAULT FALSE,
         manager_id UUID UNIQUE DEFAULT NULL,
+        manager_fullname TEXT DEFAULT NULL,
+        manager_whatsapp TEXT DEFAULT NULL,
+        manager_telegram TEXT DEFAULT NULL,
         manager_phone VARCHAR(20) UNIQUE DEFAULT NULL,
         businesses JSONB DEFAULT '[]'::jsonb,
 

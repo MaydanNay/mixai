@@ -66,6 +66,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             "jti": jti,
             "active_role": role,
             "accounts": {
+                "main_user": user_id,
                 "user": user_id,
                 "business": business_id,
             }

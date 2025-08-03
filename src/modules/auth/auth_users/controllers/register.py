@@ -62,6 +62,9 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         user_id = str(uuid.uuid4())
         hashed_password = pwd_context.hash(password)
         
+        # Устанавливаем главный user_id
+        main_user_id = user_id
+
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
         token_data = {
@@ -70,6 +73,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "jti": jti,
             "active_role": role,
             "accounts": {
+                "main_user": main_user_id,
                 "user": user_id,
                 "business": None,
             }
@@ -94,6 +98,14 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                             role, mxr, user_id, user_name, user_phone, user_password)
                         VALUES ($1, $2, $3, $4, $5, $6)
                     """, role, mxr, user_id, username, phone, hashed_password)
+
+                    # Фиксируем связь main_user → этот user
+                    await conn.execute("""
+                        INSERT INTO auth.user_accounts(
+                            main_user_id, account_type, account_id) 
+                        VALUES ($1, 'user', $2)
+                    """, main_user_id, user_id)
+
                     logger.info(f"Успешная регистрация: user_id={user_id}, user_phone={phone}")
 
                     await conn.execute("""
@@ -101,6 +113,17 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         SET user_id = $1
                         WHERE business_owner_phone = $2 AND user_id IS NULL
                     """, user_id, phone)
+
+                    # Если бизнес-аккаунт «подхватился» автоматически, тоже сохраняем связь
+                    biz_rows = await conn.fetch("""
+                        SELECT business_id FROM role.businesses WHERE user_id = $1
+                    """, user_id)
+                    for br in biz_rows:
+                        await conn.execute("""
+                            INSERT INTO auth.user_accounts(
+                                main_user_id, account_type, account_id) 
+                            VALUES ($1, 'business', $2)
+                        """, main_user_id, br["business_id"])
                     
                     await conn.execute("""
                         INSERT INTO mxr.mixlink (role, mxr, user_id)

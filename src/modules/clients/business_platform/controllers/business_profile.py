@@ -25,44 +25,10 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/login", status_code=303)
         
         is_owner = bool(current_user.get("mxr"))
+        personal_accounts = current_user.get("personal_accounts", [])
+        business_accounts = current_user.get("business_accounts", [])
 
-        accounts = current_user["accounts"]
-        personal_accounts = []
-        business_accounts = []
-
-        # Личный аккаунт (для переключения обратно на user)
-        if accounts.get("user"):
-            rows = await db_conn.execute_query("""
-                SELECT r.user_id, r.user_name AS username, r.user_profile_avatar_image AS avatar_url, m.mxr
-                FROM role.users r
-                JOIN mxr.mixlink m ON r.user_id = m.user_id
-                WHERE r.user_id = $1
-            """, params=(accounts.get("user"),))
-            for r in rows:
-                personal_accounts.append({
-                    "user_id": r["user_id"],
-                    "username": r["username"],
-                    "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
-                    "mxr": r["mxr"],
-                    "is_current": current_user.get("active_role") == "user"
-                })
-
-        # Бизнес-аккаунт (для переключения внутри бизнеса)
-        if accounts.get("business"):
-            rows = await db_conn.execute_query("""
-                SELECT business_id, business_name AS username, business_profile_avatar_image AS avatar_url, mxr
-                FROM role.businesses
-                WHERE business_id = $1
-            """, params=(accounts.get("business"),))
-            for r in rows:
-                business_accounts.append({
-                    "business_id": r["business_id"],
-                    "username": r["username"],
-                    "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
-                    "mxr": r["mxr"],
-                    "is_current": current_user.get("active_role") == "business"
-                })
-
+        # Парсим manager
         raw_manager = current_user.get("manager")
         if isinstance(raw_manager, str):
             try:
@@ -72,6 +38,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                 manager = {}
         else:
             manager = raw_manager or {}
+            
         manager_fullname = manager.get("manager_fullname") or ""
         manager_whatsapp = manager.get("manager_whatsapp") or ""
         manager_telegram = manager.get("manager_telegram") or ""

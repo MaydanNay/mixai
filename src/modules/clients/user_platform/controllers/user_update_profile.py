@@ -167,7 +167,6 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                 logging.error(f"Ошибка при сохранении аватара: {str(e)}")
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {str(e)}")
 
-
         # Проверка: существует ли другой бизнес с таким же номером телефона
         existing_phone = await db_conn.execute_query("""
             SELECT user_id FROM role.users
@@ -177,6 +176,8 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             logging.error(f"Пользователь с номером {phone} уже существует.")
             raise HTTPException(status_code=400, detail="Бизнес с таким номером уже существует")
 
+        accounts = current_user["accounts"]
+
         # Генерация токена доступа
         jti = str(uuid.uuid4())
         token_data = {
@@ -184,10 +185,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             "mxr": mxr,
             "jti": jti,
             "active_role": role,
-            "accounts": {
-                "user": user_id,
-                "business": None,
-            }
+            "accounts": accounts
         }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
@@ -204,12 +202,16 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                     user_profile_cover_image = $7,
                     user_profile_avatar_image = $8,
 
-                    manager_phone = $9,
+                    manager_fullname = $9,
+                    manager_whatsapp = $10,
+                    manager_telegram = $11,
+                    manager_phone = $12,
 
                     updated_at = NOW()
                 WHERE user_id = $1
             """, 
-            params = (user_id, mxr, username, phone, email, city, current_cover, current_avatar, manager_phone), fetch=False)
+            params = (user_id, mxr, username, phone, email, city, current_cover, current_avatar, 
+                manager_fullname, manager_whatsapp, manager_telegram, manager_phone), fetch=False)
             
             # Сохранение куки
             await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})

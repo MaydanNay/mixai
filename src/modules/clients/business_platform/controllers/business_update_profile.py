@@ -39,7 +39,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
             request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
-        role = current_user.get("role")
+        role = "business"
         business_id = current_user.get("business_id")
         logging.info(f"Обновление профиля для business_id: {business_id}")
 
@@ -140,6 +140,8 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         if existing_phone:
             raise HTTPException(status_code=400, detail="Бизнес с таким номером уже существует")
         
+        accounts = current_user["accounts"]
+
         # Генерация токена доступа
         jti = str(uuid.uuid4())
         token_data = {
@@ -147,10 +149,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
             "mxr": mxr,
             "jti": jti,
             "active_role": role,
-            "accounts": {
-                "user": None,
-                "business": business_id,
-            }
+            "accounts": accounts
         }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)

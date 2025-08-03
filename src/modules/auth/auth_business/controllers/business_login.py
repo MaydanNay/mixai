@@ -65,6 +65,16 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         """, params=(phone,))
         user_id = user_rows[0]["user_id"] if user_rows else None
 
+        # **Новый кусочек**: достаём main_user_id из user_accounts
+        rows_main = await db_conn.execute_query("""
+            SELECT main_user_id
+            FROM auth.user_accounts
+            WHERE account_type = 'business' AND account_id = $1
+            """, params=(business_id,))
+        
+        # если вдруг не нашлось — подставляем user_id, либо сам business_id
+        main_user_id = rows_main[0]["main_user_id"] if rows_main else (user_id or business_id)
+
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
         token_data = {
@@ -73,6 +83,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             "jti": jti,
             "active_role": role,
             "accounts": {
+                "main_user": main_user_id,
                 "user": user_id,
                 "business": business_id,
             }

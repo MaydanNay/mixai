@@ -94,6 +94,9 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         manager_json = json.dumps(manager_data, default=str)
         manager_id = current_user.get("manager_id") if is_manager else None
 
+        # Здесь current_user["accounts"]["main_user"] — это ваш основной user_id
+        main_user_id = current_user["accounts"].get("main_user") or current_user["accounts"]["user"]
+
         # Генерируем business_id и хэшируем пароль
         business_id = str(uuid.uuid4())
         hashed_password = pwd_context.hash(password)
@@ -106,6 +109,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "jti": jti,
             "active_role": role,
             "accounts": {
+                "main_user": main_user_id,
                 "user": user_id,
                 "business": business_id,
             }
@@ -132,6 +136,13 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                     """, role, manager_json, mxr, user_id, user_name, owner_phone, business_id, username, business_phone, hashed_password, niche)
                     
+                    # Фиксируем связь main_user → этот бизнес
+                    await conn.execute("""
+                        INSERT INTO auth.user_accounts(
+                            main_user_id, account_type, account_id) 
+                        VALUES ($1, 'business', $2)
+                    """, main_user_id, business_id)
+
                     # Если пользователь, то обновляем is_business
                     if user_id:
                         await conn.execute("""

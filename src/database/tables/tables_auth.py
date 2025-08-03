@@ -26,11 +26,19 @@ CREATE_reset_tokens_TABLE = """
         PRIMARY KEY (user_phone, token_hash)
     );
 """
-
+CREATE_user_accounts_TABLE = """
+    CREATE TABLE auth.user_accounts (
+        main_user_id UUID NOT NULL,
+        account_type TEXT NOT NULL CHECK (account_type IN ('user','business')),
+        account_id UUID NOT NULL,
+        PRIMARY KEY (main_user_id, account_type, account_id)
+    );
+"""
 async def setup_tables_auth(db_conn):
     """Создает таблицы в БД внутри схемы managers, если они еще не существуют.
     """
     await db_conn.execute_query(CREATE_refresh_tokens_TABLE)
     await db_conn.execute_query(CREATE_reset_tokens_TABLE)
+    await db_conn.execute_query(CREATE_user_accounts_TABLE)
 
     logging.debug(f'Все таблицы в схеме "role" успешно созданы.')

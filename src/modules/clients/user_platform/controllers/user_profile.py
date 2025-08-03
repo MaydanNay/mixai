@@ -90,45 +90,13 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
 
+        # Показываем, что это именно личный профиль
         is_owner = bool(current_user.get("mxr"))
         is_admin = current_user.get("is_admin")
 
-        accounts = current_user["accounts"]
-        personal_accounts = []
-        business_accounts = []
-
-        # Личный аккаунт
-        if accounts.get("user"):
-            rows = await db_conn.execute_query("""
-                SELECT r.user_id, r.user_name AS username, r.user_profile_avatar_image AS avatar_url, m.mxr
-                FROM role.users r
-                JOIN mxr.mixlink m ON r.user_id = m.user_id
-                WHERE r.user_id = $1
-            """, params=(accounts["user"],))
-            for r in rows:
-                personal_accounts.append({
-                    "user_id": r["user_id"],
-                    "username": r["username"],
-                    "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
-                    "mxr": r["mxr"],
-                    "is_current": current_user["active_role"] == "user"
-                })
-
-        # Бизнес-аккаунт
-        if accounts.get("business"):
-            rows = await db_conn.execute_query("""
-                SELECT business_id, business_name AS username, business_profile_avatar_image AS avatar_url, mxr
-                FROM role.businesses
-                WHERE business_id = $1
-            """, params=(accounts["business"],))
-            for r in rows:
-                business_accounts.append({
-                    "business_id": r["business_id"],
-                    "username": r["username"],
-                    "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
-                    "mxr": r["mxr"],
-                    "is_current": current_user["active_role"] == "business"
-                })
+        # Просто достаём готовые списки из unified_verification
+        personal_accounts = current_user.get("personal_accounts", [])
+        business_accounts = current_user.get("business_accounts", [])
 
         manager_fullname = current_user.get("manager_fullname") or "Укажите ваше ФИО"
         manager_whatsapp = current_user.get("manager_whatsapp") or "Укажите ваш whatsapp"
