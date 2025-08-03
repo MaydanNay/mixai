@@ -17,7 +17,6 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/register", response_class=HTMLResponse)
     async def get_register(request: Request):
         error = request.session.pop("error", None)
-
         return templates.TemplateResponse("user-register.html", {"request": request, "error": error})
 
     @auth_router.post("/register")
@@ -73,7 +72,6 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "accounts": {
                 "user": user_id,
                 "business": None,
-                "manager": None,
             }
         }
         access_token = create_access_token(token_data)

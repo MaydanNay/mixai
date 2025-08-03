@@ -52,7 +52,6 @@ def refresh_tokens(private_router: APIRouter):
             "accounts": {
                 "user": user_id,
                 "business": None,
-                "manager": None,
             }
         }
         new_access_token = create_access_token(token_data)

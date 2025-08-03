@@ -150,7 +150,6 @@ def manager_update_profile(manager_router: APIRouter, templates: Jinja2Templates
             "accounts": {
                 "user": None,
                 "business": None,
-                "manager": manager_id,
             }
         }
         access_token = create_access_token(token_data)

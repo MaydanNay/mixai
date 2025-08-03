@@ -4,21 +4,14 @@ import uuid
 import json
 import logging
 from jwt import PyJWTError
-from pydantic import BaseModel
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException, status
+from fastapi import APIRouter, Cookie, Depends, Request, HTTPException
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from src.modules.auth.auth_mixai.utils.token_security import (
-    revoke_refresh_token,
-    create_access_token,
-    create_refresh_token,
-    store_refresh_token
-)
 
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
@@ -37,14 +30,14 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         personal_accounts = []
         business_accounts = []
 
-        # Личный аккаунт
+        # Личный аккаунт (для переключения обратно на user)
         if accounts.get("user"):
             rows = await db_conn.execute_query("""
                 SELECT r.user_id, r.user_name AS username, r.user_profile_avatar_image AS avatar_url, m.mxr
                 FROM role.users r
                 JOIN mxr.mixlink m ON r.user_id = m.user_id
                 WHERE r.user_id = $1
-            """, params=(accounts["user"],))
+            """, params=(accounts.get("user"),))
             for r in rows:
                 personal_accounts.append({
                     "user_id": r["user_id"],
@@ -54,13 +47,13 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                     "is_current": current_user.get("active_role") == "user"
                 })
 
-        # Бизнес-аккаунт
+        # Бизнес-аккаунт (для переключения внутри бизнеса)
         if accounts.get("business"):
             rows = await db_conn.execute_query("""
                 SELECT business_id, business_name AS username, business_profile_avatar_image AS avatar_url, mxr
                 FROM role.businesses
                 WHERE business_id = $1
-            """, params=(accounts["business"],))
+            """, params=(accounts.get("business"),))
             for r in rows:
                 business_accounts.append({
                     "business_id": r["business_id"],

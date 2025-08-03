@@ -68,7 +68,6 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             "accounts": {
                 "user": user_id,
                 "business": business_id,
-                "manager": None,
             }
         }
         access_token = create_access_token(token_data)

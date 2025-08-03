@@ -47,11 +47,8 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             return RedirectResponse(url="/business/login", status_code=303)
 
         user_id = None
-        manager_id = None
 
         # Парсим JSONB manager-данные
-        # mgr = biz.get("manager") or {}
-        # manager_id = mgr.get("manager_id")
         raw_mgr = biz.get("manager") or {}
         if isinstance(raw_mgr, str):
             try:
@@ -78,7 +75,6 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             "accounts": {
                 "user": user_id,
                 "business": business_id,
-                "manager": manager_id,
             }
         }
         access_token = create_access_token(token_data)

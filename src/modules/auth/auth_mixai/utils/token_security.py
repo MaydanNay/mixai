@@ -46,6 +46,7 @@ def create_access_token(data: dict):
 
     # Генерация уникального идентификатора токена
     to_encode = serialize_data(data.copy())
+    to_encode.setdefault("role", to_encode["active_role"])
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
 
@@ -117,4 +118,5 @@ async def verify_refresh_token_db(jti: str):
     now = datetime.now(timezone.utc)
     if token_record.get("expires_at") < now:
         return None
+    
     return token_record

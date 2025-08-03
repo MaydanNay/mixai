@@ -100,7 +100,7 @@ async def get_current_entity(
     # Проверяем, что payload валидный
     phone = payload.get("phone")
     mxr = payload.get("mxr")
-    role = payload.get("active_role")
+    role = payload.get("active_role") or payload.get("role")
     accounts = payload.get("accounts", {})
     user_id = accounts.get(role)
 
@@ -111,8 +111,7 @@ async def get_current_entity(
     # Для каждой роли определяем, с какой таблицей и колонками работать
     config = {
         "user": {"table": "role.users", "phone_col": "user_phone", "id_col": "user_id"},
-        "business": {"table": "role.businesses","phone_col": "business_phone", "id_col": "business_id"},
-        "manager": {"table": "role.managers", "phone_col": "manager_phone", "id_col": "manager_id"},
+        "business": {"table": "role.businesses", "phone_col": "business_phone", "id_col": "business_id"},
     }
     if role not in config:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)

@@ -108,7 +108,6 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "accounts": {
                 "user": user_id,
                 "business": business_id,
-                "manager": manager_id,
             }
         }
         access_token = create_access_token(token_data)
