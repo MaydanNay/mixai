@@ -169,6 +169,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         current_refresh_token: str = Cookie(None)
     ):
         if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=302)
         
         # Отзываем текущий refresh-токен
