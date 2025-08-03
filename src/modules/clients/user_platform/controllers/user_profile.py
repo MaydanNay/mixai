@@ -202,20 +202,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             except PyJWTError:
                 pass
 
-        # # Удаляем пользователя из БД
-        # try:
-        #     await db_conn.execute_query("""
-        #         DELETE FROM role.users WHERE user_id = $1;
-        #     """, params=(user_id,), fetch=False)
-
-        #     # Удаляем аккаунт mixlink
-        #     await db_conn.execute_query("""
-        #         DELETE FROM mxr.mixlink WHERE user_id = $1;
-        #     """, params=(user_id,), fetch=False)
-        # except Exception as e:
-        #     logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
-        #     raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
-
         try:
             async with (await db_conn.init_db_pool()).acquire() as conn:
                 async with conn.transaction():
@@ -238,6 +224,12 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                             DELETE FROM role.businesses WHERE user_id = $1
                         """, user_id)
 
+                    # После удаления самих бизнесов, до очистки токенов:
+                    await conn.execute("""
+                        DELETE FROM auth.user_accounts
+                        WHERE main_user_id = $1 AND account_type = 'business' AND account_id = ANY($2::uuid[]);
+                    """, user_id, biz_ids)
+
                     # Удаляем mixlink для пользователя и бизнес-аккаунта
                     await conn.execute("""
                         DELETE FROM mxr.mixlink WHERE user_id = $1
@@ -253,15 +245,35 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                         SET revoked = TRUE
                         WHERE user_id = $1 OR user_id = ANY($2::uuid[])
                     """, user_id, biz_ids)
+
+                    rows = await conn.fetch("""
+                        SELECT account_id FROM auth.user_accounts
+                        WHERE main_user_id = $1 AND account_type = 'business';
+                    """, user_id)
+                    remaining_biz_ids = [r["account_id"] for r in rows]
         except Exception as e:
             logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
 
-        # Чистим куки и редиректим на главную или на страницу регистрации
-        response = RedirectResponse(url="/", status_code=302)
-        response.delete_cookie("access_token")
-        response.delete_cookie("refresh_token")
+        # Формируем новый payload
+        new_accounts = {"main_user": str(user_id), "user": str(user_id)}
+        if remaining_biz_ids:
+            new_accounts["business"] = str(remaining_biz_ids[0])
 
+        token_data = {
+            "phone": current_user["user_phone"],
+            "mxr": current_user["mxr"],
+            "jti": str(uuid.uuid4()),
+            "active_role": "user",
+            "accounts": new_accounts,
+        }
+        access_token = create_access_token(token_data)
+        refresh_token = create_refresh_token(token_data)
+        await store_refresh_token(token_data)
+
+        response = RedirectResponse(url="/profile", status_code=302)
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": "user"})
+        
         return response
 
 
