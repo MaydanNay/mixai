@@ -74,9 +74,10 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             biz_from_rows = None
 
         # Устанавливаем главный user_id
-        main_user_id = main_user_id or current_user["accounts"]["main_user"]
-        personal_user_id = current_user.get("accounts", {}).get("user") or current_user["accounts"]["main_user"] or user_id
-        business_id = current_user.get("accounts", {}).get("business") or biz_from_rows
+        if current_user:
+            main_user_id = main_user_id or current_user["accounts"]["main_user"]
+            personal_user_id = current_user.get("accounts", {}).get("user") or current_user["accounts"]["main_user"]
+            business_id = current_user.get("accounts", {}).get("business") or biz_from_rows
 
         # Получаем пул соединений
         pool = await db_conn.init_db_pool()
