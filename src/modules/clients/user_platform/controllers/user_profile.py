@@ -72,15 +72,15 @@ async def _switch_role(
             biz_id = str(new_id)
             allowed = { str(b["business_id"]) for b in current_user.get("business_accounts", []) }
             if biz_id not in allowed:
-                logging.warning(f"❌ Пользователь не имеет доступа к бизнес-аккаунту {biz_id}, доступные: {allowed}")
-                raise HTTPException(status_code=403, detail="Нет доступа к этому бизнес-аккаунту")
+                logging.warning(f"❌ Пользователь не имеет доступа к бизнес аккаунту {biz_id}, доступные: {allowed}")
+                raise HTTPException(status_code=403, detail="Нет доступа к этому бизнес аккаунту")
             
             row = await db_conn.execute_query("""
                 SELECT business_phone, mxr FROM role.businesses WHERE business_id = $1
             """, params=(biz_id,))
             if not row:
                 logging.error(f"❌ Бизнес {biz_id} не найден в БД")
-                raise HTTPException(status_code=404, detail="Бизнес-аккаунт не найден")
+                raise HTTPException(status_code=404, detail="Бизнес аккаунт не найден")
             
             phone = row[0].get("business_phone")
             mxr = row[0].get("mxr") or current_user.get('mxr')

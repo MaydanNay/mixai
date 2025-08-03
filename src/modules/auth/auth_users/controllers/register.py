@@ -61,7 +61,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         user_id = str(uuid.uuid4())
         hashed_password = pwd_context.hash(password)
         
-        # Ищем «заготовку» бизнес-аккаунта
+        # Ищем «заготовку» бизнес аккаунта
         rows_biz = await db_conn.execute_query("""
             SELECT user_id, business_id
             FROM role.users

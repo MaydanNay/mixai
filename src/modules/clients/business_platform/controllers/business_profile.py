@@ -110,7 +110,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             except PyJWTError:
                 pass
         
-        # Удаляем связь этого бизнес-аккаунта из auth.user_accounts
+        # Удаляем связь этого бизнес аккаунта из auth.user_accounts
         main_user = current_user["accounts"]["main_user"]
         business_id = current_user.get("business_id")
         if business_id:
@@ -205,7 +205,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                         WHERE user_id = $1
                     """, business_id,)
 
-                    # Удаляем бизнес-аккаунт
+                    # Удаляем бизнес аккаунт
                     await conn.execute("""
                         DELETE FROM role.businesses WHERE business_id = $1;
                     """, business_id,)

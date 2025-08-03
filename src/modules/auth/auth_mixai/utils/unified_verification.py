@@ -160,7 +160,7 @@ async def get_current_entity(
         "is_current": role == "user" and str(r["user_id"]) == user_id,
     } for r in rows_user]
 
-    # Достаём ВСЕ бизнес-аккаунты
+    # Достаём ВСЕ бизнес аккаунты
     rows_biz = await db_conn.execute_query("""
         SELECT b.business_id, b.business_name AS username, b.business_profile_avatar_image AS avatar_url, b.mxr
         FROM auth.user_accounts ua

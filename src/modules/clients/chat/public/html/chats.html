@@ -161,6 +161,18 @@
 {% endblock %}
 
 {% block content %}
+    <div class="header">
+        <div class="header-title">Чаты</div>
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" />
+            </button>
+            <div class="user-avatar" id="user-avatar">
+                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Аватарка">
+            </div> 
+        </div>
+    </div>
+
     <div class="filter-wrapper">
         <div class="filter-toggle" id="filterToggle">
             <div class="filter-header">
