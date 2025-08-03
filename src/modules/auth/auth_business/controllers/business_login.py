@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
+from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, revoke_refresh_token, store_refresh_token
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,10 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
 
     @auth_router.post("/business/login")
     async def post_login(
-        request: Request, form_data: OAuth2PasswordRequestForm = Depends(), main_user_id: str = Form(None),
+        request: Request, 
+        form_data: OAuth2PasswordRequestForm = Depends(), 
+        main_user_id: str = Form(None),
+        current_user: dict | None = Depends(get_optional_entity)
     ):
         role = "business"
         phone = form_data.username
@@ -50,7 +54,12 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             request.session["error"] = "Ошибка извлечения идентификатора бизнеса"
             return RedirectResponse(url="/business/login", status_code=303)
 
-        user_id = None
+        # Отзываем все старые refresh-токены этого пользователя
+        old_rows = await db_conn.execute_query("""
+            SELECT jti FROM auth.refresh_tokens WHERE user_id = $1 AND revoked = FALSE;
+        """, params=(business_id,),)
+        for row in old_rows:
+            await revoke_refresh_token(row["jti"])
 
         # Парсим JSONB manager-данные
         raw_mgr = biz.get("manager") or {}
@@ -65,18 +74,25 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
 
         # Достаём связанный личный аккаунт
         user_rows = await db_conn.execute_query("""
-            SELECT user_id FROM role.users WHERE user_phone = $1;
+            SELECT user_id, business_id FROM role.users WHERE user_phone = $1;
         """, params=(phone,))
-        user_id = user_rows[0]["user_id"] if user_rows else None
+        if user_rows:
+            business_id = user_rows[0].get("business_id")
+            user_from_rows = user_rows[0]["user_id"]
 
-        # **Новый кусочек**: достаём main_user_id из user_accounts
-        if not main_user_id:
-            rows_main = await db_conn.execute_query("""
-                SELECT main_user_id
-                FROM auth.user_accounts
-                WHERE account_type = 'business' AND account_id = $1
-            """, params=(business_id,))
-            main_user_id = rows_main[0]["main_user_id"] if rows_main else (user_id or business_id)
+        # Устанавливаем главный user_id
+        if current_user:
+            main_user_id = main_user_id or current_user["accounts"]["main_user"]
+            user_id = current_user["accounts"].get("user") or user_from_rows
+        else:
+            main_user_id = main_user_id or business_id
+            user_id = user_from_rows
+
+        await db_conn.execute_query("""
+            INSERT INTO auth.user_accounts(main_user_id, account_type, account_id)
+            VALUES($1, $2, $3)
+            ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
+        """, params=(main_user_id, role, business_id),)
 
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
@@ -93,14 +109,9 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
+        await store_refresh_token(token_data)
 
-        # Сохраняем refresh-token в БД
-        try:
-            await store_refresh_token(token_data)
-        except Exception as e:
-            request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
-            return RedirectResponse(url="/business/login", status_code=303)
-
+        request.session.pop("error", None)
         response = RedirectResponse(url="/business/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 

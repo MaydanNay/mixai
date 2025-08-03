@@ -5,6 +5,7 @@ from fastapi import APIRouter, Form, Request, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token, revoke_refresh_token
@@ -25,6 +26,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         request: Request, 
         form_data: OAuth2PasswordRequestForm = Depends(), 
         main_user_id: str = Form(None),
+        current_user: dict | None = Depends(get_optional_entity)
     ):
         role = "user"
         phone = form_data.username
@@ -59,14 +61,22 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             await revoke_refresh_token(row["jti"])
 
         # Подхватываем бизнес-аккаунт если есть
-        biz_rows = await db_conn.execute_query("""
-            SELECT business_id FROM role.businesses WHERE user_id = $1;
+        rows_biz = await db_conn.execute_query("""
+            SELECT business_id, user_id
+            FROM role.businesses 
+            WHERE user_id = $1;
         """, params=(user_id,),)
-        business_id = biz_rows[0]["business_id"] if biz_rows else None
+        if rows_biz:
+            user_id = rows_biz[0].get("user_id")
+            biz_from_rows = rows_biz[0]["business_id"]
 
         # Устанавливаем главный user_id
-        if not main_user_id:
-            main_user_id = user_id
+        if current_user:
+            main_user_id = main_user_id or current_user["accounts"]["main_user"]
+            business_id = current_user["accounts"].get("business") or biz_from_rows
+        else:
+            main_user_id = main_user_id or user_id
+            business_id = biz_from_rows
 
         await db_conn.execute_query("""
             INSERT INTO auth.user_accounts(main_user_id, account_type, account_id)
@@ -89,13 +99,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
-
-        # Сохраняем refresh-token в БД
-        try:
-            await store_refresh_token(token_data)
-        except Exception as e:
-            request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
-            return RedirectResponse(url="/login", status_code=303)
+        await store_refresh_token(token_data)
 
         request.session.pop("error", None)
         response = RedirectResponse(url="/profile", status_code=303)
