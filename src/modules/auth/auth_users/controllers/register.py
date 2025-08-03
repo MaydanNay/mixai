@@ -29,6 +29,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
     ):
         role = "user"
         mxr = username
+        business_id = None
         validator = AuthValidator("/register")
 
         # Валидация паролей и номера телефона
@@ -125,7 +126,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "accounts": {
                 "main_user": main_user_id,
                 "user": user_id,
-                "business": business_id or None,
+                "business": business_id,
             }
         }
         access_token = create_access_token(token_data)
