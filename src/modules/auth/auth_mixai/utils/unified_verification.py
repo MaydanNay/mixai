@@ -154,7 +154,7 @@ async def get_current_entity(
         "username": r["username"],
         "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
         "mxr": r["mxr"],
-        "is_current": role == "user" and r["user_id"] == user_id,
+        "is_current": role == "user" and str(r["user_id"]) == user_id,
     } for r in rows_user]
 
     # Достаём ВСЕ бизнес-аккаунты
@@ -170,7 +170,7 @@ async def get_current_entity(
         "username": r["username"],
         "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
         "mxr": r["mxr"],
-        "is_current": role == "business" and r["business_id"] == user_id,
+        "is_current": role == "business" and str(r["business_id"]) == user_id,
     } for r in rows_biz]
 
     entity = dict(rows[0])
