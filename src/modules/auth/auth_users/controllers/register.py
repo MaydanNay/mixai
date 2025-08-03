@@ -28,22 +28,17 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         password: str = Form(...),
         confirm_password: str = Form(...),
     ):
-        # Валидация данных: пароли, номер телефона
         validator = AuthValidator("/register")
-        for validate in (
-            validator.validate_passwords_match,
-            validator.validate_password,
-            validator.validate_phone
-        ):
-            # Проверяем валидацию данных
-            if validate == validator.validate_passwords_match:
-                response = validate(request, password, confirm_password)
-            elif validate == validator.validate_password:
-                response = validate(request, password)
-            else:
-                response = validate(request, phone)
-            if response:
-                return response
+
+        # Валидация паролей
+        resp = validator.validate_passwords_match(request, password, confirm_password)
+        if resp: return resp
+        resp = validator.validate_password(request, password)
+        if resp: return resp
+
+        # Валидация номера телефона
+        resp = validator.validate_phone(request, phone)
+        if resp: return resp
 
         # Проверяем свободен ли ник
         mxr = username
@@ -52,7 +47,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         """, params=(mxr,))
         if exists:
             request.session["error"] = "Такой ник уже занят"
-            return RedirectResponse(url="/manager/register", status_code=303)
+            return RedirectResponse(url="/register", status_code=303)
         
         role = "user"
 
@@ -65,11 +60,11 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             return RedirectResponse(url=f"/register", status_code=303)
 
         # Генерируем токен и хэшируем пароль
-        jti = str(uuid.uuid4())
         user_id = str(uuid.uuid4())
         hashed_password = pwd_context.hash(password)
-
+        
         # Генерируем токены доступа
+        jti = str(uuid.uuid4())
         token_data = {
             "phone": phone,
             "mxr": mxr,
@@ -90,24 +85,28 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         except Exception as e:
             request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
             return RedirectResponse(url="/login", status_code=303)
-        
+
         # Получаем пул соединений
         pool = await db_conn.init_db_pool()
         try:
             async with pool.acquire() as conn:
                 async with conn.transaction():
-                    result = await conn.fetch("""
+                    await conn.execute("""
                         INSERT INTO role.users (
                             role, mxr, user_id, user_name, user_phone, user_password)
                         VALUES ($1, $2, $3, $4, $5, $6)
-                        RETURNING id, role, mxr, user_id, user_name, user_phone;
                     """, role, mxr, user_id, username, phone, hashed_password)
-                    logger.info(f"Успешная регистрация: user_id={result[0].get('user_id')}, user_phone={phone}")
+                    logger.info(f"Успешная регистрация: user_id={user_id}, user_phone={phone}")
+
+                    await conn.execute("""
+                        UPDATE role.businesses
+                        SET user_id = $1
+                        WHERE business_owner_phone = $2 AND user_id IS NULL
+                    """, user_id, phone)
                     
-                    await conn.fetch("""
+                    await conn.execute("""
                         INSERT INTO mxr.mixlink (role, mxr, user_id)
                         VALUES ($1, $2, $3)
-                        RETURNING role, mxr, user_id;
                     """, role, mxr, user_id)
         except Exception as e:
             logging.error(f"Ошибка в транзакции регистрации: {e}")
@@ -119,5 +118,3 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
         
         return response
-    
-    return auth_router

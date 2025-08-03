@@ -24,6 +24,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         phone = form_data.username
         password = form_data.password
 
+        # Находим бизнес по телефону
         result = await db_conn.execute_query("""
             SELECT * FROM role.businesses WHERE business_phone = $1;
         """, params=(phone,))
@@ -31,33 +32,41 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             request.session["error"] = "Бизнес с таким номером не зарегистрирован"
             return RedirectResponse(url="/business/login", status_code=303)
 
-        user = result[0]
-        stored_hash = user["business_password"]
-        if not pwd_context.verify(password, stored_hash):
+        biz = result[0]
+        if not pwd_context.verify(password, biz["business_password"]):
             request.session["error"] = "Неверный пароль"
             return RedirectResponse(url="/business/login", status_code=303)
 
         # Извлекаем business_id и mxr из БД
-        business_id = user.get("business_id")
-        mxr = user.get("mxr", "mxr.kz/")
+        business_id = biz.get("business_id")
+        mxr = biz.get("mxr", "mxr.kz/")
         if not business_id or not mxr:
             request.session["error"] = "Ошибка извлечения идентификатора бизнеса"
             return RedirectResponse(url="/business/login", status_code=303)
 
-        # Генерируем уникальный токен
-        jti = str(uuid.uuid4())
-        logger.debug(f"Обновление токена для {role}: {phone}, {business_id}")
+        # # Достаём связанный личный аккаунт (если номер совпадает)
+        # user_rows = await db_conn.execute_query("""
+        #     SELECT user_id FROM role.users WHERE user_phone = $1;
+        # """, params=(phone,))
+        # user_id = user_rows[0]["user_id"] if user_rows else None
+        user_id = None
 
+        # 4) Парсим JSONB manager-данные
+        mgr = biz.get("manager") or {}
+        # manager_id = mgr.get("manager_id")
+        manager_id = None
+        
         # Генерируем токены доступа
+        jti = str(uuid.uuid4())
         token_data = {
             "phone": phone,
             "mxr": mxr,
             "jti": jti,
             "active_role": role,
             "accounts": {
-                "user": None,
+                "user": user_id,
                 "business": business_id,
-                "manager": None,
+                "manager": manager_id,
             }
         }
         access_token = create_access_token(token_data)
@@ -70,14 +79,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
             return RedirectResponse(url="/business/login", status_code=303)
 
-        # Обновляем business_id в БД
-        await db_conn.execute_query("""
-            UPDATE role.businesses SET business_id = $1 WHERE business_phone = $2;
-        """, params=(business_id, phone))
-
         response = RedirectResponse(url="/business/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
         return response
-
-    return auth_router

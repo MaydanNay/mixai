@@ -2,7 +2,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnSwitch = document.getElementById('account-switch-button');
     const drawer = document.getElementById('account-drawer');
     const overlay = document.getElementById('drawer-overlay');
-
     const accountList = drawer.querySelector('.account-list');
     const actionsPanel = drawer.querySelector('#account-actions');
     const actionsTitle = drawer.querySelector('#actions-title');
@@ -21,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
         drawer.classList.remove('open');
         btnSwitch.classList.remove('open');
         overlay.classList.remove('open');
+
         // Возвращаемся к списку аккаунтов при закрытии
         accountList.style.display = 'block';
         actionsPanel.style.display = 'none';
@@ -46,9 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (overlay.contains(e.target)) {
             closeAll();
         } else if (
-            drawer.classList.contains('open') &&
-            !drawer.contains(e.target) &&
-            !btnSwitch.contains(e.target)
+            drawer.classList.contains('open') && !drawer.contains(e.target) && !btnSwitch.contains(e.target)
         ) {
             closeAll();
         }
@@ -70,6 +68,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // после setupActionPanel…
+    drawer.querySelectorAll('.account-entry').forEach(div => {
+        if (!div.classList.contains('add-entry')) {
+            div.addEventListener('click', async () => {
+                const role = div.dataset.role;
+                const url  = role === 'user' ? '/profile/switch-user' : '/profile/switch-business';
+                // если нужно передать id:
+                // await fetch(url, {
+                //   method: 'POST',
+                //   headers: {'Content-Type': 'application/json'},
+                //   body: JSON.stringify({id: div.dataset.id}),
+                //   credentials: 'same-origin'
+                // });
+                await fetch(url, { method: 'POST', credentials: 'same-origin' });
+                window.location.reload();
+            });
+        }
+    });
+
+
     document.getElementById('add-personal').addEventListener('click', () => {
         setupActionPanel('personal');
     });
@@ -77,5 +95,4 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('add-business').addEventListener('click', () => {
         setupActionPanel('business');
     });
-    
 });

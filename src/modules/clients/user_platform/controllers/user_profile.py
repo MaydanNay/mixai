@@ -32,6 +32,43 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         is_owner = bool(current_user.get("mxr"))
         is_admin = current_user.get("is_admin")
 
+        accounts = current_user["accounts"]
+        personal_accounts = []
+        business_accounts = []
+
+        # Личный аккаунт
+        if accounts.get("user"):
+            rows = await db_conn.execute_query("""
+                SELECT r.user_id, r.user_name AS username, r.user_profile_avatar_image AS avatar_url, m.mxr
+                FROM role.users r
+                JOIN mxr.mixlink m ON r.user_id = m.user_id
+                WHERE r.user_id = $1
+            """, params=(accounts["user"],))
+            for r in rows:
+                personal_accounts.append({
+                    "user_id": r["user_id"],
+                    "username": r["username"],
+                    "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
+                    "mxr": r["mxr"],
+                    "is_current": current_user["active_role"] == "user"
+                })
+
+        # Бизнес-аккаунт
+        if accounts.get("business"):
+            rows = await db_conn.execute_query("""
+                SELECT business_id, business_name AS username, business_profile_avatar_image AS avatar_url, mxr
+                FROM role.businesses
+                WHERE business_id = $1
+            """, params=(accounts["business"],))
+            for r in rows:
+                business_accounts.append({
+                    "business_id": r["business_id"],
+                    "username": r["username"],
+                    "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
+                    "mxr": r["mxr"],
+                    "is_current": current_user["active_role"] == "business"
+                })
+
         manager_fullname = current_user.get("manager_fullname") or "Укажите ваше ФИО"
         manager_whatsapp = current_user.get("manager_whatsapp") or "Укажите ваш whatsapp"
         manager_telegram = current_user.get("manager_telegram") or "Укажите ваш telegram"
@@ -52,11 +89,15 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             "is_manager": current_user.get("is_manager"),
             "is_business": current_user.get("is_business"),
 
+            "personal_accounts": personal_accounts,
+            "business_accounts": business_accounts,
+            
             "manager_fullname": manager_fullname,
             "manager_whatsapp": manager_whatsapp,
             "manager_telegram": manager_telegram,
             "manager_phone": manager_phone
         })
+
 
     @user_router.get("/logout")
     async def logout(response: Response, current_refresh_token: str = Cookie(None)):
@@ -118,6 +159,73 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         response.delete_cookie("refresh_token")
 
         return response
+
+    @user_router.post("/profile/switch-user")
+    async def switch_to_user(
+    request: Request,
+    response: Response,
+    current_user: dict = Depends(get_current_entity),
+    current_refresh_token: str = Cookie(None)
+    ):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=302)
+
+        # Убедимся, что у пользователя вообще есть личный аккаунт
+        if not current_user["accounts"].get("user"):
+            request.session["error"] = "У вас нет личного‑аккаунта"
+            return RedirectResponse(url="/profile", status_code=302)
+
+        # Отзовём старый refresh‑токен
+        old_payload = {}
+        if current_refresh_token:
+            try:
+                old_payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+                old_jti = old_payload.get("jti")
+                if old_jti:
+                    await revoke_refresh_token(old_jti)
+            except PyJWTError:
+                old_payload = {}
+
+        # Формируем новый payload.
+        role = "user"
+        new_jti = str(uuid.uuid4())
+        user_id = current_user.get("user_id")
+        manager_id = current_user.get("manager_id")
+        business_id = current_user.get("business_id")
+
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT * FROM role.businesses WHERE business_id = $1;
+            """, params=(business_id,),)
+        except Exception as e:
+            logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        row = rows[0]
+        mxr = row.get("mxr")
+        phone = row.get("business_owner_phone")
+
+        token_data = {
+            "phone": current_user["user_phone"],
+            "mxr": current_user["mxr"],
+            "jti": new_jti,
+            "active_role": role,
+            "accounts": current_user["accounts"]
+        }
+
+        # Сгенерируем новые токены
+        access_token = create_access_token(token_data)
+        refresh_token = create_refresh_token(token_data)
+
+        # Сохраним refresh в БД
+        await store_refresh_token(token_data)
+
+        # Установим куки и редирект
+        response = RedirectResponse(url="/business/profile", status_code=302)
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+
+        return RedirectResponse(url="/profile", status_code=302)
 
 
     @user_router.post("/profile/switch-business")

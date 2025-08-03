@@ -45,7 +45,6 @@ CREATE_manager_applications_TABLE = """
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 """
-
 CREATE_ux_manager_applications_user_pending_UNIQUE = """
     CREATE UNIQUE INDEX IF NOT EXISTS ux_manager_applications_user_pending
         ON role.manager_applications (user_id)

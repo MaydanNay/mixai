@@ -17,7 +17,6 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/business/register", response_class=HTMLResponse)
     async def get_register(request: Request):
         error = request.session.pop("error", None)
-
         return templates.TemplateResponse("register-business.html", {"request": request, "error": error})
     
     @auth_router.post("/business/register")
@@ -28,79 +27,88 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         niche: str = Form(...),
         password: str = Form(...),
         confirm_password: str = Form(...),
+        target_user_phone: str | None = Form(None),
         current_user: dict = Depends(get_current_entity)
     ):
-        # Валидация данных: пароли, номер телефона
         validator = AuthValidator("/business/register")
-        for validate in (
-            validator.validate_passwords_match,
-            validator.validate_password,
-            validator.validate_phone
-        ):
-            if validate == validator.validate_passwords_match:
-                response = validate(request, password, confirm_password)
-            elif validate == validator.validate_password:
-                response = validate(request, password)
-            else:
-                response = validate(request, business_phone)
-            if response:
-                return response
 
-        # Проверяем свободен ли ник
-        mxr = username
-        exists = await db_conn.execute_query("""
-            SELECT 1 FROM mxr.mixlink WHERE mxr = $1
-        """, params=(mxr,))
-        if exists:
-            request.session["error"] = "Такой ник уже занят"
-            return RedirectResponse(url="/business/register", status_code=303)
+        # Валидация паролей
+        resp = validator.validate_passwords_match(request, password, confirm_password)
+        if resp: return resp
+        resp = validator.validate_password(request, password)
+        if resp: return resp
+
+        # Определяем owner_phone и валидируем телефон 
+        is_manager = bool(current_user.get("is_manager"))
+        owner_phone = target_user_phone if is_manager and target_user_phone else business_phone
+        resp = validator.validate_phone(request, owner_phone)
+        if resp: return resp
         
         # Проверяем есть ли бизнес с таким номером телефона
-        existing = await db_conn.execute_query("""
+        if await db_conn.execute_query("""
             SELECT business_id FROM role.businesses WHERE business_phone = $1;
-        """, params=(business_phone,))
-        if existing:
+        """, params=(owner_phone,)):
             request.session["error"] = "Бизнес с таким номером уже существует"
             return RedirectResponse(url="/business/register", status_code=303)
         
-        manager = {}
+        # Проверяем свободен ли ник
+        mxr = username
+        if await db_conn.execute_query("""
+            SELECT 1 FROM mxr.mixlink WHERE mxr = $1
+        """, params=(mxr,)):
+            request.session["error"] = "Такой ник уже занят"
+            return RedirectResponse(url="/business/register", status_code=303)
+        
+        # Определяем контекст создания
+        user_id = None
+        user_name = None
+        role = "business"
+
+        if is_manager:
+            # Если передан user_id - пытаемся найти user_phone
+            if target_user_phone:
+                owner_phone = target_user_phone
+
+                # сли пользователь уже есть - забираем его user_id
+                rows = await db_conn.execute_query("""
+                    SELECT user_id FROM role.users WHERE user_phone = $1
+                """, params=(owner_phone,))
+                if rows:
+                    user_id = rows[0]["user_id"]
+        else:
+            owner_phone = business_phone
+
+            # Ищем user_id по своему телефону
+            rows = await db_conn.execute_query("""
+                SELECT user_id FROM role.users WHERE user_phone = $1
+            """, params=(owner_phone,))
+            if rows:
+                user_id = rows[0]["user_id"]
+
+        manager_data = {}
         if current_user and current_user.get("is_manager"):
-            manager = {
+            manager_data = {
                 "manager_id": current_user.get("manager_id"),
                 "manager_phone": current_user.get("manager_phone"),
             }
-        manager_json = json.dumps(manager, default=str)
+        manager_json = json.dumps(manager_data, default=str)
+        manager_id = current_user.get("manager_id") if is_manager else None
 
-        user_id = None
-        user_name = None
-        owner_phone = None
-        role = "business"
-
-        # if current_user and current_user.get("user_phone"):
-        #     rows = await db_conn.execute_query("""
-        #         SELECT user_id, user_name FROM role.users WHERE user_phone = $1;
-        #     """, params=(business_phone,))
-        #     if rows:
-        #         first = rows[0]
-        #         user_id = first["user_id"]
-        #         user_name = first["user_name"]
-
-        # Генерируем токен и хэшируем пароль
-        jti = str(uuid.uuid4())
+        # Генерируем business_id и хэшируем пароль
         business_id = str(uuid.uuid4())
         hashed_password = pwd_context.hash(password)
-        logging.debug(f"Для {business_phone} сгенерирован токен: {business_id} и хэширован пароль: {hashed_password}")
-
+        
         # Генерируем токены доступа
+        jti = str(uuid.uuid4())
         token_data = {
-            "phone": business_phone,
+            "phone": owner_phone,
             "mxr": mxr,
             "jti": jti,
             "active_role": role,
             "accounts": {
-                "user": None,
+                "user": user_id,
                 "business": business_id,
-                "manager": None,
+                "manager": manager_id,
             }
         }
         access_token = create_access_token(token_data)
@@ -119,23 +127,22 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             async with pool.acquire() as conn:
                 async with conn.transaction():
                     # Вставляем данные пользователя
-                    result = await conn.fetch("""
-                        INSERT INTO role.businesses 
-                            (role, manager, mxr, user_id, business_owner_name, business_owner_phone, business_id, business_name, business_phone, business_password, business_niche)
+                    result = await conn.execute("""
+                        INSERT INTO role.businesses(
+                            role, manager, mxr, user_id, business_owner_name, business_owner_phone, business_id, business_name, business_phone, business_password, business_niche)
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-                        RETURNING id, role, manager, mxr, business_id, business_name, business_phone;
                     """, role, manager_json, mxr, user_id, user_name, owner_phone, business_id, username, business_phone, hashed_password, niche)
-                    business_id = result[0].get('business_id')
                     
-                    # Обновляем пользователя
-                    await conn.execute("""
-                        UPDATE role.users
-                        SET is_business = TRUE, business_id = $1
-                        WHERE user_phone = $2;
-                    """, business_id, business_phone)
+                    # Если пользователь, то обновляем is_business
+                    if user_id:
+                        await conn.execute("""
+                            UPDATE role.users
+                            SET is_business = TRUE, business_id = $1
+                            WHERE user_id = $2;
+                        """, business_id, user_id)
 
                     # Создаем страничку на mixlink
-                    await conn.fetch("""
+                    await conn.execute("""
                         INSERT INTO mxr.mixlink (role, mxr, user_id)
                         VALUES ($1, $2, $3)
                     """, role, mxr, business_id)

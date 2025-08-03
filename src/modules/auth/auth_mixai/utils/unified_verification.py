@@ -94,7 +94,7 @@ async def get_current_entity(
     except PyJWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
-    # 2) Проверяем, что payload валидный
+    # Проверяем, что payload валидный
     phone = payload.get("phone")
     mxr = payload.get("mxr")
     role = payload["active_role"]
@@ -135,6 +135,9 @@ async def get_current_entity(
 
     entity = dict(rows[0])
     entity["role"] = role
+    entity["accounts"] = accounts
+    entity["active_role"] = role
+
     logging.info(f"[ПРОВЕРКА] {role}: {json.dumps(entity, ensure_ascii=False, default=str)}")
     logging.info(f"✅ Authenticated entity: {entity}")
     

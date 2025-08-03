@@ -100,27 +100,19 @@
     <div class="account-drawer" id="account-drawer">
         <div class="account-list">
             
+            <!-- Личные аккаунты -->
             <div class="user-account-list">
-                <!-- Личные аккаунты -->
                 {% for acct in personal_accounts %}
-                <div class="account-entry{% if acct.is_current %}selected{% endif %}">
-                    <img class="avatar" src="{{ acct.avatar_url }}" alt="{{ acct.username }}">
-                    <span class="username">{{ acct.username }}</span>
-                    {% if acct.is_current %}
-                        <span class="checkmark">
-                            <img src="/common/images/selected-account.svg" alt="Выбранный аккаунт">
-                        </span>
-                    {% endif %}
-                </div>
+                    <div class="account-entry{% if acct.is_current %} selected{% endif %}" data-role="user" data-id="{{ acct.user_id }}">
+                        <img class="avatar" src="{{ acct.avatar_url }}" alt="{{ acct.username }}">
+                        <span class="username">{{ acct.username }}</span>
+                        {% if acct.is_current %}
+                            <span class="checkmark">
+                                <img src="/common/images/selected-account.svg" alt="Выбранный аккаунт">
+                            </span>
+                        {% endif %}
+                    </div>
                 {% endfor %}
-
-                <div class="account-entry selected">
-                    <img class="avatar" src="/common/images/example-avatar.jpg" alt="nailstudio00_">
-                    <span class="username">nailstudio00_</span>
-                    <span class="checkmark">
-                        <img src="/common/images/selected-account.svg" alt="Выбранный аккаунт">
-                    </span>
-                </div>
 
                 <!-- Кнопка «Добавить личный аккаунт» -->
                 <div class="account-entry add-entry" id="add-personal">
@@ -134,16 +126,16 @@
             <!-- Разделитель -->
             <div class="business-label">Ваш бизнес аккаунт</div>
 
+            <!-- Бизнес аккаунты -->
             <div class="business-account-list">
-                <!-- Бизнес аккаунты -->
                 {% for acct in business_accounts %}
-                <div class="account-entry{% if acct.is_current %} selected{% endif %}">
-                    <img class="avatar" src="{{ acct.avatar_url }}" alt="{{ acct.username }}">
-                    <span class="username">{{ acct.username }}</span>
-                    {% if acct.is_current %}
-                        <span class="checkmark">✔</span>
-                    {% endif %}
-                </div>
+                    <div class="account-entry{% if acct.is_current %} selected{% endif %}" data-role="business" data-id="{{ acct.business_id }}">
+                        <img class="avatar" src="{{ acct.avatar_url }}" alt="{{ acct.username }}">
+                        <span class="username">{{ acct.username }}</span>
+                        {% if acct.is_current %}
+                            <span class="checkmark">✔</span>
+                        {% endif %}
+                    </div>
                 {% endfor %}
 
                 <!-- Кнопка «Добавить бизнес аккаунт» -->
@@ -228,24 +220,6 @@
             {% endif %}
 
             <div class="profile-actions">
-                {% if is_business %}
-                    <form class="switch-business-form" method="post" action="/profile/switch-business" onsubmit="return confirm('Переключиться на бизнес‑аккаунт?');">
-                        <button type="submit" class="action-button">
-                            Перейти на бизнес‑аккаунт
-                            <span class="right-icon">
-                                <img src="/common/images/right.svg">
-                            </span>
-                        </button>
-                    </form>
-                {% else %}
-                    <button class="action-button" id="contracts-button" onclick="location.href='/business/register'">
-                        Создать бизнес-аккаунт
-                        <span class="right-icon">
-                            <img src="/common/images/right.svg">
-                        </span>
-                    </button>
-                {% endif %}
-                
                 {% if is_manager %}
                     <button class="action-button" id="contracts-button">
                         Договоры
