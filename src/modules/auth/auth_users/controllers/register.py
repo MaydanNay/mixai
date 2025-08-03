@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
-from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         password: str = Form(...),
         confirm_password: str = Form(...),
         main_user_id: str = Form(None),
-        current_user: dict = Depends(get_current_entity)
+        current_user: dict | None = Depends(get_optional_entity)
     ):
         role = "user"
         mxr = username

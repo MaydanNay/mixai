@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
-from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -31,7 +31,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         confirm_password: str = Form(...),
         target_user_phone: str | None = Form(None),
         main_user_id: str | None = Form(None),
-        current_user: dict = Depends(get_current_entity)
+        current_user: dict | None = Depends(get_optional_entity)
     ):
         role = "business"
         mxr = username
