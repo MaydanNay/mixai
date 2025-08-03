@@ -60,7 +60,7 @@ async def _switch_role(
         if new_role == 'user':
             row = await db_conn.execute_query("""
                 SELECT user_phone, mxr FROM role.users WHERE user_id = $1
-            """, (new_id,))
+            """, params=(new_id,))
             if not row:
                 logging.error(f"❌ Пользователь {new_id} не найден в БД")
                 raise HTTPException(status_code=404, detail="Пользователь не найден")
@@ -77,7 +77,7 @@ async def _switch_role(
             
             row = await db_conn.execute_query("""
                 SELECT business_phone, mxr FROM role.businesses WHERE business_id = $1
-            """, (biz_id,))
+            """, params=(biz_id,))
             if not row:
                 logging.error(f"❌ Бизнес {biz_id} не найден в БД")
                 raise HTTPException(status_code=404, detail="Бизнес-аккаунт не найден")
@@ -181,13 +181,16 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
     @user_router.post("/delete")
     async def delete_user_account(
-        request: Request, current_user: dict = Depends(get_current_entity), current_refresh_token: str = Cookie(None)
+        request: Request, 
+        current_user: dict = Depends(get_current_entity), 
+        current_refresh_token: str = Cookie(None)
     ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=302)
 
         # Провека ID личного аккаунта
+        main_user = current_user["accounts"]["main_user"]
         user_id = current_user.get("user_id")
         if not user_id:
             raise HTTPException(status_code=400, detail="Нет данных для удаления аккаунта")
@@ -202,78 +205,71 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             except PyJWTError:
                 pass
 
+        # Проверяем, что у main_user ещё есть аккаунты
+        remaining = await db_conn.execute_query("""
+            SELECT account_type, account_id
+            FROM auth.user_accounts
+            WHERE main_user_id = $1 AND NOT (account_type = 'user' AND account_id = $2)
+            ORDER BY CASE WHEN account_type = 'user' THEN 0 ELSE 1 END, account_id
+        """, params=(main_user, user_id,))
+                
+        # Удаляем пользователя из БД
         try:
             async with (await db_conn.init_db_pool()).acquire() as conn:
                 async with conn.transaction():
-                    # Сначала найдём все бизнесы, где он был owner
-                    biz_rows = await conn.fetch("""
-                        SELECT business_id FROM role.businesses WHERE user_id = $1
-                    """, user_id)
-                    biz_ids = [r["business_id"] for r in biz_rows]
+                    # # Сначала найдём все бизнесы, где он был owner
+                    # biz_rows = await conn.fetch("""
+                    #     SELECT business_id FROM role.businesses WHERE user_id = $1
+                    # """, user_id)
+                    # biz_ids = [r["business_id"] for r in biz_rows]
 
-                    # «Отключаем» связь у users
-                    await conn.execute("""
-                        UPDATE role.users
-                        SET is_business = FALSE, business_id = NULL
-                        WHERE user_id = $1
-                    """, user_id)
+                    # # «Отключаем» связь у users
+                    # await conn.execute("""
+                    #     UPDATE role.users
+                    #     SET is_business = FALSE, business_id = NULL
+                    #     WHERE user_id = $1
+                    # """, user_id)
 
-                    # Удаляем сами бизнес-аккаунты
-                    if biz_ids:
-                        await conn.execute("""
-                            DELETE FROM role.businesses WHERE user_id = $1
-                        """, user_id)
-
-                    # После удаления самих бизнесов, до очистки токенов:
-                    await conn.execute("""
-                        DELETE FROM auth.user_accounts
-                        WHERE main_user_id = $1 AND account_type = 'business' AND account_id = ANY($2::uuid[]);
-                    """, user_id, biz_ids)
-
-                    # Удаляем mixlink для пользователя и бизнес-аккаунта
+                    # Удаляем mixlink
                     await conn.execute("""
                         DELETE FROM mxr.mixlink WHERE user_id = $1
-                    """, user_id)
-                    for bid in biz_ids:
-                        await conn.execute("""
-                            DELETE FROM mxr.mixlink WHERE user_id = $1
-                        """, bid)
+                    """, params=(user_id,))
 
-                    # Отзываем все refresh-токены пользователя и бизнесов
+                    # Удаляем связь в user_accounts
+                    await conn.execute("""
+                        DELETE FROM auth.user_accounts
+                        WHERE main_user_id = $1 AND account_type = 'user' AND account_id = $2;
+                    """, params=(main_user, user_id,))
+
+                    # Отзываем все токены
                     await conn.execute("""
                         UPDATE auth.refresh_tokens
                         SET revoked = TRUE
-                        WHERE user_id = $1 OR user_id = ANY($2::uuid[])
-                    """, user_id, biz_ids)
+                        WHERE user_id = $1
+                    """, params=(user_id,),)
 
-                    rows = await conn.fetch("""
-                        SELECT account_id FROM auth.user_accounts
-                        WHERE main_user_id = $1 AND account_type = 'business';
-                    """, user_id)
-                    remaining_biz_ids = [r["account_id"] for r in rows]
+                    # Удаляем личный аккаунт
+                    await conn.execute("""
+                        DELETE FROM role.users WHERE user_id = $1
+                    """, params=(user_id,))
         except Exception as e:
             logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
 
-        # Формируем новый payload
-        new_accounts = {"main_user": str(user_id), "user": str(user_id)}
-        if remaining_biz_ids:
-            new_accounts["business"] = str(remaining_biz_ids[0])
-
-        token_data = {
-            "phone": current_user["user_phone"],
-            "mxr": current_user["mxr"],
-            "jti": str(uuid.uuid4()),
-            "active_role": "user",
-            "accounts": new_accounts,
-        }
-        access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
-        await store_refresh_token(token_data)
-
-        response = RedirectResponse(url="/profile", status_code=302)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": "user"})
+        if remaining:
+            next_role = remaining[0]["account_type"]
+            next_id = remaining[0]["account_id"]
+            return await _switch_role(
+                current_user,
+                current_refresh_token,
+                next_role if next_role == "business" else "user",
+                next_id,
+            )
         
+        response = RedirectResponse(url="/login", status_code=302)
+        response.delete_cookie("access_token")
+        response.delete_cookie("refresh_token")
+
         return response
 
 
