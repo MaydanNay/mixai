@@ -77,7 +77,6 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             SELECT user_id, business_id FROM role.users WHERE user_phone = $1;
         """, params=(phone,))
         if user_rows:
-            business_id = user_rows[0].get("business_id")
             user_from_rows = user_rows[0]["user_id"]
 
         # Устанавливаем главный user_id
