@@ -58,7 +58,6 @@ async def _switch_role(
 
         # Формируем payload и URL редиректа
         if new_role == 'user':
-            logging.info("\n\n\n⚙️ Ветка переключения в USER\n\n\n")
             row = await db_conn.execute_query("""
                 SELECT user_phone, mxr FROM role.users WHERE user_id = $1
             """, (new_id,))
@@ -71,9 +70,9 @@ async def _switch_role(
             redirect_url = '/profile'
         else:
             biz_id = str(new_id)
-            logging.info(f"\n\n\n⚙️ Ветка переключения в BUSINESS (business_id={biz_id})\n\n\n")
-            if current_user["accounts"].get("business") != biz_id:
-                logging.warning(f"❌ Текущий токен не содержит бизнес {biz_id}: {current_user['accounts']}")
+            allowed = { str(b["business_id"]) for b in current_user.get("business_accounts", []) }
+            if biz_id not in allowed:
+                logging.warning(f"❌ Пользователь не имеет доступа к бизнес-аккаунту {biz_id}, доступные: {allowed}")
                 raise HTTPException(status_code=403, detail="Нет доступа к этому бизнес-аккаунту")
             
             row = await db_conn.execute_query("""
