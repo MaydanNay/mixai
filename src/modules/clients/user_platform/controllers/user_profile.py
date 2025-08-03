@@ -35,7 +35,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse("user-profile.html", {
             "request": request,
             "username": current_user.get("user_name") or "Укажите ваше имя",
-            "mxr": current_user.get("mxr") or "mxr.kz/",
+            "mxr": current_user.get("mxr"),
             "phone": current_user.get("user_phone") if current_user.get("user_phone") is not None else "Укажите ваш номер телефона",
             "email": current_user.get("user_email") or "Укажите вашу почту",
             "city": current_user.get("user_city") or "Укажите ваш город",
