@@ -36,67 +36,88 @@ async def _switch_role(
     new_role: str,
     new_id: uuid.UUID,
 ):
-    # Проверка авторизации
-    if current_user is None or not current_user["accounts"].get(new_role):
-        raise HTTPException(status_code=403, detail="Нет доступа к роли")
-        
-    # Отзываем старый refresh-токен
     try:
-        data = jwt.decode(current_refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
-        jti = data.get("jti")
-        if jti:
-            await revoke_refresh_token(jti)
-    except PyJWTError:
-        pass
-
-    # Формируем payload и URL редиректа
-    if new_role == 'user':
-        row = await db_conn.execute_query("""
-            SELECT user_phone, mxr FROM role.users WHERE user_id = $1
-        """, (new_id,))
-        if not row:
-            raise HTTPException(status_code=404, detail="Пользователь не найден")
+        logging.info(f"\n\n\n▶️ Начало _switch_role: new_role={new_role}, new_id={new_id}\n\n\n")
         
-        phone = row[0].get('user_phone')
-        mxr = row[0].get('mxr') or current_user.get("mxr")
-        redirect_url = '/profile'
-    else:
-        biz_id = str(new_id)
-        if current_user["accounts"].get("business") != biz_id:
-            raise HTTPException(status_code=403, detail="Нет доступа к этому бизнес-аккаунту")
-        
-        row = await db_conn.execute_query("""
-            SELECT business_phone, mxr FROM role.businesses WHERE business_id = $1
-        """, (biz_id,))
-        if not row:
-            raise HTTPException(status_code=404, detail="Бизнес-аккаунт не найден")
-        
-        phone = row[0].get("business_phone")
-        mxr = row[0].get("mxr") or current_user.get('mxr')
-        redirect_url = '/business/profile'
+        # Проверка авторизации
+        if current_user is None or not current_user["accounts"].get(new_role):
+            logging.warning(f"❌ Нет доступа к роли {new_role} у current_user.accounts={current_user.get('accounts')}")
+            raise HTTPException(status_code=403, detail="Нет доступа к роли")
+            
+        # Отзываем старый refresh-токен
+        try:
+            data = jwt.decode(current_refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
+            jti = data.get("jti")
+            logging.info(f"🔄 Отзываем старый JTI={jti}")
+            if jti:
+                await revoke_refresh_token(jti)
+        except Exception as e:
+            logging.warning(f"⚠️ Ошибка при отзыве старого токена: {e}")
+        except PyJWTError:
+            pass
 
-    # Скопировать старый словарь и обновить нужный ключ
-    new_accounts = dict(current_user["accounts"])
-    new_accounts[new_role] = str(new_id) 
+        # Формируем payload и URL редиректа
+        if new_role == 'user':
+            logging.info("\n\n\n⚙️ Ветка переключения в USER\n\n\n")
+            row = await db_conn.execute_query("""
+                SELECT user_phone, mxr FROM role.users WHERE user_id = $1
+            """, (new_id,))
+            if not row:
+                logging.error(f"❌ Пользователь {new_id} не найден в БД")
+                raise HTTPException(status_code=404, detail="Пользователь не найден")
+            
+            phone = row[0].get('user_phone')
+            mxr = row[0].get('mxr') or current_user.get("mxr")
+            redirect_url = '/profile'
+        else:
+            biz_id = str(new_id)
+            logging.info(f"\n\n\n⚙️ Ветка переключения в BUSINESS (business_id={biz_id})\n\n\n")
+            if current_user["accounts"].get("business") != biz_id:
+                logging.warning(f"❌ Текущий токен не содержит бизнес {biz_id}: {current_user['accounts']}")
+                raise HTTPException(status_code=403, detail="Нет доступа к этому бизнес-аккаунту")
+            
+            row = await db_conn.execute_query("""
+                SELECT business_phone, mxr FROM role.businesses WHERE business_id = $1
+            """, (biz_id,))
+            if not row:
+                logging.error(f"❌ Бизнес {biz_id} не найден в БД")
+                raise HTTPException(status_code=404, detail="Бизнес-аккаунт не найден")
+            
+            phone = row[0].get("business_phone")
+            mxr = row[0].get("mxr") or current_user.get('mxr')
+            redirect_url = '/business/profile'
 
-    # Генерим и сохраняем новые токены
-    token_data = {
-        "phone": phone,
-        "mxr": mxr,
-        "jti": str(uuid.uuid4()),
-        "active_role": new_role,
-        "accounts": new_accounts,
-    }
-    access_token = create_access_token(token_data)
-    refresh_token = create_refresh_token(token_data)
-    await store_refresh_token(token_data)
+        logging.info(f"\n\n\nℹ️ Считали из БД: phone={phone}, mxr={mxr}, redirect_url={redirect_url}\n\n\n")
 
-    # Возвращаем редирект с куками
-    response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
-    await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": new_role})
+        # Скопировать старый словарь и обновить нужный ключ
+        new_accounts = dict(current_user["accounts"])
+        new_accounts[new_role] = str(new_id) 
 
-    return response
+        # Генерим и сохраняем новые токены
+        token_data = {
+            "phone": phone,
+            "mxr": mxr,
+            "jti": str(uuid.uuid4()),
+            "active_role": new_role,
+            "accounts": new_accounts,
+        }
+        logging.info(f"🔄 Новый payload для токенов: {token_data}")
+        access_token = create_access_token(token_data)
+        refresh_token = create_refresh_token(token_data)
+        await store_refresh_token(token_data)
+        logging.info("\n\n\n✅ Сгенерированы и сохранены новые токены\n\n\n")
 
+        # Возвращаем редирект с куками
+        response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": new_role})
+
+        logging.info(f"🔀 Успешно переключились на {new_role}, редиректим на {redirect_url}")
+        return response
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"💥 Неожиданная ошибка в _switch_role: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Внутренняя ошибка сервера")
 
 def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     @user_router.get("/profile", response_class=HTMLResponse)
