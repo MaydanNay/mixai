@@ -51,7 +51,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                     "username": r["username"],
                     "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
                     "mxr": r["mxr"],
-                    "is_current": current_user["active_role"] == "user"
+                    "is_current": current_user.get("active_role") == "user"
                 })
 
         # Бизнес-аккаунт
@@ -67,7 +67,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                     "username": r["username"],
                     "avatar_url": r["avatar_url"] or "/common/images/default-avatar.svg",
                     "mxr": r["mxr"],
-                    "is_current": current_user["active_role"] == "business"
+                    "is_current": current_user.get("active_role") == "business"
                 })
 
         raw_manager = current_user.get("manager")

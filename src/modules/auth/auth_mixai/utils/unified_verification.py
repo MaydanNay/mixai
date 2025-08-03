@@ -100,8 +100,8 @@ async def get_current_entity(
     # Проверяем, что payload валидный
     phone = payload.get("phone")
     mxr = payload.get("mxr")
-    role = payload["active_role"]
-    accounts = payload["accounts"]
+    role = payload.get("active_role")
+    accounts = payload.get("accounts", {})
     user_id = accounts.get(role)
 
     logging.info(f"🛂 payload fields: phone={phone}, mxr={mxr}, role={role}, user_id={user_id}")
