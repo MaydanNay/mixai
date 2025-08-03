@@ -9,12 +9,6 @@
     <link rel="stylesheet" href="/user/css/profile-info.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <style>
-        .manager-header {
-            display: flex;
-            align-items: center;
-            font-weight: 600;
-            margin-top: 1em;
-        }
         .info-button {
             position: relative;
             background: none;
@@ -22,10 +16,10 @@
             color: #a7a7a7;
             padding: 0;
             margin-left: 0.5em;
-            /* font-size: 1em; */
             font-size: 14px;
             line-height: 1;
         }
+
         @media (hover: hover) {
             .info-button {
                 cursor: help;
@@ -33,31 +27,39 @@
             .info-button:hover::after {
                 content: attr(data-tooltip);
                 position: absolute;
-                bottom: 100%;
+                /* поднимаем чуть выше кнопки */
+                bottom: calc(100% + 6px);
+                /* по центру кнопки */
                 left: 50%;
-                transform: translateX(-50%) translateY(-4px);
-                background: rgba(0, 0, 0, 0.75);
-                color: #cdcdcd;
-                padding: 4px 8px;
-                border-radius: 11px;
-                white-space: nowrap;
+                transform: translateX(-50%);
+                /* стили блока */
+                background: rgba(0, 0, 0, 0.85);
+                color: #fff;
+                padding: 8px 12px;
+                border-radius: 4px;
+                white-space: normal;       /* перенос текста */
                 font-size: 0.875em;
+                text-align: center;
+                /* фиксированная или максимальная ширина */
+                max-width: 200px;
+                width: auto;
                 z-index: 1000;
                 pointer-events: none;
-                width: 80%;
             }
             .info-button:hover::before {
                 content: "";
                 position: absolute;
-                bottom: calc(100% - 4px);
+                /* треугольник прямо под блоком */
+                bottom: 100%;
                 left: 50%;
-                transform: translateX(-50%);
-                border: 4px solid transparent;
-                border-top-color: rgba(0, 0, 0, 0.75);
-                z-index: 10;
+                transform: translateX(-50%) translateY(-4px);
+                border: 6px solid transparent;
+                border-top-color: rgba(0, 0, 0, 0.85);
+                z-index: 1000;
                 pointer-events: none;
             }
         }
+
         @media (hover: none) {
             .info-button {
                 cursor: default;
@@ -117,13 +119,13 @@
             </div>
 
             {% if is_manager %}
-                <p class="manager-header">
+                <h3>
                     Данные менеджера
                     <button type="button" class="info-button" 
                         data-tooltip="Данные менеджера будут отображаться у ваших бизнес-клиентов для обратной связи"
                         aria-label="Информация о данных менеджера">ⓘ
                     </button>
-                </p>
+                </h3>
                 <div class="profile-field">
                     <span class="field-label">Номер телефона</span>
                     <span class="field-value">{{ manager_phone }}</span>
