@@ -78,6 +78,9 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         manager_phone = manager.get("manager_phone") or ""
         if_manager = bool(manager)
 
+        logging.info(f"▶️ personal_accounts = {personal_accounts}")
+        logging.info(f"▶️ business_accounts = {business_accounts}")
+
         return templates.TemplateResponse("business-profile.html", {
             "request": request,
             "username": current_user.get("business_name") or "Укажите название бизнеса",
