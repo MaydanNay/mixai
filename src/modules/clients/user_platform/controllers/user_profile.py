@@ -94,11 +94,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
 
-        # Показываем, что это именно личный профиль
         is_owner = bool(current_user.get("mxr"))
         is_admin = current_user.get("is_admin")
-
-        # Просто достаём готовые списки из unified_verification
         main_user_id = current_user["accounts"]["main_user"]
         personal_accounts = current_user.get("personal_accounts", [])
         business_accounts = current_user.get("business_accounts", [])

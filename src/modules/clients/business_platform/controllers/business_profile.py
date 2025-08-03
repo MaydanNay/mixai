@@ -25,6 +25,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/login", status_code=303)
         
         is_owner = bool(current_user.get("mxr"))
+        main_user_id = current_user["accounts"]["main_user"]
         personal_accounts = current_user.get("personal_accounts", [])
         business_accounts = current_user.get("business_accounts", [])
 
@@ -62,6 +63,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             "is_owner": is_owner,
             "if_manager": if_manager,
             
+            "main_user_id": main_user_id,
             "personal_accounts": personal_accounts,
             "business_accounts": business_accounts,
 

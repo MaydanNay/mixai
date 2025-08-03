@@ -160,16 +160,6 @@
                     </span>
                 </button>
 
-                <!-- Форма перехода на обычный аккаунт -->
-                <!-- <form class="switch-user-form" method="post" action="/profile/switch-user" onsubmit="return confirm('Переключиться на обычный аккаунт?');">
-                    <button type="submit" class="action-button">
-                        Перейти на обычный аккаунт
-                        <span class="right-icon">
-                            <img src="/common/images/right.svg">
-                        </span>
-                    </button>
-                </form> -->
-
                 <!-- Форма выхода с подтверждением -->
                 <form class="logout-form" method="get" action="/business/logout"
                     onsubmit="return confirm('Вы уверены, что хотите выйти?');">
@@ -217,7 +207,7 @@
 
 {% block extra_js %}
     <script>
-        window.MAIN_USER_ID = "{{ current_user.accounts.main_user or '' }}";
+        window.MAIN_USER_ID = "{{ main_user_id or '' }}";
     </script>
     <script src="/user/js/switch-account.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
