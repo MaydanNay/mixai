@@ -20,6 +20,7 @@ CREATE_users_TABLE = """
 
         is_business BOOL DEFAULT FALSE,
         business_id UUID UNIQUE,
+        business_owner_phone TEXT UNIQUE,
 
         is_manager BOOL DEFAULT FALSE,
         manager_id UUID UNIQUE DEFAULT NULL,

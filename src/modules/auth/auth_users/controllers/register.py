@@ -27,30 +27,27 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         confirm_password: str = Form(...),
         main_user_id: str = Form(None),
     ):
+        role = "user"
+        mxr = username
         validator = AuthValidator("/register")
 
-        # Валидация паролей
+        # Валидация паролей и номера телефона
         resp = validator.validate_passwords_match(request, password, confirm_password)
         if resp: return resp
         resp = validator.validate_password(request, password)
         if resp: return resp
-
-        # Валидация номера телефона
         resp = validator.validate_phone(request, phone)
         if resp: return resp
 
         # Проверяем свободен ли ник
-        mxr = username
         exists = await db_conn.execute_query("""
             SELECT 1 FROM mxr.mixlink WHERE mxr = $1
         """, params=(mxr,))
         if exists:
             request.session["error"] = "Такой ник уже занят"
             return RedirectResponse(url="/register", status_code=303)
-        
-        role = "user"
 
-        # Определяем таблицу для поиска
+        # Проверяем свободен ли номер телефона
         existing = await db_conn.execute_query("""
             SELECT user_id FROM role.users WHERE user_phone = $1;
         """, params=(phone,))
@@ -62,9 +59,61 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         user_id = str(uuid.uuid4())
         hashed_password = pwd_context.hash(password)
         
+        # Ищем «заготовку» бизнес-аккаунта
+        rows_biz = await db_conn.execute_query("""
+            SELECT user_id, business_id
+            FROM role.users
+            WHERE business_owner_phone = $1
+        """, params=(phone,),)
+        if rows_biz:
+            user_id = rows_biz[0].get("user_id")
+            business_id = rows_biz[0].get("business_id")
+
         # Устанавливаем главный user_id
         if not main_user_id:
             main_user_id = user_id
+
+        # Получаем пул соединений
+        pool = await db_conn.init_db_pool()
+        try:
+            async with pool.acquire() as conn:
+                async with conn.transaction():
+                    # Добавляем данные пользователя
+                    if rows_biz:
+                        await conn.execute("""
+                            UPDATE role.users
+                            SET role = $3,
+                                mxr = $4,
+                                user_name = $5,
+                                user_phone = $6,
+                                user_password = $7,
+                            WHERE user_id = $1 AND business_id = $2
+                        """, user_id, business_id, role, mxr, username, phone, hashed_password,)
+                    else:
+                        await conn.execute("""
+                            INSERT INTO role.users(
+                                role, mxr, user_id, user_name, user_phone, user_password)
+                            VALUES($1, $2, $3, $4, $5, $6)
+                        """, role, mxr, user_id, username, phone, hashed_password,)
+
+                    # Фиксируем связь main_user → этот user
+                    await conn.execute("""
+                        INSERT INTO auth.user_accounts(
+                            main_user_id, account_type, account_id) 
+                        VALUES($1, $2, $3)
+                    """, main_user_id, role, user_id)
+                    
+                    # Создаём mixlink
+                    await conn.execute("""
+                        INSERT INTO mxr.mixlink(role, mxr, user_id)
+                        VALUES($1, $2, $3)
+                    """, role, mxr, user_id)
+
+                    logger.info(f"Успешная регистрация: user_id={user_id}, user_phone={phone}")
+        except Exception as e:
+            logging.error(f"Ошибка в транзакции регистрации: {e}")
+            request.session["error"] = f"Ошибка при регистрации: {str(e)}"
+            return RedirectResponse(url="/register", status_code=303)
 
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
@@ -76,65 +125,13 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "accounts": {
                 "main_user": main_user_id,
                 "user": user_id,
-                "business": None,
+                "business": business_id or None,
             }
         }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
-
-        # Сохраняем refresh-token в БД
-        try:
-            await store_refresh_token(token_data)
-        except Exception as e:
-            request.session["error"] = f"Ошибка сохранения refresh_token: {str(e)}"
-            return RedirectResponse(url="/login", status_code=303)
-
-        # Получаем пул соединений
-        pool = await db_conn.init_db_pool()
-        try:
-            async with pool.acquire() as conn:
-                async with conn.transaction():
-                    await conn.execute("""
-                        INSERT INTO role.users (
-                            role, mxr, user_id, user_name, user_phone, user_password)
-                        VALUES ($1, $2, $3, $4, $5, $6)
-                    """, role, mxr, user_id, username, phone, hashed_password)
-
-                    # Фиксируем связь main_user → этот user
-                    await conn.execute("""
-                        INSERT INTO auth.user_accounts(
-                            main_user_id, account_type, account_id) 
-                        VALUES ($1, 'user', $2)
-                    """, main_user_id, user_id)
-
-                    logger.info(f"Успешная регистрация: user_id={user_id}, user_phone={phone}")
-
-                    await conn.execute("""
-                        UPDATE role.businesses
-                        SET user_id = $1
-                        WHERE business_owner_phone = $2 AND user_id IS NULL
-                    """, user_id, phone)
-
-                    # Если бизнес-аккаунт «подхватился» автоматически, тоже сохраняем связь
-                    biz_rows = await conn.fetch("""
-                        SELECT business_id FROM role.businesses WHERE user_id = $1
-                    """, user_id)
-                    for br in biz_rows:
-                        await conn.execute("""
-                            INSERT INTO auth.user_accounts(
-                                main_user_id, account_type, account_id) 
-                            VALUES ($1, 'business', $2)
-                        """, main_user_id, br["business_id"])
-                    
-                    await conn.execute("""
-                        INSERT INTO mxr.mixlink (role, mxr, user_id)
-                        VALUES ($1, $2, $3)
-                    """, role, mxr, user_id)
-        except Exception as e:
-            logging.error(f"Ошибка в транзакции регистрации: {e}")
-            request.session["error"] = f"Ошибка при регистрации: {str(e)}"
-            return RedirectResponse(url="/register", status_code=303)
-
+        await store_refresh_token(token_data)
+        
         # Устанавливаем куки и редирект
         response = RedirectResponse(url="/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
