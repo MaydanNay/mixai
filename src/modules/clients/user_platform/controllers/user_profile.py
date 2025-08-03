@@ -49,10 +49,6 @@ async def _switch_role(
     except PyJWTError:
         pass
 
-    # # Проверка доступа бизнес-аккаунта
-    # if new_role == "business" and not current_user["accounts"].get("business"):
-    #     raise HTTPException(403, "Нет доступа к бизнес-аккаунту")
-    
     # Формируем payload и URL редиректа
     if new_role == 'user':
         row = await db_conn.execute_query("""

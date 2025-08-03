@@ -33,8 +33,6 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         main_user_id: str | None = Form(None),
         current_user: dict = Depends(get_current_entity)
     ):
-        user_id = None
-        user_name = None
         role = "business"
         mxr = username
         validator = AuthValidator("/business/register")
@@ -98,6 +96,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         # Здесь current_user["accounts"]["main_user"] — это ваш основной user_id
         if not main_user_id:
             main_user_id = current_user["accounts"].get("main_user") or current_user["accounts"].get("user")
+        personal_user_id = current_user["accounts"].get("user") or main_user_id
 
         # Генерируем business_id и хэшируем пароль
         business_id = str(uuid.uuid4())
@@ -156,7 +155,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "active_role": role,
             "accounts": {
                 "main_user": main_user_id,
-                "user": user_id,
+                "user": personal_user_id,
                 "business": business_id,
             }
         }

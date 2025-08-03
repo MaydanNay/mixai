@@ -1,12 +1,13 @@
 import uuid
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Request, Form
+from fastapi import APIRouter, Depends, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
 logger = logging.getLogger(__name__)
@@ -26,10 +27,10 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         password: str = Form(...),
         confirm_password: str = Form(...),
         main_user_id: str = Form(None),
+        current_user: dict = Depends(get_current_entity)
     ):
         role = "user"
         mxr = username
-        business_id = None
         validator = AuthValidator("/register")
 
         # Валидация паролей и номера телефона
@@ -68,11 +69,14 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         """, params=(phone,),)
         if rows_biz:
             user_id = rows_biz[0].get("user_id")
-            business_id = rows_biz[0].get("business_id")
+            biz_from_rows = rows_biz[0]["business_id"]
+        else:
+            biz_from_rows = None
 
         # Устанавливаем главный user_id
-        if not main_user_id:
-            main_user_id = user_id
+        main_user_id = main_user_id or current_user["accounts"]["main_user"]
+        personal_user_id = current_user.get("accounts", {}).get("user") or current_user["accounts"]["main_user"] or user_id
+        business_id = current_user.get("accounts", {}).get("business") or biz_from_rows
 
         # Получаем пул соединений
         pool = await db_conn.init_db_pool()
@@ -89,7 +93,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                                 user_phone = $6,
                                 user_password = $7,
                             WHERE user_id = $1 AND business_id = $2
-                        """, user_id, business_id, role, mxr, username, phone, hashed_password,)
+                        """, user_id, biz_from_rows, role, mxr, username, phone, hashed_password,)
                     else:
                         await conn.execute("""
                             INSERT INTO role.users(
@@ -125,7 +129,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "active_role": role,
             "accounts": {
                 "main_user": main_user_id,
-                "user": user_id,
+                "user": personal_user_id,
                 "business": business_id,
             }
         }
