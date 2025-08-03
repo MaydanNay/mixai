@@ -15,25 +15,50 @@
             font-weight: 600;
             margin-top: 1em;
         }
-
         .info-button {
+            position: relative;
             background: none;
             border: none;
             padding: 0;
             margin-left: 0.5em;
-            cursor: pointer;
             font-size: 1em;
             line-height: 1;
         }
-
-        /* На десктопах, которые поддерживают hover, покажем нативный tooltip */
         @media (hover: hover) {
-            .info-button { cursor: help; }
+            .info-button {
+                cursor: help;
+            }
+            .info-button:hover::after {
+                content: attr(data-tooltip);
+                position: absolute;
+                bottom: 100%;
+                left: 50%;
+                transform: translateX(-50%) translateY(-4px);
+                background: rgba(0, 0, 0, 0.75);
+                color: #fff;
+                padding: 4px 8px;
+                border-radius: 4px;
+                white-space: nowrap;
+                font-size: 0.875em;
+                z-index: 10;
+                pointer-events: none;
+            }
+            .info-button:hover::before {
+                content: "";
+                position: absolute;
+                bottom: calc(100% - 4px);
+                left: 50%;
+                transform: translateX(-50%);
+                border: 4px solid transparent;
+                border-top-color: rgba(0, 0, 0, 0.75);
+                z-index: 10;
+                pointer-events: none;
+            }
         }
-
-        /* На тач-устройствах курсор не нужен */
         @media (hover: none) {
-            .info-button { cursor: default; }
+            .info-button {
+                cursor: default;
+            }
         }
     </style>
 {% endblock %}
@@ -81,7 +106,7 @@
             </div>
             <div class="profile-field">
                 <span class="field-label">Email</span>
-                <span class="field-value" placeholder="Укажите вашу почту">{{ email }}</span>
+                <span class="field-value">{{ email }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Город</span>
@@ -92,9 +117,8 @@
                 <p class="manager-header">
                     Данные менеджера
                     <button type="button" class="info-button" 
-                        title="Данные менеджера будут отображаться у ваших бизнес-клиентов для обратной связи"
-                        data-tooltip="Данные менеджера будут отображаться у ваших бизнес-клиентов для обратной связи">
-                    ℹ️
+                        data-tooltip="Данные менеджера будут отображаться у ваших бизнес-клиентов для обратной связи"
+                        aria-label="Информация о данных менеджера">ⓘ
                     </button>
                 </p>
                 <div class="profile-field">

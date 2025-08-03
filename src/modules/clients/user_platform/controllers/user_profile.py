@@ -37,7 +37,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             "username": current_user.get("user_name") or "Укажите ваше имя",
             "mxr": current_user.get("mxr"),
             "phone": current_user.get("user_phone") if current_user.get("user_phone") is not None else "Укажите ваш номер телефона",
-            "email": current_user.get("user_email"),
+            "email": current_user.get("user_email") or "Укажите вашу почту",
             "city": current_user.get("user_city") or "Укажите ваш город",
             "cover_image": current_user.get("user_profile_cover_image") if current_user.get("user_profile_cover_image") is not None else "",
             "avatar_image": current_user.get("user_profile_avatar_image"),
@@ -49,24 +49,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
             "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone") or "Укажите номер телефона"
         })
-
-    # @user_router.get("/profile-data")
-    # async def get_business_profile_data(request: Request, current_user: dict = Depends(get_current_entity)):
-    #     if current_user is None:
-    #         request.session["error"] = "Авторизуйтесь пожалуйста"
-    #         return RedirectResponse(url="/login", status_code=303)
-
-    #     return {
-    #         # "username": current_user.get("user_name") or "",
-    #         # "mxr": current_user.get("mxr") or "",
-    #         # "phone": current_user.get("user_phone") or "",
-    #         # "email": current_user.get("user_email") or "",
-    #         # "city": current_user.get("user_city") or "",
-    #         "cover_image": current_user.get("user_profile_cover_image") or "",
-    #         "avatar_image": current_user.get("user_profile_avatar_image") or ""
-    #     }
-    
-
 
     @user_router.get("/logout")
     async def logout(response: Response, current_refresh_token: str = Cookie(None)):
