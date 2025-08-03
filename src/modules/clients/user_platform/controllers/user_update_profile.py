@@ -58,6 +58,9 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
 
+        # if mxr.startswith("mxr.kz/"):
+        #     mxr = mxr.split("mxr.kz/", 1)[1]
+
         role = "user"
         user_id = current_user.get("user_id")
         logging.info(f"Обновление профиля для user_id: {user_id}")
@@ -150,6 +153,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             except Exception as e:
                 logging.error(f"Ошибка при сохранении аватара: {str(e)}")
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {str(e)}")
+
 
         # Проверка: существует ли другой бизнес с таким же номером телефона
         existing_phone = await db_conn.execute_query("""

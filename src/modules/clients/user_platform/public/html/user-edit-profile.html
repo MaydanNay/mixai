@@ -10,38 +10,37 @@
 
 {% block content %}
     <div class="profile-edit-container">
-        <div class="profile-cover-image" style="
-                background-image: url('{{ cover_image }}');
-                background-size: cover;
-                background-position: center;
-                background-repeat: no-repeat;">
-            <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
-
-            {% if cover_image %}
-                <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
-            {% else %}
-                <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
-            {% endif %}
-        </div>
-
-        <div class="main-content">
-            <button class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
-        </div>
-
-        <div class="avatar-container">
-            <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image }}" alt="Default Avatar" class="avatar">
-                <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
-            </label>
-            
-            {% if avatar_image %}
-                <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
-            {% else %}
-                <button type="button" class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
-            {% endif %}
-        </div>
-
         <form class="edit-form" id="edit-profile-form" method="post" action="/profile/update" enctype="multipart/form-data">
+            <div class="profile-cover-image" style="
+                    background-image: url('{{ cover_image }}');
+                    background-size: cover;
+                    background-position: center;
+                    background-repeat: no-repeat;">
+                <input type="file" id="cover-upload" name="cover_image" accept="image/*" style="display: none;">
+
+                {% if cover_image %}
+                    <button type="button" class="remove-cover-btn" id="remove-cover-btn">Удалить</button>
+                {% else %}
+                    <button type="button" class="remove-cover-btn" id="remove-cover-btn" style="display: none;">Удалить</button>
+                {% endif %}
+            </div>
+            <div class="main-content">
+                <button class="change-cover-btn" id="change-cover-btn">Изменить обложку</button>
+            </div>
+
+            <div class="avatar-container">
+                <label for="avatar-upload" class="avatar-wrapper">
+                    <img src="{{ avatar_image }}" alt="Default Avatar" class="avatar">
+                    <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
+                </label>
+                
+                {% if avatar_image %}
+                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn">✖</button>
+                {% else %}
+                    <button type="button" class="remove-avatar-btn" id="remove-avatar-btn" style="display: none;">✖</button>
+                {% endif %}
+            </div>
+            
             <h3>Данные пользователя</h3>
 
             <p>Ник</p>
