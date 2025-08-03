@@ -59,6 +59,9 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         city: str = Form(...),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
+        manager_fullname: str = Form(None),
+        manager_whatsapp: str = Form(None),
+        manager_telegram: str = Form(None),
         manager_phone: str = Form(...),
         current_user: dict = Depends(get_current_entity)
     ):

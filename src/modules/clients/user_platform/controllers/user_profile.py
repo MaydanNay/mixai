@@ -260,7 +260,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_current_entity),
         current_refresh_token: str = Cookie(None)
     ):
-        return await _switch_role(current_user, current_refresh_token, "user", payload.id)
+        return await _switch_role(current_user, current_refresh_token, "user")
 
     @user_router.post("/profile/switch-business")
     async def switch_to_business(
@@ -268,4 +268,4 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_current_entity),
         current_refresh_token: str = Cookie(None)
     ):
-        return await _switch_role(current_user, current_refresh_token, "business", payload.id)
+        return await _switch_role(current_user, current_refresh_token, "business")
