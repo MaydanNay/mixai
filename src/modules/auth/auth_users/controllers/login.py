@@ -67,7 +67,6 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             WHERE user_id = $1;
         """, params=(user_id,),)
         if rows_biz:
-            user_id = rows_biz[0].get("user_id")
             biz_from_rows = rows_biz[0]["business_id"]
 
         # Устанавливаем главный user_id

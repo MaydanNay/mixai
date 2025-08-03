@@ -145,7 +145,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         redirect_response.delete_cookie("access_token")
         redirect_response.delete_cookie("refresh_token")
         redirect_response.delete_cookie("role")
-        
+
         return redirect_response
 
     @business_router.post("/business/delete")
@@ -188,9 +188,9 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             async with (await db_conn.init_db_pool()).acquire() as conn:
                 async with conn.transaction():
                     # Удаляем аккаунт mixlink
-                    await db_conn.execute_query("""
+                    await db_conn.execute("""
                         DELETE FROM mxr.mixlink WHERE user_id = $1;
-                    """, params=(business_id,), fetch=False)
+                    """, business_id,)
 
                     # Удаляем связь в user_accounts
                     await conn.execute("""
