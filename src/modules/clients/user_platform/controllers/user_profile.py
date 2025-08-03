@@ -46,8 +46,8 @@ async def _switch_role(
 
     # Формируем payload и URL редиректа
     if new_role == 'user':
-        phone = current_user['user_phone']
-        mxr = current_user['mxr']
+        phone = current_user.get('user_phone') or current_user.get('business_phone')
+        mxr = current_user.get('mxr')
         redirect_url = '/profile'
     else:
         biz_id = current_user["accounts"].get("business")
@@ -61,7 +61,7 @@ async def _switch_role(
             raise HTTPException(status_code=404, detail="Бизнес-аккаунт не найден")
         
         phone = row[0]["business_phone"]
-        mxr = row[0].get("mxr") or current_user['mxr']
+        mxr = row[0].get("mxr") or current_user.get('mxr')
         redirect_url = '/business/profile'
 
     # Генерим и сохраняем новые токены
