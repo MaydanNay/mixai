@@ -2,7 +2,7 @@ import uuid
 import json
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter, Form, Request, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -15,12 +15,16 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/business/login", response_class=HTMLResponse)
-    async def get_login(request: Request):
+    async def get_login(request: Request, main_user_id: str = None):
         error = request.session.pop("error", None)
-        return templates.TemplateResponse("login-business.html", {"request": request, "error": error})
+        return templates.TemplateResponse("login-business.html", {
+            "request": request, "error": error, "main_user_id": main_user_id
+        })
 
     @auth_router.post("/business/login")
-    async def post_login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
+    async def post_login(
+        request: Request, form_data: OAuth2PasswordRequestForm = Depends(), main_user_id: str = Form(None),
+    ):
         role = "business"
         phone = form_data.username
         password = form_data.password
@@ -66,14 +70,13 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         user_id = user_rows[0]["user_id"] if user_rows else None
 
         # **Новый кусочек**: достаём main_user_id из user_accounts
-        rows_main = await db_conn.execute_query("""
-            SELECT main_user_id
-            FROM auth.user_accounts
-            WHERE account_type = 'business' AND account_id = $1
+        if not main_user_id:
+            rows_main = await db_conn.execute_query("""
+                SELECT main_user_id
+                FROM auth.user_accounts
+                WHERE account_type = 'business' AND account_id = $1
             """, params=(business_id,))
-        
-        # если вдруг не нашлось — подставляем user_id, либо сам business_id
-        main_user_id = rows_main[0]["main_user_id"] if rows_main else (user_id or business_id)
+            main_user_id = rows_main[0]["main_user_id"] if rows_main else (user_id or business_id)
 
         # Генерируем токены доступа
         jti = str(uuid.uuid4())

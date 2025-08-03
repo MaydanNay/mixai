@@ -253,6 +253,52 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         return await _switch_role(current_user, current_refresh_token, "business")
     
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     @user_router.post("/profile/add-user")
     async def add_personal_account(
         request: Request,

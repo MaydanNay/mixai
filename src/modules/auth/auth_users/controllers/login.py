@@ -1,7 +1,7 @@
 import uuid
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter, Form, Request, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -14,12 +14,16 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/login", response_class=HTMLResponse)
-    async def get_login(request: Request):
+    async def get_login(request: Request, main_user_id: str = None):
         error = request.session.pop("error", None)
-        return templates.TemplateResponse("user-login.html", {"request": request, "error": error})
+        return templates.TemplateResponse("user-login.html", {
+            "request": request, "error": error, "main_user_id": main_user_id
+        })
 
     @auth_router.post("/login")
-    async def post_login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
+    async def post_login(
+        request: Request, form_data: OAuth2PasswordRequestForm = Depends(), main_user_id: str = Form(None),
+    ):
         role = "user"
         phone = form_data.username
         password = form_data.password
@@ -58,6 +62,10 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         """, params=(user_id,),)
         business_id = biz_rows[0]["business_id"] if biz_rows else None
 
+        # Устанавливаем главный user_id
+        if not main_user_id:
+            main_user_id = user_id
+
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
         token_data = {
@@ -66,7 +74,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             "jti": jti,
             "active_role": role,
             "accounts": {
-                "main_user": user_id,
+                "main_user": main_user_id,
                 "user": user_id,
                 "business": business_id,
             }

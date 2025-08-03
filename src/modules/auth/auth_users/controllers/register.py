@@ -9,15 +9,14 @@ from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
-
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/register", response_class=HTMLResponse)
-    async def get_register(request: Request):
+    async def get_register(request: Request, main_user_id: str = None):
         error = request.session.pop("error", None)
-        return templates.TemplateResponse("user-register.html", {"request": request, "error": error})
+        return templates.TemplateResponse("user-register.html", {"request": request, "error": error, "main_user_id": main_user_id})
 
     @auth_router.post("/register")
     async def post_register(
@@ -26,6 +25,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         phone: str = Form(...),
         password: str = Form(...),
         confirm_password: str = Form(...),
+        main_user_id: str = Form(None),
     ):
         validator = AuthValidator("/register")
 
@@ -63,7 +63,8 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         hashed_password = pwd_context.hash(password)
         
         # Устанавливаем главный user_id
-        main_user_id = user_id
+        if not main_user_id:
+            main_user_id = user_id
 
         # Генерируем токены доступа
         jti = str(uuid.uuid4())

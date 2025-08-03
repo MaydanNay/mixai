@@ -15,9 +15,11 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
     @auth_router.get("/business/register", response_class=HTMLResponse)
-    async def get_register(request: Request):
+    async def get_register(request: Request, main_user_id: str = None):
         error = request.session.pop("error", None)
-        return templates.TemplateResponse("register-business.html", {"request": request, "error": error})
+        return templates.TemplateResponse("register-business.html", {
+            "request": request, "error": error, "main_user_id": main_user_id
+        })
     
     @auth_router.post("/business/register")
     async def post_register(
@@ -28,6 +30,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         password: str = Form(...),
         confirm_password: str = Form(...),
         target_user_phone: str | None = Form(None),
+        main_user_id: str | None = Form(None),
         current_user: dict = Depends(get_current_entity)
     ):
         validator = AuthValidator("/business/register")
@@ -95,7 +98,8 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         manager_id = current_user.get("manager_id") if is_manager else None
 
         # Здесь current_user["accounts"]["main_user"] — это ваш основной user_id
-        main_user_id = current_user["accounts"].get("main_user") or current_user["accounts"]["user"]
+        if not main_user_id:
+            main_user_id = current_user["accounts"].get("main_user") or current_user["accounts"].get("user")
 
         # Генерируем business_id и хэшируем пароль
         business_id = str(uuid.uuid4())

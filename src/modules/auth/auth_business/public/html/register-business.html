@@ -70,6 +70,10 @@
                 </span>
             </label>
 
+            {% if main_user_id %}
+                <input type="hidden" name="main_user_id" value="{{ main_user_id }}">
+            {% endif %}
+
             <!-- Основная кнопка -->
             <button type="submit">
                 Зарегистрироваться
@@ -81,7 +85,11 @@
         
         <!-- Дополнительная кнопка -->
         <div class="additional-button">
-            <p>Уже есть аккаунт? <a href="/business/login"> Допустим</a></p>
+            <p>Уже есть аккаунт? 
+                <a href="/business/login{{ '?main_user_id=' ~ main_user_id if main_user_id else '' }}"> 
+                    Допустим
+                </a>
+            </p>
         </div>
     </div>
 {% endblock %}
