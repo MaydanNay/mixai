@@ -182,20 +182,30 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 pass
         
         # Определяем, из какой роли сейчас выходим
-        active_role = current_user["active_role"]
-        accounts = current_user["accounts"]
-        main_user = accounts["main_user"]
+        main_user = current_user["accounts"]["main_user"]
+        user_id = current_user.get("user_id")
+        if user_id:
+            try:
+                await db_conn.execute_query("""
+                    DELETE FROM auth.user_accounts
+                    WHERE main_user_id = $1 AND account_type = 'user' AND account_id = $2
+                """, params=(main_user, user_id),)
+            except Exception as e:
+                logging.error(f"Ошибка удаления связи личного аккаунта {user_id}: {e}")
 
-        # Смотрим, какие ещё аккаунты остались помимо активного
-        remaining = []
-        for role in ("user", "business"):
-            acct_id = accounts.get(role)
-            if role != active_role and acct_id:
-                remaining.append((role, acct_id))
+        # Смотрим, какие аккаунты ещё остались, и переключаемся на первый
+        remaining = await db_conn.execute_query("""
+            SELECT account_type, account_id
+            FROM auth.user_accounts
+            WHERE main_user_id = $1
+            ORDER BY 
+                CASE WHEN account_type = 'user' THEN 0 ELSE 1 END, account_id
+        """, params=(main_user,),)
 
         # Если есть куда «переключиться», используем общий _switch_role
         if remaining:
-            next_role, next_id = remaining[0]
+            next_role = remaining[0]["account_type"]
+            next_id = remaining[0]["account_id"]
             return await _switch_role(
                 current_user,
                 current_refresh_token,
@@ -240,7 +250,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             SELECT account_type, account_id
             FROM auth.user_accounts
             WHERE main_user_id = $1 AND NOT (account_type = 'user' AND account_id = $2)
-            ORDER BY CASE WHEN account_type = 'user' THEN 0 ELSE 1 END, account_id
+            ORDER BY 
+                CASE WHEN account_type = 'user' THEN 0 ELSE 1 END, account_id
         """, params=(main_user, user_id,))
                 
         # Удаляем пользователя из БД
