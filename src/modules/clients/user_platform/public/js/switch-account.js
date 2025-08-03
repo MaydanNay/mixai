@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify({ id: div.dataset.id })
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                window.location.reload();
+                window.location.href = role === 'business' ? '/business/profile' : '/profile';
             } catch (err) {
                 console.error('Switch account error:', err);
                 alert('Не удалось переключить аккаунт. Попробуйте позже.');
