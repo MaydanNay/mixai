@@ -11,7 +11,8 @@ document.addEventListener("DOMContentLoaded", function () {
     function updateDeleteButtons() {
         removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
         const bg = window.getComputedStyle(coverElement).backgroundImage;
-        removeCoverBtn.style.display = (bg && bg !== 'none') ? 'flex' : 'none';
+        const hasCover = bg !== 'none' && !bg.match(/^url\(["']?["']?\)$/);
+        removeCoverBtn.style.display = hasCover ? 'flex' : 'none';
     }
     updateDeleteButtons();
 
@@ -47,7 +48,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Отправка формы
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        
+
         const formData = new FormData(form);
         if (avatarInput.files[0]) formData.append('avatar_image', avatarInput.files[0]);
         if (coverInput.files[0]) formData.append('cover_image', coverInput.files[0]);
