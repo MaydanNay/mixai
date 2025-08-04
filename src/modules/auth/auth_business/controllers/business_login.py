@@ -104,7 +104,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
                     main_user_id, account_type, account_id)
                 VALUES ($1, 'user', $2)
                 ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
-            """, params=(main_user_id, role, user_id),)
+            """, params=(main_user_id, user_id),)
 
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
