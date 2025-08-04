@@ -1,7 +1,7 @@
 import os
 import jwt
 import logging
-from uuid import UUID, uuid4
+from uuid import UUID
 from datetime import datetime, timedelta, timezone
 
 from src.database.db_connection import db_conn
