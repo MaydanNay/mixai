@@ -7,7 +7,10 @@ CREATE_refresh_tokens_TABLE = """
         role VARCHAR(20) NOT NULL,
         issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         expires_at TIMESTAMPTZ NOT NULL,
-        revoked BOOLEAN NOT NULL DEFAULT FALSE
+        revoked BOOLEAN NOT NULL DEFAULT FALSE,
+
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 """
 # -- При единой таблице users:
@@ -23,6 +26,10 @@ CREATE_reset_tokens_TABLE = """
         user_phone TEXT NOT NULL,
         token_hash CHAR(64) NOT NULL,
         expires_at TIMESTAMPTZ NOT NULL,
+        
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
         PRIMARY KEY (user_phone, token_hash)
     );
 """

@@ -84,6 +84,13 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
         """, params=(main_user_id, role, user_id),)
 
+        if business_id:
+            await db_conn.execute_query("""
+                INSERT INTO auth.user_accounts(main_user_id, account_type, account_id)
+                VALUES($1, 'business', $2)
+                ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
+            """, params=(main_user_id, business_id),)
+            
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
         token_data = {
