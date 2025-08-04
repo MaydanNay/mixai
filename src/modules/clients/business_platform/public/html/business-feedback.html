@@ -5,15 +5,27 @@
 {% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/business/css/business-users.css">
+    <link rel="stylesheet" href="/user/css/profile-image.css">
+    <link rel="stylesheet" href="/user/css/profile-info.css">
 {% endblock %}
 
 {% block content %}
+    <div class="header">
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления"/>
+            </button>    
+            <button class="close-button" id="close-button" onclick="window.location.href='/profile'">
+                <img src="/common/images/close_button.svg" alt="Закрыть"/>
+            </button>
+        </div>
+    </div>
+
     <div class="users-container">
         <p>Обращайтесь за помощью<br>по любым вопросам</p>
             
         {% if if_manager %}
-            <p>Данные вашего менеджера</p>
+            <p>Данные менеджера</p>
             <div class="profile-field">
                 <span class="field-label">ФИО</span>
                 <span class="field-value">{{ manager_fullname }}</span>
@@ -32,7 +44,7 @@
             </div>
         {% endif %}
 
-        <h2>Служба поддержки</h2>
+        <p>Служба поддержки</p>
     </div>
 {% endblock %}
 

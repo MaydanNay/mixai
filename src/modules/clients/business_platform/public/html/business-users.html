@@ -9,34 +9,45 @@
 {% endblock %}
 
 {% block content %}
-  <div class="users-container">
-    <h2>Пользователями бизнеса</h2>
-    <h3>У этих пользователей есть доступ к этому бизнес-аккаунту</h3>
+    <div class="header">
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления"/>
+            </button>    
+            <button class="close-button" id="close-button" onclick="window.location.href='/profile'">
+                <img src="/common/images/close_button.svg" alt="Закрыть"/>
+            </button>
+        </div>
+    </div>
     
-    <!-- Список текущих пользователей -->
-    <section class="current-users-section">
-        <p>Список сотрудников и владельцев</p>
-        {% if business_users %}
-            <ul class="user-list">
-                {% for u in business_users %}
-                    <li class="user-entry">
-                    <span class="role-tag">
-                        {% if u.is_owner %}Владелец{% else %}Сотрудник{% endif %}
-                    </span>
-                    <span class="user-phone">{{ u.phone }}</span>
-                    <!-- Можно добавить кнопку удаления или редактирования прав -->
-                        <form class="remove-user-form" action="/business/users/remove" method="post" onsubmit="return confirm('Удалить пользователя {{ u.phone }}?');">
-                            <input type="hidden" name="user_id" value="{{ u.user_id }}">
-                            <button type="submit" class="remove-btn">✖</button>
-                        </form>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p>Пока нет ни одного пользователя.</p>
-        {% endif %}
-    </section>
-  </div>
+    <div class="users-container">
+        <h2>Пользователями бизнеса</h2>
+        <h3>У этих пользователей есть доступ к этому бизнес-аккаунту</h3>
+        
+        <!-- Список текущих пользователей -->
+        <section class="current-users-section">
+            <p>Список сотрудников и владельцев</p>
+            {% if business_users %}
+                <ul class="user-list">
+                    {% for u in business_users %}
+                        <li class="user-entry">
+                        <span class="role-tag">
+                            {% if u.is_owner %}Владелец{% else %}Сотрудник{% endif %}
+                        </span>
+                        <span class="user-phone">{{ u.phone }}</span>
+                        <!-- Можно добавить кнопку удаления или редактирования прав -->
+                            <form class="remove-user-form" action="/business/users/remove" method="post" onsubmit="return confirm('Удалить пользователя {{ u.phone }}?');">
+                                <input type="hidden" name="user_id" value="{{ u.user_id }}">
+                                <button type="submit" class="remove-btn">✖</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>Пока нет ни одного пользователя.</p>
+            {% endif %}
+        </section>
+    </div>
 {% endblock %}
 
 {% block extra_js %}
