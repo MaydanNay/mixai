@@ -17,7 +17,6 @@
             <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
                 <img src="/common/images/notification.svg" alt="Уведомления"/>
             </button>    
-            <!-- <button class="close-button" id="close-button" onclick="window.location.href='/profile'"> -->
             <button type="button" class="close-button" id="close-button" onclick="history.back()">
                 <img src="/common/images/close_button.svg" alt="Закрыть"/>
             </button>
@@ -25,10 +24,10 @@
     </div>
 
     <div class="users-container">
-        <p>Обращайтесь за помощью<br>по любым вопросам</p>
+        <h2>Обращайтесь за помощью<br>по любым вопросам</h2>
             
         {% if if_manager %}
-            <p>Данные менеджера</p>
+            <h3>Данные менеджера</h3>
             <div class="profile-field">
                 <span class="field-label">ФИО</span>
                 <span class="field-value">{{ manager_fullname }}</span>
@@ -47,7 +46,7 @@
             </div>
         {% endif %}
 
-        <p>Служба поддержки</p>
+        <h3>Служба поддержки</h3>
     </div>
 {% endblock %}
 
