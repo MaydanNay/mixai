@@ -94,15 +94,15 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     async def business_logout(
         response: Response,
         current_user: dict = Depends(get_current_entity),
-        current_refresh_token: str = Cookie(None)
+        refresh_token: str = Cookie(None)
     ):
         if current_user is None or current_user["active_role"] != "business":
             return RedirectResponse(url="/business/login", status_code=302)
         
         # Отзываем текущий refresh-токен
-        if current_refresh_token:
+        if refresh_token:
             try:
-                payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+                payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
                 jti = payload.get("jti")
                 if jti:
                     await revoke_refresh_token(jti)
@@ -135,7 +135,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             next_role, next_id = remaining[0]["account_type"], remaining[0]["account_id"]
             return await _switch_role(
                 current_user,
-                current_refresh_token,
+                refresh_token,
                 next_role,
                 next_id,
             )
@@ -151,7 +151,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     async def delete_business_account(
         request: Request, 
         current_user: dict = Depends(get_current_entity), 
-        current_refresh_token: str = Cookie(None)
+        refresh_token: str = Cookie(None)
     ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
@@ -164,9 +164,9 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=400, detail="Нет данных бизнес‑аккаунта")
 
         # Отзываем текущий refresh-токен
-        if current_refresh_token:
+        if refresh_token:
             try:
-                payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+                payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
                 jti = payload.get("jti")
                 if jti:
                     await revoke_refresh_token(jti)
@@ -224,7 +224,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             next_role, next_id = remaining[0]["account_type"], remaining[0]["account_id"]
             return await _switch_role(
                 current_user,
-                current_refresh_token,
+                refresh_token,
                 next_role,
                 next_id,
             )

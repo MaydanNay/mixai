@@ -4,7 +4,7 @@ import json
 import uuid
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Depends, Request, Form
+from fastapi import APIRouter, Cookie, Depends, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -35,6 +35,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         niche: str = Form(...),
         password: str = Form(...),
         confirm_password: str = Form(...),
+        refresh_token: str = Cookie(None),
         main_user_id: str | None = Form(None),
         current_user: dict | None = Depends(get_optional_entity)
     ):
@@ -82,7 +83,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             main_user_id = current_user["accounts"].get("main_user") or current_user["accounts"].get("user")
             user_id = current_user["accounts"].get("user")
 
-            payload = jwt.decode(request.cookies.get("refresh_token") or "", SECRET_KEY, algorithms=[ALGORITHM])
+            payload = jwt.decode(refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
             session_jti = payload.get("jti")
         else:
             main_user_id = main_user_id or business_id

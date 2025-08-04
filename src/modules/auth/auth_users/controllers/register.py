@@ -3,7 +3,7 @@ import jwt
 import uuid
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Depends, Request, Form
+from fastapi import APIRouter, Cookie, Depends, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -32,6 +32,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         password: str = Form(...),
         confirm_password: str = Form(...),
         main_user_id: str = Form(None),
+        refresh_token: str = Cookie(None),
         current_user: dict | None = Depends(get_optional_entity)
     ):
         role = "user"
@@ -80,7 +81,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             main_user_id = main_user_id or current_user["accounts"]["main_user"]
             business_id = current_user["accounts"].get("business") or biz_from_rows
 
-            payload = jwt.decode(request.cookies.get("refresh_token") or "", SECRET_KEY, algorithms=[ALGORITHM])
+            payload = jwt.decode(refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
             session_jti = payload.get("jti")
         else:
             main_user_id = main_user_id or user_id

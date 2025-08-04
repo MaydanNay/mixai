@@ -30,7 +30,7 @@ class SwitchPayload(BaseModel):
 
 async def _switch_role(
     current_user: dict,
-    current_refresh_token: str,
+    refresh_token: str,
     new_role: str,
     new_id: uuid.UUID,
 ):
@@ -43,7 +43,7 @@ async def _switch_role(
 
         # Отзываем старый refresh-токен
         try:
-            payload = jwt.decode(current_refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
+            payload = jwt.decode(refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
             old_jti = payload.get("jti")
             if old_jti:
                 await revoke_refresh_token(old_jti)
@@ -172,7 +172,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         request: Request,
         response: Response,
         current_user: dict = Depends(get_current_entity),
-        current_refresh_token: str = Cookie(None)
+        refresh_token: str = Cookie(None)
     ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
@@ -183,8 +183,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         main_user = current_user["accounts"]["main_user"]
 
         # Отзываем текущий refresh-токен
-        if current_refresh_token:
-            payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+        if refresh_token:
+            payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
             jti = payload.get("jti")
             if jti:
                 await revoke_refresh_token(jti)
@@ -204,7 +204,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             next_role = remaining[0]["account_type"]
             next_id = remaining[0]["account_id"]
             return await _switch_role(
-                current_user, current_refresh_token, next_role, next_id,
+                current_user, refresh_token, next_role, next_id,
             )
         
         # Чистим куки и выходим полностью
@@ -219,7 +219,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     async def delete_user_account(
         request: Request, 
         current_user: dict = Depends(get_current_entity), 
-        current_refresh_token: str = Cookie(None)
+        refresh_token: str = Cookie(None)
     ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
@@ -233,9 +233,9 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=400, detail="Нет данных для удаления аккаунта")
 
         # Пытаемся отозвать текущий refresh_token
-        if current_refresh_token:
+        if refresh_token:
             try:
-                payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+                payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
                 jti = payload.get("jti")
                 if jti:
                     await revoke_refresh_token(jti)
@@ -290,7 +290,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             next_role = remaining[0]["account_type"]
             next_id = remaining[0]["account_id"]
             return await _switch_role(
-                current_user, current_refresh_token, next_role, next_id,
+                current_user, refresh_token, next_role, next_id,
             )
         
         # Иначе - полный logout
@@ -307,14 +307,14 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     async def switch_to_user(
         payload: SwitchPayload,
         current_user: dict = Depends(get_current_entity),
-        current_refresh_token: str = Cookie(None)
+        refresh_token: str = Cookie(None)
     ):
-        return await _switch_role(current_user, current_refresh_token, "user", payload.id)
+        return await _switch_role(current_user, refresh_token, "user", payload.id)
 
     @user_router.post("/profile/switch-business")
     async def switch_to_business(
         payload: SwitchPayload,
         current_user: dict = Depends(get_current_entity),
-        current_refresh_token: str = Cookie(None)
+        refresh_token: str = Cookie(None)
     ):
-        return await _switch_role(current_user, current_refresh_token, "business", payload.id)
+        return await _switch_role(current_user, refresh_token, "business", payload.id)

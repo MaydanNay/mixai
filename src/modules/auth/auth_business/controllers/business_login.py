@@ -4,7 +4,7 @@ import uuid
 import json
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Form, Request, Depends
+from fastapi import APIRouter, Cookie, Form, Request, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -33,6 +33,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         request: Request, 
         form_data: OAuth2PasswordRequestForm = Depends(), 
         main_user_id: str = Form(None),
+        refresh_token: str = Cookie(None),
         current_user: dict | None = Depends(get_optional_entity)
     ):
         role = "business"
@@ -78,7 +79,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             main_user_id = main_user_id or current_user["accounts"]["main_user"]
             user_id = current_user["accounts"].get("user")
 
-            payload = jwt.decode(request.cookies.get("refresh_token") or "", SECRET_KEY, algorithms=[ALGORITHM])
+            payload = jwt.decode(refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
             session_jti = payload.get("jti")
         else:
             main_user_id = main_user_id or business_id
