@@ -95,8 +95,19 @@ async def _switch_role(
         }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
+        await store_refresh_token(token_data)
 
-        # await store_refresh_token(token_data)
+        # Дублируем user_accounts под новый session_jti
+        new_jti = token_data["jti"]
+        main_user = current_user["accounts"]["main_user"]
+        for acct in current_user.get("personal_accounts", []) + current_user.get("business_accounts", []):
+            acct_type = 'user' if 'user_id' in acct else 'business'
+            acct_id = acct.get('user_id') or acct.get('business_id')
+            await db_conn.execute_query("""
+                INSERT INTO auth.user_accounts(
+                    main_user_id, account_type, account_id, session_jti)
+                VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING;
+            """, params=(main_user, acct_type, acct_id, new_jti))
 
         logging.info("\n\n\n✅ Сгенерированы и сохранены новые токены\n\n\n")
 
