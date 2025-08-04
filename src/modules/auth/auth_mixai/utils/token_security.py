@@ -1,15 +1,10 @@
 import os
-import json
+import jwt
 import logging
 from uuid import UUID, uuid4
-from typing import Optional, Dict
-from fastapi import Cookie, Response
 from datetime import datetime, timedelta, timezone
-import jwt
-from jwt import PyJWTError, ExpiredSignatureError
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")

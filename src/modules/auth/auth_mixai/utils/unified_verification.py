@@ -63,7 +63,7 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     await store_refresh_token(new_payload)
 
     # Ставим новые куки в ответ
-    await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh, "refresh_jti": new_jti, "role": role})
+    await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh, "role": role})
     
 
     # Отзываем старый токен

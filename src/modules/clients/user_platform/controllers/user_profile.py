@@ -106,7 +106,7 @@ async def _switch_role(
 
         # Возвращаем редирект с куками
         response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "refresh_jti": jti, "role": new_role})
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": new_role})
 
         logging.info(f"🔀 Успешно переключились на {new_role}, редиректим на {redirect_url}")
         return response

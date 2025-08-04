@@ -76,11 +76,6 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             main_user_id = main_user_id or business_id
             user_id = None
 
-        # Отзываем все старые сессии
-        old_jti = request.cookies.get("refresh_jti")
-        if old_jti:
-            await revoke_refresh_token(old_jti)
-
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
         token_data = {
@@ -133,6 +128,6 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         # Устанавливаем куки и редирект
         request.session.pop("error", None)
         response = RedirectResponse(url="/business/profile", status_code=303)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "refresh_jti": jti, "role": role})
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
         return response

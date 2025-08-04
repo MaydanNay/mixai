@@ -7,7 +7,6 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile
@@ -152,6 +151,6 @@ def auth_instagram(private_router: APIRouter):
         """
         # Создаём HTMLResponse, затем через set_cookie добавляем куки
         response = HTMLResponse(content=html, status_code=200)
-        await set_cookies(response, {"instagram_access_token": access_token, "instagram_auth_id": auth_instagram_id})
+        await (response, {"instagram_access_token": access_token, "instagram_auth_id": auth_instagram_id})
         
         return response

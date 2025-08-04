@@ -173,11 +173,6 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         accounts = current_user["accounts"]
 
-        # Отзываем все старые сессии
-        old_jti = request.cookies.get("refresh_jti")
-        if old_jti:
-            await revoke_refresh_token(old_jti)
-            
         # Генерация токена доступа
         jti = str(uuid.uuid4())
         token_data = {
@@ -213,7 +208,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                 manager_fullname, manager_whatsapp, manager_telegram, manager_phone), fetch=False)
             
             # Сохранение куки
-            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "refresh_jti": jti, "role": role})
+            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
             
             return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
         except Exception as e:

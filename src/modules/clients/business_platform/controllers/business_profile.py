@@ -9,7 +9,6 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Request, HTTPException, Response
 
 from src.database.db_connection import db_conn
-from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
 from src.modules.clients.user_platform.controllers.user_profile import _switch_role
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity

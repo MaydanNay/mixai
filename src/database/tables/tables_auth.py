@@ -27,7 +27,7 @@ async def setup_tables_auth(db_conn):
     """)
     await db_conn.execute_query("""
         CREATE INDEX IF NOT EXISTS idx_active_refresh_tokens ON auth.refresh_tokens(user_id)
-            WHERE revoked = FALSE AND expires_at > NOW();
+            WHERE revoked = FALSE;
     """)
 
     # Функция для updated_at
