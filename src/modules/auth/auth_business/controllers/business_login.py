@@ -31,7 +31,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         current_user: dict | None = Depends(get_optional_entity)
     ):
         role = "business"
-        business_phone = form_data.business_phone
+        business_phone = form_data.username
         business_password = form_data.password
 
         # Валидация паролей и номера телефона
