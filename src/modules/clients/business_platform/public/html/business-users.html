@@ -1,0 +1,55 @@
+{% extends "business-base.html" %}
+
+{% block title %}
+    Управление пользователями | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/business-users.css">
+{% endblock %}
+
+{% block content %}
+  <div class="users-container">
+    <h2>Управление пользователями бизнеса</h2>
+
+    <!-- Форма добавления владельца -->
+    <section class="add-user-section">
+        <h3>Добавить владельца бизнеса</h3>
+        <form id="add-owner-form" action="/business/users/add-owner" method="post">
+            <label for="owner-phone">Телефон владельца:</label>
+            <input type="text" id="owner-phone" name="phone" placeholder="+77024383624" required>
+            <button type="submit">Добавить владельца</button>
+        </form>
+    </section>
+
+    <hr>
+
+    <!-- Список текущих пользователей -->
+    <section class="current-users-section">
+        <h3>Список сотрудников и владельцев</h3>
+        {% if business_users %}
+            <ul class="user-list">
+                {% for u in business_users %}
+                    <li class="user-entry">
+                    <span class="role-tag">
+                        {% if u.is_owner %}Владелец{% else %}Сотрудник{% endif %}
+                    </span>
+                    <span class="user-phone">{{ u.phone }}</span>
+                    <!-- Можно добавить кнопку удаления или редактирования прав -->
+                        <form class="remove-user-form" action="/business/users/remove" method="post" onsubmit="return confirm('Удалить пользователя {{ u.phone }}?');">
+                            <input type="hidden" name="user_id" value="{{ u.user_id }}">
+                            <button type="submit" class="remove-btn">✖</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Пока нет ни одного пользователя.</p>
+        {% endif %}
+    </section>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="/business/js/business-users.js"></script>
+{% endblock %}

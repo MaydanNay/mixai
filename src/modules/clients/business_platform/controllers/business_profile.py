@@ -6,7 +6,7 @@ import logging
 from jwt import PyJWTError
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, Cookie, Depends, Request, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, Form, Request, HTTPException, Response
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
@@ -236,3 +236,130 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         response.delete_cookie("role")
 
         return response
+    
+
+
+
+
+
+
+
+
+
+
+
+
+    @business_router.get("/business/users", response_class=HTMLResponse)
+    async def list_business_users(request: Request, current_user: dict = Depends(get_current_entity)):
+        # Только бизнес-роль
+        if not current_user or current_user["active_role"] != "business":
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        business_id = current_user.get("business_id")
+        # Получаем всех пользователей (владельцев и сотрудников)
+        users = await db_conn.execute_query("""
+            SELECT bu.user_id, bu.phone, bu.is_owner, u.is_business, u.business_owner_phone
+            FROM role.business_users bu
+                JOIN role.users u ON u.user_id = bu.user_id
+            WHERE bu.business_id = $1
+            ORDER BY 
+                bu.is_owner DESC, bu.created_at
+        """, params=(business_id,),)
+
+        return templates.TemplateResponse("business-users.html", {
+            "request": request, "business_users": users
+        })
+
+    @business_router.post("/business/users/add-owner")
+    async def add_business_owner(
+        request: Request,
+        phone: str = Form(...),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        # Проверяем права
+        if not current_user or current_user["active_role"] != "business":
+            raise HTTPException(status_code=403, detail="Нет доступа")
+
+        new_user_id = str(uuid.uuid4())
+        business_id = current_user["business_id"]
+        main_user = current_user["accounts"]["main_user"]
+
+        # Проверяем, что пользователь с таким телефоном ещё не существует в role.users
+        exists = await db_conn.execute_query("""
+            SELECT 1 FROM role.users 
+            WHERE business_owner_phone = $1 OR user_id IN (SELECT user_id FROM role.business_users WHERE phone = $1)
+        """, params=(phone,))
+        if exists:
+            raise HTTPException(status_code=400, detail="Пользователь с таким номером уже есть")
+
+        try:
+            # Создаем запись в role.users
+            await db_conn.execute_query("""
+                INSERT INTO role.users (
+                    user_id, is_business, business_id, business_owner_phone)
+                VALUES ($1, TRUE, $2, $3)
+            """, params=(new_user_id, business_id, phone), fetch=False)
+
+            # Добавляем в role.business_users
+            await db_conn.execute_query("""
+                INSERT INTO role.business_users (
+                    user_id, business_id, phone, is_owner)
+                VALUES ($1, $2, $3, TRUE)
+            """, params=(new_user_id, business_id, phone), fetch=False)
+
+            # Связываем в auth.user_accounts, чтобы можно было переключаться
+            await db_conn.execute_query("""
+                INSERT INTO auth.user_accounts (
+                    main_user_id, account_type, account_id)
+                VALUES ($1, 'user', $2)
+            """, params=(main_user, new_user_id), fetch=False)
+        except Exception as e:
+            logging.error(f"Ошибка при добавлении владельца бизнеса: {e}")
+            raise HTTPException(status_code=500, detail="Не удалось добавить владельца")
+
+        return RedirectResponse(url="/business/users", status_code=303)
+
+    @business_router.post("/business/users/remove")
+    async def remove_business_user(
+        request: Request,
+        user_id: str = Form(...),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        # Проверяем права
+        if not current_user or current_user["active_role"] != "business":
+            raise HTTPException(status_code=403, detail="Нет доступа")
+
+        business_id = current_user["business_id"]
+        main_user = current_user["accounts"]["main_user"]
+
+        # Убедимся, что такой пользователь принадлежит этому бизнесу
+        owner_check = await db_conn.execute_query("""
+            SELECT is_owner FROM role.business_users WHERE business_id = $1 AND user_id = $2
+        """, params=(business_id, user_id))
+        if not owner_check:
+            raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+        try:
+            # Удаляем из role.business_users
+            await db_conn.execute_query("""
+                DELETE FROM role.business_users WHERE business_id = $1 AND user_id = $2
+            """, params=(business_id, user_id), fetch=False)
+
+            # Сбрасываем флаг is_business в role.users
+            await db_conn.execute_query("""
+                UPDATE role.users
+                SET is_business = FALSE, business_id = NULL, business_owner_phone = NULL
+                WHERE user_id = $1
+            """, params=(user_id,), fetch=False)
+
+            # Удаляем связь в auth.user_accounts
+            await db_conn.execute_query("""
+                DELETE FROM auth.user_accounts
+                WHERE main_user_id = $1 AND account_type = 'user' AND account_id = $2
+            """, params=(main_user, user_id), fetch=False)
+        except Exception as e:
+            logging.error(f"Ошибка при удалении пользователя бизнеса: {e}")
+            raise HTTPException(status_code=500, detail="Не удалось удалить пользователя")
+
+        return RedirectResponse(url="/business/users", status_code=303)

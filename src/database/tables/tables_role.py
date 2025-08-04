@@ -20,7 +20,7 @@ CREATE_users_TABLE = """
 
         is_business BOOL DEFAULT FALSE,
         business_id UUID UNIQUE,
-        business_owner_phone TEXT UNIQUE,
+        business_owner_phone TEXT,
 
         is_manager BOOL DEFAULT FALSE,
         manager_id UUID UNIQUE DEFAULT NULL,
@@ -189,4 +189,21 @@ async def setup_tables_role(db_conn):
     await db_conn.execute_query(CREATE_businesses_TABLE)
     await db_conn.execute_query(CREATE_businesses_TRIGGER)
 
+    # Создаем таблицу для бизнес-пользователей
+    await db_conn.execute_query("""
+        CREATE TABLE IF NOT EXISTS role.business_users (
+            id            SERIAL PRIMARY KEY,
+            user_id       UUID        NOT NULL DEFAULT gen_random_uuid(),
+            business_id   UUID        NOT NULL REFERENCES role.businesses(business_id) ON DELETE CASCADE,
+            phone         VARCHAR(20) NOT NULL,
+            is_owner      BOOLEAN     NOT NULL DEFAULT FALSE,
+            created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+    """)
+
+    # для быстрого поиска по бизнесу
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_business_users_business 
+            ON role.business_users(business_id);
+    """)
     logging.debug(f'Все таблицы в схеме "role" успешно созданы.')
