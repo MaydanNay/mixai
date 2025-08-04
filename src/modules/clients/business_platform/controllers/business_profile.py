@@ -24,27 +24,29 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
+
         is_owner = bool(current_user.get("mxr"))
+        if_manager = bool(current_user.get("manager"))
         main_user_id = current_user["accounts"]["main_user"]
         personal_accounts = current_user.get("personal_accounts", [])
         business_accounts = current_user.get("business_accounts", [])
 
-        # Парсим manager
-        raw_manager = current_user.get("manager")
-        if isinstance(raw_manager, str):
-            try:
-                manager = json.loads(raw_manager)
-            except json.JSONDecodeError:
-                logging.error(f"Не удалось распарсить manager JSON: {raw_manager}")
-                manager = {}
-        else:
-            manager = raw_manager or {}
+        # # Парсим manager
+        # raw_manager = current_user.get("manager")
+        # if isinstance(raw_manager, str):
+        #     try:
+        #         manager = json.loads(raw_manager)
+        #     except json.JSONDecodeError:
+        #         logging.error(f"Не удалось распарсить manager JSON: {raw_manager}")
+        #         manager = {}
+        # else:
+        #     manager = raw_manager or {}
             
-        manager_fullname = manager.get("manager_fullname") or ""
-        manager_whatsapp = manager.get("manager_whatsapp") or ""
-        manager_telegram = manager.get("manager_telegram") or ""
-        manager_phone = manager.get("manager_phone") or ""
-        if_manager = bool(manager)
+        # manager_fullname = manager.get("manager_fullname") or ""
+        # manager_whatsapp = manager.get("manager_whatsapp") or ""
+        # manager_telegram = manager.get("manager_telegram") or ""
+        # manager_phone = manager.get("manager_phone") or ""
+        # if_manager = bool(manager)
 
         logging.info(f"▶️ personal_accounts = {personal_accounts}")
         logging.info(f"▶️ business_accounts = {business_accounts}")
@@ -70,10 +72,10 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             "business_owner_phone": current_user.get("business_owner_phone") or "",
             "has_business_owner": bool(current_user.get("business_owner_phone")),
 
-            "manager_fullname": manager_fullname,
-            "manager_whatsapp": manager_whatsapp,
-            "manager_telegram": manager_telegram,
-            "manager_phone": manager_phone
+            # "manager_fullname": manager_fullname,
+            # "manager_whatsapp": manager_whatsapp,
+            # "manager_telegram": manager_telegram,
+            # "manager_phone": manager_phone
         })
 
     @business_router.get("/business/profile-data")
@@ -251,10 +253,30 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
-        if_manager = bool(current_user.get("manager"))
-
+        # Парсим manager
+        raw_manager = current_user.get("manager")
+        if isinstance(raw_manager, str):
+            try:
+                manager = json.loads(raw_manager)
+            except json.JSONDecodeError:
+                logging.error(f"Не удалось распарсить manager JSON: {raw_manager}")
+                manager = {}
+        else:
+            manager = raw_manager or {}
+            
+        if_manager = bool(manager)
+        manager_fullname = manager.get("manager_fullname") or ""
+        manager_whatsapp = manager.get("manager_whatsapp") or ""
+        manager_telegram = manager.get("manager_telegram") or ""
+        manager_phone = manager.get("manager_phone") or ""
+        
         return templates.TemplateResponse("business-feedback.html", {
-            "request": request, "if_manager": if_manager
+            "request": request, 
+            "if_manager": if_manager,
+            "manager_fullname": manager_fullname,
+            "manager_whatsapp": manager_whatsapp,
+            "manager_telegram": manager_telegram,
+            "manager_phone": manager_phone
         })
 
 
