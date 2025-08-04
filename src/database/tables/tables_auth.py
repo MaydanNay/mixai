@@ -29,7 +29,7 @@ async def setup_tables_auth(db_conn):
         CREATE INDEX IF NOT EXISTS idx_active_refresh_tokens ON auth.refresh_tokens(user_id)
         WHERE revoked = FALSE;
     """)
-    await db_conn.exute_query("""
+    await db_conn.execute_query("""
         CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_role ON auth.refresh_tokens(user_id, role)
         WHERE revoked = FALSE
     """)
