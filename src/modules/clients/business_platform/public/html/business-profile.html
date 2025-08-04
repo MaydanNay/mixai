@@ -246,14 +246,23 @@
             const btnCloseNotif = document.getElementById('btn-close-owner-notify');
             const btnCloseWidget = document.getElementById('btn-close-owner-widget');
 
-            var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-            if (!isTouch) return;
-            document.querySelectorAll('.info-button').forEach(function(btn) {
-                btn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    showNotification(this.dataset.tooltip);
+            // var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+            // if (!isTouch) return;
+            // document.querySelectorAll('.info-button').forEach(function(btn) {
+            //     btn.addEventListener('click', function(e) {
+            //         e.preventDefault();
+            //         showNotification(this.dataset.tooltip);
+            //     });
+            // });
+
+            if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) {
+                document.querySelectorAll('.info-button').forEach(btn => {
+                    btn.addEventListener('click', e => {
+                        e.preventDefault();
+                        showNotification(btn.dataset.tooltip);
+                    });
                 });
-            });
+            }
 
             if (btnOpen) {
                 btnOpen.addEventListener('click', () => {
