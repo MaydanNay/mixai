@@ -246,6 +246,17 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
 
 
 
+    @business_router.get("/business/feedback", response_class=HTMLResponse)
+    async def list_business_users(request: Request, current_user: dict = Depends(get_current_entity)):
+        if not current_user or current_user["active_role"] != "business":
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        if_manager = bool(current_user.get("manager"))
+
+        return templates.TemplateResponse("business-users.html", {
+            "request": request, "if_manager": if_manager
+        })
 
 
 

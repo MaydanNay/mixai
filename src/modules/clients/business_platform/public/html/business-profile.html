@@ -140,33 +140,29 @@
                 <span class="field-value">{{ fullname }}</span>
             </div>
 
-            {% if if_manager %}
-                <p>Данные вашего менеджера</p>
-                <div class="profile-field">
-                    <span class="field-label">ФИО</span>
-                    <span class="field-value">{{ manager_fullname }}</span>
-                </div>
-                <div class="profile-field">
-                    <span class="field-label">Whatsapp</span>
-                    <span class="field-value">{{ manager_whatsapp }}</span>
-                </div>
-                <div class="profile-field">
-                    <span class="field-label">Telegram</span>
-                    <span class="field-value">{{ manager_telegram }}</span>
-                </div>
-                <div class="profile-field">
-                    <span class="field-label">Номер телефона</span>
-                    <span class="field-value">{{ manager_phone }}</span>
-                </div>
-            {% endif %}
-
             <div class="profile-actions">
+                <button class="action-button" onclick="window.location.href='/business/users'">
+                    Управление пользователями
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+
                 <button class="action-button" onclick="location.href='/business/agent/tariff'"> 
                     Сменить тариф
                     <span class="right-icon">
                         <img src="/common/images/arrow.svg">
                     </span>
                 </button>
+
+                <button class="action-button" onclick="location.href='/business/feedback'"> 
+                    Поддержка
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+                
+
 
                 <!-- Форма выхода с подтверждением -->
                 <form class="logout-form" method="get" action="/business/logout"
@@ -185,10 +181,6 @@
                         <span class="right-icon"><img src="/common/images/logout.svg"></span>
                     </button>
                 </form>
-
-                <button class="action-button" onclick="window.location.href='/business/users'">
-                    Управление пользователями
-                </button>
 
                 <button class="action-button" id="edit-button" onclick="window.location.href='/edit-business-profile'">
                     Редактировать
