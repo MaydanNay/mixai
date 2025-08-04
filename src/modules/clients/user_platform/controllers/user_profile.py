@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from passlib.context import CryptContext
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, Cookie, Depends, Form, Request, Response, HTTPException, status
+from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException, status
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
@@ -36,14 +36,13 @@ async def _switch_role(
     new_role: str,
     new_id: uuid.UUID,
 ):
+    if current_user is None or not current_user["accounts"].get(new_role):
+        logging.warning(f"❌ Нет доступа к роли {new_role} у current_user.accounts={current_user.get('accounts')}")
+        raise HTTPException(status_code=403, detail="Нет доступа к роли")
+    
     try:
         logging.info(f"\n\n\n▶️ Начало _switch_role: new_role={new_role}, new_id={new_id}\n\n\n")
-        
-        # Проверка авторизации
-        if current_user is None or not current_user["accounts"].get(new_role):
-            logging.warning(f"❌ Нет доступа к роли {new_role} у current_user.accounts={current_user.get('accounts')}")
-            raise HTTPException(status_code=403, detail="Нет доступа к роли")
-            
+
         # Отзываем старый refresh-токен
         try:
             data = jwt.decode(current_refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
@@ -62,13 +61,13 @@ async def _switch_role(
                 SELECT user_phone, mxr FROM role.users WHERE user_id = $1
             """, params=(new_id,))
             if not row:
-                logging.error(f"❌ Пользователь {new_id} не найден в БД")
                 raise HTTPException(status_code=404, detail="Пользователь не найден")
             
             phone = row[0].get('user_phone')
             mxr = row[0].get('mxr') or current_user.get("mxr")
             redirect_url = '/profile'
-        else:
+
+        elif new_role == 'business':
             biz_id = str(new_id)
             allowed = { str(b["business_id"]) for b in current_user.get("business_accounts", []) }
             if biz_id not in allowed:
@@ -79,7 +78,6 @@ async def _switch_role(
                 SELECT business_phone, mxr FROM role.businesses WHERE business_id = $1
             """, params=(biz_id,))
             if not row:
-                logging.error(f"❌ Бизнес {biz_id} не найден в БД")
                 raise HTTPException(status_code=404, detail="Бизнес аккаунт не найден")
             
             phone = row[0].get("business_phone")
@@ -100,15 +98,15 @@ async def _switch_role(
             "active_role": new_role,
             "accounts": new_accounts,
         }
-        logging.info(f"🔄 Новый payload для токенов: {token_data}")
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
         await store_refresh_token(token_data)
+
         logging.info("\n\n\n✅ Сгенерированы и сохранены новые токены\n\n\n")
 
         # Возвращаем редирект с куками
         response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": new_role})
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "refresh_jti": jti, "role": new_role})
 
         logging.info(f"🔀 Успешно переключились на {new_role}, редиректим на {redirect_url}")
         return response

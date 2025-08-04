@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, For
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
+from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, revoke_refresh_token
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business"
@@ -68,9 +68,6 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
-
-        # if mxr.startswith("mxr.kz/"):
-        #     mxr = mxr.split("mxr.kz/", 1)[1]
 
         manager_phone = manager_phone or current_user.get("manager_phone") or current_user.get("user_phone")
 
@@ -167,17 +164,20 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                 logging.error(f"Ошибка при сохранении аватара: {str(e)}")
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {str(e)}")
 
-        # Проверка: существует ли другой бизнес с таким же номером телефона
-        existing_phone = await db_conn.execute_query("""
-            SELECT user_id FROM role.users
+        # Проверка: существует ли другой пользователь с таким же номером телефона
+        if await db_conn.execute_query("""
+            SELECT 1 FROM role.users
             WHERE user_phone = $1 AND user_id != $2;
-        """, (phone, user_id))
-        if existing_phone:
-            logging.error(f"Пользователь с номером {phone} уже существует.")
-            raise HTTPException(status_code=400, detail="Бизнес с таким номером уже существует")
+        """, (phone, user_id)):
+            raise HTTPException(status_code=400, detail="Пользователь с таким номером уже существует")
 
         accounts = current_user["accounts"]
 
+        # Отзываем все старые сессии
+        old_jti = request.cookies.get("refresh_jti")
+        if old_jti:
+            await revoke_refresh_token(old_jti)
+            
         # Генерация токена доступа
         jti = str(uuid.uuid4())
         token_data = {
@@ -209,12 +209,12 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
                     updated_at = NOW()
                 WHERE user_id = $1
-            """, 
-            params = (user_id, mxr, username, phone, email, city, current_cover, current_avatar, 
+            """, params = (user_id, mxr, username, phone, email, city, current_cover, current_avatar, 
                 manager_fullname, manager_whatsapp, manager_telegram, manager_phone), fetch=False)
             
             # Сохранение куки
-            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "refresh_jti": jti, "role": role})
+            
             return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")
@@ -231,10 +231,9 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         user_id = current_user.get("user_id")
 
         # Проверяем, существует ли бизнес с таким ID
-        result = await db_conn.execute_query("""
+        if await db_conn.execute_query("""
             SELECT 1 FROM role.users WHERE user_id = $1
-        """, (user_id,))
-        if not result:
+        """, (user_id,)):
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:
@@ -258,10 +257,9 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         user_id = current_user.get("user_id")        
         
         # Проверяем, существует ли бизнес с таким ID
-        result = await db_conn.execute_query("""
+        if await db_conn.execute_query("""
             SELECT 1 FROM role.users WHERE user_id = $1
-        """, (user_id,))
-        if not result:
+        """, (user_id,)):
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:

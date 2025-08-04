@@ -63,7 +63,8 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     await store_refresh_token(new_payload)
 
     # Ставим новые куки в ответ
-    await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh, "role": role})
+    await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh, "refresh_jti": new_jti, "role": role})
+    
 
     # Отзываем старый токен
     try:
@@ -101,8 +102,9 @@ async def get_current_entity(
     accounts = payload.get("accounts", {})
 
     # Проверяем, что payload валидный
-    phone = payload.get("phone")
     mxr = payload.get("mxr")
+    phone = payload.get("phone")
+    current_jti = payload["jti"]
     role = payload.get("active_role") or payload.get("role")
     user_id = accounts.get(role)
 
@@ -146,11 +148,12 @@ async def get_current_entity(
     rows_user = await db_conn.execute_query("""
         SELECT u.user_id, u.user_name AS username, u.user_profile_avatar_image AS avatar_url, m.mxr
         FROM auth.user_accounts ua
-        JOIN role.users u ON ua.account_id = u.user_id
-        JOIN mxr.mixlink m ON u.user_id = m.user_id
-        WHERE ua.main_user_id = $1 AND ua.account_type = 'user'
-        ORDER BY ua.created_at ASC;
-    """, params=(main_user_id,))
+            JOIN role.users u ON ua.account_id = u.user_id
+            JOIN mxr.mixlink m ON u.user_id = m.user_id
+        WHERE ua.main_user_id = $1 AND ua.account_type = 'user' AND ua.session_jti = $2
+        ORDER BY 
+            ua.created_at ASC;
+    """, params=(main_user_id, current_jti))
 
     personal_accounts = [{
         "user_id": r["user_id"],
@@ -164,10 +167,11 @@ async def get_current_entity(
     rows_biz = await db_conn.execute_query("""
         SELECT b.business_id, b.business_name AS username, b.business_profile_avatar_image AS avatar_url, b.mxr
         FROM auth.user_accounts ua
-        JOIN role.businesses b ON ua.account_id = b.business_id
-        WHERE ua.main_user_id = $1 AND ua.account_type = 'business'
-        ORDER BY ua.created_at ASC;
-    """, params=(main_user_id,))
+            JOIN role.businesses b ON ua.account_id = b.business_id
+        WHERE ua.main_user_id = $1 AND ua.account_type = 'business' AND ua.session_jti = $2
+        ORDER BY 
+            ua.created_at ASC;
+    """, params=(main_user_id, current_jti))
 
     business_accounts = [{
         "business_id": r["business_id"],

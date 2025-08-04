@@ -35,7 +35,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         business_password = form_data.password
 
         # Валидация паролей и номера телефона
-        validator = AuthValidator("/login")
+        validator = AuthValidator("/business/login")
         resp = validator.validate_password(request, business_password)
         if resp: return resp
         resp = validator.validate_phone(request, business_phone)
@@ -60,25 +60,12 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         business_id = biz.get("business_id")
         mxr = biz.get("mxr", "mxr.kz/")
         if not business_id or not mxr:
-            request.session["error"] = "Ошибка извлечения идентификатора бизнеса"
+            request.session["error"] = "Ошибка извлечения идентификатора пользователя"
             return RedirectResponse(url="/business/login", status_code=303)
-
-        # Отзываем все старые refresh-токены этого пользователя
-        old_rows = await db_conn.execute_query("""
-            SELECT jti FROM auth.refresh_tokens WHERE user_id = $1 AND revoked = FALSE;
-        """, params=(business_id,),)
-        for row in old_rows:
-            await revoke_refresh_token(row["jti"])
 
         # Парсим JSONB manager-данные
         raw_mgr = biz.get("manager") or {}
-        if isinstance(raw_mgr, str):
-            try:
-                mgr = json.loads(raw_mgr)
-            except json.JSONDecodeError:
-                mgr = {}
-        else:
-            mgr = raw_mgr
+        mgr = json.loads(raw_mgr) if isinstance(raw_mgr, str) else raw_mgr
         manager_id = mgr.get("manager_id")
 
         # Устанавливаем главный user_id
@@ -89,22 +76,10 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             main_user_id = main_user_id or business_id
             user_id = None
 
-        # Сохраняем бизнес аккаунт
-        await db_conn.execute_query("""
-            INSERT INTO auth.user_accounts (
-                main_user_id, account_type, account_id)
-            VALUES ($1, $2, $3)
-            ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
-        """, params=(main_user_id, role, business_id),)
-
-        # Сохраняем личный аккаунт если есть
-        if user_id:
-            await db_conn.execute_query("""
-                INSERT INTO auth.user_accounts(
-                    main_user_id, account_type, account_id)
-                VALUES ($1, 'user', $2)
-                ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
-            """, params=(main_user_id, user_id),)
+        # Отзываем все старые сессии
+        old_jti = request.cookies.get("refresh_jti")
+        if old_jti:
+            await revoke_refresh_token(old_jti)
 
         # Генерируем токены доступа
         jti = str(uuid.uuid4())
@@ -121,11 +96,43 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
-        await store_refresh_token(token_data)
 
+        # Получаем пул соединений
+        pool = await db_conn.init_db_pool()
+        try:
+            async with pool.acquire() as conn:
+                async with conn.transaction():
+                    logging.info(f"Начинаем сохранение данных для business_id={business_id}, business_phone={business_phone}")
+
+                    # Сохраняем refresh-токен
+                    await store_refresh_token(token_data)
+
+                    # Сохраняем бизнес аккаунт
+                    await conn.execute("""
+                        INSERT INTO auth.user_accounts (
+                            main_user_id, account_type, account_id, session_jti)
+                        VALUES ($1, $2, $3, $4)
+                        ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
+                    """, main_user_id, role, business_id, jti)
+
+                    # Сохраняем личный аккаунт если есть
+                    if user_id:
+                        await conn.execute("""
+                            INSERT INTO auth.user_accounts(
+                                main_user_id, account_type, account_id, session_jti)
+                            VALUES ($1, 'user', $2, $3)
+                            ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
+                        """, main_user_id, user_id, jti)
+
+                    logging.info(f"Успешная авторизация: business_id={business_id}, business_phone={business_phone}")
+        except Exception as e:
+            logging.error(f"Ошибка в транзакции авторизации: {e}")
+            request.session["error"] = f"Ошибка при входе: {str(e)}"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
         # Устанавливаем куки и редирект
         request.session.pop("error", None)
         response = RedirectResponse(url="/business/profile", status_code=303)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "refresh_jti": jti, "role": role})
 
         return response

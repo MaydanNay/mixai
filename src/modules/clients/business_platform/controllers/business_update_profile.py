@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Request, Response, UploadFile, File, For
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token
+from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, revoke_refresh_token
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business"
@@ -133,14 +133,18 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении аватара: {str(e)}")
 
         # Проверка: существует ли другой бизнес с таким же номером телефона
-        existing_phone = await db_conn.execute_query("""
-            SELECT business_id FROM role.businesses
+        if await db_conn.execute_query("""
+            SELECT 1 FROM role.businesses
             WHERE business_phone = $1 AND business_id != $2;
-        """, (phone, business_id))
-        if existing_phone:
+        """, (phone, business_id)):
             raise HTTPException(status_code=400, detail="Бизнес с таким номером уже существует")
         
         accounts = current_user["accounts"]
+
+        # Отзываем все старые сессии
+        old_jti = request.cookies.get("refresh_jti")
+        if old_jti:
+            await revoke_refresh_token(old_jti)
 
         # Генерация токена доступа
         jti = str(uuid.uuid4())
@@ -170,7 +174,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
             """, params = (business_id, mxr, username, fullname, phone, email, city, current_cover, current_avatar), fetch=False)
         
             # Сохранение куки
-            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "refresh_jti": jti, "role": role})
 
             return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
         except Exception as e:
@@ -185,10 +189,9 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         business_id = current_user.get("business_id")
 
         # Проверяем, существует ли бизнес с таким ID
-        result = await db_conn.execute_query("""
+        if await db_conn.execute_query("""
             SELECT 1 FROM role.businesses WHERE business_id = $1
-        """, (business_id,))
-        if not result:
+        """, (business_id,)):
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:
@@ -210,10 +213,9 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         business_id = current_user.get("business_id")        
         
         # Проверяем, существует ли бизнес с таким ID
-        result = await db_conn.execute_query("""
+        if await db_conn.execute_query("""
             SELECT 1 FROM role.businesses WHERE business_id = $1
-        """, (business_id,))
-        if not result:
+        """, (business_id,)):
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:

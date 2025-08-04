@@ -14,10 +14,16 @@ from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
-REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS"))
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))
-if not ACCESS_TOKEN_EXPIRE_MINUTES:
-    logging.info(f"ACCESS_TOKEN_EXPIRE_MINUTES нет доступа {ACCESS_TOKEN_EXPIRE_MINUTES}")
+if not ALGORITHM or not SECRET_KEY:
+    raise RuntimeError("ALGORITHM и SECRET_KEY должны быть заданы в окружении")
+
+try:
+    REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS"))
+    ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))
+except (TypeError, ValueError):
+    raise RuntimeError("Неправильно заданы переменные окружения для таймингов токенов")
+
+VALID_ROLES = {"user", "business"}
 
 def serialize_data(data: dict) -> dict:
     """Рекурсивно обходит все вложенные dict и list,
@@ -38,8 +44,6 @@ def serialize_data(data: dict) -> dict:
 def create_access_token(data: dict):
     """Создаем access-токен с коротким сроком действия"""
     required_fields = ['phone', 'mxr', 'jti', 'active_role', 'accounts']
-        
-    # Проверяем наличие обязательных полей
     for field in required_fields:
         if field not in data:
             raise ValueError(f"Отсутствующее обязательное поле: {field}")
@@ -55,14 +59,13 @@ def create_access_token(data: dict):
 def create_refresh_token(data: dict):
     """Создаёт refresh-токен с более длительным сроком действия"""
     required_fields = ['phone', 'mxr', 'jti', 'active_role', 'accounts']
-
-    # Проверяем наличие обязательных полей
     for field in required_fields:
         if field not in data:
             raise ValueError(f"Отсутствующее обязательное поле: {field}")
 
     # Генерация уникального идентификатора токена
     to_encode = serialize_data(data.copy())
+    to_encode.setdefault("role", to_encode["active_role"])
     expire = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     to_encode.update({"exp": expire})
 
@@ -74,8 +77,14 @@ async def store_refresh_token(token_data: dict):
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     jti = token_data.get("jti")
+
     role = token_data["active_role"]
+    if role not in VALID_ROLES:
+        logging.warning(f"Сохранение refresh token с неизвестной ролью: {role}")
+    
     user_id = token_data["accounts"][role]
+    if not user_id:
+        raise ValueError(f"Не удалось достать user_id для роли {role} из accounts")
 
     try:
         await db_conn.execute_query("""
@@ -102,7 +111,8 @@ async def revoke_refresh_token(jti: str):
 async def verify_refresh_token_db(jti: str):
     try:
         db_result = await db_conn.execute_query("""
-            SELECT * FROM auth.refresh_tokens WHERE jti = $1;
+            SELECT * FROM auth.refresh_tokens 
+            WHERE jti = $1 AND revoked = FALSE AND expires_at > NOW();
         """, params=(jti,))
     except Exception as e:
         logging.error(f"Ошибка при проверке refresh token с jti {jti}: {e}")
@@ -112,11 +122,24 @@ async def verify_refresh_token_db(jti: str):
         return None
     
     token_record = db_result[0]
-    if token_record.get("revoked"):
+    role = token_record.get("role", "").lower()
+    user_id = token_record.get("user_id")
+
+    # Проверка существования сущности по роли
+    exists = None
+    if role == "user":
+        exists = await db_conn.execute_query("""
+            SELECT 1 FROM role.users WHERE user_id = $1;
+        """, params=(user_id,))
+    elif role == "business":
+        exists = await db_conn.execute_query("""
+            SELECT 1 FROM role.businesses WHERE business_id = $1;
+        """, params=(user_id,))
+    else:
+        logging.warning(f"Неизвестная роль в refresh token: {role}")
+
+    if not exists:
+        logging.warning(f"Refresh token {jti} с role={role} и user_id={user_id} ссылается на несуществующую сущность")
         return None
-    
-    now = datetime.now(timezone.utc)
-    if token_record.get("expires_at") < now:
-        return None
-    
+
     return token_record

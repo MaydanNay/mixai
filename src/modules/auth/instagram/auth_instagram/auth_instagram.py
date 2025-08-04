@@ -153,4 +153,5 @@ def auth_instagram(private_router: APIRouter):
         # Создаём HTMLResponse, затем через set_cookie добавляем куки
         response = HTMLResponse(content=html, status_code=200)
         await set_cookies(response, {"instagram_access_token": access_token, "instagram_auth_id": auth_instagram_id})
+        
         return response
