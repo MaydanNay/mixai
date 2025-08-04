@@ -71,7 +71,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         # Устанавливаем главный user_id
         if current_user:
             main_user_id = current_user["accounts"].get("main_user") or current_user["accounts"].get("user")
-            # personal_user_id = current_user["accounts"].get("user") or main_user_id
+            personal_user_id = current_user["accounts"].get("user") or main_user_id
         else:
             main_user_id = main_user_id or business_id
 
@@ -100,6 +100,14 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         VALUES ($1, $2, $3)
                     """, main_user_id, role, business_id)
 
+                    # Фиксируем связь main_user → этот user
+                    # if personal_user_id:
+                    #     await conn.execute("""
+                    #         INSERT INTO auth.user_accounts (
+                    #             main_user_id, account_type, account_id) 
+                    #         VALUES ($1, 'user', $2)
+                    #     """, main_user_id, business_id)
+
                     # Создаем страничку на mixlink
                     await conn.execute("""
                         INSERT INTO mxr.mixlink (role, mxr, user_id)
@@ -121,7 +129,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "active_role": role,
             "accounts": {
                 "main_user": main_user_id,
-                "user": None,
+                "user": personal_user_id,
                 "business": business_id,
             }
         }
