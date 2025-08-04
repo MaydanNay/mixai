@@ -95,7 +95,8 @@ async def _switch_role(
         }
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
-        await store_refresh_token(token_data)
+
+        # await store_refresh_token(token_data)
 
         logging.info("\n\n\n✅ Сгенерированы и сохранены новые токены\n\n\n")
 
