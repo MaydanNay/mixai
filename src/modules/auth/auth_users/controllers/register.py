@@ -102,9 +102,8 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 "business": business_id,
             }
         }
-        if not current_user:
-            access_token = create_access_token(token_data)
-            refresh_token = create_refresh_token(token_data)
+        access_token = create_access_token(token_data)
+        refresh_token = create_refresh_token(token_data)
         
         # Получаем пул соединений
         pool = await db_conn.init_db_pool()
@@ -114,8 +113,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     logging.info(f"Начинаем сохранение данных для user_id={user_id}, user_phone={phone}")
 
                     # Сохраняем refresh-токен
-                    if not current_user:
-                        await store_refresh_token(token_data)
+                    await store_refresh_token(token_data)
 
                     # Добавляем данные пользователя
                     if rows_biz:
@@ -162,8 +160,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         
         # Устанавливаем куки и редирект
         response = RedirectResponse(url="/profile", status_code=303)
-        if not current_user:
-            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
         
         return response
     

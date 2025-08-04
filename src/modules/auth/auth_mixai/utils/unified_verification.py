@@ -102,7 +102,6 @@ async def get_current_entity(
     # Проверяем, что payload валидный
     mxr = payload.get("mxr")
     phone = payload.get("phone")
-    current_jti = payload["jti"]
     role = payload.get("active_role") or payload.get("role")
     user_id = accounts.get(role)
 
@@ -141,6 +140,8 @@ async def get_current_entity(
     main_user_id = accounts.get("main_user")
     if main_user_id is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+
+    current_jti = payload["jti"]
 
     # Достаём ВСЕ личные аккаунты, привязанные к main_user_id
     rows_user = await db_conn.execute_query("""
