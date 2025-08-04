@@ -110,7 +110,8 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
                     logging.info(f"Начинаем сохранение данных для user_id={user_id}, user_phone={phone}")
 
                     # Сохраняем refresh-токен
-                    await store_refresh_token(token_data)
+                    if not current_user:
+                        await store_refresh_token(token_data)
 
                     # Сохраняем личный аккаунт
                     await conn.execute("""
@@ -138,6 +139,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         # Устанавливаем куки и редирект
         request.session.pop("error", None)
         response = RedirectResponse(url="/profile", status_code=303)
+    
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
         return response

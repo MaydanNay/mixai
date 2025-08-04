@@ -113,7 +113,8 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     logging.info(f"Начинаем сохранение данных для user_id={user_id}, user_phone={phone}")
 
                     # Сохраняем refresh-токен
-                    await store_refresh_token(token_data)
+                    if not current_user:
+                        await store_refresh_token(token_data)
 
                     # Добавляем данные пользователя
                     if rows_biz:

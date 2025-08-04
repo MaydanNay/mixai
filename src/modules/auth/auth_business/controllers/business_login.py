@@ -111,7 +111,8 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
                     logging.info(f"Начинаем сохранение данных для business_id={business_id}, business_phone={business_phone}")
 
                     # Сохраняем refresh-токен
-                    await store_refresh_token(token_data)
+                    if not current_user:
+                        await store_refresh_token(token_data)
 
                     # Сохраняем бизнес аккаунт
                     await conn.execute("""
