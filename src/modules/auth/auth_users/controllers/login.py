@@ -61,6 +61,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             await revoke_refresh_token(row["jti"])
 
         # Подхватываем бизнес аккаунт если есть
+        biz_from_rows = None
         rows_biz = await db_conn.execute_query("""
             SELECT business_id, user_id
             FROM role.businesses 
