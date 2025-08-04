@@ -4,10 +4,10 @@ CREATE_users_TABLE = """
     CREATE TABLE IF NOT EXISTS role.users (
         id SERIAL PRIMARY KEY,
         role VARCHAR(20) NOT NULL,
-        mxr VARCHAR(60) NOT NULL,
+        mxr VARCHAR(60),
         
         user_id UUID NOT NULL UNIQUE,
-        user_name VARCHAR(255) NOT NULL,
+        user_name VARCHAR(255),
         user_phone VARCHAR(20) NOT NULL UNIQUE,
         user_email VARCHAR(255),
         user_city VARCHAR(100),
