@@ -169,6 +169,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
     @user_router.get("/logout")
     async def logout(
+        request: Request,
         response: Response,
         current_user: dict = Depends(get_current_entity),
         current_refresh_token: str = Cookie(None)
@@ -177,48 +178,35 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=302)
         
+        jti = None
+        main_user = current_user["accounts"]["main_user"]
+
         # Отзываем текущий refresh-токен
         if current_refresh_token:
-            try:
-                payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-                jti = payload.get("jti")
-                if jti:
-                    await revoke_refresh_token(jti)
-            except PyJWTError:
-                pass
-        
-        # Определяем, из какой роли сейчас выходим
-        main_user = current_user["accounts"]["main_user"]
-        user_id = current_user.get("user_id")
-        if user_id:
-            try:
-                await db_conn.execute_query("""
-                    DELETE FROM auth.user_accounts
-                    WHERE main_user_id = $1 AND account_type = 'user' AND account_id = $2
-                """, params=(main_user, user_id),)
-            except Exception as e:
-                logging.error(f"Ошибка удаления связи личного аккаунта {user_id}: {e}")
+            payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+            jti = payload.get("jti")
+            if jti:
+                await revoke_refresh_token(jti)
 
-        # Смотрим, какие аккаунты ещё остались, и переключаемся на первый
-        remaining = await db_conn.execute_query("""
-            SELECT account_type, account_id
-            FROM auth.user_accounts
-            WHERE main_user_id = $1
-            ORDER BY 
-                CASE WHEN account_type = 'user' THEN 0 ELSE 1 END, account_id
-        """, params=(main_user,),)
+        # Удаляем из auth.user_accounts все записи по session_jti
+        if jti:
+            try:
+                remaining = await db_conn.execute_query("""
+                    DELETE FROM auth.user_accounts
+                    WHERE main_user_id = $1 AND session_jti = $2;
+                """, params=(main_user, jti))
+            except Exception as e:
+                logging.error(f"Ошибка удаления связи личного аккаунта {jti}: {e}")
 
         # Если есть куда «переключиться», используем общий _switch_role
         if remaining:
             next_role = remaining[0]["account_type"]
             next_id = remaining[0]["account_id"]
             return await _switch_role(
-                current_user,
-                current_refresh_token,
-                next_role,
-                next_id,
+                current_user, current_refresh_token, next_role, next_id,
             )
         
+        # Чистим куки и выходим полностью
         redirect_response = RedirectResponse(url="/login", status_code=302)
         redirect_response.delete_cookie("access_token")
         redirect_response.delete_cookie("refresh_token")
@@ -236,19 +224,24 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=302)
 
-        # Провека ID личного аккаунта
+        # Проверка и удаление самого личного аккаунта
+        jti = None
         main_user = current_user["accounts"]["main_user"]
         user_id = current_user.get("user_id")
         if not user_id:
             raise HTTPException(status_code=400, detail="Нет данных для удаления аккаунта")
 
-        # Отзовём текущий refresh_token
+        # Пытаемся отозвать текущий refresh_token
         if current_refresh_token:
             try:
                 payload = jwt.decode(current_refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
                 jti = payload.get("jti")
                 if jti:
                     await revoke_refresh_token(jti)
+                    await db_conn.execute_query("""
+                        DELETE FROM auth.user_accounts
+                        WHERE main_user_id = $1 AND session_jti = $2;
+                    """, params=(main_user, jti))
             except PyJWTError:
                 pass
 
@@ -260,12 +253,12 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             ORDER BY 
                 CASE WHEN account_type = 'user' THEN 0 ELSE 1 END, account_id
         """, params=(main_user, user_id,))
-                
+
         # Удаляем пользователя из БД
         try:
             async with (await db_conn.init_db_pool()).acquire() as conn:
                 async with conn.transaction():
-                    # Удаляем mixlink
+                    # Удаляем страничку mixlink
                     await conn.execute("""
                         DELETE FROM mxr.mixlink WHERE user_id = $1
                     """, user_id,)
@@ -291,19 +284,19 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
 
+        # Если есть куда переключиться — делаем это
         if remaining:
             next_role = remaining[0]["account_type"]
             next_id = remaining[0]["account_id"]
             return await _switch_role(
-                current_user,
-                current_refresh_token,
-                next_role if next_role == "business" else "user",
-                next_id,
+                current_user, current_refresh_token, next_role, next_id,
             )
         
+        # Иначе - полный logout
         response = RedirectResponse(url="/login", status_code=302)
         response.delete_cookie("access_token")
         response.delete_cookie("refresh_token")
+        response.delete_cookie("role")
 
         return response
 

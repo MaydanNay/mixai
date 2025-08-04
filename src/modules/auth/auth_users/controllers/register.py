@@ -75,19 +75,16 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             user_id = rows_biz[0].get("user_id")
             biz_from_rows = rows_biz[0]["business_id"]
 
-        # Устанавливаем главный user_id
+        # Устанавливаем главный user_id и session_jti
         if current_user:
             main_user_id = main_user_id or current_user["accounts"]["main_user"]
             business_id = current_user["accounts"].get("business") or biz_from_rows
-        else:
-            main_user_id = main_user_id or user_id
-            business_id = biz_from_rows
 
-        # Определяем session_jti 
-        if current_user:
             payload = jwt.decode(request.cookies.get("refresh_token") or "", SECRET_KEY, algorithms=[ALGORITHM])
             session_jti = payload.get("jti")
         else:
+            main_user_id = main_user_id or user_id
+            business_id = biz_from_rows
             session_jti = str(uuid.uuid4())
 
         # Генерируем токены доступа
