@@ -5,9 +5,10 @@ from fastapi import APIRouter, Form, Request, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
+from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
+from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token, revoke_refresh_token
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,13 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         phone = form_data.username
         password = form_data.password
 
+        # Валидация паролей и номера телефона
+        validator = AuthValidator("/login")
+        resp = validator.validate_password(request, password)
+        if resp: return resp
+        resp = validator.validate_phone(request, phone)
+        if resp: return resp
+
         # Находим пользователя по телефону
         result = await db_conn.execute_query("""
             SELECT * FROM role.users WHERE user_phone = $1;
@@ -39,8 +47,9 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         if not result:
             request.session["error"] = "Пользователь с таким номером не зарегистрирован"
             return RedirectResponse(url="/login", status_code=303)
-
         user = result[0]
+
+        # Проверяем пароль
         stored_hash = user["user_password"]
         if not pwd_context.verify(password, stored_hash):
             request.session["error"] = "Неверный пароль"
@@ -62,13 +71,8 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
 
         # Подхватываем бизнес аккаунт если есть
         biz_from_rows = None
-        rows_biz = await db_conn.execute_query("""
-            SELECT business_id, user_id
-            FROM role.businesses 
-            WHERE user_id = $1;
-        """, params=(user_id,),)
-        if rows_biz:
-            biz_from_rows = rows_biz[0]["business_id"]
+        if user.get("is_business"):
+            biz_from_rows = user.get("business_id")
 
         # Устанавливаем главный user_id
         if current_user:
@@ -78,16 +82,20 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
             main_user_id = main_user_id or user_id
             business_id = biz_from_rows
 
+        # Сохраняем личный аккаунт
         await db_conn.execute_query("""
-            INSERT INTO auth.user_accounts(main_user_id, account_type, account_id)
-            VALUES($1, $2, $3)
+            INSERT INTO auth.user_accounts(
+                main_user_id, account_type, account_id)
+            VALUES ($1, $2, $3)
             ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
         """, params=(main_user_id, role, user_id),)
 
+        # Сохраняем бизнес аккаунт если есть
         if business_id:
             await db_conn.execute_query("""
-                INSERT INTO auth.user_accounts(main_user_id, account_type, account_id)
-                VALUES($1, 'business', $2)
+                INSERT INTO auth.user_accounts (
+                    main_user_id, account_type, account_id)
+                VALUES ($1, 'business', $2)
                 ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
             """, params=(main_user_id, business_id),)
             
@@ -108,6 +116,7 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         refresh_token = create_refresh_token(token_data)
         await store_refresh_token(token_data)
 
+        # Устанавливаем куки и редирект
         request.session.pop("error", None)
         response = RedirectResponse(url="/profile", status_code=303)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})

@@ -4,23 +4,19 @@
     Авторизация бизнеса | MixNet
 {% endblock %}
 
-<!-- Подключение основной контент для этой страницы -->
 {% block content %}
     <div class="form-container">
-        <h1>Авторизация <br> для бизнеса</h1>
+        <h1>Авторизация<br>для бизнеса</h1>
 
         {% if error %}
             <p class="error">{{ error }}</p>
         {% endif %}
 
-        <!-- Форма заполнения -->
         <form id="loginForm" method="post" action="/business/login">
-            <!-- Поле для ввода номера телефона -->
             <label>
-                <input type="tel" id="phone" name="username" placeholder="Номер телефона" required>
+                <input type="tel" id="phone" name="business_phone" placeholder="Номер телефона" required>
             </label>
 
-            <!-- Ввод пароля -->
             <label class="password-input">
                 <input type="password" id="password" name="password" placeholder="Пароль" required>
                 <span class="toggle-password" onclick="togglePasswordVisibility('password', 'passwordIcon')">
@@ -32,7 +28,6 @@
                 <input type="hidden" name="main_user_id" value="{{ main_user_id }}">
             {% endif %}
 
-            <!-- Основная кнопка -->
             <button type="submit">
                 Войти
                 <span class="arrow-icon">
@@ -41,7 +36,6 @@
             </button>
         </form>
 
-        <!-- Дополнительная кнопка -->
         <div class="additional-button">  
             <p>Забыл пароль? <a href="/forgot-password">Да :(</a></p>
         </div>

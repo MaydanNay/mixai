@@ -10,7 +10,6 @@ from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
 
-logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
@@ -31,9 +30,9 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
     ):
         role = "user"
         mxr = username
-        validator = AuthValidator("/register")
 
         # Валидация паролей и номера телефона
+        validator = AuthValidator("/register")
         resp = validator.validate_passwords_match(request, password, confirm_password)
         if resp: return resp
         resp = validator.validate_password(request, password)
@@ -51,14 +50,13 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
 
         # Проверяем свободен ли номер телефона
         existing = await db_conn.execute_query("""
-            SELECT user_id FROM role.users WHERE user_phone = $1;
+            SELECT 1 FROM role.users WHERE user_phone = $1;
         """, params=(phone,))
         if existing:
             request.session["error"] = "Пользователь с таким номером уже существует"
             return RedirectResponse(url=f"/register", status_code=303)
 
-        # Генерируем токен и хэшируем пароль
-        user_id = str(uuid.uuid4())
+        # Хэшируем пароль
         hashed_password = pwd_context.hash(password)
         
         # Ищем «заготовку» бизнес аккаунта
@@ -71,6 +69,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             user_id = rows_biz[0].get("user_id")
             biz_from_rows = rows_biz[0]["business_id"]
         else:
+            user_id = str(uuid.uuid4())
             biz_from_rows = None
 
         # Устанавливаем главный user_id
@@ -86,17 +85,23 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         try:
             async with pool.acquire() as conn:
                 async with conn.transaction():
+                    logging.info(f"Начинаем сохранение данных для user_id={user_id}, user_phone={phone}")
+
                     # Добавляем данные пользователя
                     if rows_biz:
                         await conn.execute("""
                             UPDATE role.users
-                            SET role = $3,
-                                mxr = $4,
-                                user_name = $5,
-                                user_phone = $6,
-                                user_password = $7,
+                            SET role = $3, mxr = $4, user_name = $5, user_phone = $6, user_password = $7
                             WHERE user_id = $1 AND business_id = $2
                         """, user_id, biz_from_rows, role, mxr, username, phone, hashed_password,)
+
+                        # Фиксируем связь main_user → business этого user
+                        await conn.execute("""
+                            INSERT INTO auth.user_accounts(
+                                main_user_id, account_type, account_id) 
+                            VALUES($1, 'business', $2)
+                            ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
+                        """, main_user_id, biz_from_rows)
                     else:
                         await conn.execute("""
                             INSERT INTO role.users(
@@ -111,13 +116,13 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         VALUES($1, $2, $3)
                     """, main_user_id, role, user_id)
                     
-                    # Создаём mixlink
+                    # Создаем страничку на mixlink
                     await conn.execute("""
                         INSERT INTO mxr.mixlink(role, mxr, user_id)
                         VALUES($1, $2, $3)
                     """, role, mxr, user_id)
 
-                    logger.info(f"Успешная регистрация: user_id={user_id}, user_phone={phone}")
+                    logging.info(f"Успешная регистрация: user_id={user_id}, user_phone={phone}")
         except Exception as e:
             logging.error(f"Ошибка в транзакции регистрации: {e}")
             request.session["error"] = f"Ошибка при регистрации: {str(e)}"
