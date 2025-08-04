@@ -27,6 +27,14 @@
         </div>
     </div>
 
+   {% if not has_business_owner %}
+        <div id="owner-notify" class="notification-banner">
+            <span>Назначьте владельца бизнеса</span>
+            <button id="btn-open-owner-widget">Назначить</button>
+            <button id="btn-close-owner-notify" class="close-btn">×</button>
+        </div>
+   {% endif %}
+
     <div id="drawer-overlay"></div>
 
     <div class="account-drawer" id="account-drawer">
@@ -188,6 +196,21 @@
             </div>
         </div>
     </div>
+
+   {% if not has_business_owner %}
+    <div id="owner-widget" class="widget-overlay" style="display:none;">
+        <section class="add-user-section">
+            <h3>Добавить владельца бизнеса</h3>
+            <form id="add-owner-form" action="/business/users/add-owner" method="post">
+                <label for="owner-phone">Телефон владельца:</label>
+                <input type="text" id="owner-phone" name="phone" placeholder="+77024383624" required>
+                <button type="submit">Добавить владельца</button>
+            </form>
+            <button id="btn-close-owner-widget" class="close-widget">Отмена</button>
+        </section>
+    </div>
+   {% endif %}
+
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">
             <a class="nav-btn" href="/mxr">
@@ -216,16 +239,37 @@
     <script src="/user/js/switch-account.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', () => {
+            const notify = document.getElementById('owner-notify');
+            const widget = document.getElementById('owner-widget');
+            const btnOpen = document.getElementById('btn-open-owner-widget');
+            const btnCloseNotif = document.getElementById('btn-close-owner-notify');
+            const btnCloseWidget = document.getElementById('btn-close-owner-widget');
+
             var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
             if (!isTouch) return;
-
             document.querySelectorAll('.info-button').forEach(function(btn) {
                 btn.addEventListener('click', function(e) {
                     e.preventDefault();
-                    alert(this.dataset.tooltip);
+                    showNotification(this.dataset.tooltip);
                 });
             });
+
+            if (btnOpen) {
+                btnOpen.addEventListener('click', () => {
+                    widget.style.display = 'flex';
+                });
+            }
+            if (btnCloseWidget) {
+                btnCloseWidget.addEventListener('click', () => {
+                    widget.style.display = 'none';
+                });
+            }
+            if (btnCloseNotif) {
+                btnCloseNotif.addEventListener('click', () => {
+                    notify.style.display = 'none';
+                });
+            }
         });
     </script>
 {% endblock %}
