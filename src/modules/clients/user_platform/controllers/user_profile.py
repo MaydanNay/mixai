@@ -179,6 +179,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/login", status_code=302)
         
         jti = None
+        remaining = None
         main_user = current_user["accounts"]["main_user"]
 
         # Отзываем текущий refresh-токен
