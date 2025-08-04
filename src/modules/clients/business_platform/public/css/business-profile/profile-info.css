@@ -192,7 +192,10 @@
     padding-right: 0px;
 }
 .notification-banner .close-btn:hover {
-    color: #CDCDCD;
+    border: none;
+    outline: none;
+    background-color: #CDCDCD;
+    color: #F1F1F1;;
 }
 .notification-banner button {
     background-color: #101010;
@@ -227,8 +230,8 @@
     border: 1px solid #252525;
     border-radius: 20px;
     padding: 24px;
-    width: 90%;
-    max-width: 383px;
+    width: calc(100% - 40px);
+    max-width: 350px;
     text-align: center;
 }
 .widget-overlay .close-widget {
