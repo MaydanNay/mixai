@@ -11,7 +11,6 @@ from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
-from src.modules.auth.auth_mixai.utils.token_security import revoke_refresh_token
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.auth.auth_mixai.utils.token_security import (
     revoke_refresh_token,
@@ -19,7 +18,6 @@ from src.modules.auth.auth_mixai.utils.token_security import (
     create_refresh_token,
     store_refresh_token
 )
-from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
@@ -45,27 +43,30 @@ async def _switch_role(
 
         # Отзываем старый refresh-токен
         try:
-            data = jwt.decode(current_refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
-            jti = data.get("jti")
-            logging.info(f"🔄 Отзываем старый JTI={jti}")
-            if jti:
-                await revoke_refresh_token(jti)
-        except Exception as e:
-            logging.warning(f"⚠️ Ошибка при отзыве старого токена: {e}")
+            payload = jwt.decode(current_refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
+            session_jti = payload.get("jti")
         except PyJWTError:
-            pass
+            raise HTTPException(400, "Invalid token")
 
         # Формируем payload и URL редиректа
         if new_role == 'user':
+            us_id = str(new_id)
             row = await db_conn.execute_query("""
                 SELECT user_phone, mxr FROM role.users WHERE user_id = $1
-            """, params=(new_id,))
+            """, params=(us_id,))
             if not row:
                 raise HTTPException(status_code=404, detail="Пользователь не найден")
             
             phone = row[0].get('user_phone')
             mxr = row[0].get('mxr') or current_user.get("mxr")
             redirect_url = '/profile'
+
+            await db_conn.execute_query("""
+                INSERT INTO auth.user_accounts(
+                    main_user_id, account_type, account_id, session_jti)
+                VALUES ($1, 'user', $2, $3)
+                ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
+            """, current_user["accounts"]["main_user"], us_id, session_jti)
 
         elif new_role == 'business':
             biz_id = str(new_id)
@@ -84,29 +85,36 @@ async def _switch_role(
             mxr = row[0].get("mxr") or current_user.get('mxr')
             redirect_url = '/business/profile'
 
+            await db_conn.execute_query("""
+                INSERT INTO auth.user_accounts(
+                    main_user_id, account_type, account_id, session_jti)
+                VALUES ($1, 'business', $2, $3)
+                ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
+            """, current_user["accounts"]["main_user"], biz_id, session_jti)
+
         logging.info(f"\n\n\nℹ️ Считали из БД: phone={phone}, mxr={mxr}, redirect_url={redirect_url}\n\n\n")
 
-        # Скопировать старый словарь и обновить нужный ключ
-        new_accounts = dict(current_user["accounts"])
-        new_accounts[new_role] = str(new_id) 
+        # # Скопировать старый словарь и обновить нужный ключ
+        # new_accounts = dict(current_user["accounts"])
+        # new_accounts[new_role] = str(new_id) 
 
-        # Генерим и сохраняем новые токены
-        token_data = {
-            "phone": phone,
-            "mxr": mxr,
-            "jti": str(uuid.uuid4()),
-            "active_role": new_role,
-            "accounts": new_accounts,
-        }
-        access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
-        await store_refresh_token(token_data)
+        # # Генерим и сохраняем новые токены
+        # token_data = {
+        #     "phone": phone,
+        #     "mxr": mxr,
+        #     "jti": old_jti,
+        #     "active_role": new_role,
+        #     "accounts": new_accounts,
+        # }
+        # access_token = create_access_token(token_data)
+        # refresh_token = create_refresh_token(token_data)
+        # await store_refresh_token(token_data)
 
         logging.info("\n\n\n✅ Сгенерированы и сохранены новые токены\n\n\n")
 
         # Возвращаем редирект с куками
         response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": new_role})
+        # await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": new_role})
 
         logging.info(f"🔀 Успешно переключились на {new_role}, редиректим на {redirect_url}")
         return response

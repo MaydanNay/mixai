@@ -22,7 +22,6 @@ from src.modules.auth.auth_mixai.utils.token_security import (
 ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
-# Общая функция refresh-а
 async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     try:
         old = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -65,7 +64,6 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     # Ставим новые куки в ответ
     await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh, "role": role})
     
-
     # Отзываем старый токен
     try:
         await revoke_refresh_token(old_jti)

@@ -1,3 +1,5 @@
+import os
+import jwt
 import uuid
 import json
 import logging
@@ -12,7 +14,10 @@ from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, revoke_refresh_token, store_refresh_token
 
-logger = logging.getLogger(__name__)
+# Настройка конфигурации
+ALGORITHM = os.getenv("ALGORITHM")
+SECRET_KEY = os.getenv("SECRET_KEY")
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
@@ -76,12 +81,18 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             main_user_id = main_user_id or business_id
             user_id = None
 
+        # Определяем session_jti 
+        if current_user:
+            payload = jwt.decode(request.cookies.get("refresh_token") or "", SECRET_KEY, algorithms=[ALGORITHM])
+            session_jti = payload.get("jti")
+        else:
+            session_jti = str(uuid.uuid4())
+
         # Генерируем токены доступа
-        jti = str(uuid.uuid4())
         token_data = {
             "phone": business_phone,
             "mxr": mxr,
-            "jti": jti,
+            "jti": session_jti,
             "active_role": role,
             "accounts": {
                 "main_user": main_user_id,
@@ -89,8 +100,9 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
                 "business": business_id,
             }
         }
-        access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
+        if not current_user:
+            access_token = create_access_token(token_data)
+            refresh_token = create_refresh_token(token_data)
 
         # Получаем пул соединений
         pool = await db_conn.init_db_pool()
@@ -100,7 +112,8 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
                     logging.info(f"Начинаем сохранение данных для business_id={business_id}, business_phone={business_phone}")
 
                     # Сохраняем refresh-токен
-                    await store_refresh_token(token_data)
+                    if not current_user:
+                        await store_refresh_token(token_data)
 
                     # Сохраняем бизнес аккаунт
                     await conn.execute("""
@@ -108,7 +121,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
                             main_user_id, account_type, account_id, session_jti)
                         VALUES ($1, $2, $3, $4)
                         ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
-                    """, main_user_id, role, business_id, jti)
+                    """, main_user_id, role, business_id, session_jti)
 
                     # Сохраняем личный аккаунт если есть
                     if user_id:
@@ -117,7 +130,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
                                 main_user_id, account_type, account_id, session_jti)
                             VALUES ($1, 'user', $2, $3)
                             ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
-                        """, main_user_id, user_id, jti)
+                        """, main_user_id, user_id, session_jti)
 
                     logging.info(f"Успешная авторизация: business_id={business_id}, business_phone={business_phone}")
         except Exception as e:
@@ -128,6 +141,7 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         # Устанавливаем куки и редирект
         request.session.pop("error", None)
         response = RedirectResponse(url="/business/profile", status_code=303)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+        if not current_user:
+            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
         return response

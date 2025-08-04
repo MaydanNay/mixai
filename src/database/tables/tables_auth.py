@@ -11,7 +11,7 @@ async def setup_tables_auth(db_conn):
         CREATE TABLE IF NOT EXISTS auth.refresh_tokens (
             jti UUID PRIMARY KEY DEFAULT gen_random_uuid(),
             user_id UUID NOT NULL,
-            role VARCHAR(20) NOT NULL,
+            role VARCHAR(20) NOT NULL CHECK (role IN ('user','business')),
             issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             expires_at TIMESTAMPTZ NOT NULL,
             revoked BOOLEAN NOT NULL DEFAULT FALSE,
@@ -27,9 +27,13 @@ async def setup_tables_auth(db_conn):
     """)
     await db_conn.execute_query("""
         CREATE INDEX IF NOT EXISTS idx_active_refresh_tokens ON auth.refresh_tokens(user_id)
-            WHERE revoked = FALSE;
+        WHERE revoked = FALSE;
     """)
-
+    await db_conn.exute_query("""
+        CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_role ON auth.refresh_tokens(user_id, role)
+        WHERE revoked = FALSE
+    """)
+    
     # Функция для updated_at
     await db_conn.execute_query("""
         CREATE OR REPLACE FUNCTION auth.set_timestamp()

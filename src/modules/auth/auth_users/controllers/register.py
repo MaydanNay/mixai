@@ -1,3 +1,5 @@
+import os
+import jwt
 import uuid
 import logging
 from passlib.context import CryptContext
@@ -9,6 +11,10 @@ from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.auth.auth_mixai.utils.unified_verification import get_optional_entity
 from src.modules.auth.auth_mixai.utils.token_security import create_access_token, create_refresh_token, store_refresh_token
+
+# Настройка конфигурации
+ALGORITHM = os.getenv("ALGORITHM")
+SECRET_KEY = os.getenv("SECRET_KEY")
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -77,12 +83,18 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
             main_user_id = main_user_id or user_id
             business_id = biz_from_rows
 
+        # Определяем session_jti 
+        if current_user:
+            payload = jwt.decode(request.cookies.get("refresh_token") or "", SECRET_KEY, algorithms=[ALGORITHM])
+            session_jti = payload.get("jti")
+        else:
+            session_jti = str(uuid.uuid4())
+
         # Генерируем токены доступа
-        jti = str(uuid.uuid4())
         token_data = {
             "phone": phone,
             "mxr": mxr,
-            "jti": jti,
+            "jti": session_jti,
             "active_role": role,
             "accounts": {
                 "main_user": main_user_id,
@@ -90,8 +102,9 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                 "business": business_id,
             }
         }
-        access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
+        if not current_user:
+            access_token = create_access_token(token_data)
+            refresh_token = create_refresh_token(token_data)
         
         # Получаем пул соединений
         pool = await db_conn.init_db_pool()
@@ -101,7 +114,8 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     logging.info(f"Начинаем сохранение данных для user_id={user_id}, user_phone={phone}")
 
                     # Сохраняем refresh-токен
-                    await store_refresh_token(token_data)
+                    if not current_user:
+                        await store_refresh_token(token_data)
 
                     # Добавляем данные пользователя
                     if rows_biz:
@@ -117,7 +131,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                                 main_user_id, account_type, account_id, session_jti) 
                             VALUES ($1, 'business', $2, $3)
                             ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
-                        """, main_user_id, biz_from_rows, jti)
+                        """, main_user_id, biz_from_rows, session_jti)
                     else:
                         await conn.execute("""
                             INSERT INTO role.users (
@@ -131,7 +145,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                             main_user_id, account_type, account_id, session_jti) 
                         VALUES($1, $2, $3, $4)
                         ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
-                    """, main_user_id, role, user_id, jti)
+                    """, main_user_id, role, user_id, session_jti)
                     
                     # Создаем страничку на mixlink
                     await conn.execute("""
@@ -148,7 +162,8 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         
         # Устанавливаем куки и редирект
         response = RedirectResponse(url="/profile", status_code=303)
-        await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+        if not current_user:
+            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
         
         return response
     
