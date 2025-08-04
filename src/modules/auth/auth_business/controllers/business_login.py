@@ -81,20 +81,12 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             mgr = raw_mgr
         manager_id = mgr.get("manager_id")
 
-        # # Достаём связанный личный аккаунт
-        # user_rows = await db_conn.execute_query("""
-        #     SELECT user_id, business_id FROM role.users WHERE user_phone = $1;
-        # """, params=(business_phone,))
-        # if user_rows:
-        #     user_from_rows = user_rows[0]["user_id"]
-
         # Устанавливаем главный user_id
         if current_user:
             main_user_id = main_user_id or current_user["accounts"]["main_user"]
-            # user_id = current_user["accounts"].get("user")
+            user_id = current_user["accounts"].get("user")
         else:
             main_user_id = main_user_id or business_id
-            # user_id = user_from_rows
             user_id = None
 
         # Сохраняем бизнес аккаунт
@@ -105,14 +97,14 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
             ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
         """, params=(main_user_id, role, business_id),)
 
-        # # Сохраняем личный аккаунт если есть
-        # if user_id:
-            # await db_conn.execute_query("""
-            #     INSERT INTO auth.user_accounts(
-            #         main_user_id, account_type, account_id)
-            #     VALUES ($1, 'user', $2)
-            #     ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
-            # """, params=(main_user_id, role, user_id),)
+        # Сохраняем личный аккаунт если есть
+        if user_id:
+            await db_conn.execute_query("""
+                INSERT INTO auth.user_accounts(
+                    main_user_id, account_type, account_id)
+                VALUES ($1, 'user', $2)
+                ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING;
+            """, params=(main_user_id, role, user_id),)
 
         # Генерируем токены доступа
         jti = str(uuid.uuid4())

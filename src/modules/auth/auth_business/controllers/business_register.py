@@ -29,7 +29,6 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         niche: str = Form(...),
         password: str = Form(...),
         confirm_password: str = Form(...),
-        target_user_phone: str | None = Form(None),
         main_user_id: str | None = Form(None),
         current_user: dict | None = Depends(get_optional_entity)
     ):
@@ -71,9 +70,10 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         # Устанавливаем главный user_id
         if current_user:
             main_user_id = current_user["accounts"].get("main_user") or current_user["accounts"].get("user")
-            personal_user_id = current_user["accounts"].get("user") or main_user_id
+            user_id = current_user["accounts"].get("user")
         else:
             main_user_id = main_user_id or business_id
+            user_id = None
 
         # Генерируем business_id и хэшируем пароль
         business_id = str(uuid.uuid4())
@@ -101,12 +101,12 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     """, main_user_id, role, business_id)
 
                     # Фиксируем связь main_user → этот user
-                    # if personal_user_id:
-                    #     await conn.execute("""
-                    #         INSERT INTO auth.user_accounts (
-                    #             main_user_id, account_type, account_id) 
-                    #         VALUES ($1, 'user', $2)
-                    #     """, main_user_id, business_id)
+                    if user_id:
+                        await conn.execute("""
+                            INSERT INTO auth.user_accounts (
+                                main_user_id, account_type, account_id) 
+                            VALUES ($1, 'user', $2)
+                        """, main_user_id, business_id)
 
                     # Создаем страничку на mixlink
                     await conn.execute("""
@@ -129,7 +129,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             "active_role": role,
             "accounts": {
                 "main_user": main_user_id,
-                "user": personal_user_id,
+                "user": user_id,
                 "business": business_id,
             }
         }
