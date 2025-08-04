@@ -168,65 +168,72 @@
 
 /* Баннер уведомления */
 .notification-banner {
-  position: fixed;
-  top: 80px;                  /* чуть ниже шапки */
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1C1C1C;
-  border: 1px solid #252525;
-  border-radius: 30px;
-  padding: 14px 20px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  z-index: 1000;
+    position: absolute;
+    width: calc(100% - 70px);
+    top: 75px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1C1C1C;
+    background: #CDCDCD;
+    border: 1px solid #252525;
+    border-radius: 15px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 1000;
 }
 .notification-banner .close-btn {
-  background: none;
-  border: none;
-  font-size: 18px;
-  color: #949494;
-  cursor: pointer;
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: #949494;
+    cursor: pointer;
+    padding-right: 0px;
+}
+.notification-banner .close-btn:hover {
+    color: #CDCDCD;
 }
 .notification-banner button {
-  background-color: #CFCFCF;
-  border: none;
-  border-radius: 20px;
-  padding: 8px 16px;
-  font-weight: 600;
-  cursor: pointer;
+    background-color: #101010;
+    color: #CDCDCD;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-weight: 600;
+    cursor: pointer;
 }
 .notification-banner button:hover {
-  background-color: #1C1C1C;
-  color: #949494;
+    background-color: #1C1C1C;
+    color: #949494;
 }
 
 /* Оверлей виджета */
 .widget-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0,0,0,0.7);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 1001;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1001;
 }
 .widget-overlay .add-user-section {
-  background: #101010;
-  border: 1px solid #252525;
-  border-radius: 20px;
-  padding: 24px;
-  width: 90%;
-  max-width: 383px;
-  text-align: center;
+    background: #101010;
+    border: 1px solid #252525;
+    border-radius: 20px;
+    padding: 24px;
+    width: 90%;
+    max-width: 383px;
+    text-align: center;
 }
 .widget-overlay .close-widget {
-  margin-top: 12px;
-  background: none;
-  border: none;
-  color: #CDCDCD;
-  cursor: pointer;
+    margin-top: 12px;
+    background: none;
+    border: none;
+    color: #CDCDCD;
+    cursor: pointer;
 }
