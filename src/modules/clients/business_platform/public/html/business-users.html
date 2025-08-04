@@ -10,11 +10,12 @@
 
 {% block content %}
   <div class="users-container">
-    <h2>Управление пользователями бизнеса</h2>
-
+    <h2>Пользователями бизнеса</h2>
+    <h3>У этих пользователей есть доступ к этому бизнес-аккаунту</h3>
+    
     <!-- Список текущих пользователей -->
     <section class="current-users-section">
-        <h3>Список сотрудников и владельцев</h3>
+        <p>Список сотрудников и владельцев</p>
         {% if business_users %}
             <ul class="user-list">
                 {% for u in business_users %}

@@ -67,7 +67,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             "personal_accounts": personal_accounts,
             "business_accounts": business_accounts,
 
-            # после формирования остальных полей
             "business_owner_phone": current_user.get("business_owner_phone") or "",
             "has_business_owner": bool(current_user.get("business_owner_phone")),
 
@@ -254,7 +253,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
 
         if_manager = bool(current_user.get("manager"))
 
-        return templates.TemplateResponse("business-users.html", {
+        return templates.TemplateResponse("business-feedback.html", {
             "request": request, "if_manager": if_manager
         })
 
