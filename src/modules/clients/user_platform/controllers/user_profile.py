@@ -180,7 +180,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         
         jti = None
         remaining = None
-        main_user = current_user["accounts"]["main_user"]
+        user_id = current_user["accounts"]["user"]
 
         # Отзываем текущий refresh-токен
         if refresh_token:
@@ -194,8 +194,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             try:
                 remaining = await db_conn.execute_query("""
                     DELETE FROM auth.user_accounts
-                    WHERE main_user_id = $1 AND session_jti = $2;
-                """, params=(main_user, jti))
+                    WHERE user_id = $1 AND session_jti = $2;
+                """, params=(user_id, jti))
             except Exception as e:
                 logging.error(f"Ошибка удаления связи личного аккаунта {jti}: {e}")
 

@@ -74,6 +74,14 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
         mgr = json.loads(raw_mgr) if isinstance(raw_mgr, str) else raw_mgr
         manager_id = mgr.get("manager_id")
 
+        # # 1) декодим старый jti
+        # old_jti = None
+        # if refresh_token:
+        #     try:
+        #         old_jti = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM]).get("jti")
+        #     except jwt.PyJWTError:
+        #         pass
+
         # Устанавливаем главный user_id и session_jti
         if current_user:
             main_user_id = main_user_id or current_user["accounts"]["main_user"]
@@ -129,6 +137,16 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
                             ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
                         """, main_user_id, user_id, session_jti)
 
+                    # # скопировать все связи user_accounts с old_jti → new_jti
+                    # await conn.execute("""
+                    #     INSERT INTO auth.user_accounts (
+                    #         main_user_id, account_type, account_id, session_jti)
+                    #     SELECT main_user_id, account_type, account_id, $1
+                    #     FROM auth.user_accounts
+                    #     WHERE session_jti = $2
+                    #     ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
+                    # """, payload.get("jti"), session_jti)
+                
                     logging.info(f"Успешная авторизация: business_id={business_id}, business_phone={business_phone}")
         except Exception as e:
             logging.error(f"Ошибка в транзакции авторизации: {e}")

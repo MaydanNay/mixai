@@ -109,7 +109,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                 CASE WHEN account_type = 'user' THEN 0 ELSE 1 END, account_id
         """, params=(main_user,),)
         
-        # Если остались — автоматически переключаем на первый
+        # Если остались - автоматически переключаем на первый
         if remaining:
             next_role, next_id = remaining[0]["account_type"], remaining[0]["account_id"]
             return await _switch_role(

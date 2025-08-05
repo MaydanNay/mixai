@@ -2,6 +2,7 @@ import io
 import os
 import uuid
 import logging
+import aiofiles
 from PIL import Image
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -75,11 +76,8 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         user_id = current_user.get("user_id")
         logging.info(f"Обновление профиля для user_id: {user_id}")
 
-        # Получение текущих путей изображений
-        current_cover = current_user.get("user_profile_cover_image") if current_user.get("user_profile_cover_image") else None
-        current_avatar = current_user.get("user_profile_avatar_image") if current_user.get("user_profile_avatar_image") else None
-
         # Обработка и сохранение обложки с сжатием и конвертацией в WebP
+        current_cover = current_user.get("user_profile_cover_image") if current_user.get("user_profile_cover_image") else None
         if cover_image:
             try:
                 # Чтение содержимого файла
@@ -90,19 +88,15 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                 if image.mode != "RGB":
                     image = image.convert("RGB")
 
-                # Если разрешение превышает 3840×2160, уменьшаем в 6 раза
+                # Если разрешение превышает - уменьшаем
                 if image.width > 3840 or image.height > 2160:
                     new_width = image.width // 4
                     new_height = image.height // 4
                     image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
-
-                # Если разрешение превышает 2560×1440, уменьшаем в 4 раза
                 elif image.width > 2560 or image.height > 1440:
                     new_width = image.width // 3
                     new_height = image.height // 3
                     image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
-
-                # Если разрешение превышает 1280x720, уменьшаем в 2 раза
                 elif image.width > 1280 or image.height > 720:
                     new_width = image.width // 2
                     new_height = image.height // 2
@@ -118,14 +112,16 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                 cover_image_full = os.path.join(UPLOAD_DIR, cover_image_filename)
 
                 # Записываем результат на диск
-                with open(cover_image_full, "wb") as f:
-                    f.write(output_buffer.read())
+                async with aiofiles.open(cover_image_full, "wb") as f:
+                    await f.write(output_buffer.read())
+
                 current_cover = f"/uploads_business/{cover_image_filename}"
             except Exception as e:
                 logging.error(f"Ошибка при сохранении обложки: {str(e)}")
                 raise HTTPException(status_code=500, detail=f"Ошибка при сохранении обложки: {str(e)}")
 
         # Обработка и сохранение аватара с изменением размера до 200x200 и конвертацией в WebP
+        current_avatar = current_user.get("user_profile_avatar_image") if current_user.get("user_profile_avatar_image") else None
         if avatar_image:
             try:
                 avatar_bytes = await avatar_image.read()
@@ -135,13 +131,11 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                 if image.mode != "RGB":
                     image = image.convert("RGB")
 
-                # Если разрешение превышает 1080x1080, уменьшаем в 4 раза
+                # Если разрешение превышает - уменьшаем
                 if image.width > 1080 or image.height > 1080:
                     new_width = image.width // 4
                     new_height = image.height // 4
                     image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
-
-                # Если разрешение превышает 512x512, уменьшаем в 2 раза
                 elif image.width > 512 or image.height > 512:
                     new_width = image.width // 2
                     new_height = image.height // 2
@@ -157,8 +151,9 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                 avatar_image_full = os.path.join(UPLOAD_DIR, avatar_image_filename)
                 
                 # Записываем результат на диск
-                with open(avatar_image_full, "wb") as f:
-                    f.write(output_buffer.read())
+                async with aiofiles.open(avatar_image_full, "wb") as f:
+                    await f.write(output_buffer.read())
+
                 current_avatar = f"/uploads_business/{avatar_image_filename}"
             except Exception as e:
                 logging.error(f"Ошибка при сохранении аватара: {str(e)}")
@@ -173,20 +168,19 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         accounts = current_user["accounts"]
 
-        # Генерация токена доступа
-        jti = str(uuid.uuid4())
-        token_data = {
-            "phone": phone,
-            "mxr": mxr,
-            "jti": jti,
-            "active_role": role,
-            "accounts": accounts
-        }
-        access_token = create_access_token(token_data)
-        refresh_token = create_refresh_token(token_data)
+        # # Генерация токена доступа
+        # jti = str(uuid.uuid4())
+        # token_data = {
+        #     "phone": phone,
+        #     "mxr": mxr,
+        #     "jti": jti,
+        #     "active_role": role,
+        #     "accounts": accounts
+        # }
+        # access_token = create_access_token(token_data)
+        # refresh_token = create_refresh_token(token_data)
 
         try:
-            # Отправляем запрос на обновление данных в БД
             await db_conn.execute_query("""
                 UPDATE role.users
                 SET mxr = $2,
@@ -208,9 +202,9 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                 manager_fullname, manager_whatsapp, manager_telegram, manager_phone), fetch=False)
             
             # Сохранение куки
-            await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+            # await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
             
-            return JSONResponse(content={"message": "Профиль успешно обновлён"}, headers=response.headers)
+            return JSONResponse(content={"message": "Профиль успешно обновлён"})
         except Exception as e:
             logging.error(f"Ошибка базы данных: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
@@ -226,7 +220,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         user_id = current_user.get("user_id")
 
         # Проверяем, существует ли бизнес с таким ID
-        if await db_conn.execute_query("""
+        if not await db_conn.execute_query("""
             SELECT 1 FROM role.users WHERE user_id = $1
         """, (user_id,)):
             raise HTTPException(status_code=404, detail="Профиль не найден")
@@ -252,7 +246,7 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         user_id = current_user.get("user_id")        
         
         # Проверяем, существует ли бизнес с таким ID
-        if await db_conn.execute_query("""
+        if not await db_conn.execute_query("""
             SELECT 1 FROM role.users WHERE user_id = $1
         """, (user_id,)):
             raise HTTPException(status_code=404, detail="Профиль не найден")
