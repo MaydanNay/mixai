@@ -26,17 +26,6 @@
     margin: 0;
 }
 
-/* .current-users-section .user-entry {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background-color: #1C1C1C;
-    border: 1px solid #252525;
-    border-radius: 30px;
-    padding: 14px 16px;
-    margin-bottom: 12px;
-} */
-
 .current-users-section .user-entry {
     background-color: #1C1C1C;
     border: 1px solid #252525;
@@ -84,6 +73,214 @@
     display: flex;
     align-items: center;
 }
+
+
+
+
+
+
+/* Модальное окно виджета */
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.6);
+  z-index: 1000;
+}
+.modal-content {
+  background: #1C1C1C;
+  border-radius: 8px;
+  width: 320px;
+  padding: 20px;
+  color: #CDCDCD;
+  position: relative;
+}
+.modal-close {
+  position: absolute;
+  top: 10px; right: 10px;
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #CDCDCD;
+  cursor: pointer;
+}
+.widget-cover {
+  width: 100%;
+  height: 100px;
+  background-size: cover;
+  background-position: center;
+  border-radius: 6px 6px 0 0;
+}
+.widget-avatar-container {
+  text-align: center;
+  margin-top: -30px;
+}
+.widget-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid #1C1C1C;
+}
+.widget-info {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.widget-info h3 {
+  margin-bottom: 8px;
+}
+.widget-info p {
+  margin: 4px 0;
+}
+.widget-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.disable-btn {
+  background: none;
+  border: 1px solid #953636;
+  color: #953636;
+}
+.disable-btn:hover {
+  background: #953636;
+  color: #fff;
+}
+
+
+/* === Мини-модалка по образцу user-profile === */
+
+#user-widget-modal .modal-content {
+  position: relative;
+  background-color: #101010;
+  border-radius: 30px;
+  width: 90%;
+  max-width: 320px;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding-top: 0; /* весь отступ руками ниже */
+}
+
+#user-widget-modal .widget-cover {
+  width: 100%;
+  height: 150px;              /* чуть меньше, чем 230px в профиле */
+  background-color: #565656;  /* если нет картинки */
+  background-size: cover;
+  background-position: center;
+  z-index: 1;
+}
+
+/* контейнер «основного контента» (скруглённый белый фон) */
+#user-widget-modal .main-content {
+  position: relative;
+  background-color: #101010;
+  border-radius: 30px 30px 0 0;
+  margin-top: -20px; /* накрывает нижнюю часть cover */
+  padding: 60px 20px 20px; /* сверху пространство под аватар */
+  box-sizing: border-box;
+  z-index: 2;
+}
+
+/* аватар */
+#user-widget-modal .widget-avatar-container {
+  position: absolute;
+  top: 110px;  /* cover 150px минус половина аватара */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
+#user-widget-modal .widget-avatar {
+  width: 80px;   /* меньше 120px */
+  height: 80px;
+  border-radius: 50%;
+  background-color: #565656;
+  border: 3px solid #101010;
+  object-fit: cover;
+}
+
+/* инфо-блок */
+#user-widget-modal .widget-info {
+  text-align: center;
+  color: #CDCDCD;
+  padding: 0 20px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+#user-widget-modal .widget-info h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+#user-widget-modal .widget-info p {
+  display: flex;
+  justify-content: space-between;
+  background-color: #1C1C1C;
+  border: 1px solid #252525;
+  border-radius: 40px;
+  padding: 12px 16px;
+  margin: 6px 0;
+  font-weight: 600;
+}
+
+#user-widget-modal .widget-info p span:last-child {
+  font-weight: 500;
+}
+
+/* кнопки */
+#user-widget-modal .widget-actions {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 20px 20px;
+  gap: 10px;
+}
+
+#user-widget-modal .widget-actions .action-btn {
+  flex: 1;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 30px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+#user-widget-modal .widget-actions .action-btn:hover {
+  transform: translateY(-1px);
+}
+
+#user-widget-modal .widget-actions .disable-btn {
+  background: none;
+  border: 1px solid #953636;
+  color: #953636;
+}
+
+#user-widget-modal .widget-actions .disable-btn:hover {
+  background: #953636;
+  color: #fff;
+}
+
+/* крестик закрытия */
+#user-widget-modal .modal-close {
+  position: absolute;
+  top: 10px; right: 10px;
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #CDCDCD;
+  cursor: pointer;
+  z-index: 4;
+}
+
+
+
 
 /* Адаптивные отступы */
 @media (max-width: 400px) {

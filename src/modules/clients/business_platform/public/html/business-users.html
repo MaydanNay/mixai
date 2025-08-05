@@ -30,7 +30,6 @@
             {% if business_users %}
                 <ul class="user-list">
                     {% for u in business_users %}
-                        <p>{{ u.fullname }}</p>
                         <li class="user-entry">
                             <span class="role-tag">
                                 {% if u.is_owner %}
@@ -39,7 +38,7 @@
                                     Сотрудник
                                 {% endif %}
                             </span>
-                            <span class="user-phone">{{ u.phone }}</span>
+                            <span class="user-phone">{{ u.fullname }}</span>
                             
                             <form class="remove-user-form" action="/business/users/remove" method="post" onsubmit="return confirm('Удалить пользователя {{ u.phone }}?');">
                                 <input type="hidden" name="user_id" value="{{ u.user_id }}">
@@ -53,6 +52,28 @@
             {% endif %}
         </section>
     </div>
+
+    <!-- Модальное окно-виджет -->
+    <div id="user-widget-modal" class="modal">
+        <div class="modal-content">
+            <button type="button" class="modal-close">&times;</button>
+            <div class="widget-cover" style="background-image: url('');"></div>
+            <div class="widget-avatar-container">
+                <img class="widget-avatar" src="" alt="Avatar">
+            </div>
+            <div class="widget-info">
+                <h3 class="widget-username"></h3>
+                <p><strong>Телефон:</strong> <span class="widget-phone"></span></p>
+                <p><strong>Email:</strong> <span class="widget-email"></span></p>
+                <p><strong>Город:</strong> <span class="widget-city"></span></p>
+            </div>
+            <div class="widget-actions">
+                <button type="button" id="widget-go" class="action-btn">Перейти на страницу</button>
+                <button type="button" id="widget-disable" class="action-btn disable-btn">Запретить доступ</button>
+            </div>
+        </div>
+    </div>
+
 {% endblock %}
 
 {% block extra_js %}

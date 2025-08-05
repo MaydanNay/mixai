@@ -4,6 +4,7 @@ import uuid
 import json
 import logging
 from jwt import PyJWTError
+from fastapi.responses import JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, Form, Request, HTTPException, Response
@@ -438,3 +439,96 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=500, detail="Не удалось удалить пользователя")
 
         return RedirectResponse(url="/business/users", status_code=303)
+    
+
+
+
+
+    @business_router.get("/business/users/{user_id}/json")
+    async def get_business_user_json(
+        user_id: str,
+        current_user: dict = Depends(get_current_entity)
+    ):
+        # только для бизнес-ролей
+        if not current_user or current_user["active_role"] != "business":
+            raise HTTPException(status_code=403, detail="Нет доступа")
+
+        business_id = current_user["business_id"]
+        row = await db_conn.execute_query("""
+            SELECT 
+                bu.fullname       AS username,
+                u.user_email      AS email,
+                u.user_city       AS city,
+                u.user_phone      AS phone,
+                u.user_profile_avatar_image  AS avatar_url,
+                u.user_profile_cover_image   AS cover_image
+            FROM role.business_users bu
+            JOIN role.users u ON u.user_id = bu.user_id
+            WHERE bu.business_id = $1 AND bu.user_id = $2
+            LIMIT 1
+        """, params=(business_id, user_id))
+
+        if not row:
+            raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+        user = row[0]
+        return JSONResponse({
+            "username":    user["username"],
+            "email":       user["email"]    or "",
+            "city":        user["city"]     or "",
+            "phone":       user["phone"]    or "",
+            "avatar_url":  user["avatar_url"] or "/common/images/default-avatar.svg",
+            "cover_image": user["cover_image"] or ""
+        })
+
+
+    @business_router.post("/business/users/{user_id}/disable")
+    async def disable_business_user(
+        user_id: str,
+        current_user: dict = Depends(get_current_entity)
+    ):
+        if not current_user or current_user["active_role"] != "business":
+            raise HTTPException(status_code=403, detail="Нет доступа")
+
+        business_id = current_user["business_id"]
+
+        # проверяем, что этот пользователь в нашей бизнес-группе
+        exists = await db_conn.execute_query("""
+            SELECT 1 FROM role.business_users 
+            WHERE business_id = $1 AND user_id = $2
+        """, params=(business_id, user_id))
+        if not exists:
+            raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+        # отзываем все токены этого пользователя
+        await db_conn.execute_query("""
+            UPDATE auth.refresh_tokens 
+            SET revoked = TRUE 
+            WHERE user_id = $1
+        """, params=(user_id,), fetch=False)
+
+        # удаляем из бизнес-группы и сбрасываем флаг is_business
+        async with (await db_conn.init_db_pool()).acquire() as conn:
+            async with conn.transaction():
+                await conn.execute("""
+                    DELETE FROM role.business_users 
+                    WHERE business_id = $1 AND user_id = $2
+                """, business_id, user_id)
+                await conn.execute("""
+                    UPDATE role.users
+                    SET is_business = FALSE,
+                        business_id = NULL,
+                        business_owner_phone = NULL
+                    WHERE user_id = $1
+                """, user_id)
+
+                # убираем у main_user связь для переключения
+                main_user = current_user["accounts"]["main_user"]
+                await conn.execute("""
+                    DELETE FROM auth.user_accounts 
+                    WHERE main_user_id = $1 
+                    AND account_type = 'user' 
+                    AND account_id = $2
+                """, main_user, user_id)
+
+        return JSONResponse({"detail": "ok"})
