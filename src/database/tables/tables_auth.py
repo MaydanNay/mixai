@@ -99,6 +99,10 @@ async def setup_tables_auth(db_conn):
         CREATE INDEX ON auth.account_delete_tokens (user_id);
     """)
     await db_conn.execute_query("""
+        DROP TRIGGER IF EXISTS trg_account_delete_tokens_updated_at
+            ON auth.account_delete_tokens;
+    """)
+    await db_conn.execute_query("""
         CREATE TRIGGER trg_account_delete_tokens_updated_at
             BEFORE UPDATE ON auth.account_delete_tokens
             FOR EACH ROW
