@@ -200,7 +200,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 remaining = await conn.fetch("""
                     DELETE FROM auth.user_accounts
                     WHERE account_id = $1 AND session_jti = $2;
-                    RETURNING account_type, account_id;
+                    RETURNING account_type, account_id
                 """, user_id, jti)
 
         # Если есть куда «переключиться», используем общий _switch_role
