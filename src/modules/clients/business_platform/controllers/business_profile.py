@@ -329,10 +329,9 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                         user_id = str(uuid.uuid4())
                         await conn.execute("""
                             INSERT INTO role.users (
-                                user_id, role, is_business, business_id,
-                                user_phone, business_owner_phone, user_password)
-                            VALUES ($1, 'user', TRUE, $2, $3, $4, '')
-                        """, user_id, business_id, owner_phone, owner_phone)
+                                user_id, role, is_business, business_id, business_owner_phone)
+                            VALUES ($1, 'user', TRUE, $2, $3)
+                        """, user_id, business_id, owner_phone)
 
                     # Обновляем запись в role.businesses
                     await conn.execute("""

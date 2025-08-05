@@ -186,15 +186,15 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         if refresh_token:
             payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
             jti = payload.get("jti")
-            if jti:
-                await revoke_refresh_token(jti)
+            # if jti:
+            #     await revoke_refresh_token(jti)
 
         # Удаляем из auth.user_accounts все записи по session_jti
-        if jti:
+        # if jti:
             try:
                 remaining = await db_conn.execute_query("""
                     DELETE FROM auth.user_accounts
-                    WHERE user_id = $1 AND session_jti = $2;
+                    WHERE account_id = $1 AND session_jti = $2;
                 """, params=(user_id, jti))
             except Exception as e:
                 logging.error(f"Ошибка удаления связи личного аккаунта {jti}: {e}")
@@ -203,9 +203,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         if remaining:
             next_role = remaining[0]["account_type"]
             next_id = remaining[0]["account_id"]
-            return await _switch_role(
-                current_user, refresh_token, next_role, next_id,
-            )
+            return await _switch_role(current_user, refresh_token, next_role, next_id)
         
         # Чистим куки и выходим полностью
         redirect_response = RedirectResponse(url="/login", status_code=302)
@@ -228,6 +226,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         # Проверка и удаление самого личного аккаунта
         jti = None
         main_user = current_user["accounts"]["main_user"]
+        user = current_user["accounts"]["user"]
         user_id = current_user.get("user_id")
         if not user_id:
             raise HTTPException(status_code=400, detail="Нет данных для удаления аккаунта")
@@ -237,12 +236,10 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             try:
                 payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
                 jti = payload.get("jti")
-                if jti:
-                    await revoke_refresh_token(jti)
-                    await db_conn.execute_query("""
-                        DELETE FROM auth.user_accounts
-                        WHERE main_user_id = $1 AND session_jti = $2;
-                    """, params=(main_user, jti))
+                await db_conn.execute_query("""
+                    DELETE FROM auth.user_accounts
+                    WHERE account_id = $1 AND session_jti = $2;
+                """, params=(user, jti))
             except PyJWTError:
                 pass
 
@@ -259,6 +256,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         try:
             async with (await db_conn.init_db_pool()).acquire() as conn:
                 async with conn.transaction():
+
                     # Удаляем страничку mixlink
                     await conn.execute("""
                         DELETE FROM mxr.mixlink WHERE user_id = $1
@@ -281,6 +279,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                     await conn.execute("""
                         DELETE FROM role.users WHERE user_id = $1
                     """, user_id,)
+
         except Exception as e:
             logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")

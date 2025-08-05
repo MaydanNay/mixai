@@ -11,7 +11,7 @@ CREATE_users_TABLE = """
         user_phone VARCHAR(20) UNIQUE,
         user_email VARCHAR(255),
         user_city VARCHAR(100),
-        user_password TEXT NOT NULL,
+        user_password TEXT,
         user_profile_avatar_image TEXT,
         user_profile_cover_image TEXT,
         user_profile_cover_position TEXT DEFAULT '0px 0px',
