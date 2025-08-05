@@ -199,18 +199,18 @@ async def setup_tables_role(db_conn):
             is_owner BOOLEAN NOT NULL DEFAULT FALSE,
                                 
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
                                 
-            PRIMARY KEY (user_id, business_id);
         );
     """)
     # для быстрого поиска по бизнесу
     await db_conn.execute_query("""
         CREATE INDEX IF NOT EXISTS idx_business_users_business 
-            ON role.business_users(business_id);
+            ON role.business_users(business_id)
     """)
+
     await db_conn.execute_query("""
         ALTER TABLE role.business_users
-            ADD PRIMARY KEY (user_id, business_id);
+        ADD PRIMARY KEY (user_id, business_id)
     """)
     logging.debug(f'Все таблицы в схеме "role" успешно созданы.')
