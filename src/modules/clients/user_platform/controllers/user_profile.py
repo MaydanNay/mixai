@@ -185,20 +185,32 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         except Exception:
             jti = None
 
-        user_account_id = current_user["accounts"]["user"]
+        # Если не удалось получить jti — полный logout
+        if not jti:
+            redirect_response = RedirectResponse(url="/login", status_code=302)
+            redirect_response.delete_cookie("access_token")
+            redirect_response.delete_cookie("refresh_token")
+            redirect_response.delete_cookie("role")
+
+            return redirect_response
+    
+        user_id = current_user["accounts"]["user"]
 
         # Если переключаться некуда - удаляем свою запись и отзыв токена
         pool = await db_conn.init_db_pool()
         async with pool.acquire() as conn:
             async with conn.transaction():
-                if jti:
-                    await revoke_refresh_token(jti)
 
+                # Отзываем старый токен
+                await revoke_refresh_token(jti)
+            
+                # Удаляем этот аккаунт из сессии
                 await conn.execute("""
                     DELETE FROM auth.user_accounts
                     WHERE account_id = $1 AND session_jti = $2
-                """, user_account_id, jti)
+                """, user_id, jti)
 
+                # Проверяем, остался ли ещё кто-то в этой сессии
                 rows = await conn.fetch("""
                     SELECT account_type, account_id
                     FROM auth.user_accounts
@@ -206,20 +218,27 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                     ORDER BY created_at ASC
                     LIMIT 1
                 """, jti)
+    
+        # Если никого не осталось — полный logout
+        if not rows:
+            redirect_response = RedirectResponse(url="/login", status_code=302)
+            redirect_response.delete_cookie("access_token")
+            redirect_response.delete_cookie("refresh_token")
+            redirect_response.delete_cookie("role")
 
-        # Если нашли, переключаемся не трогая ещё таблицу
-        if rows:
-            next_role = rows[0]["account_type"]
-            next_id = rows[0]["account_id"]
-            return await _switch_role(current_user, refresh_token, next_role, next_id)
+            return redirect_response
+    
+        # 5. Подчищаем current_user
+        next_id = rows[0]["account_id"]
+        current_user["personal_accounts"] = [
+            a for a in current_user["personal_accounts"]
+            if str(a["user_id"]) != str(user_id)
+        ]
+        current_user["accounts"].pop("user", None)
 
-        # Чистим куки и выходим полностью
-        redirect_response = RedirectResponse(url="/login", status_code=302)
-        redirect_response.delete_cookie("access_token")
-        redirect_response.delete_cookie("refresh_token")
-        redirect_response.delete_cookie("role")
+        return await _switch_role(current_user, refresh_token, "user", next_id)
 
-        return redirect_response
+
 
     @user_router.post("/delete")
     async def delete_user_account(
