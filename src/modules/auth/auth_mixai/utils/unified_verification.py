@@ -61,6 +61,16 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     new_refresh = create_refresh_token(new_payload)
     await store_refresh_token(new_payload)
 
+    # скопировать все связи user_accounts с old_jti → new_jti
+    await db_conn.execute_query("""
+        INSERT INTO auth.user_accounts (
+            main_user_id, account_type, account_id, session_jti)
+        SELECT main_user_id, account_type, account_id, $1
+        FROM auth.user_accounts
+        WHERE session_jti = $2
+        ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
+    """, params=(new_jti, old_jti))
+
     # Ставим новые куки в ответ
     await set_cookies(response, {"access_token": new_access, "refresh_token": new_refresh, "role": role})
     

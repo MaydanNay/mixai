@@ -3,8 +3,8 @@ import jwt
 import uuid
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Cookie, Form, Request, Depends
 from fastapi.security import OAuth2PasswordRequestForm
+from fastapi import APIRouter, Cookie, Form, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
