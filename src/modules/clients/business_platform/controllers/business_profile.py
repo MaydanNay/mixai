@@ -30,26 +30,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         personal_accounts = current_user.get("personal_accounts", [])
         business_accounts = current_user.get("business_accounts", [])
 
-        # # Парсим manager
-        # raw_manager = current_user.get("manager")
-        # if isinstance(raw_manager, str):
-        #     try:
-        #         manager = json.loads(raw_manager)
-        #     except json.JSONDecodeError:
-        #         logging.error(f"Не удалось распарсить manager JSON: {raw_manager}")
-        #         manager = {}
-        # else:
-        #     manager = raw_manager or {}
-            
-        # manager_fullname = manager.get("manager_fullname") or ""
-        # manager_whatsapp = manager.get("manager_whatsapp") or ""
-        # manager_telegram = manager.get("manager_telegram") or ""
-        # manager_phone = manager.get("manager_phone") or ""
-        # if_manager = bool(manager)
-
-        logging.info(f"▶️ personal_accounts = {personal_accounts}")
-        logging.info(f"▶️ business_accounts = {business_accounts}")
-
         return templates.TemplateResponse("business-profile.html", {
             "request": request,
             "username": current_user.get("business_name") or "Укажите название бизнеса",
@@ -70,11 +50,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
 
             "business_owner_phone": current_user.get("business_owner_phone") or "",
             "has_business_owner": bool(current_user.get("business_owner_phone")),
-
-            # "manager_fullname": manager_fullname,
-            # "manager_whatsapp": manager_whatsapp,
-            # "manager_telegram": manager_telegram,
-            # "manager_phone": manager_phone
         })
 
     @business_router.get("/business/profile-data")
@@ -292,8 +267,8 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
-        business_id = current_user.get("business_id")
         # Получаем всех пользователей (владельцев и сотрудников)
+        business_id = current_user.get("business_id")
         users = await db_conn.execute_query("""
             SELECT bu.user_id, bu.phone, bu.is_owner, u.is_business, u.business_owner_phone
             FROM role.business_users bu
@@ -318,13 +293,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user or current_user["active_role"] != "business":
             raise HTTPException(status_code=403, detail="Нет доступа")
 
-        # # Отзываем текущий refresh-токен
-        # if refresh_token:
-        #     payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-        #     jti = payload.get("jti")
-        #     if jti:
-        #         await revoke_refresh_token(jti)
-
         # Отзываем текущий refresh-токен
         jti = None
         if refresh_token:
@@ -345,46 +313,52 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             SELECT user_id FROM role.users WHERE user_phone = $1
         """, params=(owner_phone,))
 
+        pool = await db_conn.init_db_pool()
         try:
-            if existing:
-                user_id = existing[0]["user_id"]
-                await db_conn.execute_query("""
-                    UPDATE role.users
-                    SET is_business = TRUE, business_id = $1, business_owner_phone = $2
-                    WHERE user_id = $3
-                """, params=(business_id, owner_phone, user_id), fetch=False)
-            else:
-                user_id = str(uuid.uuid4())
-                await db_conn.execute_query("""
-                    INSERT INTO role.users (
-                        user_id, role, is_business, business_id,
-                        user_phone, business_owner_phone, user_password)
-                    VALUES ($1, 'user', TRUE, $2, $3, $4, '')
-                """, params=(user_id, business_id, owner_phone, owner_phone), fetch=False)
+            async with pool.acquire() as conn:
+                async with conn.transaction():
+                    
+                    # Обновляем или создаем владельца бизнеса
+                    if existing:
+                        user_id = existing[0]["user_id"]
+                        await conn.execute("""
+                            UPDATE role.users
+                            SET is_business = TRUE, business_id = $1, business_owner_phone = $2
+                            WHERE user_id = $3
+                        """, business_id, owner_phone, user_id)
+                    else:
+                        user_id = str(uuid.uuid4())
+                        await conn.execute("""
+                            INSERT INTO role.users (
+                                user_id, role, is_business, business_id,
+                                user_phone, business_owner_phone, user_password)
+                            VALUES ($1, 'user', TRUE, $2, $3, $4, '')
+                        """, user_id, business_id, owner_phone, owner_phone)
 
-            # Обновляем запись в role.businesses
-            await db_conn.execute_query("""
-                UPDATE role.businesses
-                SET user_id = $2, business_owner_name = $3, business_owner_phone = $4
-                WHERE business_id = $1
-            """, params=(business_id, user_id, owner_name, owner_phone), fetch=False)
+                    # Обновляем запись в role.businesses
+                    await conn.execute("""
+                        UPDATE role.businesses
+                        SET user_id = $2, business_owner_name = $3, business_owner_phone = $4
+                        WHERE business_id = $1
+                    """, business_id, user_id, owner_name, owner_phone)
 
-            # Добавляем в role.business_users
-            await db_conn.execute_query("""
-                INSERT INTO role.business_users (
-                    user_id, business_id, phone, is_owner)
-                VALUES ($1, $2, $3, TRUE)
-                ON CONFLICT (user_id, business_id) DO UPDATE
-                    SET phone = EXCLUDED.phone, is_owner = TRUE
-            """, params=(user_id, business_id, owner_phone), fetch=False)
+                    # Добавляем в role.business_users
+                    await conn.execute("""
+                        INSERT INTO role.business_users (
+                            user_id, business_id, phone, is_owner)
+                        VALUES ($1, $2, $3, TRUE)
+                        ON CONFLICT (user_id, business_id) DO UPDATE
+                            SET phone = EXCLUDED.phone, is_owner = TRUE
+                    """, user_id, business_id, owner_phone)
 
-            # Связываем в auth.user_accounts, чтобы можно было переключаться
-            await db_conn.execute_query("""
-                INSERT INTO auth.user_accounts (
-                    main_user_id, account_type, account_id, session_jti)
-                VALUES ($1, 'user', $2, $3)
-                ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING
-            """, params=(main_user, user_id, jti), fetch=False)
+                    # Связываем в auth.user_accounts, чтобы можно было переключаться
+                    await conn.execute("""
+                        INSERT INTO auth.user_accounts (
+                            main_user_id, account_type, account_id, session_jti)
+                        VALUES ($1, 'user', $2, $3)
+                        ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING
+                    """, main_user, user_id, jti)
+
         except Exception as e:
             logging.error(f"Ошибка при добавлении владельца бизнеса: {e}")
             raise HTTPException(status_code=500, detail="Не удалось добавить владельца")
@@ -410,24 +384,38 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         if not owner_check:
             raise HTTPException(status_code=404, detail="Пользователь не найден")
 
+        # Отзываем все refresh-токены этого пользователя
         try:
-            # Удаляем из role.business_users
             await db_conn.execute_query("""
-                DELETE FROM role.business_users WHERE business_id = $1 AND user_id = $2
-            """, params=(business_id, user_id), fetch=False)
-
-            # Сбрасываем флаг is_business в role.users
-            await db_conn.execute_query("""
-                UPDATE role.users
-                SET is_business = FALSE, business_id = NULL, business_owner_phone = NULL
-                WHERE user_id = $1
+                UPDATE auth.refresh_tokens SET revoked = TRUE WHERE user_id = $1
             """, params=(user_id,), fetch=False)
+        except Exception as e:
+            logging.warning(f"Не удалось отозвать refresh токены для {user_id}: {e}")
 
-            # Удаляем связь в auth.user_accounts
-            await db_conn.execute_query("""
-                DELETE FROM auth.user_accounts
-                WHERE main_user_id = $1 AND account_type = 'user' AND account_id = $2
-            """, params=(main_user, user_id), fetch=False)
+        # Удаляем пользователя в одной транзакции
+        pool = await db_conn.init_db_pool()
+        try:
+            async with pool.acquire() as conn:
+                async with conn.transaction():
+
+                    # Удаляем из role.business_users
+                    await conn.execute("""
+                        DELETE FROM role.business_users WHERE business_id = $1 AND user_id = $2
+                    """, business_id, user_id)
+
+                    # Сбрасываем флаг is_business в role.users
+                    await conn.execute("""
+                        UPDATE role.users
+                        SET is_business = FALSE, business_id = NULL, business_owner_phone = NULL
+                        WHERE user_id = $1
+                    """, user_id)
+
+                    # Удаляем связь в auth.user_accounts
+                    await conn.execute("""
+                        DELETE FROM auth.user_accounts
+                        WHERE main_user_id = $1 AND account_type = 'user' AND account_id = $2
+                    """, main_user, user_id)
+
         except Exception as e:
             logging.error(f"Ошибка при удалении пользователя бизнеса: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить пользователя")
