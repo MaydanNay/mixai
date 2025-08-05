@@ -10,6 +10,12 @@
     <link rel="stylesheet" href="/user/css/switch-account.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <style>
+        #send-code {
+            max-width: 200px;
+            justify-content: center;
+            margin-bottom: 60px;
+            margin-top: 30px;
+        }
         .h3-confirmation {
             color: #1c1c1c;
             font-size: 15px;
@@ -305,7 +311,7 @@
                         {% else %}
                             <input type="email" id="delete-email" placeholder="Введите ваш e-mail">
                         {% endif %}
-                        <button class="action-button">Отправить код</button>
+                        <button id="send-code">Отправить код</button>
 
                         <div id="code-section" style="display:none;">
                             <input type="text" id="delete-code-input" maxlength="6" placeholder="Код">
