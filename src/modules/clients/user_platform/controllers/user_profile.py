@@ -298,10 +298,16 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
             raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
 
-        # Если остались аккаунты - переключаемся
+        # Подчищаем current_user и переключаемся
         if remaining:
             next_role = remaining[0]["account_type"]
             next_id = remaining[0]["account_id"]
+            current_user["personal_accounts"] = [
+                a for a in current_user["personal_accounts"]
+                if str(a["user_id"]) != str(user_id)
+            ]
+            current_user["accounts"]["user"] = str(next_id)
+
             return await _switch_role(current_user, refresh_token, next_role, next_id)
         
         # Иначе - очищаем куки и редиректим на авторизацию

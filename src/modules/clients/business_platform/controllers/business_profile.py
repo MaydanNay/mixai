@@ -213,7 +213,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                     # Сбрасываем флаг у пользователя
                     await conn.execute("""
                         UPDATE role.users
-                        SET is_business = FALSE, business_id = NULL, business_owner_name = NULL, business_owner_phone = NULL,
+                        SET is_business = FALSE, business_id = NULL, business_owner_name = NULL, business_owner_phone = NULL
                         WHERE business_id = $1;
                     """, business_id,)
 
