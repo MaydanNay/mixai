@@ -180,24 +180,27 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         
         jti = None
         remaining = None
-        user_id = current_user["accounts"]["user"]
 
-        # Отзываем текущий refresh-токен
+        # получаем JTI из cookie
         if refresh_token:
+            logging.info(f"\n\n\n --- refresh_token есть --- \n\n\n")
             payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
             jti = payload.get("jti")
-            # if jti:
-            #     await revoke_refresh_token(jti)
+        user_id = current_user["accounts"]["user"]
+
+        # Отзываем токен в БД
+        if jti:
+            await revoke_refresh_token(jti)
 
         # Удаляем из auth.user_accounts все записи по session_jti
-        # if jti:
-            try:
-                remaining = await db_conn.execute_query("""
-                    DELETE FROM auth.user_accounts
-                    WHERE account_id = $1 AND session_jti = $2;
-                """, params=(user_id, jti))
-            except Exception as e:
-                logging.error(f"Ошибка удаления связи личного аккаунта {jti}: {e}")
+        try:
+            remaining = await db_conn.execute_query("""
+                DELETE FROM auth.user_accounts
+                WHERE account_id = $1 AND session_jti = $2;
+                RETURNING account_type, account_id;
+            """, params=(user_id, jti))
+        except Exception as e:
+            logging.error(f"Ошибка удаления связи личного аккаунта {jti}: {e}")
 
         # Если есть куда «переключиться», используем общий _switch_role
         if remaining:
