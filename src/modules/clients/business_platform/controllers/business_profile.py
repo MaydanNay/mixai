@@ -121,6 +121,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                     LIMIT 1
                 """, jti)
 
+        
         # Если никого не осталось — полный logout
         if not rows:
             redirect_response = RedirectResponse(url="/login", status_code=302)
@@ -130,22 +131,22 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
 
             return redirect_response
         
-        # 5. Подчищаем current_user
+        #  Подчищаем current_user
         next_role = rows[0]["account_type"]
         next_id = rows[0]["account_id"]
-        # current_user["personal_accounts"] = [
-        #     a for a in current_user["personal_accounts"]
-        #     if str(a["user_id"]) != str(user_id)
-        # ]
-        # current_user["accounts"].pop("user", None)
-
-        # Если вышли из business - ещё и убираем его
-        # if current_user["accounts"].get("business") == str(business_id):
         current_user["business_accounts"] = [
             a for a in current_user["business_accounts"]
             if str(a["business_id"]) != str(business_id)
         ]
         current_user["accounts"].pop("business", None)
+
+        # Если вышли из business - ещё и убираем его
+        if current_user["accounts"].get("user") == str(business_id):
+            current_user["personal_accounts"] = [
+                a for a in current_user["personal_accounts"]
+                if str(a["user_id"]) != str(business_id)
+            ]
+            current_user["accounts"].pop("user", None)
 
         # И только затем обновляем на следующую активную роль
         current_user["accounts"][next_role] = str(next_id)

@@ -237,13 +237,13 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         ]
         current_user["accounts"].pop("user", None)
 
-        # # Если вышли из business - ещё и убираем его
-        # if current_user["accounts"].get("business") == str(user_id):
-        #     current_user["business_accounts"] = [
-        #         a for a in current_user["business_accounts"]
-        #         if str(a["business_id"]) != str(user_id)
-        #     ]
-        #     current_user["accounts"].pop("business", None)
+        # Если вышли из business - ещё и убираем его
+        if current_user["accounts"].get("business") == str(user_id):
+            current_user["business_accounts"] = [
+                a for a in current_user["business_accounts"]
+                if str(a["business_id"]) != str(user_id)
+            ]
+            current_user["accounts"].pop("business", None)
 
         # И только затем обновляем на следующую активную роль
         current_user["accounts"][next_role] = str(next_id)
