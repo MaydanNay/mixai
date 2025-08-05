@@ -442,7 +442,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         # Проверка email
         email = current_user.get("user_email")
         if not email:
-            return JSONResponse({"detail": "У вас не указан e-mail"}, status_code=400)
+            return JSONResponse({"detail": "Вы не указали или не подтвердили свою почту в профиле"}, status_code=400)
 
         user_id = current_user["accounts"]["user"]
 

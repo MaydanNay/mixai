@@ -35,9 +35,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Закрытие модалки
     document.getElementById('delete-close-btn').addEventListener('click', () => modal.classList.remove('show'));
-    modal.addEventListener('click', e => {
-        if (e.target === modal) modal.classList.remove('show');
-    });
+    // modal.addEventListener('click', e => {
+    //     if (e.target === modal) modal.classList.remove('show');
+    // });
 
     // Активировать кнопку подтв. после ввода 6 цифр
     input.addEventListener('input', () => {
