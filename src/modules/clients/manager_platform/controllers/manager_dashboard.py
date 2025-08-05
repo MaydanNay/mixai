@@ -16,10 +16,6 @@ def manager_dashboard(manager_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как менеджер пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
 
-        # if current_user.get("role") != "manager":
-        #     request.session["error"] = "Вы не менеджер, чтобы получить доступ к кабинету менеджера оставьте заявку в профиле."
-        #     return RedirectResponse(url="/login", status_code=303)
-        
         if current_user.get("is_manager") is None:
             request.session["error"] = "Вы не менеджер, чтобы получить доступ к кабинету менеджера оставьте заявку в профиле."
             return RedirectResponse(url="/profile", status_code=303)
@@ -45,10 +41,11 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         logging.info(f"=== {businesses_list} ===")
         businesses_count = len(businesses_list)
+        businesses_money = ""
 
         return templates.TemplateResponse("manager-dashboard.html", {
             "request": request, "user": current_user, "avatar_image": avatar_image, 
-            "is_owner": is_owner, "businesses_count": businesses_count
+            "is_owner": is_owner, "businesses_count": businesses_count, "businesses_money": businesses_money
         })
     
     @manager_router.get("/manager/businesses", response_class=HTMLResponse)

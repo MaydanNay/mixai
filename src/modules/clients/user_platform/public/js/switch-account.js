@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 window.location.href = role === 'business' ? '/business/profile' : '/profile';
             } catch (err) {
-                alert('Не удалось переключить аккаунт. Попробуйте позже.');
+                showNotification('Не удалось переключить аккаунт. Попробуйте позже.');
             }
         });
     });

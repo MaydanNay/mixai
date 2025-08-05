@@ -23,7 +23,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_entity)):
         """Редактирование настроек агента"""
         if current_user is None:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
         
@@ -65,7 +65,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         current_user: dict = Depends(get_current_entity)
     ):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
 
@@ -129,7 +129,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
     async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
         """Управление навыками агента"""
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
         

@@ -123,7 +123,7 @@ def chat(mixs_router: APIRouter, templates):
     @mixs_router.get("/business/api/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
         agent_id = str(current_user.get("agent_id"))
@@ -140,7 +140,7 @@ def chat(mixs_router: APIRouter, templates):
     @mixs_router.get("/business/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
         role = current_user.get("role")
@@ -358,7 +358,7 @@ def chat(mixs_router: APIRouter, templates):
     @mixs_router.websocket("/ws/business")
     async def websocket_endpoint(request: Request, websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
         customer_id = None

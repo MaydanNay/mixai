@@ -37,7 +37,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         current_user: dict = Depends(get_current_entity)
     ):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
         role = "business"
@@ -174,7 +174,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
     @business_router.post("/business-delete-avatar")
     async def delete_avatar(request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = current_user.get("business_id")
 
@@ -198,7 +198,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
     @business_router.post("/business-delete-cover")
     async def delete_cover(request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = current_user.get("business_id")        
         

@@ -18,6 +18,8 @@
             justify-content: center;
             background: rgba(0,0,0,0.5);
         }
+        .modal.show { display: flex; }
+
         .modal-content {
             background: #fff;
             padding: 1.5em;
@@ -261,13 +263,33 @@
                 </form>
 
                 <!-- Форма удаления с подтверждением -->
-                <form class="logout-form" method="post" action="/delete"
+                <!-- <form class="logout-form" method="post" action="/delete"
                     onsubmit="return confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес‑аккаунт?');">
                     <button type="submit" class="logout">
                         Удалить аккаунт
                         <span class="right-icon"><img src="/common/images/logout.svg"></span>
                     </button>
-                </form>
+                </form> -->
+
+                <button id="delete-request-btn">Удалить аккаунт</button>
+                <div class="modal" id="delete-modal">
+                    <div class="modal-content">
+                        <h3>Подтвердите удаление</h3>
+                        <button class="modal-close" id="delete-close-btn">&times;</button>
+                        {% if email %}
+                            <input type="email" id="delete-email" value="{{ email }}" readonly>
+                        {% else %}
+                            <input type="email" id="delete-email" placeholder="Введите ваш e-mail">
+                        {% endif %}
+                        <button id="send-delete-code-btn">Отправить код</button>
+                        <div id="code-section" style="display:none;">
+                            <input type="text" id="delete-code-input" maxlength="6" placeholder="Код">
+                            <button id="confirm-delete-btn" disabled>Подтвердить удаление</button>
+                            <p id="delete-error" style="color:red; display:none;"></p>
+                        </div>
+                    </div>
+                </div>
+
 
                 <button class="action-button" id="edit-button" onclick="window.location.href='/profile/edit'">
                     Редактировать
@@ -305,6 +327,7 @@
     <script>
         window.MAIN_USER_ID = "{{ main_user_id or '' }}";
     </script>
+    <script src="/user/js/delete-account.js"></script>
     <script src="/user/js/switch-account.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>

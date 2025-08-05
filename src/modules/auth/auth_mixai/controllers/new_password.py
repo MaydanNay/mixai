@@ -13,8 +13,7 @@ def new_password(auth_router: APIRouter, templates):
     @auth_router.get("/new-password", response_class=HTMLResponse)
     async def new_password_get(request: Request, token: str = None):
         """Отображает форму для ввода нового пароля"""
-        phone = None
-        error = None
+        phone, error = None
         if not token:
             error = "Отсутствует токен"
         else:
@@ -55,8 +54,6 @@ def new_password(auth_router: APIRouter, templates):
         # Выбираем из нужной таблицы поле email и имя колонки
         if role == "business":
             table, phone_col, password_col = "role.businesses", "business_phone", "business_password"
-        elif role == "manager":
-            table, phone_col, password_col = "role.managers", "manager_phone", "manager_password"
         else:
             table, phone_col, password_col = "role.users", "user_phone", "user_password"
 

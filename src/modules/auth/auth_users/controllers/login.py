@@ -4,8 +4,8 @@ import uuid
 import logging
 from passlib.context import CryptContext
 from fastapi.security import OAuth2PasswordRequestForm
-from fastapi import APIRouter, Cookie, Form, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Cookie, Form, Request, Depends
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
@@ -99,9 +99,8 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
 
-        # Получаем пул соединений
-        pool = await db_conn.init_db_pool()
         try:
+            pool = await db_conn.init_db_pool()
             async with pool.acquire() as conn:
                 async with conn.transaction():
                     logging.info(f"Начинаем сохранение данных для user_id={user_id}, user_phone={phone}")
@@ -112,13 +111,13 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
 
                     # Сохраняем личный аккаунт
                     await conn.execute("""
-                        INSERT INTO auth.user_accounts(
+                        INSERT INTO auth.user_accounts (
                             main_user_id, account_type, account_id, session_jti)
                         VALUES ($1, $2, $3, $4)
                         ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING;
                     """, main_user_id, role, user_id, session_jti)
 
-                    # Сохраняем бизнес аккаунт если есть
+                    # Если есть бизнес-аккаунт - cохраняем
                     if business_id:
                         await conn.execute("""
                             INSERT INTO auth.user_accounts (
@@ -136,7 +135,6 @@ def user_login_router(auth_router: APIRouter, templates) -> APIRouter:
         # Устанавливаем куки и редирект
         request.session.pop("error", None)
         response = RedirectResponse(url="/profile", status_code=303)
-    
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
 
         return response

@@ -11,7 +11,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/social-media", response_class=HTMLResponse)
     async def get_social_media(request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
         business_id = str(current_user.get("business_id"))

@@ -52,7 +52,7 @@ def chat_agent(mixs_router: APIRouter, templates):
     @mixs_router.get("/chat")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
         
@@ -64,7 +64,7 @@ def chat_agent(mixs_router: APIRouter, templates):
     @mixs_router.websocket("/ws/chat")
     async def websocket_chat(request: Request, websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
         business_id = str(current_user.get("business_id"))
@@ -129,7 +129,7 @@ def chat_agent(mixs_router: APIRouter, templates):
     @mixs_router.get("/chat/history/{customer_id}")
     async def get_history(request: Request, customer_id: str, current_user: dict = Depends(get_current_entity)):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
         business_id = str(current_user.get("business_id"))
@@ -174,7 +174,7 @@ def chat_agent(mixs_router: APIRouter, templates):
     @mixs_router.delete("/chat/history/{customer_id}")
     async def clear_history(request: Request, customer_id: str, current_user: dict = Depends(get_current_entity)):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
         business_id = str(current_user.get("business_id"))

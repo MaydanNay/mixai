@@ -9,7 +9,7 @@ from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.auth_validators import AuthValidator
 from src.modules.clients.common.services.mailer import send_recovery_email
 
-# Конфиг
+# Конфигурация
 RESET_TOKEN_TTL = 3600 
 
 def create_forgot_password_router(auth_router: APIRouter, templates):
@@ -54,8 +54,6 @@ def create_forgot_password_router(auth_router: APIRouter, templates):
         # Выбираем из нужной таблицы поле email и имя колонки
         if role == "business":
             table, phone_col, email_col = "role.businesses", "business_phone", "business_email"
-        elif role == "manager":
-            table, phone_col, email_col = "role.managers", "manager_phone", "manager_email"
         else:
             table, phone_col, email_col = "role.users", "user_phone", "user_email"
 
@@ -85,13 +83,14 @@ def create_forgot_password_router(auth_router: APIRouter, templates):
         
         # Очищаем старые токены
         await db_conn.execute_query("""
-            DELETE FROM auth.password_reset_tokens WHERE user_phone = $1;
+            DELETE FROM auth.password_reset_tokens 
+            WHERE user_phone = $1;
         """, params=(phone,))
 
         # Сохраняем новый
         await db_conn.execute_query("""
-            INSERT INTO auth.password_reset_tokens 
-               (user_phone, token_hash, expires_at) 
+            INSERT INTO auth.password_reset_tokens (
+                user_phone, token_hash, expires_at) 
             VALUES ($1, $2, $3);
         """, params=(phone, token_hash, expires))
 

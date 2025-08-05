@@ -18,6 +18,7 @@ async def setup_tables_auth(db_conn):
             device_name TEXT, 
             ip TEXT, 
             user_agent TEXT,
+                                
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
@@ -62,12 +63,13 @@ async def setup_tables_auth(db_conn):
             user_phone TEXT NOT NULL,
             token_hash CHAR(64) NOT NULL,
             expires_at TIMESTAMPTZ NOT NULL,
+                                
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                                
             PRIMARY KEY (user_phone, token_hash)
         );
     """)
-
     # Триггер для password_reset_tokens
     await db_conn.execute_query("""
         DROP TRIGGER IF EXISTS trg_password_reset_tokens_updated_at ON auth.password_reset_tokens;
@@ -79,6 +81,30 @@ async def setup_tables_auth(db_conn):
         EXECUTE FUNCTION auth.set_timestamp();
     """)
 
+    # Таблица для токенов удаления аккаунта
+    await db_conn.execute_query("""
+        CREATE TABLE IF NOT EXISTS auth.account_delete_tokens (
+            user_id UUID NOT NULL,
+            token_hash CHAR(64) NOT NULL,
+                                
+            expires_at TIMESTAMPTZ NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            
+            PRIMARY KEY(user_id, token_hash)
+        );
+    """)
+    # Триггер для account_delete_tokens
+    await db_conn.execute_query("""
+        CREATE INDEX ON auth.account_delete_tokens (user_id);
+    """)
+    await db_conn.execute_query("""
+        CREATE TRIGGER trg_account_delete_tokens_updated_at
+            BEFORE UPDATE ON auth.account_delete_tokens
+            FOR EACH ROW
+            EXECUTE FUNCTION auth.set_timestamp();
+    """)
+
     # Таблица связей аккаунтов
     await db_conn.execute_query("""
         CREATE TABLE IF NOT EXISTS auth.user_accounts (
@@ -86,8 +112,10 @@ async def setup_tables_auth(db_conn):
             account_type TEXT NOT NULL CHECK (account_type IN ('user','business')),
             account_id UUID NOT NULL,
             session_jti UUID NOT NULL,
+                                
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                                
             PRIMARY KEY (main_user_id, account_type, account_id, session_jti)
         );
     """)

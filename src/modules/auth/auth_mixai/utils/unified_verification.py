@@ -12,11 +12,8 @@ from fastapi import Cookie, HTTPException, Response, status
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 from src.modules.auth.auth_mixai.utils.token_security import (
-    verify_refresh_token_db,
-    revoke_refresh_token,
-    create_access_token,
-    create_refresh_token,
-    store_refresh_token,
+    verify_refresh_token_db, revoke_refresh_token,
+    create_access_token, create_refresh_token, store_refresh_token,
 )
 
 ALGORITHM = os.getenv("ALGORITHM")
@@ -87,10 +84,9 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
 async def get_current_entity(
     response: Response, access_token: Optional[str] = Cookie(None), refresh_token: Optional[str] = Cookie(None),
 ) -> Optional[Dict]:
-    """Возвращает словарь с данными того, кто зашёл: user, business или manager.
-    По полю `role` внутри JWT выбирает нужную таблицу и ключи для сравнения.
+    """Возвращает словарь с данными того, кто зашёл: user или business.
+    По полю 'role' внутри JWT выбирает нужную таблицу и ключи для сравнения.
     """
-    logging.info(f"➡️ Enter get_current_entity: access={bool(access_token)}, refresh={bool(refresh_token)}")
     if not access_token and not refresh_token:
         logging.warning("❌ No tokens provided")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
@@ -106,13 +102,11 @@ async def get_current_entity(
     except PyJWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
-    # Берём из payload полный словарь accounts, чтобы потом вернуть его в entity
-    accounts = payload.get("accounts", {})
-
     # Проверяем, что payload валидный
     mxr = payload.get("mxr")
     phone = payload.get("phone")
     role = payload.get("active_role") or payload.get("role")
+    accounts = payload.get("accounts", {})
     user_id = accounts.get(role)
 
     logging.info(f"🛂 payload fields: phone={phone}, mxr={mxr}, role={role}, user_id={user_id}")
@@ -128,11 +122,8 @@ async def get_current_entity(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
     table = config[role]["table"]
-    phone_col = config[role]["phone_col"]
     id_col = config[role]["id_col"]
-    logging.info(f"🛂 Will query table={table} by {id_col}={user_id}")
 
-    # Запрашиваем из БД
     try:
         rows = await db_conn.execute_query(f"""
             SELECT * FROM {table} WHERE {id_col} = $1;
@@ -146,7 +137,7 @@ async def get_current_entity(
     if not rows or str(rows[0].get(id_col)) != user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
-    # main_user_id — тот, кто вошёл в систему
+    # main_user_id - тот, кто вошёл в систему
     main_user_id = accounts.get("main_user")
     if main_user_id is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)

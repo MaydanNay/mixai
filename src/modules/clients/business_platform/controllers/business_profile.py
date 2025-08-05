@@ -22,7 +22,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/profile", response_class=HTMLResponse)
     async def get_business_profile(request: Request, current_user: dict = Depends(get_current_entity)):
         if current_user is None:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
         is_owner = bool(current_user.get("mxr"))
@@ -56,7 +56,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/profile-data")
     async def get_business_profile_data(request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
         return {
@@ -73,12 +73,11 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/logout")
     async def business_logout(
         request: Request,
-        response: Response,
         current_user: dict = Depends(get_current_entity),
         refresh_token: str = Cookie(None)
     ):
         if current_user is None or current_user["active_role"] != "business":
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=302)
         
         # Получаем JTI из refresh_token
@@ -88,8 +87,10 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         except Exception:
             jti = None
 
-        # Если не удалось получить jti - полный logout
+        # Если есть JTI - отзываем его сразу
         if not jti:
+            await revoke_refresh_token(jti)
+        else:
             redirect_response = RedirectResponse(url="/business/login", status_code=302)
             redirect_response.delete_cookie("access_token")
             redirect_response.delete_cookie("refresh_token")
@@ -154,7 +155,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         refresh_token: str = Cookie(None)
     ):
         if current_user is None:
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=302)
 
         # Провека бизнес‑аккаунта
@@ -243,7 +244,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/feedback", response_class=HTMLResponse)
     async def list_business_users(request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user or current_user["active_role"] != "business":
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
         # Парсим manager
@@ -283,7 +284,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         request: Request, 
         current_user: dict = Depends(get_current_entity)):
         if not current_user or current_user["active_role"] != "business":
-            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
         # Получаем всех пользователей (владельцев и сотрудников)

@@ -6,8 +6,8 @@ from jwt import PyJWTError
 from pydantic import BaseModel
 from passlib.context import CryptContext
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import APIRouter, Cookie, Depends, Request, Response, HTTPException, status
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi import APIRouter, Cookie, Depends, Form, Request, Response, HTTPException, status
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
@@ -18,6 +18,13 @@ from src.modules.auth.auth_mixai.utils.token_security import (
     create_refresh_token,
     store_refresh_token
 )
+
+from datetime import datetime, timedelta, timezone
+import hashlib, secrets
+from src.modules.clients.common.services.mailer import send_recovery_email
+
+DELETE_TOKEN_TTL = 3600  # 1 час
+
 
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
@@ -170,7 +177,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     @user_router.get("/logout")
     async def logout(
         request: Request,
-        response: Response,
         current_user: dict = Depends(get_current_entity),
         refresh_token: str = Cookie(None)
     ):
@@ -240,6 +246,28 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         current_user["accounts"]["user"] = str(next_id)
 
         return await _switch_role(current_user, refresh_token, next_role, next_id)
+
+
+
+
+
+
+
+    @user_router.post("/profile/switch-user")
+    async def switch_to_user(
+        payload: SwitchPayload,
+        current_user: dict = Depends(get_current_entity),
+        refresh_token: str = Cookie(None)
+    ):
+        return await _switch_role(current_user, refresh_token, "user", payload.id)
+
+    @user_router.post("/profile/switch-business")
+    async def switch_to_business(
+        payload: SwitchPayload,
+        current_user: dict = Depends(get_current_entity),
+        refresh_token: str = Cookie(None)
+    ):
+        return await _switch_role(current_user, refresh_token, "business", payload.id)
 
 
 
@@ -325,20 +353,160 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         return response
 
-
-
-    @user_router.post("/profile/switch-user")
-    async def switch_to_user(
-        payload: SwitchPayload,
-        current_user: dict = Depends(get_current_entity),
+    async def delete_user_account_logic(
+        request: Request,
+        response: Response,
+        current_user: dict = Depends(get_current_entity), 
         refresh_token: str = Cookie(None)
     ):
-        return await _switch_role(current_user, refresh_token, "user", payload.id)
+        """Логика удаления аккаунта"""
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=302)
 
-    @user_router.post("/profile/switch-business")
-    async def switch_to_business(
-        payload: SwitchPayload,
+        # Проверка и удаление самого личного аккаунта
+        main_user = current_user["accounts"]["main_user"]
+        user_id = current_user["accounts"]["user"]
+
+        # Отзываем текущий refresh_token
+        try:
+            payload = jwt.decode(refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
+            old_jti = payload.get("jti")
+            if old_jti:
+                await revoke_refresh_token(old_jti)
+                await db_conn.execute_query("""
+                    DELETE FROM auth.user_accounts 
+                    WHERE account_id = $1 AND session_jti = $2
+                """, params=(user_id, old_jti))
+        except PyJWTError:
+            old_jti = None
+
+        # Собираем список оставшихся аккаунтов исключая текущий
+        remaining = await db_conn.execute_query("""
+            SELECT account_type, account_id
+            FROM auth.user_accounts
+            WHERE main_user_id = $1 AND NOT (account_type = 'user' AND account_id = $2)
+            ORDER BY created_at ASC
+        """, params=(main_user, user_id,))
+
+        try:
+            pool = await db_conn.init_db_pool()
+            async with pool.acquire() as conn:
+                async with conn.transaction():
+
+                    # Удаляем страничку mixlink
+                    await conn.execute("""
+                        DELETE FROM mxr.mixlink WHERE user_id = $1
+                    """, user_id,)
+
+                    # Удаляем связь в user_accounts
+                    await conn.execute("""
+                        DELETE FROM auth.user_accounts
+                        WHERE main_user_id = $1 AND account_type = 'user' AND account_id = $2;
+                    """, main_user, user_id,)
+
+                    # Отзываем refresh_tokens
+                    await conn.execute("""
+                        UPDATE auth.refresh_tokens
+                        SET revoked = TRUE
+                        WHERE user_id = $1
+                    """, user_id,)
+
+                    # Удаляем личный аккаунт
+                    await conn.execute("""
+                        DELETE FROM role.users WHERE user_id = $1
+                    """, user_id,)
+
+        except Exception as e:
+            logging.error(f"Ошибка при удалении пользователя {user_id}: {e}")
+            raise HTTPException(status_code=500, detail="Не удалось удалить аккаунт")
+
+        # Если остались аккаунты - переключаемся
+        if remaining:
+            next_role = remaining[0]["account_type"]
+            next_id = remaining[0]["account_id"]
+            return await _switch_role(current_user, refresh_token, next_role, next_id)
+        
+        # Иначе - очищаем куки и редиректим на авторизацию
+        response = RedirectResponse(url="/login", status_code=302)
+        response.delete_cookie("access_token")
+        response.delete_cookie("refresh_token")
+        response.delete_cookie("role")
+
+        return response
+        
+    @user_router.post("/delete/request")
+    async def request_delete(
+        request: Request,
         current_user: dict = Depends(get_current_entity),
-        refresh_token: str = Cookie(None)
     ):
-        return await _switch_role(current_user, refresh_token, "business", payload.id)
+        """Запрос на удаление аккаунта, отправляет код на почту"""
+        if current_user is None:
+            raise HTTPException(status_code=401, detail="Не авторизован")
+        
+        email = current_user.get("email")
+        if not email:
+            return templates.TemplateResponse("user-profile.html", {
+                "request": request, "error": "У вас не указан e-mail. Пожалуйста, добавьте его в профиле."
+            })
+
+        user_id = current_user["accounts"]["user"]
+
+        # Генерируем и хешируем 6-значный код
+        token = f"{secrets.randbelow(10**6):06d}"
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        expires = datetime.now(timezone.utc) + timedelta(seconds=DELETE_TOKEN_TTL)
+
+        # Удаляем старые
+        await db_conn.execute_query("""
+            DELETE FROM auth.account_delete_tokens 
+            WHERE user_id=$1;
+        """, params=(user_id,))
+
+        # Сохраняем новый
+        await db_conn.execute_query("""
+            INSERT INTO auth.account_delete_tokens (
+                user_id, token_hash, expires_at) 
+            VALUES ($1,$2,$3);
+        """, params=(user_id, token_hash, expires))
+
+        # Отправляем письмо
+        email = current_user["email"]  # или вытянуть из БД, как в вашем коде
+        send_recovery_email(
+            recipient_email=email,
+            recovery_link=f"Ваш код для удаления аккаунта: {token}"
+        )
+        return JSONResponse({"detail": "Код отправлен на вашу почту"}, status_code=200)
+
+    @user_router.post("/delete/confirm")
+    async def confirm_delete(
+        request: Request,
+        response: Response,
+        code: str = Form(...),
+        current_user: dict = Depends(get_current_entity),
+        refresh_token: str = Cookie(None),
+    ):
+        """Подтверждение удаления аккаунта по коду из письма"""
+        if current_user is None:
+            raise HTTPException(status_code=401, detail="Не авторизован")
+        user_id = current_user["accounts"]["user"]
+
+        # проверяем токен
+        token_hash = hashlib.sha256(code.encode()).hexdigest()
+        row = await db_conn.execute_query("""
+            SELECT expires_at FROM auth.account_delete_tokens WHERE user_id=$1 AND token_hash=$2;
+        """, params=(user_id, token_hash), fetch=True)
+        if not row or row[0]["expires_at"] < datetime.now(timezone.utc):
+            return templates.TemplateResponse("user-profile.html", {
+                "request": request, "error": "Неверный или просроченный код"
+            })
+
+        # Удаляем запись токена, чтобы код был одноразовый
+        await db_conn.execute_query("""
+            DELETE FROM auth.account_delete_tokens WHERE user_id=$1;
+        """, params=(user_id,))
+        
+        # удаляем токен и запускаем логику удаления
+        await delete_user_account_logic(request, response, current_user, refresh_token)
+
+        return response

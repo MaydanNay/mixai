@@ -3,8 +3,8 @@ import jwt
 import uuid
 import logging
 from passlib.context import CryptContext
-from fastapi import APIRouter, Cookie, Depends, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Cookie, Depends, Request, Form
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
@@ -80,7 +80,6 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         if current_user:
             main_user_id = main_user_id or current_user["accounts"]["main_user"]
             business_id = current_user["accounts"].get("business") or biz_from_rows
-
             payload = jwt.decode(refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
             session_jti = payload.get("jti")
         else:
@@ -103,9 +102,8 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
         access_token = create_access_token(token_data)
         refresh_token = create_refresh_token(token_data)
         
-        # Получаем пул соединений
-        pool = await db_conn.init_db_pool()
         try:
+            pool = await db_conn.init_db_pool()
             async with pool.acquire() as conn:
                 async with conn.transaction():
                     logging.info(f"Начинаем сохранение данных для user_id={user_id}, user_phone={phone}")
