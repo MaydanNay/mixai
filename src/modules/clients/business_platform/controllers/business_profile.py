@@ -315,57 +315,76 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         refresh_token: str = Cookie(None),
         current_user: dict = Depends(get_current_entity)
     ):
-        # Проверяем права
         if not current_user or current_user["active_role"] != "business":
             raise HTTPException(status_code=403, detail="Нет доступа")
 
-        # Отзываем текущий refresh-токен
-        if refresh_token:
-            payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-            jti = payload.get("jti")
-            if jti:
-                await revoke_refresh_token(jti)
+        # # Отзываем текущий refresh-токен
+        # if refresh_token:
+        #     payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+        #     jti = payload.get("jti")
+        #     if jti:
+        #         await revoke_refresh_token(jti)
 
-        new_user_id = str(uuid.uuid4())
+        # Отзываем текущий refresh-токен
+        jti = None
+        if refresh_token:
+            try:
+                payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+                jti = payload.get("jti")
+                if jti:
+                    await revoke_refresh_token(jti)
+            except PyJWTError:
+                jti = None
+
+        # new_user_id = str(uuid.uuid4())
         business_id = current_user["business_id"]
         main_user = current_user["accounts"]["main_user"]
         
-        # Проверяем, что пользователь с таким телефоном ещё не существует в role.users
-        exists = await db_conn.execute_query("""
-            SELECT 1 FROM role.users 
-            WHERE business_owner_phone = $1 OR user_id IN (SELECT user_id FROM role.business_users WHERE phone = $1)
+        # Ищем существующего пользователя по телефону
+        existing = await db_conn.execute_query("""
+            SELECT user_id FROM role.users WHERE user_phone = $1
         """, params=(owner_phone,))
-        if exists:
-            raise HTTPException(status_code=400, detail="Пользователь с таким номером уже есть")
 
         try:
-            # Создаем запись в role.users
-            await db_conn.execute_query("""
-                INSERT INTO role.users (
-                    user_id, role, is_business, business_id, business_owner_phone, user_phone, user_password)
-                VALUES ($1, 'user', TRUE, $2, $3, '', '')
-            """, params=(new_user_id, business_id, owner_phone), fetch=False)
+            if existing:
+                user_id = existing[0]["user_id"]
+                await db_conn.execute_query("""
+                    UPDATE role.users
+                    SET is_business = TRUE, business_id = $1, business_owner_phone = $2
+                    WHERE user_id = $3
+                """, params=(business_id, owner_phone, user_id), fetch=False)
+            else:
+                user_id = str(uuid.uuid4())
+                await db_conn.execute_query("""
+                    INSERT INTO role.users (
+                        user_id, role, is_business, business_id,
+                        user_phone, business_owner_phone, user_password)
+                    VALUES ($1, 'user', TRUE, $2, $3, $3, '')
+                """, params=(user_id, business_id, owner_phone), fetch=False)
 
             # Обновляем запись в role.businesses
             await db_conn.execute_query("""
                 UPDATE role.businesses
                 SET user_id = $2, business_owner_name = $3, business_owner_phone = $4)
                 WHERE business_id = $1
-            """, params=(business_id, new_user_id, owner_name, owner_phone), fetch=False)
+            """, params=(business_id, user_id, owner_name, owner_phone), fetch=False)
 
             # Добавляем в role.business_users
             await db_conn.execute_query("""
                 INSERT INTO role.business_users (
                     user_id, business_id, phone, is_owner)
                 VALUES ($1, $2, $3, TRUE)
-            """, params=(new_user_id, business_id, owner_phone), fetch=False)
+                ON CONFLICT (user_id, business_id) DO UPDATE
+                    SET phone = EXCLUDED.phone, is_owner = TRUE
+            """, params=(user_id, business_id, owner_phone), fetch=False)
 
             # Связываем в auth.user_accounts, чтобы можно было переключаться
             await db_conn.execute_query("""
                 INSERT INTO auth.user_accounts (
                     main_user_id, account_type, account_id, session_jti)
                 VALUES ($1, 'user', $2, $3)
-            """, params=(main_user, new_user_id, jti), fetch=False)
+                ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING
+            """, params=(main_user, user_id, jti), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при добавлении владельца бизнеса: {e}")
             raise HTTPException(status_code=500, detail="Не удалось добавить владельца")
