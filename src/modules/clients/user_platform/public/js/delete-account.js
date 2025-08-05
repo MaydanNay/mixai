@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const btnOpen = document.getElementById('delete-request-btn');
     const modal = document.getElementById('delete-modal');
-    const btnSend = document.getElementById('send-delete-code-btn');
+    const btnSend = document.getElementById('send-code');
     const btnConfirm = document.getElementById('confirm-delete-btn');
     const input = document.getElementById('delete-code-input');
     const errorP = document.getElementById('delete-error');

@@ -32,7 +32,8 @@
             background: rgba(0,0,0,0.5);
         }
         .modal.show { 
-            display: flex; 
+            display: flex;
+            z-index: 1000;
         }
         .modal-close {
             position: absolute;
@@ -205,7 +206,7 @@
 
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image|default('/common/images/default-avatar.svg') }}" alt="Avatar" class="avatar">
+                <img src="{{ avatar_image }}" alt="Avatar" class="avatar">
             </label>
         </div>
 

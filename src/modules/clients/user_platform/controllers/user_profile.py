@@ -152,7 +152,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             "email": current_user.get("user_email"),
             "city": current_user.get("user_city"),
             "cover_image": current_user.get("user_profile_cover_image") or "",
-            "avatar_image": current_user.get("user_profile_avatar_image"),
+            "avatar_image": current_user.get("user_profile_avatar_image") or "/common/images/default-avatar.svg",
 
             "is_owner": is_owner,
             "is_admin": is_admin,
