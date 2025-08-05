@@ -5,20 +5,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnConfirm = document.getElementById('confirm-delete-btn');
     const input = document.getElementById('delete-code-input');
     const errorP = document.getElementById('delete-error');
+    const codeSection = document.getElementById('code-section');
 
     // Открыть модалку
     btnOpen.addEventListener('click', () => {
         modal.classList.add('show');
         btnSend.style.display = '';
-        document.getElementById('code-section').style.display = 'none';
-
+        codeSection.style.display = 'none';
         btnConfirm.disabled = true;
         input.value = '';
         errorP.style.display = 'none';
     });
 
-    document.getElementById('delete-close-btn')
-        .addEventListener('click', () => modal.classList.remove('show'));
+    document.getElementById('delete-close-btn').addEventListener('click', () => modal.classList.remove('show'));
     modal.addEventListener('click', e => {
         if (e.target === modal) modal.classList.remove('show');
     });
@@ -26,17 +25,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Отправить код на почту
     btnSend.addEventListener('click', async () => {
-        const emailVal = document.getElementById('delete-email').value;
+        // const emailVal = document.getElementById('delete-email').value;
 
-        const res = await fetch('/delete/request', { 
-            method: 'POST' 
+        const payload = new FormData();
+        payload.append('email', document.getElementById('delete-email').value);
+
+        const res = await fetch('/delete/request', {
+            method: 'POST',
+            body: payload,
+            credentials: 'same-origin'
         });
         if (res.ok) {
             btnSend.style.display = 'none';
-            document.getElementById('code-section').style.display = 'block';
+            codeSection.style.display = 'block';
             showNotification('Код отправлен. Проверьте почту.');
         } else {
-            errorP.textContent = 'Не удалось отправить код. Проверьте e-mail.';
+            const err = await res.json();
+            errorP.textContent = err.detail || 'Не удалось отправить код. Проверьте e-mail.';
             errorP.style.display = 'block';
             showNotification('Не удалось отправить код.');
         }
@@ -51,13 +56,12 @@ document.addEventListener('DOMContentLoaded', () => {
     btnConfirm.addEventListener('click', async () => {
         const form = new FormData();
         form.append('code', input.value);
+        
         const res = await fetch('/delete/confirm', {
             method: 'POST',
             body: form,
             credentials: 'same-origin'
         });
-
-
         if (res.redirected) {
             window.location = res.url;
             return;
