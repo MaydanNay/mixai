@@ -23,7 +23,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
 
         is_owner = bool(current_user.get("mxr"))
         if_manager = bool(current_user.get("manager"))
@@ -286,8 +285,9 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/users", response_class=HTMLResponse)
-    async def list_business_users(request: Request, current_user: dict = Depends(get_current_entity)):
-        # Только бизнес-роль
+    async def list_business_users(
+        request: Request, 
+        current_user: dict = Depends(get_current_entity)):
         if not current_user or current_user["active_role"] != "business":
             request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
@@ -311,16 +311,24 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     async def add_business_owner(
         request: Request,
         phone: str = Form(...),
+        refresh_token: str = Cookie(None),
         current_user: dict = Depends(get_current_entity)
     ):
         # Проверяем права
         if not current_user or current_user["active_role"] != "business":
             raise HTTPException(status_code=403, detail="Нет доступа")
 
+        # Отзываем текущий refresh-токен
+        if refresh_token:
+            payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+            jti = payload.get("jti")
+            if jti:
+                await revoke_refresh_token(jti)
+
         new_user_id = str(uuid.uuid4())
         business_id = current_user["business_id"]
         main_user = current_user["accounts"]["main_user"]
-
+        
         # Проверяем, что пользователь с таким телефоном ещё не существует в role.users
         exists = await db_conn.execute_query("""
             SELECT 1 FROM role.users 
@@ -347,9 +355,9 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             # Связываем в auth.user_accounts, чтобы можно было переключаться
             await db_conn.execute_query("""
                 INSERT INTO auth.user_accounts (
-                    main_user_id, account_type, account_id)
-                VALUES ($1, 'user', $2)
-            """, params=(main_user, new_user_id), fetch=False)
+                    main_user_id, account_type, account_id, session_jti)
+                VALUES ($1, 'user', $2, $3)
+            """, params=(main_user, new_user_id, jti), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при добавлении владельца бизнеса: {e}")
             raise HTTPException(status_code=500, detail="Не удалось добавить владельца")

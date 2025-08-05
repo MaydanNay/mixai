@@ -22,20 +22,19 @@
     </div>
 
     <div class="users-container">
-        <h2>Пользователи бизнеса<br>У этих пользователей есть доступ к этому бизнес-аккаунту</h2>
+        <h3>Пользователи бизнеса</h3>
+        <h2>У которых есть доступ к этому бизнес-аккаунту</h2>
         
         <!-- Список текущих пользователей -->
         <section class="current-users-section">
-            <p>Список сотрудников и владельцев</p>
             {% if business_users %}
                 <ul class="user-list">
                     {% for u in business_users %}
-                        <li class="user-entry">
-                        <span class="role-tag">
-                            {% if u.is_owner %}Владелец{% else %}Сотрудник{% endif %}
-                        </span>
-                        <span class="user-phone">{{ u.phone }}</span>
-                        <!-- Можно добавить кнопку удаления или редактирования прав -->
+                            <li class="user-entry">
+                            <span class="role-tag">
+                                {% if u.is_owner %}Владелец{% else %}Сотрудник{% endif %}
+                            </span>
+                            <span class="user-phone">{{ u.phone }}</span>
                             <form class="remove-user-form" action="/business/users/remove" method="post" onsubmit="return confirm('Удалить пользователя {{ u.phone }}?');">
                                 <input type="hidden" name="user_id" value="{{ u.user_id }}">
                                 <button type="submit" class="remove-btn">✖</button>

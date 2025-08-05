@@ -23,34 +23,36 @@
     </div>
 
     <div class="users-container">
-        {% if if_manager %}
-            <h3>Данные менеджера</h3>
-            <div class="profile-field">
-                <span class="field-label">ФИО</span>
-                <span class="field-value">{{ manager_fullname }}</span>
-            </div>
-            <div class="profile-field">
-                <span class="field-label">Whatsapp</span>
-                <span class="field-value">{{ manager_whatsapp }}</span>
-            </div>
+        <div class="profile-info">
+            {% if if_manager %}
+                <h3>Данные менеджера</h3>
+                <div class="profile-field">
+                    <span class="field-label">ФИО</span>
+                    <span class="field-value">{{ manager_fullname }}</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Whatsapp</span>
+                    <span class="field-value">{{ manager_whatsapp }}</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Telegram</span>
+                    <span class="field-value">{{ manager_telegram }}</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Номер телефона</span>
+                    <span class="field-value">{{ manager_phone }}</span>
+                </div>
+            {% endif %}
+
+            <h3>Служба поддержки</h3>
             <div class="profile-field">
                 <span class="field-label">Telegram</span>
-                <span class="field-value">{{ manager_telegram }}</span>
+                <span class="field-value">Позже будет ссылка</span>
             </div>
             <div class="profile-field">
-                <span class="field-label">Номер телефона</span>
-                <span class="field-value">{{ manager_phone }}</span>
+                <span class="field-label">Почта</span>
+                <span class="field-value">themixreality.com@gmail.com</span>
             </div>
-        {% endif %}
-
-        <h3>Служба поддержки</h3>
-        <div class="profile-field">
-            <span class="field-label">Telegram</span>
-            <span class="field-value">Позже будет ссылка</span>
-        </div>
-        <div class="profile-field">
-            <span class="field-label">Почта</span>
-            <span class="field-value">themixreality.com@gmail.com</span>
         </div>
     </div>
 {% endblock %}
