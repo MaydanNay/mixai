@@ -262,7 +262,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             if old_jti:
                 await revoke_refresh_token(old_jti)
                 await db_conn.execute_query("""
-                    DELETE FROM auth.user_accounts WHERE account_id = $1 AND session_jti = $2
+                    DELETE FROM auth.user_accounts 
+                    WHERE account_id = $1 AND session_jti = $2
                 """, params=(user_id, old_jti))
         except PyJWTError:
             old_jti = None
@@ -334,7 +335,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             if old_jti:
                 await revoke_refresh_token(old_jti)
                 await db_conn.execute_query("""
-                    DELETE FROM auth.user_accounts WHERE account_id = $1 AND session_jti = $2
+                    DELETE FROM auth.user_accounts 
+                    WHERE account_id = $1 AND session_jti = $2
                 """, params=(user_id, old_jti))
         except PyJWTError:
             old_jti = None

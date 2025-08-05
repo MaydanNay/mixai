@@ -168,7 +168,8 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             if old_jti:
                 await revoke_refresh_token(old_jti)
                 await db_conn.execute_query("""
-                    DELETE FROM auth.user_accounts WHERE account_id = $1 AND session_jti = $2
+                    DELETE FROM auth.user_accounts 
+                    WHERE account_id = $1 AND session_jti = $2
                 """, params=(business_id, old_jti))
         except PyJWTError:
             old_jti = None
@@ -177,9 +178,8 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         remaining = await db_conn.execute_query("""
             SELECT account_type, account_id
             FROM auth.user_accounts
-            WHERE main_user_id = $1
-            AND NOT (account_type = 'business' AND account_id = $2)
-            ORDER BY creater_at ASC
+            WHERE main_user_id = $1 AND NOT (account_type = 'business' AND account_id = $2)
+            ORDER BY created_at ASC
         """, params=(main_user, business_id),)
 
         try:
