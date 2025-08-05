@@ -199,7 +199,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
                 # Удаляем из auth.user_accounts все записи по session_jti
                 remaining = await conn.fetch("""
                     DELETE FROM auth.user_accounts
-                    WHERE account_id = $1 AND session_jti = $2;
+                    WHERE account_id = $1 AND session_jti = $2
                     RETURNING account_type, account_id
                 """, user_id, jti)
 
