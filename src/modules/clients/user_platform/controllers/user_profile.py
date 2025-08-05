@@ -235,7 +235,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             a for a in current_user["personal_accounts"]
             if str(a["user_id"]) != str(user_id)
         ]
-        # current_user["accounts"].pop("user", None)
         current_user["accounts"]["user"] = str(next_id)
 
         return await _switch_role(current_user, refresh_token, next_role, next_id)

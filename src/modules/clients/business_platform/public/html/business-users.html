@@ -22,20 +22,21 @@
     </div>
 
     <div class="users-container">
-        <h2>Пользователи бизнеса</h2>
-        <h3>У которых есть доступ к этому бизнес-аккаунту</h3>
+        <h2>Пользователи</h2>
+        <h3>C доступом к этому бизнес-аккаунту</h3>
         
         <!-- Список текущих пользователей -->
         <section class="current-users-section">
             {% if business_users %}
                 <ul class="user-list">
                     {% for u in business_users %}
-                            <li class="user-entry">
+                        <p>{{ u.fullname }}</p>
+                        <li class="user-entry">
                             <span class="role-tag">
                                 {% if u.is_owner %}
-                                    Владелец
+                                    Владелец:
                                 {% else %}
-                                    Сотрудник
+                                    Сотрудник:
                                 {% endif %}
                             </span>
                             <span class="user-phone">{{ u.phone }}</span>

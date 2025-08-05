@@ -20,6 +20,7 @@ CREATE_users_TABLE = """
 
         is_business BOOL DEFAULT FALSE,
         business_id UUID UNIQUE,
+        business_owner_name VARCHAR(255),
         business_owner_phone TEXT,
 
         is_manager BOOL DEFAULT FALSE,
@@ -195,6 +196,7 @@ async def setup_tables_role(db_conn):
             id SERIAL PRIMARY KEY,
             user_id UUID NOT NULL DEFAULT gen_random_uuid(),
             business_id UUID NOT NULL REFERENCES role.businesses(business_id) ON DELETE CASCADE,
+            fullname VARCHAR(255),
             phone VARCHAR(20) NOT NULL,
             is_owner BOOLEAN NOT NULL DEFAULT FALSE,
                                 

@@ -16,6 +16,7 @@
     margin-bottom: 16px;
     font-weight: 600;
     color: #CDCDCD;
+    text-align: center;
 }
 
 /* Список пользователей */
@@ -37,26 +38,25 @@
 }
 
 .current-users-section .role-tag {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     color: #5D5D5D;
-    margin-right: 12px;
+    margin-right: 30px;
 }
 
 .current-users-section .user-phone {
     flex-grow: 1;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 350;
     color: #949494;
 }
 
 .current-users-section .remove-btn {
     background: none;
     border: none;
-    font-size: 18px;
+    font-size: 15px;
     color: #953636;
     cursor: pointer;
-    padding: 0 8px;
     transition: color 0.3s ease;
 }
 

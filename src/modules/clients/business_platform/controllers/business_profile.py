@@ -140,7 +140,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             a for a in current_user["business_accounts"]
             if str(a["business_id"]) != str(business_id)
         ]
-        # current_user["accounts"].pop("business", None)
         current_user["accounts"]["business"] = str(next_id)
 
         return await _switch_role(current_user, refresh_token, next_role, next_id)
@@ -290,7 +289,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         # Получаем всех пользователей (владельцев и сотрудников)
         business_id = current_user.get("business_id")
         users = await db_conn.execute_query("""
-            SELECT bu.user_id, bu.phone, bu.is_owner, u.is_business, u.business_owner_phone
+            SELECT bu.user_id, bu.fullname, bu.phone, bu.is_owner, u.is_business, u.business_owner_name, u.business_owner_phone
             FROM role.business_users bu
                 JOIN role.users u ON u.user_id = bu.user_id
             WHERE bu.business_id = $1
@@ -363,11 +362,11 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                     # Добавляем в role.business_users
                     await conn.execute("""
                         INSERT INTO role.business_users (
-                            user_id, business_id, phone, is_owner)
-                        VALUES ($1, $2, $3, TRUE)
+                            user_id, business_id, fullname, phone, is_owner)
+                        VALUES ($1, $2, $3, $4, TRUE)
                         ON CONFLICT (user_id, business_id) DO UPDATE
                             SET phone = EXCLUDED.phone, is_owner = TRUE
-                    """, user_id, business_id, owner_phone)
+                    """, user_id, business_id, owner_name, owner_phone)
 
                     # Связываем в auth.user_accounts, чтобы можно было переключаться
                     await conn.execute("""
