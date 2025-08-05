@@ -27,16 +27,16 @@
     margin: 0 auto;
     width: calc(100% - 40px);
     margin-bottom: 10px;   
-    }
+}
 
-    .field-label {
-        font-weight: 600;
-        color: #5D5D5D;
-    }
+.field-label {
+    font-weight: 600;
+    color: #5D5D5D;
+}
 
-    .field-value {
-        font-weight: 500;
-        color: #949494;
+.field-value {
+    font-weight: 500;
+    color: #949494;
 }
 
 /* Блок кнопок действий */
