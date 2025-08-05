@@ -333,8 +333,8 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             # Создаем запись в role.users
             await db_conn.execute_query("""
                 INSERT INTO role.users (
-                    user_id, role, is_business, business_id, business_owner_phone, user_phone)
-                VALUES ($1, 'user', TRUE, $2, $3, '')
+                    user_id, role, is_business, business_id, business_owner_phone, user_phone, user_password)
+                VALUES ($1, 'user', TRUE, $2, $3, '', '')
             """, params=(new_user_id, business_id, phone), fetch=False)
 
             # Добавляем в role.business_users

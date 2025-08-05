@@ -5,7 +5,6 @@
 {% endblock %}
 
 {% block extra_css %}
-    <!-- <link rel="stylesheet" href="/user/css/header.css"> -->
     <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
 {% endblock %}
@@ -24,8 +23,6 @@
     </div>
 
     <div class="users-container">
-        <h2>Обращайтесь за помощью<br>по любым вопросам</h2>
-            
         {% if if_manager %}
             <h3>Данные менеджера</h3>
             <div class="profile-field">
@@ -47,6 +44,14 @@
         {% endif %}
 
         <h3>Служба поддержки</h3>
+        <div class="profile-field">
+            <span class="field-label">Telegram</span>
+            <span class="field-value">Позже будет ссылка</span>
+        </div>
+        <div class="profile-field">
+            <span class="field-label">Почта</span>
+            <span class="field-value">themixreality.com@gmail.com</span>
+        </div>
     </div>
 {% endblock %}
 
