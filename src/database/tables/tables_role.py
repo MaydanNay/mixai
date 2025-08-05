@@ -209,8 +209,7 @@ async def setup_tables_role(db_conn):
     """)
     
     await db_conn.execute_query("""
-        ALTER TABLE role.business_users
-            ADD CONSTRAINT business_users_unique
-            UNIQUE (user_id, business_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS business_users_unique
+            ON role.business_users(user_id, business_id);
     """)
     logging.debug(f'Все таблицы в схеме "role" успешно созданы.')
