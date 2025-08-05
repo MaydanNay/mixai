@@ -365,7 +365,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             # Обновляем запись в role.businesses
             await db_conn.execute_query("""
                 UPDATE role.businesses
-                SET user_id = $2, business_owner_name = $3, business_owner_phone = $4)
+                SET user_id = $2, business_owner_name = $3, business_owner_phone = $4
                 WHERE business_id = $1
             """, params=(business_id, user_id, owner_name, owner_phone), fetch=False)
 
