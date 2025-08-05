@@ -113,7 +113,6 @@
                 pointer-events: none;
             }
         }
-
         @media (hover: none) {
             .info-button {
                 cursor: default;
@@ -137,6 +136,14 @@
             </button>
         </div>
     </div>
+
+    {% if not email %}
+        <div id="owner-notify" class="notification-banner">
+            <span>Вам нужно указать почту и подтвердить ваш аккаунт</span>
+            <button id="btn-open-owner-widget">Подтвердить</button>
+            <button id="btn-close-owner-notify" class="close-btn">×</button>
+        </div>
+   {% endif %}
 
     <div id="drawer-overlay"></div>
 
@@ -331,11 +338,9 @@
 
                         <div id="code-section" style="display:none;">
                             <p id="delete-error" style="color:red; display:none;"></p>
-
                             <input type="text" id="delete-code-input" maxlength="6" placeholder="Введите 6-значный код">
                             <button class="action-button" id="confirm-delete-btn" disabled>Подтвердить</button>
                         </div>
-
                     </div>
                 </div>
 

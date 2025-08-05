@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Открываем модалку и показываем секцию ввода кода
     btnOpen.addEventListener('click', async () => {
-        if (!confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес-аккаунт?')) {
+        if (!confirm('Вы уверены, что хотите удалить аккаунт? Это будет необратимо.')) {
             return;
         }
         modal.classList.add('show');
@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
         errorP.style.display = 'none';
 
         // Отправляем запрос на отправку кода
-        const res = await fetch('/delete/request', {
+        const res = await fetch('/account/delete/request', {
             method: 'POST',
             credentials: 'same-origin'
         });
@@ -34,10 +34,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Закрытие модалки
-    document.getElementById('delete-close-btn').addEventListener('click', () => modal.classList.remove('show'));
-    // modal.addEventListener('click', e => {
-    //     if (e.target === modal) modal.classList.remove('show');
-    // });
+    document.getElementById('delete-close-btn')
+        .addEventListener('click', () => modal.classList.remove('show'));
 
     // Активировать кнопку подтв. после ввода 6 цифр
     input.addEventListener('input', () => {
@@ -49,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const form = new FormData();
         form.append('code', input.value);
 
-        const res = await fetch('/delete/confirm', {
+        const res = await fetch('/account/delete/confirm', {
             method: 'POST',
             body: form,
             credentials: 'same-origin'

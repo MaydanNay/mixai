@@ -18,6 +18,91 @@ from src.modules.auth.auth_mixai.utils.unified_verification import get_current_e
 ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
+async def delete_business_account_logic(
+    request: Request,
+    response: Response,
+    current_user: dict, 
+    refresh_token: str
+):
+    # Провека бизнес‑аккаунта
+    main_user = current_user["accounts"]["main_user"]
+    business_id = current_user["accounts"]["business"]
+
+    # Отзываем текущий refresh_token
+    try:
+        payload = jwt.decode(refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
+        old_jti = payload.get("jti")
+        if old_jti:
+            await revoke_refresh_token(old_jti)
+            await db_conn.execute_query("""
+                DELETE FROM auth.user_accounts 
+                WHERE account_id = $1 AND session_jti = $2
+            """, params=(business_id, old_jti))
+    except PyJWTError:
+        old_jti = None
+
+    # Собираем список оставшихся аккаунтов исключая текущий
+    remaining = await db_conn.execute_query("""
+        SELECT account_type, account_id
+        FROM auth.user_accounts
+        WHERE main_user_id = $1 AND NOT (account_type = 'business' AND account_id = $2)
+        ORDER BY created_at ASC
+    """, params=(main_user, business_id),)
+
+    try:
+        pool = await db_conn.init_db_pool()
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+
+                # Удаляем аккаунт mixlink
+                await conn.execute("""
+                    DELETE FROM mxr.mixlink WHERE user_id = $1;
+                """, business_id,)
+
+                # Удаляем связь в user_accounts
+                await conn.execute("""
+                    DELETE FROM auth.user_accounts
+                    WHERE main_user_id = $1 AND account_type = 'business' AND account_id = $2
+                """, main_user, business_id,)
+
+                # Отзываем refresh_tokens
+                await conn.execute("""
+                    UPDATE auth.refresh_tokens
+                    SET revoked = TRUE
+                    WHERE user_id = $1
+                """, business_id,)
+
+                # Удаляем бизнес аккаунт
+                await conn.execute("""
+                    DELETE FROM role.businesses WHERE business_id = $1;
+                """, business_id,)
+
+                # Сбрасываем флаг у пользователя
+                await conn.execute("""
+                    UPDATE role.users
+                    SET is_business = FALSE, business_id = NULL, business_owner_name = NULL, business_owner_phone = NULL
+                    WHERE business_id = $1;
+                """, business_id,)
+
+    except Exception as e:
+        logging.error(f"Ошибка при удалении бизнес‑аккаунта {business_id}: {e}")
+        raise HTTPException(status_code=500, detail="Не удалось удалить бизнес‑аккаунт")
+
+    # Если остались аккаунты - переключаемся
+    if remaining:
+        next_role = remaining[0]["account_type"]
+        next_id = remaining[0]["account_id"]
+        return await _switch_role(current_user, refresh_token, next_role, next_id)
+    
+    # Иначе - очищаем куки и редиректим на авторизацию
+    response = RedirectResponse(url="/business/login", status_code=302)
+    response.delete_cookie("access_token")
+    response.delete_cookie("refresh_token")
+    response.delete_cookie("role")
+
+    return response
+    
+    
 def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/profile", response_class=HTMLResponse)
     async def get_business_profile(request: Request, current_user: dict = Depends(get_current_entity)):
@@ -157,88 +242,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=302)
-
-        # Провека бизнес‑аккаунта
-        main_user = current_user["accounts"]["main_user"]
-        business_id = current_user["accounts"]["business"]
-
-        # Отзываем текущий refresh_token
-        try:
-            payload = jwt.decode(refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
-            old_jti = payload.get("jti")
-            if old_jti:
-                await revoke_refresh_token(old_jti)
-                await db_conn.execute_query("""
-                    DELETE FROM auth.user_accounts 
-                    WHERE account_id = $1 AND session_jti = $2
-                """, params=(business_id, old_jti))
-        except PyJWTError:
-            old_jti = None
-
-        # Собираем список оставшихся аккаунтов исключая текущий
-        remaining = await db_conn.execute_query("""
-            SELECT account_type, account_id
-            FROM auth.user_accounts
-            WHERE main_user_id = $1 AND NOT (account_type = 'business' AND account_id = $2)
-            ORDER BY created_at ASC
-        """, params=(main_user, business_id),)
-
-        try:
-            pool = await db_conn.init_db_pool()
-            async with pool.acquire() as conn:
-                async with conn.transaction():
-
-                    # Удаляем аккаунт mixlink
-                    await conn.execute("""
-                        DELETE FROM mxr.mixlink WHERE user_id = $1;
-                    """, business_id,)
-
-                    # Удаляем связь в user_accounts
-                    await conn.execute("""
-                        DELETE FROM auth.user_accounts
-                        WHERE main_user_id = $1 AND account_type = 'business' AND account_id = $2
-                    """, main_user, business_id,)
-
-                    # Отзываем refresh_tokens
-                    await conn.execute("""
-                        UPDATE auth.refresh_tokens
-                        SET revoked = TRUE
-                        WHERE user_id = $1
-                    """, business_id,)
-
-                    # Удаляем бизнес аккаунт
-                    await conn.execute("""
-                        DELETE FROM role.businesses WHERE business_id = $1;
-                    """, business_id,)
-
-                    # Сбрасываем флаг у пользователя
-                    await conn.execute("""
-                        UPDATE role.users
-                        SET is_business = FALSE, business_id = NULL, business_owner_name = NULL, business_owner_phone = NULL
-                        WHERE business_id = $1;
-                    """, business_id,)
-
-        except Exception as e:
-            logging.error(f"Ошибка при удалении бизнес‑аккаунта {business_id}: {e}")
-            raise HTTPException(status_code=500, detail="Не удалось удалить бизнес‑аккаунт")
-
-        # Если остались аккаунты - переключаемся
-        if remaining:
-            next_role = remaining[0]["account_type"]
-            next_id = remaining[0]["account_id"]
-            return await _switch_role(current_user, refresh_token, next_role, next_id)
-        
-        # Иначе - очищаем куки и редиректим на авторизацию
-        response = RedirectResponse(url="/business/login", status_code=302)
-        response.delete_cookie("access_token")
-        response.delete_cookie("refresh_token")
-        response.delete_cookie("role")
-
-        return response
-    
-
-
-
+        return await delete_business_account_logic(request, response, current_user, refresh_token)
 
 
     @business_router.get("/business/feedback", response_class=HTMLResponse)

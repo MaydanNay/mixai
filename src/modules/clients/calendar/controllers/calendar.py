@@ -41,13 +41,11 @@ def calendar(calendar_router: APIRouter, templates):
             login_map = {
                 "user": "/login",
                 "business": "/business/login", 
-                "manager": "/manager/login", 
             }
             login_url = login_map.get(role or "", "/login")
             request.session["error"] = {
                 "/login": "Авторизуйтесь пожалуйста",
                 "/business/login": "Авторизуйтесь как бизнес-аккаунт пожалуйста", 
-                "/manager/login": "Авторизуйтесь как менеджер пожалуйста" 
             }[login_url]
             return RedirectResponse(url=login_url, status_code=303)
 

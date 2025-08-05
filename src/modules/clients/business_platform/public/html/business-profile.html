@@ -9,6 +9,60 @@
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
     <link rel="stylesheet" href="/user/css/switch-account.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
+    <style>
+        #confirm-delete-btn {
+            justify-content: center;
+            margin-top: 15px;
+            color: #CDCDCD;
+            background-color: #1C1C1C;
+        }
+        #delete-code-input {
+            width: 250px;
+        }
+
+        .message{
+            color:#1C1C1C
+        }
+        .h3-confirmation {
+            color: #1c1c1c;
+            font-size: 15px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.5);
+        }
+        .modal.show { 
+            display: flex;
+            z-index: 1000;
+        }
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #1C1C1C;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .modal-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #CDCDCD;
+            padding: 1.5em;
+            border-radius: 20px;
+            max-width: 400px;
+            width: calc(100% - 40px);
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -170,13 +224,33 @@
                 </form>
 
                 <!-- Форма удаления с подтверждением -->
-                <form class="logout-form" method="post" action="/business/delete"
+                <!-- <form class="logout-form" method="post" action="/business/delete"
                     onsubmit="return confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес‑аккаунт?');">
                     <button type="submit" class="logout">
                         Удалить бизнес‑аккаунт
                         <span class="right-icon"><img src="/common/images/logout.svg"></span>
                     </button>
-                </form>
+                </form> -->
+                <button type="button" id="delete-request-btn" class="logout">
+                    Удалить аккаунт
+                <span class="right-icon"><img src="/common/images/logout.svg"></span>
+                </button>
+                <div class="modal" id="delete-modal">
+                    <div class="modal-content">
+                        <button class="modal-close" id="delete-close-btn">&times;</button>
+
+                        <h3 class="h3-confirmation" id="delete-modal-header">
+                            Мы отправили код на вашу почту, ждем...
+                        </h3>
+                        <p class="message">После подтверждения кодом ваш аккаунт будет безвозвратно удалён.</p>
+
+                        <div id="code-section" style="display:none;">
+                            <p id="delete-error" style="color:red; display:none;"></p>
+                            <input type="text" id="delete-code-input" maxlength="6" placeholder="Введите 6-значный код">
+                            <button class="action-button" id="confirm-delete-btn" disabled>Подтвердить</button>
+                        </div>
+                    </div>
+                </div>
 
                 <button class="action-button" id="edit-button" onclick="window.location.href='/edit-business-profile'">
                     Редактировать
@@ -185,22 +259,22 @@
         </div>
     </div>
 
-   {% if not has_business_owner %}
-        <div id="owner-widget" class="widget-overlay" style="display:none;">
-            <section class="add-user-section">
-                <form id="add-owner-form" action="/business/users/add-owner" method="post">
-                    <label for="owner-name">ФИО владельца</label>
-                    <input type="text" id="owner-name" name="owner_name" placeholder="Найманов Майдан Алмазович" required>
+    {% if not has_business_owner %}
+            <div id="owner-widget" class="widget-overlay" style="display:none;">
+                <section class="add-user-section">
+                    <form id="add-owner-form" action="/business/users/add-owner" method="post">
+                        <label for="owner-name">ФИО владельца</label>
+                        <input type="text" id="owner-name" name="owner_name" placeholder="Найманов Майдан Алмазович" required>
 
-                    <label for="owner-phone">Номер телефона владельца</label>
-                    <input type="text" id="owner-phone" name="owner_phone" placeholder="+77024383624" minlength="12" maxlength="12" pattern="^\+\d{11}$" required>
-                    
-                    <button type="submit">Назначить</button>
-                </form>
-                <button id="btn-close-owner-widget" class="close-widget">Отмена</button>
-            </section>
-        </div>
-   {% endif %}
+                        <label for="owner-phone">Номер телефона владельца</label>
+                        <input type="text" id="owner-phone" name="owner_phone" placeholder="+77024383624" minlength="12" maxlength="12" pattern="^\+\d{11}$" required>
+                        
+                        <button type="submit">Назначить</button>
+                    </form>
+                    <button id="btn-close-owner-widget" class="close-widget">Отмена</button>
+                </section>
+            </div>
+    {% endif %}
 
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">
@@ -227,6 +301,7 @@
     <script>
         window.MAIN_USER_ID = "{{ main_user_id or '' }}";
     </script>
+    <script src="/user/js/delete-account.js"></script>
     <script src="/user/js/switch-account.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>
@@ -236,15 +311,6 @@
             const btnOpen = document.getElementById('btn-open-owner-widget');
             const btnCloseNotif = document.getElementById('btn-close-owner-notify');
             const btnCloseWidget = document.getElementById('btn-close-owner-widget');
-
-            // var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-            // if (!isTouch) return;
-            // document.querySelectorAll('.info-button').forEach(function(btn) {
-            //     btn.addEventListener('click', function(e) {
-            //         e.preventDefault();
-            //         showNotification(this.dataset.tooltip);
-            //     });
-            // });
 
             if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) {
                 document.querySelectorAll('.info-button').forEach(btn => {
