@@ -23,8 +23,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib, secrets
 from src.modules.clients.common.services.mailer import send_recovery_email
 
-DELETE_TOKEN_TTL = 3600  # 1 час
-
+DELETE_TOKEN_TTL = 3600
 
 # Настройка конфигурации
 ALGORITHM = os.getenv("ALGORITHM")
@@ -48,8 +47,8 @@ async def _switch_role(
     try:
         logging.info(f"\n\n\n▶️ Начало _switch_role: new_role={new_role}, new_id={new_id}\n\n\n")
 
-        # Отзываем старый refresh-токен
         try:
+            # Отзываем старый refresh-токен
             payload = jwt.decode(refresh_token or "", SECRET_KEY, algorithms=[ALGORITHM])
             old_jti = payload.get("jti")
             if old_jti:
@@ -116,13 +115,10 @@ async def _switch_role(
                 VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING;
             """, params=(main_user, acct_type, acct_id, new_jti))
 
-        logging.info("\n\n\n✅ Сгенерированы и сохранены новые токены\n\n\n")
-
         # Возвращаем редирект с куками
         response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
         await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": new_role})
 
-        logging.info(f"🔀 Успешно переключились на {new_role}, редиректим на {redirect_url}")
         return response
     except HTTPException:
         raise
@@ -137,26 +133,26 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
 
-        is_owner = bool(current_user.get("mxr"))
         is_admin = current_user.get("is_admin")
+        is_owner = bool(current_user.get("mxr"))
         main_user_id = current_user["accounts"]["main_user"]
         personal_accounts = current_user.get("personal_accounts", [])
         business_accounts = current_user.get("business_accounts", [])
 
-        manager_fullname = current_user.get("manager_fullname") or "Укажите ваше ФИО"
-        manager_whatsapp = current_user.get("manager_whatsapp") or "Укажите ваш whatsapp"
-        manager_telegram = current_user.get("manager_telegram") or "Укажите ваш telegram"
+        manager_fullname = current_user.get("manager_fullname")
+        manager_whatsapp = current_user.get("manager_whatsapp")
+        manager_telegram = current_user.get("manager_telegram")
         manager_phone = current_user.get("manager_phone") or current_user.get("user_phone")
 
         return templates.TemplateResponse("user-profile.html", {
             "request": request,
-            "username": current_user.get("user_name") or "Укажите имя",
-            "mxr": current_user.get("mxr") or "mxr.kz/",
-            "phone": current_user.get("user_phone") or "Укажите номер телефона",
-            "email": current_user.get("user_email") or "Укажите почту",
-            "city": current_user.get("user_city") or "Укажите город",
+            "username": current_user.get("user_name"),
+            "mxr": current_user.get("mxr"),
+            "phone": current_user.get("user_phone"),
+            "email": current_user.get("user_email"),
+            "city": current_user.get("user_city"),
             "cover_image": current_user.get("user_profile_cover_image") or "",
-            "avatar_image": current_user.get("user_profile_avatar_image") or "/common/images/default-avatar.svg",
+            "avatar_image": current_user.get("user_profile_avatar_image"),
 
             "is_owner": is_owner,
             "is_admin": is_admin,

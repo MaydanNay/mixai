@@ -13,8 +13,7 @@
         #send-code {
             max-width: 200px;
             justify-content: center;
-            margin-bottom: 10px;
-            margin-top: 30px;
+            margin-top: 15px;
             color: #CDCDCD;
             background-color: #1C1C1C;
         }
@@ -41,7 +40,7 @@
             right: 10px;
             background: none;
             border: none;
-            color: #CDCDCD;
+            color: #1C1C1C;
             font-size: 24px;
             cursor: pointer;
         }
@@ -55,16 +54,8 @@
             border-radius: 6px;
             max-width: 400px;
             width: 100%;
-            gap: 12px;
-        }
-        .modal-content input {
-            width: 100%;
-            max-width: 300px;
         }
 
-        .modal-content button {
-            padding: 8px 16px;
-        }
         .info-button {
             position: relative;
             background: none;
@@ -214,29 +205,29 @@
 
         <div class="avatar-container">
             <label for="avatar-upload" class="avatar-wrapper">
-                <img src="{{ avatar_image }}" alt="Avatar" class="avatar">
+                <img src="{{ avatar_image|default('/common/images/default-avatar.svg') }}" alt="Avatar" class="avatar">
             </label>
         </div>
 
         <div class="profile-info">
-            <h2 class="business_name"> {{ username }}</h2>
+            <h2 class="business_name"> {{ username|default('Ник не указан')}}</h2>
 
             <h3>Данные пользователя</h3>
             <div class="profile-field">
                 <span class="field-label">mxr.kz</span>
-                <span class="field-value">mxr.kz/{{ mxr }}</span>
+                <span class="field-value">mxr.kz/{{ mxr|default('mxr.kz/')}}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Номер телефона</span>
-                <span class="field-value">{{ phone }}</span>
+                <span class="field-value">{{ phone|default('Телефон не указан')}}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Email</span>
-                <span class="field-value">{{ email }}</span>
+                <span class="field-value">{{ email|default('Почта не указана') }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Город</span>
-                <span class="field-value">{{ city }}</span>
+                <span class="field-value">{{ city|default('Город не указан') }}</span>
             </div>
 
             {% if is_manager %}
@@ -248,15 +239,15 @@
                 </h3>
                 <div class="profile-field">
                     <span class="field-label">ФИО</span>
-                    <span class="field-value">{{ manager_fullname }}</span>
+                    <span class="field-value">{{ manager_fullname|default('Укажите ваше ФИО') }}</span>
                 </div>
                 <div class="profile-field">
                     <span class="field-label">Whatsapp</span>
-                    <span class="field-value">{{ manager_whatsapp }}</span>
+                    <span class="field-value">{{ manager_whatsapp|default('Укажите ваш Whatsapp') }}</span>
                 </div>
                 <div class="profile-field">
                     <span class="field-label">Telegram</span>
-                    <span class="field-value">{{ manager_telegram }}</span>
+                    <span class="field-value">{{ manager_telegram|default('Укажите ваш Telegram') }}</span>
                 </div>
                 <div class="profile-field">
                     <span class="field-label">Номер телефона</span>
