@@ -383,7 +383,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                 INSERT INTO auth.user_accounts (
                     main_user_id, account_type, account_id, session_jti)
                 VALUES ($1, 'user', $2, $3)
-                ON CONFLICT (main_user_id, account_type, account_id) DO NOTHING
+                ON CONFLICT (main_user_id, account_type, account_id, session_jti) DO NOTHING
             """, params=(main_user, user_id, jti), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при добавлении владельца бизнеса: {e}")

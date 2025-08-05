@@ -192,18 +192,25 @@ async def setup_tables_role(db_conn):
     # Создаем таблицу для бизнес-пользователей
     await db_conn.execute_query("""
         CREATE TABLE IF NOT EXISTS role.business_users (
-            id            SERIAL PRIMARY KEY,
-            user_id       UUID        NOT NULL DEFAULT gen_random_uuid(),
-            business_id   UUID        NOT NULL REFERENCES role.businesses(business_id) ON DELETE CASCADE,
-            phone         VARCHAR(20) NOT NULL,
-            is_owner      BOOLEAN     NOT NULL DEFAULT FALSE,
-            created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            id SERIAL PRIMARY KEY,
+            user_id UUID NOT NULL DEFAULT gen_random_uuid(),
+            business_id UUID NOT NULL REFERENCES role.businesses(business_id) ON DELETE CASCADE,
+            phone VARCHAR(20) NOT NULL,
+            is_owner BOOLEAN NOT NULL DEFAULT FALSE,
+                                
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                                
+            PRIMARY KEY (user_id, business_id);
         );
     """)
-
     # для быстрого поиска по бизнесу
     await db_conn.execute_query("""
         CREATE INDEX IF NOT EXISTS idx_business_users_business 
             ON role.business_users(business_id);
+    """)
+    await db_conn.execute_query("""
+        ALTER TABLE role.business_users
+            ADD PRIMARY KEY (user_id, business_id);
     """)
     logging.debug(f'Все таблицы в схеме "role" успешно созданы.')
