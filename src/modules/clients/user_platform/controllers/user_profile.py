@@ -188,19 +188,20 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             jti = payload.get("jti")
         user_id = current_user["accounts"]["user"]
 
-        # Отзываем токен в БД
-        if jti:
-            await revoke_refresh_token(jti)
+        # начинаем транзакцию, чтобы удалить сессии и сразу вернуть оставшиеся
+        pool = await db_conn.init_db_pool()
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                # Отзываем токен в БД
+                if jti:
+                    await revoke_refresh_token(jti)
 
-        # Удаляем из auth.user_accounts все записи по session_jti
-        try:
-            remaining = await db_conn.execute_query("""
-                DELETE FROM auth.user_accounts
-                WHERE account_id = $1 AND session_jti = $2;
-                RETURNING account_type, account_id;
-            """, params=(user_id, jti))
-        except Exception as e:
-            logging.error(f"Ошибка удаления связи личного аккаунта {jti}: {e}")
+                # Удаляем из auth.user_accounts все записи по session_jti
+                remaining = await conn.fetch("""
+                    DELETE FROM auth.user_accounts
+                    WHERE account_id = $1 AND session_jti = $2;
+                    RETURNING account_type, account_id;
+                """, user_id, jti)
 
         # Если есть куда «переключиться», используем общий _switch_role
         if remaining:
