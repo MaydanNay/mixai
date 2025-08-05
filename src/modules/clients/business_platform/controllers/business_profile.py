@@ -134,22 +134,14 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         #  Подчищаем current_user
         next_role = rows[0]["account_type"]
         next_id = rows[0]["account_id"]
+
+        # обновляем в памяти только на следующий бизнес
         current_user["business_accounts"] = [
             a for a in current_user["business_accounts"]
             if str(a["business_id"]) != str(business_id)
         ]
         current_user["accounts"].pop("business", None)
-
-        # Если вышли из business - ещё и убираем его
-        if current_user["accounts"].get("user") == str(business_id):
-            current_user["personal_accounts"] = [
-                a for a in current_user["personal_accounts"]
-                if str(a["user_id"]) != str(business_id)
-            ]
-            current_user["accounts"].pop("user", None)
-
-        # И только затем обновляем на следующую активную роль
-        current_user["accounts"][next_role] = str(next_id)
+        current_user["accounts"]["business"] = str(next_id)
 
         return await _switch_role(current_user, refresh_token, next_role, next_id)
 
