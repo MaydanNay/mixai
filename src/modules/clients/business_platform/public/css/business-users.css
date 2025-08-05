@@ -81,21 +81,21 @@
 
 /* Модальное окно виджета */
 .modal {
-  position: absolute;
-  inset: 0;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0,0,0,0.6);
-  z-index: 1000;
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.6);
+    z-index: 1000;
 }
 .modal-content {
-  background: #1C1C1C;
-  border-radius: 8px;
-  width: 320px;
-  padding: 20px;
-  color: #CDCDCD;
-  position: relative;
+    background: #1C1C1C;
+    border-radius: 8px;
+    width: 320px;
+    padding: 20px;
+    color: #CDCDCD;
+    position: relative;
 }
 .modal-close {
   position: absolute;

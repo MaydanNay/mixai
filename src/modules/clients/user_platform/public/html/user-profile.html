@@ -21,9 +21,19 @@
         .modal.show { 
             display: flex; 
         }
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #CDCDCD;
+            font-size: 24px;
+            cursor: pointer;
+        }
 
         .modal-content {
-            background: #fff;
+            background: #CDCDCD;
             padding: 1.5em;
             border-radius: 6px;
             max-width: 400px;
@@ -280,22 +290,25 @@
 
                 <div class="modal" id="delete-modal">
                     <div class="modal-content">
-                        <h3>Подтвердите удаление</h3>
                         <button class="modal-close" id="delete-close-btn">&times;</button>
+
+                        <h3>Подтвердите удаление</h3>
+                        
                         {% if email %}
                             <input type="email" id="delete-email" value="{{ email }}" readonly>
                         {% else %}
                             <input type="email" id="delete-email" placeholder="Введите ваш e-mail">
                         {% endif %}
-                        <button id="send-delete-code-btn">Отправить код</button>
+                        <button id="action-button">Отправить код</button>
+
                         <div id="code-section" style="display:none;">
                             <input type="text" id="delete-code-input" maxlength="6" placeholder="Код">
                             <button id="confirm-delete-btn" disabled>Подтвердить удаление</button>
                             <p id="delete-error" style="color:red; display:none;"></p>
                         </div>
+
                     </div>
                 </div>
-
 
                 <button class="action-button" id="edit-button" onclick="window.location.href='/profile/edit'">
                     Редактировать
