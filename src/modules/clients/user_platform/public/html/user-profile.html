@@ -324,12 +324,10 @@
                         <button class="action-button" id="send-code">Отправить код</button> -->
 
 
-                        {% if message %}
-                            <p class="message">{{ message }}</p>
-                        {% else %}
-                            <p class="message">Мы отправили на вашу почту 6-значный код для подтверждения.</p>
-                        {% endif %}
-                        <h3 class="h3-confirmation">После подтверждения кодом ваш аккаунт будет безвозвратно удалён.</h3>
+                        <h3 class="h3-confirmation" id="delete-modal-header">
+                            Мы отправили на вашу почту 6-значный код для подтверждения.
+                        </h3>
+                        <p class="message">После подтверждения кодом ваш аккаунт будет безвозвратно удалён.</p>
 
                         <div id="code-section" style="display:none;">
                             <p id="delete-error" style="color:red; display:none;"></p>

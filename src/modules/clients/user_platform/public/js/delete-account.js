@@ -22,13 +22,14 @@ document.addEventListener('DOMContentLoaded', () => {
             method: 'POST',
             credentials: 'same-origin'
         });
-        if (!res.ok) {
-            const err = await res.json();
-            errorP.textContent   = err.detail || 'Не удалось отправить код.';
-            errorP.style.display = 'block';
-            showNotification(errorP.textContent);
+        const payload = await res.json();
+        if (res.ok) {
+            document.getElementById('delete-modal-header').textContent = payload.masked_message;
+            showNotification(payload.detail);
         } else {
-            showNotification('Код отправлен. Проверьте почту.');
+            errorP.textContent = payload.detail || 'Не удалось отправить код.';
+            errorP.style.display = 'block';
+            showNotification(payload.detail);
         }
     });
 
@@ -38,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target === modal) modal.classList.remove('show');
     });
 
-    // Активация кнопки «Подтвердить»
+    // Активировать кнопку подтв. после ввода 6 цифр
     input.addEventListener('input', () => {
         btnConfirm.disabled = input.value.length !== 6;
     });
