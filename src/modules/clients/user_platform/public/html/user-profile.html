@@ -16,6 +16,13 @@
             color: #CDCDCD;
             background-color: #1C1C1C;
         }
+        #delete-code-input {
+            width: 250px;
+        }
+
+        .message{
+            color:#1C1C1C
+        }
         .h3-confirmation {
             color: #1c1c1c;
             font-size: 15px;
@@ -51,9 +58,9 @@
             align-items: center;
             background: #CDCDCD;
             padding: 1.5em;
-            border-radius: 6px;
+            border-radius: 20px;
             max-width: 400px;
-            width: 100%;
+            width: calc(100% - 40px);
         }
 
         .info-button {
@@ -316,14 +323,13 @@
                         {% endif %}
                         <button class="action-button" id="send-code">Отправить код</button> -->
 
-                        <h2>Подтверждение удаления аккаунта</h2>
-                        <h3 class="h3-confirmation">После подтверждения кодом ваш аккаунт будет безвозвратно удалён.</h3>
 
                         {% if message %}
                             <p class="message">{{ message }}</p>
                         {% else %}
                             <p class="message">Мы отправили на вашу почту 6-значный код для подтверждения.</p>
                         {% endif %}
+                        <h3 class="h3-confirmation">После подтверждения кодом ваш аккаунт будет безвозвратно удалён.</h3>
 
                         <div id="code-section" style="display:none;">
                             <p id="delete-error" style="color:red; display:none;"></p>
