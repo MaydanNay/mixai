@@ -39,11 +39,10 @@
                                 {% endif %}
                             </span>
                             <span class="user-phone">{{ u.fullname }}</span>
-<!--                             
                             <form class="remove-user-form" action="/business/users/remove" method="post" onsubmit="return confirm('Удалить пользователя {{ u.phone }}?');">
                                 <input type="hidden" name="user_id" value="{{ u.user_id }}">
                                 <button type="submit" class="remove-btn">✖</button>
-                            </form> -->
+                            </form>
                         </li>
                     {% endfor %}
                 </ul>
