@@ -1,52 +1,44 @@
 document.addEventListener('DOMContentLoaded', () => {
     const btnOpen = document.getElementById('delete-request-btn');
     const modal = document.getElementById('delete-modal');
-    const btnSend = document.getElementById('send-code');
     const btnConfirm = document.getElementById('confirm-delete-btn');
     const input = document.getElementById('delete-code-input');
     const errorP = document.getElementById('delete-error');
     const codeSection = document.getElementById('code-section');
 
-    // Открыть модалку
-    btnOpen.addEventListener('click', () => {
+    // Открываем модалку и показываем секцию ввода кода
+    btnOpen.addEventListener('click', async () => {
+        if (!confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес-аккаунт?')) {
+            return;
+        }
         modal.classList.add('show');
-        btnSend.style.display = '';
-        codeSection.style.display = 'none';
+        codeSection.style.display = 'block';
         btnConfirm.disabled = true;
         input.value = '';
         errorP.style.display = 'none';
+
+        // Отправляем запрос на отправку кода
+        const res = await fetch('/delete/request', {
+            method: 'POST',
+            credentials: 'same-origin'
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            errorP.textContent   = err.detail || 'Не удалось отправить код.';
+            errorP.style.display = 'block';
+            showNotification(errorP.textContent);
+        } else {
+            showNotification('Код отправлен. Проверьте почту.');
+        }
     });
 
+    // Закрытие модалки
     document.getElementById('delete-close-btn').addEventListener('click', () => modal.classList.remove('show'));
     modal.addEventListener('click', e => {
         if (e.target === modal) modal.classList.remove('show');
     });
 
-
-    // Отправить код на почту
-    btnSend.addEventListener('click', async () => {
-        // const emailVal = document.getElementById('delete-email').value;
-
-        const payload = new FormData();
-        payload.append('email', document.getElementById('delete-email').value);
-
-        const res = await fetch('/delete/request', {
-            method: 'POST',
-            credentials: 'same-origin'
-        });
-        if (res.ok) {
-            btnSend.style.display = 'none';
-            codeSection.style.display = 'block';
-            showNotification('Код отправлен. Проверьте почту.');
-        } else {
-            const err = await res.json();
-            errorP.textContent = err.detail || 'Не удалось отправить код. Проверьте e-mail.';
-            errorP.style.display = 'block';
-            showNotification('Не удалось отправить код.');
-        }
-    });
-
-    // Активировать кнопку подтв. после ввода 6 цифр
+    // Активация кнопки «Подтвердить»
     input.addEventListener('input', () => {
         btnConfirm.disabled = input.value.length !== 6;
     });

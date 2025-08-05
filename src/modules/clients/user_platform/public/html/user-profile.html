@@ -17,6 +17,13 @@
             color: #CDCDCD;
             background-color: #1C1C1C;
         }
+        #confirm-delete-btn {
+            max-width: 200px;
+            justify-content: center;
+            margin-top: 15px;
+            color: #CDCDCD;
+            background-color: #1C1C1C;
+        }
         .h3-confirmation {
             color: #1c1c1c;
             font-size: 15px;
@@ -300,7 +307,7 @@
                     </button>
                 </form> -->
 
-                <button type="button" id="delete-request-btn" class="logout" onsubmit="if (confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес‑аккаунт?'));">
+                <button type="button" id="delete-request-btn" class="logout">
                     Удалить аккаунт
                     <span class="right-icon"><img src="/common/images/logout.svg"></span>
                 </button>
@@ -309,18 +316,18 @@
                     <div class="modal-content">
                         <button class="modal-close" id="delete-close-btn">&times;</button>
 
-                        <h3 class="h3-confirmation">Подтвердите удаление</h3>
-                        
+                        <!-- <h3 class="h3-confirmation">Подтвердите удаление</h3>
                         {% if email %}
                             <input type="email" id="delete-email" value="{{ email }}" readonly>
                         {% else %}
                             <input type="email" id="delete-email" placeholder="Введите ваш e-mail">
                         {% endif %}
-                        <button class="action-button" id="send-code">Отправить код</button>
+                        <button class="action-button" id="send-code">Отправить код</button> -->
 
+                        <h3 class="h3-confirmation">Введите код который был отправлен на вашу почту</h3>
                         <div id="code-section" style="display:none;">
                             <input type="text" id="delete-code-input" maxlength="6" placeholder="Код">
-                            <button id="confirm-delete-btn" disabled>Подтвердить удаление</button>
+                            <button class="action-button" id="confirm-delete-btn" disabled>Подтвердить удаление</button>
                             <p id="delete-error" style="color:red; display:none;"></p>
                         </div>
 
