@@ -18,7 +18,9 @@
             justify-content: center;
             background: rgba(0,0,0,0.5);
         }
-        .modal.show { display: flex; }
+        .modal.show { 
+            display: flex; 
+        }
 
         .modal-content {
             background: #fff;
@@ -271,7 +273,11 @@
                     </button>
                 </form> -->
 
-                <button id="delete-request-btn">Удалить аккаунт</button>
+                <button type="button" id="delete-request-btn" class="logout" onsubmit="if (confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес‑аккаунт?'));">
+                    Удалить аккаунт
+                    <span class="right-icon"><img src="/common/images/logout.svg"></span>
+                </button>
+
                 <div class="modal" id="delete-modal">
                     <div class="modal-content">
                         <h3>Подтвердите удаление</h3>
