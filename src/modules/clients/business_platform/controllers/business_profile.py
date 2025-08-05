@@ -370,7 +370,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         user_id: str = Form(...),
         current_user: dict = Depends(get_current_entity)
     ):
-        # Проверяем права
         if not current_user or current_user["active_role"] != "business":
             raise HTTPException(status_code=403, detail="Нет доступа")
 

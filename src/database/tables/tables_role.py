@@ -8,7 +8,7 @@ CREATE_users_TABLE = """
         
         user_id UUID NOT NULL UNIQUE,
         user_name VARCHAR(255),
-        user_phone VARCHAR(20) NOT NULL UNIQUE,
+        user_phone VARCHAR(20) UNIQUE,
         user_email VARCHAR(255),
         user_city VARCHAR(100),
         user_password TEXT NOT NULL,
