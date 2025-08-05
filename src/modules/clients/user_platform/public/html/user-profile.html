@@ -10,6 +10,12 @@
     <link rel="stylesheet" href="/user/css/switch-account.css">
     <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <style>
+        .h3-confirmation {
+            color: #1c1c1c;
+            font-size: 15px;
+            font-weight: 600;
+            text-align: center;
+        }
         .modal {
             position: fixed;
             inset: 0;
@@ -292,14 +298,14 @@
                     <div class="modal-content">
                         <button class="modal-close" id="delete-close-btn">&times;</button>
 
-                        <h3>Подтвердите удаление</h3>
+                        <h3 class="h3-confirmation">Подтвердите удаление</h3>
                         
                         {% if email %}
                             <input type="email" id="delete-email" value="{{ email }}" readonly>
                         {% else %}
                             <input type="email" id="delete-email" placeholder="Введите ваш e-mail">
                         {% endif %}
-                        <button id="action-button">Отправить код</button>
+                        <button class="action-button">Отправить код</button>
 
                         <div id="code-section" style="display:none;">
                             <input type="text" id="delete-code-input" maxlength="6" placeholder="Код">
