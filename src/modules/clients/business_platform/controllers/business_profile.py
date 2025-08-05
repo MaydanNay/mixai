@@ -304,7 +304,6 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             except PyJWTError:
                 jti = None
 
-        # new_user_id = str(uuid.uuid4())
         business_id = current_user["business_id"]
         main_user = current_user["accounts"]["main_user"]
         

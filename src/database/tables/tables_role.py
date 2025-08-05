@@ -199,9 +199,7 @@ async def setup_tables_role(db_conn):
             is_owner BOOLEAN NOT NULL DEFAULT FALSE,
                                 
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                                
-            PRIMARY KEY (user_id, business_id)
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
     """)
     # для быстрого поиска по бизнесу
