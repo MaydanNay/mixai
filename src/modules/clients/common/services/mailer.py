@@ -15,24 +15,24 @@ SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
 SENDER_EMAIL = os.getenv("SENDER_EMAIL", SMTP_USERNAME)
 
 
-def send_recovery_email(recipient_email: str, recovery_link: str):
+def send_recovery_email(recipient_email: str, recovery_link: str, subject, text, html):
     """Отправляет письмо для восстановления пароля с HTML и текстовой версией"""
-    subject = "Восстановление пароля"
-    text = (
-        "Для восстановления пароля перейдите по ссылке:\n"
-        f"{recovery_link}\n\n"
-        "Если вы не запрашивали восстановление, проигнорируйте это письмо."
-    )
-    html = f"""
-        <html>
-            <body>
-                <p>Здравствуйте!</p>
-                <p>Чтобы <b>сбросить пароль</b>, перейдите по ссылке ниже:</p>
-                <p><a href="{recovery_link}">Сбросить пароль</a></p>
-                <p>Ссылка действительна 1 час. Если вы не запрашивали сброс - просто проигнорируйте это письмо.</p>
-            </body>
-        </html>
-    """
+    # subject = "Восстановление пароля"
+    # text = (
+    #     "Для восстановления пароля перейдите по ссылке:\n"
+    #     f"{recovery_link}\n\n"
+    #     "Если вы не запрашивали восстановление, проигнорируйте это письмо."
+    # )
+    # html = f"""
+    #     <html>
+    #         <body>
+    #             <p>Здравствуйте!</p>
+    #             <p>Чтобы <b>сбросить пароль</b>, перейдите по ссылке ниже:</p>
+    #             <p><a href="{recovery_link}">Сбросить пароль</a></p>
+    #             <p>Ссылка действительна 1 час. Если вы не запрашивали сброс - просто проигнорируйте это письмо.</p>
+    #         </body>
+    #     </html>
+    # """
 
     # Собираем мультипарт
     msg = MIMEMultipart("alternative")

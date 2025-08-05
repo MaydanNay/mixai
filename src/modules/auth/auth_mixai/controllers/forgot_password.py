@@ -96,7 +96,23 @@ def create_forgot_password_router(auth_router: APIRouter, templates):
 
         # Формируем ссылку и отправляем письмо
         reset_link = f"https://mxr.kz/new-password?token={token}"
-        send_recovery_email(email, reset_link)
+        subject = "Восстановление пароля"
+        text = (
+            "Для восстановления пароля перейдите по ссылке:\n"
+            f"{reset_link}\n\n"
+            "Если вы не запрашивали восстановление, проигнорируйте это письмо."
+        )
+        html = f"""
+            <html>
+                <body>
+                    <p>Здравствуйте!</p>
+                    <p>Чтобы <b>сбросить пароль</b>, перейдите по ссылке ниже:</p>
+                    <p><a href="{reset_link}">Сбросить пароль</a></p>
+                    <p>Ссылка действительна 1 час. Если вы не запрашивали сброс - просто проигнорируйте это письмо.</p>
+                </body>
+            </html>
+        """
+        send_recovery_email(email, reset_link, subject, text, html)
 
         # Маскируем email и показываем успех
         at = email.find("@")
