@@ -127,9 +127,14 @@ async def _switch_role(
         raise HTTPException(status_code=500, detail="Внутренняя ошибка сервера")
 
 
-async def delete_user_account_logic(current_user: dict, refresh_token: str):
-    """Логика удаления аккаунта"""
+async def delete_user_account_logic(
+    request: Request,
+    response: Response,
+    current_user: dict, 
+    refresh_token: str
+):
     if current_user is None:
+        request.session["error"] = "Авторизуйтесь пожалуйста"
         return RedirectResponse(url="/login", status_code=302)
 
     # Проверка и удаление самого личного аккаунта
@@ -202,7 +207,7 @@ async def delete_user_account_logic(current_user: dict, refresh_token: str):
     response.delete_cookie("role")
 
     return response
-    
+
 
 
 def user_profile(user_router: APIRouter, templates: Jinja2Templates):
@@ -518,4 +523,4 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             DELETE FROM auth.account_delete_tokens WHERE user_id=$1;
         """, params=(user_id,))
         
-        return await delete_user_account_logic(current_user, refresh_token)
+        return await delete_user_account_logic(request, response, current_user, refresh_token)
