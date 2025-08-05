@@ -185,7 +185,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         except Exception:
             jti = None
 
-        # Если не удалось получить jti — полный logout
+        # Если не удалось получить jti - полный logout
         if not jti:
             redirect_response = RedirectResponse(url="/login", status_code=302)
             redirect_response.delete_cookie("access_token")
@@ -230,26 +230,24 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     
         # 5. Подчищаем current_user
         next_role = rows[0]["account_type"]
-        next_id   = rows[0]["account_id"]
-        # ВСЕГДА убираем из personal_accounts запись о том personal, из которого вышли
+        next_id = rows[0]["account_id"]
         current_user["personal_accounts"] = [
             a for a in current_user["personal_accounts"]
             if str(a["user_id"]) != str(user_id)
         ]
         current_user["accounts"].pop("user", None)
 
-        # Если вышли из business — ещё и убираем его
-        if current_user["accounts"].get("business") == str(user_id):
-            current_user["business_accounts"] = [
-                a for a in current_user["business_accounts"]
-                if str(a["business_id"]) != str(user_id)
-            ]
-            current_user["accounts"].pop("business", None)
+        # # Если вышли из business - ещё и убираем его
+        # if current_user["accounts"].get("business") == str(user_id):
+        #     current_user["business_accounts"] = [
+        #         a for a in current_user["business_accounts"]
+        #         if str(a["business_id"]) != str(user_id)
+        #     ]
+        #     current_user["accounts"].pop("business", None)
 
         # И только затем обновляем на следующую активную роль
         current_user["accounts"][next_role] = str(next_id)
 
-        # 6. Переключаемся на оставшийся аккаунт
         return await _switch_role(current_user, refresh_token, next_role, next_id)
 
 

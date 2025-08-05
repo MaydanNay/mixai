@@ -71,60 +71,87 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     
     @business_router.get("/business/logout")
     async def business_logout(
+        request: Request,
         response: Response,
         current_user: dict = Depends(get_current_entity),
         refresh_token: str = Cookie(None)
     ):
         if current_user is None or current_user["active_role"] != "business":
+            request.session["error"] = "Авторизуйтесь как бизнес пожалуйста"
             return RedirectResponse(url="/business/login", status_code=302)
         
-        # Отзываем текущий refresh-токен
-        if refresh_token:
-            try:
-                payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-                jti = payload.get("jti")
-                if jti:
-                    await revoke_refresh_token(jti)
-            except PyJWTError:
-                pass
+        # Получаем JTI из refresh_token
+        try:
+            payload = jwt.decode(refresh_token or "", os.getenv("SECRET_KEY"), algorithms=[os.getenv("ALGORITHM")])
+            jti = payload.get("jti")
+        except Exception:
+            jti = None
+
+        # Если не удалось получить jti - полный logout
+        if not jti:
+            redirect_response = RedirectResponse(url="/business/login", status_code=302)
+            redirect_response.delete_cookie("access_token")
+            redirect_response.delete_cookie("refresh_token")
+            redirect_response.delete_cookie("role")
+
+            return redirect_response
         
-        # Удаляем связь этого бизнес аккаунта из auth.user_accounts
-        main_user = current_user["accounts"]["main_user"]
-        business_id = current_user.get("business_id")
-        if business_id:
-            try:
-                await db_conn.execute_query("""
+        business_id = current_user["accounts"]["business"]
+
+        # Если переключаться некуда - удаляем свою запись и отзыв токена
+        pool = await db_conn.init_db_pool()
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+
+                # Отзываем старый токен
+                await revoke_refresh_token(jti)
+
+                # Удаляем этот аккаунт из сессии
+                await conn.execute("""
                     DELETE FROM auth.user_accounts
-                    WHERE main_user_id = $1 AND account_type = 'business' AND account_id = $2
-                """, params=(main_user, business_id),)
-            except Exception as e:
-                logging.error(f"Ошибка удаления связи business_account {business_id}: {e}")
+                    WHERE account_id = $1 AND session_jti = $2
+                """, business_id, jti)
 
-        # Смотрим, какие аккаунты остались у main_user
-        remaining = await db_conn.execute_query("""
-            SELECT account_type, account_id
-            FROM auth.user_accounts
-            WHERE main_user_id = $1
-            ORDER BY
-                CASE WHEN account_type = 'user' THEN 0 ELSE 1 END, account_id
-        """, params=(main_user,),)
-        
-        # Если остались - автоматически переключаем на первый
-        if remaining:
-            next_role, next_id = remaining[0]["account_type"], remaining[0]["account_id"]
-            return await _switch_role(
-                current_user,
-                refresh_token,
-                next_role,
-                next_id,
-            )
-        
-        redirect_response = RedirectResponse(url="/business/login", status_code=302)
-        redirect_response.delete_cookie("access_token")
-        redirect_response.delete_cookie("refresh_token")
-        redirect_response.delete_cookie("role")
+                # Проверяем, остался ли ещё кто-то в этой сессии
+                rows = await conn.fetch("""
+                    SELECT account_type, account_id
+                    FROM auth.user_accounts
+                    WHERE session_jti = $1
+                    ORDER BY created_at ASC
+                    LIMIT 1
+                """, jti)
 
-        return redirect_response
+        # Если никого не осталось — полный logout
+        if not rows:
+            redirect_response = RedirectResponse(url="/login", status_code=302)
+            redirect_response.delete_cookie("access_token")
+            redirect_response.delete_cookie("refresh_token")
+            redirect_response.delete_cookie("role")
+
+            return redirect_response
+        
+        # 5. Подчищаем current_user
+        next_role = rows[0]["account_type"]
+        next_id = rows[0]["account_id"]
+        # current_user["personal_accounts"] = [
+        #     a for a in current_user["personal_accounts"]
+        #     if str(a["user_id"]) != str(user_id)
+        # ]
+        # current_user["accounts"].pop("user", None)
+
+        # Если вышли из business - ещё и убираем его
+        # if current_user["accounts"].get("business") == str(business_id):
+        current_user["business_accounts"] = [
+            a for a in current_user["business_accounts"]
+            if str(a["business_id"]) != str(business_id)
+        ]
+        current_user["accounts"].pop("business", None)
+
+        # И только затем обновляем на следующую активную роль
+        current_user["accounts"][next_role] = str(next_id)
+
+        return await _switch_role(current_user, refresh_token, next_role, next_id)
+
 
     @business_router.post("/business/delete")
     async def delete_business_account(
