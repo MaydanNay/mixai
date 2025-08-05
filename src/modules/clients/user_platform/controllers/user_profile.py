@@ -187,24 +187,8 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
         user_account_id = current_user["accounts"]["user"]
 
-        # начинаем транзакцию, чтобы удалить сессии и сразу вернуть оставшиеся
+        # Если переключаться некуда - удаляем свою запись и отзыв токена
         pool = await db_conn.init_db_pool()
-        async with pool.acquire() as conn:
-            async with conn.transaction():
-                # 1) Выбираем остальные аккаунты, кроме текущего
-                rows = await conn.fetch("""
-                    SELECT account_type, account_id
-                    FROM auth.user_accounts
-                    WHERE session_jti = $1 AND account_id != $2
-                """, jti, user_account_id)
-
-                # Если нашли, переключаемся не трогая ещё таблицу
-                if rows:
-                    next_role = rows[0]["account_type"]
-                    next_id = rows[0]["account_id"]
-                    return await _switch_role(current_user, refresh_token, next_role, next_id)
-
-        # Если переключаться некуда — удаляем свою запись и отзыв токена
         async with pool.acquire() as conn:
             async with conn.transaction():
                 if jti:
@@ -212,8 +196,22 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
 
                 await conn.execute("""
                     DELETE FROM auth.user_accounts
-                    WHERE session_jti = $1 AND account_id = $2
-                """, jti, user_account_id)
+                    WHERE account_id = $1 AND session_jti = $2
+                """, user_account_id, jti)
+
+                rows = await conn.fetch("""
+                    SELECT account_type, account_id
+                    FROM auth.user_accounts
+                    WHERE session_jti = $1
+                    ORDER BY created_at ASC
+                    LIMIT 1
+                """, jti)
+
+        # Если нашли, переключаемся не трогая ещё таблицу
+        if rows:
+            next_role = rows[0]["account_type"]
+            next_id = rows[0]["account_id"]
+            return await _switch_role(current_user, refresh_token, next_role, next_id)
 
         # Чистим куки и выходим полностью
         redirect_response = RedirectResponse(url="/login", status_code=302)
