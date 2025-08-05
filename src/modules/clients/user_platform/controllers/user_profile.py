@@ -482,6 +482,12 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             text=text, 
             html=html
         )
+
+        # Маскируем email и показываем успех
+        at = email.find("@")
+        masked = (email[:3] + "****" + email[at:]) if at > 3 else ("****" + email[at:])
+        request.session["message"] = f"Код отправлен на {masked}"
+
         return JSONResponse({"detail": "Код отправлен на вашу почту"}, status_code=200)
 
     @user_router.post("/delete/confirm")
