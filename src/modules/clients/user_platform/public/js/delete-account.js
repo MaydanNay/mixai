@@ -32,7 +32,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const res = await fetch('/delete/request', {
             method: 'POST',
-            body: payload,
             credentials: 'same-origin'
         });
         if (res.ok) {
@@ -56,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnConfirm.addEventListener('click', async () => {
         const form = new FormData();
         form.append('code', input.value);
-        
+
         const res = await fetch('/delete/confirm', {
             method: 'POST',
             body: form,

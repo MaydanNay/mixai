@@ -431,7 +431,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     @user_router.post("/delete/request")
     async def request_delete(
         request: Request,
-        email: str = Form(None),
         refresh_token: str = Cookie(None),
         current_user: dict = Depends(get_current_entity),
     ):
@@ -441,7 +440,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/login", status_code=303)
         
         # Проверка email
-        email = current_user.get("email")
+        email = current_user.get("user_email")
         if not email:
             return JSONResponse({"detail": "У вас не указан e-mail"}, status_code=400)
 
