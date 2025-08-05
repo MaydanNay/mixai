@@ -465,7 +465,6 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         """, params=(user_id, token_hash, expires))
 
         # Отправляем письмо
-        email = current_user["email"]  # или вытянуть из БД, как в вашем коде
         subject = "Код подтверждения удаления аккаунта"
         text = f"Ваш код для удаления аккаунта: {token}"
         html = f"""
@@ -496,6 +495,7 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         """Подтверждение удаления аккаунта по коду из письма"""
         if current_user is None:
             raise HTTPException(status_code=401, detail="Не авторизован")
+        
         user_id = current_user["accounts"]["user"]
 
         # проверяем токен
