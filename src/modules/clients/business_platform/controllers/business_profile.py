@@ -310,7 +310,8 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.post("/business/users/add-owner")
     async def add_business_owner(
         request: Request,
-        phone: str = Form(...),
+        owner_name: str = Form(...),
+        owner_phone: str = Form(...),
         refresh_token: str = Cookie(None),
         current_user: dict = Depends(get_current_entity)
     ):
@@ -333,7 +334,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
         exists = await db_conn.execute_query("""
             SELECT 1 FROM role.users 
             WHERE business_owner_phone = $1 OR user_id IN (SELECT user_id FROM role.business_users WHERE phone = $1)
-        """, params=(phone,))
+        """, params=(owner_phone,))
         if exists:
             raise HTTPException(status_code=400, detail="Пользователь с таким номером уже есть")
 
@@ -343,14 +344,21 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                 INSERT INTO role.users (
                     user_id, role, is_business, business_id, business_owner_phone, user_phone, user_password)
                 VALUES ($1, 'user', TRUE, $2, $3, '', '')
-            """, params=(new_user_id, business_id, phone), fetch=False)
+            """, params=(new_user_id, business_id, owner_phone), fetch=False)
+
+            # Обновляем запись в role.businesses
+            await db_conn.execute_query("""
+                UPDATE role.businesses
+                SET user_id = $2, business_owner_name = $3, business_owner_phone = $4)
+                WHERE business_id = $1
+            """, params=(business_id, new_user_id, owner_name, owner_phone), fetch=False)
 
             # Добавляем в role.business_users
             await db_conn.execute_query("""
                 INSERT INTO role.business_users (
                     user_id, business_id, phone, is_owner)
                 VALUES ($1, $2, $3, TRUE)
-            """, params=(new_user_id, business_id, phone), fetch=False)
+            """, params=(new_user_id, business_id, owner_phone), fetch=False)
 
             # Связываем в auth.user_accounts, чтобы можно было переключаться
             await db_conn.execute_query("""
