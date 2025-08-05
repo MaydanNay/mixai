@@ -192,7 +192,7 @@
             <section class="add-user-section">
                 <form id="add-owner-form" action="/business/users/add-owner" method="post">
                     <label for="owner-name">ФИО владельца</label>
-                    <input type="text" id="owner-name" placeholder="owner_name" required>
+                    <input type="text" id="owner-name" name="owner_name" placeholder="Найманов Майдан Алмазович" required>
 
                     <label for="owner-phone">Номер телефона владельца</label>
                     <input type="text" id="owner-phone" name="owner_phone" placeholder="+77024383624" minlength="12" maxlength="12" pattern="^\+\d{11}$" required>
