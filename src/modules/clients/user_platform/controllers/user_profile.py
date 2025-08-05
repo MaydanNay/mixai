@@ -230,19 +230,19 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
     
         # 5. Подчищаем current_user
         next_role = rows[0]["account_type"]
-        next_id   = rows[0]["account_id"]
+        next_id = rows[0]["account_id"]
+        # Убираем из списка старую запись и обновляем accounts[new_role] на next_id
         if next_role == "user":
             current_user["personal_accounts"] = [
                 a for a in current_user["personal_accounts"]
                 if str(a["user_id"]) != str(user_id)
             ]
-            current_user["accounts"].pop("user", None)
-        else:
-            current_user["business_accounts"] = [
-                a for a in current_user["business_accounts"]
-                if str(a["business_id"]) != str(user_id)
-            ]
-            current_user["accounts"].pop("business", None)
+        # else:
+        #     current_user["business_accounts"] = [
+        #         a for a in current_user["business_accounts"]
+        #         if str(a["business_id"]) != str(user_id)
+        #     ]
+        current_user["accounts"][next_role] = str(next_id)
 
         # 6. Переключаемся на оставшийся аккаунт
         return await _switch_role(current_user, refresh_token, next_role, next_id)
