@@ -35,7 +35,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
             "request": request,
             "username": current_user.get("business_name") or "Укажите название бизнеса",
             "mxr": current_user.get("mxr") or "mxr.kz/",
-            "fullname": current_user.get("business_owner_name") or "Укажите ФИО",
+            "fullname": current_user.get("business_owner_name") or "Не назначен",
             "phone": current_user.get("business_phone") or "Укажите номер телефона",
             "email": current_user.get("business_email") or "Укажите почту",
             "city": current_user.get("business_city") or "Укажите город",

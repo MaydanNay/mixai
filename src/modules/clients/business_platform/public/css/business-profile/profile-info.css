@@ -185,6 +185,7 @@
     font-size: 18px;
     color: #949494;
     cursor: pointer;
+    padding-left: 10px;
     padding-right: 0px;
 }
 .notification-banner .close-btn:hover {
