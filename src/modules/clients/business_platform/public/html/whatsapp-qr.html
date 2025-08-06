@@ -1,0 +1,51 @@
+{% extends "business-base.html" %}
+
+{% block title %}
+    Подключение WhatsApp
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        .qr-container { 
+            text-align: center; padding: 2rem; 
+        }
+        .instructions {
+            max-width: 320px; margin: 1rem auto; text-align: left;
+            border: 1px solid #eee; padding: 1rem; border-radius: 4px;
+            background: #fafafa;
+        }
+        .instructions ol { 
+            margin-left: 1.2rem; 
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Подключение WhatsApp</div>
+    </div>
+    <div class="qr-container">
+        <h2>Сканируйте QR-код для <b>{{ user_id }}</b></h2>
+        <img src="{{ qr_data_url }}" alt="QR для авторизации">
+    </div>
+    <div class="instructions">
+        <h3>Как подключить:</h3>
+        <ol>
+            <li>Откройте WhatsApp на телефоне.</li>
+            <li>Перейдите в «Настройки» → «Связанные устройства».</li>
+            <li>Нажмите «Привязать устройство».</li>
+            <li>Сканируйте этот QR-код.</li>
+        </ol>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+        // каждые 3 секунды проверяем готовность и редиректим на success
+        setInterval(() => {
+            fetch('/wa/status/{{ user_id }}')
+            .then(r => r.json())
+            .then(s => { if (s.ready) window.location = '/wa/success/{{ user_id }}'; });
+        }, 3000);
+    </script>
+{% endblock %}

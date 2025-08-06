@@ -1,12 +1,13 @@
 import os
 import json
-from fastapi.responses import HTMLResponse
 import httpx
 import logging
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
+from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
 
 # Настройка логгера
 os.makedirs('logs', exist_ok=True)
@@ -27,14 +28,14 @@ class ScanEvent(BaseModel):
     timestamp: int
 
 class WhatsAppMessage(BaseModel):
-    from_: str
+    from_: str = Field(..., alias="from")
     body: str
     timestamp: int
     isGroup: bool
 
     class Config:
         allow_population_by_field_name = True
-
+        allow_population_by_alias = True
 
 def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.get("/business/whatsapp", response_class=HTMLResponse)
@@ -58,19 +59,16 @@ def whatsapp_init(auth_router: APIRouter, templates):
             "request": request, "whatsapp_id": whatsapp_id, "whatsapp_phone_number": phone, "whatsapp_access_token": token, "error": error
         })
 
-    @auth_router.get("/wa/qr/{user_id}", response_class=Response)
-    async def qr_code(user_id: str):
+    @auth_router.get("/wa/qr/{user_id}", response_class=HTMLResponse)
+    async def qr_code(request: Request, user_id: str):
         """Проксируем GET /wa/qr/:userId → WhatsApp-сервер
         Возвращаем HTML с QR или делаем редирект, если уже готово.
         """
         target = f"{BASE_URL}/qr/{user_id}"
-        logger.info(f"GET /wa/qr/{user_id} — forwarding to {target}")
-
         try:
-            async with httpx.AsyncClient(timeout=5.0, follow_redirects=False) as client:
+            async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(target)
         except httpx.RequestError as e:
-            logger.error("502 Bad Gateway: cannot reach WhatsApp server", exc_info=e)
             raise HTTPException(502, detail=f"Не удалось достучаться до WhatsApp‑сервера: {e}")
         
         # Проксируем 300-399 редиректы:
@@ -82,11 +80,18 @@ def whatsapp_init(auth_router: APIRouter, templates):
         if resp.status_code != 200:
             logger.error("Error response from WhatsApp server", extra={"status": resp.status_code})
             raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp‑сервера")
-        
-        # Успешно вернули HTML с QR
-        logger.info("200 OK - returning QR HTML")
-        return Response(content=resp.content, media_type="text/html")
+
+        # Получаем чистый JSON { qr: "data:..." }
+        data = resp.json()
+        qr_data_url = data.get("qr")
+        if not qr_data_url:
+            raise HTTPException(500, "В ответе нет поля qr")
     
+        return templates.TemplateResponse("whatsapp-qr.html", {
+            "request": request,
+            "user_id": user_id,
+            "qr_data_url": qr_data_url
+        })
 
 
     @auth_router.get("/wa/status/{user_id}")
@@ -108,51 +113,46 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
 
 
-    @auth_router.get("/wa/success/{user_id}", response_class=Response)
+    @auth_router.get("/wa/success/{user_id}")
     async def success_page(user_id: str):
-        """Проксируем GET /wa/success/:userId → WhatsApp-сервер
-        Возвращаем готовую HTML-страницу
+        """Получили сигнал от клиента, что WhatsApp готов.
+        Ставим cookie и перенаправляем пользователя на /business/whatsapp.
         """
-        target = f"{BASE_URL}/success/{user_id}"
-        logger.info(f"GET /wa/success/{user_id} — forwarding to {target}")
-
-        try:
-            # Пробуем получить страницу
-            async with httpx.AsyncClient(timeout=5.0, follow_redirects=True) as client:
-                resp = await client.get(target)
-        except httpx.RequestError as e:
-            logger.error("502 Bad Gateway: cannot reach WhatsApp server", exc_info=e)
-            raise HTTPException(502, detail=str(e))
-
-        # Если внешний сервер вернул нам HTML «Успех»
-        if resp.status_code == 200 and 'text/html' in resp.headers.get("content-type", ""):
-            # Ставим cookie, чтобы знать, что авторизовали
-            response = Response(status_code=302, headers={
-                "Location": "/business/whatsapp",
-                "Set-Cookie": f"whatsapp_id={user_id}; Path=/; HttpOnly"
-            })
-            return response
+        response = RedirectResponse(url="/business/whatsapp", status_code=302)
         
-        return Response(
-            content=resp.content, status_code=resp.status_code, media_type=resp.headers.get("content-type", "text/html")
-        )
+        # Ставим новые куки в ответ
+        await set_cookies(response, {"whatsapp_id": user_id})
+
+        return response
     
 
 
     @auth_router.post("/wa/scan/{user_id}")
     async def receive_scan(request: Request, user_id: str, event: ScanEvent):
-        logger.info(f"Received scan payload: {await request.body()}")
-        try:
-            res = await db_conn.execute_query("""
-                INSERT INTO bots.whatsapp_scans (session_data, ts)
-                VALUES ($1, TO_TIMESTAMP($2 / 1000.0))
-                RETURNING id;
-            """, params=(json.dumps(event.session), event.timestamp), fetch=True)
+        """Эндпоинт для сохранения данных сессии пользователя 
+        Который успешно отсканировал QR-код.
+        """
+        # Логируем для отладки
+        logger.info(f"Saving session for WABA {user_id}, payload: {await request.body()}")
+        
+        # Серилизуем объект
+        session_json = json.dumps(event.session)
 
-            return {"status": "ok", "scan_id": res[0]['id']}
+        try:
+            await db_conn.execute_query("""
+                INSERT INTO services.whatsapp (
+                    whatsapp_id, session_data, session_ts, updated_at)
+                VALUES ($1, $2::jsonb, TO_TIMESTAMP($3 / 1000.0), NOW())
+                ON CONFLICT (whatsapp_id) DO UPDATE
+                SET session_data = EXCLUDED.session_data,
+                    session_ts = EXCLUDED.session_ts,
+                    updated_at = NOW();
+            """, params=(int(user_id), session_json, event.timestamp), fetch=False)
+
+            return {"status": "ok"}
         except Exception as e:
-            logger.error("DB error on scan insert", exc_info=e)
-            raise HTTPException(500, detail=str(e))
+            logger.error("DB error on saving session_data", exc_info=e)
+            raise HTTPException(500, detail="Ошибка сохранения данных сессии")
         
     @auth_router.post("/wa/message/{user_id}")
     async def message(user_id: str, msg: WhatsAppMessage):

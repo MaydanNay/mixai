@@ -70,6 +70,9 @@ CREATE_whatsapp_TABLE = """
         whatsapp_access_token TEXT,
         whatsapp_expires_at TIMESTAMPTZ,
 
+        session_data JSONB DEFAULT '[]'::jsonb,
+        session_ts TIMESTAMPTZ,
+        
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
