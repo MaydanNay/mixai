@@ -85,10 +85,10 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 "request": request, "user_id": user_id, "qr_data_url": qr_data_url
             })
         
-        # # Проксируем 300-399 редиректы:
-        # if 300 <= resp.status_code < 400:
-        #     location = resp.headers.get('location', f'/wa/qr/{user_id}')
-        #     return Response(status_code=resp.status_code, headers={'Location': location})
+        # Проксируем 300-399 редиректы:
+        if 300 <= resp.status_code < 400:
+            location = resp.headers.get('location', f'/wa/qr/{user_id}')
+            return Response(status_code=resp.status_code, headers={'Location': location})
         
         # # Любые остальные коды ≠200 считаем ошибкой
         # if resp.status_code != 200:
