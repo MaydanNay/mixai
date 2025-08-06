@@ -79,57 +79,43 @@ def whatsapp_init(auth_router: APIRouter, templates):
         raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp-сервера")
 
 
-    # @auth_router.get("/wa/connect/{user_id}", response_class=HTMLResponse)
-    # async def wa_connect(request: Request, user_id: str):
-    #     """Ждём, пока Node.js сгенерирует QR,
-    #     затем сразу рендерим страницу с готовым qr_data_url.
-    #     """
-    #     target = f"{BASE_URL}/qr-status/{user_id}"
-    #     qr_data_url = None
-
-    #     # Попробуем ждать до 15 секунд, опрашивая раз в секунду
-    #     for _ in range(15):
-    #         try:
-    #             async with httpx.AsyncClient(timeout=5.0) as client:
-    #                 resp = await client.get(target)
-    #         except httpx.RequestError:
-    #             # если Node недоступен — сразу рендерим без QR
-    #             break
-
-    #         if resp.status_code == 200:
-    #             payload = resp.json()
-    #             qr = payload.get("qr")
-    #             if qr:
-    #                 qr_data_url = qr
-    #                 break
-    #             # если ready == true, сразу редиректим
-    #             if payload.get("ready"):
-    #                 return RedirectResponse(f"/wa/success/{user_id}", status_code=302)
-    #         elif resp.status_code != 204:
-    #             # какая-то другая ошибка — рендерим без QR
-    #             break
-
-    #         await asyncio.sleep(1)  # ждём секунду и повторяем
-
-    #     # Рендерим страницу: если qr_data_url остался None — JS-поллинг подхватит его позже
-    #     return templates.TemplateResponse("whatsapp-qr.html", {
-    #         "request": request,
-    #         "user_id": user_id,
-    #         "qr_data_url": qr_data_url or ""
-    #     })
-
-
     @auth_router.get("/wa/connect/{user_id}", response_class=HTMLResponse)
     async def wa_connect(request: Request, user_id: str):
         """Ждём, пока Node.js сгенерирует QR,
         затем сразу рендерим страницу с готовым qr_data_url.
         """
+        target = f"{BASE_URL}/qr-status/{user_id}"
+        qr_data_url = None
+
+        # Попробуем ждать до 15 секунд, опрашивая раз в секунду
+        for _ in range(15):
+            try:
+                async with httpx.AsyncClient(timeout=5.0) as client:
+                    resp = await client.get(target)
+            except httpx.RequestError:
+                # если Node недоступен — сразу рендерим без QR
+                break
+
+            if resp.status_code == 200:
+                payload = resp.json()
+                qr = payload.get("qr")
+                if qr:
+                    qr_data_url = qr
+                    break
+                # если ready == true, сразу редиректим
+                if payload.get("ready"):
+                    return RedirectResponse(f"/wa/success/{user_id}", status_code=302)
+            elif resp.status_code != 204:
+                # какая-то другая ошибка — рендерим без QR
+                break
+
+            await asyncio.sleep(1)  # ждём секунду и повторяем
 
         # Рендерим страницу: если qr_data_url остался None — JS-поллинг подхватит его позже
         return templates.TemplateResponse("whatsapp-qr.html", {
             "request": request,
             "user_id": user_id,
-            "qr_data_url": ""
+            "qr_data_url": qr_data_url or ""
         })
 
 
