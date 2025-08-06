@@ -2,17 +2,18 @@
 CREATE_CONTACTS_TABLE = """
     CREATE TABLE IF NOT EXISTS chats.contacts (
         id SERIAL PRIMARY KEY,
-        user_id TEXT NOT NULL,
+        user_id UUID NOT NULL,
         user_name TEXT,
         service TEXT,
         access_token TEXT,
-        phone_id TEXT,
-        contact_id TEXT NOT NULL,
+        phone_id UUID,
+        contact_id UUID NOT NULL,
         contact_name TEXT,
         contact_avatar TEXT,
-        thread_id TEXT,
-        contact_message JSONB,
-        user_response JSONB,
+        thread_id UUID,
+        contact_message JSONB DEFAULT '[]'::jsonb,
+        user_response JSONB DEFAULT '[]'::jsonb,
+
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -22,14 +23,15 @@ CREATE_CONTACTS_TABLE = """
 CREATE_CONTACT_MESSAGES_TABLE = """
     CREATE TABLE IF NOT EXISTS chats.contact_messages (
         id SERIAL PRIMARY KEY,
-        user_id TEXT NOT NULL,
+        user_id UUID NOT NULL,
         user_name TEXT,
         service TEXT,
-        contact_id TEXT NOT NULL,
+        contact_id UUID NOT NULL,
         contact_name TEXT,
-        contact_message JSONB,
-        user_response JSONB,
-        thread_id TEXT,
+        contact_message JSONB DEFAULT '[]'::jsonb,
+        user_response JSONB DEFAULT '[]'::jsonb,
+        thread_id UUID,
+
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );

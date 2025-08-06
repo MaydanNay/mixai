@@ -1,17 +1,17 @@
 # Создание таблицы agent_instructions
 CREATE_agent_instructions_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_instructions(
-        agent_id TEXT NOT NULL UNIQUE,
-        business_id TEXT NOT NULL UNIQUE, 
+        agent_id UUID NOT NULL UNIQUE,
+        business_id UUID NOT NULL UNIQUE, 
         business_name TEXT, 
         business_niche TEXT, 
         business_description TEXT, 
         business_address TEXT, 
         business_payment TEXT, 
         business_delivery TEXT, 
-        business_schedule JSONB, 
-        business_phones JSONB,
-        business_links JSONB,
+        business_schedule JSONB DEFAULT '[]'::jsonb, 
+        business_phones JSONB DEFAULT '[]'::jsonb,
+        business_links JSONB DEFAULT '[]'::jsonb,
 
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
@@ -49,11 +49,11 @@ CREATE_trg_agent_instructions_before_update_TRIGGER = """
 # Создание таблицы agent_configs
 CREATE_agent_configs_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_configs(
-        business_id TEXT NOT NULL UNIQUE,
+        business_id UUID NOT NULL UNIQUE,
         business_name TEXT,
         crm TEXT,
 
-        agent_id TEXT NOT NULL PRIMARY KEY,
+        agent_id UUID NOT NULL PRIMARY KEY,
         agent_name TEXT,
         agent_service TEXT,
         agent_style TEXT,
@@ -79,12 +79,13 @@ CREATE_agent_configs_INDEX ="""
 # Создание таблицы subagent_configs
 CREATE_subagent_configs_TABLE = """
     CREATE TABLE IF NOT EXISTS bots.subagent_configs (
-        agent_config_id TEXT REFERENCES bots.agent_configs(agent_id),
-        subagent_id TEXT PRIMARY KEY,
+        agent_config_id UUID REFERENCES bots.agent_configs(agent_id),
+        subagent_id UUID PRIMARY KEY,
         subagent_name TEXT,
-        subagent_instructions JSONB,
-        subagent_tools JSONB,
+        subagent_instructions JSONB DEFAULT '[]'::jsonb,
+        subagent_tools JSONB DEFAULT '[]'::jsonb,
         subagent_mcp_server TEXT,
+
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     );
@@ -93,22 +94,22 @@ CREATE_subagent_configs_TABLE = """
 # Создание таблицы bot_customers
 CREATE_bot_customers_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.bot_customers(
-        business_id text,
-        business_name text,
-        agent_id text NOT NULL,
-        agent_name text,
-        service text,
-        access_token text,
-        phone_id text,
-        customer_id text NOT NULL,
-        customer_name text,
-        customer_avatar text,
-        thread_id text,
-        customer_message jsonb,
+        business_id UUID,
+        business_name TEXT,
+        agent_id UUID NOT NULL,
+        agent_name TEXT,
+        service TEXT,
+        access_token TEXT,
+        phone_id UUID,
+        customer_id TEXT NOT NULL,
+        customer_name TEXT,
+        customer_avatar TEXT,
+        thread_id UUID,
+        customer_message JSONB DEFAULT '[]'::jsonb,
         manual_response BOOLEAN DEFAULT FALSE,
         manual_response_expires_at timestamp,
-        assistant_response jsonb,
-        business_response jsonb,
+        assistant_response JSONB DEFAULT '[]'::jsonb,
+        business_response JSONB DEFAULT '[]'::jsonb,
 
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
@@ -121,17 +122,18 @@ CREATE_bot_customers_TABLE = '''
 # Создание таблицы contacts
 CREATE_contacts_TABLE = '''
     CREATE TABLE IF NOT EXISTS chats.contacts(
-        user_id text,
-        user_name text,
-        service text,
-        access_token text,
-        phone_id text,
-        contact_id text NOT NULL,
-        contact_name text,
-        contact_avatar text,
-        thread_id text,
-        contact_message jsonb,
-        user_response jsonb,
+        user_id UUID,
+        user_name TEXT,
+        service TEXT,
+        access_token TEXT,
+        phone_id UUID,
+        contact_id UUID NOT NULL,
+        contact_name TEXT,
+        contact_avatar TEXT,
+        thread_id UUID,
+        contact_message JSONB DEFAULT '[]'::jsonb,
+        user_response JSONB DEFAULT '[]'::jsonb,
+
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     );
@@ -139,16 +141,18 @@ CREATE_contacts_TABLE = '''
 # Создание таблицы contact_messages
 CREATE_contact_messages_TABLE = '''
     CREATE TABLE IF NOT EXISTS chats.contact_messages(
-        user_id text,
-        user_name text,
-        service text,
-        contact_id text NOT NULL,
-        contact_name text,
-        contact_message jsonb,
-        user_response jsonb,
-        thread_id text,
+        user_id UUID,
+        user_name TEXT,
+        service TEXT,
+        contact_id UUID NOT NULL,
+        contact_name TEXT,
+        contact_message JSONB DEFAULT '[]'::jsonb,
+        user_response JSONB DEFAULT '[]'::jsonb,
+        thread_id UUID,
+
         created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        
         PRIMARY KEY(contact_id, created_at)
     );
 '''
@@ -164,19 +168,21 @@ CREATE_bot_customers_INDEX ='''
 # Создание таблицы bot_customer_messages
 CREATE_bot_customer_messages_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.bot_customer_messages(
-        business_id text,
-        business_name text,
-        agent_id text,
-        agent_name text,
-        service text,
-        customer_id text NOT NULL,
-        customer_name text,
-        customer_message jsonb,
-        assistant_response jsonb,
-        business_response jsonb,
-        thread_id text,
+        business_id UUID,
+        business_name TEXT,
+        agent_id UUID,
+        agent_name TEXT,
+        service TEXT,
+        customer_id UUID NOT NULL,
+        customer_name TEXT,
+        customer_message JSONB DEFAULT '[]'::jsonb,
+        assistant_response JSONB DEFAULT '[]'::jsonb,
+        business_response JSONB DEFAULT '[]'::jsonb,
+        thread_id UUID,
+
         created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        
         PRIMARY KEY(customer_id, created_at)
     );
 '''

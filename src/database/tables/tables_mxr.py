@@ -2,7 +2,7 @@ CREATE_calendar_TABLE = """
     CREATE TABLE IF NOT EXISTS mxr.calendar (
         id SERIAL PRIMARY KEY,
         role VARCHAR(20) NOT NULL DEFAULT 'user',
-        user_id TEXT NOT NULL,
+        user_id UUID NOT NULL,
 
         task_id UUID NOT NULL UNIQUE,
         title TEXT NOT NULL,

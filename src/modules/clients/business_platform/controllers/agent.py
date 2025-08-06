@@ -17,7 +17,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-
         is_owner = bool(current_user.get("mxr"))
 
         return templates.TemplateResponse("agent/agent-create.html", {
@@ -113,7 +112,16 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             "request": request, "agent_id": agent_id, "is_owner": is_owner
         })
 
-        
+    @business_router.get("/business/agent/knowledge", response_class=HTMLResponse)
+    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
+        """Знания AI-агента"""
+        if not current_user or not current_user.get("business_id"):
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        return templates.TemplateResponse("agent/agent-knowledge.html", {"request": request})
+    
+
+
     @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
     async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
         """Тарифы"""
@@ -254,9 +262,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         # Собираем единый plain-text (без какого-либо форматирования)
         full_text = "\n\n".join(filter(None, [base_md, scripts_md]))
-        logging.info(full_text)
-
         full_html = markdown.markdown(full_text, extensions=["fenced_code", "nl2br"])
+        logging.info(full_text)
 
         # Передаём текст на шаблон
         return templates.TemplateResponse("agent/agent-instructions.html", {

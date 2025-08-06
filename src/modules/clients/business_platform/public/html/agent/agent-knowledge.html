@@ -1,0 +1,34 @@
+{% extends "business-base.html" %}
+
+{% block title %}
+    Знания AI-агента
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/ai-settings.css">
+{% endblock %}
+
+{% block content %}
+            <div class="buttons">
+                <button class="edit-ai-button" onclick="location.href='/business/agent/edit'">
+                    Основные данные
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+
+                <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
+                    Воронка и скрипты-продаж
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+
+                <button class="edit-ai-button" onclick="location.href='/business/agent/instructions'">
+                    Вся инструкция AI-агента
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+            </div>
+{% endblock %}

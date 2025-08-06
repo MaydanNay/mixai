@@ -3,15 +3,16 @@ import logging
 # Создание таблицы bot_crm
 CREATE_bot_crm_TABLE = '''
     CREATE TABLE IF NOT EXISTS services.bot_crm(
-        business_id text UNIQUE,
-        business_name text,
-        agent_id text NOT NULL PRIMARY KEY,
-        agent_name text,
-        crm text,
-        crm_username text,
-        crm_password text,
-        crm_access_token text,
-        crm_refresh_token text,
+        business_id UUID UNIQUE,
+        business_name TEXT,
+        agent_id UUID NOT NULL PRIMARY KEY,
+        agent_name TEXT,
+        crm TEXT,
+        crm_username TEXT,
+        crm_password TEXT,
+        crm_access_token TEXT,
+        crm_refresh_token TEXT,
+
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     );
@@ -20,15 +21,16 @@ CREATE_bot_crm_TABLE = '''
 # Создание таблицы instagram_business
 CREATE_instagram_business_TABLE = """
     CREATE TABLE IF NOT EXISTS services.instagram_business (
-        business_id TEXT,
+        business_id UUID,
         business_name TEXT,
-        agent_id TEXT,
+        agent_id UUID,
         instagram_id SERIAL PRIMARY KEY,
         webhook_instagram_id TEXT,
         auth_instagram_id TEXT UNIQUE,
         instagram_access_token TEXT NOT NULL,
         instagram_refresh_token TEXT,
         instagram_expires_at TIMESTAMPTZ NOT NULL,
+
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
@@ -38,9 +40,9 @@ CREATE_instagram_business_TABLE = """
 # Создание таблицы whatsapp_business
 CREATE_whatsapp_business_TABLE = """
     CREATE TABLE IF NOT EXISTS services.whatsapp_business (
-        business_id TEXT,
+        business_id UUID,
         business_name TEXT,
-        agent_id TEXT,
+        agent_id UUID,
         waba_id BIGSERIAL PRIMARY KEY,
         waba_phone_id TEXT,
         waba_phone_number_id TEXT,
@@ -48,6 +50,7 @@ CREATE_whatsapp_business_TABLE = """
         waba_business_id TEXT,
         waba_access_token TEXT,
         waba_expires_at TIMESTAMPTZ,
+
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
@@ -56,15 +59,16 @@ CREATE_whatsapp_business_TABLE = """
 # Создание таблицы bot_telegram
 CREATE_bot_telegram_TABLE = '''
     CREATE TABLE IF NOT EXISTS services.bot_telegram(
-        business_id text NOT NULL,
-        business_name text,
-        agent_id text NOT NULL PRIMARY KEY,
-        agent_name text,
-        agent_service text,
-        telegram_token text NOT NULL,
-        telegram_personal_chat_id text,
-        telegram_group_id text,
-        telegram_channel_id text,
+        business_id UUID NOT NULL,
+        business_name TEXT,
+        agent_id UUID NOT NULL PRIMARY KEY,
+        agent_name TEXT,
+        agent_service TEXT,
+        telegram_token TEXT NOT NULL,
+        telegram_personal_chat_id TEXT,
+        telegram_group_id TEXT,
+        telegram_channel_id TEXT,
+
         CONSTRAINT fk_agent_id FOREIGN key(agent_id) REFERENCES bots.agent_configs(agent_id)
     );
 '''
