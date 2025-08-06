@@ -255,7 +255,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         full_text = "\n\n".join(filter(None, [base_md, scripts_md]))
         logging.info(full_text)
 
+        full_html = markdown.markdown(full_text, extensions=["fenced_code", "nl2br"])
+
         # Передаём текст на шаблон
         return templates.TemplateResponse("agent/agent-instructions.html", {
-            "request": request, "text_content": full_text,
+            "request": request, "text_content": full_text, "html_content": full_html
         })
