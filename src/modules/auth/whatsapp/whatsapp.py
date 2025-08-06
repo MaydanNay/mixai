@@ -173,7 +173,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 SET session_data = EXCLUDED.session_data,
                     session_ts = EXCLUDED.session_ts,
                     updated_at = NOW();
-            """, params=(int(user_id), json.dumps(session), timestamp), fetch=False)
+            """, params=(user_id, json.dumps(session), timestamp), fetch=False)
 
             return {"status": "ok"}
         except Exception as e:
