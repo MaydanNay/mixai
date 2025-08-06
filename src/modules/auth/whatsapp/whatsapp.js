@@ -82,16 +82,17 @@ function getOrCreateClient(userId) {
 
 // Отдаём HTML с QR-кодом для конкретного пользователя
 app.get('/wa/qr/:userId', (req, res) => {
-     console.log('[QR HANDLER]', { params: req.params, clients: clients.has(req.params.userId) });
      const { userId } = req.params;
      const { lastQrDataUrl, isReady } = getOrCreateClient(userId);
+     console.log('[QR HANDLER]', {
+          params: req.params,
+          hasClient: clients.has(userId),
+          lastQrDataUrl, isReady
+     });
 
-     // Если успешно авторизовался
      if (isReady) {
           return res.json({ ready: true });
      }
-
-     // Если ещё не сгенерировали QR
      if (!lastQrDataUrl) {
           return res.status(204).send();
      }
