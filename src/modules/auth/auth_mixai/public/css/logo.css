@@ -1,42 +1,42 @@
 html, body {
     overflow-x: hidden;
-    }
+}
 
-    body {
-        margin: 0;
-        padding: 0;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-height: 100vh;
-        font-family: 'Montserrat', sans-serif;
-        font-weight: 600;
-        overflow-x: hidden;
-        scrollbar-width: thin; 
-        scrollbar-color: #3B3B3B #101010; 
+body {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    overflow-x: hidden;
+    scrollbar-width: thin; 
+    scrollbar-color: #3B3B3B #101010; 
 
-        background-color: #101010;
-        background-repeat: no-repeat;
-        background-size: cover;
-        background-attachment: fixed;
-        background-position: center;
-    }
+    background-color: #101010;
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-attachment: fixed;
+    background-position: center;
+}
 
-    body {
-        background-size: cover; /* Заполняет весь экран */
-        background-position: center; /* Центрирует фон */
-        background-repeat: no-repeat; /* Отключает повторение */
-        min-height: 100vh; /* Минимальная высота 100% экрана */
-    }
-    
-    /* Если браузер поддерживает webp */
-    body.webp {
-        background-image: url('/common/images/background.webp');
-    }
-    
-    /* Если браузер не поддерживает webp */
-    body.no-webp {
-        background-image: url('/common/images/background.png');
+body {
+    background-size: cover; /* Заполняет весь экран */
+    background-position: center; /* Центрирует фон */
+    background-repeat: no-repeat; /* Отключает повторение */
+    min-height: 100vh; /* Минимальная высота 100% экрана */
+}
+
+/* Если браузер поддерживает webp */
+body.webp {
+    background-image: url('/common/images/background.webp');
+}
+
+/* Если браузер не поддерживает webp */
+body.no-webp {
+    background-image: url('/common/images/background.png');
 }
 
 
@@ -44,14 +44,12 @@ html, body {
 ::-webkit-scrollbar {
     width: 10px; 
     height: 12px; 
-  }
-    
-  ::-webkit-scrollbar-thumb {
+}
+::-webkit-scrollbar-thumb {
     background: #1C1C1C; 
     border-radius: 10px; 
-  }
-  
-  ::-webkit-scrollbar-thumb:hover {
+}
+::-webkit-scrollbar-thumb:hover {
     background: #717171; 
 }
 
@@ -66,15 +64,13 @@ html, body {
     top: 5%; 
     left: 50%; 
     transform: translateX(-50%); 
-  }
-  
-  .logo {
+}
+.logo {
     width: 55px; 
     height: auto;
     margin-bottom: 10px; 
-  }
-  
-  .logo-text {
+}
+.logo-text {
     color: #9DA0A3; 
     font-size: 14px; 
     font-weight: 600; 
