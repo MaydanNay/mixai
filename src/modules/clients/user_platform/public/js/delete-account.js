@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Скрываем всё перед запросом
+        modal.classList.add('show');
         headerEl.style.display = 'none';
         messageEl.style.display = 'none';
         codeSection.style.display = 'none';
