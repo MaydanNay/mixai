@@ -45,6 +45,23 @@
         const qrImg = document.getElementById('qr');
         const qrContainer = document.getElementById('qr-container');
 
+        // Проверяем статус «готовности» (после client.on('ready'))
+        async function pollReady() {
+            try {
+                const resp = await fetch(`/wa/status/${userId}`);
+                if (resp.ok) {
+                    const { ready } = await resp.json();
+                    if (ready) {
+                        return window.location = `/wa/success/${userId}`;
+                    }
+                }
+            } catch (e) { 
+                console.error(e) 
+            }
+            setTimeout(pollReady, 1000);
+        }
+
+        // Сначала ждём QR, потом «готовность»
         async function pollQr() {
             try {
                 const resp = await fetch(`/wa/qr-status/${userId}`);
@@ -52,13 +69,12 @@
                     const { ready, qr } = await resp.json();
                     if (ready) {
                         LoadingOverlay.hide(qrContainer);
-                        window.location = `/wa/success/${userId}`;
-                        return;
+                        return window.location = `/wa/success/${userId}`;
                     }
                     if (qr) {
                         qrImg.src = qr;
                         LoadingOverlay.hide(qrContainer);
-                        return;
+                        return pollReady();
                     }
                 }
             } catch(e) {
