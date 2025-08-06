@@ -167,9 +167,9 @@ def whatsapp_init(auth_router: APIRouter, templates):
         try:
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
-                    whatsapp_id, session_data, session_ts, updated_at)
+                    business_id, session_data, session_ts, updated_at)
                 VALUES ($1, $2::jsonb, TO_TIMESTAMP($3 / 1000.0), NOW())
-                ON CONFLICT (whatsapp_id) DO UPDATE
+                ON CONFLICT (business_id) DO UPDATE
                 SET session_data = EXCLUDED.session_data,
                     session_ts = EXCLUDED.session_ts,
                     updated_at = NOW();
@@ -180,6 +180,24 @@ def whatsapp_init(auth_router: APIRouter, templates):
             logging.error("DB error on saving session_data", exc_info=e)
             raise HTTPException(500, detail="Ошибка сохранения данных сессии")
         
+
+
+
+
+
+    @auth_router.post("/wa/profile/{user_id}")
+    async def save_profile(user_id: str, data: dict):
+        phone = data.get("phone")
+        name  = data.get("name")
+        # здесь INSERT INTO services.whatsapp_profile … или UPDATE
+        return {"status": "ok"}
+
+    @auth_router.post("/wa/contacts/{user_id}")
+    async def save_contacts(user_id: str, data: dict):
+        contacts = data.get("contacts", [])
+        # например, сохраняем JSONB в services.whatsapp_contacts
+        return {"status": "ok"}
+
     @auth_router.post("/wa/message/{user_id}")
     async def message(user_id: str, msg: WhatsAppMessage):
         await db_conn.execute_query("""

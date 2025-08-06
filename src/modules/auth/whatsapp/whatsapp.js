@@ -58,22 +58,53 @@ function getOrCreateClient(userId) {
                }).catch(e => logger.warn('message POST failed', { error: e }));
           });
 
-          client.on('ready', () => {
+          client.on('ready', async () => {
                state.isReady = true;
+
+               // Номер и имя текущего аккаунта
+               const me = await client.getMe();   // объект { id: { user: '77001234567', _serialized: '...@c.us' }, pushname: 'Имя', ... }
+               const phone = me.id.user;          // строка без @c.us
+               const name  = me.pushname;         // имя в профиле
+               fetch(`https://mxr.kz/wa/profile/${userId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, name, timestamp: Date.now() })
+               }).catch(e => logger.warn('Profile POST failed', { error: e }));
+
+
+
+               // Список контактов
+               const contacts = await client.getContacts();
+
+               // Отфильтруем и сведём до нужного формата
+               const simple = contacts.map(c => ({
+                    id: c.id._serialized,   // например "77005556677@c.us"
+                    phone: c.id.user,          // "77005556677"
+                    name: c.pushname || c.shortName,
+                    isBusiness: c.isBusiness     // булев
+               }));
+               fetch(`https://mxr.kz/wa/contacts/${userId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contacts: simple, timestamp: Date.now() })
+               }).catch(e => logger.warn('Contacts POST failed', { error: e }));
           });
 
-          client.on('message', msg => {
+          client.on('message', async msg => {
+               const contact = await msg.getContact();
+
                fetch(`https://mxr.kz/wa/message/${userId}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                         from: msg.from,
+                         from: msg.from,                // id, например "77005556677@c.us"
+                         phone: contact.id.user,         // "77005556677"
+                         name: contact.pushname || contact.shortName,
                          body: msg.body,
                          timestamp: msg.timestamp,
                          isGroup: msg.from.endsWith('@g.us')
                     })
                }).catch(e => logger.warn('POST /wa/message failed', { error: e.message }))
-
           });
           client.initialize();
      }

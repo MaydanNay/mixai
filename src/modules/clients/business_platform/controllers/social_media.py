@@ -38,7 +38,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         waba_token_result = await db_conn.execute_query("""
             SELECT 1 
             FROM services.whatsapp
-            WHERE whatsapp_id = $1
+            WHERE business_id = $1
         """, (business_id,))
         whatsapp_connected = True if waba_token_result else False
 
