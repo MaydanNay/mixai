@@ -90,6 +90,7 @@ app.get('/wa/qr/:userId', (req, res) => {
      if (isReady) {
           return res.json({ ready: true });
      }
+
      // Если ещё не сгенерировали QR
      if (!lastQrDataUrl) {
           return res.status(204).send();
