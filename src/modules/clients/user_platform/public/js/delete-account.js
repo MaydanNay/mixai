@@ -14,14 +14,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Скрываем всё перед запросом
-        modal.classList.add('show');
-        headerEl.style.display = 'none';
-        messageEl.style.display = 'none';
-        codeSection.style.display = 'none';
-        errorP.style.display = 'none';
-        btnConfirm.disabled = true;
-        input.value = '';
+        // // Скрываем всё перед запросом
+        // headerEl.style.display = 'none';
+        // messageEl.style.display = 'none';
+        // codeSection.style.display = 'none';
+        // errorP.style.display = 'none';
+        // btnConfirm.disabled = true;
+        // input.value = '';
 
         // Отправляем запрос на отправку кода
         const res = await fetch('/account/delete/request', {
@@ -29,6 +28,8 @@ document.addEventListener('DOMContentLoaded', () => {
             credentials: 'same-origin'
         });
         const payload = await res.json();
+
+        modal.classList.add('show');
         if (res.ok) {
             headerEl.style.display = 'block';
             messageEl.style.display = 'block';
