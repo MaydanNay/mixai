@@ -14,42 +14,36 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // // Скрываем всё перед запросом
-        // headerEl.style.display = 'none';
-        // messageEl.style.display = 'none';
-        // codeSection.style.display = 'none';
-        // errorP.style.display = 'none';
-        // btnConfirm.disabled = true;
-        // input.value = '';
-        LoadingOverlay.show(modal);
+        // Скрываем всё перед запросом
+        modal.classList.add('show');
+        headerEl.style.display = 'none';
+        messageEl.style.display = 'none';
+        codeSection.style.display = 'none';
+        errorP.style.display = 'none';
+        btnConfirm.disabled = true;
+        input.value = '';
 
-        try {
-            // Отправляем запрос на отправку кода
-            const res = await fetch('/account/delete/request', {
-                method: 'POST',
-                credentials: 'same-origin'
-            });
-            const payload = await res.json();
+        // Отправляем запрос на отправку кода
+        const res = await fetch('/account/delete/request', {
+            method: 'POST',
+            credentials: 'same-origin'
+        });
+        const payload = await res.json();
+        if (res.ok) {
+            headerEl.style.display = 'block';
+            messageEl.style.display = 'block';
+            codeSection.style.display = 'block';
+            errorP.style.display = 'none';
 
-            modal.classList.add('show');
-            if (res.ok) {
-                headerEl.style.display = 'block';
-                messageEl.style.display = 'block';
-                codeSection.style.display = 'block';
-                errorP.style.display = 'none';
-                headerEl.textContent = payload.masked_message;
-            } else {
-                headerEl.style.display = 'none';
-                messageEl.style.display = 'none';
-                codeSection.style.display = 'none';
-                errorP.textContent = payload.detail || 'Не удалось отправить код.';
-                errorP.style.display = 'block';
-            }
-        } catch (err) {
-            showNotification('Ошибка сети, попробуйте позже');
-            throw err;
-        } finally {
-            LoadingOverlay.hide(modal);
+            headerEl.textContent = payload.masked_message;
+            showNotification(payload.detail);
+        } else {
+            headerEl.style.display = 'none';
+            messageEl.style.display = 'none';
+            codeSection.style.display = 'none';
+
+            errorP.textContent = payload.detail || 'Не удалось отправить код.';
+            errorP.style.display = 'block';
         }
     });
 
