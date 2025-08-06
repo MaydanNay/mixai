@@ -5,10 +5,11 @@ import httpx
 import logging
 from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from fastapi import APIRouter, Cookie, HTTPException, Request, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.cookie_utils import set_cookies
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 # Настройка логгера
 os.makedirs('logs', exist_ok=True)
@@ -36,7 +37,14 @@ class WhatsAppMessage(BaseModel):
 
 def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.get("/business/whatsapp", response_class=HTMLResponse)
-    async def get_whatsapp(request: Request, user_id: str = Cookie(None)):
+    async def get_whatsapp(
+        request: Request, whatsapp_id: str = Cookie(None), current_user: dict = Depends(get_current_entity)
+    ):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
+        user_id = str(current_user.get("business_id"))
         error = None
         phone = None
         token = None
