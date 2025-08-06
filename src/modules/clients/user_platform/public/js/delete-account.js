@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showNotification(payload.detail);
         } else {
             codeSection.style.display = 'none';
+            console.log('Error detail:', payload.detail);
             errorP.textContent = payload.detail || 'Не удалось отправить код.';
             errorP.style.display = 'block';
             showNotification(payload.detail);
