@@ -142,7 +142,7 @@
 
             <div class="avatar-container">
                 <label for="avatar-upload" class="avatar-wrapper">
-                    <img src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
+                    <img loading="lazy" src="{{ avatar_image or '/common/images/default-avatar.svg' }}" alt="Avatar" class="avatar">
                     <input type="file" id="avatar-upload" name="avatar_image" accept="image/*" style="display: none;">
                 </label>
                 {% if avatar_image %}
