@@ -32,20 +32,27 @@ const logger = winston.createLogger({
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
           const SESSION_DIR = `/app/wa_session/${userId}`;
-          if (!fs.existsSync(SESSION_DIR)) fs.mkdirSync(SESSION_DIR, { recursive: true });
+          // if (!fs.existsSync(SESSION_DIR)) fs.mkdirSync(SESSION_DIR, { recursive: true });
 
-          // // Убираем старые lock-файлы, чтобы не было конфликта
-          // ['SingletonLock', 'SingletonLock.tmp', 'lockfile'].forEach(name => {
-          //      const p = path.join(SESSION_DIR, name);
-          //      if (fs.existsSync(p)) {
-          //           try { fs.unlinkSync(p); }
-          //           catch(e) { logger.warn(`Не смог удалить ${name}: ${e.message}`); }
-          //      }
-          // });
+          // Полностью удаляем старую сессию
+          if (fs.existsSync(SESSION_DIR)) {
+               try { fs.rmSync(SESSION_DIR, { recursive: true, force: true }); }
+               catch (e) { logger.warn(`Не смог удалить папку сессии: ${e.message}`); }
+          }
+          // Создаём заново
+          fs.mkdirSync(SESSION_DIR, { recursive: true });
 
           const client = new Client({
                authStrategy: new LocalAuth({ dataPath: SESSION_DIR }),
-               puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] }
+               puppeteer: { 
+                    headless: true, 
+                    args: [
+                         '--no-sandbox', 
+                         '--disable-setuid-sandbox', 
+                         '--disable-dev-shm-usage',
+                         `--user-data-dir=${SESSION_DIR}`
+                    ]
+               }
           });
 
           const state = { client, lastQrDataUrl: null, isReady: false };
