@@ -4,9 +4,11 @@ import logging
 from src.database.db_connection import db_conn
 
 async def add_bot():
-    business_id = "111"
+    # business_id = "111"
+    business_id = "9a87bde3-e9a8-4755-8837-e5a554aa1832"
     business_name = "Mix"
-    agent_id = "17841469658549096"
+    # agent_id = "17841469658549096"
+    agent_id = "f3b1c6e2-4a9d-4d7a-b1c9-2e5f7a0d3b8e"
     agent_name = "MixAI - экономим время, нервы и деньги"
     agent_service = "instagram"
     crm = "pasiflora"
