@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('path');
 const qrcode = require('qrcode');
 const winston = require('winston');
 const express = require('express');
@@ -30,10 +31,17 @@ const logger = winston.createLogger({
 
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
-
-          // Папка сессий для каждого userId
           const SESSION_DIR = `/app/wa_session/${userId}`;
           if (!fs.existsSync(SESSION_DIR)) fs.mkdirSync(SESSION_DIR, { recursive: true });
+
+          // Убираем старые lock-файлы, чтобы не было конфликта
+          ['SingletonLock', 'SingletonLock.tmp', 'lockfile'].forEach(name => {
+               const p = path.join(SESSION_DIR, name);
+               if (fs.existsSync(p)) {
+                    try { fs.unlinkSync(p); }
+                    catch(e) { logger.warn(`Не смог удалить ${name}: ${e.message}`); }
+               }
+          });
 
           const client = new Client({
                authStrategy: new LocalAuth({ dataPath: SESSION_DIR }),
