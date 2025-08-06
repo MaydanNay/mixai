@@ -85,13 +85,15 @@ app.get('/wa/qr/:userId', (req, res) => {
      const { userId } = req.params;
      const { lastQrDataUrl, isReady } = getOrCreateClient(userId);
 
+     // Если успешно авторизовался
      if (isReady) {
-          return res.status(302).json({ redirect: `/wa/success/${userId}` });
+          return res.json({ ready: true });
      }
+     // Если ещё не сгенерировали QR
      if (!lastQrDataUrl) {
           return res.status(204).send();
      }
-     res.json({ qr: lastQrDataUrl });
+     res.json({ qr: lastQrDataUrl, ready: false });
 });
 
 // Проверка готовности

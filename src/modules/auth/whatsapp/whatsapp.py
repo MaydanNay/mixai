@@ -71,27 +71,34 @@ def whatsapp_init(auth_router: APIRouter, templates):
         except httpx.RequestError as e:
             raise HTTPException(502, detail=f"Не удалось достучаться до WhatsApp‑сервера: {e}")
         
-        # Проксируем 300-399 редиректы:
-        if 300 <= resp.status_code < 400:
-            location = resp.headers.get('location', f'/wa/qr/{user_id}')
-            return Response(status_code=resp.status_code, headers={'Location': location})
-        
-        # Любые остальные коды ≠200 считаем ошибкой
-        if resp.status_code != 200:
-            logger.error("Error response from WhatsApp server", extra={"status": resp.status_code})
-            raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp‑сервера")
+        # Всегда ожидаем JSON от Node.js
+        if resp.status_code == 200:
+            payload = resp.json()
+            if payload.get("ready"):
+                return RedirectResponse(url=f"/wa/success/{user_id}", status_code=302)
 
-        # Получаем чистый JSON { qr: "data:..." }
-        data = resp.json()
-        qr_data_url = data.get("qr")
-        if not qr_data_url:
-            raise HTTPException(500, "В ответе нет поля qr")
-    
-        return templates.TemplateResponse("whatsapp-qr.html", {
-            "request": request,
-            "user_id": user_id,
-            "qr_data_url": qr_data_url
-        })
+            # Иначе — показываем QR
+            qr_data_url = payload.get("qr")
+            if not qr_data_url:
+                raise HTTPException(500, "В ответе нет поля qr")
+            return templates.TemplateResponse("whatsapp-qr.html", {
+                "request": request, "user_id": user_id, "qr_data_url": qr_data_url
+            })
+        
+        # # Проксируем 300-399 редиректы:
+        # if 300 <= resp.status_code < 400:
+        #     location = resp.headers.get('location', f'/wa/qr/{user_id}')
+        #     return Response(status_code=resp.status_code, headers={'Location': location})
+        
+        # # Любые остальные коды ≠200 считаем ошибкой
+        # if resp.status_code != 200:
+        #     logger.error("Error response from WhatsApp server", extra={"status": resp.status_code})
+        #     raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp‑сервера")
+
+        if resp.status_code == 204:
+            return Response(status_code=204)
+        
+        raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp-сервера")
 
 
     @auth_router.get("/wa/status/{user_id}")
