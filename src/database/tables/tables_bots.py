@@ -1,19 +1,21 @@
 # Создание таблицы agent_instructions
 CREATE_agent_instructions_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_instructions(
-        agent_id text NOT NULL,
-        business_id text NOT NULL, 
-        business_name text, 
-        business_niche text, 
-        business_description text, 
-        business_address text, 
-        business_payment text, 
-        business_delivery text, 
+        agent_id TEXT NOT NULL UNIQUE,
+        business_id TEXT NOT NULL UNIQUE, 
+        business_name TEXT, 
+        business_niche TEXT, 
+        business_description TEXT, 
+        business_address TEXT, 
+        business_payment TEXT, 
+        business_delivery TEXT, 
         business_schedule JSONB, 
         business_phones JSONB,
         business_links JSONB,
+
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        
         PRIMARY KEY (agent_id, business_id)
     );
 '''
@@ -47,23 +49,24 @@ CREATE_trg_agent_instructions_before_update_TRIGGER = """
 # Создание таблицы agent_configs
 CREATE_agent_configs_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_configs(
-        business_id text,
-        business_name text,
-        crm text,
+        business_id TEXT NOT NULL UNIQUE,
+        business_name TEXT,
+        crm TEXT,
 
-        agent_id text NOT NULL PRIMARY KEY,
-        agent_name text,
-        agent_service text,
-        agent_style text,
-        agent_model text,
+        agent_id TEXT NOT NULL PRIMARY KEY,
+        agent_name TEXT,
+        agent_service TEXT,
+        agent_style TEXT,
+        agent_model TEXT,
         agent_instructions TEXT,
         agent_business_data JSONB,
         agent_scripts JSONB,    
         agent_tools JSONB,
         agent_subagents JSONB,
 
-        bot_access_token text,
-        bot_refresh_token text,
+        bot_access_token TEXT,
+        bot_refresh_token TEXT,
+
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     );
@@ -106,8 +109,10 @@ CREATE_bot_customers_TABLE = '''
         manual_response_expires_at timestamp,
         assistant_response jsonb,
         business_response jsonb,
+
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        
         CONSTRAINT bot_users_agent_id_fkey FOREIGN key(agent_id) REFERENCES bots.agent_configs(agent_id)
     );
 '''

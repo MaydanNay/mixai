@@ -249,7 +249,6 @@ class UserMessageHandler:
                                 del self.user_batches[user_id]
                                 del self.last_activity[user_id]
                                 logging.info(f"[{user_id}] Данные очищены из памяти (неактивность).")
-
                 await asyncio.sleep(1)
                 tasks = [self.process_batch(user_id, batch) for user_id, batch in batches_to_process]
                 await asyncio.gather(*tasks)
@@ -278,6 +277,15 @@ class UserMessageHandler:
                 return
             await asyncio.sleep(1)
         logging.info("Ожидание завершения пакетов завершено по таймауту.")
+
+
+
+
+
+
+
+
+
 
 
 async def process_callback(

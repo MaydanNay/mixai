@@ -58,7 +58,7 @@ async def process_insta_event(data: dict[str, Any]):
                     """, params=(user_agent_id,))
                     if not rows:
                         logging.error(f"No record for auth_instagram_id={user_agent_id}")
-                        return JSONResponse(status_code=404, content={"status":"error","message":"No token found"})
+                        return JSONResponse(status_code=404, content={"status": "error", "message": "No token found"})
 
                     record = rows[0]
                     business_id = record["business_id"]

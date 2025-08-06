@@ -138,12 +138,14 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     
         try:
             row = await db_conn.execute_query("""
-                SELECT agent_scripts FROM bots.agent_configs WHERE business_id = $1 AND agent_id = $2
+                SELECT agent_scripts 
+                FROM bots.agent_configs 
+                WHERE business_id = $1 AND agent_id = $2
             """, params=(business_id, agent_id,), fetch=True)
         except Exception as e:
             logging.error(f"Ошибка при загрузке скриптов для {business_id}: {e}", exc_info=True)
             request.session["error"] = "Ошибка при загрузке скриптов"
-            return RedirectResponse("/business", status_code=303)
+            return RedirectResponse("/business/agent", status_code=303)
         scripts = json.loads(row[0]["agent_scripts"]) if row else []
 
         return templates.TemplateResponse("agent/agent-scripts.html", {
@@ -201,7 +203,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 SELECT agent_business_data, agent_scripts
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
-            """, params=(business_id,), fetch=True)
+            """, params=(business_id, agent_id,), fetch=True)
         except Exception as e:
             logging.error(f"Ошибка при загрузке agent_business_data для {business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка при работе с БД")

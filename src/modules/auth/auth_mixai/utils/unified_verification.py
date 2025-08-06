@@ -22,9 +22,8 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 async def _do_refresh(response: Response, refresh_token: str) -> Dict:
     try:
         old = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-        logging.info(f"🔄 Decoded old refresh payload: {old}")
     except ExpiredSignatureError:
-        logging.warning("🔄 Refresh token expired")
+        logging.warning("=== 🔄 Refresh token expired ===")
         response.delete_cookie("access_token")
         response.delete_cookie("refresh_token")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired")
@@ -108,8 +107,6 @@ async def get_current_entity(
     role = payload.get("active_role") or payload.get("role")
     accounts = payload.get("accounts", {})
     user_id = accounts.get(role)
-
-    logging.info(f"🛂 payload fields: phone={phone}, mxr={mxr}, role={role}, user_id={user_id}")
     if None in (phone, role, mxr, user_id):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 
@@ -128,7 +125,6 @@ async def get_current_entity(
         rows = await db_conn.execute_query(f"""
             SELECT * FROM {table} WHERE {id_col} = $1;
         """, params=(user_id,),)
-        logging.info(f"🛂 DB returned rows count={len(rows)}")
     except Exception as e:
         logging.error(f"Ошибка при получении данных для role={role}, phone={phone}: {e}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -188,9 +184,7 @@ async def get_current_entity(
     entity["active_role"] = role
     entity["personal_accounts"] = personal_accounts
     entity["business_accounts"] = business_accounts
-
     logging.info(f"[ПРОВЕРКА] {role}: {json.dumps(entity, ensure_ascii=False, default=str)}")
-    logging.info(f"✅ Authenticated entity: {entity}")
     
     return entity
 
