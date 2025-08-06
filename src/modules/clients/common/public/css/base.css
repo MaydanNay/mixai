@@ -42,24 +42,20 @@ body {
 
 /* Мобильный контейнер (имитация "экрана" мобильного устройства) */
 .mobile-container {
-    width: 100%;
     margin: 0 auto;
     box-shadow: 
         -3px 0 0 #000000, 
         2px 2px 0 #3B3B3B;
-    margin-top: 180px;
-    padding: 27px;
+    /* padding: 27px; */
 
-    display: flex;
+    /* display: flex;
     flex-direction: column;
     justify-content: space-between;
-    align-items: center;
+    align-items: center; */
 }
 .mobile-container {
-    width: 400px;
     height: 800px;
-    padding: 27px;
-    margin-top: 180px;
+    /* padding: 27px; */
 }
 .mobile-container {
     width: calc(100% - 40px);
