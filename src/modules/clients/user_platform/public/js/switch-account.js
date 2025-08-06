@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function showActions(type) {
         accountList.style.display = 'none';
         actionsPanel.style.display = 'block';
-        actionsTitle.textContent = type === 'personal' ? 'Личный аккаунт' : 'Бизнес аккаунт';
+        actionsTitle.textContent = type === 'personal' ? 'Добавить личный аккаунт' : 'Добавить бизнес-аккаунт';
 
         // Выбираем правильные пути для входа/регистрации
         const loginPath = type === 'personal' ? '/login' : '/business/login';

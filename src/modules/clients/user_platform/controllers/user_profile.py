@@ -128,9 +128,9 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         manager_phone = current_user.get("manager_phone") or current_user.get("user_phone")
 
         status_name = "Компания"
-        status_icon_url = None
-        status_bg_color = None
-        status_text_color = "#CDCDCD"
+        status_icon_url = "/common/images/default-avatar.svg"
+        status_bg_color = "#C688CD"
+        status_text_color = "#1C1C1C"
 
         return templates.TemplateResponse("user-profile.html", {
             "request": request,
