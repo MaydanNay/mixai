@@ -139,7 +139,7 @@
 
     {% if not email %}
         <div id="owner-notify" class="notification-banner">
-            <span>Вам нужно указать почту и подтвердить ваш аккаунт</span>
+            <span>Вам нужно подтвердить аккаунт</span>
             <button id="btn-open-owner-widget">Подтвердить</button>
             <button id="btn-close-owner-notify" class="close-btn">×</button>
         </div>
@@ -304,20 +304,11 @@
                     </button>
                 </form>
 
-                <!-- Форма удаления с подтверждением -->
-                <!-- <form class="logout-form" method="post" action="/delete"
-                    onsubmit="return confirm('Это действие необратимо. Вы уверены, что хотите удалить бизнес‑аккаунт?');">
-                    <button type="submit" class="logout">
-                        Удалить аккаунт
-                        <span class="right-icon"><img src="/common/images/logout.svg"></span>
-                    </button>
-                </form> -->
-
+                <!-- Кнопка удаления аккаунта -->
                 <button type="button" id="delete-request-btn" class="logout">
                     Удалить аккаунт
                     <span class="right-icon"><img src="/common/images/logout.svg"></span>
                 </button>
-
                 <div class="modal" id="delete-modal">
                     <div class="modal-content">
                         <button class="modal-close" id="delete-close-btn">&times;</button>
@@ -329,7 +320,6 @@
                             <input type="email" id="delete-email" placeholder="Введите ваш e-mail">
                         {% endif %}
                         <button class="action-button" id="send-code">Отправить код</button> -->
-
 
                         <h3 class="h3-confirmation" id="delete-modal-header">
                             Мы отправили код на вашу почту, ждем...

@@ -12,10 +12,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         modal.classList.add('show');
-        codeSection.style.display = 'block';
+        codeSection.style.display = 'none';
+        errorP.style.display = 'none';
         btnConfirm.disabled = true;
         input.value = '';
-        errorP.style.display = 'none';
 
         // Отправляем запрос на отправку кода
         const res = await fetch('/account/delete/request', {
@@ -24,9 +24,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const payload = await res.json();
         if (res.ok) {
+            codeSection.style.display = 'block';
             document.getElementById('delete-modal-header').textContent = payload.masked_message;
             showNotification(payload.detail);
         } else {
+            codeSection.style.display = 'none';
             errorP.textContent = payload.detail || 'Не удалось отправить код.';
             errorP.style.display = 'block';
             showNotification(payload.detail);
