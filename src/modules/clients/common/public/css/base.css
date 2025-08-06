@@ -43,10 +43,6 @@ body {
 /* Мобильный контейнер (имитация "экрана" мобильного устройства) */
 .mobile-container {
     margin: 0 auto;
-    box-shadow: 
-        -3px 0 0 #000000, 
-        2px 2px 0 #3B3B3B;
-    /* padding: 27px; */
 }
 .mobile-container {
     width: 100%;
