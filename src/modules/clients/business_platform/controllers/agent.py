@@ -251,14 +251,11 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         else:
             scripts_md = ""
 
-        # Собираем единый Markdown
-        full_md = "\n\n".join(filter(None, [base_md, scripts_md]))
-        logging.info(full_md)
+        # Собираем единый plain-text (без какого-либо форматирования)
+        full_text = "\n\n".join(filter(None, [base_md, scripts_md]))
+        logging.info(full_text)
 
-        # Конвертируем в HTML
-        html_content = markdown.markdown(full_md, extensions=["extra"])
-        logging.info(html_content)
-
+        # Передаём текст на шаблон
         return templates.TemplateResponse("agent/agent-instructions.html", {
-            "request": request, "html_content": html_content,
+            "request": request, "text_content": full_text,
         })
