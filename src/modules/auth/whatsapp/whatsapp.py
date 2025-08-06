@@ -61,10 +61,10 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
     @auth_router.get("/wa/qr-status/{user_id}")
     async def qr_code(request: Request, user_id: str):
-        """Проксируем GET /wa/qr/:userId → WhatsApp-сервер
+        """Проксируем GET /wa/qr-status/:userId → WhatsApp-сервер
         Возвращаем HTML с QR или делаем редирект, если уже готово.
         """
-        target = f"{BASE_URL}/qr/{user_id}"
+        target = f"{BASE_URL}/qr-status/{user_id}"
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(target)
