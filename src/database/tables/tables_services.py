@@ -59,10 +59,10 @@ CREATE_waba_TABLE = """
 # Создание таблицы whatsapp
 CREATE_whatsapp_TABLE = """
     CREATE TABLE IF NOT EXISTS services.whatsapp (
-        business_id UUID,
+        business_id UUID PRIMARY KEY,
         business_name TEXT,
-        agent_id UUID,
-        whatsapp_id BIGSERIAL PRIMARY KEY,
+        agent_id UUID UNIQUE,
+        whatsapp_id BIGSERIAL UNIQUE,
         whatsapp_phone_id UUID,
         whatsapp_phone_number_id TEXT,
         whatsapp_phone_number TEXT,

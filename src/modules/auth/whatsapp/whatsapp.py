@@ -189,8 +189,21 @@ def whatsapp_init(auth_router: APIRouter, templates):
     async def save_profile(user_id: str, data: dict):
         phone = data.get("phone")
         name  = data.get("name")
-        # здесь INSERT INTO services.whatsapp_profile … или UPDATE
-        return {"status": "ok"}
+
+        try:
+            await db_conn.execute_query("""
+                INSERT INTO services.whatsapp (
+                    business_id, whatsapp_phone_number, updated_at) 
+                VALUES ($1, $2, NOW())
+                ON CONFLICT (business_id) DO UPDATE
+                SET whatsapp_phone_number = EXCLUDED.whatsapp_phone_number,
+                    updated_at = NOW();
+            """, params=(user_id, phone), fetch=False)
+
+            return {"status": "ok"}
+        except Exception as e:
+            logging.error("DB error on saving session_data", exc_info=e)
+            raise HTTPException(500, detail="Ошибка сохранения данных сессии")
 
     @auth_router.post("/wa/contacts/{user_id}")
     async def save_contacts(user_id: str, data: dict):

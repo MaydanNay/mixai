@@ -62,9 +62,9 @@ function getOrCreateClient(userId) {
                state.isReady = true;
 
                // Номер и имя текущего аккаунта
-               const me = await client.getMe();   // объект { id: { user: '77001234567', _serialized: '...@c.us' }, pushname: 'Имя', ... }
-               const phone = me.id.user;          // строка без @c.us
-               const name  = me.pushname;         // имя в профиле
+               const wid = client.info.wid._serialized;   // например "77001234567@c.us"
+               const phone = wid.split('@')[0];           // "77001234567"
+               const name  = client.info.pushname;        // ваше имя в профиле
                fetch(`https://mxr.kz/wa/profile/${userId}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
