@@ -52,7 +52,6 @@ body {
     box-sizing: border-box; /* Для корректных расчётов размеров */
     min-height: 100vh;
     padding-bottom: 30px;
-    padding-top: 30px;
 }
 
 h3 {
