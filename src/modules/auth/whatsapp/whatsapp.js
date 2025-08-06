@@ -82,6 +82,7 @@ function getOrCreateClient(userId) {
 
 // Отдаём HTML с QR-кодом для конкретного пользователя
 app.get('/wa/qr/:userId', (req, res) => {
+     console.log('[QR HANDLER]', { params: req.params, clients: clients.has(req.params.userId) });
      const { userId } = req.params;
      const { lastQrDataUrl, isReady } = getOrCreateClient(userId);
 
