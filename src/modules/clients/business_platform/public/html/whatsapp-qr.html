@@ -26,7 +26,7 @@
     </div>
     <div class="qr-container">
         <h2>Сканируйте QR-код для <b>{{ user_id }}</b></h2>
-        <img id="qr" src="" alt="QR для авторизации">
+        <img id="qr" src="{{ qr_data_url }}" alt="QR для авторизации">
     </div>
     <div class="instructions">
         <h3>Как подключить:</h3>
@@ -43,6 +43,7 @@
     <script>
         const userId = "{{ user_id }}";
         const qrImg = document.getElementById('qr');
+        const qrContainer = document.getElementById('qr-container');
 
         async function pollQr() {
             try {
@@ -50,11 +51,13 @@
                 if (resp.status === 200) {
                     const { ready, qr } = await resp.json();
                     if (ready) {
+                        LoadingOverlay.hide(qrContainer);
                         window.location = `/wa/success/${userId}`;
                         return;
                     }
                     if (qr) {
                         qrImg.src = qr;
+                        LoadingOverlay.hide(qrContainer);
                         return;
                     }
                 }
@@ -63,6 +66,9 @@
             }
             setTimeout(pollQr, 1000);
         }
-        document.addEventListener('DOMContentLoaded', pollQr);
+        document.addEventListener('DOMContentLoaded', () => {
+            LoadingOverlay.show(qrContainer);
+            pollQr();
+        });
     </script>
 {% endblock %}
