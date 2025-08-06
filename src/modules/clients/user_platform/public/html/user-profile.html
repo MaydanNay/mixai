@@ -233,15 +233,15 @@
             </div>
             <div class="profile-field">
                 <span class="field-label">Номер телефона</span>
-                <span class="field-value">{{ phone|default('Телефон не указан', boolean=true) }}</span>
+                <span class="field-value">{{ phone|default('Не указан', boolean=true) }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Email</span>
-                <span class="field-value">{{ email|default('Почта не указана', boolean=true) }}</span>
+                <span class="field-value">{{ email|default('Не указан', boolean=true) }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Город</span>
-                <span class="field-value">{{ city|default('Город не указан', boolean=true) }}</span>
+                <span class="field-value">{{ city|default('Не указан', boolean=true) }}</span>
             </div>
 
             {% if is_manager %}

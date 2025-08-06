@@ -169,28 +169,28 @@
         </div>
 
         <div class="profile-info">
-            <h2 class="business_name"> {{ username }}</h2>
+            <h2 class="business_name"> {{ username|default('Ник не указан', boolean=true) }}</h2>
 
             <h3>Данные бизнеса</h3>
             <div class="profile-field">
                 <span class="field-label">mxr.kz</span>
-                <span class="field-value">mxr.kz/{{ mxr }}</span>
+                <span class="field-value">mxr.kz/{{ mxr|default('mxr.kz/', boolean=true) }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Номер телефона</span>
-                <span class="field-value">{{ phone }}</span>
+                <span class="field-value">{{ phone|default('Не указан', boolean=true) }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Email</span>
-                <span class="field-value">{{ email }}</span>
+                <span class="field-value">{{ email|default('Не указан', boolean=true) }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Город</span>
-                <span class="field-value">{{ city }}</span>
+                <span class="field-value">{{ city|default('Не указан', boolean=true) }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Владелец</span>
-                <span class="field-value">{{ fullname }}</span>
+                <span class="field-value">{{ fullname|default('Не назначен', boolean=true) }}</span>
             </div>
 
             <div class="profile-actions">
