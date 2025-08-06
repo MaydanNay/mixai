@@ -1,10 +1,28 @@
-.connections h3{
+.connections p{
     font-size: 16px;
     font-family: 'montserrat', sans-serif;
     color: #5D5D5D;
     font-weight: 500;
     padding: 10px;
     padding-bottom: 0px;
+    text-align: left;
+}
+.connections h3{
+    font-size: 19px;
+    font-family: 'montserrat', sans-serif;
+    color: #5D5D5D;
+    font-weight: 600;
+    padding: 10px;
+    padding-top: 0px;
+    text-align: left;
+}
+.connections h2 {
+    font-size: 24px;
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 900;
+    color: #CFCFCF;
+    padding: 10px;
+    padding-top: 0px;
 }
 
 .connect-social-media,

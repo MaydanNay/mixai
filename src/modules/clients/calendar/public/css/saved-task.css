@@ -183,5 +183,6 @@
 }
 
 #tasksContainer {
-    width: calc(100% - 40px);
+    width: 100%;
+    margin-bottom: 20px;
 }
