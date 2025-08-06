@@ -1,0 +1,16 @@
+/* Убираем стандартный тап-хайлайт на WebKit-браузерах */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Если элементы получают outline при фокусе — тоже гасим */
+:focus {
+  outline: none;
+}
+
+/* Не даём браузеру выделять текст/картинки при быстром тапе */
+* {
+  user-select: none;           /* стандарт */
+  -webkit-user-select: none;   /* старые WebKit */
+  -ms-user-select: none;       /* IE/Edge */
+}
