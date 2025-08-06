@@ -55,7 +55,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 SELECT whatsapp_phone_number, whatsapp_access_token 
                 FROM services.whatsapp 
                 WHERE business_id = $1
-            """, params=(user_id),)
+            """, params=(user_id,),)
             if rows:
                 phone = rows[0]["whatsapp_phone_number"]
                 token = rows[0]["whatsapp_access_token"]
