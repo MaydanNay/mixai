@@ -78,7 +78,7 @@ async def monitor_order_queues():
 async def telegram_bot(agent_id: str):
     """Основная функция запуска Telegram‑бота
     """
-    # 1) Инициализация конфига бота (с повторными попытками)
+    # Инициализация конфига бота (с повторными попытками)
     while True:
         try:
             bot_token, personal_chat, group_chat, channel_id = await bot_config(agent_id)
@@ -89,10 +89,10 @@ async def telegram_bot(agent_id: str):
             logging.info(f"[{agent_id}] Повторная попытка через 10 секунд")
             await asyncio.sleep(10)
 
-    # 2) Получаем очередь для этого agent_id
+    # Получаем очередь для этого agent_id
     queue = await order_manager.get_queue(agent_id)
 
-    # 3) Инициализируем Bot, Dispatcher и Router
+    # Инициализируем Bot, Dispatcher и Router
     bot = Bot(
         token=bot_token,
         default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN_V2)
@@ -101,7 +101,7 @@ async def telegram_bot(agent_id: str):
     router = Router()
     dp.include_router(router)
 
-    # 4) Хендлер команды /start
+    # Хендлер команды /start
     @router.message(Command(commands=["start"]))
     async def start_command(message: Message):
         text = (
@@ -110,7 +110,7 @@ async def telegram_bot(agent_id: str):
         )
         await message.answer(text)
 
-    # 5) Хендлер всех остальных текстовых сообщений
+    # Хендлер всех остальных текстовых сообщений
     @router.message()
     async def handle_all_messages(message: Message):
         # Игнорируем все команды
@@ -124,7 +124,7 @@ async def telegram_bot(agent_id: str):
         quoted = md.quote(f"Эхо: {user_content}")
         await message.reply(quoted)
 
-    # 6) Запускаем фоновую задачу обработки очереди
+    # Запускаем фоновую задачу обработки очереди
     asyncio.create_task(
         process_order_queue_parallel(
             bot, queue, agent_id,
@@ -135,7 +135,7 @@ async def telegram_bot(agent_id: str):
 
     logging.info(f"[{agent_id}] Фоновые задачи запущены. Старт polling...")
 
-    # 7) Запускаем polling и автоматически перезапускаемся при ошибках
+    # Запускаем polling и автоматически перезапускаемся при ошибках
     while True:
         try:
             await dp.start_polling(bot, handle_signals=False)

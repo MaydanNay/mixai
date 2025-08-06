@@ -1,12 +1,12 @@
 html, body {
     overflow-x: hidden;
 }
-
 body {
     margin: 0;
     padding: 0;
     display: flex;
     justify-content: center;
+    /* align-items: flex-start; */
     align-items: center;
     min-height: 100vh;
     font-family: 'Montserrat', sans-serif;
@@ -22,14 +22,11 @@ body {
     background-position: center;
 }
 
-/* Если браузер поддерживает webp */
-body.webp {
-    background-image: url('/public/images/background.webp');
-}
-
-/* Если браузер не поддерживает webp */
-body.no-webp {
-    background-image: url('/public/images/background.png');
+body {
+    background-size: cover; /* Заполняет весь экран */
+    background-position: center; /* Центрирует фон */
+    background-repeat: no-repeat; /* Отключает повторение */
+    min-height: 100vh; /* Минимальная высота 100% экрана */
 }
 
 /* Общий фон */
@@ -42,19 +39,47 @@ body.no-webp {
     background-color: #101010;
 }
 
-/* Основной контейнер */
+
+/* Мобильный контейнер (имитация "экрана" мобильного устройства) */
+.mobile-container {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    border-radius: 30px 30px 0 0;
+    box-shadow: 
+        -3px 0 0 #000000, 
+        2px 2px 0 #3B3B3B;
+    margin-top: 180px;
+    padding: 27px;
+    padding-top: 60px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+}
 .mobile-container {
     width: 400px;
     height: 800px;
+    padding: 27px;
+    padding-top: 60px;
+    margin-top: 180px;
+}
+.mobile-container {
+    width: 420px;
     background-color: #101010;
     border-radius: 20px 20px 0 0;
     box-shadow: 
-        -3px 0px 0 #000000, 
-        2px 2px 0 #3B3B3B;
-    padding: 27px;
-    padding-top: 60px;
+        -3px -3px 0 #000000, 
+        2px 2px 0 #3B3B3B; 
+    margin: 50px auto 0;
+    overflow: hidden;
+    position: relative;
     box-sizing: border-box;
-    margin-top: 180px;
+    min-height: 100vh;
+    padding-bottom: 30px;
+    padding-top: 30px;
+    z-index: 1;
 }
 
 /* Скролл */
@@ -68,4 +93,88 @@ body.no-webp {
 }
 ::-webkit-scrollbar-thumb:hover {
     background: #717171; 
+}
+
+h3 {
+    color: #CDCDCD;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+}
+
+
+/* Медиазапрос для устройств с очень узким экраном */
+@media (max-width: 320px) {
+    .mobile-container {
+        width: 95%;              /* чуть больше ширина для узких экранов */
+        padding: 20px 10px;       /* уменьшенные отступы */
+    }
+}
+/* Медиазапрос для устройств с ограниченной высотой */
+@media (max-height: 600px) {
+    .mobile-container {
+        min-height: auto;         /* убираем жесткую минимальную высоту */
+        height: auto;             /* высота под содержимое */
+        padding: 15px;            /* уменьшаем внутренние отступы для экономии места */
+    }
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        text-shadow: 0 0 10px #fff202;
+    }
+    50% {
+        transform: scale(1.1);
+        text-shadow: 0 0 20px #fff202;
+    }
+    100% {
+        transform: scale(1);
+        text-shadow: 0 0 10px #d9b205;
+    }
+}
+
+
+@media (max-width: 768px) {
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100vh;
+        overflow: hidden;
+        background-color: #1c1c1c;
+    }
+
+    .background {
+        background: none !important;
+        background-color: #fff !important;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .mobile-container {
+        height: 100vh;
+        overflow-y: auto; /* Разрешает вертикальную прокрутку */
+        -webkit-overflow-scrolling: touch; /* Плавная прокрутка на iOS */
+        display: flex;
+        flex-direction: column;
+        border-radius: 0px;
+        margin: 0 auto; 
+    }
+
+    /* Скрываем скроллбар в Firefox и IE/Edge */
+    html, body, .mobile-container {
+        scrollbar-width: none;        /* Firefox */
+        -ms-overflow-style: none;     /* IE 10+ */
+    }
+
+    /* Скрываем скроллбар в WebKit-браузерах (Chrome, Safari, Opera) */
+    html::-webkit-scrollbar,
+    .mobile-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* При этом позволяем прокручивать содержимое */
+    html, body {
+        overflow: auto;
+    }
 }
