@@ -81,7 +81,7 @@ function getOrCreateClient(userId) {
 }
 
 // Отдаём HTML с QR-кодом для конкретного пользователя
-app.get('/wa/qr/:userId', (req, res) => {
+app.get('/wa/qr-status/:userId', (req, res) => {
      const { userId } = req.params;
      const { lastQrDataUrl, isReady } = getOrCreateClient(userId);
      console.log('[QR HANDLER]', {
@@ -110,6 +110,7 @@ app.get('/wa/status/:userId', (req, res) => {
 //      res.json({ success: true });
 // });
 app.get("/wa/success/:userId", (req, res) => {
+     const { userId } = req.params;
      res.redirect(302, `https://mxr.kz/wa/success/${userId}`);
 });
 

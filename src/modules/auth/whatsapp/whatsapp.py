@@ -3,7 +3,7 @@ import json
 import httpx
 import logging
 from pydantic import BaseModel, Field
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
@@ -59,7 +59,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
             "request": request, "whatsapp_id": whatsapp_id, "whatsapp_phone_number": phone, "whatsapp_access_token": token, "error": error
         })
 
-    @auth_router.get("/wa/qr/{user_id}", response_class=HTMLResponse)
+    @auth_router.get("/wa/qr-status/{user_id}")
     async def qr_code(request: Request, user_id: str):
         """Проксируем GET /wa/qr/:userId → WhatsApp-сервер
         Возвращаем HTML с QR или делаем редирект, если уже готово.
@@ -74,31 +74,20 @@ def whatsapp_init(auth_router: APIRouter, templates):
         # Всегда ожидаем JSON от Node.js
         if resp.status_code == 200:
             payload = resp.json()
-            if payload.get("ready"):
-                return RedirectResponse(url=f"/wa/success/{user_id}", status_code=302)
-
-            # Иначе — показываем QR
-            qr_data_url = payload.get("qr")
-            if not qr_data_url:
-                raise HTTPException(500, "В ответе нет поля qr")
-            return templates.TemplateResponse("whatsapp-qr.html", {
-                "request": request, "user_id": user_id, "qr_data_url": qr_data_url
-            })
-        
-        # # Проксируем 300-399 редиректы:
-        # if 300 <= resp.status_code < 400:
-        #     location = resp.headers.get('location', f'/wa/qr/{user_id}')
-        #     return Response(status_code=resp.status_code, headers={'Location': location})
-        
-        # # Любые остальные коды ≠200 считаем ошибкой
-        # if resp.status_code != 200:
-        #     logger.error("Error response from WhatsApp server", extra={"status": resp.status_code})
-        #     raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp‑сервера")
+            return payload 
 
         if resp.status_code == 204:
-            return Response(status_code=204)
+            return JSONResponse(status_code=204, content=None)
         
         raise HTTPException(resp.status_code, detail="Ошибка от WhatsApp-сервера")
+
+
+    @auth_router.get("/wa/connect/{user_id}", response_class=HTMLResponse)
+    async def wa_connect(request: Request, user_id: str):
+        # Рендерим шаблон, передаём туда только user_id
+        return templates.TemplateResponse("whatsapp-qr.html", {
+            "request": request, "user_id": user_id
+        })
 
 
     @auth_router.get("/wa/status/{user_id}")

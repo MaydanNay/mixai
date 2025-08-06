@@ -26,7 +26,7 @@
     </div>
     <div class="qr-container">
         <h2>Сканируйте QR-код для <b>{{ user_id }}</b></h2>
-        <img id="qr" src="{{ qr_data_url or '' }}" alt="QR для авторизации">
+        <img id="qr" src="" alt="QR для авторизации">
     </div>
     <div class="instructions">
         <h3>Как подключить:</h3>
@@ -46,27 +46,23 @@
 
         async function pollQr() {
             try {
-            const resp = await fetch(`/wa/qr/${userId}`);
-            if (resp.status === 200) {
-                const payload = await resp.json();
-                if (payload.ready) {
-                    window.location = `/wa/success/${userId}`;
-                    return;
+                const resp = await fetch(`/wa/qr-status/${userId}`);
+                if (resp.status === 200) {
+                    const { ready, qr } = await resp.json();
+                    if (ready) {
+                        window.location = `/wa/success/${userId}`;
+                        return;
+                    }
+                    if (qr) {
+                        qrImg.src = qr;
+                        return;
+                    }
                 }
-                if (payload.qr) {
-                    qrImg.src = payload.qr;
-                    return;
-                }
-            } else if (resp.status === 204) {
-            } else {
-                console.error('Unexpected response:', resp.status);
-            }
-            } catch (e) {
-                console.error('Poll error', e);
+            } catch(e) {
+                console.error(e);
             }
             setTimeout(pollQr, 1000);
         }
-
-        window.addEventListener('DOMContentLoaded', pollQr);
+        document.addEventListener('DOMContentLoaded', pollQr);
     </script>
 {% endblock %}
