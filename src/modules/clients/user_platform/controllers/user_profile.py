@@ -127,6 +127,11 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
         manager_telegram = current_user.get("manager_telegram")
         manager_phone = current_user.get("manager_phone") or current_user.get("user_phone")
 
+        status_name = "Компания"
+        status_icon_url = None
+        status_bg_color = None
+        status_text_color = "#CDCDCD"
+
         return templates.TemplateResponse("user-profile.html", {
             "request": request,
             "username": current_user.get("user_name"),
@@ -149,7 +154,12 @@ def user_profile(user_router: APIRouter, templates: Jinja2Templates):
             "manager_fullname": manager_fullname,
             "manager_whatsapp": manager_whatsapp,
             "manager_telegram": manager_telegram,
-            "manager_phone": manager_phone
+            "manager_phone": manager_phone,
+
+            "status_name": status_name,           # например, "Владелец бизнеса"
+            "status_icon_url": status_icon_url,   # URL до маленького логотипа
+            "status_bg_color": status_bg_color,   # фон бейджа, например "#FFD700"
+            "status_text_color": status_text_color, # цвет текста, например "#1C1C1C"
         })
 
 

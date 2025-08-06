@@ -74,6 +74,30 @@
             line-height: 1;
         }
 
+
+        .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        margin-left: 8px;
+        border-radius: 12px;
+        font-size: 0.875em;
+        font-weight: 500;
+        line-height: 1;
+        white-space: nowrap;
+        }
+
+        .status-badge .status-icon {
+        width: 16px;
+        height: 16px;
+        margin-right: 4px;
+        }
+
+        .status-badge .status-text {
+        display: inline-block;
+        }
+
+
         @media (hover: hover) {
             .info-button {
                 cursor: help;
@@ -225,8 +249,18 @@
 
         <div class="profile-info">
             <h2 class="business_name"> {{ username|default('Ник не указан', boolean=true) }}</h2>
+            
+            {% if status_name %}
+                <span class="status-badge"
+                    style="background-color: {{ status_bg_color }}; color: {{ status_text_color }};">
+                {% if status_icon_url %}
+                    <img class="status-icon" src="{{ status_icon_url }}" alt="{{ status_name }}">
+                {% endif %}
+                <span class="status-text">{{ status_name }}</span>
+            {% endif %}
+            </span>
 
-            <h3>Данные пользователя</h3>
+            <!-- <h3>Данные пользователя</h3> -->
             <div class="profile-field">
                 <span class="field-label">mxr.kz</span>
                 <span class="field-value">mxr.kz/{{ mxr|default('mxr.kz/', boolean=true) }}</span>
