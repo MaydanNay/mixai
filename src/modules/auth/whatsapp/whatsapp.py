@@ -24,10 +24,6 @@ WHA_HOST = os.getenv("WHA_HOST", "whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
 BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
-class ScanEvent(BaseModel):
-    session: dict
-    timestamp: int
-
 class WhatsAppMessage(BaseModel):
     from_: str = Field(..., alias="from")
     body: str
@@ -157,15 +153,16 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
 
     @auth_router.post("/wa/scan/{user_id}")
-    async def receive_scan(request: Request, user_id: str, event: ScanEvent):
+    async def receive_scan(request: Request, user_id: str):
         """Эндпоинт для сохранения данных сессии пользователя 
         Который успешно отсканировал QR-код.
         """
         # Логируем для отладки
-        logger.info(f"Saving session for WABA {user_id}, payload: {await request.body()}")
+        logging.info(f"Saving session for WABA {user_id}, payload: {await request.body()}")
         
-        # Серилизуем объект
-        session_json = json.dumps(event.session)
+        payload = await request.json()
+        session = payload.get("session")
+        timestamp = payload.get("timestamp")
 
         try:
             await db_conn.execute_query("""
@@ -176,11 +173,11 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 SET session_data = EXCLUDED.session_data,
                     session_ts = EXCLUDED.session_ts,
                     updated_at = NOW();
-            """, params=(int(user_id), session_json, event.timestamp), fetch=False)
+            """, params=(int(user_id), json.dumps(session), timestamp), fetch=False)
 
             return {"status": "ok"}
         except Exception as e:
-            logger.error("DB error on saving session_data", exc_info=e)
+            logging.error("DB error on saving session_data", exc_info=e)
             raise HTTPException(500, detail="Ошибка сохранения данных сессии")
         
     @auth_router.post("/wa/message/{user_id}")

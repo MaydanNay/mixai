@@ -106,14 +106,10 @@ app.get('/wa/status/:userId', (req, res) => {
 });
 
 // // Успех
-// app.get('/wa/success/:userId', (req, res) => {
-//      res.json({ success: true });
-// });
 app.get("/wa/success/:userId", (req, res) => {
      const { userId } = req.params;
      res.redirect(302, `https://mxr.kz/wa/success/${userId}`);
 });
-
 
 // Запускаем веб‑сервер
 app.listen(PORT, '0.0.0.0', () => {
