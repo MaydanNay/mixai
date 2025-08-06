@@ -120,7 +120,13 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/login", status_code=303)
         return templates.TemplateResponse("agent/agent-knowledge.html", {"request": request})
     
-
+    @business_router.get("/business/agent/access", response_class=HTMLResponse)
+    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
+        """Знания AI-агента"""
+        if not current_user or not current_user.get("business_id"):
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        return templates.TemplateResponse("agent/agent-access.html", {"request": request})
 
     @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
     async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
