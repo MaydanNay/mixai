@@ -87,36 +87,6 @@ h3 {
 }
 
 
-/* Медиазапрос для устройств с очень узким экраном */
-@media (max-width: 320px) {
-    .mobile-container {
-        width: 95%;              /* чуть больше ширина для узких экранов */
-        padding: 20px 10px;       /* уменьшенные отступы */
-    }
-}
-/* Медиазапрос для устройств с ограниченной высотой */
-@media (max-height: 600px) {
-    .mobile-container {
-        min-height: auto;         /* убираем жесткую минимальную высоту */
-        height: auto;             /* высота под содержимое */
-        padding: 15px;            /* уменьшаем внутренние отступы для экономии места */
-    }
-}
-
-@keyframes pulse {
-    0% {
-        transform: scale(1);
-        text-shadow: 0 0 10px #fff202;
-    }
-    50% {
-        transform: scale(1.1);
-        text-shadow: 0 0 20px #fff202;
-    }
-    100% {
-        transform: scale(1);
-        text-shadow: 0 0 10px #d9b205;
-    }
-}
 
 
 @media (max-width: 768px) {
