@@ -34,8 +34,17 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         """, (business_id,))
         waba_connected = True if waba_token_result else False
 
+        # Проверяем наличие Whatsapp в БД
+        waba_token_result = await db_conn.execute_query("""
+            SELECT 1 
+            FROM services.whatsapp
+            WHERE whatsapp_id = $1
+        """, (business_id,))
+        whatsapp_connected = True if waba_token_result else False
+
         return templates.TemplateResponse("social-media.html", {
-            "request": request, "instagram_connected": instagram_connected, "waba_connected": waba_connected
+            "request": request, "user_id": business_id,
+            "instagram_connected": instagram_connected, "waba_connected": waba_connected, "whatsapp_connected": whatsapp_connected
         })
     
     

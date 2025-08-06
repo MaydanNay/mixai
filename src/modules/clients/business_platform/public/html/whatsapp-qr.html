@@ -45,6 +45,11 @@
         const qrImg = document.getElementById('qr');
         const qrContainer = document.getElementById('qr-container');
 
+        // обёртка для fetch без кэша
+        function fetchNoCache(url) {
+            return fetch(url, { cache: 'no-store' });
+        }
+
         // Проверяем статус «готовности» (после client.on('ready'))
         async function pollReady() {
             try {
@@ -64,7 +69,7 @@
         // Сначала ждём QR, потом «готовность»
         async function pollQr() {
             try {
-                const resp = await fetch(`/wa/qr-status/${userId}`);
+                const resp = await fetchNoCache(`/wa/qr-status/${userId}`);
                 if (resp.status === 200) {
                     const { ready, qr } = await resp.json();
                     if (ready) {
