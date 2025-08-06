@@ -140,7 +140,8 @@ def whatsapp_init(auth_router: APIRouter, templates):
 
 
     @auth_router.post("/wa/scan/{user_id}")
-    async def receive_scan(user_id: str, event: ScanEvent):
+    async def receive_scan(request: Request, user_id: str, event: ScanEvent):
+        logger.info(f"Received scan payload: {await request.body()}")
         try:
             res = await db_conn.execute_query("""
                 INSERT INTO bots.whatsapp_scans (session_data, ts)
