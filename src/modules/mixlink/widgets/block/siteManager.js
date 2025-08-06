@@ -10,13 +10,11 @@ export async function saveBlock(modal, formData, signal) {
             body: formData,
             signal
         });
-
         if (!response.ok) {
             const err = await response.json().catch(() => ({ detail: response.statusText }));
             showNotification('Не удалось сохранить блок, попробуйте позже');
             throw new Error(err.detail);
         }
-
         const { block } = await response.json();
         showNotification('Блок успешно сохранён');
         document.querySelectorAll('.modal-wrapper.active').forEach(m => closeModal(m));
