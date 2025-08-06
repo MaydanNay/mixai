@@ -384,16 +384,36 @@
     <script src="/user/js/switch-account.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-            if (!isTouch) return;
+        document.addEventListener('DOMContentLoaded', () => {
+            const notify = document.getElementById('owner-notify');
+            const widget = document.getElementById('owner-widget');
+            const btnOpen = document.getElementById('btn-open-owner-widget');
+            const btnCloseNotif = document.getElementById('btn-close-owner-notify');
+            const btnCloseWidget = document.getElementById('btn-close-owner-widget');
 
-            document.querySelectorAll('.info-button').forEach(function(btn) {
-                btn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    alert(this.dataset.tooltip);
+            if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) {
+                document.querySelectorAll('.info-button').forEach(btn => {
+                    btn.addEventListener('click', e => {
+                        e.preventDefault();
+                        showNotification(btn.dataset.tooltip);
+                    });
                 });
-            });
+            }
+            if (btnOpen) {
+                btnOpen.addEventListener('click', () => {
+                    widget.style.display = 'flex';
+                });
+            }
+            if (btnCloseWidget) {
+                btnCloseWidget.addEventListener('click', () => {
+                    widget.style.display = 'none';
+                });
+            }
+            if (btnCloseNotif) {
+                btnCloseNotif.addEventListener('click', () => {
+                    notify.style.display = 'none';
+                });
+            }
         });
     </script>
 {% endblock %}

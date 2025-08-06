@@ -1,43 +1,28 @@
-/* Шапка (header) */
+/* Шапка */
 .header {
     display: flex;
+    /* justify-content: right; */
     justify-content: space-between;
     align-items: center;
     padding: 20px;
     box-sizing: border-box;
     background-color: #0D0D0D;
     height: 60px;
-    z-index: 2000;
+    z-index: 999;
 }
-
 .header-title {
     font-size: 14px;
     font-weight: 600;
     color: #949494;
     padding-left: 20px;
 }
-
 .header-right {
     display: flex;
     align-items: center;
     gap: 10px;
 }
 
-.user-avatar img {
-    width: 40px;
-    height: 40px;
-    margin-top: 5px;
-    border-radius: 50%;
-    object-fit: cover;
-    cursor: pointer;
-    border: #1C1C1C 2px solid;
-    transition: background-color 0.3s;
-    }
-
-    .user-avatar img:hover {
-        border: #2F2F2F 2px solid;
-}
-
+/* Кнопка уведомлений */
 .notification-button {
     width: 31px;
     height: 31px;
@@ -49,18 +34,17 @@
     justify-content: center;
     cursor: pointer;
     transition: background-color 0.3s;
-    }
-
-    .notification-button:hover {
-        background-color: #2F2F2F;
-    }
-
-    .notification-button img {
-        width: 70%;
-        height: 70%;
-        object-fit: contain;
+}
+.notification-button:hover {
+    background-color: #2F2F2F;
+}
+.notification-button img {
+    width: 70%;
+    height: 70%;
+    object-fit: contain;
 }
 
+/* Кнопка закрытия */
 .close-button {
     background: none;
     border-radius: 50%;
@@ -76,13 +60,26 @@
     transition: background-color 0.3s;
     z-index: 2;
 }
-
 .close-button:hover {
     background-color: #2F2F2F;
 }
-
 .close-button img {
     width: 40%;
     height: 40%;
     object-fit: contain;
+}
+
+/* Профиль */
+.user-avatar img {
+    width: 40px;
+    height: 40px;
+    margin-top: 5px;
+    border-radius: 50%;
+    object-fit: cover;
+    cursor: pointer;
+    border: #1C1C1C 2px solid;
+    transition: background-color 0.3s;
+}
+.user-avatar img:hover {
+    border: #2F2F2F 2px solid;
 }

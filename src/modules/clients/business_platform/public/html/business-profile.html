@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block extra_css %}
+    <link rel="stylesheet" href="/common/css/notification.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-image.css">
     <link rel="stylesheet" href="/business/css/business-profile/profile-info.css">
     <link rel="stylesheet" href="/user/css/switch-account.css">
@@ -320,7 +321,6 @@
                     });
                 });
             }
-
             if (btnOpen) {
                 btnOpen.addEventListener('click', () => {
                     widget.style.display = 'flex';
