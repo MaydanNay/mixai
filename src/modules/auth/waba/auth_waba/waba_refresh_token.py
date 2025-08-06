@@ -26,7 +26,7 @@ async def save_whatsapp_id(
 ):
     try:
         result = await db_conn.execute_query("""
-            INSERT INTO services.whatsapp_business (
+            INSERT INTO services.waba (
                 waba_id, waba_phone_id, waba_phone_number_id, waba_phone_number, waba_business_id
             ) VALUES ($1, $2, $3, $4, $5)
             ON CONFLICT (waba_id) 
@@ -47,7 +47,7 @@ async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name
     token_to_store = waba_encrypted_token.decode()
     waba_expires_at = datetime.now(timezone.utc) + timedelta(seconds=waba_expires_at)
     query = """
-        INSERT INTO services.whatsapp_business (
+        INSERT INTO services.waba (
             waba_id, business_id, business_name, agent_id, waba_access_token, waba_expires_at
         ) VALUES ($1, $2, $3, $4, $5, $6::timestamptz)
         ON CONFLICT (waba_id) DO UPDATE SET
@@ -73,7 +73,7 @@ async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name
 async def get_whatsapp_business(waba_id: str):
     query = """
         SELECT waba_id, waba_phone_number_id, waba_business_id
-        FROM services.whatsapp_business
+        FROM services.waba
         WHERE waba_id = $1;
     """
     try:
@@ -109,7 +109,7 @@ async def refresh_whatsapp_token(short_access_token: str):
 async def refresh_whatsapp_tokens_periodically(whatsapp_id: str, agent_id: str):
     records = await db_conn.execute_query("""
         SELECT waba_id, waba_access_token, waba_expires_at, business_name, business_id
-        FROM services.whatsapp_business
+        FROM services.waba
         WHERE waba_id = $1;
     """, (whatsapp_id,))
     now = datetime.now(timezone.utc)

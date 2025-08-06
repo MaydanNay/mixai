@@ -33,7 +33,7 @@ def waba_templates(business_router: APIRouter, templates: Jinja2Templates):
         # Получаем данные из БД
         query = """
             SELECT waba_access_token
-            FROM services.whatsapp_business
+            FROM services.waba
             WHERE waba_id = $1
         """
         rows = await db_conn.execute_query(query, (waba_id,))

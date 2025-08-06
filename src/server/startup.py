@@ -25,7 +25,7 @@ async def periodic_token_refresh():
     # Получаем только те WABA, у которых токен скоро истечёт (менее 15 дней)
     query = """
         SELECT waba_id, agent_id 
-        FROM services.whatsapp_business 
+        FROM services.waba
         WHERE waba_expires_at < NOW() + INTERVAL '15 days'
     """
     records = await db_conn.execute_query(query)

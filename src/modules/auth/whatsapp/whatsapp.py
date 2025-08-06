@@ -1,9 +1,10 @@
 import os
 import json
+from fastapi.responses import HTMLResponse
 import httpx
 import logging
 from pydantic import BaseModel
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Cookie, HTTPException, Request, Response
 
 from src.database.db_connection import db_conn
 
@@ -36,6 +37,27 @@ class WhatsAppMessage(BaseModel):
 
 
 def whatsapp_init(auth_router: APIRouter, templates):
+    @auth_router.get("/business/whatsapp", response_class=HTMLResponse)
+    async def get_whatsapp(request: Request, whatsapp_id: str = Cookie(None)):
+        error = None
+        phone = None
+        token = None
+
+        # Если нет cookie — оставляем whatsapp_access_token = None
+        if whatsapp_id:
+            rows = await db_conn.execute_query("""
+                SELECT whatsapp_phone_number, whatsapp_access_token 
+                FROM services.whatsapp 
+                WHERE whatsapp_id = $1
+            """, params=(int(whatsapp_id),))
+            if rows:
+                phone = rows[0]["whatsapp_phone_number"]
+                token = rows[0]["whatsapp_access_token"]
+
+        return templates.TemplateResponse("whatsapp.html", {
+            "request": request, "whatsapp_id": whatsapp_id, "whatsapp_phone_number": phone, "whatsapp_access_token": token, "error": error
+        })
+
     @auth_router.get("/wa/qr/{user_id}", response_class=Response)
     async def qr_code(user_id: str):
         """Проксируем GET /wa/qr/:userId → WhatsApp-сервер
@@ -95,13 +117,25 @@ def whatsapp_init(auth_router: APIRouter, templates):
         logger.info(f"GET /wa/success/{user_id} — forwarding to {target}")
 
         try:
+            # Пробуем получить страницу
             async with httpx.AsyncClient(timeout=5.0, follow_redirects=True) as client:
                 resp = await client.get(target)
         except httpx.RequestError as e:
             logger.error("502 Bad Gateway: cannot reach WhatsApp server", exc_info=e)
             raise HTTPException(502, detail=str(e))
 
-        return Response(content=resp.content, status_code=resp.status_code, media_type=resp.headers.get("content-type", "text/html"))
+        # Если внешний сервер вернул нам HTML «Успех»
+        if resp.status_code == 200 and 'text/html' in resp.headers.get("content-type", ""):
+            # Ставим cookie, чтобы знать, что авторизовали
+            response = Response(status_code=302, headers={
+                "Location": "/business/whatsapp",
+                "Set-Cookie": f"whatsapp_id={user_id}; Path=/; HttpOnly"
+            })
+            return response
+        
+        return Response(
+            content=resp.content, status_code=resp.status_code, media_type=resp.headers.get("content-type", "text/html")
+        )
     
 
 

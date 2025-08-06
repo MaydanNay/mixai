@@ -38,8 +38,8 @@ CREATE_instagram_business_TABLE = """
 
 
 # Создание таблицы whatsapp_business
-CREATE_whatsapp_business_TABLE = """
-    CREATE TABLE IF NOT EXISTS services.whatsapp_business (
+CREATE_waba_TABLE = """
+    CREATE TABLE IF NOT EXISTS services.waba (
         business_id UUID,
         business_name TEXT,
         agent_id UUID,
@@ -50,6 +50,25 @@ CREATE_whatsapp_business_TABLE = """
         waba_business_id TEXT,
         waba_access_token TEXT,
         waba_expires_at TIMESTAMPTZ,
+
+        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
+"""
+
+# Создание таблицы whatsapp
+CREATE_whatsapp_TABLE = """
+    CREATE TABLE IF NOT EXISTS services.whatsapp (
+        business_id UUID,
+        business_name TEXT,
+        agent_id UUID,
+        whatsapp_id BIGSERIAL PRIMARY KEY,
+        whatsapp_phone_id UUID,
+        whatsapp_phone_number_id TEXT,
+        whatsapp_phone_number TEXT,
+        whatsapp_business_id UUID,
+        whatsapp_access_token TEXT,
+        whatsapp_expires_at TIMESTAMPTZ,
 
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
@@ -79,6 +98,8 @@ async def setup_tables_services(db_conn):
     await db_conn.execute_query(CREATE_bot_crm_TABLE)
     await db_conn.execute_query(CREATE_bot_telegram_TABLE)
     await db_conn.execute_query(CREATE_instagram_business_TABLE)
-    await db_conn.execute_query(CREATE_whatsapp_business_TABLE)
+    await db_conn.execute_query(CREATE_waba_TABLE)
+    await db_conn.execute_query(CREATE_whatsapp_TABLE)
+
 
     logging.debug(f'Все таблицы в схеме "services" успешно созданы.')

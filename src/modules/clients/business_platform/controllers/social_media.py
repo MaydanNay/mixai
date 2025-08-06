@@ -29,7 +29,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         # Проверяем наличие WABA в БД
         waba_token_result = await db_conn.execute_query("""
             SELECT waba_phone_number_id 
-            FROM services.whatsapp_business
+            FROM services.waba
             WHERE business_id = $1
         """, (business_id,))
         waba_connected = True if waba_token_result else False
@@ -64,9 +64,10 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
 
         return template_response
     
+
     
     @business_router.get("/business/waba", response_class=HTMLResponse)
-    async def get_whatsapp(request: Request, waba_id: str = Cookie(None)):
+    async def get_waba(request: Request, waba_id: str = Cookie(None)):
         error: str | None = None
         waba_phone_number = "Неизвестно"
         waba_access_token = None
@@ -77,7 +78,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
             
             rows = await db_conn.execute_query("""
                 SELECT waba_phone_number, waba_access_token
-                FROM services.whatsapp_business
+                FROM services.waba
                 WHERE waba_id = $1
             """, (int(waba_id),))
             if rows:
@@ -109,7 +110,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         # Проверяем наличие WABA в БД
         rows = await db_conn.execute_query("""
             SELECT waba_phone_number_id 
-            FROM services.whatsapp_business
+            FROM services.waba
             WHERE waba_id = $1
         """, (waba_id,))
         if rows:

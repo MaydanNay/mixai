@@ -60,7 +60,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 # Получаем токен из БД
                 rows = await db_conn.execute_query('''
                     SELECT business_id, agent_id, waba_access_token
-                    FROM services.whatsapp_business
+                    FROM services.waba
                     WHERE waba_phone_number_id = $1
                 ''', params=(phone_id,))
                 if not rows:

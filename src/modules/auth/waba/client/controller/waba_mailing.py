@@ -71,7 +71,7 @@
 #         # Получаем данные из БД
 #         query = """
 #             SELECT waba_access_token
-#             FROM services.whatsapp_business
+#             FROM services.waba
 #             WHERE waba_id = $1
 #         """
 #         rows = await db_conn.execute_query(query, (waba_id,))
@@ -96,7 +96,7 @@
 #         # Получаем данные из БД
 #         query = """
 #             SELECT business_id, agent_id, waba_phone_number_id, waba_access_token
-#             FROM services.whatsapp_business
+#             FROM services.waba
 #             WHERE waba_id = $1
 #         """
 #         rows = await db_conn.execute_query(query, (waba_id,))
@@ -303,7 +303,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
     async def get_waba_mailing(request: Request, waba_id: int | None = Cookie(default=None)):
         rows = await db_conn.execute_query("""
             SELECT waba_access_token
-            FROM services.whatsapp_business
+            FROM services.waba
             WHERE waba_id = $1
         """, (waba_id,))
         if not rows:
@@ -330,7 +330,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
         # 1) Достать из БД access_token и т.д.
         rows = await db_conn.execute_query("""
             SELECT business_id, agent_id, waba_phone_number_id, waba_access_token
-            FROM services.whatsapp_business
+            FROM services.waba
             WHERE waba_id = $1
         """, (waba_id,))
         if not rows:

@@ -98,7 +98,7 @@
     box-sizing: border-box;
     color: #CFCFCF;
     font-size: 14px;
-    padding: 5px 15px 5px 1px;
+    padding: 5px 15px 5px 9px;
     margin-left: 20px;
     resize: none; /* Отключает ручное изменение размера */
     overflow: hidden; /* Убирает полосы прокрутки */

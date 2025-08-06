@@ -92,19 +92,65 @@ app.get('/wa/qr/:userId', (req, res) => {
           return res.send(`<h2>Ожидаем генерации QR для <b>${userId}</b>…</h2>`);
      }
      // Полный HTML с авто-проверкой статуса и редиректом
+     // res.send(`
+     //      <!DOCTYPE html>
+     //      <html lang="ru">
+     //      <head><meta charset="UTF-8"><title>QR для ${userId}</title></head>
+     //      <body style="text-align:center;padding:2rem;font-family:sans-serif">
+     //           <h2>Сканируйте QR для <b>${userId}</b></h2>
+     //           <img src="${lastQrDataUrl}" alt="QR">
+     //           <script>
+     //                setInterval(() => {
+     //                     fetch('/wa/status/${userId}')
+     //                          .then(r => r.json())
+     //                          .then(s => { if (s.ready) window.location = '/wa/success/${userId}'; });
+     //                }, 3000);
+     //           </script>
+     //      </body>
+     //      </html>
+     // `);
      res.send(`
           <!DOCTYPE html>
           <html lang="ru">
-          <head><meta charset="UTF-8"><title>QR для ${userId}</title></head>
-          <body style="text-align:center;padding:2rem;font-family:sans-serif">
-               <h2>Сканируйте QR для <b>${userId}</b></h2>
-               <img src="${lastQrDataUrl}" alt="QR">
+          <head>
+               <meta charset="UTF-8">
+               <meta name="viewport" content="width=device-width,initial-scale=1">
+               <title>QR для ${userId}</title>
+               <style>
+               body { font-family: sans-serif; text-align: center; padding: 2rem; }
+               .qr-container { margin: 1.5rem 0; }
+               .instructions { text-align: left; display: inline-block; max-width: 300px; margin-top: 2rem; }
+               .instructions h3 { margin-bottom: 0.5rem; }
+               .instructions ol { padding-left: 1.2rem; }
+               </style>
+          </head>
+          <body>
+               <h2>Сканируйте QR-код для <b>${userId}</b></h2>
+               <div class="qr-container">
+               <img src="${lastQrDataUrl}" alt="QR для авторизации">
+               </div>
+
+               <div class="instructions">
+               <h3>Как подключить:</h3>
+               <ol>
+                    <li>Откройте WhatsApp на телефоне.</li>
+                    <li>Перейдите в «Настройки» → «Связанные устройства».</li>
+                    <li>Нажмите «Привязать устройство».</li>
+                    <li>Сканируйте этот QR-код.</li>
+               </ol>
+               </div>
+
                <script>
-                    setInterval(() => {
-                         fetch('/wa/status/${userId}')
-                              .then(r => r.json())
-                              .then(s => { if (s.ready) window.location = '/wa/success/${userId}'; });
-                    }, 3000);
+               // каждые 3 секунды проверяем, готов ли клиент
+               setInterval(() => {
+                    fetch('/wa/status/${userId}')
+                    .then(r => r.json())
+                    .then(s => {
+                    if (s.ready) {
+                         window.location = '/wa/success/${userId}';
+                    }
+                    });
+               }, 3000);
                </script>
           </body>
           </html>
