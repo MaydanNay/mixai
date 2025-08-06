@@ -25,3 +25,7 @@
     margin: 0; 
     word-wrap: break-word; 
 }
+
+.mobile-container {
+    margin: 0px auto
+}
