@@ -223,6 +223,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         # Берём оригинальные текстовые инструкции
         base_md = raw_instructions or ""
+        base_md = "" if base_md is None or base_md.strip() == "[]" else base_md.strip()
 
         # Генерируем Markdown для скриптов
         scripts_md_lines = []
