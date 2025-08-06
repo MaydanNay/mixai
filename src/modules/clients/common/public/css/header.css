@@ -1,6 +1,7 @@
 /* Шапка */
 .header {
     display: flex;
+    position: relative;
     /* justify-content: right; */
     justify-content: space-between;
     align-items: center;
