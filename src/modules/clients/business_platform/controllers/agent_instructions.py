@@ -101,17 +101,31 @@ async def agent_instruction(business_id, agent_id, cfg):
 
     # Данные компании
     raw = cfg.get("agent_business_data", {})
+
+    # 1) Если строка — распарсить и затем нормализовать
     if isinstance(raw, str):
         try:
-            bd = json.loads(raw)
+            parsed = json.loads(raw)
         except json.JSONDecodeError:
             logging.warning("agent_business_data не распарсилась, сбрасываю в пустой dict")
             bd = {}
-    # Если это уже словарь — оставляем
+        else:
+            if isinstance(parsed, dict):
+                bd = parsed
+            elif isinstance(parsed, list):
+                bd = { f"item_{i+1}": v for i, v in enumerate(parsed) }
+            else:
+                bd = {}
+
+    # 2) Если это уже dict — используем сразу
     elif isinstance(raw, dict):
         bd = raw
+
+    # 3) Если это список (каким-то образом уже list) — тоже превращаем
     elif isinstance(raw, list):
-        bd = { f"item_{i+1}": v for i, v in enumerate(raw) }
+        bd = {f"item_{i+1}": v for i, v in enumerate(raw)}
+
+    # 4) Всё остальное → пустой dict
     else:
         bd = {}
 
