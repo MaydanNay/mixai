@@ -205,8 +205,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/agent/create", status_code=303)
 
         rows = await db_conn.execute_query("""
-            SELECT agent_instructions, agent_scripts, agent_business_data 
-            FROM bots.agent_configs
+            SELECT * FROM bots.agent_configs
             WHERE business_id = $1 AND agent_id = $2
         """, params=(business_id, agent_id,), fetch=True)
         if not rows:
