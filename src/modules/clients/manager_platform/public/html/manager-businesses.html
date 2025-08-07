@@ -222,7 +222,12 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        window.initialBusinesses = {{ businesses | tojson }};
+    </script>
+
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
-    <script type="module" src="/chat/js/chats.js"></script>
+    <script type="module" src="/chat/js/filter.js"></script>
     <script type="module" src="/chat/js/search.js"></script>
+    <script type="module" src="/manager/js/businessList.js"></script>
 {% endblock %}
