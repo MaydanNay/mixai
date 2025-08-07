@@ -101,7 +101,21 @@ async def agent_instruction(business_id, agent_id, cfg):
 
     # Данные компании
     raw = cfg.get("agent_business_data", {})
-    bd = raw if isinstance(raw, dict) else json.loads(raw or "{}")
+    if isinstance(raw, str):
+        try:
+            bd = json.loads(raw)
+        except json.JSONDecodeError:
+            logging.warning("agent_business_data не распарсилась, сбрасываю в пустой dict")
+            bd = {}
+    # Если это уже словарь — оставляем
+    elif isinstance(raw, dict):
+        bd = raw
+    # Если это список — преобразуем в dict по ключам item_1, item_2…
+    elif isinstance(raw, list):
+        bd = { f"item_{i+1}": v for i, v in enumerate(raw) }
+    else:
+        bd = {}
+
     schedule = bd.get("business_schedule", [])
     business_schedule = ", ".join(
         f"{item.get('day_start','')}-{item.get('day_end','')} "
