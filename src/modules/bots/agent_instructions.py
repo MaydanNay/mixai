@@ -46,6 +46,7 @@ async def agent_instruction(business_id, agent_id, cfg):
     AGENT_ROLE = cfg.get('agent_role')
     AGENT_NAME = cfg.get('agent_name')
     AGENT_STYLE = cfg.get('agent_style')
+    logging.info(f"AGENT_ROLE: {AGENT_ROLE}\n AGENT_NAME: {AGENT_NAME}\n AGENT_STYLE: {AGENT_STYLE}")
 
     BASE = f"""
         Ты {AGENT_ROLE} по имени {AGENT_NAME}, придерживайся стилю общения: {AGENT_STYLE}

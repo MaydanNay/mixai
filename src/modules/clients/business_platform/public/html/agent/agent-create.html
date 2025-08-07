@@ -120,12 +120,12 @@
             // При выборе <li>…
             listType.querySelectorAll('li').forEach(li => {
                 li.addEventListener('click', () => {
-                const value = li.dataset.value;
-                const text = li.textContent.trim();
+                    const value = li.dataset.value;
+                    const text = li.textContent.trim();
 
-                hiddenType.value = value;
-                btnTextType.textContent = text;
-                containerType.classList.remove('open');
+                    hiddenType.value = text;
+                    btnTextType.textContent = text;
+                    containerType.classList.remove('open');
                 });
             });
 
@@ -151,12 +151,12 @@
             // При выборе <li>…
             listStyle.querySelectorAll('li').forEach(li => {
                 li.addEventListener('click', () => {
-                const value = li.dataset.value;
-                const text = li.textContent.trim();
+                    const value = li.dataset.value;
+                    const text = li.textContent.trim();
 
-                hiddenStyle.value = value;
-                btnTextStyle.textContent = text;
-                containerStyle.classList.remove('open');
+                    hiddenStyle.value = text;
+                    btnTextStyle.textContent = text;
+                    containerStyle.classList.remove('open');
                 });
             });
 

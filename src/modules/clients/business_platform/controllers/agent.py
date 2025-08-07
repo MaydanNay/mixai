@@ -54,7 +54,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         else:
             agent_id = str(uuid.uuid4())
 
-        agent_role = "AI-консультант"
         try:
             # Создаем или обновляем данные агента
             await db_conn.execute_query("""
@@ -75,7 +74,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             # Обновим таблицу businesses
             await db_conn.execute_query("""
                 UPDATE role.businesses
-                SET agent_id = $1
+                    SET agent_id = $1
                 WHERE business_id = $2;
             """, params=(agent_id, business_id), fetch=False)
         except Exception as e:
@@ -85,7 +84,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         try:
             # Проверяем, что запись действительно создалась / обновилась
             check = await db_conn.execute_query("""
-                SELECT agent_id FROM bots.agent_configs WHERE business_id = $1 AND agent_id = $2
+                SELECT agent_id FROM bots.agent_configs 
+                WHERE business_id = $1 AND agent_id = $2
             """, params=(business_id, agent_id))
         except Exception as e:
             logging.error(f"Ошибка при проверке записи agent_configs для agent_id={agent_id}: {e}", exc_info=True)
@@ -149,7 +149,13 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/agent/create", status_code=303)
         
         is_owner = bool(current_user.get("mxr"))
-        agent_role = current_user.get("agent_role")
+        rows = await db_conn.execute_query("""
+            SELECT agent_type 
+            FROM bots.agent_configs
+            WHERE business_id = $1 AND agent_id = $2
+        """, params=(business_id, agent_id,), fetch=True)
+        if rows:
+            agent_role = rows[0].get("agent_role")
 
         return templates.TemplateResponse("agent/agent.html", {
             "request": request, "agent_id": agent_id, "agent_role": agent_role, "is_owner": is_owner
@@ -204,7 +210,14 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             WHERE business_id = $1 AND agent_id = $2
         """, params=(business_id, agent_id,), fetch=True)
         if not rows:
-            instr_text = await agent_instruction(business_id, agent_id, rows[0])
+            cfg = {
+                "agent_role": None,
+                "agent_name": None,
+                "agent_style": None,
+                "agent_scripts": [],
+                "agent_business_data": {}
+            }
+            instr_text = await agent_instruction(business_id, agent_id, cfg)
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
                     business_id, agent_id, agent_instructions)

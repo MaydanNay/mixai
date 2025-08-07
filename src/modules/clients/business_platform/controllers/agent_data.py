@@ -87,7 +87,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         
         # Проверяем, есть ли agent_business_data, если нету - создаем новый
         result = await db_conn.execute_query("""
-            SELECT agent_business_data FROM bots.agent_configs 
+            SELECT agent_business_data 
+            FROM bots.agent_configs 
             WHERE business_id = $1
         """, params=(business_id,), fetch=True)
         if result:
