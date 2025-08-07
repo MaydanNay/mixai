@@ -129,7 +129,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        return templates.TemplateResponse("agent/agent-access.html", {"request": request})
+        return templates.TemplateResponse("agent/agent-access.html", {"request": request, "agent_id": current_user.get("agent_id")})
 
     @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
     async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
@@ -288,10 +288,11 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.get("/business/agent/{agent_id}/shop-access")
     async def get_shop_access(agent_id: str = Path(...)):
-        row = await db_conn.execute_query(
-            "SELECT business_online_shop_access FROM role.businesses WHERE agent_id = $1",
-            (agent_id,)
-        )
+        row = await db_conn.execute_query("""
+            SELECT shop_access_get
+            FROM bots.agent_configs 
+            WHERE agent_id = $1
+        """, (agent_id,))
         if not row:
             return {"access": False}
         
@@ -302,10 +303,12 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         agent_id: str = Path(...),
         payload: ShopAccess = ...
     ):
-        result = await db_conn.execute_query(
-            "UPDATE role.businesses SET business_online_shop_access = $1 WHERE agent_id = $2 RETURNING agent_id",
-            (payload.access, agent_id)
-        )
+        result = await db_conn.execute_query("""
+            UPDATE bots.agent_configs 
+            SET shop_access_get = $1 
+            WHERE agent_id = $2 
+            RETURNING agent_id
+        """, (payload.access, agent_id))
         if not result:
             raise HTTPException(status_code=404, detail="Business not found")
         return JSONResponse(content={"access": payload.access})

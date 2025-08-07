@@ -64,6 +64,11 @@ CREATE_agent_configs_TABLE = '''
         agent_tools JSONB DEFAULT '[]'::jsonb,
         agent_subagents JSONB DEFAULT '[]'::jsonb,
 
+        shop_access_get BOOLEAN DEFAULT FALSE,
+        shop_access_post BOOLEAN DEFAULT FALSE,
+        calendar_access_get BOOLEAN DEFAULT FALSE,
+        calendar_access_post BOOLEAN DEFAULT FALSE,
+
         bot_access_token TEXT,
         bot_refresh_token TEXT,
 
