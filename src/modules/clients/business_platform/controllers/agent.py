@@ -150,7 +150,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         
         is_owner = bool(current_user.get("mxr"))
         rows = await db_conn.execute_query("""
-            SELECT agent_type 
+            SELECT agent_role 
             FROM bots.agent_configs
             WHERE business_id = $1 AND agent_id = $2
         """, params=(business_id, agent_id,), fetch=True)
