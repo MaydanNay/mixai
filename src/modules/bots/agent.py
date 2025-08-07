@@ -157,10 +157,9 @@ class AI_consultant(OpenAIAgents):
         logging.info(f"[agents_setup] Подключённые инструменты: {[tool.name for tool in tools]}")
 
         # тестовый вызов, только для отладки!
-        test_query = "тестовый запрос"
         logging.info("[agents_setup] Тестовый запуск Shop-Retriever …")
-        res = await rag_retriever(test_query)
-        logging.info(f"[agents_setup] Результат тестового вызова: {res!r}")
+        test_res = await Runner.run(self.hybrid_retrieve, "тестовый запрос")
+        logging.info(f"[agents_setup] Результат тестового вызова: {test_res.final_output!r}")
 
         return self.AIconsultant
 
