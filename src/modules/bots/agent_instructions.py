@@ -87,16 +87,23 @@ async def agent_instruction(business_id, agent_id, cfg):
     """
 
     # Формируем данные компании
-    agent_business_data = cfg.get("agent_business_data", {})
-    try:
-        business_data = json.loads(agent_business_data)
-    except json.JSONDecodeError:
-        logging.error(f"Не удалось распарсить agent_business_data: {agent_business_data}")
+    raw  = cfg.get("agent_business_data", {})
+    if isinstance(raw, str):
+        try:
+            business_data = json.loads(raw)
+        except json.JSONDecodeError:
+            logging.error(f"Не удалось распарсить agent_business_data: {raw }")
+            business_data = {}
+    elif isinstance(raw , dict):
+        business_data = raw 
+    else:
+        logging.error(f"agent_business_data оказалось не dict и не str, а {type(raw )}")
         business_data = {}
 
     business_schedule = ", ".join(
-        f"{item['day_start']}-{item['day_end']} {item['time_start']}-{item['time_end']}"
-        for item in business_data.get("business_schedule", [])
+        f"{item.get('day_start','')}-{item.get('day_end','')} "
+        f"{item.get('time_start','')}-{item.get('time_end','')}"
+        for item in business_data.get("business_schedule", []) if isinstance(item, dict)
     )
 
     BUSINESS_DATA = f"""
@@ -124,7 +131,7 @@ async def agent_instruction(business_id, agent_id, cfg):
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (business_id, agent_id, agent_instructions)
             VALUES ($1, $2, $3)
-            ON CONFLICT (agent_id)
+            ON CONFLICT (business_id, agent_id)
             DO UPDATE 
                 SET agent_instructions = EXCLUDED.agent_instructions;
         """, params=(business_id, agent_id, INSTRUCTION), fetch=False)
