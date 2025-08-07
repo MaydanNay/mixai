@@ -96,7 +96,7 @@
                 </label>
             </div>
 
-            <p>Для работы AI-сотрудника в соцсетях</p>
+            <p>Для работы в соцсетях</p>
             <button class="connect-social-media" onclick="window.location.href='/business/social-media'">
                 <img class="button-background" src="/common/images/social-media.svg" alt="Войти в соцсети">
                 <span class="button-text">Войти в<br>соцсети</span>
@@ -113,23 +113,45 @@
 {% block extra_js %}
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const toggle = document.getElementById('shop-access-toggle');
+            const shopToggle = document.getElementById('shop-access-toggle');
+            const calendarToggle = document.getElementById('calendar-access-toggle');
             const agentId = "{{ agent_id }}";
 
             // Загрузка текущего состояния
             fetch(`/business/agent/${agentId}/shop-access`)
                 .then(res => res.json())
                 .then(data => {
-                    toggle.checked = data.access;
+                    shopToggle.checked = data.access;
                 })
                 .catch(console.error);
 
             // Обновление при переключении
-            toggle.addEventListener('change', () => {
+            shopToggle.addEventListener('change', () => {
                 fetch(`/business/agent/${agentId}/shop-access`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ access: toggle.checked })
+                    body: JSON.stringify({ access: shopToggle.checked })
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('Ошибка при обновлении');
+                })
+                .catch(console.error);
+            });
+
+            // Загрузка текущего состояния
+            fetch(`/business/agent/${agentId}/calendar-access`)
+                .then(res => res.json())
+                .then(data => {
+                    calendarToggle.checked = data.access;
+                })
+                .catch(console.error);
+
+            // Обновление при переключении
+            calendarToggle.addEventListener('change', () => {
+                fetch(`/business/agent/${agentId}/calendar-access`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ access: calendarToggle.checked })
                 })
                 .then(res => {
                     if (!res.ok) throw new Error('Ошибка при обновлении');

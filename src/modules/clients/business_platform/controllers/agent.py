@@ -296,7 +296,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not row:
             return {"access": False}
         
-        return {"access": bool(row[0].get("business_online_shop_access"))}
+        return {"access": bool(row[0].get("shop_access_get"))}
 
     @business_router.put("/business/agent/{agent_id}/shop-access")
     async def set_shop_access(
@@ -306,6 +306,33 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         result = await db_conn.execute_query("""
             UPDATE bots.agent_configs 
             SET shop_access_get = $1 
+            WHERE agent_id = $2 
+            RETURNING agent_id
+        """, (payload.access, agent_id))
+        if not result:
+            raise HTTPException(status_code=404, detail="Business not found")
+        return JSONResponse(content={"access": payload.access})
+
+    @business_router.get("/business/agent/{agent_id}/calendar-access")
+    async def get_shop_access(agent_id: str = Path(...)):
+        row = await db_conn.execute_query("""
+            SELECT calendar_access_get
+            FROM bots.agent_configs 
+            WHERE agent_id = $1
+        """, (agent_id,))
+        if not row:
+            return {"access": False}
+        
+        return {"access": bool(row[0].get("calendar_access_get"))}
+
+    @business_router.put("/business/agent/{agent_id}/calendar-access")
+    async def set_shop_access(
+        agent_id: str = Path(...),
+        payload: ShopAccess = ...
+    ):
+        result = await db_conn.execute_query("""
+            UPDATE bots.agent_configs 
+            SET calendar_access_get = $1 
             WHERE agent_id = $2 
             RETURNING agent_id
         """, (payload.access, agent_id))
