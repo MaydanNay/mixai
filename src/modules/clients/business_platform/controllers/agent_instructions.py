@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.connections.pasiflora.cache.db_cache import join_images
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from modules.clients.business_platform.controllers.agent_instructions import agent_instruction, get_business_product
+from src.modules.clients.business_platform.controllers.agent_instructions import agent_instruction, get_business_product
 
 
 async def get_business_product(agent_id):

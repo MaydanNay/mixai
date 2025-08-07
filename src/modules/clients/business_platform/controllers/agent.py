@@ -1,7 +1,5 @@
 import uuid
-import json
 import logging
-import markdown
 from pydantic import BaseModel
 from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, HTTPException, Path
@@ -10,7 +8,6 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from modules.clients.business_platform.controllers.agent_instructions import agent_instruction, get_business_product
 
 
 def agent(business_router: APIRouter, templates: Jinja2Templates):
