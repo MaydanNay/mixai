@@ -42,6 +42,8 @@ class AI_consultant(OpenAIAgents):
         self.sparse_embedder = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1")
 
     async def hybrid_retrieve(self, query: str, top_k: int = 5) -> str:
+        logging.info(f"[hybrid_retrieve] Запрос в векторную БД: «{query}», top_k={top_k}")
+
         # Эмбеддинг запроса (dense)
         resp = await self.openai_client.embeddings.create(model="text-embedding-3-small", input=query)
         dense_vec = resp.data[0].embedding
@@ -60,10 +62,12 @@ class AI_consultant(OpenAIAgents):
                     key="agent_id", match=q_models.MatchValue(value=self.agent_id)
             )]
         )
-
+        logging.info(f"[hybrid_retrieve] dense_vec длина={len(dense_vec)}, "
+            f"sparse_vec={'есть' if sparse_vec else 'нет'}")
         try:
             # Запрос hybrid search в Qdrant
             if sparse_vec:
+                logging.info("[hybrid_retrieve] Используем гибридный поиск (sparse + dense)")
                 result = await self.qdrant.query_points(
                     collection_name=self.collection,
                     prefetch=[
@@ -76,6 +80,7 @@ class AI_consultant(OpenAIAgents):
                     with_payload=["text"]
                 )
             else:
+                logging.info("[hybrid_retrieve] Используем только dense-поиск")
                 result = await self.qdrant.search(
                     collection_name=self.collection,
                     query_vector=dense_vec,
@@ -83,7 +88,7 @@ class AI_consultant(OpenAIAgents):
                     filter=user_filter,
                     with_payload=["text"]
                 )
-            logging.info(f"[agent.py] hybrid_retrieve | hits: {len(result)}")
+            logging.info(f"[hybrid_retrieve] Получено документов: {len(result)}")
         except Exception as e:
             logging.error(f"[agent.py] hybrid search error: {e}")
             return ""
@@ -114,8 +119,10 @@ class AI_consultant(OpenAIAgents):
         # Проверяем доступ к mixlink_shop
         has_shop = bool(cfg.get("is_access_get_shop"))
         if has_shop:
-            prod_json = await get_business_product(business_id)
-            PRODUCTS = f"**Доступные товары:**\n```json\n{prod_json}\n```"
+            logging.info(f"\n\n\nДоступ к онлайн-магазину есть\n\n\n")
+
+            # prod_json = await get_business_product(business_id)
+            # PRODUCTS = f"**Доступные товары:**\n```json\n{prod_json}\n```"
             RAG_SHOP = (
                 "RAG_SHOP: Когда нужно дать клиенту дополнительные подробности, "
                 "сначала вызывай инструмент Shop-Retriever с коротким запросом, "
@@ -126,7 +133,9 @@ class AI_consultant(OpenAIAgents):
                 name_override="Shop-Retriever",
                 description_override="Гибридный поиск по базе онлайн-магазина бизнеса (dense + sparse)")
             async def rag_retriever(query: str) -> str:
+                logging.info(f"[Shop-Retriever] Инструмент вызван с query={query!r}")
                 result = await Runner.run(self.hybrid_retrieve, query)
+                logging.info(f"[Shop-Retriever] Результат: {result.final_output!r}")
                 return result.final_output
             
             tools.append(rag_retriever)
@@ -193,11 +202,6 @@ class AI_consultant(OpenAIAgents):
                     if text:
                         input_messages.append({"role": "user", "content": text})
 
-                # if rec.get("customer_message"):
-                #     msg = json.loads(rec["customer_message"])
-                #     text = msg.get("content")
-                #     if text:
-                #         input_messages.append({"role": "user", "content": text})
                     for att in norm.get("attachments", []):
                         url = att.get("payload", {}).get("url")
                         if att.get("type") == "image" and url:

@@ -117,12 +117,12 @@ class MemoryServer(MCPServer):
             # Сохраняем в БД
             # await bot_db.insert_bots(agent_id, agent_name, agent_service)
             # await insert_bot_customers(agent_id, customer_id, assistant_msg)
-            # await bot_db.insert_bot_customer_messages(
-            #     agent_id=agent_id,
-            #     customer_id=customer_id,
-            #     assistant_response={"role": "assistant", "content": assistant_msg},
-            #     business_response=None
-            # )
+            await bot_db.insert_bot_customer_messages(
+                agent_id=agent_id,
+                customer_id=customer_id,
+                assistant_response={"role": "assistant", "content": assistant_msg},
+                business_response=None
+            )
 
             return CallToolResult(content=[TextContent(type="text", text="ok")])
         return CallToolResult(
