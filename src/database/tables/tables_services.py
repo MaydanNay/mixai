@@ -63,7 +63,7 @@ CREATE_whatsapp_TABLE = """
         business_name TEXT,
         agent_id UUID UNIQUE,
         whatsapp_phone BIGSERIAL UNIQUE,
-        whatsapp_username TEXT,
+        whatsapp_name TEXT,
         whatsapp_business_id UUID,
         whatsapp_access_token TEXT,
         whatsapp_expires_at TIMESTAMPTZ,
