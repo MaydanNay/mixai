@@ -58,7 +58,7 @@ async def a(business_id):
         ) lm ON TRUE
         WHERE bc.agent_id = $1
         ORDER BY lm.created_at DESC
-    ''', params=(business_id,), fetch=True)
+    ''', params=(uuid.UUID(business_id),), fetch=True)
     
     # logging.info(f"[chat_get] customers: {customers}")
 
