@@ -83,12 +83,13 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
+        business_id = current_user.get("business_id")
         
         # Проверяем, есть ли agent_business_data, если нету - создаем новый
         result = await db_conn.execute_query("""
-            SELECT agent_business_data FROM bots.agent_configs WHERE business_id = $1
-        """, params=(business_id,))
+            SELECT agent_business_data FROM bots.agent_configs 
+            WHERE business_id = $1
+        """, params=(business_id,), fetch=True)
         if result:
             data: Dict[str, Any] = result[0]["agent_business_data"]
         else:

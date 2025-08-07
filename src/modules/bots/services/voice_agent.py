@@ -1,30 +1,39 @@
-# from openai import OpenAI
-# from openai.agents import RealTimeAgent, OpenAIModel
-# from openai.speech import Whisper, TTS
+# import asyncio
+# from agents.realtime import RealtimeAgent, RealtimeRunner
 
-# # инициализация клиента (API-ключ хранится в OPENAI_API_KEY)
-# client = OpenAI()
+# async def main():
+#     # 1) Определяем голосового агента
+#     agent = RealtimeAgent(
+#         name="Assistant",
+#         instructions="Вы — голосовой ассистент. Отвечайте кратко и дружелюбно."
+#     )
 
-# # создаём RealTimeAgent с поддержкой распознавания речи и синтеза
-# agent = RealTimeAgent(
-#     client=client,
-#     model=OpenAIModel.GPT_4o_VOICE,    # голосовая версия GPT-4o
-#     speech_to_text=Whisper(),          # для STT
-#     text_to_speech=TTS(                # для TTS; можно выбрать голос, например "alloy"
-#         voice="alloy",
-#         model="tts-1"                  # или "tts-1-hd" для HD-качества
-#     ),
-#     tools=[/* любые ваши tools, e.g. web_search */],
-#     guardrails={/* ваши ограничения */},
-# )
+#     # 2) Настраиваем раннер: модель, голос, транскрипцию
+#     runner = RealtimeRunner(
+#         starting_agent=agent,
+#         config={
+#             "model_settings": {
+#                 "model_name": "gpt-4o-realtime-preview",  # именно realtime-модель
+#                 "voice": "alloy",                         # доступные: alloy, echo, onyx и др.
+#                 "modalities": ["text", "audio"],
+#                 "input_audio_transcription": {
+#                     "model": "whisper-1"                  # STT через Whisper
+#                 }
+#             }
+#         }
+#     )
 
-# # запуск диалога (stream=True — получаем аудио-фрагменты по мере готовности)
-# stream = agent.create_conversation(
-#     prompt="Здравствуйте! Чем могу помочь?",
-#     stream=True,
-# )
+#     # 3) Запускаем сессию
+#     session = await runner.run()
+#     async with session:
+#         # отправляем первый текст (можно и аудио)
+#         await session.send_message("Здравствуйте! Чем могу помочь?")
+#         # обрабатываем события: текстовые транскрипты и аудио-ответы
+#         async for event in session:
+#             if event.type == "conversation.item.response_audio_transcript":
+#                 print(f"Assistant: {event.transcript}")
+#             elif event.type == "conversation.item.input_audio_transcription":
+#                 print(f"User: {event.transcript}")
 
-# # воспроизводим полученные аудиочанки
-# for chunk in stream:
-#     audio_bytes = chunk.audio  # raw PCM или WAV-данные
-#     play_audio(audio_bytes)    # ваша функция для воспроизведения
+# if __name__ == "__main__":
+#     asyncio.run(main())
