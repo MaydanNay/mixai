@@ -17,6 +17,52 @@
         background-color: #101010;
         color: #fff;
     }
+
+/* Заголовки скриптов */
+.markdown-body h2,
+.markdown-body h3 {
+  margin-top: 1.5em;
+  margin-bottom: 0.75em;
+  font-weight: 600;
+  color: #fff;            /* если нужно */
+}
+
+/* Списки */
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0 0 1em 1.5em;   /* отступ слева и снизу */
+  padding: 0;
+  list-style-position: outside;
+}
+
+/* Тип буллета */
+.markdown-body ul {
+  list-style-type: disc;
+}
+
+/* Маркеры нумерованного списка */
+.markdown-body ol {
+  list-style-type: decimal;
+}
+
+/* Отдельный пункт */
+.markdown-body li {
+  margin-bottom: 0.5em;
+  line-height: 1.4;
+}
+
+/* Сильный акцент на заголовок списка */
+.markdown-body li > strong {
+  display: block;
+  margin-bottom: 0.25em;
+}
+
+/* Стили для переносов внутри элементов списка */
+.markdown-body li em {
+  font-style: normal;
+  font-weight: 500;
+}
+
     </style>
 {% endblock %}
 
