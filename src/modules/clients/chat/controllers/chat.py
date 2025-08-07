@@ -58,7 +58,7 @@ async def a(business_id):
         ) lm ON TRUE
         WHERE bc.agent_id = $1
         ORDER BY lm.created_at DESC
-    ''', params=(uuid.UUID(business_id),), fetch=True)
+    ''', params=(business_id,), fetch=True)
     
     # logging.info(f"[chat_get] customers: {customers}")
 
@@ -95,7 +95,7 @@ async def a(business_id):
 
         ready.append({
             "service": customer["service"],
-            "customer_id": str(customer["customer_id"]),
+            "customer_id": customer["customer_id"],
             "customer_name": customer["customer_name"],
             "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
             "last_message": preview,
