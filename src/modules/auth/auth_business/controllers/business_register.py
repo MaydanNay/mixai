@@ -120,7 +120,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     await conn.execute("""
                         INSERT INTO role.businesses (
                             role, manager_id, manager, mxr, business_id, business_name, business_phone, business_password, business_niche)
-                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                     """, role, manager_id, manager_json, mxr, business_id, username, business_phone, hashed_password, niche)
 
                     if manager_id:
