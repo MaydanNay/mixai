@@ -11,6 +11,7 @@ from openai import AsyncOpenAI
 from fastembed import SparseTextEmbedding
 from qdrant_client import AsyncQdrantClient, models as q_models
 
+from src.database.db_queries_history import _normalize_to_role_content
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 from src.modules.clients.business_platform.controllers.agent_instructions import agent_instruction, get_business_product
@@ -177,13 +178,27 @@ class AI_consultant(OpenAIAgents):
         input_messages: List[Dict] = []
         async with httpx.AsyncClient() as client:
             for rec in history:
-                # Прошлые сообщения клиента из истории диалога
-                if rec.get("customer_message"):
-                    msg = json.loads(rec["customer_message"])
-                    text = msg.get("content")
+                raw_msg = rec.get("customer_message")
+                if raw_msg:
+                    # 1) распарсим JSON
+                    parsed = None
+                    try:
+                        parsed = json.loads(raw_msg)
+                    except json.JSONDecodeError:
+                        parsed = raw_msg
+                        
+                    # 2) нормализуем любую структуру в dict с role/content
+                    norm = _normalize_to_role_content(parsed)
+                    text = norm["content"]
                     if text:
                         input_messages.append({"role": "user", "content": text})
-                    for att in msg.get("attachments", []):
+
+                # if rec.get("customer_message"):
+                #     msg = json.loads(rec["customer_message"])
+                #     text = msg.get("content")
+                #     if text:
+                #         input_messages.append({"role": "user", "content": text})
+                    for att in norm.get("attachments", []):
                         url = att.get("payload", {}).get("url")
                         if att.get("type") == "image" and url:
                             try:
@@ -200,8 +215,14 @@ class AI_consultant(OpenAIAgents):
                 # Прошлые ответы ассистента / бизнеса из истории диалога
                 val = rec.get("assistant_response") or rec.get("business_response")
                 if val:
-                    msg = json.loads(val)
-                    text = msg.get("content")
+                    parsed = None
+                    try:
+                        parsed = json.loads(val)
+                    except json.JSONDecodeError:
+                        parsed = val
+                        
+                    norm = _normalize_to_role_content(parsed)
+                    text = norm.get("content")
                     if text:
                         input_messages.append({"role": "assistant", "content": text})
 
