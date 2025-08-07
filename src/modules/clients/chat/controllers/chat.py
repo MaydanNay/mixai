@@ -56,7 +56,7 @@ async def a(business_id):
             ORDER BY created_at DESC
             LIMIT 1
         ) lm ON TRUE
-        WHERE bc.agent_id = $1
+        WHERE bc.agent_id = $1::uuid
         ORDER BY lm.created_at DESC
     ''', params=(business_id,), fetch=True)
     
