@@ -67,7 +67,6 @@ class AI_consultant(OpenAIAgents):
                 sparse_vec = await loop.run_in_executor(None, self.sparse_embedder.embed_query, query)
             # 4) fallback: метод embed (часто встречается)
             elif hasattr(self.sparse_embedder, "embed"):
-                # может быть sync или async
                 if asyncio.iscoroutinefunction(self.sparse_embedder.embed):
                     sparse_vec = await self.sparse_embedder.embed(query)
                 else:
@@ -98,7 +97,7 @@ class AI_consultant(OpenAIAgents):
                         q_models.Prefetch(query=dense_vec, using="dense", limit=top_k*2),
                     ],
                     query=q_models.FusionQuery(fusion=q_models.Fusion.RRF),
-                    filter=user_filter,
+                    query_filter=user_filter,
                     limit=top_k,
                     with_payload=["text"]
                 )
