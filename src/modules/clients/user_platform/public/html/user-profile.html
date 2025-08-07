@@ -287,15 +287,15 @@
                 </h3>
                 <div class="profile-field">
                     <span class="field-label">ФИО</span>
-                    <span class="field-value">{{ manager_fullname|default('Укажите ваше ФИО', boolean=true) }}</span>
+                    <span class="field-value">{{ manager_fullname|default('Не указано', boolean=true) }}</span>
                 </div>
                 <div class="profile-field">
-                    <span class="field-label">Whatsapp</span>
-                    <span class="field-value">{{ manager_whatsapp|default('Укажите ваш Whatsapp', boolean=true) }}</span>
+                    <span class="field-label">WhatsApp</span>
+                    <span class="field-value">{{ manager_whatsapp|default('Не указан', boolean=true) }}</span>
                 </div>
                 <div class="profile-field">
                     <span class="field-label">Telegram</span>
-                    <span class="field-value">{{ manager_telegram|default('Укажите ваш Telegram', boolean=true) }}</span>
+                    <span class="field-value">{{ manager_telegram|default('Не указан', boolean=true) }}</span>
                 </div>
                 <div class="profile-field">
                     <span class="field-label">Номер телефона</span>

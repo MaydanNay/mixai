@@ -42,7 +42,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         logging.info(f"=== {businesses_list} ===")
         businesses_count = len(businesses_list)
-        businesses_profit = 0
+        businesses_profit = businesses_list[0].get("businesses_profit")
 
         return templates.TemplateResponse("manager-dashboard.html", {
             "request": request, "user": current_user, "avatar_image": avatar_image, 

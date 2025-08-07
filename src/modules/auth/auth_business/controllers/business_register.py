@@ -130,6 +130,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                             "business_phone":business_phone,
                             "business_niche": niche,
                             "business_avatar": None,
+                            "businesses_profit": "0",
                             "manager": manager_data
                         }
                         await conn.execute("""
