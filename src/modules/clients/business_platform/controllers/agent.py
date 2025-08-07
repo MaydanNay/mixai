@@ -161,6 +161,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             "request": request, "agent_id": agent_id, "agent_role": agent_role, "is_owner": is_owner
         })
 
+
+
     @business_router.get("/business/agent/knowledge", response_class=HTMLResponse)
     async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
         """Знания AI-агента"""
@@ -225,14 +227,25 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             scripts = []
         else:
             row = rows[0]
-            instr_text = row.get("agent_instructions") or ""
-            if not instr_text.strip():
-                instr_text = await agent_instruction(business_id, agent_id, row)
-                await db_conn.execute_query("""
-                    UPDATE bots.agent_configs
-                        SET agent_instructions = $3
-                    WHERE business_id = $1 AND agent_id = $2
-                """, params=(business_id, agent_id, instr_text), fetch=False)
+            raw_bd = row.get("agent_business_data") or "{}"
+            try:
+                bd = json.loads(raw_bd) if isinstance(raw_bd, str) else raw_bd
+            except:
+                bd = {}
+
+            cfg = {
+                "agent_role": row.get("agent_role"),
+                "agent_name": row.get("agent_name"),
+                "agent_style": row.get("agent_style"),
+                "agent_scripts": row.get("agent_scripts") or [],
+                "agent_business_data": bd,
+            }
+            instr_text = await agent_instruction(business_id, agent_id, cfg)
+            await db_conn.execute_query("""
+                UPDATE bots.agent_configs
+                    SET agent_instructions = $3
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, agent_id, instr_text), fetch=False)
 
             # Вытаскиваем скрипты
             raw_scripts = row.get("agent_scripts") or []

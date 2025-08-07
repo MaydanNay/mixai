@@ -103,10 +103,12 @@ async def agent_instruction(business_id, agent_id, cfg):
         logging.error(f"agent_business_data оказалось не dict и не str, а {type(raw )}")
         business_data = {}
 
+    # Формируем расписание
+    schedule = business_data.get("business_schedule", [])
     business_schedule = ", ".join(
         f"{item.get('day_start','')}-{item.get('day_end','')} "
         f"{item.get('time_start','')}-{item.get('time_end','')}"
-        for item in business_data.get("business_schedule", []) if isinstance(item, dict)
+        for item in schedule if isinstance(item, dict)
     )
 
     BUSINESS_DATA = f"""
