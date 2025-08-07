@@ -39,8 +39,8 @@
     <h3>Инструкция которая передается AI-агенту</h3>
 
     <div class="instructions-text">
-        {% if html_content %}
-            {{ text_content | e }}
+        {% if text_content %}
+            {{ text_content }}
         {% else %}
             <p>Инструкция для AI-агента ещё не задана</p>
         {% endif %}
