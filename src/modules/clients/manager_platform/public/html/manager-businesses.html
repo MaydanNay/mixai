@@ -167,8 +167,21 @@
     </div>
 
     <!-- Основной список чатов -->
-    <div class="chat-list" id="main-chat-list"><!-- Чаты будут добавляться сюда --></div>
-
+    <div class="chat-list" id="main-chat-list">
+        {% for biz in businesses %}
+            <div class="chat-item" data-business-id="{{ biz.business_id }}">
+            <div class="avatar-wrapper-chat">
+                <img src="{{ biz.business_avatar or '/chat/images/defaultavatar.png' }}" class="chat-avatar">
+            </div>
+            <div class="chat-details">
+                <p class="chat-name">{{ biz.business_name }}</p>
+                <p class="chat-message">{{ biz.business_phone }}</p>
+            </div>
+            </div>
+        {% else %}
+            <p>Бизнесы не найдены</p>
+        {% endfor %}
+    </div>
 {% endblock %}
 
 {% block extra_js %}
