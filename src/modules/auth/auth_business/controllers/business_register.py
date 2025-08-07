@@ -66,8 +66,10 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
             return RedirectResponse(url="/business/register", status_code=303)
 
         # Если есть менеджер - собираем данные
+        manager_id = None
         manager_data = {}
         if current_user and current_user.get("is_manager"):
+            manager_id = current_user.get("manager_id")
             manager_data = {
                 "manager_id": current_user.get("manager_id"),
                 "manager_phone": current_user.get("manager_phone"),
@@ -117,9 +119,27 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     # Вставляем данные бизнеса
                     await conn.execute("""
                         INSERT INTO role.businesses (
-                            role, manager, mxr, business_id, business_name, business_phone, business_password, business_niche)
+                            role, manager_id, manager, mxr, business_id, business_name, business_phone, business_password, business_niche)
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                    """, role, manager_json, mxr, business_id, username, business_phone, hashed_password, niche)
+                    """, role, manager_id, manager_json, mxr, business_id, username, business_phone, hashed_password, niche)
+
+                    if manager_id:
+                        new_biz = {
+                            "business_id": business_id,
+                            "business_name": username,
+                            "business_phone":business_phone,
+                            "business_niche": niche,
+                            "business_avatar": None,
+                            "manager": manager_data
+                        }
+                        await conn.execute("""
+                            UPDATE role.users
+                            SET businesses = CASE
+                                    WHEN businesses IS NULL THEN $3::jsonb
+                                    ELSE businesses || $3::jsonb
+                                END
+                            WHERE user_id = $1 AND manager_id = $2
+                        """, user_id, manager_id, json.dumps([ new_biz ]),)
 
                     # Фиксируем связь main_user - этот бизнес
                     await conn.execute("""

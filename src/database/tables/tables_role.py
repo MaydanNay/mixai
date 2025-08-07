@@ -61,7 +61,8 @@ CREATE_businesses_TABLE = """
         id SERIAL PRIMARY KEY,
         role VARCHAR(20) NOT NULL DEFAULT 'business',
         mxr VARCHAR(60) NOT NULL,
-        manager JSONB DEFAULT '{}'::jsonb,
+        manager_id UUID DEFAULT NULL,
+        manager JSONB DEFAULT '[]'::jsonb,
 
         user_id UUID UNIQUE,
         business_owner_name VARCHAR(255),

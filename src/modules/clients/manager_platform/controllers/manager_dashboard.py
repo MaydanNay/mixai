@@ -24,12 +24,13 @@ def manager_dashboard(manager_router: APIRouter, templates):
         is_owner = bool(current_user.get("mxr"))
         avatar_image = current_user.get("profile_avatar_image")
 
+        # Получаем JSON-массив бизнесов из БД
         rows = await db_conn.execute_query("""
             SELECT businesses FROM role.users WHERE manager_id = $1
         """, params=(manager_id,))
-        row = rows[0] if rows else None
-        raw = row["businesses"] if row else []
+        raw = rows[0]["businesses"] if rows else []
 
+        # Парсим строку JSON, если нужно
         if isinstance(raw, str):
             try:
                 businesses_list = json.loads(raw)
@@ -61,37 +62,34 @@ def manager_dashboard(manager_router: APIRouter, templates):
         manager_id = str(current_user.get("manager_id"))
         is_owner = bool(current_user.get("mxr"))
         
+        # Получаем JSON-массив бизнесов из БД
         rows = await db_conn.execute_query("""
             SELECT businesses FROM role.users WHERE manager_id = $1
         """, params=(manager_id,))
-        row = rows[0] if rows else None
+        raw = rows[0]["businesses"] if rows else []
 
-        business = []
-        # businesses_list = row["businesses"] if row else []
-        # if businesses_list:
-        #     for b in businesses_list:
-        #         business.append({
-        #             "business_id": b.get("business_id"),
-        #             "business_name": b.get("business_name"),
-        #             "business_phone": b.get("business_phone"),
-        #         })
+        # Парсим строку JSON, если нужно
+        if isinstance(raw, str):
+            try:
+                businesses_list = json.loads(raw)
+            except json.JSONDecodeError:
+                logging.error("Не удалось распознать JSON в поле businesses")
+                businesses_list = []
+        else:
+            businesses_list = raw or []
 
-        business = [
-            {
-                "business_id": "uuid-1",
-                "business_name": "ООО Ромашка",
-                "business_phone": "+77001234567",
-                "business_avatar": "/mixlink/basic/images/default-avatar.png"
-            },
-            {
-                "business_id": "uuid-2",
-                "business_name": "ООО MixAI",
-                "business_phone": "+77001234577",
-                "business_avatar": "/mixlink/basic/images/default-avatar.png"
-            },
-        ]
+        # Преобразуем каждый элемент в объект для шаблона
+        businesses = []
+        for b in businesses_list:
+            businesses.append({
+                "business_id": b.get("business_id"),
+                "business_name": b.get("business_name"),
+                "business_phone": b.get("business_phone"),
+                "business_avatar": b.get("business_avatar") or "/chat/images/defaultavatar.png"
+            })
+
         return templates.TemplateResponse("manager-businesses.html", {
-            "request": request, "businesses": business, "user": current_user, "is_owner": is_owner
+            "request": request, "businesses": businesses, "user": current_user, "is_owner": is_owner
         })
     
 
@@ -109,7 +107,6 @@ def manager_dashboard(manager_router: APIRouter, templates):
         return templates.TemplateResponse("manager-application.html", {
             "request": request, "user": current_user
         })
-
 
     @manager_router.post("/manager/apply")
     async def post_manager_apply(
