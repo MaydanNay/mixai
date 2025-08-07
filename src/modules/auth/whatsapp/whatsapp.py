@@ -208,7 +208,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
                     business_id, whatsapp_phone, whatsapp_name, updated_at) 
-                VALUES ($1, $2, NOW())
+                VALUES ($1, $2, $3, NOW())
                 ON CONFLICT (business_id) DO UPDATE
                 SET whatsapp_phone = EXCLUDED.whatsapp_phone,
                     updated_at = NOW();
@@ -221,9 +221,17 @@ def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.post("/wa/contacts/{user_id}")
     async def save_contacts(user_id: str, data: dict):
         contacts = data.get("contacts", [])
-        logging.info(f"\n\n\n\n\n===== Сообщений от WhatsApp \n\n\n {contacts} \n ===== \n\n\n\n\n")
-
-        return {"status": "ok"}
+        # logging.info(f"\n\n\n\n\n===== Контакты от WhatsApp \n\n\n {contacts} \n ===== \n\n\n\n\n")
+        try:
+            await db_conn.execute_query("""
+                UPDATE services.whatsapp
+                SET whatsapp_contacts = $2::jsonb, updated_at = NOW()
+                WHERE business_id = $1;
+            """, params=(user_id, contacts), fetch=False)
+            return {"status": "ok"}
+        except Exception as e:
+            logging.error("DB error on saving contacts", exc_info=e)
+            raise HTTPException(500, detail="Ошибка при сохранении списка контактов в БД")
 
     @auth_router.post("/wa/message/{user_id}")
     async def message(user_id: str, msg: WhatsAppMessage):

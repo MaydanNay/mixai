@@ -64,7 +64,8 @@ CREATE_whatsapp_TABLE = """
         agent_id UUID UNIQUE,
         whatsapp_phone BIGSERIAL UNIQUE,
         whatsapp_name TEXT,
-        whatsapp_business_id UUID,
+        whatsapp_contacts JSONB DEFAULT '[]'::jsonb,
+
         whatsapp_access_token TEXT,
         whatsapp_expires_at TIMESTAMPTZ,
 
