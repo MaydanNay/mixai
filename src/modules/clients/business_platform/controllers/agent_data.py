@@ -86,12 +86,12 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_id = current_user.get("business_id")
         
         # Проверяем, есть ли agent_business_data, если нету - создаем новый
-        result = await db_conn.execute_query("""
+        raw = await db_conn.execute_query("""
             SELECT agent_business_data FROM bots.agent_configs 
             WHERE business_id = $1
         """, params=(business_id,), fetch=True)
-        if result:
-            data: Dict[str, Any] = result[0]["agent_business_data"]
+        if raw:
+            data = raw if isinstance(raw, dict) else json.loads(raw)
         else:
             data = {
                 "business_name": "",
