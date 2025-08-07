@@ -7,11 +7,16 @@
 {% block extra_css %}
     <style>
         .qr-container { 
-            text-align: center; padding: 2rem; 
+            text-align: center; 
+            padding: 2rem; 
         }
         .instructions {
-            max-width: 320px; margin: 1rem auto; text-align: left;
-            border: 1px solid #eee; padding: 1rem; border-radius: 4px;
+            max-width: 320px; 
+            margin: 1rem auto; 
+            text-align: left;
+            border: 1px solid #eee; 
+            padding: 1rem; 
+            border-radius: 25px;
             background: #fafafa;
         }
         .instructions ol { 
@@ -25,15 +30,18 @@
         <div class="header-title">Подключение WhatsApp</div>
     </div>
     <div id="qr-container" class="qr-container">
-        <h2>Сканируйте QR-код для <b>{{ user_id }}</b></h2>
+        <h3>Сканируйте QR-код<br>и следуйте инструкции</h3>
         <img id="qr" src="{{ qr_data_url }}" alt="QR для авторизации">
     </div>
     <div class="instructions">
-        <h3>Как подключить:</h3>
+        <p>Как подключить:</p>
         <ol>
             <li>Откройте WhatsApp на телефоне.</li>
+            <br>
             <li>Перейдите в «Настройки» → «Связанные устройства».</li>
+            <br>
             <li>Нажмите «Привязать устройство».</li>
+            <br>
             <li>Сканируйте этот QR-код.</li>
         </ol>
     </div>
