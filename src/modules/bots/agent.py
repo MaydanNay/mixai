@@ -84,8 +84,11 @@ class AI_consultant(OpenAIAgents):
                     key="agent_id", match=q_models.MatchValue(value=str(self.agent_id))
             )]
         )
-        logging.info(f"[hybrid_retrieve] dense_vec длина={len(dense_vec)}, "
-            f"sparse_vec={'есть' if sparse_vec else 'нет'}")
+        # logging.info(f"[hybrid_retrieve] dense_vec длина={len(dense_vec)}, "
+            # f"sparse_vec={'есть' if sparse_vec else 'нет'}")
+
+        sparse_vec = None  
+        logging.info(f"[hybrid_retrieve] dense_vec длина={len(dense_vec)}, sparse_vec отключён (forced None)")
         try:
             # Запрос hybrid search в Qdrant
             if sparse_vec:
@@ -103,13 +106,13 @@ class AI_consultant(OpenAIAgents):
                 )
             else:
                 logging.info("[hybrid_retrieve] Используем только dense-поиск")
-                # result = await self.qdrant.search(
-                #     collection_name=self.collection,
-                #     query_vector=dense_vec,
-                #     limit=top_k,
-                #     query_filter=user_filter,
-                #     with_payload=["text"]
-                # )
+                result = await self.qdrant.search(
+                    collection_name=self.collection,
+                    query_vector=dense_vec,
+                    limit=top_k,
+                    query_filter=user_filter,
+                    with_payload=["text"]
+                )
             logging.info(f"[hybrid_retrieve] Получено документов: {len(result)}")
         except Exception as e:
             logging.error(f"[agent.py] hybrid search error: {e}")

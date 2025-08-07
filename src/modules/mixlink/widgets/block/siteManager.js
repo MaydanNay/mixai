@@ -63,7 +63,6 @@ export async function deleteBlock(modal, blockId, signal) {
 }
 
 
-
 export async function saveGallery(modal, formData, signal) {
     console.log("Отправка gallery:", [...formData.entries()]);
     LoadingOverlay.show(modal);
