@@ -56,7 +56,7 @@ async def agent_instruction(business_id, agent_id, cfg):
     if isinstance(cfg, list):
         cfg = cfg[0] if cfg and isinstance(cfg[0], dict) else {}
 
-    # 1) Базовый блок
+    # Базовый блок
     BASE = textwrap.dedent(f"""
         Твоя роль:
         - Ты {cfg.get('agent_role')} по имени {cfg.get('agent_name')}
@@ -97,7 +97,7 @@ async def agent_instruction(business_id, agent_id, cfg):
                 assistant: «Понимаю, лучше обсудить это с менеджером. Свяжитесь по WhatsApp [ссылка на Whatsapp] 😊»
     """).strip()
 
-    # 2) Данные компании
+    # Данные компании
     raw = cfg.get("agent_business_data", {})
     bd = raw if isinstance(raw, dict) else json.loads(raw or "{}")
     schedule = bd.get("business_schedule", [])
@@ -119,20 +119,35 @@ async def agent_instruction(business_id, agent_id, cfg):
         9. Ссылки: {bd.get("business_links", [])}
     """).strip()
 
-    # 3) Скрипты AI-агента
-    scripts = cfg.get("agent_scripts") or []
+    # Воронка и скрипты продаж
+    raw_scripts = cfg.get("agent_scripts") or []
+    if isinstance(raw_scripts, str):
+        try:
+            scripts = json.loads(raw_scripts)
+        except json.JSONDecodeError:
+            logging.warning("Не удалось распарсить agent_scripts, сбрасываю в пустой список")
+            scripts = []
+    elif isinstance(raw_scripts, list):
+        scripts = raw_scripts
+    else:
+        scripts = []
+    
     scripts_lines = []
     if scripts:
-        scripts_lines.append("Скрипты AI-агента:")
+        scripts_lines.append("Воронка и скрипты продаж:")
         for step in scripts:
+            if not isinstance(step, dict):
+                continue
             title = step.get("title", "Без названия")
             scripts_lines.append(f"\n{title}:")
             for kind, label in (("positive", "Позитивные"), ("negative", "Негативные")):
                 items = step.get("replies", {}).get(kind, [])
-                if not items:
+                if not isinstance(items, list):
                     continue
                 scripts_lines.append(f"  • {label} ответы:")
                 for r in items:
+                    if not isinstance(r, dict):
+                        continue
                     agent_txt = r.get("agent", "").strip()
                     client_txt = r.get("client", "").strip()
                     scripts_lines.append(f"    – Агент: «{agent_txt}»")
