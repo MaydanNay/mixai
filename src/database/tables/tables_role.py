@@ -86,7 +86,6 @@ CREATE_businesses_TABLE = """
         business_payment TEXT,
         business_payment_type TEXT,
         
-        business_phone_2 VARCHAR(20),
         business_website TEXT,
         business_instagram TEXT,
         business_whatsapp TEXT,

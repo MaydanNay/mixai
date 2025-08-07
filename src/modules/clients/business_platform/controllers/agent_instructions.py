@@ -13,12 +13,11 @@ from src.modules.auth.auth_mixai.utils.unified_verification import get_current_e
 async def get_business_product(agent_id):
     products_list = []
     row = await db_conn.execute_query("""
-        SELECT business_products
-        FROM role.businesses
+        SELECT products FROM mxr.mixlink
         WHERE agent_id = $1
     """, (agent_id,))
-    if row and row[0].get("business_products") is not None:
-        raw = row[0]["business_products"]
+    if row is not None:
+        raw = row[0]["products"]
         if isinstance(raw, str):
             try:
                 products_list = json.loads(raw)
