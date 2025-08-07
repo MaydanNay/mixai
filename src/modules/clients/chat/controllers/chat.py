@@ -125,13 +125,11 @@ def chat(mixs_router: APIRouter, templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
-        agent_id = str(current_user.get("agent_id"))
+        business_id = current_user.get("business_id")
+        agent_id = current_user.get("agent_id")
 
         # Определяем, владеет ли этой страницей текущий пользователь
-        is_owner = False
-        if current_user:
-            is_owner = bool(current_user.get("mxr"))
+        is_owner = bool(current_user.get("mxr"))
 
         ready = await a(agent_id)
 
@@ -144,7 +142,7 @@ def chat(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
 
         role = current_user.get("role")
-        business_id = str(current_user.get("business_id"))
+        business_id = current_user.get("business_id")
         agent_id = current_user.get("agent_id")
 
         # Определяем, владеет ли этой страницей текущий пользователь
@@ -258,10 +256,9 @@ def chat(mixs_router: APIRouter, templates):
             expires_at_dt = None
         
         await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers
-                (agent_id, customer_id, manual_response, manual_response_expires_at)
-            VALUES
-                ($1, $2, $3, $4)
+            INSERT INTO bots.bot_customers(
+                agent_id, customer_id, manual_response, manual_response_expires_at)
+            VALUES ($1, $2, $3, $4)
             ON CONFLICT (agent_id, customer_id)
             DO UPDATE SET manual_response = $3, manual_response_expires_at = $4
         ''', params=(agent_id, customer_id, manual_response, expires_at_dt))
@@ -362,7 +359,7 @@ def chat(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
 
         customer_id = None
-        agent_id = current_user["agent_id"]
+        agent_id = current_user.get("agent_id")
         await manager_chat.connect(websocket, agent_id)
         try:
             while True:
@@ -391,10 +388,9 @@ def chat(mixs_router: APIRouter, templates):
                     
                 await insert_bot_customers(agent_id, customer_id, business_response_json)
                 await db_conn.execute_query('''
-                    INSERT INTO bots.bot_customer_messages 
-                        (agent_id, customer_id, business_response)
-                    VALUES 
-                        ($1, $2, $3::jsonb)
+                    INSERT INTO bots.bot_customer_messages (
+                        agent_id, customer_id, business_response)
+                    VALUES ($1, $2, $3::jsonb)
                 ''', params=(agent_id, customer_id, business_response_json))
                 
                 rows = await db_conn.execute_query('''
