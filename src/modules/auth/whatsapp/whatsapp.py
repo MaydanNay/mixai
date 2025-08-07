@@ -1,7 +1,7 @@
-import asyncio
 import os
 import json
 import httpx
+import asyncio
 import logging
 from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -62,6 +62,30 @@ def whatsapp_init(auth_router: APIRouter, templates):
         return templates.TemplateResponse("whatsapp.html", {
             "request": request, "user_id": user_id, "whatsapp_phone": phone, "whatsapp_name": name, "whatsapp_access_token": token, "error": error
         })
+    
+    @auth_router.get("/business/whatsapp/logout")
+    async def whatsapp_logout(
+        request: Request,
+        response: Response,
+        current_user: dict = Depends(get_current_entity),
+        whatsapp_id: str = Cookie(None),
+    ):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        business_id = str(current_user["business_id"])
+
+        # Удаляем запись из services.whatsapp
+        await db_conn.execute_query("""
+            DELETE FROM services.whatsapp WHERE business_id = $1
+        """, params=(business_id,), fetch=False)
+
+        # Чистим cookie
+        response = RedirectResponse("/business/social-media", status_code=302)
+        response.delete_cookie(key="whatsapp_id", path="/")
+
+        return response
+
 
     @auth_router.get("/wa/qr-status/{user_id}")
     async def qr_code(request: Request, user_id: str):
