@@ -225,7 +225,7 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 ON CONFLICT (business_id) DO UPDATE
                 SET whatsapp_phone = EXCLUDED.whatsapp_phone,
                     updated_at = NOW();
-            """, params=(user_id, phone, name), fetch=False)
+            """, params=(user_id, str(phone), name), fetch=False)
             return {"status": "ok"}
         except Exception as e:
             logging.error("DB error on saving session_data", exc_info=e)
@@ -234,13 +234,14 @@ def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.post("/wa/contacts/{user_id}")
     async def save_contacts(user_id: str, data: dict):
         contacts = data.get("contacts", [])
+        contacts_str = json.dumps(contacts)
         # logging.info(f"\n\n\n\n\n===== Контакты от WhatsApp \n\n\n {contacts} \n ===== \n\n\n\n\n")
         try:
             await db_conn.execute_query("""
                 UPDATE services.whatsapp
                 SET whatsapp_contacts = $2::jsonb, updated_at = NOW()
                 WHERE business_id = $1;
-            """, params=(user_id, contacts), fetch=False)
+            """, params=(user_id, contacts_str), fetch=False)
             return {"status": "ok"}
         except Exception as e:
             logging.error("DB error on saving contacts", exc_info=e)
