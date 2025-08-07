@@ -20,14 +20,6 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
     @user_router.get("/profile/edit", response_class=HTMLResponse)
     async def edit_user_profile(request: Request, current_user: dict = Depends(get_current_entity)):
-        is_owner = bool(current_user.get("mxr"))
-        is_admin = current_user.get("is_admin")
-
-        manager_fullname = current_user.get("manager_fullname")
-        manager_whatsapp = current_user.get("manager_whatsapp")
-        manager_telegram = current_user.get("manager_telegram")
-        manager_phone = current_user.get("manager_phone") or current_user.get("user_phone")
-
         return templates.TemplateResponse("user-edit-profile.html", {
             "request": request,
             "username": current_user.get("user_name") or "",
@@ -38,15 +30,15 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             "cover_image": current_user.get("user_profile_cover_image") or "",
             "avatar_image": current_user.get("user_profile_avatar_image") or "/common/images/default-avatar.svg",
 
-            "is_owner": is_owner,
-            "is_admin": is_admin,
+            "is_owner": bool(current_user.get("mxr")),
+            "is_admin": current_user.get("is_admin"),
             "is_manager": current_user.get("is_manager"),
             "is_business": current_user.get("is_business"),
 
-            "manager_fullname": manager_fullname,
-            "manager_whatsapp": manager_whatsapp,
-            "manager_telegram": manager_telegram,
-            "manager_phone": manager_phone
+            "manager_fullname": current_user.get("manager_fullname"),
+            "manager_whatsapp": current_user.get("manager_whatsapp"),
+            "manager_telegram": current_user.get("manager_telegram"),
+            "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone")
         })
 
     @user_router.post("/profile/update")
@@ -70,10 +62,9 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
 
-        manager_phone = manager_phone or current_user.get("manager_phone") or current_user.get("user_phone")
-
         role = "user"
         user_id = current_user.get("user_id")
+        manager_phone = manager_phone or current_user.get("manager_phone") or current_user.get("user_phone")
         logging.info(f"Обновление профиля для user_id: {user_id}")
 
         # Обработка и сохранение обложки с сжатием и конвертацией в WebP
@@ -190,12 +181,10 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
                     user_city = $6,
                     user_profile_cover_image = $7,
                     user_profile_avatar_image = $8,
-
                     manager_fullname = $9,
                     manager_whatsapp = $10,
                     manager_telegram = $11,
                     manager_phone = $12,
-
                     updated_at = NOW()
                 WHERE user_id = $1
             """, params = (user_id, mxr, username, phone, email, city, current_cover, current_avatar, 

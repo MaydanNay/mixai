@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const changeCoverButton = document.getElementById('change-cover-btn');
     const form = document.getElementById('edit-profile-form');
 
+    // Функция для обновления видимости кнопок удаления
     function updateDeleteButtons() {
         removeAvatarBtn.style.display = avatarImage.src.includes("default-avatar.svg") ? "none" : "flex";
         const bg = window.getComputedStyle(coverElement).backgroundImage;
@@ -88,7 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Удаление обложки
-    removeCoverBtn.addEventListener('click', async function () {
+    removeCoverBtn.addEventListener('click', async () => {
         try {
             const response = await fetch('/delete-cover', { 
                 method: 'POST' 

@@ -19,10 +19,24 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def business_update_profile(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/edit-business-profile", response_class=HTMLResponse)
-    async def edit_business_profile(request: Request):
-        return templates.TemplateResponse("edit-business-profile.html", {"request": request})
+    async def edit_business_profile(request: Request, current_user: dict = Depends(get_current_entity)):
+        return templates.TemplateResponse("edit-business-profile.html", {
+            "request": request,
+            "username": current_user.get("user_name") or "",
+            "mxr": current_user.get("mxr") or "",
+            "phone": current_user.get("user_phone") or "",
+            "email": current_user.get("user_email") or "",
+            "city": current_user.get("user_city") or "",
+            "fullname": current_user.get("business_owner_name") or "",
+            "cover_image": current_user.get("user_profile_cover_image") or "",
+            "avatar_image": current_user.get("user_profile_avatar_image") or "/common/images/default-avatar.svg",
 
-    @business_router.post("/update-business-profile")
+            "is_owner": bool(current_user.get("mxr")),
+            "is_manager": current_user.get("is_manager"),
+            "is_business": current_user.get("is_business"),
+        })
+
+    @business_router.post("/business/profile/update")
     async def update_business_profile(
         request: Request,
         response: Response,

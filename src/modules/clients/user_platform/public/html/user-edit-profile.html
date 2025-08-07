@@ -1,7 +1,7 @@
 {% extends "user-base.html" %}
 
 {% block title %}
-    Профиль | MixNet
+    Редактировать профиль | MixNet
 {% endblock %}
 
 {% block extra_css %}
@@ -12,7 +12,7 @@
 
 {% block content %}
     <div class="header">
-        <div class="header-title">Редактирование профиля</div>
+        <div class="header-title">Редактировать профиль</div>
         <div class="header-right">
             <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
                 <img src="/common/images/notification.svg" alt="Уведомления"/>
@@ -55,8 +55,6 @@
         </div>
 
         <form class="edit-form" id="edit-profile-form" method="post" action="/profile/update" enctype="multipart/form-data">
-            <!-- <h3>Данные пользователя</h3> -->
-
             <p>Ник</p>
             <input type="text" id="username" name="username" placeholder="Укажите ваш ник" value="{{ username }}">
 
