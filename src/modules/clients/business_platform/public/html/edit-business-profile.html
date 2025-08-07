@@ -7,6 +7,14 @@
 {% block extra_css %}
     <link rel="stylesheet" href="/user/css/profile-edit-container.css">
     <link rel="stylesheet" href="/business/css/form/input-dropdown.css">
+    <style>
+        .dropdown-btn{
+            left: 50%;
+            transform: translateX(-50%); 
+            width: calc(100% - 40px);
+            margin: 0 auto 25px;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -62,7 +70,7 @@
 
             <div class="input-dropdown">
                 <button type="button" id="business_niche_btn" name="business_niche" class="dropdown-btn">
-                    <span class="btn-text">{{ 'Ниша бизнеса' }}</span>
+                    <span class="btn-text">{{ business_niche }}</span>
                     <span class="arrow">
                         <img src="/common/images/vector.svg" alt="arrow" />
                     </span>
