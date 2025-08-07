@@ -36,18 +36,18 @@ class WhatsAppMessage(BaseModel):
         allow_population_by_alias = True
 
 def whatsapp_init(auth_router: APIRouter, templates):
-    # @auth_router.post("/wa/logout/{user_id}")
-    # async def proxy_wa_logout(request: Request, user_id: str, current_user=Depends(get_current_entity)):
-    #     if not current_user:
-    #         request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-    #         return RedirectResponse(url="/business/login", status_code=303)
+    @auth_router.post("/wa/logout/{user_id}")
+    async def proxy_wa_logout(request: Request, user_id: str, current_user=Depends(get_current_entity)):
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
         
-    #     target = f"{BASE_URL}/wa/logout/{user_id}"
-    #     async with httpx.AsyncClient() as client:
-    #         resp = await client.post(target, timeout=5.0)
-    #     if resp.status_code != 204:
-    #         raise HTTPException(resp.status_code, detail="Node logout failed")
-    #     return {"status": "ok"}
+        target = f"{BASE_URL}/wa/logout/{user_id}"
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(target, timeout=5.0)
+        if resp.status_code != 204:
+            raise HTTPException(resp.status_code, detail="Node logout failed")
+        return {"status": "ok"}
 
     @auth_router.get("/business/whatsapp", response_class=HTMLResponse)
     async def get_whatsapp(
