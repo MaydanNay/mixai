@@ -7,6 +7,60 @@
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/ai-settings.css">
     <link rel="stylesheet" href="/business/css/connections.css">
+    <style>
+        .toggle-section {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 20px 0;
+        }
+
+        .toggle-label {
+            font-size: 1rem;
+            color: #333;
+        }
+
+        /* сам переключатель */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            transition: .4s;
+            border-radius: 50%;
+            background-color: #fff;
+        }
+        input:checked + .slider {
+            background-color: #66bb6a;
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -26,6 +80,14 @@
             <h2>Предоставьте AI‑агенту доступ к нужным инструментам</h2>
             <h3>Чтобы он мог эффективно выполнять задачи за вас</h3>
 
+            <div class="toggle-section">
+                <span class="toggle-label">Доступ к онлайн-магазину</span>
+                <label class="switch">
+                    <input type="checkbox" id="shop-access-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
             <p>Для работы AI-сотрудника в соцсетях</p>
             <button class="connect-social-media" onclick="window.location.href='/business/social-media'">
                 <img class="button-background" src="/common/images/social-media.svg" alt="Войти в соцсети">
@@ -38,4 +100,34 @@
             </button>
         </div>
     </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const toggle = document.getElementById('shop-access-toggle');
+            const agentId = "{{ current_user.agent_id }}";  // Jinja-переменная
+
+            // загрузка текущего состояния
+            fetch(`/business/agent/${agentId}/shop-access`)
+                .then(res => res.json())
+                .then(data => {
+                    toggle.checked = data.access;
+                })
+                .catch(console.error);
+
+            // обновление при переключении
+            toggle.addEventListener('change', () => {
+                fetch(`/business/agent/${agentId}/shop-access`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ access: toggle.checked })
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('Ошибка при обновлении');
+                })
+                .catch(console.error);
+            });
+        });
+    </script>
 {% endblock %}

@@ -2,12 +2,15 @@ import uuid
 import json
 import logging
 import markdown
+from pydantic import BaseModel
 from fastapi.templating import Jinja2Templates
+from fastapi import APIRouter, HTTPException, Path
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.bots.agent_instructions import get_business_product
 
 
 def agent(business_router: APIRouter, templates: Jinja2Templates):
@@ -275,3 +278,34 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         return templates.TemplateResponse("agent/agent-instructions.html", {
             "request": request, "text_content": full_text, "html_content": full_html
         })
+    
+
+
+
+
+    class ShopAccess(BaseModel):
+        access: bool
+
+    @business_router.get("/business/agent/{agent_id}/shop-access")
+    async def get_shop_access(agent_id: str = Path(...)):
+        row = await db_conn.execute_query(
+            "SELECT business_online_shop_access FROM role.businesses WHERE agent_id = $1",
+            (agent_id,)
+        )
+        if not row:
+            return {"access": False}
+        
+        return {"access": bool(row[0].get("business_online_shop_access"))}
+
+    @business_router.put("/business/agent/{agent_id}/shop-access")
+    async def set_shop_access(
+        agent_id: str = Path(...),
+        payload: ShopAccess = ...
+    ):
+        result = await db_conn.execute_query(
+            "UPDATE role.businesses SET business_online_shop_access = $1 WHERE agent_id = $2 RETURNING agent_id",
+            (payload.access, agent_id)
+        )
+        if not result:
+            raise HTTPException(status_code=404, detail="Business not found")
+        return JSONResponse(content={"access": payload.access})
