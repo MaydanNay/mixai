@@ -22,9 +22,10 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 10px; /* чтобы текст не прилипал к иконке */
     }
-    .dropdown-btn.arrow {
+  
+    .dropdown-btn .arrow {
         background-color: #ccc;
         color: #1C1C1C;
         width: 35px;
@@ -33,11 +34,13 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
+        flex-shrink: 0; /* вот это ключевое */
     }
+  
     .dropdown-btn.selected {
         color: #CFCFCF;
     }
+    
     .dropdown-btn:hover {
         background-color: #CFCFCF;
         color: #1C1C1C;
@@ -81,6 +84,12 @@
         display: block;
     }
     
+    /* По‑умолчанию список скрыт */
+    .dropdown-list {
+        display: none;
+        /* остальные ваши правила... */
+}
+
 .arrow img {
     width: 16px;
     height: 16px; /* можно добавить, чтобы было точно */
