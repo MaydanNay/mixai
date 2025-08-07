@@ -49,6 +49,7 @@
     width: 100%;
     border: none;
     outline: none;
+    box-shadow: none;
     background-color: transparent;
     color: #CFCFCF;
     font-size: 16px;
