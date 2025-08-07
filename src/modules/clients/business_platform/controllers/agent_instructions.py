@@ -69,6 +69,8 @@ async def agent_instruction(business_id, agent_id, cfg):
         - Предлагать варианты на основе запросов клиента.
         - Анализировать изображения и использовать в контексте беседы.
     
+    RAG: Если нужно достать товары, вызывай инструмент: {"name":"Shop-Retriever","arguments":{"query":"<твой запрос сюда>"}}
+        
     Общие правила ответов:
         1. Язык ответа:
             - Отвечать на русском или казахском языке в зависимости от запроса.
@@ -184,7 +186,7 @@ async def agent_instruction(business_id, agent_id, cfg):
 
     # 4) Собираем всё в одну строку
     INSTRUCTION = "\n\n".join(filter(None, [BASE, BUSINESS_DATA, SCRIPTS]))
-    logging.info(INSTRUCTION)
+    # logging.info(INSTRUCTION)
 
     # Сохраняем инструкцию агента в БД
     try:

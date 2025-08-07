@@ -11,10 +11,12 @@ from openai import AsyncOpenAI
 from fastembed import SparseTextEmbedding
 from qdrant_client import AsyncQdrantClient, models as q_models
 
-from src.database.db_queries_history import _normalize_to_role_content
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
+from src.database.db_queries_history import _normalize_to_role_content
 from src.modules.clients.business_platform.controllers.agent_instructions import agent_instruction, get_business_product
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
@@ -120,11 +122,10 @@ class AI_consultant(OpenAIAgents):
         has_shop = bool(cfg.get("is_access_get_shop"))
         if has_shop:
             logging.info(f"\n\n\nДоступ к онлайн-магазину есть\n\n\n")
-
             # prod_json = await get_business_product(business_id)
             # PRODUCTS = f"**Доступные товары:**\n```json\n{prod_json}\n```"
             RAG_SHOP = (
-                "RAG_SHOP: Когда нужно дать клиенту дополнительные подробности, "
+                "RAG_SHOP: Когда нужно предоставить клиенту список продуктов, "
                 "сначала вызывай инструмент Shop-Retriever с коротким запросом, "
                 "а потом включай полученный текст в ответ."
             )
@@ -153,6 +154,14 @@ class AI_consultant(OpenAIAgents):
             tools = tools,
             mcp_servers = [self.mcp_memory],
         )
+        logging.info(f"[agents_setup] Подключённые инструменты: {[tool.name for tool in tools]}")
+
+        # тестовый вызов, только для отладки!
+        test_query = "тестовый запрос"
+        logging.info("[agents_setup] Тестовый запуск Shop-Retriever …")
+        res = await rag_retriever(test_query)
+        logging.info(f"[agents_setup] Результат тестового вызова: {res!r}")
+
         return self.AIconsultant
 
 
