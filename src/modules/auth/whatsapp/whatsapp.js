@@ -29,17 +29,43 @@ const logger = winston.createLogger({
      ],
 });
 
+// Эндпоинт для логаута - уничтожаем Client и удаляем сессию
+app.post('/wa/logout/:userId', async (req, res) => {
+     const { userId } = req.params;
+     const SESSION_DIR = `/app/wa_session/${userId}`;
+
+     // Убиваем Puppeteer-клиент
+     const state = clients.get(userId);
+     if (state && state.client) {
+          try {
+               await state.client.destroy();
+          } catch(e) {
+               logger.warn('Ошибка при destroy()', e);
+          }
+          clients.delete(userId);
+     }
+
+     // Удаляем папку сессии на диске
+     if (fs.existsSync(SESSION_DIR)) {
+          try {
+               fs.rmSync(SESSION_DIR, { recursive: true, force: true });
+          } catch (e) {
+               logger.warn(`Не смог удалить ${SESSION_DIR}: ${e.message}`);
+          }
+     }
+     return res.json({ status: 'ok' });
+});
+
+
 function getOrCreateClient(userId) {
      if (!clients.has(userId)) {
           const SESSION_DIR = `/app/wa_session/${userId}`;
-          // if (!fs.existsSync(SESSION_DIR)) fs.mkdirSync(SESSION_DIR, { recursive: true });
 
           // Полностью удаляем старую сессию
           if (fs.existsSync(SESSION_DIR)) {
                try { fs.rmSync(SESSION_DIR, { recursive: true, force: true }); }
                catch (e) { logger.warn(`Не смог удалить папку сессии: ${e.message}`); }
           }
-          // Создаём заново
           fs.mkdirSync(SESSION_DIR, { recursive: true });
 
           const client = new Client({
@@ -54,7 +80,6 @@ function getOrCreateClient(userId) {
                     ]
                }
           });
-
           const state = { client, lastQrDataUrl: null, isReady: false };
           clients.set(userId, state);
 
@@ -77,16 +102,14 @@ function getOrCreateClient(userId) {
                state.isReady = true;
 
                // Номер и имя текущего аккаунта
-               const wid = client.info.wid._serialized;   // например "77001234567@c.us"
-               const phone = wid.split('@')[0];           // "77001234567"
-               const name  = client.info.pushname;        // ваше имя в профиле
+               const wid = client.info.wid._serialized;
+               const phone = wid.split('@')[0];
+               const name = client.info.pushname;
                fetch(`https://mxr.kz/wa/profile/${userId}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone, name, timestamp: Date.now() })
                }).catch(e => logger.warn('Profile POST failed', { error: e }));
-
-
 
                // Список контактов
                const contacts = await client.getContacts();

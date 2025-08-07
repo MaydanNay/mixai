@@ -53,8 +53,8 @@
     </div>
 
     <div class="profile-actions">
-        <button class="logout" id="logout-button" onclick="window.location.href='/business/whatsapp/logout'">
-            Отвязать WABA
+        <button class="logout" id="logout-button" onclick="logoutWhatsApp()">
+            Отвязать WhatsApp
             <span class="right-icon">
                 <img src="/common/images/logout.svg">
             </span>
@@ -63,4 +63,12 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>
+    async function logoutWhatsApp() {
+        await fetch(`/wa/logout/{{ user_id }}`, { 
+            method: 'POST' 
+        });
+        window.location.href = '/business/whatsapp/logout';
+    }
+</script>
 {% endblock %}
