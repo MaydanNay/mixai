@@ -171,13 +171,13 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             "business_phones": phones,
             "business_links": valid_links,
         }
-        agent_business_data = json.dumps(business_data, ensure_ascii=False)
+        # agent_business_data = json.dumps(business_data, ensure_ascii=False)
         logging.info(f"\n\n\n=== business_data: {business_data}===\n\n\n")
 
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (
                 business_id, agent_id, agent_business_data)
-            VALUES ($1, $2, $3::jsonb)
+            VALUES ($1, $2, $3)
             ON CONFLICT (business_id, agent_id)
             DO UPDATE SET 
                 agent_business_data = EXCLUDED.agent_business_data;
