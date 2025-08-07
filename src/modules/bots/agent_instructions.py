@@ -43,6 +43,9 @@ async def get_business_product(agent_id):
     return products_list_str
 
 async def agent_instruction(business_id, agent_id, cfg):
+    if isinstance(cfg, list):
+        cfg = cfg[0] if cfg and isinstance(cfg[0], dict) else {}
+
     AGENT_ROLE = cfg.get('agent_role')
     AGENT_NAME = cfg.get('agent_name')
     AGENT_STYLE = cfg.get('agent_style')
@@ -87,14 +90,14 @@ async def agent_instruction(business_id, agent_id, cfg):
     """
 
     # Формируем данные компании
-    raw  = cfg.get("agent_business_data", {})
+    raw = cfg.get("agent_business_data", {})
     if isinstance(raw, str):
         try:
             business_data = json.loads(raw)
         except json.JSONDecodeError:
             logging.error(f"Не удалось распарсить agent_business_data: {raw }")
             business_data = {}
-    elif isinstance(raw , dict):
+    elif isinstance(raw, dict):
         business_data = raw 
     else:
         logging.error(f"agent_business_data оказалось не dict и не str, а {type(raw )}")
