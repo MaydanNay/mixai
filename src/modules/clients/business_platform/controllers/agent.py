@@ -193,6 +193,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 scripts = raw_scripts
 
         # Формируем Markdown для скриптов
+        scripts_md = ""
         scripts_md_lines = []
         if scripts:
             scripts_md_lines.append("## Скрипты AI‑агента")
