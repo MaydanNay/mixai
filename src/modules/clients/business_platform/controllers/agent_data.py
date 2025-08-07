@@ -171,7 +171,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             "business_phones": phones,
             "business_links": valid_links,
         }
-        # agent_business_data = json.dumps(business_data, ensure_ascii=False)
+        agent_business_data = json.dumps(business_data, ensure_ascii=False)
         logging.info(f"\n\n\n=== business_data: {business_data}===\n\n\n")
 
         await db_conn.execute_query("""
@@ -181,7 +181,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             ON CONFLICT (business_id, agent_id)
             DO UPDATE SET 
                 agent_business_data = EXCLUDED.agent_business_data;
-        """, params=(business_id, agent_id, business_data), fetch=False)
+        """, params=(business_id, agent_id, agent_business_data), fetch=False)
 
         return RedirectResponse(url="/business/agent", status_code=303)
 
