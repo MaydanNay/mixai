@@ -44,7 +44,9 @@ def whatsapp_init(auth_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
-        error, phone, name, token = None
+        # Инициализируем все переменные одним выражением
+        error = phone = name = token = None
+
         user_id = str(current_user.get("business_id"))
         if user_id:
             rows = await db_conn.execute_query("""
