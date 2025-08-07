@@ -11,7 +11,7 @@
         width: 100%;
         padding: 12px 10px 12px 20px;
         background-color: #1C1C1C;
-        color: #5D5D5D;
+        color: #CFCFCF;
         font-family: 'Montserrat', sans-serif;
         font-size: 15px;
         font-weight: 600;
@@ -22,10 +22,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px; /* чтобы текст не прилипал к иконке */
+        gap: 10px;
     }
-  
-    .dropdown-btn .arrow {
+    .dropdown-btn.arrow {
         background-color: #ccc;
         color: #1C1C1C;
         width: 35px;
@@ -34,13 +33,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0; /* вот это ключевое */
+        flex-shrink: 0;
     }
-  
     .dropdown-btn.selected {
         color: #CFCFCF;
     }
-    
     .dropdown-btn:hover {
         background-color: #CFCFCF;
         color: #1C1C1C;
@@ -84,12 +81,6 @@
         display: block;
     }
     
-    /* По‑умолчанию список скрыт */
-    .dropdown-list {
-        display: none;
-        /* остальные ваши правила... */
-}
-
 .arrow img {
     width: 16px;
     height: 16px; /* можно добавить, чтобы было точно */

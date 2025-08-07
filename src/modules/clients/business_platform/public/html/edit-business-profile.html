@@ -11,48 +11,17 @@
         .dropdown-btn{
             width: calc(100% - 40px);
             margin: 0 auto 25px;
+            box-sizing: border-box;
         }
         .dropdown-list {
             left: 50%;
-            transform: translateX(-50%); 
+            width: calc(100% - 40px);
+            transform: translateX(-50%);
+            box-sizing: border-box;
         }
         .input-dropdown {
-  position: relative;
-  width: 100%;           /* контейнер растягивается под кнопку */
-  box-sizing: border-box;/* чтобы padding’и учитывались в ширине */
-}
-
-/* сама кнопка */
-.dropdown-btn {
-  width: 100%;
-  box-sizing: border-box;
-  /* остальные ваши стили... */
-}
-
-/* выпадающий список */
-.dropdown-list {
-  display: none;
-  position: absolute;
-  top: calc(100% + 5px);
-  left: 0;               /* привязка к левому краю контейнера */
-  width: 100%;           /* точно такая же ширина, как у кнопки */
-  box-sizing: border-box;
-  max-height: 200px;
-  overflow-y: auto;
-  background-color: #1C1C1C;
-  border: 1px solid #252525;
-  border-radius: 10px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  z-index: 1000;
-}
-
-/* когда раскрыто */
-.input-dropdown.open .dropdown-list {
-  display: block;
-}
-
+            box-sizing: border-box;
+        }
     </style>
 {% endblock %}
 
