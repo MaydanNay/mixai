@@ -110,7 +110,6 @@ async def agent_instruction(business_id, agent_id, cfg):
     # Если это уже словарь — оставляем
     elif isinstance(raw, dict):
         bd = raw
-    # Если это список — преобразуем в dict по ключам item_1, item_2…
     elif isinstance(raw, list):
         bd = { f"item_{i+1}": v for i, v in enumerate(raw) }
     else:
