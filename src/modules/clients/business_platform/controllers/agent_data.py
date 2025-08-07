@@ -177,7 +177,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (
                 business_id, agent_id, agent_business_data)
-            VALUES ($1, $2, $3)
+            VALUES ($1, $2, $3::jsonb)
             ON CONFLICT (business_id, agent_id)
             DO UPDATE SET 
                 agent_business_data = EXCLUDED.agent_business_data;
