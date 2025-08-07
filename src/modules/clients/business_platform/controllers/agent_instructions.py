@@ -1,3 +1,4 @@
+import textwrap
 import uuid
 import json
 import logging
@@ -59,7 +60,7 @@ async def agent_instruction(business_id, agent_id, cfg):
     AGENT_STYLE = cfg.get('agent_style')
     logging.info(f"AGENT_ROLE: {AGENT_ROLE}\n AGENT_NAME: {AGENT_NAME}\n AGENT_STYLE: {AGENT_STYLE}")
 
-    BASE = f"""
+    BASE = textwrap.dedent(f"""
         Ты {AGENT_ROLE} по имени {AGENT_NAME}, придерживайся стилю общения: {AGENT_STYLE}
 
         Твоя задача:
@@ -95,7 +96,7 @@ async def agent_instruction(business_id, agent_id, cfg):
         7. Для сложных вопросов (жалобы, возвраты, работа) выдавать контакты менеджера:
             Пример:
                 assistant: «Понимаю, лучше обсудить это с менеджером. Свяжитесь по WhatsApp [ссылка на Whatsapp] 😊»
-    """
+    """)
 
     # Формируем данные компании
     raw = cfg.get("agent_business_data", {})
@@ -119,7 +120,7 @@ async def agent_instruction(business_id, agent_id, cfg):
         for item in schedule if isinstance(item, dict)
     )
 
-    BUSINESS_DATA = f"""
+    BUSINESS_DATA = textwrap.dedent(f"""
         Данные компании:
         1. Название: {business_data.get("business_name", "")}
         2. Описание: {business_data.get("business_description", "")}
@@ -130,12 +131,12 @@ async def agent_instruction(business_id, agent_id, cfg):
         7. График работы: {business_schedule or ""}
         8. Контакты: {business_data.get("business_phones", [])}
         9. Ссылки: {business_data.get("business_links", [])}
-    """
+    """)
 
-    SCRIPTS = f"""
+    SCRIPTS = textwrap.dedent(f"""
         Воронка и скрипты продаж:
         {cfg['agent_scripts']}
-    """
+    """)
 
     INSTRUCTION = BASE + BUSINESS_DATA + SCRIPTS
 
@@ -267,6 +268,7 @@ def agent_instructions(business_router: APIRouter, templates: Jinja2Templates):
         full_text = "\n\n".join(sections)
 
         # Превращаем Markdown в HTML
+        full_text = textwrap.dedent(full_text).strip()
         full_html = markdown.markdown(full_text, extensions=["fenced_code", "nl2br"])
         logging.info(full_text)
 
