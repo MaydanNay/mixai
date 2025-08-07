@@ -112,7 +112,7 @@
     box-shadow: 0 0 5px #000000;
 }
 
-.edit-form button {
+.save_edit {
     background-color: #CFCFCF;
     border: none;
     border-radius: 40px;
@@ -130,8 +130,7 @@
     box-sizing: border-box;
     transition: background-color 0.3s ease, transform 0.2s ease;
 }
-
-.edit-form button:hover {
+.save_edit:hover {
     background-color: #1C1C1C;
     color: #949494;;
 }
