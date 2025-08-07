@@ -57,8 +57,8 @@
                 if (resp.ok) {
                     const { ready } = await resp.json();
                     if (ready) {
-                        return window.location.reload();
-                        // return window.location = `/wa/success/${userId}`;
+                        // return window.location.reload();
+                        return window.location = `/wa/success/${userId}`;
                     }
                 }
             } catch (e) { 
@@ -75,8 +75,8 @@
                     const { ready, qr } = await resp.json();
                     if (ready) {
                         LoadingOverlay.hide(qrContainer);
-                        return window.location.reload();
-                        // return window.location = `/wa/success/${userId}`;
+                        // return window.location.reload();
+                        return window.location = `/wa/success/${userId}`;
                     }
                     if (qr) {
                         qrImg.src = qr;
