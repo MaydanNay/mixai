@@ -86,7 +86,13 @@ async def agent_instruction(agent_id, cfg):
     """
 
     # Формируем данные компании
-    business_data = cfg.get("agent_business_data", {})
+    agent_business_data = cfg.get("agent_business_data", {})
+    try:
+        business_data = agent_business_data if isinstance(agent_business_data, dict) else json.loads(agent_business_data)
+    except json.JSONDecodeError:
+        logging.error(f"Не удалось распарсить agent_business_data: {agent_business_data}")
+        business_data = {}
+        
     business_schedule = ", ".join(
         f"{item['day_start']}-{item['day_end']} {item['time_start']}-{item['time_end']}"
         for item in business_data.get("business_schedule", [])

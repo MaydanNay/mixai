@@ -86,12 +86,17 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         business_id = current_user.get("business_id")
         
         # Проверяем, есть ли agent_business_data, если нету - создаем новый
-        raw = await db_conn.execute_query("""
+        result = await db_conn.execute_query("""
             SELECT agent_business_data FROM bots.agent_configs 
             WHERE business_id = $1
         """, params=(business_id,), fetch=True)
-        if raw:
-            data = raw if isinstance(raw, dict) else json.loads(raw)
+        if result:
+            raw = result[0]["agent_business_data"]
+            try:
+                data = raw if isinstance(raw, dict) else json.loads(raw)
+            except json.JSONDecodeError:
+                logging.error(f"Не удалось распарсить agent_business_data: {raw}")
+                data = {}
         else:
             data = {
                 "business_name": "",
@@ -105,7 +110,6 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 "business_links": []
             }
         
-        logging.info(data)
         return templates.TemplateResponse("agent/agent-data.html", {
             "request": request, "agent_data": data
         })
