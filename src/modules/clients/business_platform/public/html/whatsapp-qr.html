@@ -45,7 +45,7 @@
         const qrImg = document.getElementById('qr');
         const qrContainer = document.getElementById('qr-container');
 
-        // обёртка для fetch без кэша
+        // Обёртка для fetch без кэша
         function fetchNoCache(url) {
             return fetch(url, { cache: 'no-store' });
         }
@@ -57,7 +57,8 @@
                 if (resp.ok) {
                     const { ready } = await resp.json();
                     if (ready) {
-                        return window.location = `/wa/success/${userId}`;
+                        return window.location.reload();
+                        // return window.location = `/wa/success/${userId}`;
                     }
                 }
             } catch (e) { 
@@ -74,7 +75,8 @@
                     const { ready, qr } = await resp.json();
                     if (ready) {
                         LoadingOverlay.hide(qrContainer);
-                        return window.location = `/wa/success/${userId}`;
+                        return window.location.reload();
+                        // return window.location = `/wa/success/${userId}`;
                     }
                     if (qr) {
                         qrImg.src = qr;
