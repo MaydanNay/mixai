@@ -11,7 +11,7 @@ async def insert_bot_customers(
     agent_id: str, customer_id: str, assistant_response: dict
 ) -> None:
     try:
-        assistant_response_json = json.dumps(assistant_response, ensure_ascii=False)
+        assistant_response_json = json.dumps(assistant_response, ensure_ascii=False, default=str)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
                 agent_id, customer_id, assistant_response)
@@ -95,7 +95,7 @@ class MemoryServer(MCPServer):
                 
             # Возвращаем агенту JSON-строку
             return CallToolResult(
-                content=[TextContent(type="text", text=json.dumps(safe_history, ensure_ascii=False))]
+                content=[TextContent(type="text", text=json.dumps(safe_history, ensure_ascii=False, default=str))]
             )
 
         if tool_name == "save_memory":
