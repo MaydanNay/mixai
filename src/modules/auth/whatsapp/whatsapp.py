@@ -44,24 +44,21 @@ def whatsapp_init(auth_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
+        error, phone, name, token = None
         user_id = str(current_user.get("business_id"))
-        error = None
-        phone = None
-        token = None
-
-        # Если нет cookie — оставляем whatsapp_access_token = None
         if user_id:
             rows = await db_conn.execute_query("""
-                SELECT whatsapp_phone_number, whatsapp_access_token 
+                SELECT whatsapp_phone, whatsapp_name, whatsapp_access_token 
                 FROM services.whatsapp 
                 WHERE business_id = $1
             """, params=(user_id,),)
             if rows:
-                phone = rows[0]["whatsapp_phone_number"]
+                phone = rows[0]["whatsapp_phone"]
+                name = rows[0]["whatsapp_name"]
                 token = rows[0]["whatsapp_access_token"]
 
         return templates.TemplateResponse("whatsapp.html", {
-            "request": request, "user_id": user_id, "whatsapp_phone_number": phone, "whatsapp_access_token": token, "error": error
+            "request": request, "user_id": user_id, "whatsapp_phone": phone, "whatsapp_name": name, "whatsapp_access_token": token, "error": error
         })
 
     @auth_router.get("/wa/qr-status/{user_id}")
@@ -101,7 +98,6 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 async with httpx.AsyncClient(timeout=5.0) as client:
                     resp = await client.get(target)
             except httpx.RequestError:
-                # если Node недоступен — сразу рендерим без QR
                 break
 
             if resp.status_code == 200:
@@ -110,20 +106,14 @@ def whatsapp_init(auth_router: APIRouter, templates):
                 if qr:
                     qr_data_url = qr
                     break
-                # если ready == true, сразу редиректим
                 if payload.get("ready"):
                     return RedirectResponse(f"/wa/success/{user_id}", status_code=302)
             elif resp.status_code != 204:
-                # какая-то другая ошибка — рендерим без QR
                 break
+            await asyncio.sleep(1)
 
-            await asyncio.sleep(1)  # ждём секунду и повторяем
-
-        # Рендерим страницу: если qr_data_url остался None — JS-поллинг подхватит его позже
         return templates.TemplateResponse("whatsapp-qr.html", {
-            "request": request,
-            "user_id": user_id,
-            "qr_data_url": qr_data_url or ""
+            "request": request, "user_id": user_id, "qr_data_url": qr_data_url or ""
         })
 
 
@@ -133,8 +123,6 @@ def whatsapp_init(auth_router: APIRouter, templates):
         Возвращаем JSON { ready: true|false }
         """
         target = f"{BASE_URL}/status/{user_id}"
-        logger.info(f"GET /wa/status/{user_id} - forwarding to {target}")
-
         try:
             async with httpx.AsyncClient(timeout=3.0, follow_redirects=False) as client:
                 resp = await client.get(target)
@@ -152,8 +140,6 @@ def whatsapp_init(auth_router: APIRouter, templates):
         Ставим cookie и перенаправляем пользователя на /business/whatsapp.
         """
         response = RedirectResponse(url="/business/whatsapp", status_code=302)
-        
-        # Ставим новые куки в ответ
         await set_cookies(response, {"whatsapp_id": user_id})
 
         return response
@@ -165,13 +151,9 @@ def whatsapp_init(auth_router: APIRouter, templates):
         """Эндпоинт для сохранения данных сессии пользователя 
         Который успешно отсканировал QR-код.
         """
-        # Логируем для отладки
-        logging.info(f"Saving session for WABA {user_id}, payload: {await request.body()}")
-        
         payload = await request.json()
         session = payload.get("session")
         timestamp = payload.get("timestamp")
-
         try:
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
@@ -182,7 +164,6 @@ def whatsapp_init(auth_router: APIRouter, templates):
                     session_ts = EXCLUDED.session_ts,
                     updated_at = NOW();
             """, params=(user_id, json.dumps(session), timestamp), fetch=False)
-
             return {"status": "ok"}
         except Exception as e:
             logging.error("DB error on saving session_data", exc_info=e)
@@ -197,17 +178,15 @@ def whatsapp_init(auth_router: APIRouter, templates):
     async def save_profile(user_id: str, data: dict):
         phone = data.get("phone")
         name  = data.get("name")
-
         try:
             await db_conn.execute_query("""
                 INSERT INTO services.whatsapp (
-                    business_id, whatsapp_phone_number, updated_at) 
+                    business_id, whatsapp_phone, whatsapp_name, updated_at) 
                 VALUES ($1, $2, NOW())
                 ON CONFLICT (business_id) DO UPDATE
-                SET whatsapp_phone_number = EXCLUDED.whatsapp_phone_number,
+                SET whatsapp_phone = EXCLUDED.whatsapp_phone,
                     updated_at = NOW();
-            """, params=(user_id, phone), fetch=False)
-
+            """, params=(user_id, phone, name), fetch=False)
             return {"status": "ok"}
         except Exception as e:
             logging.error("DB error on saving session_data", exc_info=e)
@@ -216,14 +195,18 @@ def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.post("/wa/contacts/{user_id}")
     async def save_contacts(user_id: str, data: dict):
         contacts = data.get("contacts", [])
-        # например, сохраняем JSONB в services.whatsapp_contacts
+        logging.info(f"\n\n\n\n\n===== Сообщений от WhatsApp \n\n\n {contacts} \n ===== \n\n\n\n\n")
+
         return {"status": "ok"}
 
     @auth_router.post("/wa/message/{user_id}")
     async def message(user_id: str, msg: WhatsAppMessage):
-        await db_conn.execute_query("""
-            INSERT INTO bots.whatsapp_messages (user_id, sender, content, ts, is_group)
-            VALUES ($1,$2,$3,TO_TIMESTAMP($4),$5)
-        """, params=(user_id, msg.from_, msg.body, msg.timestamp, msg.isGroup), fetch=False)
+        """Эндпоинт для получения сообщений от WhatsApp."""
+        logging.info(f"\n\n\n\n\n===== Сообщений от WhatsApp \n\n\n {msg} \n ===== \n\n\n\n\n")
+        
+        # await db_conn.execute_query("""
+        #     INSERT INTO services.whatsapp (user_id, sender, content, ts, is_group)
+        #     VALUES ($1,$2,$3,TO_TIMESTAMP($4),$5)
+        # """, params=(user_id, msg.from_, msg.body, msg.timestamp, msg.isGroup), fetch=False)
 
         return {"status":"ok"}
