@@ -36,7 +36,7 @@ class ConnectionAgent:
     def __init__(self):
         self.active_connections: Dict[str, WebSocket] = {}
 
-    async def connect_agent(self, request: Request, websocket: WebSocket, customer_id: str):
+    async def connect_agent(self, websocket: WebSocket, customer_id: str):
         """Принимает соединение и регистрирует websocket по customer_id.
         """
         await websocket.accept()

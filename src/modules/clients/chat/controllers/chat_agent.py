@@ -62,10 +62,10 @@ def chat_agent(mixs_router: APIRouter, templates):
 
 
     @mixs_router.websocket("/ws/chat")
-    async def websocket_chat(request: Request, websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
+    async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
         if not current_user:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
+            await websocket.close(code=1008)
+            return
         
         business_id = str(current_user.get("business_id"))
         if not business_id:
