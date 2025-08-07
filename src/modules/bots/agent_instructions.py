@@ -1,6 +1,5 @@
 import json
 import logging
-from typing import Dict, Any
 
 from src.database.db_connection import db_conn
 from src.modules.connections.pasiflora.cache.db_cache import join_images
@@ -43,140 +42,87 @@ async def get_business_product(agent_id):
 
     return products_list_str
 
-async def agent_config(
-    business_id,
-    agent_id,
-    business_data: Dict[str, Any] = None, 
-    scripts=None, 
-):
-    # Если вдруг пришла строка, распарсим
-    if isinstance(business_data, str):
-        business_data = json.loads(business_data)
+async def agent_instruction(agent_id, cfg):
+    AGENT_ROLE = cfg.get('agent_role')
+    AGENT_NAME = cfg.get('agent_name')
+    AGENT_STYLE = cfg.get('agent_style')
 
-    # Распаковываем всё из словаря
-    business_name = business_data.get("business_name", "")
-    business_niche = business_data.get("business_niche", "")
-    business_description = business_data.get("business_description", "")
-    business_address = business_data.get("business_address", "")
-    business_payment = business_data.get("business_payment", [])
-    business_delivery = business_data.get("business_delivery", [])
-    business_schedule = business_data.get("business_schedule", [])
-    business_phones = business_data.get("business_phones", [])
-    business_links = business_data.get("business_links", [])
+    BASE = f"""
+        Ты {AGENT_ROLE} по имени {AGENT_NAME}, придерживайся стилю общения: {AGENT_STYLE}
 
-    # Формируем строку расписания
-    schedule_repr = ", ".join(
+        Твоя задача:
+        - Анализировать запросы клиентов, определять язык (русский/казахский) и тему (продукция, заказ, общие вопросы).
+        - Следить за контекстом беседы, избегая повторов.
+        - Предлагать варианты на основе запросов клиента.
+        - Анализировать изображения и использовать в контексте беседы.
+    
+        Общие правила ответов:
+        1. Язык ответа:
+            - Отвечать на русском или казахском языке в зависимости от запроса.
+            - Если язык неясен, уточни у пользователя на каком языке продолжить диалог 
+                Пример:
+                    assistant: «Подскажите пожалуйста, на каком языке продолжим диалог, на русском или на казахском?»
+                    
+        2. Отвечай кратко и чётко, не повторяя одно и то же.
+
+        3. Поддерживать контекст диалога.
+
+        4. Использу символ "|" для логического разделения предложений, с помощью "|" сообщения будут отправляться поочередно
+            Пример:
+                assistant: "1 сообщение | 2 сообщение"
+
+        5. При неоднозначности уточнять:
+            Пример:
+                assistant: «Извините, не совсем понял. Можете уточнить?»
+
+        6. В случае запроса вне тематики магазина: мягко перенаправлять к выбору цветов.
+            Пример:
+                user: "Что такое зима?"
+                assistant: "Зима - время для уютных букетов, которые согреют вашу душу! ❄️🌸 Хотите букет для зимнего настроения?"
+
+        7. Для сложных вопросов (жалобы, возвраты, работа) выдавать контакты менеджера:
+            Пример:
+                assistant: «Понимаю, лучше обсудить это с менеджером. Свяжитесь по WhatsApp [ссылка на Whatsapp] 😊»
+    """
+
+    # Формируем данные компании
+    business_data = cfg.get("agent_business_data", {})
+    business_schedule = ", ".join(
         f"{item['day_start']}-{item['day_end']} {item['time_start']}-{item['time_end']}"
-        for item in business_schedule
+        for item in business_data.get("business_schedule", [])
     )
 
-    cfg = []
+    BUSINESS_DATA = f"""
+        Данные компании:
+        1. Название: {business_data.get("business_name", "")}
+        2. Описание: {business_data.get("business_description", "")}
+        3. Ниша: {business_data.get("business_niche", "")}
+        4. Адрес: {business_data.get("business_address", "")}
+        5. Оплата: {business_data.get("business_payment", [])}
+        6. Доставка: {business_data.get("business_delivery", [])}
+        7. График работы: {business_schedule or ""}
+        8. Контакты: {business_data.get("business_phones", [])}
+        9. Ссылки: {business_data.get("business_links", [])}
+    """
 
-    agent_name = 'AI-консультант'
-    agent_style = 'дружелюбный и профессиональный'
+    SCRIPTS = f"""
+        Воронка и скрипты продаж:
+        {cfg['agent_scripts']}
+    """
 
-    # products_list_str = await get_business_product(agent_id)
-    BASE = f"""
-            **Твоя роль:**
-                - Ты AI-консультант, тебя зовут {agent_name}
-                - Придерживайся стилю общения: {agent_style}
-
-            **Твоя задача:**
-                - Анализировать запросы клиентов, определять язык (русский/казахский) и тему (продукция, заказ, общие вопросы).
-                - Следить за контекстом беседы, избегая повторов.
-                - Предлагать варианты на основе запросов клиента.
-                - Анализировать изображения и использовать в контексте беседы.
-
-            **RAG:**
-                - Когда нужно дать клиенту дополнительные подробности, сначала вызывай инструмент RAG-Retriever с коротким запросом, а потом включай полученный текст в ответ.
-
-            **Общие правила ответов:**
-                1. Язык ответа:
-                    - Отвечать на русском или казахском языке в зависимости от запроса.
-                    - Если язык неясен, уточни у пользователя на каком языке продолжить диалог 
-                        Пример:
-                            assistant: «Подскажите пожалуйста, на каком языке продолжим диалог, на русском или на казахском?»
-                            
-                2. Отвечай кратко и чётко, не повторяя одно и то же.
-
-                3. Поддерживать контекст диалога.
-
-                4. Использу символ "|" для логического разделения предложений, с помощью "|" сообщения будут отправляться поочередно
-                    Пример:
-                        assistant: "1 сообщение | 2 сообщение"
-
-                5. При неоднозначности уточнять:
-                    Пример:
-                        assistant: «Извините, не совсем понял. Можете уточнить?»
-
-                6. В случае запроса вне тематики магазина: мягко перенаправлять к выбору цветов.
-                    Пример:
-                        user: "Что такое зима?"
-                        assistant: "Зима — время для уютных букетов, которые согреют вашу душу! ❄️🌸 Хотите букет для зимнего настроения?"
-
-                7. Для сложных вопросов (жалобы, возвраты, работа) выдавать контакты менеджера:
-                    Пример:
-                        assistant: «Понимаю, лучше обсудить это с менеджером. Свяжитесь по WhatsApp [ссылка на Whatsapp] 😊»
-
-            **Данные бизнеса**
-                {cfg['agent_business_data']}
-
-            **Воронка и скрипты продаж:**
-                {cfg['agent_scripts']}
-        """
-    
-    INSTRUCTION = f"""
-Общие правила ответов
-    1. Язык ответа:
-        - Отвечать на русском или казахском языке в зависимости от запроса.
-        - Если язык неясен, уточни у пользователя на каком языке продолжить диалог 
-            Пример:
-                assistant: «Подскажите пожалуйста, на каком языке продолжим диалог, на русском или на казахском?»
-                
-    2. Отвечай кратко и чётко, не повторяя одно и то же.
-
-    3. Поддерживать контекст диалога.
-
-    4. Использу символ "|" для логического разделения предложений, с помощью "|" сообщения будут отправляться поочередно
-        Пример:
-            assistant: "1 сообщение | 2 сообщение"
-
-    5. При неоднозначности уточнять:
-        Пример:
-            assistant: «Извините, не совсем понял. Можете уточнить?»
-
-    6. В случае запроса вне тематики магазина: мягко перенаправлять к выбору цветов.
-        Пример:
-            user: "Что такое зима?"
-            assistant: "Зима — время для уютных букетов, которые согреют вашу душу! ❄️🌸 Хотите букет для зимнего настроения?"
-
-    7. Для сложных вопросов (жалобы, возвраты, работа) выдавать контакты менеджера:
-        Пример:
-            assistant: «Понимаю, лучше обсудить это с менеджером. Свяжитесь по WhatsApp [ссылка на Whatsapp] 😊»
-
-Данные компании:
-    1. Название: {business_name}
-    2. Описание: {business_description or ""}
-    3. Ниша: {business_niche}
-    4. Адрес: {business_address}
-    5. Оплата: {business_payment}
-    6. Доставка: {business_delivery}
-    7. График работы: {schedule_repr or ""}
-    8. Контакты: {business_phones}
-    9. Ссылки: {business_links}
-"""
+    INSTRUCTION = BASE + BUSINESS_DATA + SCRIPTS
 
     # Сохраняем инструкцию агента в БД
     try:
         await db_conn.execute_query("""
-            INSERT INTO bots.agent_configs (business_id, agent_id, agent_instructions)
-            VALUES ($1, $2, $3)
-            ON CONFLICT (business_id, agent_id)
-            DO UPDATE SET agent_instructions = EXCLUDED.agent_instructions;
-        """, params=(business_id, agent_id, INSTRUCTION), fetch=False)
+            INSERT INTO bots.agent_configs (agent_id, agent_instructions)
+            VALUES ($1, $2)
+            ON CONFLICT (agent_id)
+            DO UPDATE 
+                SET agent_instructions = EXCLUDED.agent_instructions;
+        """, params=(agent_id, INSTRUCTION), fetch=False)
     except Exception as e:
         logging.error(f"Ошибка при сохранении инструкции в БД: {e}")
         raise
-
 
     return INSTRUCTION

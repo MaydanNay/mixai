@@ -8,6 +8,14 @@
     <link rel="stylesheet" href="/business/css/ai-settings.css">
     <link rel="stylesheet" href="/business/css/connections.css">
     <style>
+        h2 {
+            font-size: 24px;
+            font-family: 'Unbounded', sans-serif;
+            font-weight: 900;
+            color: #CFCFCF;
+            padding: 10px;
+            padding-bottom: 0px;
+        }
         .toggle-section {
             display: flex;
             align-items: center;
@@ -16,8 +24,10 @@
         }
 
         .toggle-label {
-            font-size: 1rem;
-            color: #333;
+            font-size: 17px;
+            font-weight: 600;
+            color: #CDCDCD;
+            margin-left: 10px;
         }
 
         /* сам переключатель */
@@ -80,6 +90,12 @@
             <h2>Предоставьте AI‑агенту доступ к нужным инструментам</h2>
             <h3>Чтобы он мог эффективно выполнять задачи за вас</h3>
 
+            <p>Для работы в соцсетях</p>
+            <button class="connect-social-media" onclick="window.location.href='/business/social-media'">
+                <img class="button-background" src="/common/images/social-media.svg" alt="Войти в соцсети">
+                <span class="button-text">Войти в<br>соцсети</span>
+            </button>
+
             <div class="toggle-section">
                 <span class="toggle-label">Доступ к онлайн-магазину</span>
                 <label class="switch">
@@ -95,12 +111,6 @@
                     <span class="slider"></span>
                 </label>
             </div>
-
-            <p>Для работы в соцсетях</p>
-            <button class="connect-social-media" onclick="window.location.href='/business/social-media'">
-                <img class="button-background" src="/common/images/social-media.svg" alt="Войти в соцсети">
-                <span class="button-text">Войти в<br>соцсети</span>
-            </button>
 
             <p>Для работы с CRM системой</p>
             <button class="connect-srm" onclick="window.location.href='/business/connect-crm'">

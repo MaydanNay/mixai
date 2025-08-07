@@ -4,11 +4,10 @@ import logging
 from typing import Any, List, Dict, Optional
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, HttpUrl, ValidationError
-from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
-from src.modules.bots.agent_instructions import agent_config
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 
@@ -19,6 +18,65 @@ class ScheduleItem(BaseModel):
     time_end: str
 
 def agent_data(business_router: APIRouter, templates: Jinja2Templates):
+    @business_router.get("/business/agent/scripts", response_class=HTMLResponse)
+    async def get_agent_scripts(request: Request, current_user: dict = Depends(get_current_entity)):
+        """Воронка и скрипты продаж"""
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        # Проверяем, есть ли agent_id и business_id
+        agent_id = current_user.get("agent_id")
+        business_id = current_user.get("business_id")
+        if not agent_id or not business_id:
+            request.session["error"] = "У вас нету AI-агента, создайте его"
+            return RedirectResponse(url="/business/agent/create", status_code=303)
+    
+        try:
+            row = await db_conn.execute_query("""
+                SELECT agent_scripts 
+                FROM bots.agent_configs 
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(str(business_id), str(agent_id),), fetch=True)
+        except Exception as e:
+            logging.error(f"Ошибка при загрузке скриптов для {business_id}: {e}", exc_info=True)
+            request.session["error"] = "Ошибка при загрузке скриптов"
+            return RedirectResponse("/business/agent", status_code=303)
+        scripts = json.loads(row[0]["agent_scripts"]) if row else []
+
+        return templates.TemplateResponse("agent/agent-scripts.html", {
+            "request": request, "scripts": scripts
+        })
+
+    @business_router.post("/business/agent/scripts")
+    async def post_agent_scripts(request: Request, current_user: dict = Depends(get_current_entity)):
+        """Сохранение скриптов продаж из JS"""
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        # Проверяем, есть ли agent_id и business_id
+        agent_id = current_user.get("agent_id")
+        business_id = current_user.get("business_id")
+        if not agent_id or not business_id:
+            request.session["error"] = "У вас нету AI-агента, создайте его"
+            return RedirectResponse(url="/business/agent/create", status_code=303)
+        
+        payload_list = await request.json()
+        payload = json.dumps(payload_list, ensure_ascii=False)
+
+        try:
+            await db_conn.execute_query("""
+                UPDATE bots.agent_configs SET 
+                    agent_scripts = $1, updated_at = CURRENT_TIMESTAMP
+                WHERE business_id = $2 AND agent_id = $3
+            """, params=(payload, str(business_id), str(agent_id),), fetch=False)
+            return JSONResponse(status_code=200, content={"status": "ok"})
+        except Exception as e:
+            logging.error(f"Ошибка при сохранении скриптов для {business_id}: {e}", exc_info=True)
+            return JSONResponse(status_code=500, content={"detail": "Ошибка сервера"})
+
+
     @business_router.get("/business/agent/edit", response_class=HTMLResponse)
     async def get_agent_edit(request: Request, current_user: dict = Depends(get_current_entity)):
         """Редактирование настроек агента"""
@@ -27,13 +85,12 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
         
-        # Проверяем, есть ли agent_id, если нету, то создаем новый
+        # Проверяем, есть ли agent_business_data, если нету - создаем новый
         result = await db_conn.execute_query("""
             SELECT agent_business_data FROM bots.agent_configs WHERE business_id = $1
         """, params=(business_id,))
         if result:
-            raw = result[0]["agent_business_data"]
-            data: Dict[str, Any] = json.loads(raw) if isinstance(raw, str) else raw
+            data: Dict[str, Any] = result[0]["agent_business_data"]
         else:
             data = {
                 "business_name": "",
@@ -47,7 +104,9 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 "business_links": []
             }
             
-        return templates.TemplateResponse("agent/agent-data.html", {"request": request, "agent_data": data})
+        return templates.TemplateResponse("agent/agent-data.html", {
+            "request": request, "agent_data": data
+        })
 
 
     @business_router.post("/business/agent/edit")
@@ -67,20 +126,22 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
 
-        # Проверяем, есть ли agent_id
-        agent_id = str(current_user.get("agent_id"))
-        if not agent_id:
+        # Проверяем, есть ли agent_id и business_id
+        agent_id = current_user.get("agent_id")
+        business_id = current_user.get("business_id")
+        if not agent_id or not business_id:
+            request.session["error"] = "У вас нету AI-агента, создайте его"
             return RedirectResponse(url="/business/agent/create", status_code=303)
 
         # Фильтрация телефонов
-        phones = [phone for phone in phones if phone.strip()]
+        phones = [p for p in phones if p.strip()]
         
         # Обработка ссылок
         valid_links = []
-        filtered_links = [(t, u) for t, u in zip(link_types, link_urls) if u.strip()]
-        for t, u in filtered_links:
+        for t, u in zip(link_types, link_urls):
+            if not u.strip():
+                continue
             try:
                 parsed_url = HttpUrl(u)
                 valid_links.append({"type": t, "url": str(parsed_url)})
@@ -88,17 +149,17 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 raise HTTPException(status_code=422, detail=f"Некорректный URL: {u}")
 
         # Обработка расписания вручную из формы
-        schedule = []
-        schedule_dict = {}
+        schedule_items = {}
         form_data = await request.form()
-        for key in form_data:
+        for key, val in form_data.multi_items:
             if key.startswith("schedule["):
-                index = key.split("[")[1].split("]")[0]
+                idx = key.split("[")[1].split("]")[0]
                 field = key.split(".")[1]
-                schedule_dict.setdefault(index, {})[field] = form_data[key]
-        schedule = [ScheduleItem(**item) for item in schedule_dict.values()]
+                schedule_items.setdefault(idx, {})[field] = val
 
-        # Подготовка JSON строк для agent_instructions
+        schedule = list(schedule_items.values())
+
+        # Собираем новый бизнес-словарь
         business_data = {
             "business_name": business_name,
             "business_niche": business_niche,
@@ -106,23 +167,24 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
             "business_address": business_address,
             "business_payment": payment,
             "business_delivery": delivery,
-            "business_schedule": [item.model_dump() for item in schedule],
+            "business_schedule": schedule,
             "business_phones": phones,
             "business_links": valid_links,
         }
         agent_business_data = json.dumps(business_data, ensure_ascii=False)
-        logging.info(f"\n\n\n=== agent_business_data: {agent_business_data}===\n\n\n")
+        logging.info(f"\n\n\n=== business_data: {business_data}===\n\n\n")
 
         await db_conn.execute_query("""
-            INSERT INTO bots.agent_configs (business_id, agent_id, agent_business_data)
-            VALUES ($1, $2, $3::jsonb)
+            INSERT INTO bots.agent_configs (
+                business_id, agent_id, agent_business_data)
+            VALUES ($1, $2, $3)
             ON CONFLICT (business_id, agent_id)
-            DO UPDATE SET agent_business_data = EXCLUDED.agent_business_data;
-        """, params=(business_id, agent_id, agent_business_data), fetch=False)
-
-        # agent_instructions = await agent_config(business_data)
+            DO UPDATE SET 
+                agent_business_data = EXCLUDED.agent_business_data;
+        """, params=(business_id, agent_id, business_data), fetch=False)
 
         return RedirectResponse(url="/business/agent", status_code=303)
+
 
 
     @business_router.get("/business/agent/skills", response_class=HTMLResponse)
@@ -131,18 +193,19 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        business_id = str(current_user.get("business_id"))
         
-        # Проверяем, есть ли agent_id
-        agent_id = str(current_user.get("agent_id"))
-        if not agent_id:
+        # Проверяем, есть ли agent_id и business_id
+        agent_id = current_user.get("agent_id")
+        business_id = current_user.get("business_id")
+        if not agent_id or not business_id:
+            request.session["error"] = "У вас нету AI-агента, создайте его"
             return RedirectResponse(url="/business/agent/create", status_code=303)
         
         selected_tools = []
         selected_subagents = []
         await db_conn.execute_query("""
-            INSERT INTO bots.agent_configs
-                (business_id, agent_id, agent_tools, agent_subagents)
+            INSERT INTO bots.agent_configs (
+                business_id, agent_id, agent_tools, agent_subagents)
             VALUES ($1, $2, $3, $4)
             ON CONFLICT (business_id, agent_id)
             DO UPDATE SET

@@ -13,13 +13,13 @@ from qdrant_client import AsyncQdrantClient, models as q_models
 
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
-from src.modules.bots.agent_instructions import get_business_product
+from src.modules.bots.agent_instructions import agent_instruction, get_business_product
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
 
     def __init__(self, 
-        agent_id: str = None, access_token: str = None, customer_id: str = None, 
+        agent_id: str, access_token: str = None, customer_id: str = None, 
         crm: str = None, channel: str = None, customer_name: str = None
     ):
         super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
@@ -97,90 +97,45 @@ class AI_consultant(OpenAIAgents):
 
 
     async def initialize(self):
-        # Извлекаем данные агента из БД
         config = await db_conn.execute_query("""
             SELECT * FROM bots.agent_configs WHERE agent_id = $1
         """, params=(self.agent_id,),)
         if not config:
-            logging.error(f"Агент с ID {self.agent_id} не найден в bots.agent_configs")
             raise ValueError(f"Агент с ID {self.agent_id} не найден")
-        self.cfg = config[0]
-
-        return self.cfg
+        return config[0]
     
     async def agents_setup(self):
         cfg = await self.initialize()
-        agent_name = cfg['agent_name']
-        agent_style = cfg['agent_style']
+        AGENT_NAME = cfg.get('agent_name')
+        AGENT_ROLE = cfg.get('agent_role')
+        AGENT_INSTR = await agent_instruction(self.agent_id, cfg)
 
-        # products_list = await get_business_product(self.agent_id)
+        # Проверяем доступ к онлайн-магазину
+        PRODUCTS = ""
+        has_shop = bool(cfg.get("is_access_get_shop"))
+        if has_shop:
+            prod_json = await get_business_product(self.agent_id)
+            PRODUCTS = f"**Доступные товары:**\n```json\n{prod_json}\n```"
 
-        agent_inst = f"""
-            **Твоя роль:**
-                - Ты AI-консультант, тебя зовут {agent_name}
-                - Придерживайся стилю общения: {agent_style}
-
-            **Твоя задача:**
-                - Анализировать запросы клиентов, определять язык (русский/казахский) и тему (продукция, заказ, общие вопросы).
-                - Следить за контекстом беседы, избегая повторов.
-                - Предлагать варианты на основе запросов клиента.
-                - Анализировать изображения и использовать в контексте беседы.
-
-            **RAG:**
-                - Когда нужно дать клиенту дополнительные подробности, сначала вызывай инструмент RAG-Retriever с коротким запросом, а потом включай полученный текст в ответ.
-
-            **Общие правила ответов:**
-                1. Язык ответа:
-                    - Отвечать на русском или казахском языке в зависимости от запроса.
-                    - Если язык неясен, уточни у пользователя на каком языке продолжить диалог 
-                        Пример:
-                            assistant: «Подскажите пожалуйста, на каком языке продолжим диалог, на русском или на казахском?»
-                            
-                2. Отвечай кратко и чётко, не повторяя одно и то же.
-
-                3. Поддерживать контекст диалога.
-
-                4. Использу символ "|" для логического разделения предложений, с помощью "|" сообщения будут отправляться поочередно
-                    Пример:
-                        assistant: "1 сообщение | 2 сообщение"
-
-                5. При неоднозначности уточнять:
-                    Пример:
-                        assistant: «Извините, не совсем понял. Можете уточнить?»
-
-                6. В случае запроса вне тематики магазина: мягко перенаправлять к выбору цветов.
-                    Пример:
-                        user: "Что такое зима?"
-                        assistant: "Зима — время для уютных букетов, которые согреют вашу душу! ❄️🌸 Хотите букет для зимнего настроения?"
-
-                7. Для сложных вопросов (жалобы, возвраты, работа) выдавать контакты менеджера:
-                    Пример:
-                        assistant: «Понимаю, лучше обсудить это с менеджером. Свяжитесь по WhatsApp [ссылка на Whatsapp] 😊»
-
-            **Данные бизнеса**
-                {cfg['agent_business_data']}
-
-            **Воронка и скрипты продаж:**
-                {cfg['agent_scripts']}
+        RAG = f"""
+            RAG_SHOP: Когда нужно дать клиенту дополнительные подробности, сначала вызывай инструмент RAG-Retriever с коротким запросом, а потом включай полученный текст в ответ.
         """
 
         @function_tool(
             name_override="RAG-Retriever",
-            description_override="Гибридный поиск по базе (dense + sparse)"
-        )
+            description_override="Гибридный поиск по базе (dense + sparse)")
         async def rag_retriever(query: str) -> str:
             result = await Runner.run(self.hybrid_retrieve, query)
             return result.final_output
 
-        # Главный агент - AI-консультант
+        # Генератор главного агента
         self.AIconsultant = Agent(
-            name = f"AI-консультант {agent_name}",
-            instructions = agent_inst,
+            name = f"{AGENT_ROLE} {AGENT_NAME}",
+            instructions = AGENT_INSTR,
             model = "gpt-4o-mini",
             tools=[rag_retriever],
             mcp_servers = [self.mcp_memory],
         )
-
         return self.AIconsultant
 
 
