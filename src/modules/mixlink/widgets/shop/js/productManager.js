@@ -147,7 +147,7 @@ async function saveProduct(formData) {
         products = data.products || [];
         updateProductList();
 
-        showNotification("Товар добавлен!");
+        // showNotification("Товар добавлен!");
         shopEditorImageInput.value = "";
         shopEditorModal.style.display = "none";
         resetEditForm();

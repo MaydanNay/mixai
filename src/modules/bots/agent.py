@@ -37,10 +37,8 @@ class AI_consultant(OpenAIAgents):
             url=os.getenv("QDRANT_URL"),
             api_key=os.getenv("QDRANT_API_KEY", None)
         )
-        self.collection = "products_collection"
+        self.collection = "mixlink_shop"
         self.sparse_embedder = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1")
-
-    
 
     async def hybrid_retrieve(self, query: str, top_k: int = 5) -> str:
         # Эмбеддинг запроса (dense)
@@ -62,8 +60,8 @@ class AI_consultant(OpenAIAgents):
             )]
         )
 
-        # Запрос hybrid search в Qdrant
         try:
+            # Запрос hybrid search в Qdrant
             if sparse_vec:
                 result = await self.qdrant.query_points(
                     collection_name=self.collection,
@@ -95,7 +93,6 @@ class AI_consultant(OpenAIAgents):
         
         return "\n\n".join(texts)
 
-
     async def initialize(self):
         config = await db_conn.execute_query("""
             SELECT * FROM bots.agent_configs WHERE agent_id = $1
@@ -108,34 +105,42 @@ class AI_consultant(OpenAIAgents):
         cfg = await self.initialize()
         business_id = cfg.get('business_id')
 
-        AGENT_NAME = cfg.get('agent_name')
-        AGENT_ROLE = cfg.get('agent_role')
-        AGENT_INSTR = await agent_instruction(business_id, self.agent_id, cfg)
-
         # Проверяем доступ к онлайн-магазину
+        RAG_SHOP = ""
         PRODUCTS = ""
+        tools: List[Tool] = []
+        
+        # Проверяем доступ к mixlink_shop
         has_shop = bool(cfg.get("is_access_get_shop"))
         if has_shop:
             prod_json = await get_business_product(business_id)
             PRODUCTS = f"**Доступные товары:**\n```json\n{prod_json}\n```"
-
-        RAG = f"""
-            RAG_SHOP: Когда нужно дать клиенту дополнительные подробности, сначала вызывай инструмент RAG-Retriever с коротким запросом, а потом включай полученный текст в ответ.
-        """
-
-        @function_tool(
-            name_override="RAG-Retriever",
-            description_override="Гибридный поиск по базе (dense + sparse)")
-        async def rag_retriever(query: str) -> str:
-            result = await Runner.run(self.hybrid_retrieve, query)
-            return result.final_output
+            RAG_SHOP = (
+                "RAG_SHOP: Когда нужно дать клиенту дополнительные подробности, "
+                "сначала вызывай инструмент Shop-Retriever с коротким запросом, "
+                "а потом включай полученный текст в ответ."
+            )
+            # Определяем rag_retriever только если магазин доступен
+            @function_tool(
+                name_override="Shop-Retriever",
+                description_override="Гибридный поиск по базе онлайн-магазина бизнеса (dense + sparse)")
+            async def rag_retriever(query: str) -> str:
+                result = await Runner.run(self.hybrid_retrieve, query)
+                return result.final_output
+            
+            tools.append(rag_retriever)
+            
+        RAG = f"""\n{RAG_SHOP}\n"""
+        AGENT_NAME = cfg.get('agent_name')
+        AGENT_ROLE = cfg.get('agent_role')
+        AGENT_INSTR = await agent_instruction(business_id, self.agent_id, cfg)
 
         # Генератор главного агента
         self.AIconsultant = Agent(
             name = f"{AGENT_ROLE} {AGENT_NAME}",
-            instructions = AGENT_INSTR,
+            instructions = AGENT_INSTR + RAG,
             model = "gpt-4o-mini",
-            tools=[rag_retriever],
+            tools = tools,
             mcp_servers = [self.mcp_memory],
         )
         return self.AIconsultant

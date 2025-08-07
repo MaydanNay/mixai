@@ -8,7 +8,7 @@ import datetime
 from PIL import Image
 from typing import Dict, List, Optional
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 from qdrant_client.models import Filter, FieldCondition, MatchValue, FilterSelector
 from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadFile, Depends
 
@@ -154,8 +154,8 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             }
             existing_products.append(new_product)
 
-        # Сохранение в БД
         try:
+            # Сохранение в БД
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
                     SET products = $2, updated_at = NOW()
@@ -169,7 +169,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         records_for_ingest = [
             {"id": p["id"], "text": f"{p['name']} {p.get('description', '')}"} 
             for p in existing_products]
-        await insert_qdrant(agent_id, records_for_ingest, "products_collection")
+        await insert_qdrant(agent_id, records_for_ingest, "mixlink_shop")
 
         return {"products": existing_products}
 
@@ -199,7 +199,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
             if pid in prod_map:
                 reordered.append(prod_map.pop(pid))
 
-        # Оставшиеся (не вошедшие в new_order) — в конец
+        # Оставшиеся (не вошедшие в new_order) - в конец
         reordered.extend(prod_map.values())
 
         # Выставляем order
@@ -266,7 +266,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         # Удаляем все векторные фрагменты в Qdrant по фильтру doc_id
         try:
             qdrant.delete(
-                collection_name="test",
+                collection_name="mixlink_shop",
                 points_selector=FilterSelector(
                     filter=Filter(must=[
                         FieldCondition(key="doc_id", match=MatchValue(value=product_id))
