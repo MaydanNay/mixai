@@ -29,8 +29,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.post("/business/agent/create")
     async def post_create_agent(
         request: Request,
+        agent_role: str = Form(...),
         agent_name: str = Form(...),
-        bot_style: str = Form(...),
+        agent_style: str = Form(...),
         current_user: dict = Depends(get_current_entity),
     ):
         if not current_user:
@@ -53,17 +54,19 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         else:
             agent_id = str(uuid.uuid4())
 
+        agent_role = "AI-консультант"
         try:
             # Создаем или обновляем данные агента
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
-                    business_id, agent_id, agent_name, agent_style)
-                VALUES ($1, $2, $3, $4)
+                    business_id, agent_id, agent_role, agent_name, agent_style)
+                VALUES ($1, $2, $3, $4, $5)
                 ON CONFLICT (business_id, agent_id)
                 DO UPDATE SET
+                    agent_role = EXCLUDED.agent_role,
                     agent_name = EXCLUDED.agent_name,
                     agent_style = EXCLUDED.agent_style;
-            """, params=(business_id, agent_id, agent_name, bot_style), fetch=False)
+            """, params=(business_id, agent_id, agent_role, agent_name, agent_style), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при вставке / обновлении agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка создания агента")

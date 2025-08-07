@@ -1,5 +1,7 @@
 /* контейнер */
-.input-dropdown {
+.input-dropdown,
+.input-dropdown-type,
+.input-dropdown-style {
         position: relative;
         width: 100%;
         margin-top: 10px;

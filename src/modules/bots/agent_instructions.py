@@ -88,7 +88,7 @@ async def agent_instruction(business_id, agent_id, cfg):
     # Формируем данные компании
     agent_business_data = cfg.get("agent_business_data", {})
     try:
-        business_data = agent_business_data if isinstance(agent_business_data, dict) else json.loads(agent_business_data)
+        business_data = json.loads(agent_business_data)
     except json.JSONDecodeError:
         logging.error(f"Не удалось распарсить agent_business_data: {agent_business_data}")
         business_data = {}
