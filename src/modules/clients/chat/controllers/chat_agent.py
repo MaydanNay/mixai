@@ -132,7 +132,7 @@ def chat_agent(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
         
         business_id = current_user.get("business_id")
-        if business_id != customer_id:
+        if str(business_id) != str(customer_id):
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
         # Получаем agent_id
@@ -178,7 +178,7 @@ def chat_agent(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
         
         business_id = current_user.get("business_id")
-        if business_id != customer_id:
+        if str(business_id) != str(customer_id):
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
         # Получаем agent_id
