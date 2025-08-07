@@ -1,11 +1,56 @@
 import json
 import logging
-from datetime import datetime, timezone
 from typing import Optional
+from datetime import datetime, timezone
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
+
+
+def _normalize_to_role_content(obj):
+    """Возвращает dict {'role':..., 'content':...} из разных входных форм."""
+    # None => пустой ассистент
+    if obj is None:
+        return {"role": "assistant", "content": ""}
+
+    # если это строка — попробуем распарсить JSON, иначе возьмём как текст
+    if isinstance(obj, str):
+        try:
+            parsed = json.loads(obj)
+        except Exception:
+            return {"role": "assistant", "content": obj}
+
+        obj = parsed  # продолжим обработку ниже
+
+    # если bytes — декодируем и рекурсивно
+    if isinstance(obj, (bytes, bytearray)):
+        try:
+            return _normalize_to_role_content(obj.decode("utf-8"))
+        except Exception:
+            return {"role": "assistant", "content": str(obj)}
+
+    # если dict — ожидаемые поля
+    if isinstance(obj, dict):
+        role = obj.get("role") or obj.get("actor") or obj.get("sender") or "assistant"
+        # content может быть в разных ключах
+        content = obj.get("content") or obj.get("message") or obj.get("text") or ""
+        return {"role": role, "content": content}
+
+    # если list/tuple — ищем первый dict внутри, либо интерпретируем как [role, content]
+    if isinstance(obj, (list, tuple)):
+        for item in obj:
+            if isinstance(item, dict):
+                return _normalize_to_role_content(item)
+        if len(obj) >= 2 and isinstance(obj[0], str):
+            return {"role": obj[0], "content": str(obj[1])}
+        # fallback — склеим элементы
+        return {"role": "assistant", "content": " ".join(map(str, obj))}
+
+    # для любых прочих типов
+    return {"role": "assistant", "content": str(obj)}
+
+
 
 async def insert_bot_customers(
     business_id: str, agent_id: str, service: str, access_token: str, phone_id: str,
@@ -52,7 +97,24 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
             FROM bots.bot_customer_messages
             WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
         ''', params=(business_id, agent_id, customer_id,), fetch=True)
-        return [dict(row) for row in rows] or []
+
+        out = []
+        for row in rows:
+            r = dict(row)
+            # нормализуем оба поля в единый объект и сохраняем как JSON-строку
+            for field in ("customer_message", "assistant_response"):
+                raw = r.get(field)
+                try:
+                    norm = _normalize_to_role_content(raw)
+                    r[field] = json.dumps(norm, ensure_ascii=False)
+                except Exception as e:
+                    logging.exception("[get_bot_customer_messages] normalize error for %s: %s", field, e)
+                    # на всякий случай — сохраняем как пустой объект
+                    r[field] = json.dumps({"role": "assistant", "content": ""}, ensure_ascii=False)
+            out.append(r)
+
+        return out or []
+        # return [dict(row) for row in rows] or []
     except Exception as e:
         logging.error(f"[get_bot_customer_messages] Ошибка при чтении из БД: {e}")
         return []

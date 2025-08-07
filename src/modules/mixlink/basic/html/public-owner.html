@@ -79,12 +79,11 @@
     <!-- Вкладки Виджеты / Магазин -->
     <div class="tabs-container">
         {% if role == 'user' %}
-            {% if is_business %}
+            {% if business_id %}
                 <div class="tabs">
                     <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
                         <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">
                     </button>
-
                     <button id="tab-shop" class="tab" onclick="changeTab('shop')">
                         <img id="shop-icon" src="/mixlink/basic/images/bag.svg" alt="Магазин">
                     </button>
@@ -142,13 +141,13 @@
                         {% else %}
                             {% if block.url %}
                                 <a href="{{ block.url }}"
-                                target="_blank"
-                                class="widget {{ block.size }}"
-                                style="
-                                    --bg-image: url('{{ block.image }}');
-                                    --bg-position: {{ block.bg_position|default('center center') }};
-                                    display: block;
-                                ">
+                                    target="_blank"
+                                    class="widget {{ block.size }}"
+                                    style="
+                                        --bg-image: url('{{ block.image }}');
+                                        --bg-position: {{ block.bg_position|default('center center') }};
+                                        display: block;
+                                    ">
                                     <img src="/mixlink/widgets/images/link.png"
                                         alt="Link"
                                         class="block-link-icon"/>

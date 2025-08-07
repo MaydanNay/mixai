@@ -84,7 +84,8 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
                 all_blocks = sorted(all_blocks, key=lambda b: b.get("order", 0))
             except:
                 all_blocks = []
-
+                
+        business_id = None
         is_manager = False
         is_business = True
         role = data_mixlink.get("role")
@@ -97,19 +98,13 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             is_manager = user[0].get("is_manager")
             is_business = user[0].get("is_business")
             mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("user_name")
-        
         elif role == "business":
             user = await db_conn.execute_query("""
                 SELECT * FROM role.businesses WHERE mxr = $1
             """, (mxr,))
+            business_id = data_mixlink.get("business_id")
             mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("business_name")
 
-        elif role == "managers":
-            user = await db_conn.execute_query("""
-                SELECT * FROM role.managers WHERE mxr = $1
-            """, (mxr,))
-            mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("manager_name")
-        
         return templates.TemplateResponse("basic/html/public-owner.html", {
             "request": request,
             "role": role,
@@ -125,4 +120,5 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             "is_owner": is_owner,
             "is_business": is_business,
             "is_manager": is_manager,
+            "business_id": business_id,
         })

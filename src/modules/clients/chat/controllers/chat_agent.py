@@ -26,14 +26,13 @@ if not os.getenv("ENCRYPTION_KEY"):
     raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
 
 def chat_agent(mixs_router: APIRouter, templates):
-    # agent_id = "17841469658549096"
-    access_token = "1"
-    customer_name = "Maydan"
-    # agent_name = "foryouflowers"
-    
     _bot_handlers = {}
     manager = ConnectionAgent()
-
+    access_token = "1"
+    customer_name = "Maydan"
+    # agent_id = "17841469658549096"
+    # agent_name = "foryouflowers"
+    
     async def get_bot_handler(agent_id: str, access_token: str, manager: ConnectionAgent, customer_name: str) -> UserMessageHandler:
         if agent_id not in _bot_handlers:
             handler = UserMessageHandler(
@@ -47,7 +46,6 @@ def chat_agent(mixs_router: APIRouter, templates):
             await handler.start()
             _bot_handlers[agent_id] = handler
         return _bot_handlers[agent_id]
-
 
     @mixs_router.get("/chat")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
@@ -67,14 +65,15 @@ def chat_agent(mixs_router: APIRouter, templates):
             await websocket.close(code=1008)
             return
         
-        business_id = str(current_user.get("business_id"))
+        business_id = current_user.get("business_id")
         if not business_id:
             await websocket.close(code=1008)
             return 
         
         # Берём agent_id из БД
         result = await db_conn.execute_query("""
-            SELECT agent_id FROM role.businesses WHERE business_id = $1
+            SELECT agent_id FROM role.businesses 
+            WHERE business_id = $1
         """, params=(business_id,))
         if not result or not result[0]["agent_id"]:
             await websocket.close(code=1008)
@@ -132,13 +131,14 @@ def chat_agent(mixs_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
-        business_id = str(current_user.get("business_id"))
+        business_id = current_user.get("business_id")
         if business_id != customer_id:
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
         # Получаем agent_id
         row = await db_conn.execute_query("""
-            SELECT agent_id FROM role.businesses WHERE business_id=$1
+            SELECT agent_id FROM role.businesses 
+            WHERE business_id=$1
         """, params=(business_id,))
         if not row or not row[0]["agent_id"]:
             raise HTTPException(404, "Agent not found")
@@ -177,13 +177,14 @@ def chat_agent(mixs_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
-        business_id = str(current_user.get("business_id"))
+        business_id = current_user.get("business_id")
         if business_id != customer_id:
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
         # Получаем agent_id
         result = await db_conn.execute_query("""
-            SELECT agent_id FROM role.businesses WHERE business_id = $1
+            SELECT agent_id FROM role.businesses 
+            WHERE business_id = $1
         """, params=(business_id,))
         if not result or not result[0]["agent_id"]:
             raise HTTPException(status_code=404, detail="Agent not found")
