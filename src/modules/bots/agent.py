@@ -13,7 +13,7 @@ from qdrant_client import AsyncQdrantClient, models as q_models
 
 from src.database.db_connection import db_conn
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
-from src.modules.bots.agent_instructions import agent_instruction, get_business_product
+from modules.clients.business_platform.controllers.agent_instructions import agent_instruction, get_business_product
 
 class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
