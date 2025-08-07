@@ -6,18 +6,17 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.1.0/github-markdown.min.css">
-    <link rel="stylesheet" href="/business/css/agent-instructions.css">
+    <!-- <link rel="stylesheet" href="/business/css/agent-instructions.css"> -->
     <style>
-        .markdown-body {
-            box-sizing: border-box;
-            min-width: 200px;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 25px;
-            border-radius: 20px;
-            border: 0.5px solid #252525;
-            background-color: #101010;
-        }
+    .markdown-body {
+        box-sizing: border-box;
+        max-width: 800px;
+        margin: 20px auto;
+        padding: 25px;
+        border-radius: 20px;
+        background-color: #101010;
+        color: #fff;
+    }
     </style>
 {% endblock %}
 
@@ -34,7 +33,7 @@
         </div>
     </div>
 
-    <section class="instructions-wrapper">
+    <!-- <section class="instructions-wrapper">
         <h1 class="page-title">Инструкция AI‑агента</h1>
 
         {% if html_content %}
@@ -42,5 +41,13 @@
         {% else %}
             <p class="no-instructions">Инструкция для AI-агента ещё не задана</p>
         {% endif %} 
-    </section>
+    </section> -->
+
+    <div class="markdown-body">
+        {% if html_content %}
+            {{ html_content | safe }}
+        {% else %}
+            <p>Инструкция для AI-агента ещё не задана</p>
+        {% endif %}
+  </div>
 {% endblock %}

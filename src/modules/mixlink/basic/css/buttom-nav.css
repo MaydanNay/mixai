@@ -47,3 +47,50 @@
     pointer-events: none;
     display: none
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.nav-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;      /* Теперь иконка сверху, текст снизу */
+    justify-content: center;
+    align-items: center;
+    text-decoration: none;       /* Убрать подчёркивание у ссылок */
+}
+
+.nav-btn img {
+    width: 22px;
+    height: 22px;
+    opacity: 0.7;
+    transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.nav-label {
+    margin-top: 4px;             /* Расстояние между иконкой и текстом */
+    font-size: 11px;             /* Размер шрифта подписи */
+    color: #FFFFFF;              /* Цвет текста (можно настроить) */
+    opacity: 0.7;                /* Такой же эффект, как на иконках */
+    transition: opacity 0.2s ease;
+}
+
+.nav-btn.active img,
+.nav-btn:hover img,
+.nav-btn.active .nav-label,
+.nav-btn:hover .nav-label {
+    opacity: 1;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,0.3)) brightness(1.3);
+}
