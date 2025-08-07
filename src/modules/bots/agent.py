@@ -52,16 +52,37 @@ class AI_consultant(OpenAIAgents):
         
         # Генерация sparse-вектора (через FastEmbed)
         loop = asyncio.get_running_loop()
+        sparse_vec = None
+        logging.info(f"[hybrid_retrieve] fastembed methods: {dir(self.sparse_embedder)}")
+
         try:
-            sparse_vec = await loop.run_in_executor(None, self.sparse_embedder.embed_query, query)
-        except Exception as e:
-            logging.error(f"[agent.py] sparse embed error: {e}")
+            # 1) асинхронный метод aembed_query
+            if hasattr(self.sparse_embedder, "aembed_query"):
+                sparse_vec = await self.sparse_embedder.aembed_query(query)
+            # 2) асинхронный метод embed_query
+            elif hasattr(self.sparse_embedder, "embed_query") and asyncio.iscoroutinefunction(self.sparse_embedder.embed_query):
+                sparse_vec = await self.sparse_embedder.embed_query(query)
+            # 3) синхронный embed_query — запускаем в executor
+            elif hasattr(self.sparse_embedder, "embed_query"):
+                sparse_vec = await loop.run_in_executor(None, self.sparse_embedder.embed_query, query)
+            # 4) fallback: метод embed (часто встречается)
+            elif hasattr(self.sparse_embedder, "embed"):
+                # может быть sync или async
+                if asyncio.iscoroutinefunction(self.sparse_embedder.embed):
+                    sparse_vec = await self.sparse_embedder.embed(query)
+                else:
+                    sparse_vec = await loop.run_in_executor(None, self.sparse_embedder.embed, query)
+            else:
+                logging.warning("[hybrid_retrieve] fastembed: не найден метод embed_query/embed, пропускаю sparse")
+                sparse_vec = None
+        except Exception:
+            logging.exception("[agent.py] sparse embed error")
             sparse_vec = None
 
         # Фильтр по agent_id
         user_filter = q_models.Filter(
             must=[q_models.FieldCondition(
-                    key="agent_id", match=q_models.MatchValue(value=self.agent_id)
+                    key="agent_id", match=q_models.MatchValue(value=str(self.agent_id))
             )]
         )
         logging.info(f"[hybrid_retrieve] dense_vec длина={len(dense_vec)}, "
