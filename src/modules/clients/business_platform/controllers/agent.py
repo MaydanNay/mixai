@@ -164,7 +164,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             WHERE business_id = $1 AND agent_id = $2
         """, params=(business_id, agent_id,), fetch=True)
         if not rows:
-            instr_text = await agent_instruction(agent_id, rows[0])
+            instr_text = await agent_instruction(business_id, agent_id, rows[0])
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
                     business_id, agent_id, agent_instructions)
@@ -175,7 +175,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             row = rows[0]
             instr_text = row.get("agent_instructions") or ""
             if not instr_text.strip():
-                instr_text = await agent_instruction(agent_id, row)
+                instr_text = await agent_instruction(business_id, agent_id, row)
                 await db_conn.execute_query("""
                     UPDATE bots.agent_configs
                         SET agent_instructions = $3

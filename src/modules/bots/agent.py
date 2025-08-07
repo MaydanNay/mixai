@@ -106,9 +106,11 @@ class AI_consultant(OpenAIAgents):
     
     async def agents_setup(self):
         cfg = await self.initialize()
+        business_id = cfg.get('business_id')
+
         AGENT_NAME = cfg.get('agent_name')
         AGENT_ROLE = cfg.get('agent_role')
-        AGENT_INSTR = await agent_instruction(self.agent_id, cfg)
+        AGENT_INSTR = await agent_instruction(business_id, self.agent_id, cfg)
 
         # Проверяем доступ к онлайн-магазину
         PRODUCTS = ""

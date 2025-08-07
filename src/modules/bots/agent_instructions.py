@@ -42,7 +42,7 @@ async def get_business_product(agent_id):
 
     return products_list_str
 
-async def agent_instruction(agent_id, cfg):
+async def agent_instruction(business_id, agent_id, cfg):
     AGENT_ROLE = cfg.get('agent_role')
     AGENT_NAME = cfg.get('agent_name')
     AGENT_STYLE = cfg.get('agent_style')
@@ -92,7 +92,7 @@ async def agent_instruction(agent_id, cfg):
     except json.JSONDecodeError:
         logging.error(f"Не удалось распарсить agent_business_data: {agent_business_data}")
         business_data = {}
-        
+
     business_schedule = ", ".join(
         f"{item['day_start']}-{item['day_end']} {item['time_start']}-{item['time_end']}"
         for item in business_data.get("business_schedule", [])
@@ -121,12 +121,12 @@ async def agent_instruction(agent_id, cfg):
     # Сохраняем инструкцию агента в БД
     try:
         await db_conn.execute_query("""
-            INSERT INTO bots.agent_configs (agent_id, agent_instructions)
-            VALUES ($1, $2)
+            INSERT INTO bots.agent_configs (business_id, agent_id, agent_instructions)
+            VALUES ($1, $2, $3)
             ON CONFLICT (agent_id)
             DO UPDATE 
                 SET agent_instructions = EXCLUDED.agent_instructions;
-        """, params=(agent_id, INSTRUCTION), fetch=False)
+        """, params=(business_id, agent_id, INSTRUCTION), fetch=False)
     except Exception as e:
         logging.error(f"Ошибка при сохранении инструкции в БД: {e}")
         raise
