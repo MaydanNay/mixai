@@ -35,9 +35,9 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
             "is_manager": current_user.get("is_manager"),
             "is_business": current_user.get("is_business"),
 
-            "manager_fullname": current_user.get("manager_fullname"),
-            "manager_whatsapp": current_user.get("manager_whatsapp"),
-            "manager_telegram": current_user.get("manager_telegram"),
+            "manager_fullname": current_user.get("manager_fullname") or "",
+            "manager_whatsapp": current_user.get("manager_whatsapp") or "",
+            "manager_telegram": current_user.get("manager_telegram") or "",
             "manager_phone": current_user.get("manager_phone") or current_user.get("user_phone")
         })
 
