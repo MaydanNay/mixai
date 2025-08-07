@@ -157,9 +157,12 @@ class AI_consultant(OpenAIAgents):
         logging.info(f"[agents_setup] Подключённые инструменты: {[tool.name for tool in tools]}")
 
         # тестовый вызов, только для отладки!
-        logging.info("[agents_setup] Тестовый запуск Shop-Retriever …")
-        test_res = await Runner.run(self.hybrid_retrieve, "тестовый запрос")
-        logging.info(f"[agents_setup] Результат тестового вызова: {test_res.final_output!r}")
+        logging.info("[agents_setup] Тестовый запуск hybrid_retrieve …")
+        try:
+            test_res = await self.hybrid_retrieve("тестовый запрос", top_k=3)
+            logging.info(f"[agents_setup] Результат тестового вызова hybrid_retrieve: {test_res!r}")
+        except Exception:
+            logging.exception("[agents_setup] Тестовый вызов hybrid_retrieve упал")
 
         return self.AIconsultant
 
