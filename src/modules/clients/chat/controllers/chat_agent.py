@@ -138,7 +138,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         # Получаем agent_id
         row = await db_conn.execute_query("""
             SELECT agent_id FROM role.businesses 
-            WHERE business_id=$1
+            WHERE business_id = $1
         """, params=(business_id,))
         if not row or not row[0]["agent_id"]:
             raise HTTPException(404, "Agent not found")
