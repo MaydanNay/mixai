@@ -68,7 +68,7 @@
             const userId = "{{ user_id }}";
 
             try {
-                const resp1 = await fetch(`/wa/logout/${userId}`, {
+                const resp1 = await fetch(`http://whatsapp:8070/wa/logout/${userId}`, {
                     method: 'POST',
                     credentials: 'include'
                 });
