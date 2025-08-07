@@ -104,7 +104,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 "business_phones": [],
                 "business_links": []
             }
-            
+        
+        logging.info(data)
         return templates.TemplateResponse("agent/agent-data.html", {
             "request": request, "agent_data": data
         })
