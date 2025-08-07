@@ -3,12 +3,11 @@ import os
 import json
 import logging
 import asyncio
-from datetime import datetime
 from cryptography.fernet import Fernet
 from fastapi import HTTPException, UploadFile, File, Form
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
-
+from datetime import datetime as _dt, timezone as _tz
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
 from src.modules.clients.chat.controllers.conn_manager import ConnectionAgent
@@ -21,9 +20,10 @@ from src.database.db_queries_history import delete_bot_customer_history, insert_
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
-if not os.getenv("ENCRYPTION_KEY"):
+ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
+if not ENCRYPTION_KEY:
     raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
+cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
 
 def chat_agent(mixs_router: APIRouter, templates):
     _bot_handlers = {}
@@ -124,6 +124,43 @@ def chat_agent(mixs_router: APIRouter, templates):
 
 
 
+    def _normalize_msg(raw):
+        """Возвращает dict {'role','content'} из raw (str/json/dict/list/bytes)."""
+        if raw is None:
+            return {"role": "assistant", "content": ""}
+
+        # Если это строка — пробуем распарсить JSON, иначе вернём как текст
+        if isinstance(raw, str):
+            try:
+                parsed = json.loads(raw)
+            except Exception:
+                return {"role": "assistant", "content": raw}
+            raw = parsed
+
+        # bytes -> декодируем
+        if isinstance(raw, (bytes, bytearray)):
+            try:
+                return _normalize_msg(raw.decode("utf-8"))
+            except Exception:
+                return {"role": "assistant", "content": str(raw)}
+
+        # dict — ищем поля role/content/message/text
+        if isinstance(raw, dict):
+            role = raw.get("role") or raw.get("sender") or raw.get("actor") or "assistant"
+            content = raw.get("content") or raw.get("message") or raw.get("text") or ""
+            return {"role": role, "content": content}
+
+        # list/tuple — ищем dict внутри или [role, content]
+        if isinstance(raw, (list, tuple)):
+            for item in raw:
+                if isinstance(item, dict):
+                    return _normalize_msg(item)
+            if len(raw) >= 2 and isinstance(raw[0], str):
+                return {"role": raw[0], "content": str(raw[1])}
+            return {"role": "assistant", "content": " ".join(map(str, raw))}
+
+        # fallback
+        return {"role": "assistant", "content": str(raw)}
 
     @mixs_router.get("/chat/history/{customer_id}")
     async def get_history(request: Request, customer_id: str, current_user: dict = Depends(get_current_entity)):
@@ -147,26 +184,84 @@ def chat_agent(mixs_router: APIRouter, templates):
         # Читаем историю из БД
         messages = []
         rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
+
         for r in rows:
-            if r.get("customer_message"):
-                msg = json.loads(r["customer_message"])
+            # нормализуем created_at в datetime (или None)
+            created_at_raw = r.get("created_at")
+            created_dt = None
+            if isinstance(created_at_raw, _dt):
+                created_dt = created_at_raw
+            elif isinstance(created_at_raw, str):
+                try:
+                    # пытаемся распарсить ISO строку
+                    created_dt = _dt.fromisoformat(created_at_raw)
+                except Exception:
+                    # как попытка: попробовать стандартный формат с пробелом (Postgres)
+                    try:
+                        created_dt = _dt.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f%z")
+                    except Exception:
+                        try:
+                            created_dt = _dt.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f")
+                        except Exception:
+                            created_dt = None
+
+            # Сделаем datetime aware (если он существовал, но был naive)
+            if isinstance(created_dt, _dt) and created_dt.tzinfo is None:
+                created_dt = created_dt.replace(tzinfo=_tz.utc)
+
+            # helper to append message item
+            def _append(field, default_role):
+                raw_msg = r.get(field)
+                if not raw_msg:
+                    return
+                parsed = _normalize_msg(raw_msg)
+                iso = created_dt.astimezone(_tz.utc).isoformat() if isinstance(created_dt, _dt) else (str(created_at_raw) if created_at_raw else "")
                 messages.append({
-                    "role": msg.get("role","user"),
-                    "content": msg.get("content",""),
-                    "created_at": r["created_at"]
-                })
-            if r.get("assistant_response"):
-                msg = json.loads(r["assistant_response"])
-                messages.append({
-                    "role": msg.get("role","assistant"),
-                    "content": msg.get("content",""),
-                    "created_at": r["created_at"]
+                    "role": parsed.get("role", default_role),
+                    "content": parsed.get("content", ""),
+                    "created_at": iso
                 })
 
-        # Сортируем по времени
-        messages.sort(key=lambda m: m["created_at"])
+            try:
+                _append("customer_message", "user")
+                _append("assistant_response", "assistant")
+            except Exception as e:
+                logger.exception("get_history: error normalizing record id=%r: %s", r.get("id") or "(no id)", e)
+
+        # сортируем — переводим ISO строки обратно в datetime для корректного порядка,
+        # пустые строки рассматриваем как самый ранний
+        def _sort_key(m):
+            ca = m.get("created_at") or ""
+            if not ca:
+                return _dt.min.replace(tzinfo=_tz.utc)
+            try:
+                return _dt.fromisoformat(ca)
+            except Exception:
+                return _dt.min.replace(tzinfo=_tz.utc)
+
+        messages.sort(key=_sort_key)
 
         return JSONResponse(messages)
+        #     except Exception:
+        #     if r.get("customer_message"):
+        #         msg = json.loads(r["customer_message"])
+        #         messages.append({
+        #             "role": msg.get("role","user"),
+        #             "content": msg.get("content",""),
+        #             "created_at": r["created_at"]
+        #         })
+        #     if r.get("assistant_response"):
+        #         msg = json.loads(r["assistant_response"])
+        #         messages.append({
+        #             "role": msg.get("role","assistant"),
+        #             "content": msg.get("content",""),
+        #             "created_at": r["created_at"]
+        #         })
+
+        # # Сортируем по времени
+        # messages.sort(key=lambda m: m["created_at"])
+
+        # return JSONResponse(messages)
 
 
 
