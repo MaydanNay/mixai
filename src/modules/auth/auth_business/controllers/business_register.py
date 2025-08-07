@@ -71,7 +71,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         if current_user and current_user.get("is_manager"):
             manager_id = current_user.get("manager_id")
             manager_data = {
-                "manager_id": current_user.get("manager_id"),
+                "manager_id": str(current_user.get("manager_id")),
                 "manager_phone": current_user.get("manager_phone"),
             }
         manager_json = json.dumps(manager_data, default=str)
@@ -139,7 +139,7 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                                     ELSE businesses || $3::jsonb
                                 END
                             WHERE user_id = $1 AND manager_id = $2
-                        """, user_id, manager_id, json.dumps([ new_biz ]),)
+                        """, user_id, manager_id, json.dumps([ new_biz ], default=str),)
 
                     # Фиксируем связь main_user - этот бизнес
                     await conn.execute("""
