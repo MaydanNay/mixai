@@ -10,12 +10,12 @@ from src.modules.connections.pasiflora.cache.db_cache import join_images
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 
-async def get_business_product(agent_id):
+async def get_business_product(owner_id):
     products_list = []
     row = await db_conn.execute_query("""
         SELECT products FROM mxr.mixlink
-        WHERE agent_id = $1
-    """, (agent_id,))
+        WHERE owner_id = $1
+    """, (owner_id,))
     if row is not None:
         raw = row[0]["products"]
         if isinstance(raw, str):

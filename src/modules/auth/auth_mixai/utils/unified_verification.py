@@ -145,7 +145,7 @@ async def get_current_entity(
         SELECT u.user_id, u.user_name AS username, u.user_profile_avatar_image AS avatar_url, m.mxr
         FROM auth.user_accounts ua
             JOIN role.users u ON ua.account_id = u.user_id
-            JOIN mxr.mixlink m ON u.user_id = m.user_id
+            JOIN mxr.mixlink m ON u.user_id = m.owner_id
         WHERE ua.main_user_id = $1 AND ua.account_type = 'user' AND ua.session_jti = $2
         ORDER BY 
             ua.created_at ASC;

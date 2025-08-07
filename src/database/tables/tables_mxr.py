@@ -23,7 +23,7 @@ CREATE_mixlink_TABLE = """
         id SERIAL PRIMARY KEY,
         role VARCHAR(20) NOT NULL DEFAULT 'user',
         mxr VARCHAR(60) NOT NULL UNIQUE,
-        user_id UUID NOT NULL UNIQUE,
+        owner_id UUID NOT NULL UNIQUE,
         
         mixlink_name VARCHAR(255),
         mixlink_niche TEXT,

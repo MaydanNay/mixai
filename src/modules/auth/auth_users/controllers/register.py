@@ -144,7 +144,7 @@ def user_register_router(auth_router: APIRouter, templates) -> APIRouter:
                     
                     # Создаем страничку на mixlink
                     await conn.execute("""
-                        INSERT INTO mxr.mixlink (role, mxr, user_id)
+                        INSERT INTO mxr.mixlink (role, mxr, owner_id)
                         VALUES ($1, $2, $3)
                         ON CONFLICT (mxr) DO NOTHING;
                     """, role, mxr, user_id)

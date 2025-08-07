@@ -116,7 +116,7 @@ class AI_consultant(OpenAIAgents):
         PRODUCTS = ""
         has_shop = bool(cfg.get("is_access_get_shop"))
         if has_shop:
-            prod_json = await get_business_product(self.agent_id)
+            prod_json = await get_business_product(business_id)
             PRODUCTS = f"**Доступные товары:**\n```json\n{prod_json}\n```"
 
         RAG = f"""

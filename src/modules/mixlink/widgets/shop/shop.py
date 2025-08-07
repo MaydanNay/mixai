@@ -22,7 +22,8 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 async def load_products(mxr: str) -> List[Dict]:
     row = await db_conn.execute_query("""
-        SELECT products FROM mxr.mixlink WHERE mxr = $1
+        SELECT products FROM mxr.mixlink 
+        WHERE mxr = $1
     """, (mxr,))
     raw = (row[0] if row else {}).get("products")
     if not raw:
@@ -157,11 +158,11 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         try:
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
-                SET products = $2, updated_at = NOW()
+                    SET products = $2, updated_at = NOW()
                 WHERE mxr = $1
             """, (mxr, json.dumps(existing_products)), fetch=False)
         except Exception as e:
-            logging.error(f"[save_products] Ошибка при обновлении business_products: {e}")
+            logging.error(f"[save_products] Ошибка при обновлении products: {e}")
             raise HTTPException(status_code=500, detail="Ошибка при сохранении товара в базе")
 
         # Сохраняем в векторную БД
@@ -209,7 +210,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         try:
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
-                SET products = $2, updated_at = NOW()
+                    SET products = $2, updated_at = NOW()
                 WHERE mxr = $1
             """, (mxr, json.dumps(reordered)), fetch=False)
         except Exception as e:
@@ -255,7 +256,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
         try:
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
-                SET products = $2, updated_at = NOW()
+                    SET products = $2, updated_at = NOW()
                 WHERE mxr = $1
             """, (mxr, json.dumps(existing_products)), fetch=False)
         except Exception as e:

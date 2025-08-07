@@ -300,7 +300,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Получаем старый путь аватара, чтобы удалить файл
         row = await db_conn.execute_query("""
-                SELECT profile_avatar_image FROM mxr.mixlink WHERE mxr = $1
+                SELECT profile_avatar_image FROM mxr.mixlink 
+                WHERE mxr = $1
             """, (mxr,))
         old_avatar = row[0].get("profile_avatar_image") if row else None
         if old_avatar:
@@ -311,7 +312,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         try:
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
-                SET profile_avatar_image = NULL
+                    SET profile_avatar_image = NULL
                 WHERE mxr = $1
             """, (mxr,), fetch=False)
             return {"message": "Аватар удалён"}
@@ -328,7 +329,8 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Получаем старый путь обложки, чтобы удалить файл
         row = await db_conn.execute_query("""
-                SELECT profile_cover_image FROM mxr.mixlink WHERE mxr = $1
+                SELECT profile_cover_image FROM mxr.mixlink 
+                WHERE mxr = $1
             """, (mxr,))
         old_cover = row[0].get("profile_cover_image") if row else None
         if old_cover:
@@ -339,7 +341,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
         try:
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
-                SET profile_cover_image = NULL
+                    SET profile_cover_image = NULL
                 WHERE mxr = $1
             """, (mxr,), fetch=False)
             return {"message": "Обложка удалена"}

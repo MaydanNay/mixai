@@ -141,7 +141,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         # Сохраняем обновлённый JSON обратно
         await db_conn.execute_query("""
             UPDATE mxr.mixlink
-            SET blocks = $2
+                SET blocks = $2
             WHERE mxr = $1
         """, params=(mxr, json.dumps(blocks)), fetch=False)
 
@@ -199,7 +199,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         try:
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
-                SET blocks = $2
+                    SET blocks = $2
                 WHERE mxr = $1
             """, (mxr, json.dumps(existing_blocks)), fetch=False)
         except Exception as e:

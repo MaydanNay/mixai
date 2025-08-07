@@ -56,7 +56,7 @@ async def delete_business_account_logic(
 
                 # Удаляем аккаунт mixlink
                 await conn.execute("""
-                    DELETE FROM mxr.mixlink WHERE user_id = $1;
+                    DELETE FROM mxr.mixlink WHERE owner_id = $1;
                 """, business_id,)
 
                 # Удаляем связь в user_accounts

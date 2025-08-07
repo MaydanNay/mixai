@@ -32,7 +32,7 @@ def links(mix_link: APIRouter, templates):
         # Сохраняем в колонку links
         await db_conn.execute_query("""
             UPDATE mxr.mixlink
-            SET links = $2
+                SET links = $2
             WHERE mxr = $1
         """, (mxr, json.dumps(links_list)), fetch=False)
 
