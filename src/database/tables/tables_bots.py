@@ -101,7 +101,7 @@ CREATE_bot_customers_TABLE = '''
         service TEXT,
         access_token TEXT,
         phone_id UUID,
-        customer_id TEXT NOT NULL,
+        customer_id UUID NOT NULL,
         customer_name TEXT,
         customer_avatar TEXT,
         thread_id UUID,
