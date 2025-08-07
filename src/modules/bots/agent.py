@@ -107,7 +107,7 @@ class AI_consultant(OpenAIAgents):
                     collection_name=self.collection,
                     query_vector=dense_vec,
                     limit=top_k,
-                    filter=user_filter,
+                    query_filter=user_filter,
                     with_payload=["text"]
                 )
             logging.info(f"[hybrid_retrieve] Получено документов: {len(result)}")
