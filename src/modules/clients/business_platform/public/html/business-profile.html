@@ -169,28 +169,32 @@
         </div>
 
         <div class="profile-info">
-            <h2 class="business_name"> {{ username|default('Ник не указан', boolean=true) }}</h2>
+            <h2 class="business_name"> {{ business_name|default('Ник не указан', boolean=true) }}</h2>
 
-            <h3>Данные бизнеса</h3>
+            <!-- <h3>Данные бизнеса</h3> -->
             <div class="profile-field">
                 <span class="field-label">mxr.kz</span>
                 <span class="field-value">mxr.kz/{{ mxr|default('mxr.kz/', boolean=true) }}</span>
             </div>
             <div class="profile-field">
+                <span class="field-label">Ниша бизнеса</span>
+                <span class="field-value">{{ business_niche }}</span>
+            </div>
+            <div class="profile-field">
                 <span class="field-label">Номер телефона</span>
-                <span class="field-value">{{ phone|default('Не указан', boolean=true) }}</span>
+                <span class="field-value">{{ business_phone|default('Не указан', boolean=true) }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Email</span>
-                <span class="field-value">{{ email|default('Не указан', boolean=true) }}</span>
+                <span class="field-value">{{ business_email|default('Не указан', boolean=true) }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Город</span>
-                <span class="field-value">{{ city|default('Не указан', boolean=true) }}</span>
+                <span class="field-value">{{ business_city|default('Не указан', boolean=true) }}</span>
             </div>
             <div class="profile-field">
                 <span class="field-label">Владелец</span>
-                <span class="field-value">{{ fullname|default('Не назначен', boolean=true) }}</span>
+                <span class="field-value">{{ business_owner_name|default('Не назначен', boolean=true) }}</span>
             </div>
 
             <div class="profile-actions">

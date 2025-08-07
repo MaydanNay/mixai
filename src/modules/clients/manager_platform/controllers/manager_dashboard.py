@@ -64,28 +64,23 @@ def manager_dashboard(manager_router: APIRouter, templates):
         
         # Получаем JSON-массив бизнесов из БД
         rows = await db_conn.execute_query("""
-            SELECT businesses FROM role.users WHERE manager_id = $1
+            SELECT * FROM role.businesses WHERE manager_id = $1
         """, params=(manager_id,))
-        raw = rows[0]["businesses"] if rows else []
-
-        # Парсим строку JSON, если нужно
-        if isinstance(raw, str):
-            try:
-                businesses_list = json.loads(raw)
-            except json.JSONDecodeError:
-                logging.error("Не удалось распознать JSON в поле businesses")
-                businesses_list = []
-        else:
-            businesses_list = raw or []
+        raw = rows[0] if rows else []
 
         # Преобразуем каждый элемент в объект для шаблона
         businesses = []
-        for b in businesses_list:
+        for b in raw:
             businesses.append({
                 "business_id": b.get("business_id"),
                 "business_name": b.get("business_name"),
+                "business_niche": b.get("business_niche"),
                 "business_phone": b.get("business_phone"),
-                "business_avatar": b.get("business_avatar") or "/chat/images/defaultavatar.png"
+                "business_email": b.get("business_email"),
+                "business_city": b.get("business_city"),
+                "business_owner_name": b.get("business_owner_name"),
+                "business_avatar": b.get("business_profile_avatar_image"),
+                "business_cover": b.get("business_profile_cover_image"),
             })
 
         return templates.TemplateResponse("manager-businesses.html", {

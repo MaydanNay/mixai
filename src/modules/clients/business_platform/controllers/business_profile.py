@@ -118,12 +118,13 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
 
         return templates.TemplateResponse("business-profile.html", {
             "request": request,
-            "username": current_user.get("business_name"),
+            "business_name": current_user.get("business_name"),
             "mxr": current_user.get("mxr"),
-            "fullname": current_user.get("business_owner_name"),
-            "phone": current_user.get("business_phone"),
-            "email": current_user.get("business_email"),
-            "city": current_user.get("business_city"),
+            "business_niche": current_user.get("business_niche") or "",
+            "business_phone": current_user.get("business_phone"),
+            "business_email": current_user.get("business_email"),
+            "business_city": current_user.get("business_city"),
+            "business_owner_name": current_user.get("business_owner_name"),
             "cover_image": current_user.get("business_profile_cover_image") or "",
             "avatar_image": current_user.get("business_profile_avatar_image") or "/common/images/default-avatar.svg",
             

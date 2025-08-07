@@ -123,25 +123,6 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                     """, role, manager_id, manager_json, mxr, business_id, username, business_phone, hashed_password, niche)
 
-                    if manager_id:
-                        new_biz = {
-                            "business_id": business_id,
-                            "business_name": username,
-                            "business_phone":business_phone,
-                            "business_niche": niche,
-                            "business_avatar": None,
-                            "businesses_profit": "0",
-                            "manager": manager_data
-                        }
-                        await conn.execute("""
-                            UPDATE role.users
-                            SET businesses = CASE
-                                    WHEN businesses IS NULL THEN $3::jsonb
-                                    ELSE businesses || $3::jsonb
-                                END
-                            WHERE user_id = $1 AND manager_id = $2
-                        """, user_id, manager_id, json.dumps([ new_biz ], default=str),)
-
                     # Фиксируем связь main_user - этот бизнес
                     await conn.execute("""
                         INSERT INTO auth.user_accounts (

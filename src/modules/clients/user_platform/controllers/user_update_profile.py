@@ -172,31 +172,37 @@ def user_update_profile(user_router: APIRouter, templates: Jinja2Templates):
         # refresh_token = create_refresh_token(token_data)
 
         try:
-            await db_conn.execute_query("""
-                UPDATE role.users
-                SET mxr = $2,
-                    user_name = $3,
-                    user_phone = $4,
-                    user_email = $5,
-                    user_city = $6,
-                    user_profile_cover_image = $7,
-                    user_profile_avatar_image = $8,
-                    manager_fullname = $9,
-                    manager_whatsapp = $10,
-                    manager_telegram = $11,
-                    manager_phone = $12,
-                    updated_at = NOW()
-                WHERE user_id = $1
-            """, params = (user_id, mxr, username, phone, email, city, current_cover, current_avatar, 
-                manager_fullname, manager_whatsapp, manager_telegram, manager_phone), fetch=False)
-            
-            # Сохранение куки
-            # await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
-            
-            return JSONResponse(content={"message": "Профиль успешно обновлён"})
+            pool = await db_conn.init_db_pool()
+            async with pool.acquire() as conn:
+                async with conn.transaction():
+                    await db_conn.execute_query("""
+                        UPDATE role.users
+                        SET mxr = $2,
+                            user_name = $3,
+                            user_phone = $4,
+                            user_email = $5,
+                            user_city = $6,
+                            user_profile_cover_image = $7,
+                            user_profile_avatar_image = $8,
+                            manager_fullname = $9,
+                            manager_whatsapp = $10,
+                            manager_telegram = $11,
+                            manager_phone = $12,
+                            updated_at = NOW()
+                        WHERE user_id = $1
+                    """, params = (
+                        user_id, mxr, username, phone, email, city, current_cover, current_avatar, 
+                        manager_fullname, manager_whatsapp, manager_telegram, manager_phone
+                    ), fetch=False)
         except Exception as e:
-            logging.error(f"Ошибка базы данных: {str(e)}")
-            raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
+            logging.error(f"Ошибка в транзакции регистрации: {e}")
+            request.session["error"] = f"Ошибка при регистрации: {str(e)}"
+            return RedirectResponse(url="/business/register", status_code=303)
+
+        # Сохранение куки
+        # await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+            
+        return JSONResponse(content={"message": "Профиль успешно обновлён"})
         
         
 

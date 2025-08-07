@@ -30,7 +30,6 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
             "fullname": current_user.get("business_owner_name") or "",
             "cover_image": current_user.get("business_profile_cover_image") or "",
             "avatar_image": current_user.get("business_profile_avatar_image") or "/common/images/default-avatar.svg",
-
             "is_owner": bool(current_user.get("mxr")),
         })
 
@@ -38,12 +37,13 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
     async def update_business_profile(
         request: Request,
         response: Response,
-        username: str = Form(...),
+        business_name: str = Form(...),
         mxr: str = Form(...),
-        fullname: str = Form(...),
-        phone: str = Form(...),
-        email: str = Form(...),
-        city: str = Form(...),
+        business_owner_name: str = Form(...),
+        business_phone: str = Form(...),
+        business_niche: str = Form(...),
+        business_email: str = Form(...),
+        business_city: str = Form(...),
         cover_image: UploadFile = File(None),
         avatar_image: UploadFile = File(None),
         current_user: dict = Depends(get_current_entity)
@@ -53,6 +53,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
             return RedirectResponse(url="/business/login", status_code=303)
         
         role = "business"
+        manager_id = current_user.get("manager_id")
         business_id = current_user.get("business_id")
         logging.info(f"Обновление профиля для business_id: {business_id}")
 
@@ -143,7 +144,7 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         if await db_conn.execute_query("""
             SELECT 1 FROM role.businesses
             WHERE business_phone = $1 AND business_id != $2;
-        """, (phone, business_id)):
+        """, (business_phone, business_id)):
             raise HTTPException(status_code=400, detail="Бизнес с таким номером уже существует")
         
         accounts = current_user["accounts"]
@@ -161,26 +162,34 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         # refresh_token = create_refresh_token(token_data)
 
         try:
-            await db_conn.execute_query("""
-                UPDATE role.businesses
-                SET mxr = $2,
-                    business_name = $3,
-                    business_owner_name = $4,
-                    business_phone = $5,
-                    business_email = $6,
-                    business_city = $7,
-                    business_profile_cover_image = $8,
-                    business_profile_avatar_image = $9,
-                    updated_at = NOW()
-                WHERE business_id = $1
-            """, params = (business_id, mxr, username, fullname, phone, email, city, current_cover, current_avatar), fetch=False)
-        
-            # Сохранение куки
-            # await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
-
-            return JSONResponse(content={"message": "Профиль успешно обновлён"})
+            pool = await db_conn.init_db_pool()
+            async with pool.acquire() as conn:
+                async with conn.transaction():
+                    await db_conn.execute_query("""
+                        UPDATE role.businesses
+                        SET mxr = $2,
+                            business_name = $3,
+                            business_niche = $4,
+                            business_phone = $5,
+                            business_email = $6,
+                            business_city = $7,
+                            business_owner_name = $8,
+                            business_profile_cover_image = $9,
+                            business_profile_avatar_image = $10,
+                            updated_at = NOW()
+                        WHERE business_id = $1
+                    """, params = (
+                        business_id, mxr, business_name, business_niche, business_phone, business_email, business_city, business_owner_name, current_cover, current_avatar
+                    ), fetch=False)
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Ошибка базы данных: {str(e)}")
+            logging.error(f"Ошибка в транзакции регистрации: {e}")
+            request.session["error"] = f"Ошибка при регистрации: {str(e)}"
+            return RedirectResponse(url="/business/register", status_code=303)
+
+        # Сохранение куки
+        # await set_cookies(response, {"access_token": access_token, "refresh_token": refresh_token, "role": role})
+
+        return JSONResponse(content={"message": "Профиль успешно обновлён"})
         
         
     @business_router.post("/business-delete-avatar")
