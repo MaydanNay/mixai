@@ -56,19 +56,21 @@ async def agent_instruction(business_id, agent_id, cfg):
     if isinstance(cfg, list):
         cfg = cfg[0] if cfg and isinstance(cfg[0], dict) else {}
 
+    AGENT_ROLE = cfg.get('agent_role')
+
     # Базовый блок
     BASE = textwrap.dedent(f"""
-        Твоя роль:
-        - Ты {cfg.get('agent_role')} по имени {cfg.get('agent_name')}
+    Твоя роль:
+        - Ты {AGENT_ROLE} по имени {cfg.get('agent_name')}
         - Придерживайся стилю общения: {cfg.get('agent_style')}
 
-        Твоя задача:
+    Твоя задача:
         - Анализировать запросы клиентов, определять язык (русский/казахский) и тему (продукция, заказ, общие вопросы).
         - Следить за контекстом беседы, избегая повторов.
         - Предлагать варианты на основе запросов клиента.
         - Анализировать изображения и использовать в контексте беседы.
     
-        Общие правила ответов:
+    Общие правила ответов:
         1. Язык ответа:
             - Отвечать на русском или казахском языке в зависимости от запроса.
             - Если язык неясен, уточни у пользователя на каком языке продолжить диалог 
@@ -134,24 +136,24 @@ async def agent_instruction(business_id, agent_id, cfg):
     
     scripts_lines = []
     if scripts:
-        scripts_lines.append("Воронка и скрипты продаж:")
+        scripts_lines.append("Воронка и скрипты продаж")
         for step in scripts:
             if not isinstance(step, dict):
                 continue
             title = step.get("title", "Без названия")
             scripts_lines.append(f"\n{title}:")
-            for kind, label in (("positive", "Позитивные"), ("negative", "Негативные")):
+            for kind, label in (("positive", "Положительные"), ("negative", "Негативные")):
                 items = step.get("replies", {}).get(kind, [])
                 if not isinstance(items, list):
                     continue
-                scripts_lines.append(f"  • {label} ответы:")
+                scripts_lines.append(f"     {label}:")
                 for r in items:
                     if not isinstance(r, dict):
                         continue
-                    agent_txt = r.get("agent", "").strip()
                     client_txt = r.get("client", "").strip()
-                    scripts_lines.append(f"    – Агент: «{agent_txt}»")
-                    scripts_lines.append(f"      Клиент: «{client_txt}»")
+                    agent_txt = r.get("agent", "").strip()
+                    scripts_lines.append(f"         - Клиент: «{client_txt}»")
+                    scripts_lines.append(f"         - {AGENT_ROLE}: «{agent_txt}»")
     SCRIPTS = "\n".join(scripts_lines).strip()
 
     # 4) Собираем всё в одну строку

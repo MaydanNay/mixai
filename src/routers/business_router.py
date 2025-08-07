@@ -13,8 +13,6 @@ from src.modules.clients.business_platform.controllers.agent_instructions import
 from src.modules.clients.business_platform.controllers.bussiness_notifications import bussiness_notifications
 from src.modules.clients.business_platform.controllers.business_update_profile import business_update_profile
 
-
-
 # Создаем экземпляры APIRouter
 business_router = APIRouter()
 templates = Jinja2Templates(directory="src/modules/clients/business_platform/public/html")
