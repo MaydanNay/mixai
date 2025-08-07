@@ -1,13 +1,9 @@
-import textwrap
-import uuid
 import json
 import logging
-import markdown
-from pydantic import BaseModel
+import textwrap
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, HTTPException, Path
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.connections.pasiflora.cache.db_cache import join_images
@@ -269,9 +265,8 @@ def agent_instructions(business_router: APIRouter, templates: Jinja2Templates):
 
         # Превращаем Markdown в HTML
         full_text = textwrap.dedent(full_text).strip()
-        full_html = markdown.markdown(full_text, extensions=["fenced_code", "nl2br"])
         logging.info(full_text)
 
         return templates.TemplateResponse("agent/agent-instructions.html", {
-            "request": request, "html_content": full_html
+            "request": request, "text_content": full_text
         })
