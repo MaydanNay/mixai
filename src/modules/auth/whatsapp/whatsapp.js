@@ -29,6 +29,12 @@ const logger = winston.createLogger({
      ],
 });
 
+const cors = require('cors');
+app.use(cors({
+     origin: 'https://mxr.kz', credentials: true
+}));
+
+
 // Эндпоинт для логаута - уничтожаем Client и удаляем сессию
 app.post('/wa/logout/:userId', async (req, res) => {
      const { userId } = req.params;

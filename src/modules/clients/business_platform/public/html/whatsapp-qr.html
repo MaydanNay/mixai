@@ -50,7 +50,7 @@
             return fetch(url, { cache: 'no-store' });
         }
 
-        // Проверяем статус «готовности» (после client.on('ready'))
+        // Проверяем статус «готовности»
         async function pollReady() {
             try {
                 const resp = await fetch(`/wa/status/${userId}`);
