@@ -149,9 +149,10 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/agent/create", status_code=303)
         
         is_owner = bool(current_user.get("mxr"))
+        agent_role = current_user.get("agent_role")
 
         return templates.TemplateResponse("agent/agent.html", {
-            "request": request, "agent_id": agent_id, "is_owner": is_owner
+            "request": request, "agent_id": agent_id, "agent_role": agent_role, "is_owner": is_owner
         })
 
     @business_router.get("/business/agent/knowledge", response_class=HTMLResponse)
