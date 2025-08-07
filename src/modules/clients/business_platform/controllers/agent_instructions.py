@@ -48,16 +48,19 @@ async def get_business_product(agent_id):
     return products_list_str
 
 async def agent_instruction(business_id, agent_id, cfg):
+    """Генерирует полную текстовую инструкцию, включая:
+        - базовый блок
+        - данные компании
+        - секцию «Скрипты AI-агента»
+    """
     if isinstance(cfg, list):
         cfg = cfg[0] if cfg and isinstance(cfg[0], dict) else {}
 
-    AGENT_ROLE = cfg.get('agent_role')
-    AGENT_NAME = cfg.get('agent_name')
-    AGENT_STYLE = cfg.get('agent_style')
-    logging.info(f"AGENT_ROLE: {AGENT_ROLE}\n AGENT_NAME: {AGENT_NAME}\n AGENT_STYLE: {AGENT_STYLE}")
-
+    # 1) Базовый блок
     BASE = textwrap.dedent(f"""
-        Ты {AGENT_ROLE} по имени {AGENT_NAME}, придерживайся стилю общения: {AGENT_STYLE}
+        Твоя роль:
+        - Ты {cfg.get('agent_role')} по имени {cfg.get('agent_name')}
+        - Придерживайся стилю общения: {cfg.get('agent_style')}
 
         Твоя задача:
         - Анализировать запросы клиентов, определять язык (русский/казахский) и тему (продукция, заказ, общие вопросы).
@@ -92,49 +95,53 @@ async def agent_instruction(business_id, agent_id, cfg):
         7. Для сложных вопросов (жалобы, возвраты, работа) выдавать контакты менеджера:
             Пример:
                 assistant: «Понимаю, лучше обсудить это с менеджером. Свяжитесь по WhatsApp [ссылка на Whatsapp] 😊»
-    """)
+    """).strip()
 
-    # Формируем данные компании
+    # 2) Данные компании
     raw = cfg.get("agent_business_data", {})
-    if isinstance(raw, str):
-        try:
-            business_data = json.loads(raw)
-        except json.JSONDecodeError:
-            logging.error(f"Не удалось распарсить agent_business_data: {raw }")
-            business_data = {}
-    elif isinstance(raw, dict):
-        business_data = raw 
-    else:
-        logging.error(f"agent_business_data оказалось не dict и не str, а {type(raw )}")
-        business_data = {}
-
-    # Формируем расписание
-    schedule = business_data.get("business_schedule", [])
+    bd = raw if isinstance(raw, dict) else json.loads(raw or "{}")
+    schedule = bd.get("business_schedule", [])
     business_schedule = ", ".join(
         f"{item.get('day_start','')}-{item.get('day_end','')} "
         f"{item.get('time_start','')}-{item.get('time_end','')}"
         for item in schedule if isinstance(item, dict)
     )
-
     BUSINESS_DATA = textwrap.dedent(f"""
         Данные компании:
-        1. Название: {business_data.get("business_name", "")}
-        2. Описание: {business_data.get("business_description", "")}
-        3. Ниша: {business_data.get("business_niche", "")}
-        4. Адрес: {business_data.get("business_address", "")}
-        5. Оплата: {business_data.get("business_payment", [])}
-        6. Доставка: {business_data.get("business_delivery", [])}
+        1. Название: {bd.get("business_name", "")}
+        2. Описание: {bd.get("business_description", "")}
+        3. Ниша: {bd.get("business_niche", "")}
+        4. Адрес: {bd.get("business_address", "")}
+        5. Оплата: {bd.get("business_payment", [])}
+        6. Доставка: {bd.get("business_delivery", [])}
         7. График работы: {business_schedule or ""}
-        8. Контакты: {business_data.get("business_phones", [])}
-        9. Ссылки: {business_data.get("business_links", [])}
-    """)
+        8. Контакты: {bd.get("business_phones", [])}
+        9. Ссылки: {bd.get("business_links", [])}
+    """).strip()
 
-    SCRIPTS = textwrap.dedent(f"""
-        Воронка и скрипты продаж:
-        {cfg['agent_scripts']}
-    """)
+    # 3) Скрипты AI-агента
+    scripts = cfg.get("agent_scripts") or []
+    scripts_lines = []
+    if scripts:
+        scripts_lines.append("Скрипты AI-агента:")
+        for step in scripts:
+            title = step.get("title", "Без названия")
+            scripts_lines.append(f"\n{title}:")
+            for kind, label in (("positive", "Позитивные"), ("negative", "Негативные")):
+                items = step.get("replies", {}).get(kind, [])
+                if not items:
+                    continue
+                scripts_lines.append(f"  • {label} ответы:")
+                for r in items:
+                    agent_txt = r.get("agent", "").strip()
+                    client_txt = r.get("client", "").strip()
+                    scripts_lines.append(f"    – Агент: «{agent_txt}»")
+                    scripts_lines.append(f"      Клиент: «{client_txt}»")
+    SCRIPTS = "\n".join(scripts_lines).strip()
 
-    INSTRUCTION = BASE + BUSINESS_DATA + SCRIPTS
+    # 4) Собираем всё в одну строку
+    INSTRUCTION = "\n\n".join(filter(None, [BASE, BUSINESS_DATA, SCRIPTS]))
+    logging.info(INSTRUCTION)
 
     # Сохраняем инструкцию агента в БД
     try:
@@ -168,33 +175,18 @@ def agent_instructions(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "У вас нету AI-агента, создайте его"
             return RedirectResponse(url="/business/agent/create", status_code=303)
 
+        # Извлекаем и упаковываем все данные для инструкции
         rows = await db_conn.execute_query("""
             SELECT * FROM bots.agent_configs
             WHERE business_id = $1 AND agent_id = $2
         """, params=(business_id, agent_id,), fetch=True)
-        if not rows:
-            cfg = {
-                "agent_role": None,
-                "agent_name": None,
-                "agent_style": None,
-                "agent_scripts": [],
-                "agent_business_data": {}
-            }
-            instr_text = await agent_instruction(business_id, agent_id, cfg)
-            await db_conn.execute_query("""
-                INSERT INTO bots.agent_configs (
-                    business_id, agent_id, agent_instructions)
-                VALUES ($1, $2, $3)
-            """, params=(business_id, agent_id, instr_text), fetch=False)
-            scripts = []
-        else:
+        if rows:
             row = rows[0]
             raw_bd = row.get("agent_business_data") or "{}"
             try:
                 bd = json.loads(raw_bd) if isinstance(raw_bd, str) else raw_bd
             except:
                 bd = {}
-
             cfg = {
                 "agent_role": row.get("agent_role"),
                 "agent_name": row.get("agent_name"),
@@ -202,71 +194,18 @@ def agent_instructions(business_router: APIRouter, templates: Jinja2Templates):
                 "agent_scripts": row.get("agent_scripts") or [],
                 "agent_business_data": bd,
             }
-            instr_text = await agent_instruction(business_id, agent_id, cfg)
-            await db_conn.execute_query("""
-                UPDATE bots.agent_configs
-                    SET agent_instructions = $3
-                WHERE business_id = $1 AND agent_id = $2
-            """, params=(business_id, agent_id, instr_text), fetch=False)
+        else:
+            cfg = {
+                "agent_role": None,
+                "agent_name": None,
+                "agent_style": None,
+                "agent_scripts": [],
+                "agent_business_data": {}
+            }
 
-            # Вытаскиваем скрипты
-            raw_scripts = row.get("agent_scripts") or []
-            if isinstance(raw_scripts, str):
-                try:
-                    scripts = json.loads(raw_scripts)
-                except Exception:
-                    scripts = []
-            else:
-                scripts = raw_scripts
-                
-        sections = []
-
-        # 1) Общая инструкция от agent_instruction (plain-text markdown)
-        instr_md = instr_text.strip()
-        if instr_md:
-            sections.append(instr_md)
-
-        # 2) Бизнес-данные
-        bd = cfg.get("agent_business_data") or {}
-        if isinstance(bd, list):
-            bd = {f"item_{i}": v for i,v in enumerate(bd, start=1)}
-        if bd:
-            business_md = ["## Данные компании:"]
-            for key, val in bd.items():
-                # приводим list к строке через запятую, dict — к JSON
-                if isinstance(val, list):
-                    display = ", ".join(str(x) for x in val)
-                elif isinstance(val, dict):
-                    display = json.dumps(val, ensure_ascii=False)
-                else:
-                    display = str(val)
-                business_md.append(f"- **{key}:** {display}")
-            sections.append("\n".join(business_md))
-
-        # 3) Скрипты AI-агента
-        if scripts:
-            scripts_md_lines = ["## Скрипты AI-агента"]
-            for step in scripts:
-                title = step.get("title", "Без названия")
-                scripts_md_lines.append(f"### {title}")
-                for kind, label in (("positive", "Позитивные"), ("negative", "Негативные")):
-                    items = step.get("replies", {}).get(kind, [])
-                    if not items:
-                        continue
-                    scripts_md_lines.append(f"- **{label} ответы:**")
-                    for r in items:
-                        a = r.get("agent", "").strip()
-                        c = r.get("client", "").strip()
-                        scripts_md_lines.append(f"  - *Агент:* «{a}»  \n    *Клиент:* «{c}»")
-            sections.append("\n".join(scripts_md_lines))
-
-        # 4) Собираем всё вместе
-        full_text = "\n\n".join(sections)
-
-        # Превращаем Markdown в HTML
-        full_text = textwrap.dedent(full_text).strip()
-        logging.info(full_text)
+        # Генерируем полную инструкцию
+        instr_text = await agent_instruction(business_id, agent_id, cfg)
 
         return templates.TemplateResponse("agent/agent-instructions.html", {
-            "request": request, "text_content": full_text
+            "request": request, "text_content": instr_text
         })
