@@ -151,7 +151,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         # Обработка расписания вручную из формы
         schedule_items = {}
         form_data = await request.form()
-        for key, val in form_data.multi_items:
+        for key, val in form_data.multi_items():
             if key.startswith("schedule["):
                 idx = key.split("[")[1].split("]")[0]
                 field = key.split(".")[1]
