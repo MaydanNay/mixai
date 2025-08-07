@@ -61,3 +61,32 @@ export async function deleteBlock(modal, blockId, signal) {
         LoadingOverlay.hide(modal);
     }
 }
+
+
+
+export async function saveGallery(modal, formData, signal) {
+    console.log("Отправка gallery:", [...formData.entries()]);
+    LoadingOverlay.show(modal);
+    try {
+        const response = await fetch("/mixlink/save_gallery", {
+            method: "POST",
+            body: formData,
+            signal
+        });
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({ detail: response.statusText }));
+            showNotification('Не удалось сохранить галерею, попробуйте позже');
+            throw new Error(err.detail);
+        }
+        const { block } = await response.json();
+        showNotification('Галерея успешно сохранена');
+        document.querySelectorAll('.modal-wrapper.active').forEach(m => closeModal(m));
+        return block;
+    } catch (err) {
+        if (err.name === 'AbortError') showNotification('Сохранение было отменено');
+        else showNotification('Ошибка сети при сохранении галереи');
+        throw err;
+    } finally {
+        LoadingOverlay.hide(modal);
+    }
+}

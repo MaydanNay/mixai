@@ -103,13 +103,13 @@ class AI_consultant(OpenAIAgents):
                 )
             else:
                 logging.info("[hybrid_retrieve] Используем только dense-поиск")
-                result = await self.qdrant.search(
-                    collection_name=self.collection,
-                    query_vector=dense_vec,
-                    limit=top_k,
-                    query_filter=user_filter,
-                    with_payload=["text"]
-                )
+                # result = await self.qdrant.search(
+                #     collection_name=self.collection,
+                #     query_vector=dense_vec,
+                #     limit=top_k,
+                #     query_filter=user_filter,
+                #     with_payload=["text"]
+                # )
             logging.info(f"[hybrid_retrieve] Получено документов: {len(result)}")
         except Exception as e:
             logging.error(f"[agent.py] hybrid search error: {e}")

@@ -207,3 +207,120 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")
 
         return {"status": "ok"}
+    
+
+
+
+
+
+
+
+        
+    @mix_link.post("/mixlink/save_gallery")
+    async def save_gallery(
+        request: Request,
+        block_id: Optional[str] = Form(None),
+        existing_images: Optional[str] = Form("[]"),
+        order: Optional[str] = Form(None),
+        cover_index: Optional[str] = Form(None),
+        images: List[UploadFile] = File(None),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        """
+        Сохранение галереи. Параметры:
+        - block_id (optional) — редактирование
+        - existing_images — JSON array [{id, url, is_cover}]
+        - images — новые файлы (могут быть несколько)
+        - order — JSON array текущего порядка (смешанные id/null)
+        - cover_index — индекс в итоговом порядке, который должен быть основным
+        """
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
+
+        mxr = current_user["mxr"]
+
+        # Получаем блоки
+        row = await db_conn.execute_query("SELECT blocks FROM mxr.mixlink WHERE mxr = $1", (mxr,))
+        raw = row[0].get("blocks") if row else None
+        try:
+            blocks = json.loads(raw) if raw else []
+        except json.JSONDecodeError:
+            blocks = []
+
+        # Найти или создать блок
+        if block_id:
+            block = next((b for b in blocks if b.get("id") == block_id), None)
+            if not block:
+                raise HTTPException(status_code=404, detail="Блок не найден")
+        else:
+            existing_orders = [b.get("order", 0) for b in blocks]
+            max_order = max(existing_orders) if existing_orders else -1
+            block = {"id": str(uuid.uuid4()), "type": "gallery", "order": max_order + 1, "images": []}
+            blocks.append(block)
+
+        # Парсим существующие метаданные (которые клиент прислал как retained)
+        try:
+            kept = json.loads(existing_images or "[]")
+        except json.JSONDecodeError:
+            kept = []
+
+        # Сначала создаём финальный список, в котором сначала идут элементы из order,
+        # но так как client отправляет order как список id/null, мы пройдём по image slot-ам
+        # Более простая логика: возьмём kept (с url/id/is_cover), затем добавим новые файлы в конец.
+        final_images = []
+
+        # 1) добавляем kept в том порядке, в котором пришли
+        for k in kept:
+            final_images.append({
+                "id": k.get("id") or str(uuid.uuid4()),
+                "url": k.get("url"),
+                "is_cover": bool(k.get("is_cover", False))
+            })
+
+        # 2) сохраняем новые файлы (images) и добавляем
+        if images:
+            for up in images:
+                if up and up.filename:
+                    raw_bytes = await up.read()
+                    orig_ext = os.path.splitext(up.filename)[1] or ".webp"
+                    filename = f"gallery_{mxr}_{uuid.uuid4().hex}{orig_ext}"
+                    save_path = os.path.join(UPLOAD_DIR, filename)
+                    async with aiofiles.open(save_path, "wb") as f:
+                        await f.write(raw_bytes)
+                    url = f"/uploads_business/{filename}"
+                    final_images.append({
+                        "id": str(uuid.uuid4()),
+                        "url": url,
+                        "is_cover": False
+                    })
+
+        # 3) если cover_index указан — расставим флаг
+        try:
+            cidx = int(cover_index) if cover_index is not None else None
+        except Exception:
+            cidx = None
+
+        for idx, im in enumerate(final_images):
+            im["order"] = idx
+            im["is_cover"] = (idx == cidx) if cidx is not None else bool(im.get("is_cover", False))
+
+        # если ни один не отмечен - берем первый
+        if not any(i.get("is_cover") for i in final_images) and final_images:
+            final_images[0]["is_cover"] = True
+
+        # Обновляем block
+        block["images"] = final_images
+
+        # Сохраняем обратно в БД
+        try:
+            await db_conn.execute_query("""
+                UPDATE mxr.mixlink
+                    SET blocks = $2
+                WHERE mxr = $1
+            """, (mxr, json.dumps(blocks)), fetch=False)
+        except Exception as e:
+            logging.error(f"[save_gallery] Ошибка при обновлении blocks: {e}")
+            raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")
+
+        return {"block": block}

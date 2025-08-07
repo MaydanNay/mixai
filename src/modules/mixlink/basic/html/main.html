@@ -300,7 +300,7 @@
                     <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.svg');" 
                         data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
                     </div>
-                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.webp');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div> -->
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.webp');" data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'."></div>
                     <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
                     <div class="widget small" style="background-image: url('/mixlink/basic/images/youtube.svg');" 
                         data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
@@ -311,7 +311,8 @@
             {% include "widgets/block/images.html" %}
             {% include "widgets/text/text.html" %}
             {% include "widgets/youtube/youtube.html" %}
-            
+            {% include "widgets/gallery/gallery.html" %}
+
             {% if role == 'user' %}
                 <div class="tab-panel shop-panel">
                     <p class="empty-message" style="padding-bottom: 150px;">
@@ -343,6 +344,7 @@
     <script src="/mixlink/widgets/cart/icon_cart.js"></script>
     <script src="/mixlink/widgets/cart/shopping_cart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <script type="module" src="/mixlink/widgets/gallery/gallery.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const container = document.querySelector('.widget-container');
