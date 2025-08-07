@@ -12,33 +12,7 @@
     <link rel="stylesheet" href="/chat/css/gallery.css">
     <link rel="stylesheet" href="/chat/css/filter.css">
     <link rel="stylesheet" href="/chat/css/social-icon.css">
-    <link rel="stylesheet" href="/chat/css/audio.css">
-    <link rel="stylesheet" href="/mixlink/basic/css/buttom-nav.css">
     <style>
-        #manual-response-timer {
-            text-align: center;
-            margin-bottom: 10px;
-            font-size: 14px;
-            color: #737373;
-            border-top: 1px solid #1C1C1C;
-            padding-top: 10px;
-        }
-        #disable-manual-mode {
-            margin-left: 10px;
-            padding: 5px 10px;
-            border-radius: 25px;
-            background-color: #cfcfcf;
-            color: rgb(7, 7, 7);
-            border: none;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-        #disable-manual-mode:hover {
-            background-color: #333;
-            color: #cfcfcf
-        }
-
-
         .chat-item.unread {
             border-left: 4px solid #ff5b5b;
             background-color: #2b2b2b; /* уже есть */
@@ -195,39 +169,13 @@
     <!-- Основной список чатов -->
     <div class="chat-list" id="main-chat-list"><!-- Чаты будут добавляться сюда --></div>
 
-    {% if is_owner %}
-        <div class="bottom-nav" id="bottomNav">
-            <a class="nav-btn" href="/mxr">
-                <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
-            </a>
-            <a class="nav-btn" href="/chats">
-                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
-            </a>
-            <a class="nav-btn">
-                <img src="/mixlink/basic/images/star.svg" alt="Главная">
-            </a>
-            {% if is_manager %}
-                <a class="nav-btn" href="/manager/dashboard">
-                    <img src="/mixlink/basic/images/work.svg" alt="Кабинет менеджера">
-                </a>
-            {% endif %}
-            <a class="nav-btn" href="/calendar">
-                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
-            </a>
-            <a class="nav-btn active">
-                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
-            </a>
-        </div>
-    {% endif %}
 {% endblock %}
 
 {% block extra_js %}
     <script>
         window.initialBusinesses = {{ businesses | tojson }};
     </script>
-
-    <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script type="module" src="/chat/js/filter.js"></script>
     <script type="module" src="/chat/js/search.js"></script>
-    <script type="module" src="/manager/js/businessList.js"></script>
+    <script type="module" src="/chat/js/businessList.js"></script>
 {% endblock %}

@@ -13,7 +13,7 @@ export function renderBusinesses() {
         el.dataset.businessId = biz.business_id;
 
         const avatarSrc = biz.business_avatar || '/chat/images/defaultavatar.png';
-        const socialIconSrc = iconMap[biz.service] || ''; // или другой иконки
+        const socialIconSrc = iconMap[biz.service] || '';
 
         el.innerHTML = `
             <div class="avatar-wrapper-chat">

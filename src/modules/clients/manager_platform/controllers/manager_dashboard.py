@@ -78,12 +78,11 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         business = [
             {
-            "business_id": "uuid-1",
-            "business_name": "ООО Ромашка",
-            "business_phone": "+77001234567",
-            "business_avatar": "/mixlink/basic/images/default-avatar.png"
+                "business_id": "uuid-1",
+                "business_name": "ООО Ромашка",
+                "business_phone": "+77001234567",
+                "business_avatar": "/mixlink/basic/images/default-avatar.png"
             },
-            # …
         ]
         return templates.TemplateResponse("manager-businesses.html", {
             "request": request, "businesses": business, "user": current_user, "is_owner": is_owner
