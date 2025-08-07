@@ -70,7 +70,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 UPDATE bots.agent_configs SET 
                     agent_scripts = $1, updated_at = CURRENT_TIMESTAMP
                 WHERE business_id = $2 AND agent_id = $3
-            """, params=(payload, str(business_id), str(agent_id),), fetch=False)
+            """, params=(payload, business_id, agent_id,), fetch=False)
             return JSONResponse(status_code=200, content={"status": "ok"})
         except Exception as e:
             logging.error(f"Ошибка при сохранении скриптов для {business_id}: {e}", exc_info=True)
@@ -189,7 +189,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
                 agent_business_data = EXCLUDED.agent_business_data;
         """, params=(business_id, agent_id, agent_business_data), fetch=False)
 
-        return RedirectResponse(url="/business/agent", status_code=303)
+        return RedirectResponse(url="/business/agent/knowledge", status_code=303)
 
 
 

@@ -55,13 +55,6 @@
                     </span>
                 </button>
 
-                <!-- <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
-                    Воронка и скрипты-продаж
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
-                </button> -->
-
                 <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
                     Предоставить доступ AI-агенту
                     <span class="right-icon">
@@ -82,6 +75,15 @@
                         <img src="/common/images/arrow.svg">
                     </span>
                 </button> -->
+
+                <!-- Форма удаления с подтверждением -->
+                <form class="logout-form" method="post" action="/business/agent/delete"
+                    onsubmit="return confirm('Вы уверены, что хотите удалить AI-агента? Это действие будет необратимым.');">
+                    <button type="submit" class="logout">
+                        Удалить AI-агента
+                        <span class="right-icon"><img src="/common/images/logout.svg"></span>
+                    </button>
+                </form>
             </div>
         </div>
 

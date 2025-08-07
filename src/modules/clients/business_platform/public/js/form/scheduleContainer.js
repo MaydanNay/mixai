@@ -11,15 +11,15 @@ document.addEventListener("DOMContentLoaded", function () {
             const days = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"];
             return days
             .map(
-            (day) =>
-                `<option value="${day}" ${
-                    day === selectedValue ? "selected" : ""
-                }>${day}</option>`
+                (day) =>
+                    `<option value="${day}" ${
+                        day === selectedValue ? "selected" : ""
+                    }>${day}</option>`
             )
             .join("");
         }
 
-    let index = document.querySelectorAll(".schedule-row").length; // Динамический индекс
+    let index = document.querySelectorAll(".schedule-row").length;
     
     addButton.addEventListener("click", function () {
         const row = document.createElement("div");

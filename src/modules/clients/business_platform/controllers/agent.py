@@ -97,6 +97,42 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         return RedirectResponse("/business/agent", status_code=303)
 
 
+    @business_router.post("/business/agent/delete")
+    async def delete_agent(
+        request: Request,
+        current_user: dict = Depends(get_current_entity)
+    ):
+        """Удалить AI-агента"""
+        if not current_user or not current_user.get("business_id"):
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        business_id = str(current_user["business_id"])
+        agent_id = current_user.get("agent_id")
+        if not agent_id:
+            request.session["error"] = "У вас нету AI-агента, создайте его"
+            return RedirectResponse(url="/business/agent/create", status_code=303)
+
+        try:
+            # Удаляем все данные агента в bot_configs
+            await db_conn.execute_query("""
+                DELETE FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, str(agent_id)), fetch=False)
+
+            # Сбрасываем agent_id в роли бизнеса
+            await db_conn.execute_query("""
+                UPDATE role.businesses
+                SET agent_id = NULL
+                WHERE business_id = $1
+            """, params=(business_id,), fetch=False)
+        except Exception as e:
+            logging.error(f"Ошибка при удалении AI-агента для business_id={business_id}: {e}", exc_info=True)
+            raise HTTPException(status_code=500, detail="Не удалось удалить AI-агента")
+
+        # Сообщение об успешном удалении
+        request.session["success"] = "AI-агент успешно удалён"
+        return RedirectResponse(url="/business/agent/create", status_code=303)
 
     @business_router.get("/business/agent", response_class=HTMLResponse)
     async def get_agent_home(request: Request, current_user: dict = Depends(get_current_entity)):
