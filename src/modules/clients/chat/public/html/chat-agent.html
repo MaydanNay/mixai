@@ -16,7 +16,7 @@
             border: none;
             font-size: 18px;
             cursor: pointer;
-            margin-right: 8px; /* перед кнопкой закрытия */
+            margin-right: 8px;
             color: #C0C0C0;
         }
         .clear-history-button:hover {
@@ -27,16 +27,28 @@
 
 {% block content %}
     <div id="chat-app" data-customer-id="{{ business_id }}">
-        <!-- Фиксированный заголовок приложения -->
-        <div class="chat-header">
+        <!-- <div class="chat-header">
             <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
             <h1>Чат-бот</h1>
 
-            <!-- Кнопка «Закрыть» -->
-            <button class="close-modal-button" id="close-button" onclick="window.location.href='/business/agent'">
+            <button class="close-button" id="close-button" onclick="window.location.href='/business/agent'">
                 <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
             </button>
+        </div> -->
+
+        <div class="header">
+            <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
+            <div class="header-title">Чат c AI-агентом</div>
+            <div class="header-right">
+                <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
+                    <img src="/common/images/notification.svg" alt="Уведомления"/>
+                </button>    
+                <button type="button" class="close-button" id="close-button" onclick="history.back()">
+                    <img src="/common/images/close_button.svg" alt="Закрыть"/>
+                </button>
+            </div>
         </div>
+
 
         <!-- Опциональная шапка диалога -->
         <div class="chat-dialog-header">
