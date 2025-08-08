@@ -8,7 +8,7 @@ from typing import Union
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from fastembed import SparseTextEmbedding
-from qdrant_client import QdrantClient, models
+from qdrant_client import AsyncQdrantClient, models
 from qdrant_client.models import VectorParams, PointStruct, SparseVectorParams
 
 # Загрузка окружения
@@ -22,7 +22,7 @@ if not OPENAI_KEY or not QDRANT_URL:
 
 # Инициализация клиентов
 client = AsyncOpenAI(api_key=OPENAI_KEY)
-qdrant = QdrantClient(url=QDRANT_URL)
+qdrant = AsyncQdrantClient(url=QDRANT_URL)
 
 sparse_embedder = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1")
 
@@ -59,12 +59,15 @@ async def insert_qdrant(
     logging.info(f"[ingest.py] source {source}")
 
     # Создаём коллекцию
-    qdrant.recreate_collection(
-        collection_name=collection_name,
-        vectors_config={"dense": VectorParams(size=1536, distance="Cosine")},
-        sparse_vectors_config={"sparse": SparseVectorParams(index=models.SparseIndexParams(on_disk=False))}
-    )
-
+    # qdrant.recreate_collection(
+    #     collection_name=collection_name,
+    #     vectors_config={"dense": VectorParams(size=1536, distance="Cosine")},
+    #     sparse_vectors_config={"sparse": SparseVectorParams(index=models.SparseIndexParams(on_disk=False))}
+    # )
+    # await qdrant.recreate_collection(
+    #     collection_name=collection_name,
+    #     vectors_config=VectorParams(size=1536, distance="Cosine"),
+    # )
     # Загружаем записи
     if isinstance(source, str):
         file_paths = glob.glob(source)
@@ -119,7 +122,8 @@ async def insert_qdrant(
     for meta, dense_vec, sparse_vec, text in zip(all_meta, embeddings, sparse_vectors, all_texts):
         points.append(PointStruct(
             id=str(uuid.uuid4()),
-            vector={"dense": dense_vec, "sparse": sparse_vec},
+            # vector={"dense": dense_vec, "sparse": sparse_vec},
+            vector=dense_vec,
             payload={
                 "agent_id": agent_id,
                 "doc_id": meta["orig_id"],
@@ -130,5 +134,5 @@ async def insert_qdrant(
         ))
 
     # Заливка в Qdrant
-    qdrant.upsert(collection_name=collection_name, points=points)
+    await qdrant.upsert(collection_name=collection_name, points=points)
     logging.info(f"Ingested {len(points)} chunks into Qdrant collection '{collection_name}'")

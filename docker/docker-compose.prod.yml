@@ -26,6 +26,18 @@ services:
             - ../src/qdrant/qdrant.yaml:/qdrant/config.yaml
         restart: unless-stopped
 
+    init-qdrant:
+        image: python:3.11-slim
+        container_name: init_qdrant
+        working_dir: /app
+        volumes:
+            - ./:/app
+        env_file:
+            - ../src/config/.env.production
+        command: ["bash", "-c", "python scripts/init_qdrant.py"]
+        depends_on:
+            - qdrant
+
     whatsapp:
         build: 
             context: ../src/modules/auth/whatsapp
@@ -55,6 +67,7 @@ services:
         depends_on:
             - db
             - qdrant
+            - init-qdrant
             - whatsapp
         volumes:
             - ./uploads_business:/app/.uploads/business

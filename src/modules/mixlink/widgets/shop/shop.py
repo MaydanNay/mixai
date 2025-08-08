@@ -265,7 +265,7 @@ def shop(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Удаляем все векторные фрагменты в Qdrant по фильтру doc_id
         try:
-            qdrant.delete(
+            await qdrant.delete(
                 collection_name="mixlink_shop",
                 points_selector=FilterSelector(
                     filter=Filter(must=[

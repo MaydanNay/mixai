@@ -157,6 +157,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     registerModalCloseHandlers(modal, resetForm, controller);
 
+    // ensure current controller is aborted when modal is closed by user actions
+    modal.querySelectorAll(".close-modal-button").forEach(btn =>
+        btn.addEventListener("click", () => {
+            try { controller.abort(); } catch (e) {}
+        })
+    );
+
+    modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+            try { controller.abort(); } catch (e) {}
+        }
+    });
+
     addFilesBtn.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', () => {
         const files = Array.from(fileInput.files || []);
@@ -229,26 +242,64 @@ document.addEventListener('DOMContentLoaded', () => {
                 progressText.textContent = `Загружено ${pct}%`;
             });
 
-            // update/insert widget in DOM (like images.js)
+            // update/insert widget in DOM (robust)
             let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
-            const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
+            // prefer explicit gallery template, fallback to image template
+            const template = container.querySelector('.widget.template[data-type="gallery"]') 
+                              || container.querySelector('.widget.template[data-type="image"]');
+
             if (!widgetEl) {
+                // clone and prepare
                 widgetEl = template ? template.cloneNode(true) : document.createElement('div');
                 widgetEl.classList.remove('template');
+                // make it visible
                 widgetEl.style.display = '';
-                widgetEl.classList.add('gallery-preview');
+                // remove known placeholder(s) that live inside template
+                const tplPlaceholder = widgetEl.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
+                if (tplPlaceholder) tplPlaceholder.remove();
+
+                // Ensure it has a sensible size class (use block.size if provided)
+                if (block && block.size) {
+                    widgetEl.classList.remove('small','large');
+                    widgetEl.classList.add(block.size === 'large' ? 'large' : 'small');
+                } else {
+                    // default
+                    if (!widgetEl.classList.contains('small') && !widgetEl.classList.contains('large')) {
+                        widgetEl.classList.add('small');
+                    }
+                }
+
+                // insert near divider or at the end as fallback
                 const divider = container.querySelector('.content-divider');
-                container.insertBefore(widgetEl, divider);
+                if (divider) container.insertBefore(widgetEl, divider);
+                else container.appendChild(widgetEl);
+            } else {
+                // existing widget: make sure to remove old placeholder img if any
+                const oldPlace = widgetEl.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
+                if (oldPlace) oldPlace.remove();
             }
 
+            // Update dataset and attributes
             widgetEl.dataset.id = block.id;
             widgetEl.dataset.type = 'gallery';
             widgetEl.dataset.images = JSON.stringify(block.images || []);
-            // visual: use first image
-            const first = (block.images && block.images.length) ? (block.images[0].thumb_url || block.images[0].url) : '';
-            widgetEl.style.setProperty('--bg-image', `url(${first})`);
-            widgetEl.style.backgroundImage = `url(${first})`;
-            widgetEl.style.backgroundPosition = 'center center';
+
+            // Choose first image robustly (support thumb_url/url/image)
+            const first = (block.images && block.images.length)
+                ? (block.images[0].thumb_url || block.images[0].url || block.images[0].image || '')
+                : '';
+
+            if (first) {
+                widgetEl.style.setProperty('--bg-image', `url(${first})`);
+                widgetEl.style.backgroundImage = `url(${first})`;
+                // try to use bg_position if present on block or image object
+                const bgpos = (block.bg_position) || ((block.images && block.images[0] && block.images[0].bg_position) || 'center center');
+                widgetEl.style.backgroundPosition = bgpos;
+            } else {
+                // no image — clear background so template placeholder won't be visually wrong
+                widgetEl.style.removeProperty('--bg-image');
+                widgetEl.style.backgroundImage = '';
+            }
 
             closeModal(modal);
             resetForm();

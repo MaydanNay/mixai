@@ -108,7 +108,6 @@ class AI_consultant(OpenAIAgents):
                 logging.info("[hybrid_retrieve] Используем только dense-поиск")
                 result = await self.qdrant.search(
                     collection_name=self.collection,
-                    vector_name="dense",
                     query_vector=dense_vec,
                     limit=top_k,
                     query_filter=user_filter,

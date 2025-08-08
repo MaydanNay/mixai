@@ -1,9 +1,4 @@
-/* ---------------------------
-   Gallery modal — styled to match project theme
-   Paste into main CSS or inside widgets/gallery/gallery.html <style>
-   --------------------------- */
-
-#modal-gallery .modal-content {
+/* #modal-gallery .modal-content {
     width: 92%;
     max-width: 680px;
     border-radius: 16px;
@@ -18,10 +13,9 @@
     box-sizing: border-box;
     max-height: 88vh;
     overflow: hidden;
-}
+} */
 
 #modal-gallery .main-content {
-    padding: 16px;
     display: flex;
     flex-direction: column;
     gap: 12px;
