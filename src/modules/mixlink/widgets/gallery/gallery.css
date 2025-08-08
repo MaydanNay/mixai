@@ -1,0 +1,259 @@
+/* ---------------------------
+   Gallery modal — styled to match project theme
+   Paste into main CSS or inside widgets/gallery/gallery.html <style>
+   --------------------------- */
+
+#modal-gallery .modal-content {
+    width: 92%;
+    max-width: 680px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #0e0e0e 0%, #141414 100%);
+    box-shadow:
+        0 8px 30px rgba(0,0,0,0.7),
+        0 2px 0 rgba(255,255,255,0.02) inset;
+    padding: 18px;
+    margin: 0 16px;
+    color: #CFCFCF;
+    border: 1px solid rgba(255,255,255,0.03);
+    box-sizing: border-box;
+    max-height: 88vh;
+    overflow: hidden;
+}
+
+#modal-gallery .main-content {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: auto;
+}
+
+/* Header */
+#modal-gallery h2#gallery-title {
+    margin: 4px 6px 0 6px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #F3F3F3;
+    letter-spacing: 0.2px;
+}
+
+/* Uploader controls row */
+#modal-gallery .uploader-controls {
+    display:flex;
+    gap:10px;
+    align-items:center;
+    justify-content:space-between;
+    padding: 6px 6px 0 6px;
+}
+#modal-gallery #gallery-add-files {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 10px 14px;
+    border-radius: 40px;
+    border: none;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    background: linear-gradient(180deg,#D0D0D0,#C0C0C0);
+    color: #000;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+}
+#modal-gallery .gallery-hint {
+    color: #8d8d8d;
+    font-size: 12px;
+    margin-left: 12px;
+    flex:1;
+    text-align:right;
+}
+
+/* Grid of previews */
+#modal-gallery .gallery-previews {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 12px;
+    align-items: start;
+    overflow: auto;
+}
+
+/* Card */
+#modal-gallery .gallery-item {
+    background: linear-gradient(180deg, #121212, #0f0f0f);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.02);
+    display:flex;
+    flex-direction:column;
+    min-height: 140px;
+    transition: transform .18s ease, box-shadow .18s ease;
+    position: relative;
+}
+
+/* Hover / focus */
+#modal-gallery .gallery-item:hover {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 14px 30px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.02) inset;
+}
+
+/* Thumbnail area */
+#modal-gallery .gallery-item .thumb {
+    height: 100px;
+    background: #1C1C1C;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+#modal-gallery .gallery-item img {
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    -webkit-user-drag: none;
+}
+
+/* Drag handle */
+#modal-gallery .gallery-item .drag-handle {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    z-index: 10;
+    display:inline-block;
+    background: rgba(30,30,30,0.6);
+    color: #bfbfbf;
+    font-size: 18px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    cursor: grab;
+    user-select: none;
+}
+#modal-gallery .gallery-item .drag-handle:active { cursor: grabbing; }
+
+/* Actions on top-right */
+#modal-gallery .item-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display:flex;
+    gap: 6px;
+    z-index: 11;
+}
+#modal-gallery .item-actions button {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: none;
+    background: rgba(0,0,0,0.45);
+    color:#fff;
+    font-size: 14px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: transform .12s ease, background .12s;
+    cursor: pointer;
+}
+#modal-gallery .item-actions button:hover { transform: scale(1.06); background: rgba(0,0,0,0.65); }
+
+/* Remove button — project red tone */
+#modal-gallery .item-actions .remove {
+    background: linear-gradient(180deg,#953636,#7b2a2a);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+}
+#modal-gallery .item-actions .remove:hover {
+    background: linear-gradient(180deg,#7b2a2a,#5a1a1a);
+}
+
+/* Star / cover toggle */
+#modal-gallery .item-actions .star {
+    background: rgba(255, 195, 0, 0.12);
+    color: #ffd95a;
+}
+
+/* New badge */
+#modal-gallery .new-badge {
+    position:absolute;
+    left:8px;
+    bottom:8px;
+    background: rgba(0,0,0,0.5);
+    color:#fff;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+/* Meta inputs row (caption / alt) */
+#modal-gallery .gallery-item .meta {
+    padding: 8px;
+    display:flex;
+    gap: 8px;
+    align-items:center;
+}
+#modal-gallery .gallery-item .meta input[type="text"]{
+    font-size: 12px;
+    padding: 8px 10px;
+    background: #1C1C1C;
+    border: 1px solid #333;
+    color: #CFCFCF;
+    border-radius: 10px;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+#modal-gallery .gallery-item .meta input[type="text"]::placeholder {
+    color: #777;
+}
+#modal-gallery .gallery-item .meta input[type="text"]:focus {
+    box-shadow: 0 0 0 3px rgba(80,80,80,0.12);
+    border-color: #4a4a4a;
+}
+
+/* Highlight cover image */
+#modal-gallery .gallery-item.is-cover {
+    box-shadow: 0 0 0 3px rgba(255,215,70,0.09);
+    border: 1px solid rgba(255,215,70,0.12);
+}
+
+/* Progress */
+#modal-gallery #gallery-progress { margin: 8px 6px 0 6px; }
+#modal-gallery progress {
+    width: 100%;
+    height: 8px;
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #1a1a1a;
+    border: 1px solid rgba(255,255,255,0.02);
+}
+#modal-gallery progress::-webkit-progress-bar { background: #181818; }
+#modal-gallery progress::-webkit-progress-value { background: linear-gradient(90deg,#D0D0D0,#C0C0C0); }
+
+/* Buttons area reuse project styles but slightly tweak */
+#modal-gallery .button-container {
+    display:flex;
+    gap:10px;
+    justify-content: center;
+    padding: 10px 6px 16px 6px;
+}
+
+/* Responsive */
+@media (max-width: 720px) {
+    #modal-gallery .gallery-previews { grid-template-columns: repeat(2, 1fr); }
+    #modal-gallery .gallery-item { min-height: 130px; }
+}
+@media (max-width: 420px) {
+    #modal-gallery .gallery-previews { grid-template-columns: repeat(1, 1fr); }
+    #modal-gallery .gallery-item .thumb { height: 160px; }
+    #modal-gallery .gallery-item { min-height: auto; }
+}
+
+/* Accessibility focus */
+#modal-gallery button:focus, #modal-gallery input:focus {
+    outline: 3px solid rgba(255,255,255,0.04);
+    outline-offset: 2px;
+}
+
+/* make thumbnails crisp on retina */
+#modal-gallery img {
+    image-rendering: -webkit-optimize-contrast;
+    -webkit-font-smoothing: antialiased;
+}

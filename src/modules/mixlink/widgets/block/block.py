@@ -1,3 +1,4 @@
+import io
 import os
 import json
 import uuid
@@ -12,12 +13,71 @@ from fastapi import APIRouter, Body, File, Form, Request, HTTPException, UploadF
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
+import aiofiles
+import os
+import uuid
+import json
+import logging
+from typing import List, Optional, Dict, Any
+from fastapi import Form, File, UploadFile
+from starlette.concurrency import run_in_threadpool
+from PIL import Image
+
 # Размеры блоков (пока не используется в коде, но оставляем для будущего)
 SIZE_MAP = {"large": (1520, 720), "small": (360, 360),}
 
 # Папка для сохранения изображений
 UPLOAD_DIR = ".uploads/business"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+THUMB_SIZE = (360, 240)
+WEBP_QUALITY = 85
+
+async def _save_image_bytes_to_files(raw_bytes: bytes, basename: str, upload_dir: str):
+    """
+    Сохраняет исходный файл + генерирует webp и thumbnail.
+    Возвращает (url, thumb_url)
+    """
+    def process():
+        try:
+            img = Image.open(io.BytesIO(raw_bytes))
+            if img.mode != "RGB":
+                img = img.convert("RGB")
+            # main webp (resized if huge)
+            maxw = 1920
+            if img.width > maxw:
+                ratio = maxw / img.width
+                img_resized = img.resize((int(img.width * ratio), int(img.height * ratio)), Image.LANCZOS)
+            else:
+                img_resized = img
+
+            main_buf = io.BytesIO()
+            img_resized.save(main_buf, format="WEBP", quality=WEBP_QUALITY, method=6)
+            main_buf.seek(0)
+
+            # thumb
+            thumb = img_resized.copy()
+            thumb.thumbnail(THUMB_SIZE, Image.LANCZOS)
+            thumb_buf = io.BytesIO()
+            thumb.save(thumb_buf, format="WEBP", quality=70, method=6)
+            thumb_buf.seek(0)
+
+            return main_buf.read(), thumb_buf.read()
+        except Exception as e:
+            logging.exception("[image process] failed")
+            raise
+
+    main_bytes, thumb_bytes = await run_in_threadpool(process)
+    # write files
+    main_name = f"{basename}.webp"
+    thumb_name = f"{basename}_thumb.webp"
+    main_path = os.path.join(UPLOAD_DIR, main_name)
+    thumb_path = os.path.join(UPLOAD_DIR, thumb_name)
+    async with aiofiles.open(main_path, "wb") as f:
+        await f.write(main_bytes)
+    async with aiofiles.open(thumb_path, "wb") as f:
+        await f.write(thumb_bytes)
+    return f"/uploads_business/{main_name}", f"/uploads_business/{thumb_name}"
 
 def extract_youtube_id(url: str) -> Optional[str]:
     parsed = urlparse(url)
@@ -216,6 +276,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
 
 
         
+
     @mix_link.post("/mixlink/save_gallery")
     async def save_gallery(
         request: Request,
@@ -223,16 +284,15 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         existing_images: Optional[str] = Form("[]"),
         order: Optional[str] = Form(None),
         cover_index: Optional[str] = Form(None),
+        new_images_meta: Optional[str] = Form("[]"),
         images: List[UploadFile] = File(None),
         current_user: dict = Depends(get_current_entity)
     ):
         """
-        Сохранение галереи. Параметры:
-        - block_id (optional) — редактирование
-        - existing_images — JSON array [{id, url, is_cover}]
-        - images — новые файлы (могут быть несколько)
-        - order — JSON array текущего порядка (смешанные id/null)
-        - cover_index — индекс в итоговом порядке, который должен быть основным
+        Улучшённый save_gallery:
+        - existing_images: JSON [{id, url, is_cover, caption, alt}]
+        - new_images_meta: JSON [{filename, is_cover, caption, alt}] aligned with uploaded images order
+        - images: files[] (multipart)
         """
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
@@ -240,15 +300,15 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
 
         mxr = current_user["mxr"]
 
-        # Получаем блоки
+        # get blocks
         row = await db_conn.execute_query("SELECT blocks FROM mxr.mixlink WHERE mxr = $1", (mxr,))
         raw = row[0].get("blocks") if row else None
         try:
             blocks = json.loads(raw) if raw else []
-        except json.JSONDecodeError:
+        except Exception:
             blocks = []
 
-        # Найти или создать блок
+        # find or create block
         if block_id:
             block = next((b for b in blocks if b.get("id") == block_id), None)
             if not block:
@@ -259,43 +319,80 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             block = {"id": str(uuid.uuid4()), "type": "gallery", "order": max_order + 1, "images": []}
             blocks.append(block)
 
-        # Парсим существующие метаданные (которые клиент прислал как retained)
+        # parse inputs
         try:
             kept = json.loads(existing_images or "[]")
-        except json.JSONDecodeError:
+        except Exception:
             kept = []
 
-        # Сначала создаём финальный список, в котором сначала идут элементы из order,
-        # но так как client отправляет order как список id/null, мы пройдём по image slot-ам
-        # Более простая логика: возьмём kept (с url/id/is_cover), затем добавим новые файлы в конец.
-        final_images = []
+        try:
+            new_meta = json.loads(new_images_meta or "[]")
+        except Exception:
+            new_meta = []
 
-        # 1) добавляем kept в том порядке, в котором пришли
+        # Build final_images preserving order param if provided
+        final_images: List[Dict[str, Any]] = []
+
+        # Add kept images in the order client sent (kept array assumed already in current order)
         for k in kept:
             final_images.append({
                 "id": k.get("id") or str(uuid.uuid4()),
                 "url": k.get("url"),
-                "is_cover": bool(k.get("is_cover", False))
+                "thumb_url": k.get("thumb_url") or k.get("url"),
+                "is_cover": bool(k.get("is_cover", False)),
+                "caption": k.get("caption", "") or "",
+                "alt": k.get("alt", "") or ""
             })
 
-        # 2) сохраняем новые файлы (images) и добавляем
+        # Save new uploaded files (images) aligned with new_meta
+        # images may be None
         if images:
-            for up in images:
+            for idx, up in enumerate(images):
                 if up and up.filename:
                     raw_bytes = await up.read()
-                    orig_ext = os.path.splitext(up.filename)[1] or ".webp"
-                    filename = f"gallery_{mxr}_{uuid.uuid4().hex}{orig_ext}"
-                    save_path = os.path.join(UPLOAD_DIR, filename)
-                    async with aiofiles.open(save_path, "wb") as f:
-                        await f.write(raw_bytes)
-                    url = f"/uploads_business/{filename}"
+                    base = f"gallery_{mxr}_{uuid.uuid4().hex}"
+                    try:
+                        url, thumb = await _save_image_bytes_to_files(raw_bytes, base, UPLOAD_DIR)
+                    except Exception as e:
+                        logging.error(f"[save_gallery] Ошибка обработки изображения: {e}")
+                        raise HTTPException(status_code=500, detail="Ошибка при обработке изображения")
+
+                    meta = new_meta[idx] if idx < len(new_meta) else {}
                     final_images.append({
                         "id": str(uuid.uuid4()),
                         "url": url,
-                        "is_cover": False
+                        "thumb_url": thumb,
+                        "is_cover": bool(meta.get("is_cover", False)),
+                        "caption": meta.get("caption", "") or "",
+                        "alt": meta.get("alt", "") or ""
                     })
 
-        # 3) если cover_index указан — расставим флаг
+        # If order param provided — reorder final_images: order is list of ids or null placeholders;
+        if order:
+            try:
+                desired = json.loads(order)
+                # build map id->image (for images without id use the next new ones in sequence)
+                id_map = {im.get("id"): im for im in final_images if im.get("id")}
+                # for items in desired, if id exists use it, else take next unmatched from final_images
+                result = []
+                used_ids = set()
+                next_unmatched = [im for im in final_images if im.get("id") is None]
+                for slot in desired:
+                    if slot and slot in id_map and slot not in used_ids:
+                        result.append(id_map[slot])
+                        used_ids.add(slot)
+                    else:
+                        if next_unmatched:
+                            result.append(next_unmatched.pop(0))
+                # append remaining
+                for im in final_images:
+                    if im.get("id") not in used_ids and im not in result:
+                        result.append(im)
+                final_images = result
+            except Exception:
+                pass
+
+        # apply cover_index if provided
         try:
             cidx = int(cover_index) if cover_index is not None else None
         except Exception:
@@ -305,14 +402,13 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             im["order"] = idx
             im["is_cover"] = (idx == cidx) if cidx is not None else bool(im.get("is_cover", False))
 
-        # если ни один не отмечен - берем первый
         if not any(i.get("is_cover") for i in final_images) and final_images:
             final_images[0]["is_cover"] = True
 
-        # Обновляем block
+        # update block
         block["images"] = final_images
 
-        # Сохраняем обратно в БД
+        # save blocks to db
         try:
             await db_conn.execute_query("""
                 UPDATE mxr.mixlink
@@ -324,3 +420,64 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")
 
         return {"block": block}
+
+
+    @mix_link.delete("/mixlink/delete_gallery_image")
+    async def delete_gallery_image(request: Request, payload: Dict[str, str] = Body(...), current_user: dict = Depends(get_current_entity)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь пожалуйста"
+            return RedirectResponse(url="/login", status_code=303)
+
+        mxr = current_user.get("mxr")
+        image_id = payload.get("image_id")
+        block_id = payload.get("block_id")
+        if not image_id or not block_id:
+            raise HTTPException(status_code=400, detail="image_id и block_id обязательны")
+
+        row = await db_conn.execute_query("SELECT blocks FROM mxr.mixlink WHERE mxr = $1", (mxr,))
+        raw = row[0].get("blocks") if row else None
+        try:
+            blocks = json.loads(raw) if raw else []
+        except Exception:
+            blocks = []
+
+        block = next((b for b in blocks if b.get("id") == block_id), None)
+        if not block:
+            raise HTTPException(status_code=404, detail="Блок не найден")
+
+        imgs = block.get("images", [])
+        target = next((i for i in imgs if i.get("id") == image_id), None)
+        if not target:
+            raise HTTPException(status_code=404, detail="Изображение не найдено")
+
+        # удаляем файлы с диска (если лежат в UPLOAD_DIR и путь начинается с /uploads_business/)
+        try:
+            for key in ("url","thumb_url"):
+                p = target.get(key)
+                if p and p.startswith("/uploads_business/"):
+                    fp = os.path.join(UPLOAD_DIR, os.path.basename(p))
+                    try:
+                        os.remove(fp)
+                    except Exception:
+                        logging.warning(f"Не удалось удалить файл {fp}")
+        except Exception as e:
+            logging.warning(f"[delete_gallery_image] file delete error: {e}")
+
+        imgs.remove(target)
+        # reindex orders
+        for idx, im in enumerate(sorted(imgs, key=lambda x: x.get("order", 0))):
+            im["order"] = idx
+
+        # if no cover left -> set first
+        if imgs and not any(i.get("is_cover") for i in imgs):
+            imgs[0]["is_cover"] = True
+
+        block["images"] = imgs
+
+        try:
+            await db_conn.execute_query("UPDATE mxr.mixlink SET blocks = $2 WHERE mxr = $1", (mxr, json.dumps(blocks)), fetch=False)
+        except Exception as e:
+            logging.error(f"[delete_gallery_image] Ошибка при обновлении blocks: {e}")
+            raise HTTPException(status_code=500, detail="Ошибка при сохранении")
+
+        return {"status":"ok"}

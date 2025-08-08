@@ -1,301 +1,287 @@
+// widgets/gallery/gallery.js (исправленная версия)
 import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveGallery } from '/mixlink/widgets/block/siteManager.js';
-/* Sortable уже подключён в main.html; используем глобально Sortable */
+import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/modular/sortable.esm.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-  const container = document.querySelector('.widget-container');
-  const modal = document.getElementById('modal-gallery');
-  if (!modal) return;
+    const container = document.querySelector('.widget-container');
+    const modal = document.getElementById('modal-gallery');
+    if (!modal) return;
 
-  const form = document.getElementById('gallery-form');
-  const fileInput = document.getElementById('gallery-files-input');
-  const addFilesBtn = document.getElementById('gallery-add-files');
-  const previews = document.getElementById('gallery-previews');
-  const blockIdInput = document.getElementById('gallery-block-id');
-  const existingImagesInput = document.getElementById('gallery-existing-images');
-  const saveBtn = document.getElementById('save-gallery-button');
-  const deleteBtn = document.getElementById('delete-gallery-button');
+    const form = document.getElementById('gallery-form');
+    const fileInput = document.getElementById('gallery-files-input');
+    const addFilesBtn = document.getElementById('gallery-add-files');
+    const previews = document.getElementById('gallery-previews');
+    const blockIdInput = document.getElementById('gallery-block-id');
+    const saveBtn = document.getElementById('save-gallery-button');
+    const deleteBtn = document.getElementById('delete-gallery-button');
+    const progressWrap = document.getElementById('gallery-progress');
+    const progressBar = document.getElementById('gallery-progress-bar');
+    const progressText = document.getElementById('gallery-progress-text');
 
-  let controller = new AbortController();
-  let isSaving = false;
-  const MAX_FILES = 10;
-  const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+    let controller = new AbortController();
+    let isSaving = false;
 
-  // internal state: images array in current order:
-  // { tempId, id?, url, file?, isNew, isCover, caption, alt, uploadingProgress }
-  let images = [];
+    // state: array of { tempId, id?, url, file?, isNew, isCover, caption, alt }
+    let images = [];
 
-  function uid() { return Math.random().toString(36).slice(2,9); }
+    // single Sortable instance (created when needed)
+    let sortableInstance = null;
 
-  function resetForm() {
-    controller = new AbortController();
-    images = [];
-    previews.innerHTML = '';
-    existingImagesInput.value = '[]';
-    blockIdInput.value = '';
-    deleteBtn.style.display = 'none';
-  }
+    function uid(prefix='id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
 
-  function makeCard(it) {
-    const card = document.createElement('div');
-    card.className = 'gallery-item';
-    card.dataset.tempId = it.tempId;
+    function resetForm() {
+        // abort any inflight work for previous modal
+        try { controller.abort(); } catch (e) {}
+        controller = new AbortController();
 
-    const img = document.createElement('img');
-    img.src = it.url;
-    card.appendChild(img);
-
-    const drag = document.createElement('div');
-    drag.className = 'drag-handle';
-    drag.textContent = '⋮⋮';
-    card.appendChild(drag);
-
-    const actions = document.createElement('div');
-    actions.className = 'item-actions';
-
-    const star = document.createElement('button');
-    star.type = 'button';
-    star.className = 'star';
-    star.title = 'Сделать основным';
-    star.innerHTML = it.isCover ? '★' : '☆';
-    star.addEventListener('click', () => {
-      images.forEach(i => i.isCover = (i.tempId === it.tempId));
-      render();
-    });
-
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'remove';
-    remove.title = 'Удалить';
-    remove.textContent = '✖';
-    remove.addEventListener('click', () => {
-      images = images.filter(x => x.tempId !== it.tempId);
-      render();
-    });
-
-    actions.appendChild(star);
-    actions.appendChild(remove);
-    card.appendChild(actions);
-
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    const captionInput = document.createElement('input');
-    captionInput.type = 'text';
-    captionInput.placeholder = 'Подпись (caption)';
-    captionInput.value = it.caption || '';
-    captionInput.style.flex = '1';
-    captionInput.addEventListener('input', (e) => {
-      it.caption = e.target.value;
-    });
-
-    const altInput = document.createElement('input');
-    altInput.type = 'text';
-    altInput.placeholder = 'alt';
-    altInput.value = it.alt || '';
-    altInput.style.width = '80px';
-    altInput.addEventListener('input', (e) => {
-      it.alt = e.target.value;
-    });
-
-    meta.appendChild(captionInput);
-    meta.appendChild(altInput);
-    card.appendChild(meta);
-
-    if (it.isCover) {
-      const badge = document.createElement('div');
-      badge.className = 'cover-badge';
-      badge.textContent = 'Основное';
-      card.appendChild(badge);
-    }
-
-    const progress = document.createElement('div');
-    progress.className = 'progress-bar';
-    progress.style.width = (it.uploadingProgress || 0) + '%';
-    card.appendChild(progress);
-
-    return card;
-  }
-
-  function render() {
-    previews.innerHTML = '';
-    images.forEach(it => previews.appendChild(makeCard(it)));
-
-    // reinit sortable
-    if (window.Sortable) {
-      Sortable.create(previews, {
-        animation: 150,
-        handle: '.drag-handle',
-        onEnd: () => {
-          const order = Array.from(previews.children).map(c => c.dataset.tempId);
-          images = order.map(id => images.find(i => i.tempId === id));
+        images = [];
+        previews.innerHTML = '';
+        blockIdInput.value = '';
+        deleteBtn.style.display = 'none';
+        progressWrap.style.display = 'none';
+        progressBar.value = 0;
+        progressText.textContent = '';
+        isSaving = false;
+        if (sortableInstance) {
+            // destroy sortable to avoid duplicates (Sortable.destroy exists)
+            try { sortableInstance.destroy(); } catch (e) {}
+            sortableInstance = null;
         }
-      });
-    }
-  }
-
-  function populateFromWidget(widget) {
-    resetForm();
-    blockIdInput.value = widget.dataset.id || '';
-    deleteBtn.style.display = widget.dataset.id ? 'block' : 'none';
-
-    const existing = widget.dataset.images ? JSON.parse(widget.dataset.images) : []; // [{id,url,is_cover,caption,alt}]
-    existing.forEach((it, idx) => {
-      images.push({
-        tempId: `existing-${uid()}`,
-        id: it.id || null,
-        url: it.url,
-        isNew: false,
-        isCover: Boolean(it.is_cover),
-        caption: it.caption || '',
-        alt: it.alt || ''
-      });
-    });
-
-    if (!images.some(i => i.isCover) && images.length) images[0].isCover = true;
-    render();
-    openModal(modal);
-  }
-
-  container.addEventListener('click', (e) => {
-    const widget = e.target.closest('.widget[data-type="gallery"]');
-    if (!widget) return;
-    const opened = document.querySelector(".modal-wrapper.active");
-    if (opened) closeModal(opened);
-
-    if (widget.dataset.id) {
-      populateFromWidget(widget);
-    } else {
-      resetForm();
-      openModal(modal);
-    }
-  });
-
-  registerModalCloseHandlers(modal, resetForm, controller);
-
-  addFilesBtn.addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', () => {
-    const files = Array.from(fileInput.files || []);
-    const currentCount = images.length;
-    if (currentCount + files.length > MAX_FILES) {
-      showNotification(`Максимум ${MAX_FILES} файлов`);
-      return;
     }
 
-    files.forEach(f => {
-      if (f.size > MAX_SIZE) {
-        showNotification(`Файл ${f.name} слишком большой (max ${MAX_SIZE/1024/1024}MB)`);
-        return;
-      }
-      const tempId = `new-${uid()}`;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        images.push({
-          tempId,
-          file: f,
-          url: ev.target.result,
-          isNew: true,
-          isCover: images.length === 0,
-          caption: '',
-          alt: '',
-          uploadingProgress: 0
+    function ensureSortable() {
+        if (sortableInstance) return;
+        sortableInstance = Sortable.create(previews, {
+            animation: 200,
+            handle: '.drag-handle',
+            onEnd: () => {
+                const order = Array.from(previews.children).map(c => c.dataset.tempId);
+                images = order.map(id => images.find(i => i.tempId === id));
+            }
         });
-        render();
-      };
-      reader.readAsDataURL(f);
+    }
+
+    function makePreviewCard(item) {
+        const card = document.createElement('div');
+        card.className = 'gallery-item';
+        card.dataset.tempId = item.tempId;
+        if (item.isCover) card.classList.add('is-cover');
+
+        const thumb = document.createElement('div'); thumb.className = 'thumb';
+        const img = document.createElement('img'); img.alt = item.alt || '';
+        img.src = item.url;
+        thumb.appendChild(img);
+        card.appendChild(thumb);
+
+        const drag = document.createElement('div'); drag.className = 'drag-handle'; drag.textContent = '⋮⋮';
+        card.appendChild(drag);
+
+        const actions = document.createElement('div'); actions.className = 'item-actions';
+        const star = document.createElement('button'); star.type='button'; star.title='Сделать основным'; star.innerHTML = item.isCover ? '★' : '☆';
+        const remove = document.createElement('button'); remove.type='button'; remove.title='Удалить'; remove.innerHTML = '✖';
+        actions.appendChild(star); actions.appendChild(remove);
+        card.appendChild(actions);
+
+        const meta = document.createElement('div'); meta.className = 'meta';
+        const caption = document.createElement('input'); caption.type='text'; caption.placeholder='Подпись (caption)'; caption.value = item.caption || '';
+        const alt = document.createElement('input'); alt.type='text'; alt.placeholder='Alt (для SEO)'; alt.value = item.alt || '';
+        meta.appendChild(caption); meta.appendChild(alt);
+        card.appendChild(meta);
+
+        if (item.isNew) {
+            const nb = document.createElement('div'); nb.className = 'new-badge'; nb.textContent = 'Новый';
+            card.appendChild(nb);
+        }
+
+        // handlers
+        star.addEventListener('click', () => {
+            images.forEach(i => i.isCover = (i.tempId === item.tempId));
+            renderPreviews();
+        });
+        remove.addEventListener('click', () => {
+            images = images.filter(i => i.tempId !== item.tempId);
+            renderPreviews();
+        });
+        caption.addEventListener('input', (e) => { const it = images.find(x=>x.tempId===item.tempId); if (it) it.caption = e.target.value; });
+        alt.addEventListener('input', (e) => { const it = images.find(x=>x.tempId===item.tempId); if (it) it.alt = e.target.value; });
+
+        return card;
+    }
+
+    function renderPreviews() {
+        previews.innerHTML = '';
+        images.forEach(item => previews.appendChild(makePreviewCard(item)));
+        ensureSortable();
+    }
+
+    function populateFromWidget(widget) {
+        resetForm();
+        blockIdInput.value = widget.dataset.id || '';
+        deleteBtn.style.display = widget.dataset.id ? 'block' : 'none';
+
+        // safe parse
+        let existing = [];
+        if (widget.dataset.images) {
+            try { existing = JSON.parse(widget.dataset.images); } catch (e) { existing = []; console.warn("gallery: invalid dataset.images JSON", e); }
+        }
+
+        existing.forEach((it, idx) => {
+            images.push({
+                tempId: uid('existing'),
+                id: it.id || null,
+                url: it.thumb_url || it.url,
+                orig_url: it.url,
+                isNew: false,
+                isCover: !!it.is_cover,
+                caption: it.caption || '',
+                alt: it.alt || ''
+            });
+        });
+
+        if (!images.some(i=>i.isCover) && images.length) images[0].isCover = true;
+        renderPreviews();
+        openModal(modal);
+    }
+
+    // click on widget
+    container.addEventListener('click', (e) => {
+        const widget = e.target.closest('.widget[data-type="gallery"]');
+        if (!widget) return;
+        const opened = document.querySelector(".modal-wrapper.active");
+        if (opened) closeModal(opened);
+
+        if (widget.dataset.id) populateFromWidget(widget);
+        else { resetForm(); openModal(modal); }
     });
 
-    fileInput.value = '';
-  });
+    registerModalCloseHandlers(modal, resetForm, controller);
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (isSaving) return;
-    if (images.length === 0) {
-      showNotification('Добавьте хотя бы одно изображение');
-      return;
-    }
-
-    isSaving = true;
-    saveBtn.disabled = true;
-    saveBtn.classList.add('disabled');
-
-    const fd = new FormData();
-    const blockId = blockIdInput.value;
-    if (blockId) fd.append('block_id', blockId);
-
-    // Build metadata arrays in current order
-    const existing_meta = [];
-    const new_meta = []; // metadata for files in same order as appended
-    const new_files = [];
-
-    images.forEach(it => {
-      if (it.isNew) {
-        new_files.push(it.file);
-        new_meta.push({ caption: it.caption || '', alt: it.alt || '', is_cover: !!it.isCover });
-      } else {
-        existing_meta.push({ id: it.id, url: it.url, caption: it.caption || '', alt: it.alt || '', is_cover: !!it.isCover });
-      }
+    addFilesBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+        const files = Array.from(fileInput.files || []);
+        files.forEach(f => {
+            const reader = new FileReader();
+            const tempId = uid('new');
+            reader.onload = (ev) => {
+                images.push({
+                    tempId,
+                    file: f,
+                    url: ev.target.result,
+                    isNew: true,
+                    isCover: images.length === 0, // первый новый — cover по умолчанию если пусто
+                    caption: '',
+                    alt: ''
+                });
+                renderPreviews();
+            };
+            reader.readAsDataURL(f);
+        });
+        // очистим input чтобы можно было добавить те же файлы снова
+        fileInput.value = '';
     });
 
-    fd.append('existing_images', JSON.stringify(existing_meta));
-    fd.append('image_meta', JSON.stringify(new_meta));
-    fd.append('order', JSON.stringify(images.map(it => it.id || null)));
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (isSaving) return;
+        if (images.length === 0) { showNotification('Добавьте хотя бы одно изображение'); return; }
 
-    // append files in same order
-    new_files.forEach(f => fd.append('images', f));
+        isSaving = true;
+        saveBtn.disabled = true; saveBtn.classList.add('disabled');
 
-    try {
-      const block = await saveGallery(modal, fd, controller.signal);
-      // update/create widget in DOM
-      let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
-      const template = container.querySelector('.widget.template[data-type="image"]') || container.querySelector('.widget.template[data-type="gallery"]');
-      if (!widgetEl) {
-        widgetEl = (template ? template.cloneNode(true) : document.createElement('div'));
-        widgetEl.classList.remove('template');
-        widgetEl.style.display = '';
-        const divider = container.querySelector('.content-divider');
-        container.insertBefore(widgetEl, divider);
-      }
+        // prepare payload
+        const fd = new FormData();
+        const blockId = blockIdInput.value;
+        if (blockId) fd.append('block_id', blockId);
 
-      widgetEl.dataset.id = block.id;
-      widgetEl.dataset.type = 'gallery';
-      widgetEl.dataset.images = JSON.stringify(block.images || []);
-      const first = (block.images && block.images.length) ? block.images[0].url : '';
-      widgetEl.style.setProperty('--bg-image', `url(${first})`);
-      widgetEl.style.backgroundImage = `url(${first})`;
-      widgetEl.style.backgroundPosition = 'center center';
-      closeModal(modal);
-      resetForm();
-    } catch (err) {
-      console.error('Ошибка сохранения галереи', err);
-    } finally {
-      isSaving = false;
-      saveBtn.disabled = false;
-      saveBtn.classList.remove('disabled');
-    }
-  });
+        // kept existing meta (in current order)
+        const existing_meta = images.filter(i => !i.isNew).map(i => ({
+            id: i.id,
+            url: i.orig_url || i.url,
+            is_cover: !!i.isCover,
+            caption: i.caption || '',
+            alt: i.alt || ''
+        }));
+        fd.append('existing_images', JSON.stringify(existing_meta));
 
-  // delete whole block
-  deleteBtn.addEventListener('click', async () => {
-    const blockId = blockIdInput.value;
-    if (!blockId) return;
-    if (!confirm('Удалить этот блок?')) return;
-    try {
-      const resp = await fetch(`/mixlink/delete_block`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: blockId })
-      });
-      if (!resp.ok) throw new Error('delete failed');
-      const el = document.querySelector(`.widget[data-id="${blockId}"]`);
-      if (el) el.remove();
-      closeModal(modal);
-      resetForm();
-    } catch (err) {
-      console.error(err);
-      showNotification('Ошибка при удалении блока');
-    }
-  });
+        // new images: append files in order and collect meta aligned
+        const new_meta = [];
+        images.filter(i => i.isNew).forEach(i => {
+            fd.append('images', i.file);
+            new_meta.push({ filename: i.file.name, is_cover: !!i.isCover, caption: i.caption || '', alt: i.alt || '' });
+        });
+        fd.append('new_images_meta', JSON.stringify(new_meta));
 
-  resetForm();
+        // final order: send ids/placeholder-null for new ones (server will reorder)
+        fd.append('order', JSON.stringify(images.map(i => i.id || null)));
+        fd.append('cover_index', String(images.findIndex(i => i.isCover)));
+
+        // show progress UI
+        progressWrap.style.display = 'block';
+        progressBar.value = 0;
+        progressText.textContent = 'Подготовка...';
+
+        try {
+            // передаём controller.signal в saveGallery
+            const block = await saveGallery(modal, fd, controller.signal, (uploaded, total) => {
+                const pct = total ? Math.round(uploaded / total * 100) : 0;
+                progressBar.value = pct;
+                progressText.textContent = `Загружено ${pct}%`;
+            });
+
+            // update/insert widget in DOM (like images.js)
+            let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
+            const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
+            if (!widgetEl) {
+                widgetEl = template ? template.cloneNode(true) : document.createElement('div');
+                widgetEl.classList.remove('template');
+                widgetEl.style.display = '';
+                widgetEl.classList.add('gallery-preview');
+                const divider = container.querySelector('.content-divider');
+                container.insertBefore(widgetEl, divider);
+            }
+
+            widgetEl.dataset.id = block.id;
+            widgetEl.dataset.type = 'gallery';
+            widgetEl.dataset.images = JSON.stringify(block.images || []);
+            // visual: use first image
+            const first = (block.images && block.images.length) ? (block.images[0].thumb_url || block.images[0].url) : '';
+            widgetEl.style.setProperty('--bg-image', `url(${first})`);
+            widgetEl.style.backgroundImage = `url(${first})`;
+            widgetEl.style.backgroundPosition = 'center center';
+
+            closeModal(modal);
+            resetForm();
+        } catch (err) {
+            console.error(err);
+            showNotification('Ошибка при сохранении галереи');
+        } finally {
+            isSaving = false;
+            saveBtn.disabled = false; saveBtn.classList.remove('disabled');
+            progressWrap.style.display = 'none';
+        }
+    });
+
+    deleteBtn.addEventListener('click', async () => {
+        const blockId = blockIdInput.value;
+        if (!blockId) return;
+        if (!confirm('Удалить этот блок галереи?')) return;
+        try {
+            const res = await fetch(`/mixlink/delete_block`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: blockId })
+            });
+            if (!res.ok) throw new Error('delete failed');
+            const el = document.querySelector(`.widget[data-id="${blockId}"]`);
+            if (el) el.remove();
+            closeModal(modal);
+            resetForm();
+        } catch (err) {
+            console.error(err);
+            showNotification('Ошибка при удалении блока');
+        }
+    });
+
+    resetForm();
 });
