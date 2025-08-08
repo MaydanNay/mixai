@@ -30,6 +30,109 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function uid(prefix='id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
 
+    // Создаёт интерфейс превью внутри widgetEl и наполняет слайдами images (массив объектов)
+    function buildGalleryPreview(widgetEl, images = []) {
+        // сохраним drag handle, если он есть (чтобы пользователь мог перетаскивать блок)
+        const dragHandle = widgetEl.querySelector('.drag-handle');
+        // очистим тело виджета (оставим dragHandle)
+        widgetEl.innerHTML = '';
+        if (dragHandle) widgetEl.appendChild(dragHandle);
+
+        // root-структура
+        const inner = document.createElement('div');
+        inner.className = 'gallery-inner';
+
+        const track = document.createElement('div');
+        track.className = 'gallery-track';
+        inner.appendChild(track);
+        widgetEl.appendChild(inner);
+
+        // стрелки
+        const left = document.createElement('button');
+        left.className = 'gallery-arrow left';
+        left.type = 'button';
+        left.innerHTML = '◀';
+        widgetEl.appendChild(left);
+
+        const right = document.createElement('button');
+        right.className = 'gallery-arrow right';
+        right.type = 'button';
+        right.innerHTML = '▶';
+        widgetEl.appendChild(right);
+
+        // dots
+        const dotsWrap = document.createElement('div');
+        dotsWrap.className = 'gallery-dots';
+        widgetEl.appendChild(dotsWrap);
+
+        // наполняем слайдами
+        images.forEach((it, idx) => {
+            const slide = document.createElement('div');
+            slide.className = 'gallery-slide';
+            // поддержка разных полей от сервера
+            const url = it.thumb_url || it.url || it.image || it.path || '';
+            if (url) slide.style.backgroundImage = `url(${url})`;
+            // добавим data-index
+            slide.dataset.index = String(idx);
+            track.appendChild(slide);
+
+            // dot
+            const dot = document.createElement('button');
+            dot.className = 'gallery-dot';
+            dot.type = 'button';
+            dot.dataset.index = String(idx);
+            dotsWrap.appendChild(dot);
+
+            // клик на dot — промотать к слайду
+            dot.addEventListener('click', () => {
+                const slideWidth = slide.getBoundingClientRect().width + 14; // gap
+                track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: 'smooth' });
+            });
+        });
+
+        // выставим классы
+        if (images.length === 0) widgetEl.classList.remove('has-images'); else widgetEl.classList.add('has-images');
+
+        // helper: обновляем active dot при скролле
+        let ticking = false;
+        function updateActive() {
+            if (!track.firstElementChild) return;
+            const children = Array.from(track.children);
+            // выбрать ближайший к центру видимой области
+            const center = track.scrollLeft + track.clientWidth / 2;
+            let best = 0, bestDiff = Infinity;
+            children.forEach((ch, i) => {
+                const rectLeft = ch.offsetLeft;
+                const rectCenter = rectLeft + ch.clientWidth / 2;
+                const diff = Math.abs(rectCenter - center);
+                if (diff < bestDiff) { bestDiff = diff; best = i; }
+            });
+            // активируем dot
+            dotsWrap.querySelectorAll('.gallery-dot').forEach((d, i) => d.classList.toggle('active', i === best));
+        }
+
+        track.addEventListener('scroll', () => {
+            if (!ticking) {
+                window.requestAnimationFrame(() => { updateActive(); ticking = false; });
+                ticking = true;
+            }
+        });
+
+        // стрелки скроллят на ширину одного слайда (приближённо)
+        function scrollByDir(dir = 1) {
+            const first = track.querySelector('.gallery-slide');
+            if (!first) return;
+            const step = Math.round(first.getBoundingClientRect().width + 14);
+            track.scrollBy({ left: dir * step, behavior: 'smooth' });
+        }
+        left.addEventListener('click', () => scrollByDir(-1));
+        right.addEventListener('click', () => scrollByDir(1));
+
+        // изначально активируем
+        setTimeout(() => updateActive(), 120);
+    }
+
+
     function resetForm() {
         // abort any inflight work for previous modal
         try { controller.abort(); } catch (e) {}
@@ -284,23 +387,8 @@ document.addEventListener('DOMContentLoaded', () => {
             widgetEl.dataset.type = 'gallery';
             widgetEl.dataset.images = JSON.stringify(block.images || []);
 
-            // Choose first image robustly (support thumb_url/url/image)
-            const first = (block.images && block.images.length)
-                ? (block.images[0].thumb_url || block.images[0].url || block.images[0].image || '')
-                : '';
-
-            if (first) {
-                widgetEl.style.setProperty('--bg-image', `url(${first})`);
-                widgetEl.style.backgroundImage = `url(${first})`;
-                // try to use bg_position if present on block or image object
-                const bgpos = (block.bg_position) || ((block.images && block.images[0] && block.images[0].bg_position) || 'center center');
-                widgetEl.style.backgroundPosition = bgpos;
-            } else {
-                // no image — clear background so template placeholder won't be visually wrong
-                widgetEl.style.removeProperty('--bg-image');
-                widgetEl.style.backgroundImage = '';
-            }
-
+            // формируем горизонтальную превью-галерею внутри виджета
+            buildGalleryPreview(widgetEl, block.images || []);
             closeModal(modal);
             resetForm();
         } catch (err) {
@@ -333,6 +421,16 @@ document.addEventListener('DOMContentLoaded', () => {
             showNotification('Ошибка при удалении блока');
         }
     });
-
     resetForm();
+    
+    // при загрузке: визуализировать все существующие виджеты-галереи
+    document.querySelectorAll('.widget[data-type="gallery"]').forEach(w => {
+        try {
+            const raw = w.dataset.images || '[]';
+            const arr = JSON.parse(raw);
+            buildGalleryPreview(w, Array.isArray(arr) ? arr : []);
+        } catch (e) {
+            console.warn('gallery: cannot parse dataset.images', e);
+        }
+    });
 });

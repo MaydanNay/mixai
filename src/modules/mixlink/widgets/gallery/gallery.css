@@ -251,3 +251,111 @@
     image-rendering: -webkit-optimize-contrast;
     -webkit-font-smoothing: antialiased;
 }
+
+/* ---------------- Gallery horizontal preview (project style) ---------------- */
+
+.widget[data-type="gallery"],
+.widget.gallery-preview {
+  /* делаем виджет "в длину" — высоту можно настроить */
+  height: 220px;
+  min-height: 160px;
+  border-radius: 16px;
+  overflow: visible; /* чтобы стрелки не обрезались */
+  background: none; /* фон внутри будет у слайдов */
+  position: relative;
+}
+
+/* Внутренняя обёртка и трек */
+.widget .gallery-inner {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 48px; /* отступы слева/справа чтобы стрелки не перекрывали */
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.widget .gallery-track {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+}
+
+/* Одна карточка внутри галереи (мини-виджет) */
+.widget .gallery-slide {
+  flex: 0 0 64%;          /* ширина слайда — 64% от контейнера; на мобилке станет 80% */
+  max-width: 64%;
+  height: calc(100% - 24px);
+  background-size: cover;
+  background-position: center;
+  border-radius: 12px;
+  scroll-snap-align: center;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+  transition: transform .18s ease;
+}
+
+/* немного масштаб при ховере */
+.widget .gallery-slide:hover {
+  transform: translateY(-6px);
+}
+
+/* маленькие моб. экраны — показываем один слайд */
+@media (max-width: 480px) {
+  .widget .gallery-slide { flex: 0 0 90%; max-width: 90%; }
+  .widget .gallery-inner { padding: 10px 18px; }
+}
+
+/* Стрелки */
+.widget .gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor: pointer;
+  z-index: 30;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  background: rgba(20,20,20,0.7);
+  color: #fff;
+  border: none;
+}
+.widget .gallery-arrow.left { left: 10px; }
+.widget .gallery-arrow.right { right: 10px; }
+.widget .gallery-arrow:hover { transform: translateY(-50%) scale(1.05); background: rgba(30,30,30,0.85); }
+
+/* Dots (индикаторы страницы) */
+.widget .gallery-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display:flex;
+  gap: 8px;
+  z-index: 40;
+}
+.widget .gallery-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  transition: background .15s, transform .15s;
+  cursor: pointer;
+}
+.widget .gallery-dot.active { background: rgba(207,207,207,0.95); transform: scale(1.15); }
+
+/* если в виджете нет картинок — показываем аккуратно placeholder */
+.widget[data-type="gallery"]:not(.has-images) .gallery-inner {
+  align-items: center;
+  justify-content: center;
+}

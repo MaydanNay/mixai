@@ -214,6 +214,7 @@
                         </div>
                     </div>
 
+
                     <!-- Блоки -->
                     {% if blocks %}
                         {% for block in blocks %}
@@ -229,6 +230,13 @@
                                     <span class="drag-handle">⋮⋮</span>
                                     <div class="text-title-public">{{ block.title }}</div>
                                     <div class="text-description-public">{{ block.description }}</div>
+                                </div>
+                            {% elif block.type == "gallery" %}
+                                <div class="widget {{ block.size }} gallery-preview" 
+                                    data-type="gallery"
+                                    data-id="{{ block.id }}"
+                                    data-images='{{ block.images | tojson | safe }}'>
+                                    <span class="drag-handle">⋮⋮</span>
                                 </div>
                             {% elif block.type == "youtube" %}
                                 <div class="widget youtube-widget"
