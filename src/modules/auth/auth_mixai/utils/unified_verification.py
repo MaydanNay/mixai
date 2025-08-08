@@ -50,7 +50,6 @@ async def _do_refresh(response: Response, refresh_token: str) -> Dict:
         "active_role": role,
         "accounts": old["accounts"]
     }
-    logging.info(f"🔄 New payload for tokens: {new_payload}")
 
     # Создаём и сохраняем новые токены
     new_access = create_access_token(new_payload)
@@ -184,11 +183,10 @@ async def get_current_entity(
     entity["active_role"] = role
     entity["personal_accounts"] = personal_accounts
     entity["business_accounts"] = business_accounts
-    logging.info(f"[ПРОВЕРКА] {role}: {json.dumps(entity, ensure_ascii=False, default=str)}")
+    # logging.info(f"[ПРОВЕРКА] {role}: {json.dumps(entity, ensure_ascii=False, default=str)}")
     
     return entity
 
-# Полезный optional вариант
 async def get_optional_entity(
     response: Response, access_token: Optional[str] = Cookie(None), refresh_token: Optional[str] = Cookie(None),
 ) -> Optional[Dict]:
