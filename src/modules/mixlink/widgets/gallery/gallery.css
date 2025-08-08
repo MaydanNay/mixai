@@ -256,24 +256,24 @@
 
 .widget[data-type="gallery"],
 .widget.gallery-preview {
-  /* делаем виджет "в длину" — высоту можно настроить */
-  height: 220px;
-  min-height: 160px;
-  border-radius: 16px;
-  overflow: visible; /* чтобы стрелки не обрезались */
-  background: none; /* фон внутри будет у слайдов */
-  position: relative;
+    width: 100%;
+    height: 220px;
+    min-height: 160px;
+    border-radius: 16px;
+    overflow: visible; /* чтобы стрелки не обрезались */
+    background: none; /* фон внутри будет у слайдов */
+    position: relative;
 }
 
 /* Внутренняя обёртка и трек */
 .widget .gallery-inner {
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 12px 48px; /* отступы слева/справа чтобы стрелки не перекрывали */
-  display: flex;
-  align-items: center;
-  overflow: hidden;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 10px 20px; /* отступы слева/справа чтобы стрелки не перекрывали */
+    display: flex;
+    align-items: center;
+    overflow: hidden;
 }
 
 .widget .gallery-track {
@@ -317,9 +317,9 @@
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
+  width: 25px;
+  height: 50px;
+  border-radius: 7px;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -330,8 +330,8 @@
   color: #fff;
   border: none;
 }
-.widget .gallery-arrow.left { left: 10px; }
-.widget .gallery-arrow.right { right: 10px; }
+.widget .gallery-arrow.left { left: 0px; }
+.widget .gallery-arrow.right { right: 0px; }
 .widget .gallery-arrow:hover { transform: translateY(-50%) scale(1.05); background: rgba(30,30,30,0.85); }
 
 /* Dots (индикаторы страницы) */
@@ -345,12 +345,13 @@
   z-index: 40;
 }
 .widget .gallery-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+  width: 15px;
+  height: 5px;
+  border-radius: 100px;
   background: rgba(255,255,255,0.12);
   transition: background .15s, transform .15s;
   cursor: pointer;
+  border: none;
 }
 .widget .gallery-dot.active { background: rgba(207,207,207,0.95); transform: scale(1.15); }
 
