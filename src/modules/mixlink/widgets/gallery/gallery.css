@@ -62,8 +62,8 @@
 
 /* Grid of previews */
 #modal-gallery .gallery-previews {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    display: flex;
+    justify-content: space-evenly;
     gap: 12px;
     padding: 12px;
     align-items: start;
