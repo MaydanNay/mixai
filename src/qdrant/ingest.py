@@ -97,10 +97,19 @@ async def insert_qdrant(
         return
 
     # Отфильтровываем слишком короткие чанки
-    filtered = [(m, t) for m, t in zip(all_meta, all_texts) if len(t.split()) >= chunk_min_words]
-    if not filtered:
-       logging.info("[ingest.py] Нет чанков нужной длины, выходим")
-       return
+    # filtered = [(m, t) for m, t in zip(all_meta, all_texts) if len(t.split()) >= chunk_min_words]
+    # if not filtered:
+    #    logging.info("[ingest.py] Нет чанков нужной длины, выходим")
+    #    return
+    # all_meta, all_texts = zip(*filtered)
+
+    filtered = []
+    for m, t in zip(all_meta, all_texts):
+        if len(t.split()) >= chunk_min_words:
+            filtered.append((m, t))
+        else:
+            # всё равно сохраняем короткие описания
+            filtered.append((m, t))
     all_meta, all_texts = zip(*filtered)
 
     # Генерируем sparse эмбеддинги асинхронно
