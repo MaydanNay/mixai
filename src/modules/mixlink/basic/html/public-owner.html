@@ -138,6 +138,13 @@
                                     <div class="youtube-placeholder-widget">Видео не задано</div>
                                 {% endif %}
                             </div>
+                        {% elif block.type == "gallery" %}
+                            <div class="widget gallery-preview {{ block.size }}"
+                                data-type="gallery"
+                                data-id="{{ block.id }}"
+                                data-images='{{ block.images | tojson | safe }}'
+                                role="region" aria-label="Галерея">
+                            </div>
                         {% else %}
                             {% if block.url %}
                                 <a href="{{ block.url }}"
@@ -309,4 +316,112 @@
     </script>
     <script src="/mixlink/widgets/youtube/youtube.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+        // Создаёт превью-галерею внутри widgetEl, images — массив объектов { url | thumb_url | image | path }
+        function createGalleryPreview(widgetEl, images = []) {
+            // очистим
+            widgetEl.innerHTML = '';
+
+            // wrapper
+            const inner = document.createElement('div');
+            inner.className = 'gallery-inner';
+
+            const track = document.createElement('div');
+            track.className = 'gallery-track';
+            inner.appendChild(track);
+            widgetEl.appendChild(inner);
+
+            // arrows
+            const left = document.createElement('button');
+            left.className = 'gallery-arrow left';
+            left.type = 'button';
+            left.setAttribute('aria-label', 'Назад');
+            left.innerHTML = '◀';
+            widgetEl.appendChild(left);
+
+            const right = document.createElement('button');
+            right.className = 'gallery-arrow right';
+            right.type = 'button';
+            right.setAttribute('aria-label', 'Вперед');
+            right.innerHTML = '▶';
+            widgetEl.appendChild(right);
+
+            // dots
+            const dotsWrap = document.createElement('div');
+            dotsWrap.className = 'gallery-dots';
+            widgetEl.appendChild(dotsWrap);
+
+            // slides
+            images.forEach((it, idx) => {
+            const slide = document.createElement('div');
+            slide.className = 'gallery-slide';
+            const url = it.thumb_url || it.url || it.image || it.path || '';
+            if (url) slide.style.backgroundImage = `url(${url})`;
+            slide.dataset.index = String(idx);
+            track.appendChild(slide);
+
+            const dot = document.createElement('button');
+            dot.className = 'gallery-dot';
+            dot.type = 'button';
+            dot.dataset.index = String(idx);
+            dotsWrap.appendChild(dot);
+
+            dot.addEventListener('click', () => {
+                track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: 'smooth' });
+            });
+            });
+
+            // helper: update active dot
+            function updateActive() {
+            const children = Array.from(track.children);
+            if (!children.length) return;
+            const center = track.scrollLeft + track.clientWidth / 2;
+            let best = 0, bestDiff = Infinity;
+            children.forEach((ch, i) => {
+                const rectLeft = ch.offsetLeft;
+                const rectCenter = rectLeft + ch.clientWidth / 2;
+                const diff = Math.abs(rectCenter - center);
+                if (diff < bestDiff) { bestDiff = diff; best = i; }
+            });
+            dotsWrap.querySelectorAll('.gallery-dot').forEach((d, i) => d.classList.toggle('active', i === best));
+            }
+
+            let ticking = false;
+            track.addEventListener('scroll', () => {
+            if (!ticking) {
+                window.requestAnimationFrame(() => { updateActive(); ticking = false; });
+                ticking = true;
+            }
+            });
+
+            function scrollByDir(dir = 1) {
+            const first = track.querySelector('.gallery-slide');
+            if (!first) return;
+            const step = Math.round(first.getBoundingClientRect().width + 14);
+            track.scrollBy({ left: dir * step, behavior: 'smooth' });
+            }
+            left.addEventListener('click', () => scrollByDir(-1));
+            right.addEventListener('click', () => scrollByDir(1));
+
+            // если нет изображений — покажем placeholder поведение (css уже обрабатывает)
+            if (images.length === 0) widgetEl.classList.remove('has-images'); else widgetEl.classList.add('has-images');
+
+            // стартовая активация
+            setTimeout(updateActive, 120);
+        }
+
+        // инициализируем все галереи на странице
+        document.querySelectorAll('.widget[data-type="gallery"]').forEach(w => {
+            try {
+            const raw = w.dataset.images || '[]';
+            const arr = JSON.parse(raw);
+            createGalleryPreview(w, Array.isArray(arr) ? arr : []);
+            } catch (e) {
+            console.warn('public gallery parse error', e);
+            }
+        });
+        });
+    </script>
+
 {% endblock %}
