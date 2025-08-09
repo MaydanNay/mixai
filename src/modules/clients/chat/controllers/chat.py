@@ -93,6 +93,11 @@ async def a(business_id):
         # Определяем статус "непрочитано" — если последнее сообщение от клиента
         unread = customer["role"] == "customer"
 
+        # Приводим UUID к str — чтобы tojson и json.dumps работали
+        customer_id = customer["customer_id"]
+        if customer_id is not None:
+            customer_id = str(customer_id)
+
         ready.append({
             "service": customer["service"],
             "customer_id": customer["customer_id"],
@@ -102,6 +107,7 @@ async def a(business_id):
             "last_time": last_time,
             "unread": unread
         })
+
     return ready
 
 async def insert_bot_customers(agent_id: str, customer_id: str, business_response: dict) -> None:
@@ -127,6 +133,7 @@ def chat(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = current_user.get("business_id")
         agent_id = current_user.get("agent_id")
+        agent_id = str(agent_id) if agent_id else None
 
         # Определяем, владеет ли этой страницей текущий пользователь
         is_owner = bool(current_user.get("mxr"))

@@ -341,7 +341,7 @@
 .widget .gallery-slide {
   flex: 0 0 64%;          /* ширина слайда — 64% от контейнера; на мобилке станет 80% */
   max-width: 64%;
-  height: calc(100% - 24px);
+  height: 100%;
   background-size: cover;
   background-position: center;
   border-radius: 12px;

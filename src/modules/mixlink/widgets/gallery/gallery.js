@@ -24,8 +24,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // state: array of { tempId, id?, url, file?, isNew, isCover, caption, alt }
     let images = [];
-
-    // single Sortable instance (created when needed)
     let sortableInstance = null;
 
     function uid(prefix='id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
@@ -188,8 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const meta = document.createElement('div'); meta.className = 'meta';
         const caption = document.createElement('input'); caption.type='text'; caption.placeholder='Подпись (caption)'; caption.value = item.caption || '';
-        const alt = document.createElement('input'); alt.type='text'; alt.placeholder='Alt (для SEO)'; alt.value = item.alt || '';
-        meta.appendChild(caption); meta.appendChild(alt);
+        meta.appendChild(caption);
         card.appendChild(meta);
 
         if (item.isNew) {
@@ -207,7 +204,6 @@ document.addEventListener('DOMContentLoaded', () => {
             renderPreviews();
         });
         caption.addEventListener('input', (e) => { const it = images.find(x=>x.tempId===item.tempId); if (it) it.caption = e.target.value; });
-        alt.addEventListener('input', (e) => { const it = images.find(x=>x.tempId===item.tempId); if (it) it.alt = e.target.value; });
 
         return card;
     }

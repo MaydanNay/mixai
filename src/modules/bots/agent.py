@@ -4,8 +4,8 @@ import httpx
 import base64
 import asyncio
 import logging
-from agents import Agent, Runner, Tool, function_tool
 from typing import Dict, List, Optional
+from agents import Agent, Runner, Tool, function_tool
 
 from openai import AsyncOpenAI
 from fastembed import SparseTextEmbedding
@@ -56,16 +56,16 @@ class AI_consultant(OpenAIAgents):
         logging.info(f"[hybrid_retrieve] fastembed methods: {dir(self.sparse_embedder)}")
 
         try:
-            # 1) асинхронный метод aembed_query
+            # Асинхронный метод aembed_query
             if hasattr(self.sparse_embedder, "aembed_query"):
                 sparse_vec = await self.sparse_embedder.aembed_query(query)
-            # 2) асинхронный метод embed_query
+            # Асинхронный метод embed_query
             elif hasattr(self.sparse_embedder, "embed_query") and asyncio.iscoroutinefunction(self.sparse_embedder.embed_query):
                 sparse_vec = await self.sparse_embedder.embed_query(query)
-            # 3) синхронный embed_query — запускаем в executor
+            # Синхронный embed_query — запускаем в executor
             elif hasattr(self.sparse_embedder, "embed_query"):
                 sparse_vec = await loop.run_in_executor(None, self.sparse_embedder.embed_query, query)
-            # 4) fallback: метод embed (часто встречается)
+            # Fallback: метод embed (часто встречается)
             elif hasattr(self.sparse_embedder, "embed"):
                 if asyncio.iscoroutinefunction(self.sparse_embedder.embed):
                     sparse_vec = await self.sparse_embedder.embed(query)
