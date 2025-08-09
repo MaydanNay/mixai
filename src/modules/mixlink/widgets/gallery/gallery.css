@@ -257,3 +257,66 @@
 }
 
 /* ========== Конец файла ========== */
+
+
+
+
+
+/* ... (верх файла остаётся без изменений) ... */
+
+/* контейнер для картинки в карточке превью */
+.gallery-item .thumb {
+  flex: 0 0 auto;
+  height: var(--gallery-thumb-img-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--gallery-bg);
+}
+
+/* картинка в карточке — показываем полностью, сохраняем пропорции */
+.gallery-item .thumb img,
+.gallery-item img.preview-thumb-img {
+  max-height: calc(var(--gallery-thumb-img-height) - 8px); /* небольшие отступы */
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  object-position: center center;
+  display: block;
+}
+
+/* картинка в слайде — занимает всю высоту слайда, сохраняет пропорции */
+.widget .gallery-slide img,
+.widget .gallery-slide img.gallery-slide-img {
+  max-height: calc(var(--gallery-slide-height) - 12px);
+  width: auto;
+  max-width: none;
+  height: auto;
+  object-fit: contain;
+  object-position: center center;
+  display: block;
+}
+
+/* стиль во время перетаскивания указателем */
+.widget .gallery-track.is-dragging {
+  cursor: grabbing;
+}
+
+/* hover эффект (опционально) */
+.widget .gallery-slide:hover {
+  transform: translateY(-6px);
+  z-index: 30;
+}
+
+/* адаптация для мобильных экранов */
+@media (max-width: 480px) {
+  .widget .gallery-slide {
+    flex: 0 0 90%;
+    max-width: 90%;
+    height: calc(var(--gallery-slide-height) * 0.88);
+  }
+}
+
+/* ... (нижняя часть файла остаётся без изменений) ... */
