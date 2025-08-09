@@ -8,9 +8,6 @@
             </div>
 
             <div class="main-content">
-                <h2 id="gallery-title">Галерея</h2>
-
-                <!-- превью галереи (тот же вид, что и в main.html) -->
                 <div id="gallery-widget-preview" class="widget gallery-preview" aria-hidden="false" style="margin-bottom:12px;"></div>
 
                 <form id="gallery-form" data-type="gallery" enctype="multipart/form-data">
@@ -21,12 +18,9 @@
                         <div class="uploader-controls">
                             <button type="button" id="gallery-add-files" class="save-button">Добавить файлы</button>
                             <input type="file" id="gallery-files-input" name="images" accept="image/*" multiple hidden>
-                            <div class="gallery-hint">Перетащи изображения для изменения порядка. Отметь «основное» и добавь подпись.</div>
                         </div>
 
-                        <div id="gallery-previews" class="gallery-previews" aria-live="polite" aria-atomic="true">
-                            <!-- превью карточки: добавляются динамически -->
-                        </div>
+                        <div id="gallery-previews" class="gallery-previews" aria-live="polite" aria-atomic="true"></div>
 
                         <div id="gallery-progress" style="display:none; margin-top:10px;">
                             <progress id="gallery-progress-bar" value="0" max="100" style="width:100%"></progress>
