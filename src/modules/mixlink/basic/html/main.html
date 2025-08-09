@@ -188,32 +188,31 @@
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
                     <!-- image -->
-                    <div class="widget template" data-type="image" style="display: none;">
+                    <div class="widget template" id="user-content" data-type="image" style="display: none;">
                         <span class="drag-handle">⋮⋮</span>
                         <img src="/mixlink/basic/images/add-image.svg" class="block-preview-img" alt="Image preview"/>
                     </div>
 
                     <!-- text -->
-                    <div class="widget template" data-type="text" style="display: none;">
+                    <div class="widget template" id="user-content" data-type="text" style="display: none;">
                         <span class="drag-handle">⋮⋮</span>
                         <div class="text-title-public">Заголовок</div>
                         <div class="text-description-public">Содержание</div>
                     </div>
 
                     <!-- youtube -->
-                    <div class="widget template" data-type="youtube" style="display: none;">
+                    <div class="widget template" id="user-content" data-type="youtube" style="display: none;">
                         <span class="drag-handle">⋮⋮</span>
                         <div class="youtube-thumbnail"></div>
                     </div>
 
                     <!-- шаблон галереи -->
-                    <div class="widget template" data-type="gallery" style="display: none;">
+                    <div class="widget template" id="user-content" data-type="gallery" style="display: none;">
                         <span class="drag-handle">⋮⋮</span>
                         <div class="gallery-thumb-placeholder">
                             <img src="/mixlink/basic/images/gallery-placeholder.svg" alt="Gallery placeholder" class="gallery-template-placeholder">
                         </div>
                     </div>
-
 
                     <!-- Блоки -->
                     {% if blocks %}
@@ -302,25 +301,27 @@
                         {% endfor %}
                     {% endif %}
 
+                    <hr>
+
                     <h3 class="content-divider">Добавить контент</h3>
-                    <button class="widget-button large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.svg');"
+                    <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.svg');"
                         data-type="ai" data-title="AI-сотрудник"
                         onclick="window.location.href='/business/agent'">
                     </button>
-                    <div class="widget-button small" style="background-image: url('/mixlink/basic/images/ссылки.svg');"
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылки.svg');"
                         data-type="link" data-title="Ссылка" data-content="Описание для виджета 'Ссылка'">
                     </div>
-                    <div class="widget-button small" style="background-image: url('/mixlink/basic/images/фото.svg');"
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/фото.svg');"
                         data-type="image" data-title="Изображение" data-content="Описание для виджета 'Блок'">
                     </div>
-                    <div class="widget-button small" style="background-image: url('/mixlink/basic/images/текст.svg');" 
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/текст.svg');" 
                         data-type="text" data-title="Текст" data-content="Описание для виджета 'Текст'.">
                     </div>
-                    <div class="widget-button small" style="background-image: url('/mixlink/basic/images/галерея.webp');" 
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/галерея.webp');" 
                         data-type="gallery" data-title="Галерея" data-content="Описание для виджета 'Галерея'.">
                     </div>
-                    <!-- <div class="widget-button small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
-                    <div class="widget-button small" style="background-image: url('/mixlink/basic/images/youtube.svg');" 
+                    <!-- <div class="widget small" style="background-image: url('/mixlink/basic/images/spotify.webp');" data-type="spotify" data-title="Spotify" data-content="Описание для виджета 'Spotify'."></div> -->
+                    <div class="widget small" style="background-image: url('/mixlink/basic/images/youtube.svg');" 
                         data-type="youtube" data-title="YouTube" data-content="Описание для виджета 'YouTube'.">
                     </div>
                 </div>

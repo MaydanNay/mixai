@@ -7,8 +7,8 @@
     margin-bottom: 50px;
 }
 
-.widget,
-.widget-button {
+.widget {
+    min-height: 150px;
     background-image: var(--bg-image);
     background-size: cover;
     background-repeat: no-repeat;
@@ -21,25 +21,21 @@
 }
 .widget.large {
     width: 100%;
-    min-height: 180px;
     border: none;
 }
 .widget.small {
     width: calc(50% - 5px);
-    min-height: 180px;
-}
-.widget-button.large {
-    width: 100%;
-    min-height: 150px;
-    border: none;
-}
-.widget-button.small {
-    width: calc(50% - 5px);
-    min-height: 150px;
 }
 .widget:hover {
     background-color: #2F2F2F;
     transform: scale(1.02);
+}
+
+#user-content .widget.large {
+    min-height: 180px;
+}
+#user-content .widget.small {
+    min-height: 180px;
 }
 
 .tabs-container {
