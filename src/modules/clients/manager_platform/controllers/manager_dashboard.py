@@ -28,26 +28,23 @@ def manager_dashboard(manager_router: APIRouter, templates):
         rows = await db_conn.execute_query("""
             SELECT business_id, business_tariff FROM role.businesses WHERE manager_id = $1
         """, params=(manager_id,))
-        raw = rows[0] if rows and rows[0] is not None else []
+        
         logging.info(f"[mgr dashboard] rows: {rows!r}")
 
-        # Парсим строку JSON, если нужно
-        if isinstance(raw, str):
-            try:
-                businesses_list = json.loads(raw)
-            except json.JSONDecodeError:
-                logging.error("Не удалось распознать JSON в поле businesses")
-                businesses_list = []
-        else:
-            businesses_list = raw or []
+        # Количество бизнесов - это длина списка rows
+        businesses_count = len(rows)
 
-        logging.info(f"=== {businesses_list} ===")
-        businesses_count = len(businesses_list)
-        businesses_tariff = businesses_list.get("business_tariff")
+        # Взять тариф первого бизнеса (если есть)
+        businesses_tariff = rows[0].get("business_tariff") if rows else None
+
+        # Пример расчёта прибыли (если тариф 'Spark' -> 35000)
         businesses_profit = 0
         if businesses_tariff == 'Spark':
             businesses_profit = 35000
-        # businesses_profit = businesses_list.get("businesses_profit") if businesses_list else 0
+            
+        # Если нужно суммировать по всем тарифам (пример):
+        # tariff_to_profit = {'Spark': 35000, 'Lite': 15000}
+        # businesses_profit = sum(tariff_to_profit.get(r.get('business_tariff'), 0) for r in rows)
 
         return templates.TemplateResponse("manager-dashboard.html", {
             "request": request, "user": current_user, "avatar_image": avatar_image, 
