@@ -26,10 +26,9 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         # Получаем список бизнесов из БД
         rows = await db_conn.execute_query("""
-            SELECT businesses FROM role.users WHERE manager_id = $1
+            SELECT business_id, business_tariff FROM role.businesses WHERE manager_id = $1
         """, params=(manager_id,))
-        raw = rows[0]["businesses"] if rows and rows[0].get("businesses") is not None else []
-        logging.info(f"[mgr dashboard] manager_id (type): {manager_id!r} ({type(manager_id)})")
+        raw = rows[0] if rows and rows[0] is not None else []
         logging.info(f"[mgr dashboard] rows: {rows!r}")
 
         # Парсим строку JSON, если нужно
@@ -44,7 +43,11 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         logging.info(f"=== {businesses_list} ===")
         businesses_count = len(businesses_list)
-        businesses_profit = businesses_list[0].get("businesses_profit") if businesses_list else 0
+        businesses_tariff = businesses_list.get("business_tariff")
+        businesses_profit = 0
+        if businesses_tariff == 'Spark':
+            businesses_profit = 35000
+        # businesses_profit = businesses_list.get("businesses_profit") if businesses_list else 0
 
         return templates.TemplateResponse("manager-dashboard.html", {
             "request": request, "user": current_user, "avatar_image": avatar_image, 
