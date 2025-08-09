@@ -413,9 +413,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     resetForm();
     
-    // при загрузке: визуализировать все существующие виджеты-галереи
-    document.querySelectorAll('.widget[data-type="gallery"]').forEach(w => {
-        if (w.classList.contains('template') || w.style.display === 'none' || w.closest('.template')) return;
+    // инициализируем только реальные виджеты-галереи (те, которые сохранены и имеют data-id)
+    document.querySelectorAll('.widget[data-type="gallery"][data-id]').forEach(w => {
         try {
             const raw = w.dataset.images || '[]';
             const arr = JSON.parse(raw);
@@ -424,4 +423,5 @@ document.addEventListener('DOMContentLoaded', () => {
             console.warn('gallery: cannot parse dataset.images', e);
         }
     });
+
 });
