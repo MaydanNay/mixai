@@ -286,14 +286,18 @@ def chat_user(mixs_router: APIRouter, templates):
         )
 
     @mixs_router.websocket("/ws/user")
-    async def websocket_endpoint(request: Request, websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
-        if current_user is None:
-            request.session["error"] = "Авторизуйтесь пожалуйста"
-            return RedirectResponse(url="/login", status_code=303)
-        logging.info(f"\n\n\n WS попытка подключения, current_user={current_user} \n\n\n")
-
+    async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            await websocket.close(code=1008)
+            return
+        
         contact_id = None
-        user_id = current_user["user_id"]
+        user_id = current_user.get("user_id")
+        if not user_id:
+            await websocket.close(code=1008)
+            return 
+        
+        # Регистрируем и запускаем websocket
         await manager_chat.connect(websocket, user_id)
         try:
             while True:

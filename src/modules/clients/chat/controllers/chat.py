@@ -360,11 +360,11 @@ def chat(mixs_router: APIRouter, templates):
         )
 
     @mixs_router.websocket("/ws/business")
-    async def websocket_endpoint(request: Request, websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
-        if current_user is None:
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-
+    async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            await websocket.close(code=1008)
+            return
+        
         customer_id = None
         agent_id = current_user.get("agent_id")
         await manager_chat.connect(websocket, agent_id)
