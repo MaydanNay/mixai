@@ -231,7 +231,8 @@
                                     <div class="text-description-public">{{ block.description }}</div>
                                 </div>
                             {% elif block.type == "gallery" %}
-                                <div class="widget {{ block.size }} gallery-preview" 
+                                <div class="widget {{ block.size }} gallery-preview"
+                                    id="user-content"
                                     data-type="gallery"
                                     data-id="{{ block.id }}"
                                     data-images='{{ block.images | tojson | safe }}'>
@@ -279,6 +280,7 @@
                             {% elif block.type == "shop" %}
                             {% else %}
                                 <div class="widget {{ block.size }}"
+                                        id="user-content"
                                         data-id="{{ block.id }}"
                                         data-type="image"
                                         data-image="{{ block.image }}"
@@ -292,16 +294,12 @@
 
                                     <span class="drag-handle">⋮⋮</span>
                                     {% if block.url %}
-                                        <img src="/mixlink/widgets/images/link.png"
-                                            alt="Link"
-                                            class="block-link-icon"/>
+                                        <img src="/mixlink/widgets/images/link.png" alt="Link" class="block-link-icon"/>
                                     {% endif %}
                                 </div>
                             {% endif %}
                         {% endfor %}
                     {% endif %}
-
-                    <hr>
 
                     <h3 class="content-divider">Добавить контент</h3>
                     <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.svg');"
