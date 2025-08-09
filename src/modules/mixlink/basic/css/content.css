@@ -28,12 +28,12 @@
     width: calc(50% - 5px);
     min-height: 180px;
 }
-.widget-button .large {
+.widget-button.large {
     width: 100%;
     min-height: 150px;
     border: none;
 }
-.widget-button .small {
+.widget-button.small {
     width: calc(50% - 5px);
     min-height: 150px;
 }
