@@ -100,7 +100,7 @@ async def a(business_id):
 
         ready.append({
             "service": customer["service"],
-            "customer_id": customer["customer_id"],
+            "customer_id": customer_id,
             "customer_name": customer["customer_name"],
             "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
             "last_message": preview,
