@@ -97,7 +97,7 @@
     padding: 10px 20px;
     display: flex;
     align-items: center;
-    overflow: visible;
+    overflow: hidden;
 }
 
 .widget .gallery-track {
@@ -107,7 +107,6 @@
   width: 100%;
   height: 100%;
   overflow-x: auto;
-  overflow-y: visible;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 6px;
@@ -123,13 +122,11 @@
   border-radius: 12px;
   scroll-snap-align: center;
   box-shadow: 0 6px 20px rgba(0,0,0,0.6);
-  z-index: 1;
-  transition: transform .18s ease, z-index .05s;
+  transition: transform .18s ease;
 }
 
 .widget .gallery-slide:hover {
   transform: translateY(-6px);
-  z-index: 20;
 }
 
 /* маленькие моб. экраны — показываем один слайд */
