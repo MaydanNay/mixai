@@ -20,16 +20,16 @@ def manager_dashboard(manager_router: APIRouter, templates):
             request.session["error"] = "Вы не менеджер, чтобы получить доступ к кабинету менеджера оставьте заявку в профиле."
             return RedirectResponse(url="/profile", status_code=303)
         
-        manager_id = str(current_user.get("manager_id"))
+        manager_id = current_user.get("manager_id")
         is_owner = bool(current_user.get("mxr"))
         avatar_image = current_user.get("profile_avatar_image")
 
-        # Получаем JSON-массив бизнесов из БД
+        # Получаем список бизнесов из БД
         rows = await db_conn.execute_query("""
             SELECT businesses FROM role.users WHERE manager_id = $1
         """, params=(manager_id,))
-        raw = rows[0]["businesses"] if rows else []
-
+        raw = rows[0]["businesses"] if rows and rows[0].get("businesses") is not None else []
+        
         # Парсим строку JSON, если нужно
         if isinstance(raw, str):
             try:
@@ -38,11 +38,11 @@ def manager_dashboard(manager_router: APIRouter, templates):
                 logging.error("Не удалось распознать JSON в поле businesses")
                 businesses_list = []
         else:
-            businesses_list = raw
+            businesses_list = raw or []
 
         logging.info(f"=== {businesses_list} ===")
         businesses_count = len(businesses_list)
-        businesses_profit = businesses_list[0].get("businesses_profit")
+        businesses_profit = businesses_list[0].get("businesses_profit") if businesses_list else 0
 
         return templates.TemplateResponse("manager-dashboard.html", {
             "request": request, "user": current_user, "avatar_image": avatar_image, 
