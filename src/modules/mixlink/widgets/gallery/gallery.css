@@ -6,26 +6,41 @@
 }
 .gallery-item { 
     width: 170px; 
-    height: 170px; 
-    position: relative; 
-    border-radius: 6px; 
-    overflow: hidden; 
-    background: #f6f6f6; 
-    display: flex; 
-    flex-direction: column; 
+    /* height: 170px; 
+    position: relative;  */
+}
+/* карточка превью */
+.gallery-item {
+    width: var(--gallery-thumb-card-size);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #f6f6f6;
+    display: flex;
+    flex-direction: column;
 }
 .gallery-item .thumb { 
     flex: 1 1 auto; 
-    display: flex; 
-    align-items: center; 
-    justify-content: center; 
-    overflow: hidden; 
+}
+/* контейнер для картинки внутри карточки — фиксируем именно высоту картинки */
+.gallery-item .thumb {
+    height: var(--gallery-thumb-img-height); /* одинаковая высота для всех картинок превью */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #f6f6f6;
 }
 .gallery-item img { 
-    width:100%; 
-    height:100%; 
-    object-fit:cover; 
-    display:block; 
+    width: 100%; 
+    object-fit: cover; 
+}
+.gallery-item img {
+    height: 100%;    /* ЗАНИМАЕТ ВСЮ высоту .thumb */
+    width: auto;     /* подстраивается, сохраняя пропорции */
+    max-width: 100%; /* никогда не выйдет за границы карточки */
+    object-fit: contain;   /* не обрезаем — показываем полностью */
+    object-position: center center;
+    display: block;
 }
 .gallery-item .meta { 
     padding:6px; 
@@ -82,6 +97,7 @@
 .widget.gallery-preview {
     width: 100%;
     height: 220px;
+    height: var(--gallery-slide-height);
     min-height: 160px;
     border-radius: 16px;
     overflow: visible;
@@ -92,7 +108,7 @@
 /* Внутренняя обёртка и трек */
 .widget .gallery-inner {
     width: 100%;
-    height: 100%;
+    /* height: 100%; */
     box-sizing: border-box;
     /* padding: 10px 20px; */
     display: flex;
@@ -114,33 +130,40 @@
 
 /* Слайд — убираем использование background-image (не нужно) и центрируем <img> */
 .widget .gallery-slide {
-  flex: 0 0 auto;        /* ширина зависит от содержимого (изображений) */
-  max-width: 64%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  scroll-snap-align: center;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.6);
-  transition: transform .18s ease;
-  background: transparent; /* если в шаблоне были background-image */
-  overflow: visible;
+    flex: 0 0 auto;
+    max-width: 64%;
+    height: 100%;
+    height: var(--gallery-slide-height);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    scroll-snap-align: center;
+    box-shadow: none;
+    transition: transform .18s ease;
+    background: transparent;
+    overflow: hidden;
 }
 /* картинка внутри слайда — сохраняем пропорции, не обрезаем */
 .widget .gallery-slide img {
     display: block;
-    max-height: calc(100% - 20px);
+    /* max-height: calc(100% - 20px); */
     max-width: 100%;
     width: auto;
     height: auto;
+    height: 100%;
     object-fit: contain;
+    object-position: center center;
     border-radius: 10px;
 }
 
 /* маленькие моб. экраны — показываем один слайд */
 @media (max-width: 480px) {
-    .widget .gallery-slide { flex: 0 0 90%; max-width: 90%; }
+    .widget .gallery-slide { 
+        flex: 0 0 90%; 
+        max-width: 90%; 
+        height: calc(var(--gallery-slide-height) * 0.88); 
+    }
 }
 /* hover: поднимаем слайд, показываем поверх соседних */
 .widget .gallery-slide {
@@ -199,78 +222,4 @@
 
   /* высота слайда в виджете (главная галерея) — можно привязать к .widget.gallery-preview height */
   --gallery-slide-height: 180px;
-}
-
-/* --- СЕТКА превью (панель редактирования) --- */
-.gallery-previews {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 12px;
-}
-
-/* карточка превью */
-.gallery-item {
-    width: var(--gallery-thumb-card-size);
-    /* карточка содержит картинку + мету (caption). Высота задаётся так, чтобы было место под meta.
-       Не ставим картинку на всю высоту карточки, т.к. нужен блок под подпись. */
-    border-radius: 6px;
-    overflow: hidden;
-    background: #f6f6f6;
-    display: flex;
-    flex-direction: column;
-}
-
-/* контейнер для картинки внутри карточки — фиксируем именно высоту картинки */
-.gallery-item .thumb {
-    height: var(--gallery-thumb-img-height); /* одинаковая высота для всех картинок превью */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden; /* оставляем, чтобы лишнего не было */
-    background: #f6f6f6;
-}
-
-/* Сам img — не обрезаем, масштабируем по высоте, width — авто */
-.gallery-item img {
-    height: 100%;    /* ЗАНИМАЕТ ВСЮ высоту .thumb */
-    width: auto;     /* подстраивается, сохраняя пропорции */
-    max-width: 100%; /* никогда не выйдет за границы карточки */
-    object-fit: contain;   /* не обрезаем — показываем полностью */
-    object-position: center center;
-    display: block;
-}
-
-/* --- Виджет-галерея (горизонтальный трек) --- */
-/* Оставляем высоту виджета как есть (у вас .widget.gallery-preview height:220px) */
-/* принудительная высота изображения внутри слайда — подстраиваем под высоту слайда */
-.widget .gallery-slide {
-  flex: 0 0 auto;
-  max-width: 64%;
-  height: var(--gallery-slide-height); /* контроль высоты слайда (можно настроить) */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  scroll-snap-align: center;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.6);
-  transition: transform .18s ease;
-  background: transparent;
-  overflow: visible;
-}
-
-/* Картинка в слайде: занимает всю высоту слайда, без обрезки */
-.widget .gallery-slide img {
-    height: 100%;    /* одинаковая высота для всех слайдов */
-    width: auto;     /* пропорции сохраняются */
-    max-width: 100%;
-    object-fit: contain;
-    object-position: center center;
-    border-radius: 10px;
-    display: block;
-}
-
-/* Мобильный: уменьшаем max-width слайдов, но высота сохраняется */
-@media (max-width: 480px) {
-    .widget .gallery-slide { flex: 0 0 90%; max-width: 90%; height: calc(var(--gallery-slide-height) * 0.88); }
 }
