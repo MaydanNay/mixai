@@ -169,7 +169,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const card = document.createElement('div');
         card.className = 'gallery-item';
         card.dataset.tempId = item.tempId;
-        if (item.isCover) card.classList.add('is-cover');
 
         const thumb = document.createElement('div'); thumb.className = 'thumb';
         const img = document.createElement('img'); img.alt = item.alt || '';
@@ -180,10 +179,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const drag = document.createElement('div'); drag.className = 'drag-handle'; drag.textContent = '⋮⋮';
         card.appendChild(drag);
 
-        const actions = document.createElement('div'); actions.className = 'item-actions';
-        const star = document.createElement('button'); star.type='button'; star.title='Сделать основным'; star.innerHTML = item.isCover ? '★' : '☆';
-        const remove = document.createElement('button'); remove.type='button'; remove.title='Удалить'; remove.innerHTML = '✖';
-        actions.appendChild(star); actions.appendChild(remove);
+        const actions = document.createElement('div'); 
+        actions.className = 'item-actions';
+        const remove = document.createElement('button'); 
+        remove.type='button'; 
+        remove.title='Удалить'; 
+        remove.innerHTML = '✖';
+        actions.appendChild(remove);
         card.appendChild(actions);
 
         const meta = document.createElement('div'); meta.className = 'meta';
@@ -196,11 +198,6 @@ document.addEventListener('DOMContentLoaded', () => {
             card.appendChild(nb);
         }
 
-        // handlers
-        star.addEventListener('click', () => {
-            images.forEach(i => i.isCover = (i.tempId === item.tempId));
-            renderPreviews();
-        });
         remove.addEventListener('click', () => {
             images = images.filter(i => i.tempId !== item.tempId);
             renderPreviews();
@@ -243,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 url: it.thumb_url || it.url,
                 orig_url: it.url,
                 isNew: false,
-                isCover: !!it.is_cover,
+                isCover: false,
                 caption: it.caption || '',
                 alt: it.alt || ''
             });
@@ -334,10 +331,9 @@ document.addEventListener('DOMContentLoaded', () => {
             new_meta.push({ filename: i.file.name, is_cover: !!i.isCover, caption: i.caption || '', alt: i.alt || '' });
         });
         fd.append('new_images_meta', JSON.stringify(new_meta));
-
-        // final order: send ids/placeholder-null for new ones (server will reorder)
         fd.append('order', JSON.stringify(images.map(i => i.id || null)));
-        fd.append('cover_index', String(images.findIndex(i => i.isCover)));
+        fd.append('cover_index', '0');
+
 
         // show progress UI
         progressWrap.style.display = 'block';

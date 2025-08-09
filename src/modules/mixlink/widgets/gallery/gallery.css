@@ -66,9 +66,6 @@
     border-radius:4px; 
     cursor:grab; 
 }
-.is-cover { 
-    box-shadow: 0 0 0 3px rgba(255,200,0,0.35); 
-}
 .new-badge { 
     position:absolute; 
     bottom:6px; 
