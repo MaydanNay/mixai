@@ -21,14 +21,6 @@
     transform: scale(1);
 }
 
-/* .main-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    background-color: #111;
-    padding: 20px;
-} */
-
 /* Превью */
 .text-preview {
     background-color: #1C1C1C;
@@ -73,7 +65,6 @@
 }
 
 .text-preview.large {
-    /* width: 340px; */
     margin-top: 10px;
     font-size: 18px;
     min-height: 140px;
@@ -112,8 +103,8 @@
     resize: none;
     overflow-y: auto;
     overflow-y: auto;
-    scrollbar-width: none;         /* Firefox */
-    -ms-overflow-style: none;      /* IE/Edge */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     border: 1px solid #3c3c3c;
 }
 
@@ -143,7 +134,7 @@
 
 .text-align img {
     transition: filter 0.3s ease;
-    filter: grayscale(100%) brightness(0.7) contrast(1); /* по умолчанию – тёмно-серый */
+    filter: grayscale(100%) brightness(0.7) contrast(1);
 }
 
 .text-align.active img {
@@ -178,38 +169,6 @@
     border-color: #CFCFCF;
     color:#CFCFCF;
 }
-
-/* Кнопка сохранить */
-/* .save-button {
-    width: 48%;
-    max-width: 300px;
-    padding: 16px 20px;
-    margin: 30px auto 40px auto;
-    display: block;
-    text-align: center;
-    background-color: #CFCFCF;
-    color: #000;
-    border: none;
-    border-radius: 40px;
-    font-size: 15px;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-}
-
-.save-button:hover {
-    background-color: #d9d9d9;
-    transform: scale(1.05);
-}
-
-.save-button:active {
-    background-color: #888888;
-    transform: scale(0.95);
-} */
-
-
-
 
 .text-preview-public.large {
     width: 100%;

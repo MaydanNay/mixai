@@ -8,7 +8,6 @@
 }
 
 .widget {
-    min-height: 150px;
     background-image: var(--bg-image);
     background-size: cover;
     background-repeat: no-repeat;
@@ -18,6 +17,11 @@
     position: relative;
     cursor: pointer;
     transition: background-color 0.3s, transform 0.3s;
+}
+.widget.small,
+.widget.large {
+    height: 150px;
+    min-height: 150px;
 }
 .widget.large {
     width: 100%;
@@ -149,35 +153,12 @@
 
 
 
-/* --- default for widget buttons / templates: 150px for both sizes --- */
-.widget.small,
-.widget.large {
-  height: 150px;
-  min-height: 150px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-/* If you want large buttons to still be full-width, keep your width rule */
-.widget.large { 
-  width: 100%;
-  border: none;
-}
-
-/* --- user content (from DB) have data-id attribute -> make them 180px --- */
 .widget[data-id].small,
 .widget[data-id].large {
   height: 180px !important;
   min-height: 180px !important;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
 }
-
-/* Ensure images/backgrounds/iframes inside user blocks scale to height */
+/* 
 .widget[data-id] img,
 .widget[data-id] .block-preview-img,
 .widget[data-id] .gallery-thumb-placeholder img {
@@ -186,7 +167,6 @@
   object-fit: cover;
 }
 
-/* For youtube/video blocks inside user content */
 .widget[data-id] iframe,
 .widget[data-id] .youtube-container,
 .widget[data-id] .youtube-thumbnail {
@@ -194,10 +174,8 @@
   width: 100%;
 }
 
-/* Keep drag-handle on top (если надо) */
 .widget[data-id] .drag-handle {
   z-index: 60;
 }
 
-/* Small tweak: reserve space so text/icon won't overlap on right (если нужно) */
-.widget { padding: 12px; box-sizing: border-box; }
+.widget { padding: 12px; box-sizing: border-box; } */
