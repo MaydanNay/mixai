@@ -18,21 +18,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const progressWrap = document.getElementById('gallery-progress');
     const progressBar = document.getElementById('gallery-progress-bar');
     const progressText = document.getElementById('gallery-progress-text');
+    const widgetPreview = document.getElementById('gallery-widget-preview');
 
-    let controller = new AbortController();
-    let isSaving = false;
-
-    // state: array of { tempId, id?, url, file?, isNew, isCover, caption, alt }
     let images = [];
+    let isSaving = false;
     let sortableInstance = null;
+    let controller = new AbortController();
 
     function uid(prefix='id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
 
     // Создаёт интерфейс превью внутри widgetEl и наполняет слайдами images (массив объектов)
     function buildGalleryPreview(widgetEl, images = []) {
-        // сохраним drag handle, если он есть (чтобы пользователь мог перетаскивать блок)
         const dragHandle = widgetEl.querySelector('.drag-handle');
-        // очистим тело виджета (оставим dragHandle)
         widgetEl.innerHTML = '';
         if (dragHandle) widgetEl.appendChild(dragHandle);
 
@@ -144,8 +141,13 @@ document.addEventListener('DOMContentLoaded', () => {
         progressBar.value = 0;
         progressText.textContent = '';
         isSaving = false;
+
+        if (widgetPreview) {
+            widgetPreview.innerHTML = '';
+            widgetPreview.classList.remove('has-images');
+        }
+
         if (sortableInstance) {
-            // destroy sortable to avoid duplicates (Sortable.destroy exists)
             try { sortableInstance.destroy(); } catch (e) {}
             sortableInstance = null;
         }
@@ -212,6 +214,15 @@ document.addEventListener('DOMContentLoaded', () => {
         previews.innerHTML = '';
         images.forEach(item => previews.appendChild(makePreviewCard(item)));
         ensureSortable();
+
+        if (widgetPreview) {
+            if (images.length === 0) {
+                widgetPreview.innerHTML = '';
+                widgetPreview.classList.remove('has-images');
+            } else {
+                buildGalleryPreview(widgetPreview, images);
+            }
+        }
     }
 
     function populateFromWidget(widget) {
