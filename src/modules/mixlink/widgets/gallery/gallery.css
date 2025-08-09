@@ -126,6 +126,7 @@
   background: none;
   position: relative;
   box-sizing: border-box;
+  margin-bottom: 25px;
 }
 
 /* внутренняя обёртка и трек */
@@ -213,7 +214,7 @@
 /* ========== Dots (индикаторы) ========== */
 .widget .gallery-dots {
   position: absolute;
-  bottom: -16px;
+  bottom: -15px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
