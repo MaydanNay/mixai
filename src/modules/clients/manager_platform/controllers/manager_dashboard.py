@@ -66,11 +66,18 @@ def manager_dashboard(manager_router: APIRouter, templates):
         rows = await db_conn.execute_query("""
             SELECT * FROM role.businesses WHERE manager_id = $1
         """, params=(manager_id,))
-        raw = rows[0] if rows else []
+
+        records = rows or []
+        # raw = rows[0] if rows else []
+        
+        # Логируем структуру на всякий случай
+        logging.debug(f"[get_manager_businesses] rows type: {type(records)}, len: {len(records)}")
+        if len(records) > 0:
+            logging.debug(f"[get_manager_businesses] first row: {records[0]!r}")
 
         # Преобразуем каждый элемент в объект для шаблона
         businesses = []
-        for b in raw:
+        for b in records:
             businesses.append({
                 "business_id": b.get("business_id"),
                 "business_name": b.get("business_name"),
