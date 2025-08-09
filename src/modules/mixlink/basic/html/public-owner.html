@@ -336,20 +336,6 @@
             inner.appendChild(track);
             widgetEl.appendChild(inner);
 
-            // arrows
-            const left = document.createElement('button');
-            left.className = 'gallery-arrow left';
-            left.type = 'button';
-            left.setAttribute('aria-label', 'Назад');
-            left.innerHTML = '◀';
-            widgetEl.appendChild(left);
-            const right = document.createElement('button');
-            right.className = 'gallery-arrow right';
-            right.type = 'button';
-            right.setAttribute('aria-label', 'Вперед');
-            right.innerHTML = '▶';
-            widgetEl.appendChild(right);
-
             // dots
             const dotsWrap = document.createElement('div');
             dotsWrap.className = 'gallery-dots';

@@ -41,19 +41,6 @@ document.addEventListener('DOMContentLoaded', () => {
         inner.appendChild(track);
         widgetEl.appendChild(inner);
 
-        // стрелки
-        const left = document.createElement('button');
-        left.className = 'gallery-arrow left';
-        left.type = 'button';
-        left.innerHTML = '◀';
-
-        widgetEl.appendChild(left);
-        const right = document.createElement('button');
-        right.className = 'gallery-arrow right';
-        right.type = 'button';
-        right.innerHTML = '▶';
-        widgetEl.appendChild(right);
-
         // dots
         const dotsWrap = document.createElement('div');
         dotsWrap.className = 'gallery-dots';
@@ -125,16 +112,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const step = Math.round(first.getBoundingClientRect().width + 14);
             track.scrollBy({ left: dir * step, behavior: 'smooth' });
         }
-        left.addEventListener('click', () => scrollByDir(-1));
-        right.addEventListener('click', () => scrollByDir(1));
-
         // изначально активируем
         setTimeout(() => updateActive(), 120);
     }
 
 
     function resetForm() {
-        // abort any inflight work for previous modal
         try { controller.abort(); } catch (e) {}
         controller = new AbortController();
 
@@ -360,9 +343,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // update/insert widget in DOM (robust)
             let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
-            // prefer explicit gallery template, fallback to image template
-            const template = container.querySelector('.widget.template[data-type="gallery"]') 
-                              || container.querySelector('.widget.template[data-type="image"]');
+            const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
 
             if (!widgetEl) {
                 widgetEl = template ? template.cloneNode(true) : document.createElement('div');
