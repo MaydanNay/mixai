@@ -65,11 +65,13 @@ document.addEventListener('DOMContentLoaded', () => {
             slide.className = 'gallery-slide';
             const url = it.thumb_url || it.url || it.image || it.path || '';
             if (url) {
-                // slide.style.backgroundImage = `url(${url})`;
                 const img = document.createElement('img');
                 img.src = url;
                 img.alt = it.caption || it.alt || `image-${idx}`;
                 img.loading = 'lazy';
+                img.style.height = '100%';
+                img.style.width = 'auto';
+                img.style.objectFit = 'contain';
                 slide.appendChild(img);
             }
             slide.dataset.index = String(idx);
@@ -174,8 +176,13 @@ document.addEventListener('DOMContentLoaded', () => {
         card.dataset.tempId = item.tempId;
 
         const thumb = document.createElement('div'); thumb.className = 'thumb';
-        const img = document.createElement('img'); img.alt = item.alt || '';
+        const img = document.createElement('img'); 
+        img.alt = item.alt || '';
         img.src = item.url;
+        img.style.height = '100%';
+        img.style.width = 'auto';
+        img.style.objectFit = 'contain';
+        img.loading = 'lazy';
         thumb.appendChild(img);
         card.appendChild(thumb);
 
