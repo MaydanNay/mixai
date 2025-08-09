@@ -41,7 +41,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
         businesses_profit = 0
         if businesses_tariff == 'Spark':
             businesses_profit = 35000
-            
+
         # Если нужно суммировать по всем тарифам (пример):
         # tariff_to_profit = {'Spark': 35000, 'Lite': 15000}
         # businesses_profit = sum(tariff_to_profit.get(r.get('business_tariff'), 0) for r in rows)
@@ -92,8 +92,20 @@ def manager_dashboard(manager_router: APIRouter, templates):
                 "business_cover": b.get("business_profile_cover_image"),
             })
 
+        # вычислить businesses_profit (простой пример по тарифу первого бизнеса)
+        businesses_profit = 0
+        if records:
+            first_tariff = records[0].get("business_tariff")
+            if first_tariff == "Spark":
+                businesses_profit = 35000
+            elif first_tariff == "Lite":
+                businesses_profit = 15000
+            # либо суммируй по всем записям:
+            # tariff_map = {"Spark": 35000, "Lite": 15000}
+            # businesses_profit = sum(tariff_map.get(r.get("business_tariff"), 0) for r in records)
+            
         return templates.TemplateResponse("manager-businesses.html", {
-            "request": request, "businesses": businesses, "user": current_user, "is_owner": is_owner
+            "request": request, "businesses": businesses, "user": current_user, "is_owner": is_owner,  "businesses_profit": businesses_profit
         })
     
 

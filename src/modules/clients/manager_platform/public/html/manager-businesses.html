@@ -13,6 +13,28 @@
     <link rel="stylesheet" href="/chat/css/filter.css">
     <link rel="stylesheet" href="/chat/css/social-icon.css">
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
+    <style>
+        .chat-item {
+            position: relative;
+            padding-right: 96px; /* резервируем место справа, чтобы текст не наслаивался; подправь по нужде */
+            display: flex;
+            align-items: center; /* вертикальное центрирование содержимого */
+            gap: 12px;
+        }
+
+        /* бейдж с прибылью справа, по центру по вертикали */
+        .chat-profit {
+            position: absolute;
+            right: 16px;               /* отступ от правого края chat-item */
+            top: 50%;
+            transform: translateY(-50%);
+            color: #5B9D5D;
+            font-weight: 600;
+            font-size: 14px;           /* при необходимости подкорректируй */
+            text-align: right;
+            white-space: nowrap;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -47,7 +69,6 @@
             </div>
         </div>
     </div>
-
     <div class="search-container">
         <input type="text" id="search-input" placeholder="Поиск">
         <img src="/chat/images/search.png" alt="Search" class="search-icon">
@@ -62,13 +83,14 @@
     <div class="chat-list" id="main-chat-list">
         {% for biz in businesses %}
             <div class="chat-item" data-business-id="{{ biz.business_id }}">
-            <div class="avatar-wrapper-chat">
-                <img src="{{ biz.business_avatar or '/chat/images/defaultavatar.png' }}" class="chat-avatar">
-            </div>
-            <div class="chat-details">
-                <p class="chat-name">{{ biz.business_name }}</p>
-                <p class="chat-message">{{ biz.business_phone }}</p>
-            </div>
+                <div class="avatar-wrapper-chat">
+                    <img src="{{ biz.business_avatar or '/chat/images/defaultavatar.png' }}" class="chat-avatar">
+                </div>
+                <div class="chat-details">
+                    <p class="chat-name">{{ biz.business_name }}</p>
+                    <p class="chat-message">{{ biz.business_phone }}</p>
+                </div>
+                <div class="chat-profit">+{{ businesses_profit or 0 }}&nbsp;₸</div>
             </div>
         {% else %}
             <p>Бизнесы не найдены</p>
