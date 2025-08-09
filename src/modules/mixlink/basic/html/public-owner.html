@@ -343,7 +343,6 @@
             left.setAttribute('aria-label', 'Назад');
             left.innerHTML = '◀';
             widgetEl.appendChild(left);
-
             const right = document.createElement('button');
             right.className = 'gallery-arrow right';
             right.type = 'button';
@@ -358,22 +357,30 @@
 
             // slides
             images.forEach((it, idx) => {
-            const slide = document.createElement('div');
-            slide.className = 'gallery-slide';
-            const url = it.thumb_url || it.url || it.image || it.path || '';
-            if (url) slide.style.backgroundImage = `url(${url})`;
-            slide.dataset.index = String(idx);
-            track.appendChild(slide);
+                const slide = document.createElement('div');
+                slide.className = 'gallery-slide';
 
-            const dot = document.createElement('button');
-            dot.className = 'gallery-dot';
-            dot.type = 'button';
-            dot.dataset.index = String(idx);
-            dotsWrap.appendChild(dot);
+                const url = it.thumb_url || it.url || it.image || it.path || '';
+                if (url) {
+                    // slide.style.backgroundImage = `url(${url})`;
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = it.alt || `slide-${idx}`;
+                    img.loading = 'lazy';
+                    slide.appendChild(img);
+                }
+                // slide.dataset.index = String(idx);
+                track.appendChild(slide);
 
-            dot.addEventListener('click', () => {
-                track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: 'smooth' });
-            });
+                const dot = document.createElement('button');
+                dot.className = 'gallery-dot';
+                dot.type = 'button';
+                dot.dataset.index = String(idx);
+                dotsWrap.appendChild(dot);
+
+                dot.addEventListener('click', () => {
+                    track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: 'smooth' });
+                });
             });
 
             // helper: update active dot
@@ -402,8 +409,8 @@
             function scrollByDir(dir = 1) {
             const first = track.querySelector('.gallery-slide');
             if (!first) return;
-            const step = Math.round(first.getBoundingClientRect().width + 14);
-            track.scrollBy({ left: dir * step, behavior: 'smooth' });
+                const step = Math.round(first.getBoundingClientRect().width + 14);
+                track.scrollBy({ left: dir * step, behavior: 'smooth' });
             }
             left.addEventListener('click', () => scrollByDir(-1));
             right.addEventListener('click', () => scrollByDir(1));
@@ -418,11 +425,11 @@
         // инициализируем все галереи на странице
         document.querySelectorAll('.widget[data-type="gallery"]').forEach(w => {
             try {
-            const raw = w.dataset.images || '[]';
-            const arr = JSON.parse(raw);
-            createGalleryPreview(w, Array.isArray(arr) ? arr : []);
+                const raw = w.dataset.images || '[]';
+                const arr = JSON.parse(raw);
+                createGalleryPreview(w, Array.isArray(arr) ? arr : []);
             } catch (e) {
-            console.warn('public gallery parse error', e);
+                console.warn('public gallery parse error', e);
             }
         });
         });

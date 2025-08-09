@@ -36,7 +36,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // root-структура
         const inner = document.createElement('div');
         inner.className = 'gallery-inner';
-
         const track = document.createElement('div');
         track.className = 'gallery-track';
         inner.appendChild(track);
@@ -47,8 +46,8 @@ document.addEventListener('DOMContentLoaded', () => {
         left.className = 'gallery-arrow left';
         left.type = 'button';
         left.innerHTML = '◀';
-        widgetEl.appendChild(left);
 
+        widgetEl.appendChild(left);
         const right = document.createElement('button');
         right.className = 'gallery-arrow right';
         right.type = 'button';
@@ -64,10 +63,15 @@ document.addEventListener('DOMContentLoaded', () => {
         images.forEach((it, idx) => {
             const slide = document.createElement('div');
             slide.className = 'gallery-slide';
-            // поддержка разных полей от сервера
             const url = it.thumb_url || it.url || it.image || it.path || '';
-            if (url) slide.style.backgroundImage = `url(${url})`;
-            // добавим data-index
+            if (url) {
+                // slide.style.backgroundImage = `url(${url})`;
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = it.caption || it.alt || `image-${idx}`;
+                img.loading = 'lazy';
+                slide.appendChild(img);
+            }
             slide.dataset.index = String(idx);
             track.appendChild(slide);
 
@@ -80,7 +84,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // клик на dot — промотать к слайду
             dot.addEventListener('click', () => {
-                const slideWidth = slide.getBoundingClientRect().width + 14; // gap
                 track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: 'smooth' });
             });
         });

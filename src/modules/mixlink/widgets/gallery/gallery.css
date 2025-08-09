@@ -97,7 +97,7 @@
     padding: 10px 20px;
     display: flex;
     align-items: center;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .widget .gallery-track {
@@ -113,7 +113,7 @@
 }
 
 /* Одна карточка внутри галереи (мини-виджет) */
-.widget .gallery-slide {
+/* .widget .gallery-slide {
   flex: 0 0 64%;
   max-width: 64%;
   height: 100%;
@@ -123,39 +123,80 @@
   scroll-snap-align: center;
   box-shadow: 0 6px 20px rgba(0,0,0,0.6);
   transition: transform .18s ease;
+} */
+/* Слайд — убираем использование background-image (не нужно) и центрируем <img> */
+.widget .gallery-slide {
+  flex: 0 0 auto;        /* ширина зависит от содержимого (изображений) */
+  max-width: 64%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  scroll-snap-align: center;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+  transition: transform .18s ease;
+  background: transparent; /* если в шаблоне были background-image */
+  overflow: visible;
 }
-
-.widget .gallery-slide:hover {
-  transform: translateY(-6px);
+/* картинка внутри слайда — сохраняем пропорции, не обрезаем */
+.widget .gallery-slide img {
+    display: block;
+    max-height: calc(100% - 20px);
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 10px;
 }
 
 /* маленькие моб. экраны — показываем один слайд */
 @media (max-width: 480px) {
-  .widget .gallery-slide { flex: 0 0 90%; max-width: 90%; }
-  .widget .gallery-inner { padding: 10px 18px; }
+    .widget .gallery-slide { flex: 0 0 90%; max-width: 90%; }
+    /* .widget .gallery-inner { padding: 10px 18px; } */
 }
+/* hover: поднимаем слайд, показываем поверх соседних */
+.widget .gallery-slide {
+  z-index: 1;
+}
+.widget .gallery-slide:hover {
+  transform: translateY(-6px);
+  z-index: 30;
+}
+
+/* убедимся, что track по вертикали не обрезает содержимое */
+.widget.gallery-preview .gallery-inner { overflow: visible; }
+.widget .gallery-track { overflow-x: auto; overflow-y: visible; align-items: center; }
+
 
 /* Стрелки */
 .widget .gallery-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 25px;
-  height: 50px;
-  border-radius: 7px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  cursor: pointer;
-  z-index: 30;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.6);
-  background: rgba(20,20,20,0.7);
-  color: #fff;
-  border: none;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 25px;
+    height: 50px;
+    border-radius: 7px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor: pointer;
+    z-index: 30;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+    background: rgba(20,20,20,0.7);
+    color: #fff;
+    border: none;
 }
-.widget .gallery-arrow.left { left: 0px; }
-.widget .gallery-arrow.right { right: 0px; }
-.widget .gallery-arrow:hover { transform: translateY(-50%) scale(1.05); background: rgba(30,30,30,0.85); }
+.widget .gallery-arrow.left { 
+    left: 0px; 
+}
+.widget .gallery-arrow.right { 
+    right: 0px; 
+}
+.widget .gallery-arrow:hover { 
+    transform: translateY(-50%) scale(1.05); 
+    background: rgba(30,30,30,0.85); 
+}
 
 /* Dots (индикаторы страницы) */
 .widget .gallery-dots {
