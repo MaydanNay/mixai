@@ -20,7 +20,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
             request.session["error"] = "Вы не менеджер, чтобы получить доступ к кабинету менеджера оставьте заявку в профиле."
             return RedirectResponse(url="/profile", status_code=303)
         
-        manager_id = current_user.get("manager_id")
+        manager_id = str(current_user.get("manager_id"))
         is_owner = bool(current_user.get("mxr"))
         avatar_image = current_user.get("profile_avatar_image")
 
@@ -29,7 +29,9 @@ def manager_dashboard(manager_router: APIRouter, templates):
             SELECT businesses FROM role.users WHERE manager_id = $1
         """, params=(manager_id,))
         raw = rows[0]["businesses"] if rows and rows[0].get("businesses") is not None else []
-        
+        logging.info(f"[mgr dashboard] manager_id (type): {manager_id!r} ({type(manager_id)})")
+        logging.info(f"[mgr dashboard] rows: {rows!r}")
+
         # Парсим строку JSON, если нужно
         if isinstance(raw, str):
             try:
@@ -69,7 +71,7 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         records = rows or []
         # raw = rows[0] if rows else []
-        
+
         # Логируем структуру на всякий случай
         logging.debug(f"[get_manager_businesses] rows type: {type(records)}, len: {len(records)}")
         if len(records) > 0:
