@@ -308,7 +308,7 @@
             if (descPublic) {
                 function autoResizeTextarea(textarea) {
                     textarea.style.height = 'auto';
-                    textarea.style.height = `${textarea.scrollHeight}px`;
+                    // textarea.style.height = `${textarea.scrollHeight}px`;
                 }
                 autoResizeTextarea(descPublic);
                 descPublic.addEventListener('input', () => autoResizeTextarea(descPublic));
