@@ -147,20 +147,24 @@
                             </div>
                         {% else %}
                             {% if block.url %}
-                                <a href="{{ block.url }}"
-                                    target="_blank"
-                                    class="widget {{ block.size }}"
+                                <a href="{{ block.url }}" target="_blank" class="widget {{ block.size }}"
+                                    data-type="image"
+                                    data-id="{{ block.id }}"
+                                    data-image="{{ block.image }}"
+                                    data-size="{{ block.size }}"
                                     style="
                                         --bg-image: url('{{ block.image }}');
                                         --bg-position: {{ block.bg_position|default('center center') }};
                                         display: block;
                                     ">
-                                    <img src="/mixlink/widgets/images/link.png"
-                                        alt="Link"
-                                        class="block-link-icon"/>
+                                    <img src="/mixlink/widgets/images/link.png" alt="Link" class="block-link-icon"/>
                                 </a>
                             {% else %}
                                 <div class="widget {{ block.size }}"
+                                    data-type="image"
+                                    data-id="{{ block.id }}"
+                                    data-image="{{ block.image }}"
+                                    data-size="{{ block.size }}"
                                     style="
                                         --bg-image: url('{{ block.image }}');
                                         --bg-position: {{ block.bg_position|default('center center') }};

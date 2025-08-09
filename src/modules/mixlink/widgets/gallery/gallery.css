@@ -1,25 +1,25 @@
 .gallery-previews { 
-    display:flex; 
-    flex-wrap:wrap; 
-    gap:10px; 
-    padding:12px; 
+    display: flex; 
+    flex-wrap: wrap; 
+    gap: 10px; 
+    padding: 12px; 
 }
 .gallery-item { 
-    width:170px; 
-    height:170px; 
-    position:relative; 
-    border-radius:6px; 
-    overflow:hidden; 
-    background:#f6f6f6; 
-    display:flex; 
-    flex-direction:column; 
+    width: 170px; 
+    height: 170px; 
+    position: relative; 
+    border-radius: 6px; 
+    overflow: hidden; 
+    background: #f6f6f6; 
+    display: flex; 
+    flex-direction: column; 
 }
 .gallery-item .thumb { 
-    flex:1 1 auto; 
-    display:flex; 
-    align-items:center; 
-    justify-content:center; 
-    overflow:hidden; 
+    flex: 1 1 auto; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    overflow: hidden; 
 }
 .gallery-item img { 
     width:100%; 
@@ -97,7 +97,7 @@
     padding: 10px 20px;
     display: flex;
     align-items: center;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .widget .gallery-track {
@@ -107,6 +107,7 @@
   width: 100%;
   height: 100%;
   overflow-x: auto;
+  overflow-y: visible;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 6px;
@@ -122,11 +123,13 @@
   border-radius: 12px;
   scroll-snap-align: center;
   box-shadow: 0 6px 20px rgba(0,0,0,0.6);
-  transition: transform .18s ease;
+  z-index: 1;
+  transition: transform .18s ease, z-index .05s;
 }
 
 .widget .gallery-slide:hover {
   transform: translateY(-6px);
+  z-index: 20;
 }
 
 /* маленькие моб. экраны — показываем один слайд */
