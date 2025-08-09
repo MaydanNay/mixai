@@ -92,8 +92,8 @@
 /* Внутренняя обёртка и трек */
 .widget .gallery-inner {
     width: 100%;
-    height: 100%;
-    box-sizing: border-box;
+    /* height: 100%; */
+    /* box-sizing: border-box; */
     padding: 10px 20px;
     display: flex;
     align-items: center;
