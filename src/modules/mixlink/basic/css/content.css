@@ -31,13 +31,6 @@
     transform: scale(1.02);
 }
 
-#user-content .widget.large {
-    min-height: 180px;
-}
-#user-content .widget.small {
-    min-height: 180px;
-}
-
 .tabs-container {
     justify-content: center;
     align-items: center;
@@ -65,25 +58,13 @@
     position: relative;
     transition: color 0.3s, transform 0.2s;
 }
-
-.tab img {
-    height: 24px;
-    transition: filter 0.3s;
-    filter: grayscale(100%);
+.tab:hover {
+    color: #fff;
+    transform: scale(1.1);
 }
-
-.tab.active img {
-    filter: none;
-}
-
-.tab:hover img {
-    filter: none;
-}
-
 .tab.active {
     color: #fff;
 }
-
 .tab.active::after {
     content: "";
     position: absolute;
@@ -94,10 +75,16 @@
     height: 2px;
     background-color: #CFCFCF
 }
-
-.tab:hover {
-    color: #fff;
-    transform: scale(1.1);
+.tab img {
+    height: 24px;
+    transition: filter 0.3s;
+    filter: grayscale(100%);
+}
+.tab.active img {
+    filter: none;
+}
+.tab:hover img {
+    filter: none;
 }
 
 .save-button {
@@ -117,12 +104,10 @@
     cursor: pointer;
     transition: background-color 0.3s ease, transform 0.2s ease;
 }
-
 .save-button:hover {
     background-color: #d9d9d9;
     transform: scale(1.05);
 }
-
 .save-button:active {
     background-color: #888888;
     transform: scale(0.95);
@@ -155,3 +140,64 @@
     border-radius: 50%;
 }
 
+
+
+
+
+
+
+
+
+
+/* --- default for widget buttons / templates: 150px for both sizes --- */
+.widget.small,
+.widget.large {
+  height: 150px;
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* If you want large buttons to still be full-width, keep your width rule */
+.widget.large { 
+  width: 100%;
+  border: none;
+}
+
+/* --- user content (from DB) have data-id attribute -> make them 180px --- */
+.widget[data-id].small,
+.widget[data-id].large {
+  height: 180px !important;
+  min-height: 180px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Ensure images/backgrounds/iframes inside user blocks scale to height */
+.widget[data-id] img,
+.widget[data-id] .block-preview-img,
+.widget[data-id] .gallery-thumb-placeholder img {
+  height: 100%;
+  width: auto;
+  object-fit: cover;
+}
+
+/* For youtube/video blocks inside user content */
+.widget[data-id] iframe,
+.widget[data-id] .youtube-container,
+.widget[data-id] .youtube-thumbnail {
+  height: 100%;
+  width: 100%;
+}
+
+/* Keep drag-handle on top (если надо) */
+.widget[data-id] .drag-handle {
+  z-index: 60;
+}
+
+/* Small tweak: reserve space so text/icon won't overlap on right (если нужно) */
+.widget { padding: 12px; box-sizing: border-box; }

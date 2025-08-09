@@ -188,26 +188,26 @@
             <div class="tab-panel widgets-panel">
                 <div class="widget-container">
                     <!-- image -->
-                    <div class="widget template" id="user-content" data-type="image" style="display: none;">
+                    <div class="widget template" data-type="image" style="display: none;">
                         <span class="drag-handle">⋮⋮</span>
                         <img src="/mixlink/basic/images/add-image.svg" class="block-preview-img" alt="Image preview"/>
                     </div>
 
                     <!-- text -->
-                    <div class="widget template" id="user-content" data-type="text" style="display: none;">
+                    <div class="widget template" data-type="text" style="display: none;">
                         <span class="drag-handle">⋮⋮</span>
                         <div class="text-title-public">Заголовок</div>
                         <div class="text-description-public">Содержание</div>
                     </div>
 
                     <!-- youtube -->
-                    <div class="widget template" id="user-content" data-type="youtube" style="display: none;">
+                    <div class="widget template" data-type="youtube" style="display: none;">
                         <span class="drag-handle">⋮⋮</span>
                         <div class="youtube-thumbnail"></div>
                     </div>
 
                     <!-- шаблон галереи -->
-                    <div class="widget template" id="user-content" data-type="gallery" style="display: none;">
+                    <div class="widget template" data-type="gallery" style="display: none;">
                         <span class="drag-handle">⋮⋮</span>
                         <div class="gallery-thumb-placeholder">
                             <img src="/mixlink/basic/images/gallery-placeholder.svg" alt="Gallery placeholder" class="gallery-template-placeholder">
@@ -225,7 +225,6 @@
                                     data-description="{{ block.description|e }}"
                                     data-align="{{ block.align }}"
                                     data-size="{{ block.size }}">
-        
                                     <span class="drag-handle">⋮⋮</span>
                                     <div class="text-title-public">{{ block.title }}</div>
                                     <div class="text-description-public">{{ block.description }}</div>
@@ -245,7 +244,6 @@
                                     data-url="{{ block.url }}"
                                     data-video-id="{{ block.video_id }}"
                                     data-display-type="{{ block.display_type }}">
-
                                     <span class="drag-handle">⋮⋮</span>
                                     {% if block.display_type == "cover" %}
                                         <div class="youtube-container">
@@ -273,14 +271,12 @@
                                         --bg-image: url('{{ block.image }}');
                                         --bg-position: {{ block.bg_position|default('center center') }};
                                     ">
-                    
                                     <span class="drag-handle">⋮⋮</span>
                                     <img src="/mixlink/widgets/images/link.png" alt="Link" class="block-link-icon"/>
                                 </div>
                             {% elif block.type == "shop" %}
                             {% else %}
                                 <div class="widget {{ block.size }}"
-                                        id="user-content"
                                         data-id="{{ block.id }}"
                                         data-type="image"
                                         data-image="{{ block.image }}"
@@ -291,7 +287,6 @@
                                             --bg-image: url('{{ block.image }}');
                                             --bg-position: {{ block.bg_position|default('center center') }};
                                         ">
-
                                     <span class="drag-handle">⋮⋮</span>
                                     {% if block.url %}
                                         <img src="/mixlink/widgets/images/link.png" alt="Link" class="block-link-icon"/>
