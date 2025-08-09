@@ -348,32 +348,26 @@ document.addEventListener('DOMContentLoaded', () => {
                               || container.querySelector('.widget.template[data-type="image"]');
 
             if (!widgetEl) {
-                // clone and prepare
                 widgetEl = template ? template.cloneNode(true) : document.createElement('div');
+                widgetEl.querySelectorAll('.gallery-arrow, .gallery-dots, .gallery-inner, .gallery-track').forEach(el => el.remove());
                 widgetEl.classList.remove('template');
-                // make it visible
                 widgetEl.style.display = '';
-                // remove known placeholder(s) that live inside template
                 const tplPlaceholder = widgetEl.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
                 if (tplPlaceholder) tplPlaceholder.remove();
 
-                // Ensure it has a sensible size class (use block.size if provided)
                 if (block && block.size) {
                     widgetEl.classList.remove('small','large');
                     widgetEl.classList.add(block.size === 'large' ? 'large' : 'small');
                 } else {
-                    // default
                     if (!widgetEl.classList.contains('small') && !widgetEl.classList.contains('large')) {
                         widgetEl.classList.add('small');
                     }
                 }
 
-                // insert near divider or at the end as fallback
                 const divider = container.querySelector('.content-divider');
                 if (divider) container.insertBefore(widgetEl, divider);
                 else container.appendChild(widgetEl);
             } else {
-                // existing widget: make sure to remove old placeholder img if any
                 const oldPlace = widgetEl.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
                 if (oldPlace) oldPlace.remove();
             }
@@ -421,6 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // при загрузке: визуализировать все существующие виджеты-галереи
     document.querySelectorAll('.widget[data-type="gallery"]').forEach(w => {
+        if (w.classList.contains('template') || w.style.display === 'none' || w.closest('.template')) return;
         try {
             const raw = w.dataset.images || '[]';
             const arr = JSON.parse(raw);

@@ -72,7 +72,6 @@ export async function saveGallery(modal, formData, signal, onProgress) {
             xhr.open("POST", "/mixlink/save_gallery", true);
             xhr.responseType = "json";
 
-            // attach abort from signal
             if (signal && typeof signal.addEventListener === 'function') {
                 if (signal.aborted) {
                     xhr.abort();
