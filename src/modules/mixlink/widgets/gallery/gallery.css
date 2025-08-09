@@ -1,171 +1,186 @@
-.gallery-previews { 
-    display: flex; 
-    flex-wrap: wrap; 
-    gap: 10px; 
-    padding: 12px; 
+/* gallery-full.css
+   Полный набор стилей для превью-карточек и горизонтальной галереи.
+   Переменные в :root — подгоняйте по вкусу.
+*/
+
+/* ========== Переменные ========== */
+:root{
+  --gallery-thumb-card-size: 170px;    /* ширина карточки в панели превью */
+  --gallery-thumb-img-height: 120px;   /* высота изображения в карточке превью */
+  --gallery-slide-height: 180px;       /* высота слайда в виджете (горизонтальная галерея) */
+  --gallery-gap: 10px;
+  --gallery-track-gap: 14px;
+  --gallery-radius: 12px;
+  --gallery-bg: #f6f6f6;
+  --dot-inactive: rgba(255,255,255,0.12);
+  --dot-active: rgba(207,207,207,0.95);
 }
-.gallery-item { 
-    width: 170px; 
-    /* height: 170px; 
-    position: relative;  */
+
+/* ========== Превью (панель редактирования) ========== */
+.gallery-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gallery-gap);
+  padding: 12px;
 }
-/* карточка превью */
+
 .gallery-item {
-    width: var(--gallery-thumb-card-size);
-    border-radius: 6px;
-    overflow: hidden;
-    background: #f6f6f6;
-    display: flex;
-    flex-direction: column;
+  width: var(--gallery-thumb-card-size);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--gallery-bg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-sizing: border-box;
 }
-.gallery-item .thumb { 
-    flex: 1 1 auto; 
-}
-/* контейнер для картинки внутри карточки — фиксируем именно высоту картинки */
+
+/* контейнер для картинки в карточке превью */
 .gallery-item .thumb {
-    height: var(--gallery-thumb-img-height); /* одинаковая высота для всех картинок превью */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: #f6f6f6;
+  flex: 0 0 auto;
+  height: var(--gallery-thumb-img-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--gallery-bg);
 }
-.gallery-item img { 
-    width: 100%; 
-    object-fit: cover; 
-}
+
+/* картинка в карточке — масштабируется по высоте, не обрезается */
 .gallery-item img {
-    height: 100%;    /* ЗАНИМАЕТ ВСЮ высоту .thumb */
-    width: auto;     /* подстраивается, сохраняя пропорции */
-    max-width: 100%; /* никогда не выйдет за границы карточки */
-    object-fit: contain;   /* не обрезаем — показываем полностью */
-    object-position: center center;
-    display: block;
-}
-.gallery-item .meta { 
-    padding:6px; 
-    display:flex; 
-    gap:6px; 
-    align-items:center; 
-}
-.gallery-item input[type="text"] { 
-    width:100%; 
-    font-size:12px; 
-    padding:6px; 
-    border-radius:4px; 
-    border:1px solid #e0e0e0; 
-}
-.item-actions { 
-    position:absolute; 
-    top:6px; 
-    right:6px; 
-    display:flex; 
-    gap:6px; 
-    z-index:5; 
-}
-.item-actions button { 
-    background: rgba(0,0,0,0.45); 
-    color:#fff; 
-    border:none; 
-    padding:4px 6px; 
-    border-radius:4px; 
-    cursor:pointer; 
-}
-.drag-handle { 
-    position:absolute; 
-    left:6px; 
-    top:6px; 
-    background: rgba(0,0,0,0.35); 
-    color:#fff; 
-    padding:3px 5px; 
-    border-radius:4px; 
-    cursor:grab; 
-}
-.new-badge { 
-    position:absolute; 
-    bottom:6px; 
-    left:6px; 
-    background: rgba(0,0,0,0.45); 
-    color:#fff; 
-    padding:2px 6px; 
-    border-radius:4px; 
-    font-size:12px; 
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: center center;
+  display: block;
 }
 
+/* мета (подпись) */
+.gallery-item .meta {
+  padding: 6px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  box-sizing: border-box;
+}
 
+.gallery-item input[type="text"] {
+  width: 100%;
+  font-size: 12px;
+  padding: 6px;
+  border-radius: 4px;
+  border: 1px solid #e0e0e0;
+  box-sizing: border-box;
+}
 
+/* кнопки действий на карточке */
+.item-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 6px;
+  z-index: 5;
+}
+.item-actions button {
+  background: rgba(0,0,0,0.45);
+  color: #fff;
+  border: none;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* drag handle, new badge */
+.drag-handle {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  background: rgba(0,0,0,0.35);
+  color: #fff;
+  padding: 3px 5px;
+  border-radius: 4px;
+  cursor: grab;
+  z-index: 6;
+}
+.gallery-item .new-badge {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  background: rgba(0,0,0,0.45);
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  z-index: 6;
+}
+
+/* ========== Виджет: горизонтальная галерея ========== */
 .widget.gallery-preview {
-    width: 100%;
-    height: 220px;
-    height: var(--gallery-slide-height);
-    min-height: 160px;
-    border-radius: 16px;
-    overflow: visible;
-    background: none;
-    position: relative;
+  width: 100%;
+  height: var(--gallery-slide-height);
+  min-height: 120px;
+  border-radius: 16px;
+  overflow: visible;
+  background: none;
+  position: relative;
+  box-sizing: border-box;
 }
 
-/* Внутренняя обёртка и трек */
+/* внутренняя обёртка и трек */
 .widget .gallery-inner {
-    width: 100%;
-    /* height: 100%; */
-    box-sizing: border-box;
-    /* padding: 10px 20px; */
-    display: flex;
-    align-items: center;
-    overflow: visible;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  padding: 0 12px; /* отступы по бокам при желании */
 }
 
 .widget .gallery-track {
   display: flex;
-  gap: 14px;
+  gap: var(--gallery-track-gap);
   align-items: center;
   width: 100%;
   height: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 6px;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  cursor: grab;
 }
 
-/* Слайд — убираем использование background-image (не нужно) и центрируем <img> */
+/* стиль во время перетаскивания указателем */
+.widget .gallery-track.is-dragging {
+  cursor: grabbing;
+}
+
+/* карточка-слайд внутри трека */
 .widget .gallery-slide {
-    flex: 0 0 auto;
-    max-width: 64%;
-    height: 100%;
-    height: var(--gallery-slide-height);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    scroll-snap-align: center;
-    box-shadow: none;
-    transition: transform .18s ease;
-    background: transparent;
-    overflow: hidden;
-}
-/* картинка внутри слайда — сохраняем пропорции, не обрезаем */
-.widget .gallery-slide img {
-    display: block;
-    /* max-height: calc(100% - 20px); */
-    max-width: 100%;
-    width: auto;
-    height: auto;
-    height: 100%;
-    object-fit: contain;
-    object-position: center center;
-    border-radius: 10px;
+  flex: 0 0 auto;
+  max-width: 64%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--gallery-radius);
+  scroll-snap-align: center;
+  box-shadow: none;               /* если нужна тень — подправь сюда */
+  transition: transform .18s ease;
+  background: transparent;
+  overflow: hidden;
+  position: relative;
+  box-sizing: border-box;
 }
 
-/* маленькие моб. экраны — показываем один слайд */
-@media (max-width: 480px) {
-    .widget .gallery-slide { 
-        flex: 0 0 90%; 
-        max-width: 90%; 
-        height: calc(var(--gallery-slide-height) * 0.88); 
-    }
-}
-/* hover: поднимаем слайд, показываем поверх соседних */
+/* hover эффект (опционально) */
 .widget .gallery-slide {
   z-index: 1;
 }
@@ -174,52 +189,69 @@
   z-index: 30;
 }
 
-/* убедимся, что track по вертикали не обрезает содержимое */
-.widget.gallery-preview .gallery-inner { overflow: visible; }
-.widget .gallery-track { overflow-x: auto; overflow-y: visible; align-items: center; }
+/* картинка в слайде — занимает всю высоту слайда, сохраняет пропорции */
+.widget .gallery-slide img {
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: center center;
+  display: block;
+  border-radius: 10px;
+}
 
+/* адаптация для мобильных экранов */
+@media (max-width: 480px) {
+  .widget .gallery-slide {
+    flex: 0 0 90%;
+    max-width: 90%;
+    height: calc(var(--gallery-slide-height) * 0.88);
+  }
+}
 
-/* Dots (индикаторы страницы) */
+/* ========== Dots (индикаторы) ========== */
 .widget .gallery-dots {
   position: absolute;
   bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
-  display:flex;
+  display: flex;
   gap: 8px;
   z-index: 40;
+  pointer-events: auto;
 }
 .widget .gallery-dot {
   width: 15px;
   height: 5px;
   border-radius: 100px;
-  background: rgba(255,255,255,0.12);
+  background: var(--dot-inactive);
   transition: background .15s, transform .15s;
   cursor: pointer;
   border: none;
+  padding: 0;
 }
-.widget .gallery-dot.active { background: rgba(207,207,207,0.95); transform: scale(1.15); }
+.widget .gallery-dot.active {
+  background: var(--dot-active);
+  transform: scale(1.15);
+}
 
-/* если в виджете нет картинок — показываем аккуратно placeholder */
+/* placeholder когда нет изображений */
 .widget[data-type="gallery"]:not(.has-images) .gallery-inner {
   align-items: center;
   justify-content: center;
 }
 
-
-
-
-
-
-
-
-
-/* Настраиваемые параметры */
-:root{
-  /* карточка превью (в списке мини-карточек) */
-  --gallery-thumb-card-size: 170px;   /* ширина карточки (оставляем) */
-  --gallery-thumb-img-height: 120px;  /* высота самой картинки в превью (измените по вкусу) */
-
-  /* высота слайда в виджете (главная галерея) — можно привязать к .widget.gallery-preview height */
-  --gallery-slide-height: 180px;
+/* ========== Утилитарные / Резервные стили ========== */
+/* если где-то остался старый box-shadow — легко его перекрыть */
+.widget.gallery-preview .gallery-slide {
+  box-shadow: none !important;
+  background: transparent !important;
 }
+
+/* Сброс конфликтующих дубликатов — важно чтобы последние правила применялись */
+.gallery-item img,
+.widget .gallery-slide img {
+  image-rendering: auto;
+}
+
+/* ========== Конец файла ========== */
