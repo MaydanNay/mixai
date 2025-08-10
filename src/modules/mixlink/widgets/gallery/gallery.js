@@ -32,7 +32,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const progressText = document.getElementById('gallery-progress-text');
     const widgetPreview = document.getElementById('gallery-widget-preview');
     const titleInput = document.getElementById('gallery-title-input');
+    const titleWrapper = modal.querySelector('.gallery-title-wrapper'); // <-- wrapper to show/hide
     let currentBlockTitle = '';
+
+    // helper to show/hide title input area in modal
+    function setTitleWrapperVisible(visible) {
+        if (!titleWrapper) return;
+        titleWrapper.style.display = visible ? '' : 'none';
+        titleWrapper.setAttribute('aria-hidden', visible ? 'false' : 'true');
+        if (!visible) {
+            // если скрываем — убираем заголовок из превью модалки
+            currentBlockTitle = titleInput ? titleInput.value || '' : '';
+            updateGalleryTitleInPreview(); // this will remove it if currentBlockTitle falsy or images absent
+        } else {
+            // при показе — синхронизируем preview
+            updateGalleryTitleInPreview();
+        }
+    }
 
     // ---------------------- Title helpers ----------------------
     // Обновляет текст/атрибуты виджета на странице
@@ -113,7 +129,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateGalleryTitleInPreview() {
         if (!widgetPreview) return;
         let el = widgetPreview.querySelector('.gallery-title');
-        if (currentBlockTitle) {
+        // показ заголовка в превью модалки только если есть реальные изображения
+        const hasRealImages = images.some(i => !i.isPlaceholder);
+        if (currentBlockTitle && hasRealImages) {
             if (!el) {
                 el = document.createElement('div');
                 el.className = 'gallery-title';
@@ -280,7 +298,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Заголовок: берем прежде всего из dataset виджета (если есть), иначе из currentBlockTitle (модалка)
         const widgetTitle = widgetEl.dataset?.title || currentBlockTitle || '';
-        if (widgetTitle) {
+        // показываем заголовок только если есть реальные изображения в imagesArr
+        const hasReal = Array.isArray(imagesArr) && imagesArr.some(i => !(i.isPlaceholder));
+        if (widgetTitle && hasReal) {
             const t = document.createElement('div');
             t.className = 'gallery-title';
             t.textContent = widgetTitle;
@@ -376,6 +396,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // Заголовок
         currentBlockTitle = '';
         if (titleInput) titleInput.value = '';
+
+        // Скрываем инпут заголовка по умолчанию при создании нового блока
+        setTitleWrapperVisible(false);
 
         if (widgetPreview) {
             widgetPreview.innerHTML = '';
@@ -483,6 +506,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // скрываем панель превью и кнопку "Добавить фото"
             previews.style.display = 'none';
             addFilesBtn.style.display = 'none';
+            // скрываем инпут заголовка пока нет реальных изображений
+            setTitleWrapperVisible(false);
             return;
         }
 
@@ -500,6 +525,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 buildGalleryPreview(widgetPreview, images);
             }
         }
+
+        // Показываем инпут заголовка в модалке только если есть хотя бы одно реальное изображение
+        const hasRealImages = images.some(i => !i.isPlaceholder);
+        setTitleWrapperVisible(hasRealImages);
+
+        // и обновляем заголовок в превью (в случае, если инпут виден)
+        updateGalleryTitleInPreview();
     }
 
     function populateFromWidget(widget) {
@@ -511,20 +543,19 @@ document.addEventListener('DOMContentLoaded', () => {
         // Заголовок
         currentBlockTitle = widget.dataset.title || '';
         if (titleInput) titleInput.value = currentBlockTitle;
-        updateGalleryTitleInPreview();
-
-        // также обновим inline input внутри самого виджета на странице (если есть)
-        const inlineOnPage = widget.querySelector('.gallery-title-input-inline');
-        if (inlineOnPage) inlineOnPage.value = currentBlockTitle;
-
-        // — также обновим inline input (если он есть) на странице
-        const inlineInputOnPage = widget.querySelector('.gallery-title-input-inline');
-        if (inlineInputOnPage) inlineInputOnPage.value = currentBlockTitle;
-
+        // но покажем инпут только если у виджета есть реальные изображения
         let existing = [];
         if (widget.dataset.images) {
             try { existing = JSON.parse(widget.dataset.images); } catch (e) { existing = []; console.warn("gallery: invalid dataset.images JSON", e); }
         }
+
+        // показать/скрыть titleWrapper в зависимости от наличия изображений
+        const hasExistingReal = Array.isArray(existing) && existing.length > 0;
+        setTitleWrapperVisible(hasExistingReal);
+
+        // также обновим inline input внутри самого виджета на странице (если есть)
+        const inlineOnPage = widget.querySelector('.gallery-title-input-inline');
+        if (inlineOnPage) inlineOnPage.value = currentBlockTitle;
 
         existing.forEach((it, idx) => {
             images.push({
