@@ -104,6 +104,29 @@
             max-height: 90vh;
         }
     </style>
+    <style>
+        /* делаем widget gallery вести себя как preview */
+        .widget.gallery-preview {
+            height: auto !important;
+            min-height: var(--gallery-slide-height);
+            overflow: visible;
+        }
+        /* заголовок в потоке — как в модалке */
+        .widget.gallery-preview .gallery-title,
+        .widget.gallery-preview .gallery-title-input-inline {
+            width: 100%;
+            box-sizing: border-box;
+            margin: 0 0 12px 0;
+            display: block;
+            text-align: center;
+        }
+        /* немного уменьшить отступ сверху для inline-inpt */
+        .gallery-title-input-inline {
+            margin-top: 12px;
+            padding: 12px 16px;
+            border-radius: 999px;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
@@ -234,6 +257,13 @@
                                     data-title="{{ block.title|e }}"
                                     data-images='{{ block.images | tojson | safe }}'>
                                     <span class="drag-handle">⋮⋮</span>
+                                    
+                                    <!-- inline title: нужен для того, чтобы на странице заголовок выглядел и редактировался как в модалке -->
+                                    <input type="text"
+                                        class="gallery-title-input-inline"
+                                        placeholder="Заголовок (необязательно)"
+                                        value="{{ block.title|e }}" />
+
                                 </div>
                             {% elif block.type == "youtube" %}
                                 <div class="widget youtube-widget"
