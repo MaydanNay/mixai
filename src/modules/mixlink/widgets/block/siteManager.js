@@ -65,22 +65,27 @@ export async function deleteBlock(modal, blockId, signal) {
 
 
 export async function saveGallery(modal, formData, signal, onProgress) {
+    // не показываем overlay если запрос уже отменён
+    if (signal && signal.aborted) {
+        return Promise.reject(new Error('Abort'));
+    }
+
     LoadingOverlay.show(modal);
+
     try {
         return await new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             xhr.open("POST", "/mixlink/save_gallery", true);
             xhr.responseType = "json";
 
+            // abort handler
+            const onAbort = () => {
+                try { xhr.abort(); } catch (e) {}
+                try { LoadingOverlay.hide(modal); } catch (e) {}
+                reject(new Error('Abort'));
+            };
             if (signal && typeof signal.addEventListener === 'function') {
-                if (signal.aborted) {
-                    xhr.abort();
-                    return reject(new Error('Abort'));
-                }
-                const onAbort = () => {
-                    try { xhr.abort(); } catch (e) {}
-                    reject(new Error('Abort'));
-                };
+                // once: true — listener удалится автоматически после срабатывания
                 signal.addEventListener('abort', onAbort, { once: true });
             }
 
@@ -91,9 +96,15 @@ export async function saveGallery(modal, formData, signal, onProgress) {
             });
 
             xhr.onload = () => {
+                // Попытка корректно достать JSON (в т.ч. если responseType не сработал)
+                let data = xhr.response;
+                if ((!data || typeof data !== 'object') && xhr.responseText) {
+                    try { data = JSON.parse(xhr.responseText); } catch (e) { /* ignore */ }
+                }
+
                 LoadingOverlay.hide(modal);
+
                 if (xhr.status >= 200 && xhr.status < 300) {
-                    const data = xhr.response;
                     if (!data || !data.block) {
                         showNotification('Неожиданный ответ от сервера');
                         return reject(new Error('Invalid response'));
@@ -102,28 +113,35 @@ export async function saveGallery(modal, formData, signal, onProgress) {
                     document.querySelectorAll('.modal-wrapper.active').forEach(m => closeModal(m));
                     resolve(data.block);
                 } else {
-                    const err = xhr.response && xhr.response.detail ? xhr.response.detail : xhr.statusText;
+                    const err = data && data.detail ? data.detail : xhr.statusText || 'Server error';
                     showNotification('Не удалось сохранить галерею, попробуйте позже');
                     reject(new Error(err));
                 }
             };
 
             xhr.onerror = () => {
-                LoadingOverlay.hide(modal);
+                try { LoadingOverlay.hide(modal); } catch (e) {}
                 showNotification('Ошибка сети при сохранении галереи');
                 reject(new Error('Network error'));
             };
 
             xhr.onabort = () => {
-                LoadingOverlay.hide(modal);
+                try { LoadingOverlay.hide(modal); } catch (e) {}
                 showNotification('Сохранение было отменено');
                 reject(new Error('Abort'));
             };
 
-            xhr.send(formData);
+            // Отправляем formData
+            try {
+                xhr.send(formData);
+            } catch (err) {
+                try { LoadingOverlay.hide(modal); } catch (e) {}
+                reject(err);
+            }
         });
     } catch (err) {
-        LoadingOverlay.hide(modal);
+        // гарантированно скрываем overlay если что-то пошло не так
+        try { LoadingOverlay.hide(modal); } catch (e) {}
         throw err;
     }
 }

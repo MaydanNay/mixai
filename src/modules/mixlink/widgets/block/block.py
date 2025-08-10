@@ -282,6 +282,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         request: Request,
         block_id: Optional[str] = Form(None),
         title: Optional[str] = Form(None),
+        size: Optional[str] = Form(None),
         existing_images: Optional[str] = Form("[]"),
         order: Optional[str] = Form(None),
         cover_index: Optional[str] = Form(None),
@@ -313,12 +314,28 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             existing_orders = [b.get("order", 0) for b in blocks]
             max_order = max(existing_orders) if existing_orders else -1
-            block = {"id": str(uuid.uuid4()), "type": "gallery", "order": max_order + 1, "images": [], "title": ""}
+            # validate size
+            valid_sizes = {"small", "large"}
+            chosen_size = size if (isinstance(size, str) and size in valid_sizes) else "large"
+            block = {
+                "id": str(uuid.uuid4()),
+                "type": "gallery",
+                "order": max_order + 1,
+                "images": [],
+                "title": "",
+                "size": chosen_size
+            }
             blocks.append(block)
 
         # update title if provided (or keep existing)
         if title is not None:
             block['title'] = title
+
+        # update size if provided and valid
+        if size is not None:
+            valid_sizes = {"small", "large"}
+            if isinstance(size, str) and size in valid_sizes:
+                block['size'] = size
 
         # parse inputs
         try:
@@ -347,6 +364,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
 
         # Save new uploaded files (images) aligned with new_meta
         # images may be None
+        saved_files: List[str] = []
         if images:
             for idx, up in enumerate(images):
                 if up and up.filename:
@@ -354,8 +372,19 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                     base = f"gallery_{mxr}_{uuid.uuid4().hex}"
                     try:
                         url, thumb = await _save_image_bytes_to_files(raw_bytes, base, UPLOAD_DIR)
+                        # собираем относительные пути для возможного удаления
+                        saved_files.append(url)
+                        saved_files.append(thumb)
                     except Exception as e:
                         logging.error(f"[save_gallery] Ошибка обработки изображения: {e}")
+                        # cleanup any already saved files
+                        for p in saved_files:
+                            try:
+                                fp = os.path.join(UPLOAD_DIR, os.path.basename(p))
+                                if os.path.exists(fp):
+                                    os.remove(fp)
+                            except Exception:
+                                logging.warning(f"Не удалось удалить временный файл {p}")
                         raise HTTPException(status_code=500, detail="Ошибка при обработке изображения")
 
                     meta = new_meta[idx] if idx < len(new_meta) else {}
@@ -368,30 +397,48 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                         "alt": meta.get("alt", "") or ""
                     })
 
+
+        # If order param provided — reorder final_images: order is list of ids or null placeholders;
         # If order param provided — reorder final_images: order is list of ids or null placeholders;
         if order:
             try:
                 desired = json.loads(order)
-                # build map id->image (for images without id use the next new ones in sequence)
+                # map of id->image
                 id_map = {im.get("id"): im for im in final_images if im.get("id")}
-                # for items in desired, if id exists use it, else take next unmatched from final_images
+                # copy of final_images to serve as a queue for filling empty/unknown slots
+                remaining = final_images.copy()
+                used = set()
                 result = []
-                used_ids = set()
-                next_unmatched = [im for im in final_images if im.get("id") is None]
+
                 for slot in desired:
-                    if slot and slot in id_map and slot not in used_ids:
+                    if slot and slot in id_map and slot not in used:
                         result.append(id_map[slot])
-                        used_ids.add(slot)
+                        used.add(slot)
                     else:
-                        if next_unmatched:
-                            result.append(next_unmatched.pop(0))
-                # append remaining
+                        # take next unused from remaining
+                        next_item = None
+                        while remaining:
+                            cand = remaining.pop(0)
+                            cid = cand.get("id")
+                            if cid not in used:
+                                next_item = cand
+                                used.add(cid)
+                                break
+                        if next_item:
+                            result.append(next_item)
+                        # else — ничего подходящего, пропускаем слот
+
+                # append any remaining items not yet used
                 for im in final_images:
-                    if im.get("id") not in used_ids and im not in result:
+                    cid = im.get("id")
+                    if cid not in used:
                         result.append(im)
+
                 final_images = result
             except Exception:
                 pass
+
+
 
         # apply cover_index if provided
         try:
@@ -418,6 +465,14 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
             """, (mxr, json.dumps(blocks)), fetch=False)
         except Exception as e:
             logging.error(f"[save_gallery] Ошибка при обновлении blocks: {e}")
+            # cleanup saved files if any (rollback)
+            try:
+                for p in saved_files:
+                    fp = os.path.join(UPLOAD_DIR, os.path.basename(p))
+                    if os.path.exists(fp):
+                        os.remove(fp)
+            except Exception as cleanup_err:
+                logging.warning(f"[save_gallery] Ошибка при очистке файлов после падения БД: {cleanup_err}")
             raise HTTPException(status_code=500, detail="Ошибка при обновлении блоков в базе")
 
         return {"block": block}

@@ -656,12 +656,52 @@ document.addEventListener('DOMContentLoaded', () => {
         isSaving = true;
         saveBtn.disabled = true; saveBtn.classList.add('disabled');
 
+        // --- выбираем размер (по умолчанию large) и optimistic UI ---
+        const chosenSize = 'large'; // можно брать из UI если есть выбор
+        // Создаём optimistic widget (вставляем в DOM до ответа сервера)
+        let optimisticWidget = null;
+        try {
+            const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
+            if (template) {
+                optimisticWidget = template.cloneNode(true);
+                // убираем шаблонную метку
+                optimisticWidget.classList.remove('template');
+                optimisticWidget.style.display = '';
+                // применяем optimistic size сразу
+                optimisticWidget.classList.remove('small','large');
+                optimisticWidget.classList.add(chosenSize === 'large' ? 'large' : 'small');
+                optimisticWidget.dataset.size = chosenSize;
+                optimisticWidget.dataset.optimistic = '1';
+                // пометим временным id, чтобы не путать с реальными
+                optimisticWidget.dataset.temp = '1';
+                // вставим перед divider (или в конец)
+                const divider = container.querySelector('.content-divider');
+                if (divider) container.insertBefore(optimisticWidget, divider);
+                else container.appendChild(optimisticWidget);
+
+                // построй превью внутри optimistic (лучше пустой/placeholder)
+                try {
+                  const placeholderArr = images.filter(i=>!i.isPlaceholder).map((it, idx)=>({
+                    thumb_url: it.url,
+                    url: it.url,
+                    caption: it.caption || ''
+                  }));
+                  buildGalleryPreview(optimisticWidget, placeholderArr);
+                } catch (err) {
+                  // ignore preview build errors
+                }
+            }
+        } catch (err) {
+            console.warn('optimistic widget error', err);
+        }
+
+        // формируем payload
         const fd = new FormData();
         const blockId = blockIdInput.value;
         if (blockId) fd.append('block_id', blockId);
-
         if (titleInput && titleInput.value) fd.append('title', titleInput.value);
-
+        fd.append('size', chosenSize);
+        
         const existing_meta = images.filter(i => !i.isNew && !i.isPlaceholder).map(i => ({
             id: i.id,
             url: i.orig_url || i.url,
@@ -693,50 +733,63 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
             const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
+
             if (!widgetEl) {
-                widgetEl = template ? template.cloneNode(true) : document.createElement('div');
-                widgetEl.querySelectorAll('.gallery-arrow, .gallery-dots, .gallery-inner, .gallery-track').forEach(el => el.remove());
-                widgetEl.classList.remove('template');
-                widgetEl.style.display = '';
-                const tplPlaceholder = widgetEl.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
-                if (tplPlaceholder) tplPlaceholder.remove();
-
-                if (block && block.size) {
-                    widgetEl.classList.remove('small','large');
-                    widgetEl.classList.add(block.size === 'large' ? 'large' : 'small');
+                if (optimisticWidget && optimisticWidget.parentNode) {
+                    // используем optimistic widget как реальный
+                    widgetEl = optimisticWidget;
+                    delete widgetEl.dataset.optimistic;
+                    delete widgetEl.dataset.temp;
+                    // убедимся, что класс размера будет синхронизирован ниже
                 } else {
-                    if (!widgetEl.classList.contains('small') && !widgetEl.classList.contains('large')) {
-                        widgetEl.classList.add('small');
-                    }
-                }
+                    // клонируем шаблон, если optimistic не был вставлен
+                    widgetEl = template ? template.cloneNode(true) : document.createElement('div');
+                    widgetEl.classList.remove('template');
+                    widgetEl.style.display = '';
+                    const tplPlaceholder = widgetEl.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
+                    if (tplPlaceholder) tplPlaceholder.remove();
 
-                const divider = container.querySelector('.content-divider');
-                if (divider) container.insertBefore(widgetEl, divider);
-                else container.appendChild(widgetEl);
+                    const divider = container.querySelector('.content-divider');
+                    if (divider) container.insertBefore(widgetEl, divider);
+                    else container.appendChild(widgetEl);
+                }
             } else {
+                // если есть существующий виджет на странице и у нас есть optimistic — удалим временный, чтобы не дублировалось
+                if (optimisticWidget && optimisticWidget.parentNode) optimisticWidget.remove();
                 const oldPlace = widgetEl.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
                 if (oldPlace) oldPlace.remove();
             }
 
+            // Обновляем dataset и визуал
             widgetEl.dataset.id = block.id;
             widgetEl.dataset.type = 'gallery';
             widgetEl.dataset.images = JSON.stringify(block.images || []);
 
+            // возьмём размер из ответа сервера (если есть), иначе оставим chosenSize
+            const finalSize = (block.size || chosenSize);
+            widgetEl.classList.remove('small','large');
+            widgetEl.classList.add(finalSize === 'large' ? 'large' : 'small');
+            widgetEl.dataset.size = finalSize;
+
             // Сохраняем title в dataset, чтобы следующий open подтянул его
             widgetEl.dataset.title = block.title || (titleInput ? titleInput.value || '' : '');
-            // обновляем визуальный заголовок и вешаем слушатель на inline input
             updateWidgetTitleElement(widgetEl, widgetEl.dataset.title || '');
             attachInlineTitleListenersToWidget(widgetEl);
 
             buildGalleryPreview(widgetEl, block.images || []);
             closeModal(modal);
             resetForm();
+
+            // чистим ссылку на optimistic виджет (чтобы GC и логика не путались)
+            optimisticWidget = null;
         } catch (err) {
             console.error(err);
             showNotification('Ошибка при сохранении галереи');
+            if (optimisticWidget && optimisticWidget.parentNode) optimisticWidget.remove();
         } finally {
             isSaving = false;
-            saveBtn.disabled = false; saveBtn.classList.remove('disabled');
+            saveBtn.disabled = false; 
+            saveBtn.classList.remove('disabled');
             progressWrap.style.display = 'none';
         }
     });
