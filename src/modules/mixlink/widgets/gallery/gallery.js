@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let editingExisting = false;
     let metaModal = null;
     let metaEditingTempId = null;
+    let ignoreModalClick = false;
 
     function uid(prefix='id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
 
@@ -41,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
     
-    // 2) добавляем helper — отрисовка IMAGE-style placeholder в модалке
+    // Добавляем helper — отрисовка IMAGE-style placeholder в модалке
     function buildImagePlaceholderInModal(widgetEl, placeholder) {
         widgetEl.innerHTML = '';
 
@@ -78,6 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // клик по плейсхолдеру — открываем file input
         ph.addEventListener('click', (e) => {
+            if (ignoreModalClick) return;
             if (fileInput && typeof fileInput.click === 'function') fileInput.click();
         });
 
@@ -400,6 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
     container.addEventListener('click', (e) => {
         const widget = e.target.closest('.widget[data-type="gallery"]');
         if (!widget) return;
+
         const opened = document.querySelector(".modal-wrapper.active");
         if (opened) closeModal(opened);
 
@@ -409,6 +412,11 @@ document.addEventListener('DOMContentLoaded', () => {
             resetForm();
             images.push(createDefaultPlaceholder());
             renderPreviews();
+
+            // Блокируем первый клик по плейсхолдеру (защита от "click-through")
+            ignoreModalClick = true;
+            setTimeout(() => { ignoreModalClick = false; }, 50);
+
             openModal(modal);
         }
     });
