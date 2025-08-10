@@ -302,7 +302,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const t = document.createElement('div');
             t.className = 'gallery-title';
             t.textContent = widgetTitle;
-            t.style.marginBottom = '8px';
             t.style.fontWeight = '600';
             t.style.fontSize = '16px';
             widgetEl.appendChild(t);
