@@ -34,6 +34,49 @@ document.addEventListener('DOMContentLoaded', () => {
     const titleInput = document.getElementById('gallery-title-input');
     let currentBlockTitle = '';
 
+    // ---------------------- Title helpers ----------------------
+    // Обновляет текст/атрибуты виджета на странице
+    function updateWidgetTitleElement(widgetEl, title) {
+        if (!widgetEl) return;
+        widgetEl.dataset.title = title || '';
+        // обновляем текстовую метку (видимую)
+        let textEl = widgetEl.querySelector('.gallery-title-text');
+        if (!textEl) {
+            textEl = document.createElement('div');
+            textEl.className = 'gallery-title-text';
+            const inner = widgetEl.querySelector('.gallery-inner');
+            if (inner) widgetEl.insertBefore(textEl, inner);
+            else widgetEl.prepend(textEl);
+        }
+        textEl.textContent = title || '';
+        // синхронизируем inline-input на странице
+        const inlineInput = widgetEl.querySelector('.gallery-title-input-inline');
+        if (inlineInput && inlineInput.value !== (title || '')) inlineInput.value = title || '';
+    }
+
+    // Привязывает обработчик к inline-инпуту в блоке (на странице)
+    function attachInlineTitleListenersToWidget(widgetEl) {
+        if (!widgetEl) return;
+        const inline = widgetEl.querySelector('.gallery-title-input-inline');
+        if (!inline) return;
+        // только один слушатель
+        if (inline.__titleListenerAttached) return;
+        inline.__titleListenerAttached = true;
+
+        inline.addEventListener('input', (e) => {
+            const val = e.target.value || '';
+            updateWidgetTitleElement(widgetEl, val);
+            // если у нас открыта модалка для этого блока — синхронизируем модалку и preview
+            const blockId = widgetEl.dataset.id;
+            if (blockId && blockIdInput.value === blockId) {
+                currentBlockTitle = val;
+                if (titleInput) titleInput.value = val;
+                updateGalleryTitleInPreview();
+            }
+        });
+    }
+
+
     let images = [];
     let isSaving = false;
     let sortableInstance = null;
@@ -58,6 +101,14 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
+    // Инициализация для уже отрисованных блоков
+    document.querySelectorAll('.widget[data-type="gallery"]').forEach(w => {
+        // выставляем текст из data-title сразу
+        updateWidgetTitleElement(w, w.dataset.title || '');
+        attachInlineTitleListenersToWidget(w);
+    });
+
+
     // ---- helper: обновление заголовка в превью модалки без полной перерисовки
     function updateGalleryTitleInPreview() {
         if (!widgetPreview) return;
@@ -77,13 +128,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // слушаем input заголовка — обновляем preview live
     if (titleInput) {
         titleInput.addEventListener('input', (e) => {
             currentBlockTitle = e.target.value || '';
             updateGalleryTitleInPreview();
+
+            // если мы редактируем существующий блок — обновим инпут/текст на странице
+            const blockId = blockIdInput.value;
+            if (blockId) {
+                const widgetOnPage = container.querySelector(`.widget[data-id="${blockId}"]`);
+                if (widgetOnPage) {
+                    updateWidgetTitleElement(widgetOnPage, currentBlockTitle);
+                }
+            }
         });
     }
+
 
     // Добавляем helper — отрисовка IMAGE-style placeholder в модалке
     function buildImagePlaceholderInModal(widgetEl, placeholder) {
@@ -451,8 +511,15 @@ document.addEventListener('DOMContentLoaded', () => {
         // Заголовок
         currentBlockTitle = widget.dataset.title || '';
         if (titleInput) titleInput.value = currentBlockTitle;
-        // если модалка открыта — обновим preview title live (на всякий случай)
         updateGalleryTitleInPreview();
+
+        // также обновим inline input внутри самого виджета на странице (если есть)
+        const inlineOnPage = widget.querySelector('.gallery-title-input-inline');
+        if (inlineOnPage) inlineOnPage.value = currentBlockTitle;
+
+        // — также обновим inline input (если он есть) на странице
+        const inlineInputOnPage = widget.querySelector('.gallery-title-input-inline');
+        if (inlineInputOnPage) inlineInputOnPage.value = currentBlockTitle;
 
         let existing = [];
         if (widget.dataset.images) {
@@ -596,7 +663,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let widgetEl = container.querySelector(`.widget[data-id="${block.id}"]`);
             const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
-
             if (!widgetEl) {
                 widgetEl = template ? template.cloneNode(true) : document.createElement('div');
                 widgetEl.querySelectorAll('.gallery-arrow, .gallery-dots, .gallery-inner, .gallery-track').forEach(el => el.remove());
@@ -625,8 +691,12 @@ document.addEventListener('DOMContentLoaded', () => {
             widgetEl.dataset.id = block.id;
             widgetEl.dataset.type = 'gallery';
             widgetEl.dataset.images = JSON.stringify(block.images || []);
+
             // Сохраняем title в dataset, чтобы следующий open подтянул его
             widgetEl.dataset.title = block.title || (titleInput ? titleInput.value || '' : '');
+            // обновляем визуальный заголовок и вешаем слушатель на inline input
+            updateWidgetTitleElement(widgetEl, widgetEl.dataset.title || '');
+            attachInlineTitleListenersToWidget(widgetEl);
 
             buildGalleryPreview(widgetEl, block.images || []);
             closeModal(modal);
@@ -672,5 +742,12 @@ document.addEventListener('DOMContentLoaded', () => {
             console.warn('gallery: cannot parse dataset.images', e);
         }
     });
+    
+    // sync titles + attach inline listeners for already rendered blocks
+    document.querySelectorAll('.widget[data-type="gallery"]').forEach(w => {
+        updateWidgetTitleElement(w, w.dataset.title || '');
+        attachInlineTitleListenersToWidget(w);
+    });
+
 
 });
