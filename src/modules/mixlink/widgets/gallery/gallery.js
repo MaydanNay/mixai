@@ -40,34 +40,49 @@ document.addEventListener('DOMContentLoaded', () => {
             alt: ''
         };
     }
-
     
     // 2) добавляем helper — отрисовка IMAGE-style placeholder в модалке
     function buildImagePlaceholderInModal(widgetEl, placeholder) {
         // очистим
         widgetEl.innerHTML = '';
 
-        // корень - использует классы из images.css: .image-placeholder.large и #image-placeholder
+        // создаём контейнер плейсхолдера (используем классы из images.css)
         const ph = document.createElement('div');
         ph.className = 'image-placeholder large';
         ph.id = 'image-placeholder';
         ph.style.position = 'relative';
+        ph.style.display = 'flex';
+        ph.style.alignItems = 'center';
+        ph.style.justifyContent = 'center';
+        ph.style.flexDirection = 'column';
+        ph.style.gap = '12px';
 
+        // изображение-иконка
         const img = document.createElement('img');
         img.id = 'placeholder-img';
         img.src = placeholder.url || '/mixlink/basic/images/add-image.svg';
         img.alt = placeholder.alt || 'Загрузить';
         img.loading = 'lazy';
+        img.style.opacity = '0.85';
         ph.appendChild(img);
 
+        // текст подсказки
+        const hint = document.createElement('div');
+        hint.className = 'placeholder-hint';
+        hint.textContent = 'Добавьте несколько фото';
+        hint.style.color = '#bdbdbd';
+        hint.style.fontSize = '15px';
+        hint.style.pointerEvents = 'none';
+        ph.appendChild(hint);
+
+        // кнопка изменить изображение (видимая)
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'change-image-btn';
         btn.style.position = 'absolute';
-        btn.style.bottom = '10px';
-        btn.style.left = '10px';
+        btn.style.bottom = '12px';
+        btn.style.left = '12px';
         btn.textContent = 'Изменить изображение';
-        // по дефолту в image modal эта кнопка скрыта, но в нашем случае показываем
         btn.style.display = 'block';
         ph.appendChild(btn);
 
@@ -75,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // клик по плейсхолдеру или кнопке — открываем file input
         ph.addEventListener('click', (e) => {
-            // чтобы не срабатывать на внутренние элементы, можно проверять
+            // если клик по кнопке - она обработает сама
             fileInput.click();
         });
         btn.addEventListener('click', (e) => {
@@ -232,6 +247,9 @@ document.addEventListener('DOMContentLoaded', () => {
         isSaving = false;
         editingExisting = false;
 
+        // вернуть видимость кнопки добавления фото (по умолчанию видима)
+        if (addFilesBtn) addFilesBtn.style.display = '';
+
         if (widgetPreview) {
             widgetPreview.innerHTML = '';
             widgetPreview.classList.remove('has-images');
@@ -322,25 +340,41 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3) обновляем renderPreviews() — если единственный элемент — плейсхолдер, показываем image-placeholder
     function renderPreviews() {
         previews.innerHTML = '';
+
+        // Если единственный элемент — плейсхолдер, не создаём gallery-item, а показываем image-style placeholder
+        if (images.length === 1 && images[0].isPlaceholder) {
+            // не создаём карточки превью
+            if (sortableInstance) {
+                try { sortableInstance.destroy(); } catch (e) {}
+                sortableInstance = null;
+            }
+            // строим большой image-placeholder внутри модалки
+            if (widgetPreview) {
+                buildImagePlaceholderInModal(widgetPreview, images[0]);
+                widgetPreview.classList.remove('has-images');
+            }
+            // скрываем панель превью и кнопку "Добавить фото"
+            previews.style.display = 'none';
+            addFilesBtn.style.display = 'none';
+            return;
+        }
+
+        // для обычного режима — показываем превью-карточки и кнопку Добавить фото
+        previews.style.display = '';
+        addFilesBtn.style.display = '';
         images.forEach(item => previews.appendChild(makePreviewCard(item)));
         ensureSortable();
 
         if (widgetPreview) {
-            // Если единственный элемент и это плейсхолдер — показываем IMAGE-style placeholder (как в images.html)
-            if (images.length === 1 && images[0].isPlaceholder) {
-                buildImagePlaceholderInModal(widgetPreview, images[0]);
-                // для визуального поведения — убираем флаг has-images (чтобы dots/track не показывались)
+            if (images.length === 0) {
+                widgetPreview.innerHTML = '';
                 widgetPreview.classList.remove('has-images');
             } else {
-                if (images.length === 0) {
-                    widgetPreview.innerHTML = '';
-                    widgetPreview.classList.remove('has-images');
-                } else {
-                    buildGalleryPreview(widgetPreview, images);
-                }
+                buildGalleryPreview(widgetPreview, images);
             }
         }
     }
+
 
     function populateFromWidget(widget) {
         resetForm();
@@ -404,9 +438,12 @@ document.addEventListener('DOMContentLoaded', () => {
     addFilesBtn.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', () => {
         const files = Array.from(fileInput.files || []);
+
+        // если единственный элемент - плейсхолдер, убираем его при добавлении реальных файлов
         if (images.length === 1 && images[0].isPlaceholder) {
             images = [];
         }
+
         files.forEach(f => {
             const reader = new FileReader();
             const tempId = uid('new');
@@ -420,6 +457,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     caption: '',
                     alt: ''
                 });
+                // после добавления файлов делаем кнопку "Добавить фото" видимой
+                addFilesBtn.style.display = '';
                 renderPreviews();
             };
             reader.readAsDataURL(f);
