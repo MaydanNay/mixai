@@ -421,7 +421,7 @@
 .widget .gallery-title {
   position: static !important;
   display: block;
-  margin: 0 0 12px;
+  margin: 0px;
   padding: 6px 12px;
   width: 100%;
   box-sizing: border-box;
