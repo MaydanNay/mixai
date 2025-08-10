@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!widgetPreview) return;
         let el = widgetPreview.querySelector('.gallery-title');
         const hasRealImages = images.some(i => !i.isPlaceholder);
-        const title = (titleInput && typeof titleInput.value === 'string') ? titleInput.value.trim() : currentBlockTitle;
+        const title = (titleInput && typeof titleInput.value === 'string') ? titleInput.value.trim() : currentBlockTitle || '';
 
         if (title && hasRealImages) {
             if (!el) {
@@ -305,6 +305,8 @@ document.addEventListener('DOMContentLoaded', () => {
             t.style.fontWeight = '600';
             t.style.fontSize = '16px';
             widgetEl.appendChild(t);
+        } else {
+            widgetEl.classList.remove('has-title');
         }
 
         if (dragHandle) widgetEl.appendChild(dragHandle);

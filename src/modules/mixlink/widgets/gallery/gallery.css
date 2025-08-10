@@ -357,40 +357,41 @@
     color: #888;
 }
 
-/* Позиционирование заголовка как оверлей над галереей */
-.gallery-preview,
-.widget .gallery-preview,
-.widget { /* на всякий случай, чтобы охватить оба варианта */ 
-  position: relative; /* уже есть, но жёстко зафиксируем для страховки */
-}
 
-/* сам оверлей-заголовок */
-.gallery-preview .gallery-title,
+
+/* Убираем overlay-стили, делаем заголовок в потоке */
+.gallery-title,
 .widget .gallery-title {
-  position: absolute;
-  top: 10px;                 /* смещение сверху — подрегулируй */
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 100;              /* выше чем drag-handle (6) и dots (40) */
-  width: calc(100% - 40px);  /* отступы по бокам */
+  position: static !important; /* важно — чтобы снять absolute если где-то осталось */
+  transform: none !important;
+  top: auto !important;
+  left: auto !important;
+  width: 100%;
   box-sizing: border-box;
-  text-align: center;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(28,28,28,0.28); /* лёгкий фон — по вкусу */
-  color: #fff;
+  display: block;
+  margin: 0 0 12px;        /* пространство под заголовком */
+  padding: 8px 14px;       /* по вкусу */
+  border-radius: 10px;
+  background: transparent; /* или rgba(...) если нужен фон */
+  color: #111;
   font-weight: 600;
-  pointer-events: none;      /* очень важно — не блокирует клики под ним */
-  -webkit-backdrop-filter: blur(4px); /* опционально */
-  backdrop-filter: blur(4px);         /* опционально */
+  text-align: left;        /* или center по вкусу */
+  z-index: auto;
+  pointer-events: auto;
 }
 
-/* если хочешь, чтобы drag-handle всё равно выглядел "поверх" текста,
-   можно поднять его z-index, но тогда текст будет мешать кликам:
-   лучше оставить drag-handle под текстом и использовать pointer-events:none для заголовка */
+/* если хочешь визуально отделять заголовок от слайдов — можно задать фон/тень */
+.gallery-title {
+  background: rgba(255,255,255,0.03); /* опционально */
+}
+
+/* Контент галереи остаётся под заголовком, но можно добавить дополнительный отступ,
+   если нужно больше пространства (включается через JS класс has-title) */
+.gallery-preview.has-title .gallery-inner,
+.widget.has-title .gallery-inner {
+  /* padding-top: 0; */  /* обычно не нужно — заголовок уже делает отступ margin-bottom */
+}
+
+/* Убедись, что drag-handle и dots остаются поверх слайдов, но не конфликтуют с заголовком */
 .drag-handle { z-index: 6; }
-
-/* Опция: если нужно, чтобы контент не перекрывался заголовком — добавь padding-top */
-.gallery-preview.has-title .gallery-inner {
-  padding-top: 44px; /* высота заголовка + отступ — подрегулируй */
-}
+.widget .gallery-dots, .gallery-preview .gallery-dots { z-index: 40; }
