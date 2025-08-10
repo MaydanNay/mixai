@@ -305,12 +305,10 @@ document.addEventListener('DOMContentLoaded', () => {
             t.style.fontWeight = '600';
             t.style.fontSize = '16px';
             widgetEl.appendChild(t);
+            widgetEl.classList.add('has-title');
         } else {
             widgetEl.classList.remove('has-title');
         }
-
-        if (dragHandle) widgetEl.appendChild(dragHandle);
-
         const inner = document.createElement('div');
         inner.className = 'gallery-inner';
         const track = document.createElement('div');
@@ -318,9 +316,12 @@ document.addEventListener('DOMContentLoaded', () => {
         inner.appendChild(track);
         widgetEl.appendChild(inner);
 
+        if (dragHandle) inner.appendChild(dragHandle);
+
+        // разместим dots ВНУТРИ .gallery-inner чтобы они позиционировались относительно этой области
         const dotsWrap = document.createElement('div');
         dotsWrap.className = 'gallery-dots';
-        widgetEl.appendChild(dotsWrap);
+        inner.appendChild(dotsWrap);
 
         imagesArr.forEach((it, idx) => {
             const slide = document.createElement('div');

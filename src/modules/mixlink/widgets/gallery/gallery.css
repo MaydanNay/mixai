@@ -395,3 +395,64 @@
 /* Убедись, что drag-handle и dots остаются поверх слайдов, но не конфликтуют с заголовком */
 .drag-handle { z-index: 6; }
 .widget .gallery-dots, .gallery-preview .gallery-dots { z-index: 40; }
+
+/* 1) wrapper растёт по содержимому — заголовок будет в потоке */
+.gallery-preview,
+.widget.gallery-preview {
+  height: auto !important; /* override старые правила */
+  min-height: var(--gallery-slide-height);
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+/* 2) область слайдов имеет фиксированную высоту и служит опорой для absolute-позиции dots/handles */
+.gallery-preview .gallery-inner,
+.widget.gallery-inner {
+  height: var(--gallery-slide-height);
+  position: relative; /* важно: dots/handles позиционируются относительно этого блока */
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
+
+/* 3) заголовок в потоке, создаёт отступ сверху, не наслаивается */
+.gallery-preview .gallery-title,
+.widget .gallery-title {
+  position: static !important;
+  display: block;
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+  font-weight: 600;
+  color: #CDCDCD; /* по вкусу */
+  background: transparent;
+}
+
+/* 4) dots — позиционируем относительно .gallery-inner (внутри .gallery-inner) */
+.gallery-preview .gallery-dots,
+.widget .gallery-dots {
+  position: absolute;
+  bottom: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+}
+
+/* 5) drag handle пусть будет внутри .gallery-inner и поверх слайдов */
+.gallery-preview .drag-handle,
+.widget .drag-handle {
+  position: absolute; /* теперь абсолютный относительно .gallery-inner */
+  left: 8px;
+  top: 8px;
+  z-index: 60;
+}
+
+/* 6) вспомогательный класс — если нужен дополнительный отступ когда есть заголовок */
+.gallery-preview.has-title .gallery-inner,
+.widget.has-title .gallery-inner {
+  /* если хочешь сдвинуть inner вниз дополнительно — используй margin-top */
+  /* margin-top: 0px; */
+}
