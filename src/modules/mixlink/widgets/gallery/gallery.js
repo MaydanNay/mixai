@@ -45,7 +45,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function buildImagePlaceholderInModal(widgetEl, placeholder) {
         widgetEl.innerHTML = '';
 
-        // создаём контейнер плейсхолдера (используем классы из images.css)
         const ph = document.createElement('div');
         ph.className = 'image-placeholder large';
         ph.id = 'image-placeholder';
@@ -59,7 +58,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ph.setAttribute('role', 'button');
         ph.setAttribute('tabindex', '0');
 
-        // изображение-иконка
         const img = document.createElement('img');
         img.id = 'placeholder-img';
         img.src = placeholder.url || '/mixlink/basic/images/add-image.svg';
@@ -68,7 +66,6 @@ document.addEventListener('DOMContentLoaded', () => {
         img.style.opacity = '0.85';
         ph.appendChild(img);
 
-        // текст подсказки
         const hint = document.createElement('div');
         hint.className = 'placeholder-hint';
         hint.textContent = 'Добавьте несколько фото';
@@ -79,20 +76,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         widgetEl.appendChild(ph);
 
-        // клик по плейсхолдеру или кнопке — открываем file input
+        // клик по плейсхолдеру — открываем file input
         ph.addEventListener('click', (e) => {
-            // если клик по кнопке - она обработает сама
             if (fileInput && typeof fileInput.click === 'function') fileInput.click();
         });
-        
-        // клавиатурная доступность: Enter / Space
-        btn.addEventListener('keydown', (e) => {
+
+        // клавиатурная доступность: Enter / Space — привязка к самому плейсхолдеру
+        ph.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 if (fileInput && typeof fileInput.click === 'function') fileInput.click();
             }
         });
     }
+
 
 
     // ====== Meta modal (caption + url) ======
