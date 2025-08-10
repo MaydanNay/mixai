@@ -31,7 +31,7 @@
     width: calc(50% - 5px);
 }
 .widget:hover {
-    background-color: #2F2F2F;
+    /* background-color: #2F2F2F; */
     transform: scale(1.02);
 }
 
