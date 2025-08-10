@@ -43,7 +43,6 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 2) добавляем helper — отрисовка IMAGE-style placeholder в модалке
     function buildImagePlaceholderInModal(widgetEl, placeholder) {
-        // очистим
         widgetEl.innerHTML = '';
 
         // создаём контейнер плейсхолдера (используем классы из images.css)
@@ -56,6 +55,9 @@ document.addEventListener('DOMContentLoaded', () => {
         ph.style.justifyContent = 'center';
         ph.style.flexDirection = 'column';
         ph.style.gap = '12px';
+        ph.style.cursor = 'pointer';
+        ph.setAttribute('role', 'button');
+        ph.setAttribute('tabindex', '0');
 
         // изображение-иконка
         const img = document.createElement('img');
@@ -75,27 +77,20 @@ document.addEventListener('DOMContentLoaded', () => {
         hint.style.pointerEvents = 'none';
         ph.appendChild(hint);
 
-        // кнопка изменить изображение (видимая)
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'change-image-btn';
-        btn.style.position = 'absolute';
-        btn.style.bottom = '12px';
-        btn.style.left = '12px';
-        btn.textContent = 'Изменить изображение';
-        btn.style.display = 'block';
-        ph.appendChild(btn);
-
         widgetEl.appendChild(ph);
 
         // клик по плейсхолдеру или кнопке — открываем file input
         ph.addEventListener('click', (e) => {
             // если клик по кнопке - она обработает сама
-            fileInput.click();
+            if (fileInput && typeof fileInput.click === 'function') fileInput.click();
         });
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            fileInput.click();
+        
+        // клавиатурная доступность: Enter / Space
+        btn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (fileInput && typeof fileInput.click === 'function') fileInput.click();
+            }
         });
     }
 
@@ -337,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return card;
     }
 
-    // 3) обновляем renderPreviews() — если единственный элемент — плейсхолдер, показываем image-placeholder
+    // обновляем renderPreviews() — если единственный элемент — плейсхолдер, показываем image-placeholder
     function renderPreviews() {
         previews.innerHTML = '';
 
