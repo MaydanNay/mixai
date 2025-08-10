@@ -335,14 +335,15 @@
   font-weight: 600;
   margin-bottom: 8px;
   text-align: center;
-  color: #111;
+  color: #CDCDCD;
 }
 
 /* также для виджетов на странице */
-/* .widget .gallery-title {
+.widget .gallery-title {
   text-align: left;
   padding: 0 12px;
-} */
+}
+.gallery-title,
 .gallery-title-input-inline {
     width: calc(100% - 40px);
     padding: 20px 20px;
@@ -353,6 +354,7 @@
     border: 1px solid #3a3a3a;
     font-size: 15px;
 }
+.gallery-title::placeholder,
 .gallery-title-input-inline::placeholder {
   color: #888;
 }
