@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const progressBar = document.getElementById('gallery-progress-bar');
     const progressText = document.getElementById('gallery-progress-text');
     const widgetPreview = document.getElementById('gallery-widget-preview');
-    const titleInput = document.getElementById('gallery-title-input');
+    const titleInput = modal.querySelector('.gallery-title-input-inline');
     const titleWrapper = modal.querySelector('.gallery-title-wrapper'); // <-- wrapper to show/hide
     let currentBlockTitle = '';
 
@@ -40,14 +40,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!titleWrapper) return;
         titleWrapper.style.display = visible ? '' : 'none';
         titleWrapper.setAttribute('aria-hidden', visible ? 'false' : 'true');
-        if (!visible) {
-            // если скрываем — убираем заголовок из превью модалки
-            currentBlockTitle = titleInput ? titleInput.value || '' : '';
-            updateGalleryTitleInPreview(); // this will remove it if currentBlockTitle falsy or images absent
-        } else {
-            // при показе — синхронизируем preview
-            updateGalleryTitleInPreview();
-        }
+        currentBlockTitle = titleInput ? (titleInput.value || '') : currentBlockTitle;
+        updateGalleryTitleInPreview();
     }
 
     // ---------------------- Title helpers ----------------------
@@ -55,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateWidgetTitleElement(widgetEl, title) {
         if (!widgetEl) return;
         widgetEl.dataset.title = title || '';
-        
+
         // обновляем текстовую метку (видимую)
         let textEl = widgetEl.querySelector('.gallery-title');
         if (!textEl) {
@@ -131,18 +125,18 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateGalleryTitleInPreview() {
         if (!widgetPreview) return;
         let el = widgetPreview.querySelector('.gallery-title');
-        // показ заголовка в превью модалки только если есть реальные изображения
         const hasRealImages = images.some(i => !i.isPlaceholder);
-        if (currentBlockTitle && hasRealImages) {
+        const title = (titleInput && typeof titleInput.value === 'string') ? titleInput.value : currentBlockTitle;
+
+        if (title && hasRealImages) {
             if (!el) {
                 el = document.createElement('div');
                 el.className = 'gallery-title';
-                // вставляем в начало (до .gallery-inner) если он есть
                 const inner = widgetPreview.querySelector('.gallery-inner');
                 if (inner) widgetPreview.insertBefore(el, inner);
                 else widgetPreview.prepend(el);
             }
-            el.textContent = currentBlockTitle;
+            el.textContent = title;
         } else {
             if (el) el.remove();
         }
@@ -170,10 +164,11 @@ document.addEventListener('DOMContentLoaded', () => {
         widgetEl.innerHTML = '';
 
         // Заголовок
-        if (currentBlockTitle) {
+        const title = (titleInput && typeof titleInput.value === 'string') ? titleInput.value : currentBlockTitle;
+        if (title) {
             const t = document.createElement('div');
             t.className = 'gallery-title';
-            t.textContent = currentBlockTitle;
+            t.textContent = title;
             t.style.marginBottom = '8px';
             t.style.fontWeight = '600';
             t.style.fontSize = '16px';
