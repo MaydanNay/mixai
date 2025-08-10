@@ -329,15 +329,6 @@
 
 
 /* Поле ссылки */
-/* .gallery-title-input-inline {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 8px;
-  text-align: center;
-  color: #CDCDCD;
-} */
-
-/* также для виджетов на странице */
 /* .widget .gallery-title {
   text-align: left;
   padding: 0 12px;
@@ -351,12 +342,8 @@
     color: #5D5D5D;
     border: 1px solid #3a3a3a;
     font-size: 15px;
+    margin-top: 30px
 }
-.gallery-title::placeholder,
-.gallery-title-input-inline::placeholder {
-    color: #888;
-}
-
 .gallery-title {
     text-align: left;
     padding: 0 12px;
@@ -364,4 +351,46 @@
     font-weight: 600;
     text-align: center;
     color: #CDCDCD
+}
+.gallery-title::placeholder,
+.gallery-title-input-inline::placeholder {
+    color: #888;
+}
+
+/* Позиционирование заголовка как оверлей над галереей */
+.gallery-preview,
+.widget .gallery-preview,
+.widget { /* на всякий случай, чтобы охватить оба варианта */ 
+  position: relative; /* уже есть, но жёстко зафиксируем для страховки */
+}
+
+/* сам оверлей-заголовок */
+.gallery-preview .gallery-title,
+.widget .gallery-title {
+  position: absolute;
+  top: 10px;                 /* смещение сверху — подрегулируй */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;              /* выше чем drag-handle (6) и dots (40) */
+  width: calc(100% - 40px);  /* отступы по бокам */
+  box-sizing: border-box;
+  text-align: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(28,28,28,0.28); /* лёгкий фон — по вкусу */
+  color: #fff;
+  font-weight: 600;
+  pointer-events: none;      /* очень важно — не блокирует клики под ним */
+  -webkit-backdrop-filter: blur(4px); /* опционально */
+  backdrop-filter: blur(4px);         /* опционально */
+}
+
+/* если хочешь, чтобы drag-handle всё равно выглядел "поверх" текста,
+   можно поднять его z-index, но тогда текст будет мешать кликам:
+   лучше оставить drag-handle под текстом и использовать pointer-events:none для заголовка */
+.drag-handle { z-index: 6; }
+
+/* Опция: если нужно, чтобы контент не перекрывался заголовком — добавь padding-top */
+.gallery-preview.has-title .gallery-inner {
+  padding-top: 44px; /* высота заголовка + отступ — подрегулируй */
 }

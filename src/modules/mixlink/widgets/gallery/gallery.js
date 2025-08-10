@@ -44,10 +44,10 @@ document.addEventListener('DOMContentLoaded', () => {
         updateGalleryTitleInPreview();
     }
 
-    // ---------------------- Title helpers ----------------------
     // Обновляет текст/атрибуты виджета на странице
     function updateWidgetTitleElement(widgetEl, title) {
         if (!widgetEl) return;
+        if (widgetEl.classList && widgetEl.classList.contains('template')) return;
         widgetEl.dataset.title = title || '';
 
         // обновляем текстовую метку (видимую)
@@ -114,19 +114,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Инициализация для уже отрисованных блоков
-    document.querySelectorAll('.widget[data-type="gallery"]').forEach(w => {
-        // выставляем текст из data-title сразу
+    document.querySelectorAll('.widget[data-type="gallery"][data-id]').forEach(w => {
         updateWidgetTitleElement(w, w.dataset.title || '');
         attachInlineTitleListenersToWidget(w);
     });
-
 
     // ---- helper: обновление заголовка в превью модалки без полной перерисовки
     function updateGalleryTitleInPreview() {
         if (!widgetPreview) return;
         let el = widgetPreview.querySelector('.gallery-title');
         const hasRealImages = images.some(i => !i.isPlaceholder);
-        const title = (titleInput && typeof titleInput.value === 'string') ? titleInput.value : currentBlockTitle;
+        const title = (titleInput && typeof titleInput.value === 'string') ? titleInput.value.trim() : currentBlockTitle;
 
         if (title && hasRealImages) {
             if (!el) {
@@ -137,8 +135,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 else widgetPreview.prepend(el);
             }
             el.textContent = title;
+            widgetPreview.classList.add('has-title');
         } else {
             if (el) el.remove();
+            widgetPreview.classList.remove('has-title');
         }
     }
 
@@ -771,11 +771,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     
-    // sync titles + attach inline listeners for already rendered blocks
-    document.querySelectorAll('.widget[data-type="gallery"]').forEach(w => {
+    // только реальные (сохранённые) виджеты — у них есть data-id
+    document.querySelectorAll('.widget[data-type="gallery"][data-id]').forEach(w => {
         updateWidgetTitleElement(w, w.dataset.title || '');
         attachInlineTitleListenersToWidget(w);
     });
-
-
 });
