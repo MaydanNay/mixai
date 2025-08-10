@@ -32,13 +32,56 @@ document.addEventListener('DOMContentLoaded', () => {
     function createDefaultPlaceholder() {
         return {
             tempId: uid('default'),
-            url: '/mixlink/widgets/images/defult_product.svg',
+            url: '/mixlink/basic/images/add-image.svg',
             isNew: false,
             isPlaceholder: true,
             isCover: true,
             caption: '',
             alt: ''
         };
+    }
+
+    
+    // 2) добавляем helper — отрисовка IMAGE-style placeholder в модалке
+    function buildImagePlaceholderInModal(widgetEl, placeholder) {
+        // очистим
+        widgetEl.innerHTML = '';
+
+        // корень - использует классы из images.css: .image-placeholder.large и #image-placeholder
+        const ph = document.createElement('div');
+        ph.className = 'image-placeholder large';
+        ph.id = 'image-placeholder';
+        ph.style.position = 'relative';
+
+        const img = document.createElement('img');
+        img.id = 'placeholder-img';
+        img.src = placeholder.url || '/mixlink/basic/images/add-image.svg';
+        img.alt = placeholder.alt || 'Загрузить';
+        img.loading = 'lazy';
+        ph.appendChild(img);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'change-image-btn';
+        btn.style.position = 'absolute';
+        btn.style.bottom = '10px';
+        btn.style.left = '10px';
+        btn.textContent = 'Изменить изображение';
+        // по дефолту в image modal эта кнопка скрыта, но в нашем случае показываем
+        btn.style.display = 'block';
+        ph.appendChild(btn);
+
+        widgetEl.appendChild(ph);
+
+        // клик по плейсхолдеру или кнопке — открываем file input
+        ph.addEventListener('click', (e) => {
+            // чтобы не срабатывать на внутренние элементы, можно проверять
+            fileInput.click();
+        });
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
     }
 
 
@@ -97,6 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
         metaModal.querySelector('#meta-caption-input').value = item.caption || '';
         metaModal.querySelector('#meta-url-input').value = item.url || item.orig_url || '';
     }
+    
     function hideMetaModal() {
         if (!metaModal) return;
         metaModal.style.display = 'none';
@@ -275,17 +319,25 @@ document.addEventListener('DOMContentLoaded', () => {
         return card;
     }
 
+    // 3) обновляем renderPreviews() — если единственный элемент — плейсхолдер, показываем image-placeholder
     function renderPreviews() {
         previews.innerHTML = '';
         images.forEach(item => previews.appendChild(makePreviewCard(item)));
         ensureSortable();
 
         if (widgetPreview) {
-            if (images.length === 0) {
-                widgetPreview.innerHTML = '';
+            // Если единственный элемент и это плейсхолдер — показываем IMAGE-style placeholder (как в images.html)
+            if (images.length === 1 && images[0].isPlaceholder) {
+                buildImagePlaceholderInModal(widgetPreview, images[0]);
+                // для визуального поведения — убираем флаг has-images (чтобы dots/track не показывались)
                 widgetPreview.classList.remove('has-images');
             } else {
-                buildGalleryPreview(widgetPreview, images);
+                if (images.length === 0) {
+                    widgetPreview.innerHTML = '';
+                    widgetPreview.classList.remove('has-images');
+                } else {
+                    buildGalleryPreview(widgetPreview, images);
+                }
             }
         }
     }
