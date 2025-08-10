@@ -142,6 +142,7 @@
                             <div class="widget gallery-preview {{ block.size }}"
                                 data-type="gallery"
                                 data-id="{{ block.id }}"
+                                data-title="{{ block.title|e }}"
                                 data-images='{{ block.images | tojson | safe }}'
                                 role="region" aria-label="Галерея">
                             </div>

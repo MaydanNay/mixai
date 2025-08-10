@@ -327,4 +327,32 @@
   }
 }
 
-/* ... (нижняя часть файла остаётся без изменений) ... */
+
+/* Поле ссылки */
+.gallery-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  text-align: center;
+  color: #111;
+}
+
+/* также для виджетов на странице */
+.widget .gallery-title {
+  text-align: left;
+  padding: 0 12px;
+}
+.gallery-title {
+    width: calc(100% - 40px);
+    padding: 20px 20px;
+    background-color: #1C1C1C;
+    border: none;
+    border-radius: 999px;
+    color: #5D5D5D;
+    border: 1px solid #3a3a3a;
+    font-size: 15px;
+}
+.gallery-title::placeholder {
+  color: #888;
+}
+

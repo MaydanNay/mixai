@@ -31,6 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const progressBar = document.getElementById('gallery-progress-bar');
     const progressText = document.getElementById('gallery-progress-text');
     const widgetPreview = document.getElementById('gallery-widget-preview');
+    const titleInput = document.getElementById('gallery-title-input');
+    let currentBlockTitle = '';
 
     let images = [];
     let isSaving = false;
@@ -55,10 +57,48 @@ document.addEventListener('DOMContentLoaded', () => {
             alt: ''
         };
     }
-    
+
+    // ---- helper: обновление заголовка в превью модалки без полной перерисовки
+    function updateGalleryTitleInPreview() {
+        if (!widgetPreview) return;
+        let el = widgetPreview.querySelector('.gallery-title');
+        if (currentBlockTitle) {
+            if (!el) {
+                el = document.createElement('div');
+                el.className = 'gallery-title';
+                // вставляем в начало (до .gallery-inner) если он есть
+                const inner = widgetPreview.querySelector('.gallery-inner');
+                if (inner) widgetPreview.insertBefore(el, inner);
+                else widgetPreview.prepend(el);
+            }
+            el.textContent = currentBlockTitle;
+        } else {
+            if (el) el.remove();
+        }
+    }
+
+    // слушаем input заголовка — обновляем preview live
+    if (titleInput) {
+        titleInput.addEventListener('input', (e) => {
+            currentBlockTitle = e.target.value || '';
+            updateGalleryTitleInPreview();
+        });
+    }
+
     // Добавляем helper — отрисовка IMAGE-style placeholder в модалке
     function buildImagePlaceholderInModal(widgetEl, placeholder) {
         widgetEl.innerHTML = '';
+
+        // Заголовок
+        if (currentBlockTitle) {
+            const t = document.createElement('div');
+            t.className = 'gallery-title';
+            t.textContent = currentBlockTitle;
+            t.style.marginBottom = '8px';
+            t.style.fontWeight = '600';
+            t.style.fontSize = '16px';
+            widgetEl.appendChild(t);
+        }
 
         const ph = document.createElement('div');
         ph.className = 'image-placeholder large';
@@ -110,8 +150,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-
-
 
     // ====== Meta modal (caption + url) ======
     function createMetaModal() {
@@ -168,7 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
         metaModal.querySelector('#meta-caption-input').value = item.caption || '';
         metaModal.querySelector('#meta-url-input').value = item.url || item.orig_url || '';
     }
-    
+
     function hideMetaModal() {
         if (!metaModal) return;
         metaModal.style.display = 'none';
@@ -179,6 +217,19 @@ document.addEventListener('DOMContentLoaded', () => {
     function buildGalleryPreview(widgetEl, imagesArr = []) {
         const dragHandle = widgetEl.querySelector('.drag-handle');
         widgetEl.innerHTML = '';
+
+        // Заголовок: берем прежде всего из dataset виджета (если есть), иначе из currentBlockTitle (модалка)
+        const widgetTitle = widgetEl.dataset?.title || currentBlockTitle || '';
+        if (widgetTitle) {
+            const t = document.createElement('div');
+            t.className = 'gallery-title';
+            t.textContent = widgetTitle;
+            t.style.marginBottom = '8px';
+            t.style.fontWeight = '600';
+            t.style.fontSize = '16px';
+            widgetEl.appendChild(t);
+        }
+
         if (dragHandle) widgetEl.appendChild(dragHandle);
 
         const inner = document.createElement('div');
@@ -245,7 +296,6 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => updateActive(), 120);
     }
 
-
     function resetForm() {
         try { controller.abort(); } catch (e) {}
         controller = new AbortController();
@@ -262,6 +312,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // вернуть видимость кнопки добавления фото (по умолчанию видима)
         if (addFilesBtn) addFilesBtn.style.display = '';
+
+        // Заголовок
+        currentBlockTitle = '';
+        if (titleInput) titleInput.value = '';
 
         if (widgetPreview) {
             widgetPreview.innerHTML = '';
@@ -388,12 +442,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-
     function populateFromWidget(widget) {
         resetForm();
         blockIdInput.value = widget.dataset.id || '';
         editingExisting = !!widget.dataset.id;
         deleteBtn.style.display = widget.dataset.id ? 'block' : 'none';
+
+        // Заголовок
+        currentBlockTitle = widget.dataset.title || '';
+        if (titleInput) titleInput.value = currentBlockTitle;
+        // если модалка открыта — обновим preview title live (на всякий случай)
+        updateGalleryTitleInPreview();
 
         let existing = [];
         if (widget.dataset.images) {
@@ -504,6 +563,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const blockId = blockIdInput.value;
         if (blockId) fd.append('block_id', blockId);
 
+        if (titleInput && titleInput.value) fd.append('title', titleInput.value);
+
         const existing_meta = images.filter(i => !i.isNew && !i.isPlaceholder).map(i => ({
             id: i.id,
             url: i.orig_url || i.url,
@@ -564,6 +625,8 @@ document.addEventListener('DOMContentLoaded', () => {
             widgetEl.dataset.id = block.id;
             widgetEl.dataset.type = 'gallery';
             widgetEl.dataset.images = JSON.stringify(block.images || []);
+            // Сохраняем title в dataset, чтобы следующий open подтянул его
+            widgetEl.dataset.title = block.title || (titleInput ? titleInput.value || '' : '');
 
             buildGalleryPreview(widgetEl, block.images || []);
             closeModal(modal);

@@ -281,6 +281,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
     async def save_gallery(
         request: Request,
         block_id: Optional[str] = Form(None),
+        title: Optional[str] = Form(None),
         existing_images: Optional[str] = Form("[]"),
         order: Optional[str] = Form(None),
         cover_index: Optional[str] = Form(None),
@@ -288,12 +289,6 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         images: List[UploadFile] = File(None),
         current_user: dict = Depends(get_current_entity)
     ):
-        """
-        Улучшённый save_gallery:
-        - existing_images: JSON [{id, url, is_cover, caption, alt}]
-        - new_images_meta: JSON [{filename, is_cover, caption, alt}] aligned with uploaded images order
-        - images: files[] (multipart)
-        """
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
@@ -301,7 +296,9 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         mxr = current_user["mxr"]
 
         # get blocks
-        row = await db_conn.execute_query("SELECT blocks FROM mxr.mixlink WHERE mxr = $1", (mxr,))
+        row = await db_conn.execute_query("""
+            SELECT blocks FROM mxr.mixlink WHERE mxr = $1
+        """, (mxr,))
         raw = row[0].get("blocks") if row else None
         try:
             blocks = json.loads(raw) if raw else []
@@ -316,8 +313,12 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
         else:
             existing_orders = [b.get("order", 0) for b in blocks]
             max_order = max(existing_orders) if existing_orders else -1
-            block = {"id": str(uuid.uuid4()), "type": "gallery", "order": max_order + 1, "images": []}
+            block = {"id": str(uuid.uuid4()), "type": "gallery", "order": max_order + 1, "images": [], "title": ""}
             blocks.append(block)
+
+        # update title if provided (or keep existing)
+        if title is not None:
+            block['title'] = title
 
         # parse inputs
         try:

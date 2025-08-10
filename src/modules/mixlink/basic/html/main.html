@@ -231,6 +231,7 @@
                                 <div class="widget {{ block.size }} gallery-preview"
                                     data-type="gallery"
                                     data-id="{{ block.id }}"
+                                    data-title="{{ block.title|e }}"
                                     data-images='{{ block.images | tojson | safe }}'>
                                     <span class="drag-handle">⋮⋮</span>
                                 </div>
