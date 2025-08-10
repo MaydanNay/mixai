@@ -127,7 +127,7 @@
   background: none;
   position: relative;
   box-sizing: border-box;
-  margin-bottom: 50px;
+  margin-bottom: 30px;
 }
 
 /* внутренняя обёртка и трек */
@@ -441,8 +441,4 @@
   left: 8px;
   top: 8px;
   z-index: 60;
-}
-
-.widget:hover {
-  background-color: none;
 }

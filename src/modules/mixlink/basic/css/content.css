@@ -38,6 +38,7 @@
 .widget[data-id].small,
 .widget[data-id].large {
     height: 180px !important;
+    height: auto !important;
     min-height: 180px !important;
 }
 
