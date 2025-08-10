@@ -329,21 +329,19 @@
 
 
 /* Поле ссылки */
-.gallery-title,
-.gallery-title-input-inline {
+/* .gallery-title-input-inline {
   font-size: 16px;
   font-weight: 600;
   margin-bottom: 8px;
   text-align: center;
   color: #CDCDCD;
-}
+} */
 
 /* также для виджетов на странице */
 .widget .gallery-title {
   text-align: left;
   padding: 0 12px;
 }
-.gallery-title,
 .gallery-title-input-inline {
     width: calc(100% - 40px);
     padding: 20px 20px;
@@ -357,4 +355,12 @@
 .gallery-title::placeholder,
 .gallery-title-input-inline::placeholder {
   color: #888;
+}
+
+.gallery-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    text-align: center;
+    color: #CDCDCD
 }
