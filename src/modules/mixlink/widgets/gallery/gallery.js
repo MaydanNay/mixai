@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let metaModal = null;
     let metaEditingTempId = null;
     let ignoreModalClick = false;
+    const IGNORE_MODAL_CLICK_MS = 300;
 
     function uid(prefix='id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
 
@@ -79,12 +80,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // клик по плейсхолдеру — открываем file input
         ph.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
             if (ignoreModalClick) return;
             if (fileInput && typeof fileInput.click === 'function') fileInput.click();
         });
 
         // клавиатурная доступность: Enter / Space — привязка к самому плейсхолдеру
         ph.addEventListener('keydown', (e) => {
+            e.stopPropagation();
+
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 if (fileInput && typeof fileInput.click === 'function') fileInput.click();
@@ -403,6 +409,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const widget = e.target.closest('.widget[data-type="gallery"]');
         if (!widget) return;
 
+        // остановим дальнейшую обработку исходного клика — это важно
+        e.preventDefault();
+        e.stopPropagation();
+
         const opened = document.querySelector(".modal-wrapper.active");
         if (opened) closeModal(opened);
 
@@ -415,7 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Блокируем первый клик по плейсхолдеру (защита от "click-through")
             ignoreModalClick = true;
-            setTimeout(() => { ignoreModalClick = false; }, 50);
+            setTimeout(() => { ignoreModalClick = false; }, IGNORE_MODAL_CLICK_MS);
 
             openModal(modal);
         }
