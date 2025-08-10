@@ -278,7 +278,7 @@
 /* картинка в карточке — показываем полностью, сохраняем пропорции */
 .gallery-item .thumb img,
 .gallery-item img.preview-thumb-img {
-  max-height: calc(var(--gallery-thumb-img-height) - 8px); /* небольшие отступы */
+  max-height: calc(var(--gallery-thumb-img-height) - 10px); /* небольшие отступы */
   max-width: 100%;
   width: auto;
   height: auto;
@@ -290,7 +290,7 @@
 /* картинка в слайде — занимает всю высоту слайда, сохраняет пропорции */
 .widget .gallery-slide img,
 .widget .gallery-slide img.gallery-slide-img {
-  max-height: calc(var(--gallery-slide-height) - 12px);
+  max-height: calc(var(--gallery-slide-height) - 30px);
   width: auto;
   max-width: none;
   height: auto;
