@@ -117,7 +117,8 @@
 }
 
 /* ========== Виджет: горизонтальная галерея ========== */
-.widget.gallery-preview {
+.widget .gallery-preview,
+.gallery-preview {
   width: 100%;
   height: var(--gallery-slide-height);
   min-height: 120px;
@@ -130,7 +131,8 @@
 }
 
 /* внутренняя обёртка и трек */
-.widget .gallery-inner {
+.widget .gallery-inner,
+.gallery-preview .gallery-inner {
   width: 100%;
   height: 100%;
   box-sizing: border-box;
@@ -139,7 +141,8 @@
   overflow: visible;
 }
 
-.widget .gallery-track {
+.widget .gallery-track,
+.gallery-preview .gallery-track {
   display: flex;
   gap: var(--gallery-track-gap);
   align-items: center;
@@ -159,12 +162,14 @@
 }
 
 /* стиль во время перетаскивания указателем */
-.widget .gallery-track.is-dragging {
+.widget .gallery-track.is-dragging,
+.gallery-preview .gallery-track.is-dragging {
   cursor: grabbing;
 }
 
 /* карточка-слайд внутри трека */
-.widget .gallery-slide {
+.widget .gallery-slide,
+.gallery-preview .gallery-slide {
   flex: 0 0 auto;
   max-width: 100%;
   height: 100%;
@@ -182,17 +187,15 @@
   z-index: 1;
 }
 
-/* hover эффект (опционально) */
-.widget .gallery-slide {
-  z-index: 1;
-}
-.widget .gallery-slide:hover {
+.widget .gallery-slide:hover,
+.gallery-preview .gallery-slide:hover {
   transform: translateY(-6px);
   z-index: 30;
 }
 
 /* картинка в слайде — занимает всю высоту слайда, сохраняет пропорции */
-.widget .gallery-slide img {
+.widget .gallery-slide img,
+.gallery-preview .gallery-slide img  {
   height: 100%;
   width: auto;
   max-width: none;
@@ -212,7 +215,8 @@
 }
 
 /* ========== Dots (индикаторы) ========== */
-.widget .gallery-dots {
+.widget .gallery-dots,
+.gallery-preview .gallery-dots {
   position: absolute;
   bottom: -15px;
   left: 50%;
@@ -222,7 +226,8 @@
   z-index: 40;
   pointer-events: auto;
 }
-.widget .gallery-dot {
+.widget .gallery-dot,
+.gallery-preview .gallery-dot {
   width: 15px;
   height: 5px;
   border-radius: 100px;
@@ -232,20 +237,23 @@
   border: none;
   padding: 0;
 }
-.widget .gallery-dot.active {
+.widget .gallery-dot.active,
+.gallery-preview .gallery-dot.active {
   background: var(--dot-active);
   transform: scale(1.15);
 }
 
 /* placeholder когда нет изображений */
-.widget[data-type="gallery"]:not(.has-images) .gallery-inner {
+.widget[data-type="gallery"]:not(.has-images) .gallery-inner,
+.gallery-preview:not(.has-images) .gallery-inner {
   align-items: center;
   justify-content: center;
 }
 
 /* ========== Утилитарные / Резервные стили ========== */
 /* если где-то остался старый box-shadow — легко его перекрыть */
-.widget.gallery-preview .gallery-slide {
+.widget.gallery-preview .gallery-slide,
+.gallery-preview .gallery-slide {
   box-shadow: none !important;
   background: transparent !important;
 }

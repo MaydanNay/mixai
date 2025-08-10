@@ -7,23 +7,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const modal = document.getElementById('modal-gallery');
     if (!modal) return;
 
-    // Блокируем всплытие кликов из содержимого модалки наружу,
-    // чтобы делегированные обработчики на .widget-container не срабатывали.
     const modalContentEl = modal.querySelector('.modal-content');
     if (modalContentEl) {
         modalContentEl.addEventListener('click', (e) => {
             e.stopPropagation();
         });
-
-        // Также безопасно остановить всплытие для нажатий клавиш внутри модалки,
-        // чтобы случайный Enter/Space не прокинулся к внешним обработчикам.
-        // modalContentEl.addEventListener('keydown', (e) => {
-        //     e.stopPropagation();
-        // });
         modalContentEl.addEventListener('keydown', (e) => {
             const tag = (e.target && e.target.tagName || '').toLowerCase();
             const isEditable = tag === 'input' || tag === 'textarea' || e.target?.isContentEditable;
-            if (isEditable) return; // позволяем ввод в полях
+            if (isEditable) return;
             if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
         });
     }
