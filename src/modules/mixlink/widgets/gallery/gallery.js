@@ -17,8 +17,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Также безопасно остановить всплытие для нажатий клавиш внутри модалки,
         // чтобы случайный Enter/Space не прокинулся к внешним обработчикам.
+        // modalContentEl.addEventListener('keydown', (e) => {
+        //     e.stopPropagation();
+        // });
         modalContentEl.addEventListener('keydown', (e) => {
-            e.stopPropagation();
+            const tag = (e.target && e.target.tagName || '').toLowerCase();
+            const isEditable = tag === 'input' || tag === 'textarea' || e.target?.isContentEditable;
+            if (isEditable) return; // позволяем ввод в полях
+            if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
         });
     }
 
