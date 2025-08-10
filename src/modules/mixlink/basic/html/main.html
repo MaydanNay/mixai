@@ -127,6 +127,11 @@
             border-radius: 999px;
         }
     </style>
+    <style>
+        .widget.gallery-preview { height: auto !important; min-height: var(--gallery-slide-height); overflow: visible; }
+        .widget.gallery-preview .gallery-title, .gallery-title-input-inline { text-align: center; width:100%; box-sizing:border-box; margin-bottom:12px; }
+    </style>
+
 {% endblock %}
 
 {% block content %}
@@ -255,7 +260,8 @@
                                     data-type="gallery"
                                     data-id="{{ block.id }}"
                                     data-title="{{ block.title|e }}"
-                                    data-images='{{ block.images | tojson | safe }}'>
+                                    data-images='{{ block.images | tojson | safe }}'
+                                    data-show-title="{{ '1' if block.title else '0' }}">
                                     <span class="drag-handle">⋮⋮</span>
                                     
                                     <!-- inline title: нужен для того, чтобы на странице заголовок выглядел и редактировался как в модалке -->

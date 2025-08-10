@@ -295,9 +295,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Заголовок: берем прежде всего из dataset виджета (если есть), иначе из currentBlockTitle (модалка)
         const widgetTitle = widgetEl.dataset?.title || currentBlockTitle || '';
-        // показываем заголовок только если есть реальные изображения в imagesArr
         const hasReal = Array.isArray(imagesArr) && imagesArr.some(i => !(i.isPlaceholder));
-        if (widgetTitle && hasReal) {
+        const forceShow = widgetEl.dataset.showTitle === '1';
+
+        if (widgetTitle && (hasReal || forceShow)) {
             const t = document.createElement('div');
             t.className = 'gallery-title';
             t.textContent = widgetTitle;
