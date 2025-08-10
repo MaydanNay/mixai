@@ -7,6 +7,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const modal = document.getElementById('modal-gallery');
     if (!modal) return;
 
+    // Блокируем всплытие кликов из содержимого модалки наружу,
+    // чтобы делегированные обработчики на .widget-container не срабатывали.
+    const modalContentEl = modal.querySelector('.modal-content');
+    if (modalContentEl) {
+        modalContentEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        // Также безопасно остановить всплытие для нажатий клавиш внутри модалки,
+        // чтобы случайный Enter/Space не прокинулся к внешним обработчикам.
+        modalContentEl.addEventListener('keydown', (e) => {
+            e.stopPropagation();
+        });
+    }
+
     const form = document.getElementById('gallery-form');
     const fileInput = document.getElementById('gallery-files-input');
     const addFilesBtn = document.getElementById('gallery-add-files');
