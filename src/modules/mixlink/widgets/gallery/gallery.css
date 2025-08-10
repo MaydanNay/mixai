@@ -329,7 +329,7 @@
 
 
 /* Поле ссылки */
-.gallery-title,
+.gallery-title-text,
 .gallery-title-input-inline {
   font-size: 16px;
   font-weight: 600;
@@ -358,4 +358,3 @@
 .gallery-title-input-inline::placeholder {
   color: #888;
 }
-

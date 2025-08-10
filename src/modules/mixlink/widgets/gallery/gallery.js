@@ -55,16 +55,18 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateWidgetTitleElement(widgetEl, title) {
         if (!widgetEl) return;
         widgetEl.dataset.title = title || '';
+        
         // обновляем текстовую метку (видимую)
-        let textEl = widgetEl.querySelector('.gallery-title-text');
+        let textEl = widgetEl.querySelector('.gallery-title');
         if (!textEl) {
             textEl = document.createElement('div');
-            textEl.className = 'gallery-title-text';
+            textEl.className = 'gallery-title';
             const inner = widgetEl.querySelector('.gallery-inner');
             if (inner) widgetEl.insertBefore(textEl, inner);
             else widgetEl.prepend(textEl);
         }
         textEl.textContent = title || '';
+
         // синхронизируем inline-input на странице
         const inlineInput = widgetEl.querySelector('.gallery-title-input-inline');
         if (inlineInput && inlineInput.value !== (title || '')) inlineInput.value = title || '';
