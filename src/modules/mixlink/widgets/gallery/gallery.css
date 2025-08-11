@@ -28,7 +28,6 @@
   width: var(--gallery-thumb-card-size);
   border-radius: 6px;
   overflow: hidden;
-  background: var(--gallery-bg);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -270,19 +269,6 @@
 
 
 
-/* ... (верх файла остаётся без изменений) ... */
-
-/* контейнер для картинки в карточке превью */
-.gallery-item .thumb {
-  flex: 0 0 auto;
-  height: var(--gallery-thumb-img-height);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: var(--gallery-bg);
-}
-
 /* картинка в карточке — показываем полностью, сохраняем пропорции */
 .gallery-item .thumb img,
 .gallery-item img.preview-thumb-img {
@@ -329,10 +315,6 @@
 
 
 /* Поле ссылки */
-/* .widget .gallery-title {
-  text-align: left;
-  padding: 0 12px;
-} */
 .gallery-title-input-inline {
     width: calc(100% - 40px);
     padding: 20px 20px;
