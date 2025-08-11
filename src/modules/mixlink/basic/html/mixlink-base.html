@@ -9,7 +9,6 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap">
     <link rel="icon" type="image/x-icon" href="/common/favicons/favicon.ico">
     
-    <!-- Блок для названия страницы в дочерних шаблонах -->
     <title>
         {% block title %}
         {% endblock %}
@@ -35,13 +34,11 @@
     <link rel="stylesheet" href="/mixlink/widgets/shop/css/shop.css">
     <link rel="stylesheet" href="/mixlink/widgets/shop/css/edit_product.css">
 
-    <!-- Блок для дополнительных стилей в дочерних шаблонах -->
     {% block extra_css %}
     {% endblock %}
 </head>
 <body>
     <div class="mobile-container">
-        <!-- Блок для основного контента в дочерних шаблонах -->
         {% block content %}
         {% endblock %}
 
@@ -52,7 +49,6 @@
         <script>window.linkWidgetState = JSON.parse('{{ links | default([]) | tojson | safe }}');</script>
         <script src="/mixlink/basic/js/script.js"></script>
 
-        <!-- Блок для дополнительных скриптов в дочерних шаблонах -->
         {% block extra_js %}
         {% endblock %}
 
