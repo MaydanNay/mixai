@@ -1,4 +1,3 @@
-
 import { openModal, closeModal, registerModalCloseHandlers } from '/mixlink/widgets/block/modalUtils.js';
 import { saveGallery } from '/mixlink/widgets/block/siteManager.js';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/modular/sortable.esm.js';
@@ -569,7 +568,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let optimisticWidget = null;
     try {
       const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
-      if (template) {
+    if (template) {
         optimisticWidget = template.cloneNode(true);
         optimisticWidget.classList.remove('template');
         optimisticWidget.style.display = '';
@@ -578,16 +577,43 @@ document.addEventListener('DOMContentLoaded', () => {
         optimisticWidget.dataset.size = chosenSize;
         optimisticWidget.dataset.optimistic = '1';
         optimisticWidget.dataset.temp = '1';
+
         const divider = container.querySelector('.content-divider');
         if (divider) container.insertBefore(optimisticWidget, divider);
         else container.appendChild(optimisticWidget);
 
+        // --- НОВЫЙ БЛОК: подготовим данные в том же формате, как сервер ---
+        const placeholderArr = images
+        .filter(i => !i.isPlaceholder)
+        .map((it, idx) => ({
+            id: it.id || null,              // сервер вернёт id позже
+            thumb_url: it.url,              // используем objectURL / preview url
+            url: it.url,
+            caption: it.caption || '',
+            alt: it.alt || ''
+        }));
+
+        // Синхронизируем dataset с тем, что придёт от сервера
+        optimisticWidget.dataset.images = JSON.stringify(placeholderArr);
+        optimisticWidget.dataset.title = titleInput ? (titleInput.value || '') : '';
+        optimisticWidget.dataset.showTitle = (optimisticWidget.dataset.title ? '1' : '0');
+
+        // убираем шаблонные плейсхолдеры если они есть (чтобы buildGalleryPreview их не мешали)
+        const tplPlaceholder = optimisticWidget.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
+        if (tplPlaceholder) tplPlaceholder.remove();
+
+        // Привяжем inline слушатель чтобы правка заголовка на странице работала сразу
+        attachInlineTitleListenersToWidget(optimisticWidget);
+        // И наконец — рендерим превью одинаково с серверным форматом
         try {
-          const placeholderArr = images.filter(i=>!i.isPlaceholder).map((it)=>({ thumb_url: it.url, url: it.url, caption: it.caption || '' }));
-          buildGalleryPreview(optimisticWidget, placeholderArr);
-        } catch (err) { /* ignore build preview errors for optimistic */ }
+            buildGalleryPreview(optimisticWidget, placeholderArr);
+        } catch (err) {
+            console.warn('optimistic preview build failed', err);
+        }
       }
-    } catch (err) { console.warn('optimistic widget error', err); }
+    } catch (err) { 
+        console.warn('optimistic widget error', err); 
+    }
 
     // формируем payload
     const fd = new FormData();
