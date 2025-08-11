@@ -3,93 +3,92 @@ import { saveGallery } from '/mixlink/widgets/block/siteManager.js';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/modular/sortable.esm.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-  const container = document.querySelector('.widget-container');
-  const modal = document.getElementById('modal-gallery');
-  if (!modal || !container) return;
+    const container = document.querySelector('.widget-container');
+    const modal = document.getElementById('modal-gallery');
+    if (!modal || !container) return;
 
-  const form = document.getElementById('gallery-form');
-  const fileInput = document.getElementById('gallery-files-input');
-  const addFilesBtn = document.getElementById('gallery-add-files');
-  const previews = document.getElementById('gallery-previews');
-  const blockIdInput = document.getElementById('gallery-block-id');
-  const saveBtn = document.getElementById('save-gallery-button');
-  const deleteBtn = document.getElementById('delete-gallery-button');
-  const progressWrap = document.getElementById('gallery-progress');
-  const progressBar = document.getElementById('gallery-progress-bar');
-  const progressText = document.getElementById('gallery-progress-text');
-  const widgetPreview = document.getElementById('gallery-widget-preview');
-  const titleInput = modal.querySelector('.gallery-title-input-inline');
-  const titleWrapper = modal.querySelector('.gallery-title-wrapper');
+    const form = document.getElementById('gallery-form');
+    const fileInput = document.getElementById('gallery-files-input');
+    const addFilesBtn = document.getElementById('gallery-add-files');
+    const previews = document.getElementById('gallery-previews');
+    const blockIdInput = document.getElementById('gallery-block-id');
+    const saveBtn = document.getElementById('save-gallery-button');
+    const deleteBtn = document.getElementById('delete-gallery-button');
+    const progressWrap = document.getElementById('gallery-progress');
+    const progressBar = document.getElementById('gallery-progress-bar');
+    const progressText = document.getElementById('gallery-progress-text');
+    const widgetPreview = document.getElementById('gallery-widget-preview');
+    const titleInput = modal.querySelector('.gallery-title-input-inline');
+    const titleWrapper = modal.querySelector('.gallery-title-wrapper');
 
-  let images = [];
-  let isSaving = false;
-  let sortableInstance = null;
-  let controller = new AbortController();
-  let editingExisting = false;
-  let metaModal = null;
-  let metaEditingTempId = null;
-  let ignoreModalClick = false;
-  const IGNORE_MODAL_CLICK_MS = 300;
+    let images = [];
+    let isSaving = false;
+    let sortableInstance = null;
+    let controller = new AbortController();
+    let editingExisting = false;
+    let metaModal = null;
+    let metaEditingTempId = null;
+    let ignoreModalClick = false;
+    const IGNORE_MODAL_CLICK_MS = 300;
 
-  // helper: generate id
-  function uid(prefix = 'id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
+    // helper: generate id
+    function uid(prefix = 'id') { return `${prefix}_${Math.random().toString(36).slice(2,9)}`; }
 
-  // Создаёт объект-плейсхолдер (default big image)
-  function createDefaultPlaceholder() {
-    return {
-      tempId: uid('default'),
-      url: '/mixlink/basic/images/add-image.svg',
-      isNew: false,
-      isPlaceholder: true,
-      isCover: true,
-      caption: '',
-      alt: ''
-    };
-  }
-
-  // ---------- TITLE sync --------------------------------
-  // Обновляет dataset + визуальную подпись внутри виджета на странице
-  function updateWidgetTitleElement(widgetEl, title) {
-    if (!widgetEl || widgetEl.classList?.contains('template')) return;
-    widgetEl.dataset.title = title || '';
-
-    // видимый текст (если нет — создаём)
-    let textEl = widgetEl.querySelector('.gallery-title');
-    if (!textEl) {
-      textEl = document.createElement('div');
-      textEl.className = 'gallery-title';
-      const inner = widgetEl.querySelector('.gallery-inner');
-      if (inner) widgetEl.insertBefore(textEl, inner);
-      else widgetEl.prepend(textEl);
+    // Создаёт объект-плейсхолдер (default big image)
+    function createDefaultPlaceholder() {
+        return {
+        tempId: uid('default'),
+        url: '/mixlink/basic/images/add-image.svg',
+        isNew: false,
+        isPlaceholder: true,
+        isCover: true,
+        caption: '',
+        alt: ''
+        };
     }
-    textEl.textContent = title || '';
 
-    // синхронизируем inline-input внутри блока (если он там есть)
-    const inlineInput = widgetEl.querySelector('.gallery-title-input-inline');
-    if (inlineInput && inlineInput.value !== (title || '')) inlineInput.value = title || '';
-  }
+    // Обновляет dataset + визуальную подпись внутри виджета на странице
+    function updateWidgetTitleElement(widgetEl, title) {
+        if (!widgetEl || widgetEl.classList?.contains('template')) return;
+        widgetEl.dataset.title = title || '';
 
-  // Привязывает слушатель к inline-inside-widget input (чтобы правка на странице
-  // обновляла dataset и — при открытой модалке — синхронизировала её)
-  function attachInlineTitleListenersToWidget(widgetEl) {
-    if (!widgetEl) return;
-    const inline = widgetEl.querySelector('.gallery-title-input-inline');
-    if (!inline) return;
-    if (inline.__titleListenerAttached) return;
-    inline.__titleListenerAttached = true;
+        // видимый текст (если нет — создаём)
+        let textEl = widgetEl.querySelector('.gallery-title');
+        if (!textEl) {
+        textEl = document.createElement('div');
+        textEl.className = 'gallery-title';
+        const inner = widgetEl.querySelector('.gallery-inner');
+        if (inner) widgetEl.insertBefore(textEl, inner);
+        else widgetEl.prepend(textEl);
+        }
+        textEl.textContent = title || '';
 
-    inline.addEventListener('input', (e) => {
-      const val = e.target.value || '';
-      updateWidgetTitleElement(widgetEl, val);
+        // синхронизируем inline-input внутри блока (если он там есть)
+        const inlineInput = widgetEl.querySelector('.gallery-title-input-inline');
+        if (inlineInput && inlineInput.value !== (title || '')) inlineInput.value = title || '';
+    }
 
-      // если эта галерея сейчас открыта в модалке — синхронизируем модалку
-      const blockId = widgetEl.dataset.id;
-      if (blockId && blockIdInput.value === blockId) {
-        if (titleInput) titleInput.value = val;
-        updateGalleryTitleInPreview();
-      }
-    });
-  }
+    // Привязывает слушатель к inline-inside-widget input (чтобы правка на странице
+    // обновляла dataset и — при открытой модалке — синхронизировала её)
+    function attachInlineTitleListenersToWidget(widgetEl) {
+        if (!widgetEl) return;
+        const inline = widgetEl.querySelector('.gallery-title-input-inline');
+        if (!inline) return;
+        if (inline.__titleListenerAttached) return;
+        inline.__titleListenerAttached = true;
+
+        inline.addEventListener('input', (e) => {
+        const val = e.target.value || '';
+        updateWidgetTitleElement(widgetEl, val);
+
+        // если эта галерея сейчас открыта в модалке — синхронизируем модалку
+        const blockId = widgetEl.dataset.id;
+        if (blockId && blockIdInput.value === blockId) {
+            if (titleInput) titleInput.value = val;
+            updateGalleryTitleInPreview();
+        }
+        });
+    }
 
   // Показывает/скрывает wrapper с инпутом заголовка в модалке и синхронизирует value
   function setTitleWrapperVisible(visible) {
@@ -568,8 +567,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let optimisticWidget = null;
     try {
       const template = container.querySelector('.widget.template[data-type="gallery"]') || container.querySelector('.widget.template[data-type="image"]');
-    if (template) {
+      if (template) {
         optimisticWidget = template.cloneNode(true);
+
+        // базовая настройка клона как реального виджета
         optimisticWidget.classList.remove('template');
         optimisticWidget.style.display = '';
         optimisticWidget.classList.remove('small','large');
@@ -578,32 +579,32 @@ document.addEventListener('DOMContentLoaded', () => {
         optimisticWidget.dataset.optimistic = '1';
         optimisticWidget.dataset.temp = '1';
 
+        // вставляем в DOM
         const divider = container.querySelector('.content-divider');
         if (divider) container.insertBefore(optimisticWidget, divider);
         else container.appendChild(optimisticWidget);
 
-        // --- НОВЫЙ БЛОК: подготовим данные в том же формате, как сервер ---
-        const placeholderArr = images
-        .filter(i => !i.isPlaceholder)
-        .map((it, idx) => ({
-            id: it.id || null,              // сервер вернёт id позже
-            thumb_url: it.url,              // используем objectURL / preview url
-            url: it.url,
-            caption: it.caption || '',
-            alt: it.alt || ''
-        }));
+        // --- подготовим данные в той же форме, как вернёт сервер ---
+        const placeholderArr = images.filter(i => !i.isPlaceholder)
+            .map((it, idx) => ({
+                id: it.id || null,
+                thumb_url: it.url,
+                url: it.url,
+                caption: it.caption || '',
+                alt: it.alt || ''
+            }));
 
-        // Синхронизируем dataset с тем, что придёт от сервера
+        // выставляем dataset, чтобы buildGalleryPreview/стили работали так же как после reload
         optimisticWidget.dataset.images = JSON.stringify(placeholderArr);
         optimisticWidget.dataset.title = titleInput ? (titleInput.value || '') : '';
         optimisticWidget.dataset.showTitle = (optimisticWidget.dataset.title ? '1' : '0');
 
-        // убираем шаблонные плейсхолдеры если они есть (чтобы buildGalleryPreview их не мешали)
+        // удаляем шаблонные плейсхолдеры из шаблона, если они остались
         const tplPlaceholder = optimisticWidget.querySelector('.gallery-template-placeholder, .gallery-thumb-placeholder, .block-preview-img');
         if (tplPlaceholder) tplPlaceholder.remove();
 
         // Привяжем inline слушатель чтобы правка заголовка на странице работала сразу
-        attachInlineTitleListenersToWidget(optimisticWidget);
+        attachInlineTitleListenersToWidget(optimisticWidget)
         // И наконец — рендерим превью одинаково с серверным форматом
         try {
             buildGalleryPreview(optimisticWidget, placeholderArr);
