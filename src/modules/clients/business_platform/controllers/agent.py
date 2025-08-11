@@ -141,9 +141,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         # Проверяем, есть ли AI-агент
         agent_id = current_user.get("agent_id")
         business_id = current_user.get("business_id")
-        if not agent_id or not business_id:
-            request.session["error"] = "У вас нету AI-агента, создайте его"
-            return RedirectResponse(url="/business/agent/create", status_code=303)
+        # if not agent_id or not business_id:
+        #     request.session["error"] = "У вас нету AI-агента, создайте его"
+        #     return RedirectResponse(url="/business/agent/create", status_code=303)
         
         is_owner = bool(current_user.get("mxr"))
         rows = await db_conn.execute_query("""
