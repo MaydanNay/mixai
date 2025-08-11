@@ -23,14 +23,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libjpeg-dev \
     zlib1g-dev \
     libmagic1 \
-    poppler-utils \        # pdftotext
-    tesseract-ocr \        # OCR (опционально)
-    antiword \             # .doc
-    unrtf \                # .rtf
-    catdoc \               # .doc
-    odt2txt \              # .odt
-    libreoffice-writer \   # опция: убрать если не нужна конвертация .doc -> .docx
-    && rm -rf /var/lib/apt/lists/*
+    poppler-utils \
+    tesseract-ocr \
+    antiword \
+    unrtf \
+    catdoc \
+    odt2txt \
+    libreoffice-writer \
+ && rm -rf /var/lib/apt/lists/*
 
 # Копируем зависимости и скрипт ожидания БД
 COPY requirements.txt wait-for-pg.sh ./
