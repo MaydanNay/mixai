@@ -115,6 +115,10 @@ qdrant-client[fastembed]==1.14.3
 selenium>=4.6.0
 webdriver-manager==4.0.2
 sqlmodel==0.0.24
-PyPDF2==3.0.1
-python-docx==1.2.0
-textract
+python-docx
+PyPDF2
+beautifulsoup4
+striprtf
+odfpy
+pytesseract
+pdf2image
