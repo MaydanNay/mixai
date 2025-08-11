@@ -144,7 +144,14 @@
                                 data-id="{{ block.id }}"
                                 data-title="{{ block.title|e }}"
                                 data-images='{{ block.images | tojson | safe }}'
+                                data-show-title="{{ '1' if block.title else '0' }}">
                                 role="region" aria-label="Галерея">
+
+                                <input type="text"
+                                    class="gallery-title-input-inline"
+                                    placeholder="Заголовок (необязательно)"
+                                    value="{{ block.title|e }}" />
+
                             </div>
                         {% else %}
                             {% if block.url %}
