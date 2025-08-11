@@ -1,0 +1,53 @@
+{% extends "user-base.html" %}
+
+{% block title %}
+    Дашборд | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/user/css/profile-image.css">
+    <link rel="stylesheet" href="/user/css/profile-info.css">
+    <link rel="stylesheet" href="/common/css/notification.css">
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Дашборд</div>
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" />
+            </button>
+            <a class="user-avatar" id="user-avatar" href="{{ '/profile' if role == 'user' else '/business/profile' }}">
+                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Аватарка">
+            </a> 
+        </div>
+    </div>
+
+    {% if is_owner %}
+        <div class="bottom-nav" id="bottomNav">
+            <a class="nav-btn" href="/mxr">
+                <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
+            </a>
+            <a class="nav-btn" href="/chats">
+                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
+            </a>
+            <a class="nav-btn active">
+                <img src="/mixlink/basic/images/star.svg" alt="Главная">
+            </a>
+            {% if is_manager %}
+                <a class="nav-btn" href="/manager/dashboard">
+                    <img src="/mixlink/basic/images/work.svg" alt="Кабинет менеджера">
+                </a>
+            {% endif %}
+            <a class="nav-btn" href="/calendar">
+                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
+            </a>
+            <a class="nav-btn">
+                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
+            </a>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

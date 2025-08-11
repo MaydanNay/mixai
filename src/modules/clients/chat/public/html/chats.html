@@ -255,7 +255,6 @@
                 </div>
         </div>
         <div class="chat-messages" id="chat-messages">
-            <!-- Сообщения будут добавляться сюда -->
         </div>
 
         <!-- Контекст‑меню для сообщений -->
@@ -267,7 +266,6 @@
             AI-агент отключен на: <span id="timer-countdown"></span>
             <button id="disable-manual-mode">Включить</button>
         </div>
-
         <div class="ai-toggle-container">
             <p class="ai-status-text">AI-агент активен</p>
             <div class="ai-toggle-buttons">
@@ -311,7 +309,7 @@
                 <a class="nav-btn active">
                     <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
                 </a>
-                <a class="nav-btn">
+                <a class="nav-btn" href="/dashboard">
                     <img src="/mixlink/basic/images/star.svg" alt="Главная">
                 </a>
                 {% if is_manager %}
@@ -322,7 +320,7 @@
                 <a class="nav-btn" href="/calendar">
                     <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
                 </a>
-                <a class="nav-btn" href="/profile">
+                <a class="nav-btn">
                     <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
                 </a>
             {% endif %}
@@ -340,7 +338,7 @@
                 <a class="nav-btn" href="/calendar">
                     <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
                 </a>
-                <a class="nav-btn" href="/business/profile">
+                <a class="nav-btn">
                     <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
                 </a>
             {% endif %}
