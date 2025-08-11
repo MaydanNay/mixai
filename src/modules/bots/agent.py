@@ -12,6 +12,7 @@ from fastembed import SparseTextEmbedding
 from qdrant_client import AsyncQdrantClient, models as q_models
 
 from src.database.db_connection import db_conn
+from src.modules.bots.tools.parse_tool import make_parse_document_tool
 from src.modules.bots.foryouflowers.subagents import OpenAIAgents
 from src.database.db_queries_history import _normalize_to_role_content
 from src.modules.clients.business_platform.controllers.agent_instructions import agent_instruction, get_business_product
@@ -30,7 +31,8 @@ class AI_consultant(OpenAIAgents):
         self.channel = channel
         self.customer_name = customer_name
         self._initialized = False
-        
+        self._parse_tool_cached = None
+
         openai_key = os.getenv("OPENAI_KEY")
         if not openai_key:
             raise ValueError("[agent.py] OPENAI_KEY не найден в .env файле!")
@@ -153,16 +155,14 @@ class AI_consultant(OpenAIAgents):
                 "а потом включай полученный текст в ответ."
             )
             # Определяем rag_retriever только если магазин доступен
-            @function_tool(
-                name_override="Shop-Retriever",
+            @function_tool(name_override="Shop-Retriever",
                 description_override="Гибридный поиск по базе онлайн-магазина бизнеса (dense + sparse)")
-            async def rag_retriever(query: str) -> str:
+            async def shop_retriever(query: str) -> str:
                 logging.info(f"[Shop-Retriever] Инструмент вызван с query={query!r}")
                 result = await Runner.run(self.hybrid_retrieve, query)
                 logging.info(f"[Shop-Retriever] Результат: {result.final_output!r}")
                 return result.final_output
-            
-            tools.append(rag_retriever)
+            tools.append(shop_retriever)
             
         RAG = f"""\n{RAG_SHOP}\n"""
         AGENT_NAME = cfg.get('agent_name')
@@ -170,13 +170,26 @@ class AI_consultant(OpenAIAgents):
         AGENT_INSTR = await agent_instruction(business_id, self.agent_id, cfg)
 
         # Генератор главного агента
-        self.AIconsultant = Agent(
-            name = f"{AGENT_ROLE} {AGENT_NAME}",
-            instructions = AGENT_INSTR + RAG,
-            model = "gpt-4o-mini",
-            tools = tools,
-            mcp_servers = [self.mcp_memory],
-        )
+        if AGENT_ROLE == "AI-консультант":
+            self.AIconsultant = Agent(
+                name = f"AI-консультант {AGENT_NAME}",
+                instructions = AGENT_INSTR + RAG,
+                model = "gpt-4o-mini",
+                tools = tools,
+                mcp_servers = [self.mcp_memory],
+            )
+
+        elif AGENT_ROLE == "AI-рекрутер":
+            if self._parse_tool_cached is None:
+                self._parse_tool_cached = make_parse_document_tool(function_tool)
+            tools.append(self._parse_tool_cached)
+            self.AIconsultant = Agent(
+                name = f"AI-рекрутер {AGENT_NAME}",
+                instructions = AGENT_INSTR + RAG,
+                model = "gpt-4o-mini",
+                tools = tools,
+                mcp_servers = [self.mcp_memory],
+            )
         logging.info(f"[agents_setup] Подключённые инструменты: {[tool.name for tool in tools]}")
 
         # тестовый вызов, только для отладки!
@@ -189,8 +202,6 @@ class AI_consultant(OpenAIAgents):
 
         return self.AIconsultant
 
-
-    
     async def invoke_for_user(self, 
         user_message: str, agent_id: str, customer_id: str, attachments: Optional[List[str]] = None
     ) -> str:
