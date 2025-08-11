@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const progressText = document.getElementById('gallery-progress-text');
     const widgetPreview = document.getElementById('gallery-widget-preview');
     const titleInput = modal.querySelector('.gallery-title-input-inline');
-    const titleWrapper = modal.querySelector('.gallery-title-wrapper'); // <-- wrapper to show/hide
+    const titleWrapper = modal.querySelector('.gallery-title-wrapper');
     let currentBlockTitle = '';
 
     // helper to show/hide title input area in modal
