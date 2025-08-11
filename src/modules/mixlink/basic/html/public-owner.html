@@ -144,13 +144,8 @@
                                 data-id="{{ block.id }}"
                                 data-title="{{ block.title|e }}"
                                 data-images='{{ block.images | tojson | safe }}'
-                                data-show-title="{{ '1' if block.title else '0' }}">
+                                data-show-title="{{ '1' if block.title else '0' }}"
                                 role="region" aria-label="Галерея">
-
-                                <input type="text"
-                                    class="gallery-title-input-inline"
-                                    placeholder="Заголовок (необязательно)"
-                                    value="{{ block.title|e }}" />
 
                             </div>
                         {% else %}
@@ -333,12 +328,30 @@
         // Создаёт превью-галерею внутри widgetEl, images — массив объектов { url | thumb_url | image | path }
         function createGalleryPreview(widgetEl, images = []) {
             // очистим
-            widgetEl.innerHTML = '';
+            widgetEl.innerHTML = '';0
+
+            // --- title (берём из data-title) ---
+            const widgetTitle = widgetEl.dataset?.title || '';
+            const hasReal = Array.isArray(images) && images.length > 0;
+            const forceShow = widgetEl.dataset && widgetEl.dataset.showTitle === '1';
+
+            if (widgetTitle && (hasReal || forceShow)) {
+                const t = document.createElement('div');
+                t.className = 'gallery-title';
+                t.textContent = widgetTitle;
+                t.style.marginBottom = '8px';
+                t.style.fontWeight = '600';
+                t.style.fontSize = '16px';
+                // вставляем заголовок в начало виджета
+                widgetEl.appendChild(t);
+                widgetEl.classList.add('has-title');
+            } else {
+                widgetEl.classList.remove('has-title');
+            }
 
             // wrapper
             const inner = document.createElement('div');
             inner.className = 'gallery-inner';
-
             const track = document.createElement('div');
             track.className = 'gallery-track';
             inner.appendChild(track);
@@ -356,14 +369,12 @@
 
                 const url = it.thumb_url || it.url || it.image || it.path || '';
                 if (url) {
-                    // slide.style.backgroundImage = `url(${url})`;
                     const img = document.createElement('img');
                     img.src = url;
                     img.alt = it.alt || `slide-${idx}`;
                     img.loading = 'lazy';
                     slide.appendChild(img);
                 }
-                // slide.dataset.index = String(idx);
                 track.appendChild(slide);
 
                 const dot = document.createElement('button');
@@ -379,17 +390,17 @@
 
             // helper: update active dot
             function updateActive() {
-            const children = Array.from(track.children);
-            if (!children.length) return;
-            const center = track.scrollLeft + track.clientWidth / 2;
-            let best = 0, bestDiff = Infinity;
-            children.forEach((ch, i) => {
-                const rectLeft = ch.offsetLeft;
-                const rectCenter = rectLeft + ch.clientWidth / 2;
-                const diff = Math.abs(rectCenter - center);
-                if (diff < bestDiff) { bestDiff = diff; best = i; }
-            });
-            dotsWrap.querySelectorAll('.gallery-dot').forEach((d, i) => d.classList.toggle('active', i === best));
+                const children = Array.from(track.children);
+                if (!children.length) return;
+                const center = track.scrollLeft + track.clientWidth / 2;
+                let best = 0, bestDiff = Infinity;
+                children.forEach((ch, i) => {
+                    const rectLeft = ch.offsetLeft;
+                    const rectCenter = rectLeft + ch.clientWidth / 2;
+                    const diff = Math.abs(rectCenter - center);
+                    if (diff < bestDiff) { bestDiff = diff; best = i; }
+                });
+                dotsWrap.querySelectorAll('.gallery-dot').forEach((d, i) => d.classList.toggle('active', i === best));
             }
 
             let ticking = false;
@@ -406,8 +417,6 @@
                 const step = Math.round(first.getBoundingClientRect().width + 14);
                 track.scrollBy({ left: dir * step, behavior: 'smooth' });
             }
-            left.addEventListener('click', () => scrollByDir(-1));
-            right.addEventListener('click', () => scrollByDir(1));
 
             // если нет изображений — покажем placeholder поведение (css уже обрабатывает)
             if (images.length === 0) widgetEl.classList.remove('has-images'); else widgetEl.classList.add('has-images');
