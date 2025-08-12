@@ -59,19 +59,19 @@ body #chat-messages{
 }
 
 /* Сообщения AI – выравниваются слева */
-.chat-message.ai {
+.chat-message.assistant {
     background-color: #3b3b3b;
     margin-right: auto;
     border-radius: 15px 15px 15px 0;
 }
-.chat-message.ai .message-time {
+.chat-message.assistant .message-time {
     font-size: 10px;
     margin-top: 5px;
     color: #C0C0C0;
 }
 
 /* === Выравнивание по сторонам === */
-.chat-message.ai.image {
+.chat-message.assistant.image {
     margin-right: auto;
     margin-left: 0;
 }
@@ -92,7 +92,7 @@ body #chat-messages{
     line-height: 0;        /* убираем возможные межстрочные пробелы */
 }
 /* === Время для AI: правый нижний угол картинки === */
-.chat-message.ai.image .image-time-container .message-time {
+.chat-message.assistant.image .image-time-container .message-time {
     position: absolute;
     bottom: 10px;
     right: 8px;
