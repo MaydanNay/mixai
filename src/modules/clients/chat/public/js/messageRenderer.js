@@ -35,6 +35,12 @@ function normalizeAttachment(a) {
 
 // Функция для отрисовки и вставки одного сообщения в чат
 export function appendMessage(message, role, created_at = null) {
+    // Защита от некорректных вызовов
+    if (!message || (typeof message !== 'object' && typeof message !== 'string')) {
+        console.error('appendMessage called with invalid message:', message, 'role:', role, 'created_at:', created_at);
+        return;
+    }
+
     // нормализованная галерея для этого сообщения
     const galleryArr = (message.attachments && Array.isArray(message.attachments)) 
         ? message.attachments.map(normalizeAttachment).filter(Boolean) 

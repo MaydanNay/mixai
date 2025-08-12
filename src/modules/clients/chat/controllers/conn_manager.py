@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import logging
 from typing import Dict, List
 from fastapi import Request, WebSocket
@@ -51,8 +52,20 @@ class ConnectionAgent:
         """Отправляет сообщение пользователю по customer_id.
         """
         websocket = self.active_connections.get(customer_id)
-        if websocket:
-            await websocket.send_json({
-                "text_response": assistant_text,
-                "image_response": assistant_image
-            })
+        if not websocket:
+            logging.warning("send_agent_message: websocket for %s not found", customer_id)
+            return
+    
+        payload = {
+            "type": "ai_response",
+            "message": {
+                "text_response": assistant_text or "",
+                "attachments": assistant_image or []
+            },
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+
+        try:
+            await websocket.send_json(payload)
+        except Exception:
+            logging.exception("Ошибка при отправке сообщения агенту %s", customer_id)

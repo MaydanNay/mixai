@@ -99,7 +99,9 @@ class UserMessageHandler:
             batch = user_data["current_batch"]
             if batch["messages"] or batch["images"]:
                 user_data["batch_queue"].append(batch)
-                self.condition.notify_all()
+                # self.condition.notify_all()
+                async with self.condition:
+                    self.condition.notify_all()
                 logging.debug(f"[{user_id}] Пакет завершён и добавлен в очередь.")
             user_data["current_batch"] = None
             user_data["batch_start"] = None
@@ -262,7 +264,9 @@ class UserMessageHandler:
                 if user_data["current_batch"] is not None:
                     await self._finalize_batch(user_id)
             # self.condition.notify_all()
-            self.condition.notify(len(self.user_batches))
+            # self.condition.notify(len(self.user_batches))
+            async with self.condition:
+                self.condition.notify_all()
             logging.info("Все активные пакеты завершены (flush_all).")
 
     async def wait_for_all_batches(self, timeout: int = 60) -> None:

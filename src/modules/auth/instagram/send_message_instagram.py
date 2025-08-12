@@ -14,6 +14,8 @@ BASE_URL = "https://graph.instagram.com/v22.0"
 
 # Настройка шифрования
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
+if not ENCRYPTION_KEY:
+    raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
 cipher = Fernet(ENCRYPTION_KEY)
 
 async def send_message_user(

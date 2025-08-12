@@ -28,6 +28,8 @@ function inferTypeFromUrl(url = '') {
 
 document.addEventListener("DOMContentLoaded", async function () {
     const messageInput = document.getElementById("message-input");
+    if (!messageInput) { console.error('message-input not found'); return; }
+    
     const sendBtn = document.querySelector(".send-button");
     const chatApp = document.getElementById("chat-app");
     const customerId = chatApp.dataset.customerId;

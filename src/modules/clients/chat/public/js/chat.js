@@ -1,5 +1,4 @@
-import { openMediaModal } from "/chat/js/media.js";
-import { attachedFiles as mediaAttachedFiles, renderAttachedPreviews, uploadAttachments } from '/chat/js/media.js';
+import { openMediaModal, attachedFiles, renderAttachedPreviews, uploadAttachments } from '/chat/js/media.js';
 import { sendMessage as wsSendMessage } from '/chat/js/stream.js';
 
 // Функция авто-увеличения textarea
@@ -9,21 +8,23 @@ export function resizeInput(textarea) {
 }
 
 export function getAttachedFiles() {
-    return mediaAttachedFiles;
+    return attachedFiles;
 }
 
 export function addAttachedFile(fileData) {
-    mediaAttachedFiles.push(fileData);
+    attachedFiles.push(fileData);
     renderAttachedPreviews();
 }
 
 export function clearAttachedFiles() {
-    mediaAttachedFiles.length = 0;
+    attachedFiles.length = 0;
     renderAttachedPreviews();
 }
 
 export async function sendMessage() {
     const messageInput = document.getElementById("message-input");
+    if (!messageInput) { console.error('message-input not found'); return; }
+    
     const chatMessages = document.getElementById("chat-messages");
     const text = messageInput.value.trim();
     if (!text && getAttachedFiles().length === 0) return;

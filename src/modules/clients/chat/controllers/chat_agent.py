@@ -15,6 +15,7 @@ from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 from src.database.db_queries_history import delete_bot_customer_history, insert_bot_customer_messages, get_bot_customer_messages
+from src.modules.clients.chat.utils.chat_utils import normalize_attachments
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 if not ENCRYPTION_KEY:
     raise ValueError("ENCRYPTION_KEY не задан в переменных окружения")
-cipher = Fernet(os.getenv("ENCRYPTION_KEY"))
+cipher = Fernet(ENCRYPTION_KEY)
 
 def chat_agent(mixs_router: APIRouter, templates):
     _bot_handlers = {}
@@ -82,25 +83,68 @@ def chat_agent(mixs_router: APIRouter, templates):
         
         # Регистрируем и запускаем websocket
         await manager.connect_agent(websocket, business_id)
+
         try:
             while True:
                 try:
                     data = await websocket.receive_json()
                 except WebSocketDisconnect:
                     break
+                except Exception as e:
+                    logger.exception("Ошибка чтения websocket JSON: %s", e)
+                    continue
 
-                # Обрабатываем сообщения пользователя
-                user_msg = data.get("message", "")
-                attachments = data.get("attachments", [])
+                # Обработка служебных типов (ping/pong и т.д.)
+                msg_type = data.get("type")
+                if msg_type == "ping":
+                    try:
+                        await websocket.send_json({"type": "pong"})
+                    except Exception:
+                        pass
+                    continue
+
+                # Поддерживаем старые/разные формы: payload может быть { message: {...} }
+                raw_message = data.get("message") if isinstance(data.get("message"), (dict, str)) else None
+                if raw_message is None:
+                    raw_message = {
+                        "text_response": data.get("text_response") or data.get("content") or "",
+                        "attachments": data.get("attachments", [])
+                    }
+
+                # Нормализуем текст и вложения
+                if isinstance(raw_message, dict):
+                    user_msg = raw_message.get("text_response") or raw_message.get("content") or raw_message.get("text") or ""
+                    attachments = raw_message.get("attachments") or []
+                elif isinstance(raw_message, str):
+                    user_msg = raw_message
+                    attachments = []
+                else:
+                    user_msg = ""
+                    attachments = []
+
+                if not user_msg and not attachments:
+                    continue
+
+                # Нормализуем формат вложений к единому виду [{type, url}, ...]
+                try:
+                    attachments = normalize_attachments(attachments)
+                except Exception:
+                    logger.exception("normalize_attachments failed, falling back to raw attachments")
+                    attachments = attachments if isinstance(attachments, list) else []
 
                 # СОХРАНЯЕМ сообщение пользователя в память
-                await insert_bot_customer_messages(
-                    business_id=business_id,
-                    agent_id=agent_id,
-                    service="ws",
-                    customer_id=business_id,
-                    customer_message={"role": "user", "content": user_msg, "attachments": attachments},
-                )
+                try:
+                    await insert_bot_customer_messages(
+                        business_id=business_id,
+                        agent_id=agent_id,
+                        service="ws",
+                        customer_id=business_id,
+                        customer_message={"role": "user", "content": user_msg, "attachments": attachments},
+                    )
+                except Exception:
+                    logger.exception("Ошибка сохранения сообщения в историю")
+                
+                # Отправляем сообщение в обработчик бота
                 try:
                     bot_handler = await get_bot_handler(agent_id, access_token, manager, customer_name)
                     await bot_handler.add_message(business_id, user_msg, None, None, None, None, None)
@@ -112,11 +156,18 @@ def chat_agent(mixs_router: APIRouter, templates):
                     break
                 except Exception as e:
                     logger.error(f"Ошибка обработки сообщения: {e}", exc_info=True)
-                    await websocket.send_json({"error": "Внутренняя ошибка сервера"})
+                    try:
+                        await websocket.send_json({"error": "Внутренняя ошибка сервера"})
+                    except Exception:
+                        pass
+
         except Exception as e:
             logger.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
-            manager.disconnect_agent(business_id)
+            try:
+                manager.disconnect_agent(business_id)
+            except Exception:
+                logger.exception("Ошибка при отключении менеджера")
             try:
                 await websocket.close()
             except:
@@ -126,16 +177,17 @@ def chat_agent(mixs_router: APIRouter, templates):
 
 
     def _normalize_msg(raw):
-        """Возвращает dict {'role','content'} из raw (str/json/dict/list/bytes)."""
+        """Возвращает dict {'role','content'} из raw (str/json/dict/list/bytes).
+        """
         if raw is None:
-            return {"role": "assistant", "content": ""}
+            return {"role": "assistant", "content": "", "attachments": []}
 
         # Если это строка — пробуем распарсить JSON, иначе вернём как текст
         if isinstance(raw, str):
             try:
                 parsed = json.loads(raw)
             except Exception:
-                return {"role": "assistant", "content": raw}
+                return {"role": "assistant", "content": raw, "attachments": []}
             raw = parsed
 
         # bytes -> декодируем
@@ -143,13 +195,17 @@ def chat_agent(mixs_router: APIRouter, templates):
             try:
                 return _normalize_msg(raw.decode("utf-8"))
             except Exception:
-                return {"role": "assistant", "content": str(raw)}
+                return {"role": "assistant", "content": str(raw), "attachments": []}
 
         # dict — ищем поля role/content/message/text
         if isinstance(raw, dict):
             role = raw.get("role") or raw.get("sender") or raw.get("actor") or "assistant"
             content = raw.get("content") or raw.get("message") or raw.get("text") or ""
-            return {"role": role, "content": content}
+            attachments = raw.get("attachments") or []
+            if not attachments and isinstance(raw.get("payload"), dict):
+                attachments = raw["payload"].get("attachments") or raw["payload"].get("urls") or []
+
+            return {"role": role, "content": content, "attachments": attachments}
 
         # list/tuple — ищем dict внутри или [role, content]
         if isinstance(raw, (list, tuple)):
@@ -157,11 +213,10 @@ def chat_agent(mixs_router: APIRouter, templates):
                 if isinstance(item, dict):
                     return _normalize_msg(item)
             if len(raw) >= 2 and isinstance(raw[0], str):
-                return {"role": raw[0], "content": str(raw[1])}
-            return {"role": "assistant", "content": " ".join(map(str, raw))}
+                return {"role": raw[0], "content": str(raw[1]), "attachments": []}
+            return {"role": "assistant", "content": " ".join(map(str, raw)), "attachments": []}
 
-        # fallback
-        return {"role": "assistant", "content": str(raw)}
+        return {"role": "assistant", "content": str(raw), "attachments": []}
 
     @mixs_router.get("/chat/history/{customer_id}")
     async def get_history(request: Request, customer_id: str, current_user: dict = Depends(get_current_entity)):
@@ -193,10 +248,8 @@ def chat_agent(mixs_router: APIRouter, templates):
                 created_dt = created_at_raw
             elif isinstance(created_at_raw, str):
                 try:
-                    # пытаемся распарсить ISO строку
                     created_dt = _dt.fromisoformat(created_at_raw)
                 except Exception:
-                    # как попытка: попробовать стандартный формат с пробелом (Postgres)
                     try:
                         created_dt = _dt.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f%z")
                     except Exception:
@@ -214,11 +267,13 @@ def chat_agent(mixs_router: APIRouter, templates):
                 raw_msg = r.get(field)
                 if not raw_msg:
                     return
+                
                 parsed = _normalize_msg(raw_msg)
                 iso = created_dt.astimezone(_tz.utc).isoformat() if isinstance(created_dt, _dt) else (str(created_at_raw) if created_at_raw else "")
                 messages.append({
                     "role": parsed.get("role", default_role),
                     "content": parsed.get("content", ""),
+                    "attachments": parsed.get("attachments", []),
                     "created_at": iso
                 })
 
@@ -242,28 +297,6 @@ def chat_agent(mixs_router: APIRouter, templates):
         messages.sort(key=_sort_key)
 
         return JSONResponse(messages)
-        #     except Exception:
-        #     if r.get("customer_message"):
-        #         msg = json.loads(r["customer_message"])
-        #         messages.append({
-        #             "role": msg.get("role","user"),
-        #             "content": msg.get("content",""),
-        #             "created_at": r["created_at"]
-        #         })
-        #     if r.get("assistant_response"):
-        #         msg = json.loads(r["assistant_response"])
-        #         messages.append({
-        #             "role": msg.get("role","assistant"),
-        #             "content": msg.get("content",""),
-        #             "created_at": r["created_at"]
-        #         })
-
-        # # Сортируем по времени
-        # messages.sort(key=lambda m: m["created_at"])
-
-        # return JSONResponse(messages)
-
-
 
 
     @mixs_router.delete("/chat/history/{customer_id}")
@@ -283,6 +316,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         """, params=(business_id,))
         if not result or not result[0]["agent_id"]:
             raise HTTPException(status_code=404, detail="Agent not found")
+        
         agent_id = result[0]["agent_id"]
 
         # Удаляем из БД
