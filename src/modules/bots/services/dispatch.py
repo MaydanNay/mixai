@@ -59,7 +59,7 @@ class Dispatch():
 
     async def cleanup_agents(self):
         while True:
-            await asyncio.sleep(60)  # Проверять каждую минуту
+            await asyncio.sleep(60)
             current_time = time.time()
             to_remove = [
                 cid for cid, last in self._last_used.items()

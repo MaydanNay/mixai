@@ -81,6 +81,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         if not result or not result[0]["agent_id"]:
             await websocket.close(code=1008)
             return
+        
         agent_id = result[0]["agent_id"]
         
         # Регистрируем и запускаем websocket
@@ -146,10 +147,18 @@ def chat_agent(mixs_router: APIRouter, templates):
                 except Exception:
                     logger.exception("Ошибка сохранения сообщения в историю")
                 
+                # подготовим списки URL изображений (и, при необходимости, других типов)
+                image_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") == "image"]
+                file_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") != "image"]
+
+                logger.info("WS received message for business_id=%s user_msg=%r attachments=%s", business_id, user_msg, {
+                    "images": len(image_urls), "files": len(file_urls)
+                })
+
                 # Отправляем сообщение в обработчик бота
                 try:
-                    bot_handler = await get_bot_handler(agent_id, access_token, manager, customer_name)
-                    await bot_handler.add_message(business_id, user_msg, None, None, None, None, None)
+                    bot_handler = await get_bot_handler(business_id, access_token, manager, customer_name)
+                    await bot_handler.add_message(business_id, user_msg, None, image_urls or None, None, None, None)
                 except asyncio.TimeoutError:
                     try:
                         await websocket.send_json({"error": "Превышено время ожидания ответа"})

@@ -88,10 +88,10 @@ class UserMessageHandler:
         batch: UserBatch = {"messages": [], "images": []}
         if user_id not in self.user_batches:
             self.user_batches[user_id] = {"current_batch": None, "batch_queue": deque(), "batch_start": None}
+
         self.user_batches[user_id]["current_batch"] = batch
         self.user_batches[user_id]["batch_start"] = time.time()
         self.last_activity[user_id] = time.time()
-        logging.debug(f"[{user_id}] Начат новый пакет.")
 
     async def _finalize_batch(self, user_id: str) -> None:
         user_data = self.user_batches.get(user_id)
@@ -108,7 +108,6 @@ class UserMessageHandler:
 
 
     async def is_manual_response(self, customer_id: str) -> bool:
-        # Получаем manual_response из БД
         rows = await db_conn.execute_query('''
             SELECT manual_response, manual_response_expires_at
             FROM bots.bot_customers

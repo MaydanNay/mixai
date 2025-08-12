@@ -240,7 +240,6 @@ def chat(mixs_router: APIRouter, templates):
         
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
-
     @mixs_router.post("/api/set_manual_response")
     async def set_manual_response(request: Request):
         data = await request.json()
@@ -271,7 +270,6 @@ def chat(mixs_router: APIRouter, templates):
         ''', params=(agent_id, customer_id, manual_response, expires_at_dt))
         
         return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
-
 
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(file: UploadFile = File(...)):
@@ -436,7 +434,6 @@ def chat(mixs_router: APIRouter, templates):
                 
                     if service == "instagram":
                         try:
-                            # Собираем список картинок из attachments
                             business_image = [att["url"] for att in attachments if att.get("type") == "image"]
                             await send_message_user(
                                 access_token=access_token, 
