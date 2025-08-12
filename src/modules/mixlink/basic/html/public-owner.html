@@ -95,7 +95,7 @@
 
     <!-- Вкладки Виджеты / Магазин -->
     <div class="tabs-container">
-        {% if business_id %}
+        {% if role == 'business' %}
             <div class="tabs">
                 <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
                     <img id="widgets-icon" src="/mixlink/basic/images/widgets.svg" alt="Виджеты">

@@ -39,7 +39,7 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
         
         mxr = current_user.get("mxr")
         if not mxr:
-            return RedirectResponse(url="/login", status_code=303)
+            return RedirectResponse(url="/", status_code=303)
             
         return RedirectResponse(url=f"/{mxr}", status_code=303)
 
@@ -89,7 +89,6 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
         is_manager = False
         is_business = True
         role = data_mixlink.get("role")
-        business_id = bool(data_mixlink.get("business_id"))
 
         # Определяем, владеет ли этой страницей текущий пользователь
         if role == "user":
@@ -120,5 +119,4 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
             "is_owner": is_owner,
             "is_business": is_business,
             "is_manager": is_manager,
-            "business_id": business_id,
         })
