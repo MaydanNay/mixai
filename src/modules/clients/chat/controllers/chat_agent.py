@@ -157,7 +157,7 @@ def chat_agent(mixs_router: APIRouter, templates):
 
                 # Отправляем сообщение в обработчик бота
                 try:
-                    bot_handler = await get_bot_handler(business_id, access_token, manager, customer_name)
+                    bot_handler = await get_bot_handler(agent_id, access_token, manager, customer_name)
                     await bot_handler.add_message(business_id, user_msg, None, image_urls or None, None, None, None)
                 except asyncio.TimeoutError:
                     try:
@@ -171,11 +171,11 @@ def chat_agent(mixs_router: APIRouter, templates):
                         await websocket.send_json({"error": "Внутренняя ошибка сервера"})
                     except Exception:
                         pass
-                try:
-                    # вариант: вызвать flush_all чтобы финализировать и уведомить процессор
-                    await bot_handler.flush_all()
-                except Exception:
-                    logger.exception("flush_all failed")
+                # try:
+                #     # вариант: вызвать flush_all чтобы финализировать и уведомить процессор
+                #     await bot_handler.flush_all()
+                # except Exception:
+                #     logger.exception("flush_all failed")
         except Exception as e:
             logger.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:

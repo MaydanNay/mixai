@@ -131,11 +131,13 @@ class Dispatch():
         if self.agent_name == "AI_assistant":
             assistant_response = await asyncio.wait_for(
                 ai.invoke(user_message=content, session_id=customer_id),
-                timeout=60)
+                timeout=60
+            )
         else:
             assistant_response = await asyncio.wait_for(
                 ai.invoke_for_user(user_message=content, attachments=images, agent_id=self.agent_id, customer_id=customer_id),
-                timeout=60)
+                timeout=60
+            )
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
