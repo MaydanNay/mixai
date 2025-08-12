@@ -1,14 +1,14 @@
 import { openMediaModal } from '/chat/js/media.js';
 import { fileIcons } from '/chat/js/fileIcons.js';
 
-const chatMessages = document.getElementById('chat-messages');
+// const chatMessages = document.getElementById('chat-messages');
 let currentAudio = null;
 let currentImgElem = null;
-// let chatMessages = null;
-// function getChatMessagesEl() {
-//     if (!chatMessages) chatMessages = document.getElementById('chat-messages');
-//     return chatMessages;
-// }
+let chatMessages = null;
+function getChatMessagesEl() {
+    if (!chatMessages) chatMessages = document.getElementById('chat-messages');
+    return chatMessages;
+}
 
 // helper внутри appendMessage (или вынести выше модуля)
 function inferTypeFromUrl(url = '') {
@@ -30,13 +30,16 @@ function normalizeAttachment(a) {
     return { type: a.type || inferTypeFromUrl(a.url), url: a.url, name: a.name };
 }
 
-// нормализованная галерея для этого сообщения
-const galleryArr = (message.attachments && Array.isArray(message.attachments)) 
-    ? message.attachments.map(normalizeAttachment).filter(Boolean) : [];
+
 
 
 // Функция для отрисовки и вставки одного сообщения в чат
 export function appendMessage(message, role, created_at = null) {
+    // нормализованная галерея для этого сообщения
+    const galleryArr = (message.attachments && Array.isArray(message.attachments)) 
+        ? message.attachments.map(normalizeAttachment).filter(Boolean) 
+        : [];
+
     const wrapper = document.createElement("div");
     wrapper.className = `chat-message ${role}`;
     wrapper.__msg = message;
@@ -261,6 +264,12 @@ export function appendMessage(message, role, created_at = null) {
     const frag = document.createDocumentFragment();
     frag.appendChild(wrapper);
 
-    chatMessages.appendChild(frag);
+    // chatMessages.appendChild(frag);
+    const container = getChatMessagesEl();
+    if (!container) {
+        console.warn('chat-messages element not found — skipping appendMessage');
+        return;
+    }
+    container.appendChild(frag);
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
