@@ -1,78 +1,103 @@
+import { appendMessage } from '/chat/js/messageRenderer.js';
+
 export let socket;
+let pendingQueue = [];
+let reconnectAttempts = 0;
+let heartbeatTimer = null;
+let heartbeatTimeout = null;
+
+function sendRaw(payload) {
+    try {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify(payload));
+            return true;
+        }
+    } catch (e) {
+        console.warn('sendRaw error', e);
+    }
+    return false;
+}
+
+// sendMessage: используется UI-код -> отправляет или ставит в очередь
+export async function sendMessage(text, attachments = []) {
+    if (!text && (!attachments || attachments.length === 0)) return false;
+    const payload = { message: { text_response: text, attachments }, type: 'user_message' };
+
+    if (!sendRaw(payload)) {
+        pendingQueue.push(payload);
+        if (typeof showNotification === 'function') showNotification("Сообщение поставлено в очередь — ожидается соединение");
+        return false;
+    }
+    return true;
+}
+
+function startHeartbeat() {
+    clearInterval(heartbeatTimer);
+    clearTimeout(heartbeatTimeout);
+    heartbeatTimer = setInterval(() => {
+        try {
+            sendRaw({ type: 'ping' });
+            heartbeatTimeout = setTimeout(() => {
+                if (socket) socket.close();
+            }, 10000);
+        } catch(e) {}
+    }, 25000);
+}
 
 function connectWebSocket() {
     const protocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
     socket = new WebSocket(protocol + location.host + '/ws/chat');
-    socket.onopen = () => console.log("WebSocket открыт");
+
+    socket.onopen = () => {
+        console.log("WebSocket открыт");
+        reconnectAttempts = 0;
+        while (pendingQueue.length) sendRaw(pendingQueue.shift());
+        startHeartbeat();
+    };
+
     socket.onmessage = (event) => {
-        const msg = JSON.parse(event.data);
-        if (msg.error) {
-            appendErrorMessage(msg.error);
+        let payload;
+        try { 
+            payload = JSON.parse(event.data); 
+        } catch(e) { 
+            console.error("WS parse error", e); return; 
+        }
+        
+        if (payload.type === 'pong') {
+            clearTimeout(heartbeatTimeout);
             return;
         }
-        if (msg.text_response) {
-            appendAiMessage(msg.text_response);
+
+        // Сообщение от сервера ожидаем в форме:
+        if (payload.error) {
+            appendMessage({ text_response: payload.error }, 'error', Date.now());
+            return;
         }
-        if (msg.image_response) {
-            appendAiImage(msg.image_response);
-        }
+
+        const msg = payload.message || payload;
+        const role = payload.role || (payload.type === 'ai_response' ? 'assistant' : (payload.type === 'user_message' ? 'user' : 'assistant'));
+        const createdAt = payload.created_at || Date.now();
+        appendMessage(msg, role, createdAt);
     };
+
     socket.onclose = () => {
-        console.log("WebSocket закрыт");
-        setTimeout(connectWebSocket, 1000);
+        console.log("WS закрыт, переподключение...");
+        clearInterval(heartbeatTimer);
+        clearTimeout(heartbeatTimeout);
+        const timeout = Math.min(30000, 1000 * (2 ** reconnectAttempts));
+        reconnectAttempts++;
+        setTimeout(connectWebSocket, timeout);
     };
-    socket.onerror = (err) => console.error("WebSocket ошибка:", err);
+
+    socket.onerror = (err) => {
+        console.error("WebSocket ошибка:", err);
+        if (socket) socket.close();
+    };
 }
 
-export function appendAiMessage(text) {
-    const chatMessages = document.getElementById("chat-messages");
-    const msg = document.createElement("div");
-    msg.className = "chat-message ai";
-    msg.innerHTML = `
-        <div class="message-text">${text}</div>
-        <span class="message-time">${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
-    `;
-    chatMessages.appendChild(msg);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
+// автоматически стартуем при загрузке страницы
+window.addEventListener("load", () => {
+    try { connectWebSocket(); } catch(e) { console.error(e); }
+});
 
-export function appendAiImage(url) {
-    const chatMessages = document.getElementById("chat-messages");
-    const msg = document.createElement("div");
-    msg.className = "chat-message ai image";
-    msg.innerHTML = `
-        <div class="image-time-container">
-            <img src="${url}" alt="AI Image" class="message-image"/>
-            <div class="message-time">${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
-        </div>
-    `;
-    chatMessages.appendChild(msg);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-export function appendErrorMessage(text) {
-    const chatMessages = document.getElementById("chat-messages");
-    const msg = document.createElement("div");
-    msg.className = "chat-message error";
-    msg.textContent = text;
-    chatMessages.appendChild(msg);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-export async function sendMessage(text, attachments = []) {
-    if (!text && attachments.length === 0 || socket.readyState !== WebSocket.OPEN) return;
-    
-    const chatMessages = document.getElementById("chat-messages");
-    const msg = document.createElement("div");
-    msg.className = "chat-message user";
-    msg.innerHTML = `
-        <div class="message-text">${text}</div>
-        <span class="message-time">${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
-    `;
-    chatMessages.appendChild(msg);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-
-    socket.send(JSON.stringify({ message: text, attachments }));
-}
-
-window.addEventListener("load", connectWebSocket);
+export { connectWebSocket };

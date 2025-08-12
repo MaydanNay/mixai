@@ -58,7 +58,7 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
 
     openChat();
 
-    chatMessages.innerHTML = "";
+    chatMessages.innerHTML = '';
     chatTitle.textContent = customerName;
     dialogAvatar.src = customerAvatar;
 

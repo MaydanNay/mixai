@@ -4,6 +4,36 @@ import { fileIcons } from '/chat/js/fileIcons.js';
 const chatMessages = document.getElementById('chat-messages');
 let currentAudio = null;
 let currentImgElem = null;
+// let chatMessages = null;
+// function getChatMessagesEl() {
+//     if (!chatMessages) chatMessages = document.getElementById('chat-messages');
+//     return chatMessages;
+// }
+
+// helper внутри appendMessage (или вынести выше модуля)
+function inferTypeFromUrl(url = '') {
+    const ext = (url || '').split('.').pop().toLowerCase();
+    if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'image';
+    if (['mp4','webm','mov','3gp'].includes(ext)) return 'video';
+    if (['mp3','wav','ogg','m4a'].includes(ext)) return 'audio';
+    return 'file';
+}
+function normalizeAttachment(a) {
+    if (!a) return null;
+    if (typeof a === 'string') {
+        const ext = a.split('.').pop().toLowerCase();
+        if (['jpg','jpeg','png','gif','webp'].includes(ext)) return { type: 'image', url: a };
+        if (['mp4','webm','mov','3gp'].includes(ext)) return { type: 'video', url: a };
+        if (['mp3','wav','ogg','m4a'].includes(ext)) return { type: 'audio', url: a };
+        return { type: 'file', url: a, name: a.split('/').pop() };
+    }
+    return { type: a.type || inferTypeFromUrl(a.url), url: a.url, name: a.name };
+}
+
+// нормализованная галерея для этого сообщения
+const galleryArr = (message.attachments && Array.isArray(message.attachments)) 
+    ? message.attachments.map(normalizeAttachment).filter(Boolean) : [];
+
 
 // Функция для отрисовки и вставки одного сообщения в чат
 export function appendMessage(message, role, created_at = null) {
@@ -38,7 +68,12 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl = document.createElement("img");
                     mediaEl.src = attachment.url;
                     mediaEl.className = "message-image";
-                    mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment.url }], 0);
+                    // mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment.url }], 0);
+
+                    mediaEl.onclick = () => {
+                        const idx = galleryArr.findIndex(it => it.url === (attachment.url || attachment));
+                        openMediaModal(galleryArr, Math.max(0, idx));
+                    };
                 } else if (attachment.type === 'video') {
                     mediaEl = document.createElement("video");
                     mediaEl.src = attachment.url;
@@ -159,7 +194,11 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl = document.createElement("img");
                     mediaEl.src = attachment;
                     mediaEl.className = "message-image";
-                    mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment }], 0);
+                    // mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment }], 0);
+                    mediaEl.onclick = () => {
+                        const idx = galleryArr.findIndex(it => it.url === (attachment.url || attachment));
+                        openMediaModal(galleryArr, Math.max(0, idx));
+                    };
                 } else if (['mp4', '3gp'].includes(ext)) {
                     mediaEl = document.createElement("video");
                     mediaEl.src = attachment;

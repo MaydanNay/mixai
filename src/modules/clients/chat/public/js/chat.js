@@ -26,8 +26,6 @@ export async function sendMessage() {
     const messageInput = document.getElementById("message-input");
     const chatMessages = document.getElementById("chat-messages");
     const text = messageInput.value.trim();
-
-    // Если нет текста и файлов - ничего не отправляем
     if (!text && getAttachedFiles().length === 0) return;
 
     // Создаём элемент сообщения пользователя
@@ -78,30 +76,11 @@ export async function sendMessage() {
         if (messageFiles.length > 0) {
             attachmentUrls = await uploadAttachments(messageFiles);
         }
-        await wsSendMessage(text, attachmentUrls);
 
-        // // Отправляем на сервер (можно адаптировать под WebSocket или HTTP API)
-        // const payload = { message: text, attachments: attachmentUrls };
-        // const response = await fetch('/chat', {
-        //     method: 'POST',
-        //     headers: { 'Content-Type': 'application/json' },
-        //     body: JSON.stringify(payload),
-        // });
-
-        // if (!response.ok) throw new Error('Ошибка сети');
-
-        // const data = await response.json();
-        // const aiResponse = data.response;
-
-        // // Создаём элемент для ответа чат-бота
-        // const aiMessage = document.createElement("div");
-        // aiMessage.classList.add("chat-message", "ai");
-        // aiMessage.innerHTML = `
-        //     <span class="message-text">${aiResponse}</span>
-        //     <span class="message-time">${currentTime}</span>
-        // `;
-        // chatMessages.appendChild(aiMessage);
-        // chatMessages.scrollTop = chatMessages.scrollHeight;
+        const ok = await wsSendMessage(text, attachmentUrls);
+        if (!ok && typeof showNotification === 'function') {
+            showNotification('Сообщение поставлено в очередь — соединение временно недоступно');
+        }
     } catch (error) {
         console.error('Ошибка при отправке сообщения:', error);
         const errorMessage = document.createElement("div");

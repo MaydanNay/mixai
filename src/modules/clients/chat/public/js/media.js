@@ -223,28 +223,27 @@ export function renderAttachedPreviews() {
 // Функция для загрузки прикреплённых файлов и получения их URL
 export async function uploadAttachments(files) {
     LoadingOverlay.show();
-
     const uploadedUrls = [];
-    await Promise.all(files.map(async ({ file, name }) => {
-        try {
-            // const uploadedUrls = [];
-            // await Promise.all(files.map(async ({ file, name }) => {
-            const formData = new FormData();
-            formData.append("file", file, name);
-            const resp = await fetch("/api/upload_attachment", {
-                method: "POST",
-                body: formData
-            });
-            if (!resp.ok) throw new Error("Ошибка загрузки файла");
-            const data = await resp.json();
-            uploadedUrls.push(data.url);
-            // return uploadedUrls;
-        } catch (e) {
-            console.error(e);
-        } finally {
-            LoadingOverlay.hide();
-        }
-    }));
+    try {
+        await Promise.all(files.map(async ({ file, name }) => {
+            try {
+                const formData = new FormData();
+                formData.append("file", file, name);
+                const resp = await fetch("/api/upload_attachment", {
+                    method: "POST",
+                    body: formData
+                });
+                if (!resp.ok) throw new Error("Ошибка загрузки файла");
+                const data = await resp.json();
+                uploadedUrls.push(data.url);
+            } catch (e) {
+                console.error(e);
+            }
+        }));
+        return uploadedUrls;
+    } finally {
+        LoadingOverlay.hide();
+    }
 }
 
 // --- вспомогательная функция для валидации и загрузки превью ---

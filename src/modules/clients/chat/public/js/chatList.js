@@ -60,7 +60,6 @@ export async function fetchChats() {
     try {
         const resp = await fetch(`/api/chats?agent_id=${agentId}`);
         if (!resp.ok) throw new Error("Не удалось получить чаты");
-
         const data = await resp.json();
         chatsData.length = 0;
         chatsData.push(...data);
