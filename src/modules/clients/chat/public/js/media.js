@@ -57,6 +57,13 @@ export function openMediaModal(gallery, currentIndex) {
         mediaEl.style.maxWidth = "90%";
         mediaEl.style.margin = "auto";
         mediaEl.style.display = "block";
+    } else if (fileData.type === "application/pdf") {
+        mediaEl = document.createElement("iframe");
+        mediaEl.src = fileData.url;
+        mediaEl.style.width = "80%";
+        mediaEl.style.height = "80%";
+        mediaEl.style.margin = "auto";
+        mediaEl.style.display = "block";
     } else {
         mediaEl = document.createElement("a");
         mediaEl.href = fileData.url;
@@ -217,9 +224,11 @@ export function renderAttachedPreviews() {
 export async function uploadAttachments(files) {
     LoadingOverlay.show();
 
-    try {
-        const uploadedUrls = [];
-        await Promise.all(files.map(async ({ file, name }) => {
+    const uploadedUrls = [];
+    await Promise.all(files.map(async ({ file, name }) => {
+        try {
+            // const uploadedUrls = [];
+            // await Promise.all(files.map(async ({ file, name }) => {
             const formData = new FormData();
             formData.append("file", file, name);
             const resp = await fetch("/api/upload_attachment", {
@@ -229,11 +238,13 @@ export async function uploadAttachments(files) {
             if (!resp.ok) throw new Error("Ошибка загрузки файла");
             const data = await resp.json();
             uploadedUrls.push(data.url);
-        }));
-        return uploadedUrls;
-    } finally {
-        LoadingOverlay.hide();
-    }
+            // return uploadedUrls;
+        } catch (e) {
+            console.error(e);
+        } finally {
+            LoadingOverlay.hide();
+        }
+    }));
 }
 
 // --- вспомогательная функция для валидации и загрузки превью ---
@@ -279,7 +290,7 @@ export function initMediaDOM() {
         attachBtn.addEventListener("click", () => {
             const inp = document.createElement("input");
             inp.type = "file";
-            inp.accept = "image/*,video/*,.pdf,.doc,.docx,.txt,.xlsx,.xls,.ppt,.pptx";
+            inp.accept = "image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.xlsx,.xls,.ppt,.pptx";
             inp.multiple = true;
             inp.onchange = ev => {
                 const files = Array.from(ev.target.files);

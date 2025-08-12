@@ -147,8 +147,6 @@ function attachSocketHandlers() {
         }
     };
 };
-
-// первый раз навесим
 attachSocketHandlers();
 
 window.addEventListener("beforeunload", () => {

@@ -22,20 +22,15 @@
         .clear-history-button:hover {
             color: #FFF;
         }
+        .drag-over {
+            border: 2px dashed #fff;
+            background: rgba(255,255,255,0.1);
+        }
     </style>
 {% endblock %}
 
 {% block content %}
     <div id="chat-app" data-customer-id="{{ business_id }}">
-        <!-- <div class="chat-header">
-            <img src="/chat/images/chat.png" alt="chat" class="chat-icon">
-            <h1>Чат-бот</h1>
-
-            <button class="close-button" id="close-button" onclick="window.location.href='/business/agent'">
-                <img src="/mixlink/basic/images/close_black.svg" alt="Закрыть">
-            </button>
-        </div> -->
-
         <div class="header">
             <div class="header-title">Чат c AI-агентом</div>
             <div class="header-right">
@@ -47,7 +42,6 @@
                 </button>
             </div>
         </div>
-
 
         <!-- Опциональная шапка диалога -->
         <div class="chat-dialog-header">
@@ -65,7 +59,7 @@
 
         <!-- Диалог: прокручивается только область сообщений -->
         <div class="chat-dialog">
-            <div class="chat-messages" id="chat-agent"></div>
+            <div class="chat-messages" id="chat-messages"></div>
         </div>
 
         <!-- Фиксированная область ввода сообщения -->

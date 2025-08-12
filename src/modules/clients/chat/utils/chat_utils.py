@@ -19,12 +19,15 @@ from src.database.db_connection import db_conn
 SUBDIRS = {
     "image": "images",
     "audio": "audio",
-    "video": "video",
-    "file": "documents"
+    "video": "videos",
+    "file": "files"
 }
 
 # Жёсткая мапа для офис‑форматов
 EXT_TO_MIME = {
+    ".jpg": "image/jpeg",
+    ".png": "image/png",
+    ".gif": "image/gif",
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".pdf": "application/pdf",
@@ -33,6 +36,7 @@ EXT_TO_MIME = {
     ".xls": "application/vnd.ms-excel",
     ".ppt": "application/vnd.ms-powerpoint",
     ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".default": "application/octet-stream"
 }
 
 # Функция очистки имени файла (адаптация из download_images_crm.py)

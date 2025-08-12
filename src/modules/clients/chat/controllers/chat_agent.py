@@ -91,6 +91,7 @@ def chat_agent(mixs_router: APIRouter, templates):
 
                 # Обрабатываем сообщения пользователя
                 user_msg = data.get("message", "")
+                attachments = data.get("attachments", [])
 
                 # СОХРАНЯЕМ сообщение пользователя в память
                 await insert_bot_customer_messages(
@@ -98,7 +99,7 @@ def chat_agent(mixs_router: APIRouter, templates):
                     agent_id=agent_id,
                     service="ws",
                     customer_id=business_id,
-                    customer_message={"role": "user", "content": user_msg},
+                    customer_message={"role": "user", "content": user_msg, "attachments": attachments},
                 )
                 try:
                     bot_handler = await get_bot_handler(agent_id, access_token, manager, customer_name)
@@ -186,7 +187,6 @@ def chat_agent(mixs_router: APIRouter, templates):
         rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
 
         for r in rows:
-            # нормализуем created_at в datetime (или None)
             created_at_raw = r.get("created_at")
             created_dt = None
             if isinstance(created_at_raw, _dt):

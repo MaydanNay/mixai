@@ -1,6 +1,6 @@
 import { openMediaModal } from "/chat/js/media.js";
-
-export let attachedFiles = []; // Массив для хранения прикреплённых файлов
+import { attachedFiles as mediaAttachedFiles, renderAttachedPreviews, uploadAttachments } from '/chat/js/media.js';
+import { sendMessage as wsSendMessage } from '/chat/js/stream.js';
 
 // Функция авто-увеличения textarea
 export function resizeInput(textarea) {
@@ -9,24 +9,26 @@ export function resizeInput(textarea) {
 }
 
 export function getAttachedFiles() {
-    return attachedFiles;
+    return mediaAttachedFiles;
 }
 
 export function addAttachedFile(fileData) {
-    attachedFiles.push(fileData);
+    mediaAttachedFiles.push(fileData);
+    renderAttachedPreviews();
 }
 
 export function clearAttachedFiles() {
-    attachedFiles = [];
+    mediaAttachedFiles.length = 0;
+    renderAttachedPreviews();
 }
 
 export async function sendMessage() {
     const messageInput = document.getElementById("message-input");
-    const chatMessages = document.querySelector(".chat-messages");
+    const chatMessages = document.getElementById("chat-messages");
     const text = messageInput.value.trim();
 
-    // Если нет текста и файлов — ничего не отправляем
-    if (!text && attachedFiles.length === 0) return;
+    // Если нет текста и файлов - ничего не отправляем
+    if (!text && getAttachedFiles().length === 0) return;
 
     // Создаём элемент сообщения пользователя
     const newMessage = document.createElement("div");
@@ -46,17 +48,15 @@ export async function sendMessage() {
     }
 
     // Добавляем прикреплённые файлы (если есть)
-    const messageFiles = attachedFiles.slice();
+    const messageFiles = getAttachedFiles().slice();
     messageFiles.forEach((fileData, index) => {
-        const isImage = fileData.type.startsWith("image");
+        const isImage = fileData.type && fileData.type.startsWith("image");
         const mediaElement = document.createElement(isImage ? "img" : "video");
         mediaElement.src = fileData.url;
         mediaElement.style.maxWidth = "200px";
         mediaElement.style.display = "block";
         mediaElement.style.marginTop = "5px";
-        if (!isImage) {
-            mediaElement.controls = true;
-        }
+        if (!isImage) mediaElement.controls = true;
         mediaElement.style.cursor = "pointer";
         mediaElement.addEventListener("click", () => openMediaModal(messageFiles, index));
         newMessage.appendChild(mediaElement);
@@ -68,41 +68,46 @@ export async function sendMessage() {
     // Очищаем поле ввода и прикреплённые файлы
     messageInput.value = "";
     clearAttachedFiles();
-    document.getElementById("attached-media-container").innerHTML = "";
+    const attachedContainer = document.getElementById("attached-media-container");
+    if (attachedContainer) attachedContainer.innerHTML = "";
     resizeInput(messageInput);
 
-    // Отправляем сообщение на сервер, если есть текст
-    if (text) {
-        try {
-            const response = await fetch('/chat', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ message: text }),
-            });
-
-            if (!response.ok) {
-                throw new Error('Ошибка сети');
-            }
-
-            const data = await response.json();
-            const aiResponse = data.response;
-
-            // Создаём элемент для ответа чат-бота
-            const aiMessage = document.createElement("div");
-            aiMessage.classList.add("chat-message", "ai");
-            aiMessage.innerHTML = `
-                <span class="message-text">${aiResponse}</span>
-                <span class="message-time">${currentTime}</span>
-            `;
-            chatMessages.appendChild(aiMessage);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-        } catch (error) {
-            console.error('Ошибка при отправке сообщения:', error);
-            const errorMessage = document.createElement("div");
-            errorMessage.classList.add("chat-message", "error");
-            errorMessage.textContent = "Ошибка: не удалось получить ответ от чат-бота";
-            chatMessages.appendChild(errorMessage);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
+    // Отправляем сообщение на сервер (текст + файлы)
+    try {
+        let attachmentUrls = [];
+        if (messageFiles.length > 0) {
+            attachmentUrls = await uploadAttachments(messageFiles);
         }
+        await wsSendMessage(text, attachmentUrls);
+
+        // // Отправляем на сервер (можно адаптировать под WebSocket или HTTP API)
+        // const payload = { message: text, attachments: attachmentUrls };
+        // const response = await fetch('/chat', {
+        //     method: 'POST',
+        //     headers: { 'Content-Type': 'application/json' },
+        //     body: JSON.stringify(payload),
+        // });
+
+        // if (!response.ok) throw new Error('Ошибка сети');
+
+        // const data = await response.json();
+        // const aiResponse = data.response;
+
+        // // Создаём элемент для ответа чат-бота
+        // const aiMessage = document.createElement("div");
+        // aiMessage.classList.add("chat-message", "ai");
+        // aiMessage.innerHTML = `
+        //     <span class="message-text">${aiResponse}</span>
+        //     <span class="message-time">${currentTime}</span>
+        // `;
+        // chatMessages.appendChild(aiMessage);
+        // chatMessages.scrollTop = chatMessages.scrollHeight;
+    } catch (error) {
+        console.error('Ошибка при отправке сообщения:', error);
+        const errorMessage = document.createElement("div");
+        errorMessage.classList.add("chat-message", "error");
+        errorMessage.textContent = "Ошибка: не удалось получить ответ от чат-бота";
+        chatMessages.appendChild(errorMessage);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 }
