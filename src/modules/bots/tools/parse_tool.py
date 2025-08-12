@@ -13,25 +13,47 @@ def _is_data_uri(s: str) -> bool:
     return isinstance(s, str) and s.startswith("data:")
 
 async def _download_to_tempfile(url_or_datauri: str, max_bytes: int = 10_000_000) -> str:
+    """Скачивает URL (или data:URI) в временный файл по частям.
+    По умолчанию max_bytes=200MB (можете скорректировать).
+    Возвращает путь к временному файлу.
+    """
     if _is_data_uri(url_or_datauri):
-        header, b64 = url_or_datauri.split(",", 1)
         ext = ".bin"
-        if "pdf" in header: ext = ".pdf"
-        elif "word" in header or "officedocument" in header: ext = ".docx"
+        header, b64 = url_or_datauri.split(",", 1)
+        if "pdf" in header: 
+            ext = ".pdf"
+        elif "word" in header or "officedocument" in header: 
+            ext = ".docx"
+
         tf = NamedTemporaryFile(delete=False, suffix=ext)
-        tf.write(base64.b64decode(b64))
-        tf.close()
+        try:
+            tf.write(base64.b64decode(b64))
+        finally:
+            tf.close()
+
         return tf.name
-    timeout = aiohttp.ClientTimeout(total=30)
+    
+    timeout = aiohttp.ClientTimeout(total=120)
     async with aiohttp.ClientSession(timeout=timeout) as sess:
         async with sess.get(url_or_datauri) as resp:
             resp.raise_for_status()
-            content = await resp.content.read(max_bytes)
-    _, ext = os.path.splitext(url_or_datauri.split("?")[0])
-    ext = ext or ".bin"
-    tf = NamedTemporaryFile(delete=False, suffix=ext)
-    tf.write(content)
-    tf.close()
+            _, ext = os.path.splitext(url_or_datauri.split("?")[0])
+            ext = ext or ".bin"
+            tf = NamedTemporaryFile(delete=False, suffix=ext)
+            size = 0
+            try:
+                async for chunk in resp.content.iter_chunked(1024 * 1024):
+                    if not chunk:
+                        break
+                    tf.write(chunk)
+                    size += len(chunk)
+                    if max_bytes and size > max_bytes:
+                        tf.close()
+                        os.remove(tf.name)
+                        raise ValueError(f"Файл слишком большой (> {max_bytes} bytes)")
+            finally:
+                tf.close()
+
     return tf.name
 
 def make_parse_document_tool(function_tool) -> Callable:

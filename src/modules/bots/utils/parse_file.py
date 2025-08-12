@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import Optional
 from bs4 import BeautifulSoup
+from PyPDF2 import PdfReader, errors as pypdf_errors
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -106,23 +107,42 @@ def parse_document(file_path: str) -> str:
     try:
         if ext == '.pdf':
             with open(file_path, 'rb') as f:
-                reader = PyPDF2.PdfReader(f)
-                text_parts = []
-                for page in reader.pages:
-                    p = page.extract_text()
-                    if p:
-                        text_parts.append(p)
-            text = '\n'.join(text_parts).strip()
-
-            # If there is no text (likely scanned PDF) and OCR is available, use OCR
+                try:
+                    reader = PyPDF2.PdfReader(f, strict=False)
+                    text_parts = []
+                    for page in reader.pages:
+                        try:
+                            p = page.extract_text()
+                        except Exception:
+                            p = None
+                        if p:
+                            text_parts.append(p)
+                    text = '\n'.join(text_parts).strip()
+                except pypdf_errors.PdfReadError as e:
+                    logging.warning("PyPDF2 failed to read PDF (%s). Trying pdftotext/OCR. Path=%s", e, file_path)
+                    text = ""
+        
+            # Если PyPDF2 не дал текста - попробуем pdftotext (poppler) если доступен
+            if not text:
+                pdftotext_out = _run_cmd(['pdftotext', '-layout', file_path, '-'])
+                if pdftotext_out:
+                    return pdftotext_out
+        
+            # Если всё ещё пусто и OCR доступен - применяем OCR
             if not text and OCR_AVAILABLE:
-                pages = convert_from_path(file_path)
-                ocr_text_parts = []
-                for page in pages:
-                    ocr_text_parts.append(pytesseract.image_to_string(page))
-                return '\n'.join(ocr_text_parts).strip()
-
-            return text
+                try:
+                    pages = convert_from_path(file_path)
+                    ocr_text_parts = []
+                    for page in pages:
+                        ocr_text_parts.append(pytesseract.image_to_string(page))
+                    return '\n'.join(ocr_text_parts).strip()
+                except Exception as e:
+                    logging.exception("PDF OCR failed: %s", e)
+            
+            if text:
+                return text
+    
+            raise ValueError(f"Ошибка при обработке файла {file_path}: PDF не содержит извлекаемого текста или файл повреждён.")
 
         elif ext == '.docx':
             doc = docx.Document(file_path)
