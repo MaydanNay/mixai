@@ -31,10 +31,7 @@ class SwitchPayload(BaseModel):
     id: uuid.UUID
 
 async def delete_user_account_logic(
-    request: Request,
-    response: Response,
-    current_user: dict, 
-    refresh_token: str
+    response: Response, current_user: dict, refresh_token: str
 ):
     # Проверка и удаление самого личного аккаунта
     main_user = current_user["accounts"]["main_user"]
