@@ -1,21 +1,12 @@
-"""
-Improved parse_file.py
-- safer external command execution with logging
-- use temporary directory for libreoffice conversions (soffice)
-- cleaner handling of optional OCR / optional libraries
-- better error messages
-"""
-
-import logging
 import os
+import docx
 import shutil
-import subprocess
+import PyPDF2
+import logging
 import tempfile
+import subprocess
 from pathlib import Path
 from typing import Optional
-
-import docx
-import PyPDF2
 from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
@@ -70,11 +61,7 @@ def _extract_doc_with_cli(path: str) -> Optional[str]:
     """Try to extract .doc via antiword/catdoc, then fallback to libreoffice (soffice).
     Returns extracted text or None if all attempts fail.
     """
-    cmds = [
-        ['antiword', path],
-        ['catdoc', path],
-    ]
-
+    cmds = [['antiword', path], ['catdoc', path],]
     for c in cmds:
         out = _run_cmd(c)
         if out:
@@ -94,7 +81,6 @@ def _extract_doc_with_cli(path: str) -> Optional[str]:
                     data = f.read()
                 return data
         finally:
-            # try to clean temporary directory
             try:
                 shutil.rmtree(tmpdir)
             except Exception:
@@ -109,9 +95,7 @@ def _extract_doc_with_cli(path: str) -> Optional[str]:
 
 def parse_document(file_path: str) -> str:
     """Extracts text from multiple document formats.
-
     Supported: .pdf, .docx, .doc, .txt, .rtf, .odt, .html/.htm
-
     Raises FileNotFoundError if file not found or ValueError on unsupported/failed extraction.
     """
     if not os.path.exists(file_path):
@@ -121,7 +105,6 @@ def parse_document(file_path: str) -> str:
 
     try:
         if ext == '.pdf':
-            # Try PyPDF2 text extraction first
             with open(file_path, 'rb') as f:
                 reader = PyPDF2.PdfReader(f)
                 text_parts = []
@@ -208,71 +191,4 @@ def parse_document(file_path: str) -> str:
             raise ValueError(f"Неподдерживаемый формат файла: {ext}")
 
     except Exception as e:
-        # Re-raise as ValueError with context (but preserve original message)
         raise ValueError(f"Ошибка при обработке файла {file_path}: {str(e)}") from e
-
-
-# def parse_document(file_path):
-#     if not os.path.exists(file_path):
-#         raise FileNotFoundError(f"Файл не найден: {file_path}")
-
-#     _, ext = os.path.splitext(file_path)
-#     ext = ext.lower()
-
-#     try:
-#         if ext == '.pdf':
-#             with open(file_path, 'rb') as file:
-#                 reader = PyPDF2.PdfReader(file)
-#                 text = ''
-#                 for page in reader.pages:
-#                     text += page.extract_text()
-
-#             # pages = convert_from_path(file_path)
-#             # text = ''
-#             # for page in pages:
-#             #     text += pytesseract.image_to_string(page)
-#             return text
-
-#         elif ext == '.docx':
-#             doc = docx.Document(file_path)
-#             text = '\n'.join([para.text for para in doc.paragraphs])
-#             return text
-        
-#         elif ext == '.doc':
-#             text = textract.process(file_path).decode('utf-8')
-#             return text
-        
-#         elif ext == '.txt':
-#             with open(file_path, 'r', encoding='utf-8') as file:
-#                 text = file.read()
-#             return text
-
-#         # elif ext == '.rtf':
-#         #     with open(file_path, 'r') as file:
-#         #         rtf = file.read()
-#         #     text = rtf_to_text(rtf)
-#         #     return text
-
-#         # elif ext == '.odt':
-#         #     doc = load(file_path)
-#         #     text = '\n'.join([para.text for para in doc.getElementsByType(P)])
-#         #     return text
-
-#         elif ext == '.html':
-#             with open(file_path, 'r', encoding='utf-8') as file:
-#                 soup = BeautifulSoup(file, 'html.parser')
-#             text = soup.get_text()
-#             return text
-
-#         else:
-#             raise ValueError(f"Неподдерживаемый формат файла: {ext}")
-#     except Exception as e:
-#         raise ValueError(f"Ошибка при обработке файла {file_path}: {str(e)}")
-
-# # # Пример использования
-# # if __name__ == "__main__":
-# #     try:
-# #         text = parse_document('src/modules/bots/utils/test.pdf')
-# #         print(text)
-# #     except Exception as e:
-# #         print(f"Ошибка: {e}")

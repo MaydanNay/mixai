@@ -140,7 +140,7 @@ class AI_consultant(OpenAIAgents):
 
         # Проверяем доступ к онлайн-магазину
         RAG_SHOP = ""
-        PRODUCTS = ""
+        # PRODUCTS = ""
         tools: List[Tool] = []
         
         # Проверяем доступ к mixlink_shop
@@ -182,10 +182,11 @@ class AI_consultant(OpenAIAgents):
         elif AGENT_ROLE == "AI-рекрутер":
             if self._parse_tool_cached is None:
                 self._parse_tool_cached = make_parse_document_tool(function_tool)
+
             tools.append(self._parse_tool_cached)
             self.AIconsultant = Agent(
                 name = f"AI-рекрутер {AGENT_NAME}",
-                instructions = AGENT_INSTR + RAG,
+                instructions = AGENT_INSTR + RAG + 'Входящие файлы: если в диалоге указано, что есть файлы — они представлены как короткие превью с метаданными (url, mime, size, preview). Если тебе нужен полный текст/таблица/структура файла — вызови инструмент Parse-Document(url) и он вернёт JSON с полем "text" и "tables". Используй этот инструмент только если нужно отвечать точно или обрабатывать таблицы.',
                 model = "gpt-4o-mini",
                 tools = tools,
                 mcp_servers = [self.mcp_memory],
@@ -203,7 +204,7 @@ class AI_consultant(OpenAIAgents):
         return self.AIconsultant
 
     async def invoke_for_user(self, 
-        user_message: str, agent_id: str, customer_id: str, attachments: Optional[List[str]] = None
+        user_message: str, agent_id: str, customer_id: str, attachments: Optional[List[str]] = None, files_meta: Optional[List[str]] = None
     ) -> str:
         """Вызов агента AI-консультанта для общения с пользователем
         """
@@ -234,14 +235,14 @@ class AI_consultant(OpenAIAgents):
             for rec in history:
                 raw_msg = rec.get("customer_message")
                 if raw_msg:
-                    # 1) распарсим JSON
+                    # 1) Распарсим JSON
                     parsed = None
                     try:
                         parsed = json.loads(raw_msg)
                     except json.JSONDecodeError:
                         parsed = raw_msg
                         
-                    # 2) нормализуем любую структуру в dict с role/content
+                    # 2) Нормализуем любую структуру в dict с role/content
                     norm = _normalize_to_role_content(parsed)
                     text = norm["content"]
                     if text:
@@ -281,15 +282,47 @@ class AI_consultant(OpenAIAgents):
             async with httpx.AsyncClient() as client:
                 for url in attachments:
                     try:
+                        if isinstance(url, str) and url.startswith("data:"):
+                            imgs.append({"type": "input_image", "image_url": url})
+                            continue
+
+                        # Обычный HTTP/HTTPS URL
                         resp = await client.get(url)
                         resp.raise_for_status()
-                        b64 = base64.b64encode(resp.content).decode("ascii")
-                        data_uri = f"data:image/jpeg;base64,{b64}"
+                        content = resp.content
+
+                        # Попробуем определить mime
+                        mime = resp.headers.get("content-type") or "image/jpeg"
+                        b64 = base64.b64encode(content).decode("ascii")
+                        data_uri = f"data:{mime};base64,{b64}"
                         imgs.append({"type": "input_image", "image_url": data_uri})
                     except Exception as e:
                         logging.error(f"Не удалось получить или закодировать {url}: {e}")
             if imgs:
                 input_messages.append({"role": "user", "content": imgs})
+
+        # --- Новая часть: files_meta -> добавляем краткие превью для агента (не скачиваем) ---
+        # files_meta может быть либо list of urls, либо list of dicts (id/url/mime/preview)
+        if files_meta:
+            for f in files_meta:
+                # Если DB/endpoint вернул JSON-строку или dict, попытаться распаковать
+                if isinstance(f, str):
+                    # строка — URL
+                    preview_text = ""
+                    try:
+                        # Попробуем достать preview из локальной метрики: если URL содержит /uploads/<id><ext>
+                        # (опционально: достаём preview из DB — здесь просто короткое сообщение)
+                        filename = f.split("/")[-1]
+                        preview_text = f"Файл {filename}. Полный текст доступен через инструмент Parse-Document('{f}')."
+                    except Exception:
+                        preview_text = f"Файл {f}. Вызовите Parse-Document('{f}') для подробного разбора."
+                    input_messages.append({"role":"user", "content": preview_text})
+                elif isinstance(f, dict):
+                    # ожидаем: {'url':..., 'preview_text':..., 'mime':..., 'id':...}
+                    url = f.get("url") or f.get("id") or str(f)
+                    preview = f.get("preview_text") or ""
+                    short = preview if preview else f"Файл {url.split('/')[-1]} ({f.get('mime')}). Полный контент: Parse-Document('{url}')"
+                    input_messages.append({"role":"user", "content": short})
 
         # Текущее сообщение
         if user_message and user_message.strip():

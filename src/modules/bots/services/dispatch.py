@@ -2,6 +2,7 @@ import json
 import time
 import logging
 import asyncio
+from typing import List
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
@@ -115,11 +116,11 @@ class Dispatch():
         return self._agents[customer_id]
     
 
-    async def dispatch_user_message(self, customer_id, content: str, images) -> str:
+    async def dispatch_user_message(self, customer_id, content: str, images: List[str] = None, files: List[str] = None) -> str:
         """Отправляет ответ агента пользователю
         session_id определяет, какой экземпляр агента использовать.
         """
-        # Получаем или создаём агента из кэша
+        # Создаем или получаем агента из кэша
         ai = self._get_agent(customer_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
@@ -135,7 +136,7 @@ class Dispatch():
             )
         else:
             assistant_response = await asyncio.wait_for(
-                ai.invoke_for_user(user_message=content, attachments=images, agent_id=self.agent_id, customer_id=customer_id),
+                ai.invoke_for_user(user_message=content, agent_id=self.agent_id, customer_id=customer_id, attachments=images, files_meta=files),
                 timeout=60
             )
         if not assistant_response:

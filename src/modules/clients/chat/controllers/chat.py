@@ -273,7 +273,7 @@ def chat(mixs_router: APIRouter, templates):
 
     @mixs_router.post("/api/upload_attachment")
     async def upload_attachment(file: UploadFile = File(...)):
-        ctype = file.content_type
+        ctype = file.content_type or "application/octet-stream"
         if ctype.startswith("image/"):
             key = "image"
         elif ctype.startswith("audio/"):
@@ -284,8 +284,6 @@ def chat(mixs_router: APIRouter, templates):
             key = "file"
         folder = SUBDIRS[key]
         upload_dir = os.path.join(BASE_UPLOAD, folder)
-
-        # Проверяем и создаём
         os.makedirs(upload_dir, exist_ok=True)
 
         # Проверка размера файла
@@ -295,12 +293,10 @@ def chat(mixs_router: APIRouter, templates):
             raise HTTPException(status_code=400, detail="Файл слишком большой, максимум 100 МБ")
         
         # Генерируем уникальное имя файла
-        ext = os.path.splitext(file.filename)[1].lower()
         unique_id = uuid.uuid4().hex
         base_name = sanitize_filename(os.path.splitext(file.filename)[0])
-
-        # По умолчанию сохраняем под оригинальным расширением
-        new_filename = f"{unique_id}_{base_name}{ext}"
+        ext = os.path.splitext(file.filename)[1].lower() or ""
+        new_filename = f"{unique_id}_{base_name}{ext or ''}"
         file_path = os.path.join(upload_dir, new_filename)
 
         # Сохраняем, конвертируя изображения в JPEG

@@ -128,7 +128,7 @@ def chat_agent(mixs_router: APIRouter, templates):
                 if not user_msg and not attachments:
                     continue
 
-                # Нормализуем формат вложений к единому виду [{type, url}, ...]
+                # Нормализуем формат вложений к единому виду
                 try:
                     attachments = normalize_attachments(attachments)
                 except Exception:
@@ -158,7 +158,13 @@ def chat_agent(mixs_router: APIRouter, templates):
                 # Отправляем сообщение в обработчик бота
                 try:
                     bot_handler = await get_bot_handler(agent_id, access_token, manager, customer_name)
-                    await bot_handler.add_message(business_id, user_msg, None, image_urls or None, None, None, None)
+                    await bot_handler.add_message(
+                        user_id = business_id,
+                        user_text_message = user_msg,
+                        user_url_image = image_urls or None,
+                        user_url_files = file_urls or None,
+                        user_message_id = None
+                    )
                 except asyncio.TimeoutError:
                     try:
                         await websocket.send_json({"error": "Превышено время ожидания ответа"})
@@ -171,11 +177,6 @@ def chat_agent(mixs_router: APIRouter, templates):
                         await websocket.send_json({"error": "Внутренняя ошибка сервера"})
                     except Exception:
                         pass
-                # try:
-                #     # вариант: вызвать flush_all чтобы финализировать и уведомить процессор
-                #     await bot_handler.flush_all()
-                # except Exception:
-                #     logger.exception("flush_all failed")
         except Exception as e:
             logger.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:

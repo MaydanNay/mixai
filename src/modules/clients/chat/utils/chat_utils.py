@@ -39,7 +39,7 @@ EXT_TO_MIME = {
     ".default": "application/octet-stream"
 }
 
-# Функция очистки имени файла (адаптация из download_images_crm.py)
+# Функция очистки имени файла
 def sanitize_filename(filename: str) -> str:
     filename = unidecode(filename)
     filename = re.sub(r'[^\w\.-]', '_', filename)

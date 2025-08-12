@@ -59,16 +59,14 @@ class ConnectionAgent:
             logging.warning("send_agent_message: websocket for %s not found", customer_id)
             return
     
-        payload = {
+        try:
+            await websocket.send_json({
             "type": "ai_response",
             "message": {
                 "text_response": assistant_text or "",
                 "attachments": assistant_image or []
             },
             "created_at": datetime.now(timezone.utc).isoformat()
-        }
-
-        try:
-            await websocket.send_json(payload)
+        })
         except Exception:
             logging.exception("Ошибка при отправке сообщения агенту %s", customer_id)

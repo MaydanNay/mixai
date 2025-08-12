@@ -85,10 +85,10 @@ class UserMessageHandler:
                 logging.info("Фоновая задача успешно отменена.")
 
     async def _start_new_batch(self, user_id: str) -> None:
-        batch: UserBatch = {"messages": [], "images": []}
         if user_id not in self.user_batches:
             self.user_batches[user_id] = {"current_batch": None, "batch_queue": deque(), "batch_start": None}
 
+        batch: UserBatch = {"messages": [], "images": [], "files": []}
         self.user_batches[user_id]["current_batch"] = batch
         self.user_batches[user_id]["batch_start"] = time.time()
         self.last_activity[user_id] = time.time()
@@ -97,15 +97,15 @@ class UserMessageHandler:
         user_data = self.user_batches.get(user_id)
         if user_data and user_data["current_batch"] is not None:
             batch = user_data["current_batch"]
-            if batch["messages"] or batch["images"]:
+
+            if batch["messages"] or batch["images"] or batch.get("files"):
                 user_data["batch_queue"].append(batch)
-                self.condition.notify_all()
-                # async with self.condition:
-                #     self.condition.notify_all()
-                logging.debug(f"[{user_id}] Пакет завершён и добавлен в очередь.")
+                # self.condition.notify_all()
+                async with self.condition:
+                    self.condition.notify_all()
+                logging.info(f"[{user_id}] Пакет завершён и добавлен в очередь.")
             user_data["current_batch"] = None
             user_data["batch_start"] = None
-
 
     async def is_manual_response(self, customer_id: str) -> bool:
         rows = await db_conn.execute_query('''
@@ -143,7 +143,8 @@ class UserMessageHandler:
         user_audio_transcription: str = None,
         user_url_image: Optional[List[str]] = None, 
         user_url_share: Optional[str] = None, 
-        user_url_story: Optional[str] = None, 
+        user_url_story: Optional[str] = None,
+        user_url_files: Optional[List[str]] = None,
         user_message_id: Optional[str] = None,
         access_token: str = None
     ) -> None:
@@ -164,10 +165,18 @@ class UserMessageHandler:
 
             if user_text_message:
                 current_batch["messages"].append(user_text_message)
-
             if user_audio_transcription:
                 current_batch["messages"].append(f"Транскрипция аудиосообщения: {user_audio_transcription}")
-                # current_batch["messages"].append(user_audio_transcription)
+            if user_url_image:
+                current_batch["images"].extend(user_url_image)
+            if user_url_share:
+                current_batch["images"].extend(user_url_share)
+            if user_url_story:
+                current_batch["images"].extend(user_url_story)
+            if user_url_files:
+                if isinstance(user_url_files, list):
+                    current_batch["files"].extend(user_url_files)
+                    logging.info(f"[{user_id}] add_message: appended files. files_count={len(current_batch['files'])}")
 
             if user_message_id is not None:
                 try:
@@ -181,21 +190,27 @@ class UserMessageHandler:
                 except Exception as e:
                     logging.error(f"[{user_id}] Ошибка при получении сообщения по ID {user_message_id}: {e}")
 
-            if user_url_image:
-                current_batch["images"].extend(user_url_image)
-            if user_url_share:
-                current_batch["images"].extend(user_url_share)
-            if user_url_story:
-                current_batch["images"].extend(user_url_story)
-
     def get_combined_content(self, batch: UserBatch) -> List[Dict[str, Any]]:
         combined_text = " | ".join(batch["messages"])
-        content: List[Dict[str, Any]] = [{"type": "text", "text": combined_text}] if combined_text else []
+        content = [{"type": "text", "text": combined_text}] if combined_text else []
+        
+        # Обработка изображений
         for image_url in batch["images"]:
             if image_url:
                 content.append({"type": "image_url", "image_url": {"url": image_url}})
             else:
                 logging.warning(f"[Не удалось] Изображение недоступно по URL: {image_url}")
+        
+        # Обработка файлов
+        for file_url in batch.get("files", []):
+            if file_url:
+                if isinstance(file_url, dict):
+                    url = file_url.get("url")
+                    meta = {k: file_url.get(k) for k in ("mime","size","id") if k in file_url}
+                    content.append({"type":"file_url","file_url":{"url":url, **meta}})
+                else:
+                    content.append({"type":"file_url","file_url":{"url":file_url}})
+
         return content
 
     async def get_next_batch(self, user_id: str) -> Optional[UserBatch]:
@@ -204,7 +219,7 @@ class UserMessageHandler:
             if user_data and user_data["batch_queue"]:
                 return user_data["batch_queue"].popleft()
             else:
-                logging.debug(f"[{user_id}] Нет пакетов в очереди.")
+                logging.info(f"[{user_id}] Нет пакетов в очереди.")
                 return None
 
     async def send_message_to_assistant(self, user_id: str, timeout: Optional[int] = None) -> Optional[List[Dict[str, Any]]]:
@@ -262,7 +277,6 @@ class UserMessageHandler:
             for user_id, user_data in self.user_batches.items():
                 if user_data["current_batch"] is not None:
                     await self._finalize_batch(user_id)
-            # self.condition.notify_all()
             self.condition.notify(len(self.user_batches))
             # async with self.condition:
             #     self.condition.notify_all()
@@ -321,10 +335,12 @@ async def process_callback(
         logging.debug(f"[agent_id={agent_id} user_id={user_id}] Текст не найден, вставляем пустую строку.")
         content.insert(0, {"type": "text", "text": f"[Дата и время: {current_date} - {current_time}]"})
     
-    texts = [item["text"] for item in content if item.get("type") == "text"]
+    # texts = [item["text"] for item in content if item.get("type") == "text"]
+    texts = "\n".join([item["text"] for item in content if item.get("type") == "text"]).strip()
     images = [item["image_url"]["url"] for item in content if item.get("type") == "image_url"]
-    prompt = "\n".join(texts).strip()
+    files  = [item["file_url"]["url"]  for item in content if item.get("type") == "file_url"]
+
     logging.info(f"[agent_id={agent_id} user_id={user_id}] Callback: получен пакет: {content}")
     
     # response = asyncio.create_task(dispatcher.dispatch_user_message(user_id, prompt, images))
-    return await dispatcher.dispatch_user_message(user_id, prompt, images)
+    return await dispatcher.dispatch_user_message(user_id, texts, images=images, files=files)
