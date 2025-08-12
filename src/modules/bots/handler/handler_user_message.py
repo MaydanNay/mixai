@@ -100,9 +100,9 @@ class UserMessageHandler:
 
             if batch["messages"] or batch["images"] or batch.get("files"):
                 user_data["batch_queue"].append(batch)
-                # self.condition.notify_all()
-                async with self.condition:
-                    self.condition.notify_all()
+                self.condition.notify_all()
+                # async with self.condition:
+                    # self.condition.notify_all()
                 logging.info(f"[{user_id}] Пакет завершён и добавлен в очередь.")
             user_data["current_batch"] = None
             user_data["batch_start"] = None
