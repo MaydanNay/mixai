@@ -203,25 +203,25 @@
                         <p id="empty-shop-message" class="empty-message" style="display: none;">Магазин пустой</p>
                     {% endif %}
 
-                    {% for p in products %}
-                        <div class="shop-items">
-                            <div class="shop-item"
-                                data-id="{{ p.id }}"
-                                data-name="{{ p.name }}"
-                                data-price="{{ p.price }}"
-                                data-description="{{ p.description }}"
-                                data-images-json='{{ p.images|default([])|tojson }}'>
+                    <div class="shop-items">
+                        {% for p in products %}
+                                <div class="shop-item"
+                                    data-id="{{ p.id }}"
+                                    data-name="{{ p.name }}"
+                                    data-price="{{ p.price }}"
+                                    data-description="{{ p.description }}"
+                                    data-images-json='{{ p.images|default([])|tojson }}'>
 
-                                <div class="product-image">
-                                    <img src="{{ p.images[0].url if p.images else '/mixlink/widgets/images/defult_product.svg' }}" alt="{{ p.name }}">
+                                    <div class="product-image">
+                                        <img src="{{ p.images[0].url if p.images else '/mixlink/widgets/images/defult_product.svg' }}" alt="{{ p.name }}">
+                                    </div>
+                                    <div class="product-info">
+                                        <p>{{ p.name }}</p>
+                                        <span>{{ "{:,.0f}".format(p.price) }} ₸</span>
+                                    </div>
                                 </div>
-                                <div class="product-info">
-                                    <p>{{ p.name }}</p>
-                                    <span>{{ "{:,.0f}".format(p.price) }} ₸</span>
-                                </div>
-                            </div>
-                        </div>
-                    {% endfor %}
+                        {% endfor %}
+                    </div>
 
                     <!-- Модалка для просмотра одного товара -->
                     <div class="product-modal" id="product-modal" style="display: none;">
