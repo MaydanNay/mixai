@@ -71,6 +71,8 @@ def chat_agent(mixs_router: APIRouter, templates):
             await websocket.close(code=1008)
             return 
         
+        business_id = str(business_id)
+        
         # Берём agent_id из БД
         result = await db_conn.execute_query("""
             SELECT agent_id FROM role.businesses 

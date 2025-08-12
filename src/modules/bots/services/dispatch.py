@@ -185,15 +185,18 @@ class Dispatch():
                                 text=assistant_message["text_response"]
                             )
                     if self.channel == "ws":
+                        logging.info("Dispatch: will call manager.send_agent_message(agent_id=%s, customer_id=%s)", self.agent_id, customer_id)
                         logging.info(f"Сообщение отправляется пользователю")
-                        await self.manager.send_agent_message(
-                            access_token=self.access_token, 
-                            customer_id=customer_id, 
-                            assistant_text=assistant_message["text_response"], 
-                            assistant_image=assistant_message.get("image_response") or image_request
-                        )
-                        logging.info(f"=== Сообщение отправлено пользователю ===")
-                    
+                        try:
+                            await self.manager.send_agent_message(
+                                access_token=self.access_token, 
+                                customer_id=customer_id, 
+                                assistant_text=assistant_message["text_response"], 
+                                assistant_image=assistant_message.get("image_response") or image_request
+                            )
+                            logging.info(f"=== Сообщение отправлено пользователю ===")
+                        except Exception:
+                            logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
                     attachments = []
                     if media_url:
                         attachments.append(media_url)

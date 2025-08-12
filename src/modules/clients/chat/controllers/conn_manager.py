@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
 import logging
 from typing import Dict, List
 from fastapi import Request, WebSocket
+from datetime import datetime, timezone
 
 class ConnectionManager:
     def __init__(self):
@@ -41,17 +41,20 @@ class ConnectionAgent:
         """Принимает соединение и регистрирует websocket по customer_id.
         """
         await websocket.accept()
-        self.active_connections[customer_id] = websocket
+        key = str(customer_id)
+        self.active_connections[key] = websocket
 
     def disconnect_agent(self, customer_id: str):
         """Удаляет websocket при отключении.
         """
-        self.active_connections.pop(customer_id, None)
+        key = str(customer_id)
+        self.active_connections.pop(key, None)
 
     async def send_agent_message(self, access_token, customer_id, assistant_text, assistant_image):
         """Отправляет сообщение пользователю по customer_id.
         """
-        websocket = self.active_connections.get(customer_id)
+        key = str(customer_id)
+        websocket = self.active_connections.get(key)
         if not websocket:
             logging.warning("send_agent_message: websocket for %s not found", customer_id)
             return
