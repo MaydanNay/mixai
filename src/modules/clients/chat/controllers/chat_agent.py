@@ -171,7 +171,11 @@ def chat_agent(mixs_router: APIRouter, templates):
                         await websocket.send_json({"error": "Внутренняя ошибка сервера"})
                     except Exception:
                         pass
-
+                try:
+                    # вариант: вызвать flush_all чтобы финализировать и уведомить процессор
+                    await bot_handler.flush_all()
+                except Exception:
+                    logger.exception("flush_all failed")
         except Exception as e:
             logger.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
