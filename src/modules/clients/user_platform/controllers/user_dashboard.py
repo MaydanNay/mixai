@@ -2,7 +2,6 @@ from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 def user_dashboard(user_router: APIRouter, templates: Jinja2Templates):

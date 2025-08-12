@@ -95,7 +95,7 @@
 
     <!-- Вкладки Виджеты / Магазин -->
     <div class="tabs-container">
-        {% if role == 'user' %}
+        {% if is_owner %}
             {% if business_id %}
                 <div class="tabs">
                     <button id="tab-widgets" class="tab active" onclick="changeTab('widgets')">
