@@ -106,6 +106,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
+        agent_id = str(agent_id)
         business_id = str(current_user["business_id"])
 
         try:
@@ -221,12 +222,13 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agent/{agent_id}", response_class=HTMLResponse)
-    async def get_agent_page(request: Request, agent_id: str, current_user: dict = Depends(get_current_entity)):
+    async def get_agent_page(request: Request, agent_id: uuid.UUID, current_user: dict = Depends(get_current_entity)):
         """Страница конкретного агента (просмотр / переключение активности)"""
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
+        agent_id = str(agent_id)
         business_id = str(current_user.get("business_id"))
 
         try:
@@ -250,14 +252,15 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     
 
     @business_router.post("/business/agent/{agent_id}/toggle_active", response_class=JSONResponse)
-    async def toggle_agent_active(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
+    async def toggle_agent_active(agent_id: uuid.UUID, request: Request, current_user: dict = Depends(get_current_entity)):
         """Toggle agent_active (AJAX)"""
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
+    
+        agent_id = str(agent_id)
+        business_id = str(current_user.get("business_id"))
         
-        business_id = current_user.get("business_id")
-
         # Проверяем принадлежность агента компании и текущий статус
         row = await db_conn.execute_query("""
             SELECT agent_active 
@@ -302,6 +305,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.get("/business/agent/{agent_id}/shop-access")
     async def get_shop_access(agent_id: str = Path(...)):
+        agent_id = str(agent_id)
+
         row = await db_conn.execute_query("""
             SELECT is_access_get_shop
             FROM bots.agent_configs 
@@ -314,6 +319,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.put("/business/agent/{agent_id}/shop-access")
     async def set_shop_access(agent_id: str = Path(...), payload: ShopAccess = ...):
+        agent_id = str(agent_id)
+
         result = await db_conn.execute_query("""
             UPDATE bots.agent_configs 
                 SET is_access_get_shop = $1 
@@ -328,6 +335,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.get("/business/agent/{agent_id}/calendar-access")
     async def get_shop_access(agent_id: str = Path(...)):
+        agent_id = str(agent_id)
+
         row = await db_conn.execute_query("""
             SELECT is_access_get_calendar
             FROM bots.agent_configs 
@@ -340,6 +349,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.put("/business/agent/{agent_id}/calendar-access")
     async def set_shop_access(agent_id: str = Path(...), payload: ShopAccess = ...):
+        agent_id = str(agent_id)
+
         result = await db_conn.execute_query("""
             UPDATE bots.agent_configs 
                 SET is_access_get_calendar = $1 
