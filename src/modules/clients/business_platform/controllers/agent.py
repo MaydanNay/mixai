@@ -97,15 +97,16 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 request.session["warning"] = "Агент создан, но не удалось установить его как основной"
         
         # На всякий случай: сбросить is_main у других (защита от состояния гонки)
-        try:
-            await db_conn.execute_query("""
-                UPDATE bots.agent_configs
-                    SET is_main = FALSE
-                WHERE business_id = $1 AND agent_id <> $2
-            """, params=(business_id, agent_id), fetch=False)
-        except Exception as e:
-            logging.warning(f"Не удалось сбросить is_main у других агентов для business_id={business_id}: {e}")
-            
+        if is_first:
+            try:
+                await db_conn.execute_query("""
+                    UPDATE bots.agent_configs
+                        SET is_main = FALSE
+                    WHERE business_id = $1 AND agent_id <> $2
+                """, params=(business_id, agent_id), fetch=False)
+            except Exception as e:
+                logging.warning(f"Не удалось сбросить is_main у других агентов для business_id={business_id}: {e}")
+                
         request.session["success"] = "AI-агент успешно создан"
         return RedirectResponse("/business/agents", status_code=303)
 
