@@ -34,7 +34,7 @@ services:
             - ./:/app
         env_file:
             - ../src/config/.env.production
-        command: ["bash", "-c", "python scripts/init_qdrant.py"]
+        command: ["bash", "-c", "python src/qdrant/init_qdrant.py"]
         depends_on:
             - qdrant
 

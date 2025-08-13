@@ -19,7 +19,7 @@ CREATE_users_TABLE = """
         is_admin BOOL DEFAULT FALSE,
 
         is_business BOOL DEFAULT FALSE,
-        business_id UUID UNIQUE,
+        business_id UUID,
         business_owner_name VARCHAR(255),
         business_owner_phone TEXT,
 
@@ -64,9 +64,11 @@ CREATE_businesses_TABLE = """
         manager_id UUID DEFAULT NULL,
         manager JSONB DEFAULT '[]'::jsonb,
 
-        user_id UUID UNIQUE,
+        business_owner_id UUID UNIQUE,
         business_owner_name VARCHAR(255),
         business_owner_phone VARCHAR(20),
+        
+        user_id UUID,
         
         agent_id UUID,
         business_tariff TEXT DEFAULT 'Spark',
@@ -116,46 +118,6 @@ CREATE_businesses_TRIGGER = """
 """
 
 
-CREATE_managers_TABLE = """
-    CREATE TABLE IF NOT EXISTS role.managers (
-        id SERIAL PRIMARY KEY,
-        role VARCHAR(20) NOT NULL DEFAULT 'manager',
-        mxr VARCHAR(60) NOT NULL,
-        user_id UUID NOT NULL UNIQUE,
-
-        manager_id UUID NOT NULL UNIQUE,
-        manager_name VARCHAR(255) NOT NULL,
-        full_name VARCHAR(255),
-        manager_phone VARCHAR(20) NOT NULL UNIQUE,
-        manager_email VARCHAR(255),
-        manager_city VARCHAR(100),
-        manager_password TEXT NOT NULL,
-        manager_profile_cover_image TEXT,
-        manager_profile_avatar_image TEXT,
-
-        businesses JSONB DEFAULT '[]'::jsonb,
-        
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-"""
-CREATE_managers_TRIGGER = """
-    DO $$
-    BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_trigger
-        WHERE tgname = 'trg_update_timestamp'
-    ) THEN
-        CREATE TRIGGER trg_update_timestamp
-        BEFORE UPDATE ON role.managers
-        FOR EACH ROW
-        EXECUTE PROCEDURE update_updated_at_column();
-    END IF;
-    END;
-    $$;
-"""
-
-
 CREATE_update_at_FUNCTION = """
     DO $do$
     BEGIN
@@ -178,14 +140,32 @@ CREATE_update_at_FUNCTION = """
 
 async def setup_tables_role(db_conn):
     """Создает таблицы в БД, если они еще не существуют"""
+    await db_conn.execute_query("CREATE EXTENSION IF NOT EXISTS pgcrypto;")
+
     await db_conn.execute_query(CREATE_update_at_FUNCTION)
     await db_conn.execute_query(CREATE_manager_applications_TABLE)
     await db_conn.execute_query(CREATE_ux_manager_applications_user_pending_UNIQUE)
 
     await db_conn.execute_query(CREATE_users_TABLE)
+    await db_conn.execute_query("""
+        CREATE INDEX IF NOT EXISTS idx_users_business_id
+            ON role.users(business_id);
+    """)
+    await db_conn.execute_query("""
+        DO $$
+        BEGIN
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_trigger WHERE tgname = 'trg_update_users_timestamp'
+        ) THEN
+            CREATE TRIGGER trg_update_users_timestamp
+            BEFORE UPDATE ON role.users
+            FOR EACH ROW
+            EXECUTE PROCEDURE update_updated_at_column();
+        END IF;
+        END;
+        $$;
+    """)
 
-    await db_conn.execute_query(CREATE_managers_TABLE)
-    await db_conn.execute_query(CREATE_managers_TRIGGER)
 
     await db_conn.execute_query(CREATE_businesses_TABLE)
     await db_conn.execute_query(CREATE_businesses_TRIGGER)

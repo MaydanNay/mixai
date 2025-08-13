@@ -1,8 +1,8 @@
 # Создание таблицы agent_instructions
 CREATE_agent_instructions_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_instructions(
-        agent_id UUID NOT NULL UNIQUE,
-        business_id UUID NOT NULL UNIQUE, 
+        agent_id UUID NOT NULL,
+        business_id UUID NOT NULL, 
         business_name TEXT, 
         business_niche TEXT, 
         business_description TEXT, 
@@ -16,16 +16,23 @@ CREATE_agent_instructions_TABLE = '''
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         
-        PRIMARY KEY (agent_id, business_id)
+        PRIMARY KEY (agent_id),
+        CONSTRAINT fk_agent_instructions_agent FOREIGN KEY (agent_id)
+            REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
+        CONSTRAINT fk_agent_instructions_business FOREIGN KEY (business_id)
+            REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
-
-# -- 1. Удаляем старую версию функции, если есть
+# Дополнительный индекс для быстрого поиска инструкций по business_id
+CREATE_agent_instructions_INDEX = """
+    CREATE INDEX IF NOT EXISTS idx_agent_instructions_business_id
+        ON bots.agent_instructions(business_id);
+"""
+# Удаляем старую версию функции, если есть
 DROP_update_agent_instructions_updated_at_FUNCTION = """
     DROP FUNCTION IF EXISTS bots.update_agent_instructions_updated_at() CASCADE;
 """
-
-# -- 2. Создаем новую функцию-триггер
+# Создаем новую функцию-триггер
 CREATE_update_agent_instructions_updated_at_FUNCTION ="""
     CREATE OR REPLACE FUNCTION bots.update_agent_instructions_updated_at()
         RETURNS trigger
@@ -49,15 +56,17 @@ CREATE_trg_agent_instructions_before_update_TRIGGER = """
 # Создание таблицы agent_configs
 CREATE_agent_configs_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_configs(
-        business_id UUID NOT NULL UNIQUE,
+        business_id UUID NOT NULL,
         business_name TEXT,
         crm TEXT,
+
+        is_main BOOLEAN NOT NULL DEFAULT FALSE,
 
         agent_id UUID NOT NULL PRIMARY KEY,
         agent_name TEXT,
         agent_model TEXT,
         agent_role TEXT DEFAULT 'AI-помощник',
-        agent_active BOOLEAN DEFAULT FALSE,
+        agent_active BOOLEAN DEFAULT TRUE,
         agent_style TEXT,
         agent_icon TEXT DEFAULT '/common/images/mix-logo.png',
         agent_service TEXT,
@@ -77,17 +86,26 @@ CREATE_agent_configs_TABLE = '''
 
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
+
+        CONSTRAINT fk_agent_configs_business FOREIGN KEY (business_id)
+            REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
-CREATE_agent_configs_INDEX ="""
-    CREATE UNIQUE INDEX IF NOT EXISTS ux_agent_configs_business_agent
+# Индексы: не-unique индекс для быстрого поиска по business_id (и по паре если нужно)
+CREATE_agent_configs_INDEX = """
+    CREATE INDEX IF NOT EXISTS idx_agent_configs_business_id
+        ON bots.agent_configs(business_id);
+"""
+# Индекс по паре business_id + agent_id для сортировки/поиска
+CREATE_agent_configs_COMPOSITE_INDEX = """
+    CREATE INDEX IF NOT EXISTS idx_agent_configs_business_agent
         ON bots.agent_configs(business_id, agent_id);
 """
 
 # Создание таблицы subagent_configs
 CREATE_subagent_configs_TABLE = """
     CREATE TABLE IF NOT EXISTS bots.subagent_configs (
-        agent_config_id UUID REFERENCES bots.agent_configs(agent_id),
+        agent_config_id UUID REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
         subagent_id UUID PRIMARY KEY,
         subagent_name TEXT,
         subagent_instructions JSONB DEFAULT '[]'::jsonb,
@@ -122,7 +140,10 @@ CREATE_bot_customers_TABLE = '''
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         
-        CONSTRAINT bot_users_agent_id_fkey FOREIGN key(agent_id) REFERENCES bots.agent_configs(agent_id)
+        CONSTRAINT bot_users_agent_id_fkey FOREIGN KEY (agent_id)
+            REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
+        CONSTRAINT bot_users_business_fkey FOREIGN KEY (business_id)
+            REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
 
@@ -143,7 +164,7 @@ CREATE_contacts_TABLE = '''
         user_response JSONB DEFAULT '[]'::jsonb,
 
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     );
 '''
 # Создание таблицы contact_messages
@@ -192,6 +213,10 @@ CREATE_bot_customer_messages_TABLE = '''
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         
         PRIMARY KEY(customer_id, created_at)
+        CONSTRAINT bot_customer_messages_agent_fkey FOREIGN KEY (agent_id)
+            REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
+        CONSTRAINT bot_customer_messages_business_fkey FOREIGN KEY (business_id)
+            REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
 
@@ -228,20 +253,37 @@ CREATE_bot_customer_messages_TRIGGER = '''
 async def setup_tables_bots(db_conn):
     """Создает таблицы в БД внутри схемы bots, если они еще не существуют.
     """
-    await db_conn.execute_query(CREATE_agent_configs_TABLE)
-    await db_conn.execute_query(CREATE_agent_configs_INDEX)
-    await db_conn.execute_query(CREATE_subagent_configs_TABLE)
-    await db_conn.execute_query(CREATE_agent_instructions_TABLE)
-
+    # 1) Триггер-функции можно создать раньше, но триггер на таблицу создаём после таблицы.
     await db_conn.execute_query(DROP_update_agent_instructions_updated_at_FUNCTION)
     await db_conn.execute_query(CREATE_update_agent_instructions_updated_at_FUNCTION)
+
+    # 2) Создаём основную таблицу агентов (agent_configs) первой — т.к. другие таблицы ссылаются на неё
+    await db_conn.execute_query(CREATE_agent_configs_TABLE)
+    await db_conn.execute_query(CREATE_agent_configs_INDEX)
+    await db_conn.execute_query(CREATE_agent_configs_COMPOSITE_INDEX)
+
+    # 3) subagent_configs (ссылается на agent_configs)
+    await db_conn.execute_query(CREATE_subagent_configs_TABLE)
+
+    # 4) Затем agent_instructions (с FK на role.businesses)
+    await db_conn.execute_query(CREATE_agent_instructions_TABLE)
+    await db_conn.execute_query(CREATE_agent_instructions_INDEX)
+
+    # 5) После того как таблица agent_instructions создана и функция существует — создаём триггер на неё
     await db_conn.execute_query(CREATE_trg_agent_instructions_before_update_TRIGGER)
 
+    # 6) Таблицы клиентов/сообщений
     await db_conn.execute_query(CREATE_bot_customers_TABLE)
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
 
     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)
     await db_conn.execute_query(CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER)
-
     await db_conn.execute_query(DROP_bot_customer_messages_TRIGGER)
     await db_conn.execute_query(CREATE_bot_customer_messages_TRIGGER)
+
+    # 7) Остальные таблицы (контакты и т.д.)
+    await db_conn.execute_query(CREATE_contacts_TABLE)
+    await db_conn.execute_query(CREATE_contact_messages_TABLE)
+
+    # готово
+
