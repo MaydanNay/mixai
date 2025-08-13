@@ -17,6 +17,7 @@ CREATE_agent_instructions_TABLE = '''
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         
         PRIMARY KEY (agent_id),
+        
         CONSTRAINT fk_agent_instructions_agent FOREIGN KEY (agent_id)
             REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
         CONSTRAINT fk_agent_instructions_business FOREIGN KEY (business_id)
@@ -85,7 +86,7 @@ CREATE_agent_configs_TABLE = '''
         bot_refresh_token TEXT,
 
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
+        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
 
         CONSTRAINT fk_agent_configs_business FOREIGN KEY (business_id)
             REFERENCES role.businesses(business_id) ON DELETE CASCADE
@@ -212,7 +213,8 @@ CREATE_bot_customer_messages_TABLE = '''
         created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         
-        PRIMARY KEY(customer_id, created_at)
+        PRIMARY KEY(customer_id, created_at),
+
         CONSTRAINT bot_customer_messages_agent_fkey FOREIGN KEY (agent_id)
             REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
         CONSTRAINT bot_customer_messages_business_fkey FOREIGN KEY (business_id)
@@ -284,6 +286,3 @@ async def setup_tables_bots(db_conn):
     # 7) Остальные таблицы (контакты и т.д.)
     await db_conn.execute_query(CREATE_contacts_TABLE)
     await db_conn.execute_query(CREATE_contact_messages_TABLE)
-
-    # готово
-
