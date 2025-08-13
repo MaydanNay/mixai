@@ -4,9 +4,11 @@ import logging
 from src.database.db_connection import db_conn
 
 async def add_bot():
+    mxr = "mix"
     # business_id = "111"
     business_id = "9a87bde3-e9a8-4755-8837-e5a554aa1832"
     business_name = "Mix"
+    business_phone = "+70000000000"
     # agent_id = "17841469658549096"
     agent_id = "f3b1c6e2-4a9d-4d7a-b1c9-2e5f7a0d3b8e"
     agent_name = "MixAI - экономим время, нервы и деньги"
@@ -18,7 +20,16 @@ async def add_bot():
     telegram_group_id = "-1002372703152"
 
     try:
-        # Выполняем запрос для bots.agent_configs
+        await db_conn.execute_query("""
+            INSERT INTO role.businesses (
+                mxr, business_id, business_name, agent_id, business_phone 
+            ) VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (business_id) DO UPDATE 
+            SET agent_id = EXCLUDED.agent_id,
+                crm = EXCLUDED.crm
+        """, params=(mxr, business_id, business_name, agent_id, business_phone,),
+        fetch=False)
+
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (
                 business_id, business_name, agent_id, agent_service, agent_name, crm
