@@ -34,7 +34,6 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
     @mix_link.get("/mxr", response_class=HTMLResponse)
     async def _get_mxr(request: Request, current_user: dict = Depends(get_optional_entity)):
         if current_user is None:
-            request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
         
         mxr = current_user.get("mxr")
