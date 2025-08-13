@@ -59,7 +59,23 @@
         .tariff-status .agent-status.inactive { color: #ef4444; }
 
         /* Если нужно, можно добавить отступ межд  у кнопками */
-        .buttons .btn-row { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+        /* .buttons .btn-row { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; } */
+
+        /* Плашка "Главный агент" */
+        .main-badge {
+            display: inline-block;
+            margin-left: 12px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(59,130,246,0.08);
+            color: #3b82f6;
+            font-weight: 700;
+            font-size: 12px;
+            vertical-align: middle;
+        }
+
+        /* Заголовок: немного уменьшим межстрочный, чтобы кавычки смотрелись аккуратно */
+        .ai-settings h2 { line-height: 1.05; margin-bottom: 12px; }
     </style>
 {% endblock %}
 
@@ -77,25 +93,29 @@
     </div>
 
     <div class="ai-settings">
-        <h2>AI-агент<br>{{ agent_name }}</h2>
+        <h2>AI-агент «{{ agent.agent_name }}»
+            {% if agent.is_main %}
+                <span class="main-badge">Главный агент</span>
+            {% endif %}
+        </h2>
         <div class="tariff-description">
             <div class="tariff-field">
                 <div class="tariff-label">Имя агента</div>
-                <div class="tariff-value">{{ agent_name }}</div>
+                <div class="tariff-value">{{ agent.agent_name }}</div>
             </div>
             <div class="tariff-field">
                 <div class="tariff-label">Тип агента</div>
-                <div class="tariff-value">{{ agent_role }}</div>
+                <div class="tariff-value">{{ agent.agent_role }}</div>
             </div>
             <div class="tariff-field">
                 <div class="tariff-label">Стиль агента</div>
-                <div class="tariff-value">{{ agent_style }}</div>
+                <div class="tariff-value">{{ agent.agent_style }}</div>
             </div>
             <div class="tariff-field">
                 <div class="tariff-label">Статус</div>
                 <div class="tariff-status">
-                    <span id="agent-status" class="agent-status {% if agent_active %}active{% else %}inactive{% endif %}">
-                        {% if agent_active %}
+                    <span id="agent-status" class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
+                        {% if agent.agent_active %}
                             Активен
                         {% else %}
                             Неактивен
@@ -129,8 +149,8 @@
             </button> -->
 
             <!-- Кнопка Включить/Отключить (стилизована как delete-agent) -->
-            <button type="button" id="disable-agent-btn" class="delete-agent" data-agent-id="{{ agent_id }}">
-                {% if agent_active %}
+            <button type="button" id="disable-agent-btn" class="delete-agent" data-agent-id="{{ agent.agent_id }}">
+                {% if agent.agent_active %}
                     Отключить AI-агента
                 {% else %}
                     Включить AI-агента
@@ -139,7 +159,7 @@
             </button>
 
             <!-- Форма удаления с подтверждением -->
-            <form class="delete-agent-form" method="post" action="/business/agent/{{ agent_id }}/delete"
+            <form class="delete-agent-form" method="post" action="/business/agent/{{ agent.agent_id }}/delete"
                 onsubmit="return confirm('Вы уверены, что хотите удалить AI-агента? Это действие будет необратимым.');">
                 <button type="submit" class="delete-agent">
                     Удалить AI-агента
@@ -166,7 +186,7 @@
                     const resp = await fetch('/business/agent/' + id + '/toggle_active', {
                         method: 'POST',
                         credentials: 'same-origin',
-                        headers: { 'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest' }
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
                     });
                     const data = await resp.json();
                     if (resp.ok && data.ok) {

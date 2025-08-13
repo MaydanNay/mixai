@@ -96,7 +96,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             logging.warning(f"Не удалось сбросить is_main у других агентов для business_id={business_id}: {e}")
             
         request.session["success"] = "AI-агент успешно создан"
-        return RedirectResponse("/business/agent/dashboard", status_code=303)
+        return RedirectResponse("/business/agents", status_code=303)
 
 
     @business_router.post("/business/agent/{agent_id}/delete")
@@ -232,7 +232,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         try:
             rows = await db_conn.execute_query("""
-                SELECT agent_id, agent_name, agent_role, agent_active, agent_icon, is_main, created_at
+                SELECT agent_id, agent_name, agent_style, agent_role, agent_active, agent_icon, is_main, created_at
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
                 LIMIT 1
@@ -245,16 +245,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
             return RedirectResponse(url="/business/agents", status_code=303)
 
-        agent = rows[0]
-
         return templates.TemplateResponse("agent/agent.html", {
-            "request": request,
-            "agent_id": agent.get("agent_id"),
-            "agent_name": agent.get("agent_name"),
-            "agent_role": agent.get("agent_role"),
-            "agent_active": agent.get("agent_active", False),
-            "agent_icon": agent.get("agent_icon"),
-            "is_main": agent.get("is_main", False)
+            "request": request, "agent": rows[0]
         })
     
 

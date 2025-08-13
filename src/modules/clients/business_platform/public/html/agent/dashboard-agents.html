@@ -68,64 +68,46 @@
             </a> 
         </div>
     </div>
-    {% if agent_id %}
-        <div class="ai-settings">
-            <h2>У вас тариф<br>MixSpark</h2>
-            <div class="tariff-description">
-                <!-- <div class="tariff-field">
-                    <div class="tariff-label">Тип сотрудника</div>
-                    <div class="tariff-value">{{ agent_role }}</div>
-                </div> -->
-                <div class="tariff-field">
-                    <div class="tariff-label">Статус</div>
-                    <div class="tariff-status">Активен</div>
-                </div>
-                <div class="tariff-field">
-                    <div class="tariff-label">Оплачено до</div>
-                    <div class="tariff-value">∞</div>
-                </div>
-                <div class="tariff-field">
-                    <div class="tariff-label">Стоимость</div>
-                    <div class="tariff-value">Бесплатно</div>
-                </div>
+    <div class="ai-settings">
+        <h2>У вас тариф<br>MixSpark</h2>
+        <div class="tariff-description">
+            <div class="tariff-field">
+                <div class="tariff-label">Статус подписки</div>
+                <div class="tariff-status">Активен</div>
             </div>
-
-            <div class="buttons">
-                <button class="edit-ai-button" onclick="location.href='/business/agents'">
-                    Мои AI-агенты
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
-                </button>
-
-                <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
-                    Знания AI-агента
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
-                </button>
-
-                <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
-                    Предоставить доступ AI-агенту
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
-                </button>
+            <div class="tariff-field">
+                <div class="tariff-label">Оплачено до</div>
+                <div class="tariff-value">∞</div>
+            </div>
+            <div class="tariff-field">
+                <div class="tariff-label">Стоимость</div>
+                <div class="tariff-value">Бесплатно</div>
             </div>
         </div>
-    {% else %}
-        <div class="ai-settings">
-            <div class="connect-ai">
-                <h2> У вас нету подключенных<br>AI-агентов</h2>
-                <button class="edit-ai-button" onclick="window.location.href='/business/agent/create'">
-                    Подключить
-                    <span class="right-icon">
-                        <img src="/common/images/arrow.svg">
-                    </span>
-                </button>
-            </div>
+
+        <div class="buttons">
+            <button class="edit-ai-button" onclick="location.href='/business/agents'">
+                Мои AI-агенты
+                <span class="right-icon">
+                    <img src="/common/images/arrow.svg">
+                </span>
+            </button>
+
+            <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
+                Знания AI-агента
+                <span class="right-icon">
+                    <img src="/common/images/arrow.svg">
+                </span>
+            </button>
+
+            <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
+                Предоставить доступ AI-агенту
+                <span class="right-icon">
+                    <img src="/common/images/arrow.svg">
+                </span>
+            </button>
         </div>
-    {% endif %}
+    </div>
 
     {% if is_owner %}
         <div class="bottom-nav" id="bottomNav">

@@ -83,6 +83,19 @@
         }
         .agent-menu button:hover { background: rgba(255,255,255,0.02); }
         .agent-menu .danger { color: #f87171; font-weight:600; }
+
+        /* плашка "Главный агент" в списке */
+        .main-badge {
+            display: inline-block;
+            margin-left: 8px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: rgba(59,130,246,0.08); /* светлый синий фон */
+            color: #3b82f6;
+            font-weight: 700;
+            font-size: 12px;
+            vertical-align: middle;
+        }
     </style>
 {% endblock %}
 
@@ -109,7 +122,11 @@
                         </div>
                         <div class="agent-body">
                             <div class="agent-main">
-                                <h3 class="agent-name">{{ agent.agent_name or "Без имени" }}</h3>
+                                <h3 class="agent-name">{{ agent.agent_name or "Без имени" }}
+                                    {% if agent.is_main %}
+                                        <span class="main-badge">Главный агент</span>
+                                    {% endif %}
+                                </h3>
                                 <div class="agent-role">{{ agent.agent_role or "Роль не указана" }}</div>
                             </div>
                             <div class="agent-meta">
@@ -123,6 +140,18 @@
                         </div>
                     </div>
                 {% endfor %}
+            {% else %}
+                <div class="ai-settings">
+                    <div class="connect-ai">
+                        <h2> У вас нету подключенных<br>AI-агентов</h2>
+                        <button class="edit-ai-button" onclick="window.location.href='/business/agent/create'">
+                            Подключить
+                            <span class="right-icon">
+                                <img src="/common/images/arrow.svg">
+                            </span>
+                        </button>
+                    </div>
+                </div>
             {% endif %}
         </div>
     </div>
