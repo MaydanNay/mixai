@@ -1,3 +1,4 @@
+import re
 import uuid
 import logging
 import datetime
@@ -41,6 +42,10 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         
+        if agent_style:
+            agent_style = re.sub(r'\s*\(.*\)\s*', '', agent_style).strip()
+
+
         business_id = str(current_user.get("business_id"))
         agent_id = str(uuid.uuid4())
 

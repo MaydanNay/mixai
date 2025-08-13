@@ -24,7 +24,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px; /* чтобы текст не прилипал к иконке */
+    gap: 10px;
 }
 .dropdown-btn .arrow {
     background-color: #ccc;
@@ -95,6 +95,20 @@
     object-fit: contain; /* на всякий случай */
 }
 
+/* по умолчанию текст-плейсхолдер дропдауна (серый) */
+.dropdown-btn .btn-text,
+.dropdown-btn .btn-text-type {
+    color: #5d5d5d; /* начальный цвет */
+}
 
-  
-  
+/* когда пользователь уже сделал выбор — светлее */
+.dropdown-btn.selected .btn-text,
+.dropdown-btn.selected .btn-text-type {
+    color: #CDCDCD; /* цвет после выбора */
+}
+
+/* (опционально) стрелка внутри кнопки — тоже делает визуальную подсказку */
+.dropdown-btn.selected .arrow {
+    background-color: #CDCDCD;
+    color: #1C1C1C;
+}
