@@ -154,7 +154,8 @@
             // навигация по клику по карточке
             document.querySelectorAll('.agent-item').forEach(function(item){
                 item.addEventListener('click', function(e){
-                    if (e.target.closest('.toggle-active-btn')) return;
+                    // если клик был на кнопку меню — не переходить
+                    if (e.target.closest('.menu-btn')) return;
                     const id = item.dataset.agentId;
                     if (id) {
                         window.location.href = '/business/agent/' + id;
@@ -166,8 +167,8 @@
             const menu = document.createElement('div');
             menu.className = 'agent-menu';
             menu.innerHTML = `
-                <button class="menu-toggle-btn"></button>
-                <button class="menu-delete-btn danger">Удалить AI-агента</button>
+                <button type="button" class="menu-toggle-btn"></button>
+                <button type="button" class="menu-delete-btn danger">Удалить AI-агента</button>
             `;
             document.body.appendChild(menu);
 
@@ -178,19 +179,23 @@
             function showMenuForButton(btn) {
                 const parent = btn.closest('.agent-item');
                 activeAgentId = btn.dataset.agentId;
-                activeStatusEl = parent.querySelector('.agent-status');
+                activeStatusEl = parent ? parent.querySelector('.agent-status') : null;
 
-                // подпись для toggle кнопки зависит от статуса
                 const toggleBtn = menu.querySelector('.menu-toggle-btn');
                 const isActive = activeStatusEl && activeStatusEl.classList.contains('active');
                 toggleBtn.textContent = isActive ? 'Отключить агента' : 'Включить агента';
 
                 // позиционируем меню рядом с кнопкой
                 const rect = btn.getBoundingClientRect();
-                const top = rect.bottom + window.scrollY + 8;
-                // подстраховка: если не помещается справа — сдвинуть влево
+                let top = rect.bottom + window.scrollY + 8;
                 let left = rect.left + window.scrollX;
-                // показываем и позиционируем
+
+                // если меню выходит за правый край окна — сдвинуть влево
+                const menuWidth = 200; // приблизительно
+                if (left + menuWidth > window.scrollX + window.innerWidth) {
+                    left = window.scrollX + window.innerWidth - menuWidth - 12;
+                }
+
                 menu.style.top = top + 'px';
                 menu.style.left = left + 'px';
                 menu.classList.add('show');
@@ -202,8 +207,8 @@
                 activeStatusEl = null;
             }
 
-            // открытие меню по клику на "dots" кнопку (toggle-active-btn)
-            document.querySelectorAll('.toggle-active-btn').forEach(function(btn){
+            // открытие меню по клику на "dots" кнопку (menu-btn)
+            document.querySelectorAll('.menu-btn').forEach(function(btn){
                 btn.addEventListener('click', function(e){
                     e.stopPropagation(); // не переходим на страницу агента
                     const alreadyVisible = menu.classList.contains('show') && activeAgentId === btn.dataset.agentId;
@@ -229,7 +234,6 @@
                     });
                     const data = await resp.json();
                     if (resp.ok && data.ok) {
-                        // обновим статус в карточке
                         if (activeStatusEl) {
                             if (data.agent_active) {
                                 activeStatusEl.classList.remove('inactive');
@@ -253,16 +257,14 @@
                 }
             });
 
-            // клик по опции "удалить" -> формой POST (чтобы сервер выполнил redirect/логику)
+            // клик по опции "удалить" -> формой POST
             menu.querySelector('.menu-delete-btn').addEventListener('click', function(e){
                 e.stopPropagation();
                 if (!activeAgentId) return;
                 if (!confirm('Вы уверены, что хотите удалить этого AI-агента? Действие необратимо.')) return;
-                // создаём и отправляем форму POST
                 const form = document.createElement('form');
                 form.method = 'POST';
                 form.action = '/business/agent/' + activeAgentId + '/delete';
-                // если нужна csrf — добавь input[name="csrf_token"] тут
                 document.body.appendChild(form);
                 form.submit();
             });
