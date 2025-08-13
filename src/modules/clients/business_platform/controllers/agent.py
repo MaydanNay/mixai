@@ -70,7 +70,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
                     business_id, agent_id, agent_role, agent_name, agent_style, is_main, created_at)
-                VALUES ($1, $2, $3, $4, $5, $6)
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
             """, params=(business_id, agent_id, agent_role, agent_name, agent_style, is_first, created_at), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при вставке / обновлении agent_configs для business_id={business_id}: {e}", exc_info=True)
