@@ -202,7 +202,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         try:
             # Проверяем, есть ли AI-агент
             rows = await db_conn.execute_query("""
-                SELECT agent_name, agent_role, agent_active, agent_icon, is_main, created_at
+                SELECT agent_id, agent_name, agent_role, agent_active, agent_icon, is_main, created_at
                 FROM bots.agent_configs
                 WHERE business_id = $1
                 ORDER BY 
@@ -255,7 +255,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             "is_main": bool(agent.get("is_main", False))
         })
     
-    
+
     @business_router.post("/business/agent/{agent_id}/toggle_active", response_class=JSONResponse)
     async def toggle_agent_active(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
         """Toggle agent_active (AJAX)"""
@@ -286,7 +286,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agent/knowledge", response_class=HTMLResponse)
-    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
+    async def get_agent_knowledge(request: Request, current_user: dict = Depends(get_current_entity)):
         """Знания AI-агента"""
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
@@ -296,7 +296,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     
 
     @business_router.get("/business/agent/access", response_class=HTMLResponse)
-    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
+    async def get_agent_access(request: Request, current_user: dict = Depends(get_current_entity)):
         """Знания AI-агента"""
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
@@ -318,7 +318,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return {"access": False}
         
         return {"access": bool(row[0].get("is_access_get_shop"))}
-
 
     @business_router.put("/business/agent/{agent_id}/shop-access")
     async def set_shop_access(agent_id: str = Path(...), payload: ShopAccess = ...):
@@ -345,7 +344,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return {"access": False}
         
         return {"access": bool(row[0].get("is_access_get_calendar"))}
-
 
     @business_router.put("/business/agent/{agent_id}/calendar-access")
     async def set_shop_access(agent_id: str = Path(...), payload: ShopAccess = ...):

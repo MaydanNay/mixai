@@ -49,6 +49,9 @@
         .toggle-active-btn img { width:18px; height:18px; opacity:0.85; }
 
         .no-agents { color:rgba(255,255,255,0.6); padding:18px; background:rgba(255,255,255,0.02); border-radius:8px; }
+        h3 {
+            text-align: left;
+        }
     </style>
 {% endblock %}
 
@@ -83,7 +86,7 @@
                                     {% if agent.agent_active %}Активен{% else %}Неактивен{% endif %}
                                 </span>
                                 <button class="toggle-active-btn" data-agent-id="{{ agent.agent_id }}" title="Переключить активность">
-                                    <img src="/common/images/switch-icon.svg" alt="toggle">
+                                    <img src="/common/images/arrow.svg" alt="toggle">
                                 </button>
                             </div>
                         </div>
@@ -116,8 +119,7 @@
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
     <script>
-        (function(){
-            // Делегируем клики: карточка ведёт на страницу агента
+        document.addEventListener('DOMContentLoaded', function(){
             document.querySelectorAll('.agent-item').forEach(function(item){
                 item.addEventListener('click', function(e){
                     // если клик был на кнопку переключения — не переходить
@@ -168,6 +170,6 @@
                     }
                 });
             });
-        })();
+        });
     </script>
 {% endblock %}

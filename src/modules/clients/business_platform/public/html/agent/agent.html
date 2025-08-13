@@ -134,42 +134,42 @@
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
     <script>
-    (function(){
-        const btn = document.getElementById('agent-toggle-btn');
-        const statusEl = document.getElementById('agent-status');
-        if (!btn) return;
+        (function(){
+            const btn = document.getElementById('agent-toggle-btn');
+            const statusEl = document.getElementById('agent-status');
+            if (!btn) return;
 
-        btn.addEventListener('click', async function(e){
-            e.preventDefault();
-            btn.disabled = true;
-            const id = btn.dataset.agentId;
-            try {
-                const resp = await fetch('/business/agent/' + id + '/toggle_active', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest'}
-                });
-                const data = await resp.json();
-                if (resp.ok && data.ok) {
-                    if (data.agent_active) {
-                        statusEl.classList.remove('inactive');
-                        statusEl.classList.add('active');
-                        statusEl.textContent = 'Активен';
+            btn.addEventListener('click', async function(e){
+                e.preventDefault();
+                btn.disabled = true;
+                const id = btn.dataset.agentId;
+                try {
+                    const resp = await fetch('/business/agent/' + id + '/toggle_active', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest'}
+                    });
+                    const data = await resp.json();
+                    if (resp.ok && data.ok) {
+                        if (data.agent_active) {
+                            statusEl.classList.remove('inactive');
+                            statusEl.classList.add('active');
+                            statusEl.textContent = 'Активен';
+                        } else {
+                            statusEl.classList.remove('active');
+                            statusEl.classList.add('inactive');
+                            statusEl.textContent = 'Неактивен';
+                        }
                     } else {
-                        statusEl.classList.remove('active');
-                        statusEl.classList.add('inactive');
-                        statusEl.textContent = 'Неактивен';
+                        alert('Не удалось переключить состояние агента');
                     }
-                } else {
-                    alert('Не удалось переключить состояние агента');
+                } catch (err) {
+                    console.error(err);
+                    alert('Ошибка сети при переключении агента');
+                } finally {
+                    btn.disabled = false;
                 }
-            } catch (err) {
-                console.error(err);
-                alert('Ошибка сети при переключении агента');
-            } finally {
-                btn.disabled = false;
-            }
-        });
-    })();
+            });
+        })();
     </script>
 {% endblock %}
