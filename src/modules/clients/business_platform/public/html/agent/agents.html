@@ -115,31 +115,31 @@
     {% if agents %}
         <div class="agents-container">
             <div class="agents-list">
-                    {% for agent in agents %}
-                        <div class="agent-item" data-agent-id="{{ agent.agent_id }}">
-                            <div class="agent-avatar">
-                                <img src="{{ agent.agent_icon }}" alt="avatar-{{ agent.agent_id }}" loading="lazy">
+                {% for agent in agents %}
+                    <div class="agent-item" data-agent-id="{{ agent.agent_id }}">
+                        <div class="agent-avatar">
+                            <img src="{{ agent.agent_icon }}" alt="avatar-{{ agent.agent_id }}" loading="lazy">
+                        </div>
+                        <div class="agent-body">
+                            <div class="agent-main">
+                                <h3 class="agent-name">{{ agent.agent_name or "Без имени" }}
+                                    {% if agent.is_main %}
+                                        <span class="main-badge">Главный агент</span>
+                                    {% endif %}
+                                </h3>
+                                <div class="agent-role">{{ agent.agent_role or "Роль не указана" }}</div>
                             </div>
-                            <div class="agent-body">
-                                <div class="agent-main">
-                                    <h3 class="agent-name">{{ agent.agent_name or "Без имени" }}
-                                        {% if agent.is_main %}
-                                            <span class="main-badge">Главный агент</span>
-                                        {% endif %}
-                                    </h3>
-                                    <div class="agent-role">{{ agent.agent_role or "Роль не указана" }}</div>
-                                </div>
-                                <div class="agent-meta">
-                                    <span class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
-                                        {% if agent.agent_active %}Активен{% else %}Неактивен{% endif %}
-                                    </span>
-                                    <button class="menu-btn" data-agent-id="{{ agent.agent_id }}" title="Меню">
-                                        <img src="/common/images/dots.svg" alt="menu">
-                                    </button>
-                                </div>
+                            <div class="agent-meta">
+                                <span class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
+                                    {% if agent.agent_active %}Активен{% else %}Неактивен{% endif %}
+                                </span>
+                                <button class="menu-btn" data-agent-id="{{ agent.agent_id }}" title="Меню">
+                                    <img src="/common/images/dots.svg" alt="menu">
+                                </button>
                             </div>
                         </div>
-                {% endif %}
+                    </div>
+                {% endfor %}
             </div>
         </div>
 
