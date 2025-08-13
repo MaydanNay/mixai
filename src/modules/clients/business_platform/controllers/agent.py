@@ -1,3 +1,4 @@
+import datetime
 import uuid
 import logging
 from pydantic import BaseModel
@@ -17,6 +18,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
+        
         is_owner = bool(current_user.get("mxr"))
 
         return templates.TemplateResponse("agent/agent-create.html", {
@@ -40,7 +42,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         try:
             # Проверяем, есть ли уже agent_id
             rows = await db_conn.execute_query("""
-                SELECT agent_id FROM bots.agent_configs WHERE business_id = $1
+                SELECT agent_id 
+                FROM bots.agent_configs 
+                WHERE business_id = $1
             """, params=(business_id,))
         except Exception as e:
             logging.error(f"Ошибка при выборке agent_configs для business_id={business_id}: {e}", exc_info=True)
@@ -58,8 +62,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                     business_id, agent_id, agent_role, agent_name, agent_style)
                 VALUES ($1, $2, $3, $4, $5)
                 ON CONFLICT (business_id, agent_id)
-                DO UPDATE SET
-                    agent_role = EXCLUDED.agent_role,
+                DO UPDATE 
+                    SET agent_role = EXCLUDED.agent_role,
                     agent_name = EXCLUDED.agent_name,
                     agent_style = EXCLUDED.agent_style;
             """, params=(business_id, agent_id, agent_role, agent_name, agent_style), fetch=False)
@@ -81,7 +85,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         try:
             # Проверяем, что запись действительно создалась / обновилась
             check = await db_conn.execute_query("""
-                SELECT agent_id FROM bots.agent_configs 
+                SELECT agent_id 
+                FROM bots.agent_configs 
                 WHERE business_id = $1 AND agent_id = $2
             """, params=(business_id, agent_id))
         except Exception as e:
@@ -91,14 +96,11 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             logging.error(f"Не удалось создать запись в bots.agent_configs для agent_id={agent_id}")
             raise HTTPException(status_code=500, detail="Ошибка создания агента")
         
-        return RedirectResponse("/business/agent", status_code=303)
+        return RedirectResponse("/business/agent/dashboard", status_code=303)
 
 
     @business_router.post("/business/agent/delete")
-    async def delete_agent(
-        request: Request,
-        current_user: dict = Depends(get_current_entity)
-    ):
+    async def delete_agent(request: Request, current_user: dict = Depends(get_current_entity)):
         """Удалить AI-агента"""
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
@@ -120,7 +122,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             # Сбрасываем agent_id в роли бизнеса
             await db_conn.execute_query("""
                 UPDATE role.businesses
-                SET agent_id = NULL
+                    SET agent_id = NULL
                 WHERE business_id = $1
             """, params=(business_id,), fetch=False)
         except Exception as e:
@@ -131,7 +133,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         request.session["success"] = "AI-агент успешно удалён"
         return RedirectResponse(url="/business/agent/create", status_code=303)
 
-    @business_router.get("/business/agent", response_class=HTMLResponse)
+    @business_router.get("/business/agent/dashboard", response_class=HTMLResponse)
     async def get_agent_home(request: Request, current_user: dict = Depends(get_current_entity)):
         """Страница агента"""
         if not current_user:
@@ -139,14 +141,10 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/login", status_code=303)
         
         # Проверяем, есть ли AI-агент
-        agent_id = current_user.get("agent_id")
-        business_id = current_user.get("business_id")
-        # if not agent_id or not business_id:
-        #     request.session["error"] = "У вас нету AI-агента, создайте его"
-        #     return RedirectResponse(url="/business/agent/create", status_code=303)
-        
         agent_role = None
         is_owner = bool(current_user.get("mxr"))
+        agent_id = current_user.get("agent_id")
+        business_id = current_user.get("business_id")
         rows = await db_conn.execute_query("""
             SELECT agent_role 
             FROM bots.agent_configs
@@ -155,10 +153,68 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if rows:
             agent_role = rows[0].get("agent_role")
 
-        return templates.TemplateResponse("agent/agent.html", {
+        return templates.TemplateResponse("agent/dashboard-agents.html", {
             "request": request, "agent_id": agent_id, "agent_role": agent_role, "is_owner": is_owner
         })
 
+    @business_router.get("/business/agents", response_class=HTMLResponse)
+    async def get_agents(request: Request, current_user: dict = Depends(get_current_entity)):
+        """Страница агента"""
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
+        # Проверяем, есть ли AI-агент
+        agent_role = ""
+        agent_id = current_user.get("agent_id")
+        business_id = current_user.get("business_id")
+        rows = await db_conn.execute_query("""
+            SELECT agent_name, agent_role, agent_active, agent_icon
+            FROM bots.agent_configs
+            WHERE business_id = $1 AND agent_id = $2
+        """, params=(business_id, agent_id,), fetch=True)
+        if rows:
+            agent_role = rows[0].get("agent_role")
+
+        agents = rows or []
+
+        # Подставляем дефолтную иконку, если нет
+        for a in agents:
+            if not a.get("agent_icon"):
+                a["agent_icon"] = "/common/images/mix-logo.png"
+
+        return templates.TemplateResponse("agent/agents.html", {
+            "request": request, "agents": agents, "current_user": current_user,
+        })
+
+
+    @business_router.post("/business/agent/{agent_id}/toggle_active", response_class=JSONResponse)
+    async def toggle_agent_active(agent_id: int, request: Request, current_user: dict = Depends(get_current_entity)):
+        """Toggle agent_active (AJAX)"""
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
+        business_id = current_user.get("business_id")
+
+        # Проверяем принадлежность агента компании и текущий статус
+        row = await db_conn.execute_query("""
+            SELECT agent_active 
+            FROM bots.agent_configs
+            WHERE business_id = $1 AND agent_id = $2
+        """, params=(business_id, agent_id,), fetch=True)
+        if not row:
+            raise HTTPException(status_code=404, detail="Agent not found")
+
+        current = row[0].get("agent_active", False)
+        new_val = not bool(current)
+        await db_conn.execute_query("""
+            UPDATE bots.agent_configs 
+                SET agent_active = $3, updated_at = $4
+            WHERE business_id = $1 AND agent_id = $2
+        """, params=(business_id, agent_id, new_val, datetime.utcnow(),), fetch=False)
+
+        return JSONResponse({"ok": True, "agent_id": agent_id, "agent_active": new_val})
 
 
     @business_router.get("/business/agent/knowledge", response_class=HTMLResponse)
@@ -167,15 +223,21 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
+        
         return templates.TemplateResponse("agent/agent-knowledge.html", {"request": request})
     
+
     @business_router.get("/business/agent/access", response_class=HTMLResponse)
     async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
         """Знания AI-агента"""
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        return templates.TemplateResponse("agent/agent-access.html", {"request": request, "agent_id": current_user.get("agent_id")})
+        
+        return templates.TemplateResponse("agent/agent-access.html", 
+            {"request": request, "agent_id": current_user.get("agent_id")}
+        )
+
 
     @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
     async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
@@ -183,6 +245,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
+        
         return templates.TemplateResponse("agent/agent-tariff.html", {"request": request})
     
 
@@ -212,19 +275,18 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         return {"access": bool(row[0].get("is_access_get_shop"))}
 
     @business_router.put("/business/agent/{agent_id}/shop-access")
-    async def set_shop_access(
-        agent_id: str = Path(...),
-        payload: ShopAccess = ...
-    ):
+    async def set_shop_access(agent_id: str = Path(...), payload: ShopAccess = ...):
         result = await db_conn.execute_query("""
             UPDATE bots.agent_configs 
-            SET is_access_get_shop = $1 
+                SET is_access_get_shop = $1 
             WHERE agent_id = $2 
             RETURNING agent_id
         """, (payload.access, agent_id))
         if not result:
             raise HTTPException(status_code=404, detail="Business not found")
+        
         return JSONResponse(content={"access": payload.access})
+
 
     @business_router.get("/business/agent/{agent_id}/calendar-access")
     async def get_shop_access(agent_id: str = Path(...)):
@@ -238,14 +300,12 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         
         return {"access": bool(row[0].get("is_access_get_calendar"))}
 
+
     @business_router.put("/business/agent/{agent_id}/calendar-access")
-    async def set_shop_access(
-        agent_id: str = Path(...),
-        payload: ShopAccess = ...
-    ):
+    async def set_shop_access(agent_id: str = Path(...), payload: ShopAccess = ...):
         result = await db_conn.execute_query("""
             UPDATE bots.agent_configs 
-            SET is_access_get_calendar = $1 
+                SET is_access_get_calendar = $1 
             WHERE agent_id = $2 
             RETURNING agent_id
         """, (payload.access, agent_id))

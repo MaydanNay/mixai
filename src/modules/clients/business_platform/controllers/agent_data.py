@@ -41,7 +41,7 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка при загрузке скриптов для {business_id}: {e}", exc_info=True)
             request.session["error"] = "Ошибка при загрузке скриптов"
-            return RedirectResponse("/business/agent", status_code=303)
+            return RedirectResponse("/business/agent/dashboard", status_code=303)
         scripts = json.loads(row[0]["agent_scripts"]) if row else []
 
         return templates.TemplateResponse("agent/agent-scripts.html", {
@@ -67,8 +67,8 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
         try:
             await db_conn.execute_query("""
-                UPDATE bots.agent_configs SET 
-                    agent_scripts = $1, updated_at = CURRENT_TIMESTAMP
+                UPDATE bots.agent_configs 
+                    SET agent_scripts = $1, updated_at = CURRENT_TIMESTAMP
                 WHERE business_id = $2 AND agent_id = $3
             """, params=(payload, business_id, agent_id,), fetch=False)
             return JSONResponse(status_code=200, content={"status": "ok"})
