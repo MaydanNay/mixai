@@ -91,16 +91,14 @@ def chat_user(mixs_router: APIRouter, templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь пожалуйста"
             return RedirectResponse(url="/login", status_code=303)
+        
         role = current_user.get("role")
         user_id = str(current_user.get("user_id"))
-
         is_manager = current_user.get("is_manager")
         is_business = current_user.get("is_business")
         
         # Определяем, владеет ли этой страницей текущий пользователь
-        is_owner = False
-        if current_user:
-            is_owner = bool(current_user.get("mxr"))
+        is_owner = bool(current_user.get("mxr"))
 
         ready = await a(user_id)
         logging.info(f"user_id: {user_id}, is_owner: {is_owner}")

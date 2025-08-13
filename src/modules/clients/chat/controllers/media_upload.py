@@ -31,6 +31,7 @@ def media_upload(mixs_router: APIRouter, templates):
             key = "video"
         else:
             key = "file"
+            
         folder = SUBDIRS[key]
         upload_dir = os.path.join(BASE_UPLOAD, folder)
         os.makedirs(upload_dir, exist_ok=True)
@@ -83,7 +84,7 @@ def media_upload(mixs_router: APIRouter, templates):
         # Получаем расширение и определяем media_type
         ext = os.path.splitext(filename)[1].lower()
 
-        # 1) Жёсткая мапа
+        # Жёсткая мапа
         media_type = EXT_TO_MIME.get(ext)
         if not media_type:
             media_type, _ = mimetypes.guess_type(filename)
