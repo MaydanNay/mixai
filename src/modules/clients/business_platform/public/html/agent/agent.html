@@ -72,6 +72,15 @@
         <h2>AI-агент<br>{{ agent_name }}</h2>
         <div class="tariff-description">
             <div class="tariff-field">
+                <div class="tariff-label">Статус</div>
+                <span id="agent-status" class="agent-status {% if agent_active %}active{% else %}inactive{% endif %}">
+                    {% if agent_active %}Активен{% else %}Неактивен{% endif %}
+                </span>
+                <button id="agent-toggle-btn" class="toggle-active-btn" data-agent-id="{{ agent_id }}" title="Переключить активность" style="margin-left:12px;">
+                    <img src="/common/images/switch-icon.svg" alt="toggle" />
+                </button>
+            </div>
+            <div class="tariff-field">
                 <div class="tariff-label">Тип агента</div>
                 <div class="tariff-value">{{ agent_role }}</div>
             </div>
@@ -120,9 +129,47 @@
             </form>
         </div>
     </div>
-    {% endif %}
 {% endblock %}
 
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
+    <script>
+    (function(){
+        const btn = document.getElementById('agent-toggle-btn');
+        const statusEl = document.getElementById('agent-status');
+        if (!btn) return;
+
+        btn.addEventListener('click', async function(e){
+            e.preventDefault();
+            btn.disabled = true;
+            const id = btn.dataset.agentId;
+            try {
+                const resp = await fetch('/business/agent/' + id + '/toggle_active', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest'}
+                });
+                const data = await resp.json();
+                if (resp.ok && data.ok) {
+                    if (data.agent_active) {
+                        statusEl.classList.remove('inactive');
+                        statusEl.classList.add('active');
+                        statusEl.textContent = 'Активен';
+                    } else {
+                        statusEl.classList.remove('active');
+                        statusEl.classList.add('inactive');
+                        statusEl.textContent = 'Неактивен';
+                    }
+                } else {
+                    alert('Не удалось переключить состояние агента');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Ошибка сети при переключении агента');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    })();
+    </script>
 {% endblock %}

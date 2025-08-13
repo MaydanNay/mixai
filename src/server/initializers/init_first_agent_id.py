@@ -61,7 +61,6 @@ async def add_bot():
                 telegram_group_id = EXCLUDED.telegram_group_id;
         """, params=(business_id, business_name, agent_id, telegram_token, telegram_group_id), fetch=False)
 
-        logging.info("Bot added successfully.")
         return agent_id, crm, crm_username, crm_password
     except Exception as e:
         logging.exception(f"Ошибка при добавлении бота в базу данных {e}")

@@ -81,31 +81,12 @@
             </form>
         </div>
     </div>
-    <!-- {% if is_owner %}
-        <div class="bottom-nav" id="bottomNav">
-            <a class="nav-btn" href="/mxr">
-                <img src="/mixlink/basic/images/mixlink-icon.svg" alt="Главная">
-            </a>
-            <a class="nav-btn" href="/business/chats">
-                <img src="/mixlink/basic/images/chat-logo.svg" alt="Чат">
-            </a>
-            <a class="nav-btn active">
-                <img src="/mixlink/basic/images/brain.svg" alt="Агент">
-            </a>
-            <a class="nav-btn" href="/calendar">
-                <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
-            </a>
-            <a class="nav-btn">
-                <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
-            </a>
-        </div>
-    {% endif %} -->
 {% endblock %}
 
 {% block extra_js %}
-  <script src="/business/js/openAuthPopup.js"></script>
-  <script src="/mixlink/basic/js/buttom-nav.js"></script>
-  <script>
+    <script src="/business/js/openAuthPopup.js"></script>
+    <script src="/mixlink/basic/js/buttom-nav.js"></script>
+    <script>
         document.addEventListener('DOMContentLoaded', () => {
             const btnType = document.getElementById('bot_type_btn');
             const listType = document.getElementById('bot_type_list');
@@ -118,7 +99,7 @@
                 containerType.classList.toggle('open');
             });
 
-            // При выборе <li>…
+            // При выборе <li>
             listType.querySelectorAll('li').forEach(li => {
                 li.addEventListener('click', () => {
                     const value = li.dataset.value;
@@ -167,5 +148,5 @@
                 }
             });
         });
-  </script>
+    </script>
 {% endblock %}

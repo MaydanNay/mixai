@@ -40,7 +40,6 @@
         .agent-main { display:flex; flex-direction:column; gap:4px; }
         .agent-name { margin:0; font-size:16px; font-weight:600; color:#fff; }
         .agent-role { margin:0; font-size:13px; color:rgba(255,255,255,0.6); }
-
         .agent-meta { display:flex; align-items:center; gap:10px; }
         .agent-status { font-size:12px; padding:4px 8px; border-radius:999px; }
         .agent-status.active { background: rgba(34,197,94,0.12); color:#22c55e; }
@@ -90,8 +89,6 @@
                         </div>
                     </div>
                 {% endfor %}
-            {% else %}
-                <div class="no-agents">Агенты не найдены. Создайте первого агента.</div>
             {% endif %}
         </div>
     </div>
@@ -100,23 +97,17 @@
         <div class="buttons">
             <button class="edit-ai-button" onclick="location.href='/business/agent/create'">
                 Создать еще AI-агента
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
+                <span class="right-icon"><img src="/common/images/arrow.svg"></span>
             </button>
 
             <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
                 Знания всех AI-агентов
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
+                <span class="right-icon"><img src="/common/images/arrow.svg"></span>
             </button>
 
             <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
                 Предоставить доступ AI-агентам
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
+                <span class="right-icon"><img src="/common/images/arrow.svg"></span>
             </button>
         </div>
     </div>
@@ -124,4 +115,59 @@
 
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
+    <script>
+        (function(){
+            // Делегируем клики: карточка ведёт на страницу агента
+            document.querySelectorAll('.agent-item').forEach(function(item){
+                item.addEventListener('click', function(e){
+                    // если клик был на кнопку переключения — не переходить
+                    if (e.target.closest('.toggle-active-btn')) return;
+                    const id = item.dataset.agentId;
+                    if (id) {
+                        window.location.href = '/business/agent/' + id;
+                    }
+                });
+            });
+
+            // AJAX переключение состояния агента
+            document.querySelectorAll('.toggle-active-btn').forEach(function(btn){
+                btn.addEventListener('click', async function(e){
+                    e.stopPropagation();
+                    const id = btn.dataset.agentId;
+                    if (!id) return;
+                    btn.disabled = true;
+                    try {
+                        const resp = await fetch('/business/agent/' + id + '/toggle_active', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest'}
+                        });
+                        const data = await resp.json();
+                        if (resp.ok && data.ok) {
+                            // обновим статус на карточке
+                            const parent = btn.closest('.agent-item');
+                            const statusEl = parent.querySelector('.agent-status');
+                            if (data.agent_active) {
+                                statusEl.classList.remove('inactive');
+                                statusEl.classList.add('active');
+                                statusEl.textContent = 'Активен';
+                            } else {
+                                statusEl.classList.remove('active');
+                                statusEl.classList.add('inactive');
+                                statusEl.textContent = 'Неактивен';
+                            }
+                        } else {
+                            console.warn('Не удалось переключить агента', data);
+                            alert('Не удалось переключить состояние агента');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Ошибка сети при переключении агента');
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
+            });
+        })();
+    </script>
 {% endblock %}

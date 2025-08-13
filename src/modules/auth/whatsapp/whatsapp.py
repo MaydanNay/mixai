@@ -3,6 +3,7 @@ import json
 import httpx
 import asyncio
 import logging
+import pydantic
 from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
@@ -25,15 +26,25 @@ WHA_HOST = os.getenv("WHA_HOST", "whatsapp")
 WHA_PORT = os.getenv("WHA_PORT", "8070")
 BASE_URL = f"http://{WHA_HOST}:{WHA_PORT}/wa"
 
-class WhatsAppMessage(BaseModel):
-    from_: str = Field(..., alias="from")
-    body: str
-    timestamp: int
-    isGroup: bool
+try:
+    from pydantic import ConfigDict
 
-    class Config:
-        allow_population_by_field_name = True
-        allow_population_by_alias = True
+    class WhatsAppMessage(BaseModel):
+        from_: str = Field(..., alias="from")
+        body: str
+        timestamp: int
+        isGroup: bool
+        model_config = ConfigDict(populate_by_name=True)
+except Exception:
+    class WhatsAppMessage(BaseModel):
+        from_: str = Field(..., alias="from")
+        body: str
+        timestamp: int
+        isGroup: bool
+        class Config:
+            allow_population_by_field_name = True
+            allow_population_by_alias = True
+
 
 def whatsapp_init(auth_router: APIRouter, templates):
     @auth_router.get("/business/whatsapp", response_class=HTMLResponse)

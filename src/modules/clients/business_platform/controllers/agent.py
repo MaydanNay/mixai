@@ -219,6 +219,43 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         })
 
 
+    @business_router.get("/business/agent/{agent_id}", response_class=HTMLResponse)
+    async def get_agent_page(request: Request, agent_id: str, current_user: dict = Depends(get_current_entity)):
+        """Страница конкретного агента (просмотр / переключение активности)"""
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        business_id = str(current_user.get("business_id"))
+
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT agent_id, agent_name, agent_role, agent_active, agent_icon, is_main, created_at
+                FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_id = $2
+                LIMIT 1
+            """, params=(business_id, agent_id), fetch=True)
+        except Exception as e:
+            logging.error(f"Ошибка при получении агента {agent_id} для business_id={business_id}: {e}", exc_info=True)
+            raise HTTPException(status_code=500, detail="Ошибка получения агента")
+
+        if not rows:
+            request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
+            return RedirectResponse(url="/business/agents", status_code=303)
+
+        agent = rows[0]
+        # Передаём значения в шаблон
+        return templates.TemplateResponse("agent/agent.html", {
+            "request": request,
+            "agent_id": agent.get("agent_id"),
+            "agent_name": agent.get("agent_name"),
+            "agent_role": agent.get("agent_role"),
+            "agent_active": bool(agent.get("agent_active", False)),
+            "agent_icon": agent.get("agent_icon"),
+            "is_main": bool(agent.get("is_main", False))
+        })
+    
+    
     @business_router.post("/business/agent/{agent_id}/toggle_active", response_class=JSONResponse)
     async def toggle_agent_active(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
         """Toggle agent_active (AJAX)"""
