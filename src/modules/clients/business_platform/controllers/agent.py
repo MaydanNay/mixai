@@ -11,6 +11,13 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
+ROLE_LABELS = {
+    "consultant": "AI-консультант",
+    "salesperson": "AI-продавец",
+    "marketer": "AI-маркетолог",
+    "recruiter": "AI-рекрутер",
+}
+
 class ShopAccess(BaseModel):
     access: bool
 
@@ -45,9 +52,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if agent_style:
             agent_style = re.sub(r'\s*\(.*\)\s*', '', agent_style).strip()
 
-
-        business_id = str(current_user.get("business_id"))
         agent_id = str(uuid.uuid4())
+        business_id = str(current_user.get("business_id"))
 
         try:
             # Проверяем, есть ли уже агенты у бизнеса
@@ -66,12 +72,13 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         try:
             # Создаем AI-агента
+            role_label = ROLE_LABELS.get(agent_role, agent_role)  
             created_at = datetime.datetime.now(datetime.timezone.utc)
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
                     business_id, agent_id, agent_role, agent_name, agent_style, is_main, created_at)
                 VALUES ($1, $2, $3, $4, $5, $6, $7)
-            """, params=(business_id, agent_id, agent_role, agent_name, agent_style, is_first, created_at), fetch=False)
+            """, params=(business_id, agent_id, role_label, agent_name, agent_style, is_first, created_at), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при вставке / обновлении agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка создания агента")
