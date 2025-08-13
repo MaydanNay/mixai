@@ -47,6 +47,7 @@
             text-align: left;
             justify-content: flex-start;
             padding-left: 20px;
+            margin-bottom: 10px;
         }
         .delete-agent:hover{
             border-color: #5a1e1e;
@@ -54,12 +55,11 @@
         }
 
         /* Статус агента — зелёный/красный */
-        .tariff-status .agent-status { font-weight:700; padding:4px 8px; border-radius:8px; }
-        .tariff-status .agent-status.active { color: #22c55e; background: rgba(34,197,94,0.06); }
-        .tariff-status .agent-status.inactive { color: #ef4444; background: rgba(220,38,38,0.04); }
+        .tariff-status .agent-status.active { color: #22c55e; }
+        .tariff-status .agent-status.inactive { color: #ef4444; }
 
         /* Если нужно, можно добавить отступ межд  у кнопками */
-        .buttons .btn-row { display:flex; gap:12px; margin-top:10px; flex-wrap:wrap; }
+        .buttons .btn-row { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
     </style>
 {% endblock %}
 
@@ -77,23 +77,29 @@
     </div>
 
     <div class="ai-settings">
-        <h2>AI-агент {{ agent_name }}</h2>
+        <h2>AI-агент<br>{{ agent_name }}</h2>
         <div class="tariff-description">
+            <div class="tariff-field">
+                <div class="tariff-label">Имя агента</div>
+                <div class="tariff-value">{{ agent_name }}</div>
+            </div>
             <div class="tariff-field">
                 <div class="tariff-label">Тип агента</div>
                 <div class="tariff-value">{{ agent_role }}</div>
             </div>
-            <!-- <div class="tariff-field">
-                <div class="tariff-label">Статус</div>
-                <div class="tariff-status">{% if agent_active %}Активен{% else %}Неактивен{% endif %}</div>
-            </div> -->
-
-            <!-- Статус с id и классами, чтобы JS мог менять -->
+            <div class="tariff-field">
+                <div class="tariff-label">Стиль агента</div>
+                <div class="tariff-value">{{ agent_style }}</div>
+            </div>
             <div class="tariff-field">
                 <div class="tariff-label">Статус</div>
                 <div class="tariff-status">
                     <span id="agent-status" class="agent-status {% if agent_active %}active{% else %}inactive{% endif %}">
-                        {% if agent_active %}Активен{% else %}Неактивен{% endif %}
+                        {% if agent_active %}
+                            Активен
+                        {% else %}
+                            Неактивен
+                        {% endif %}
                     </span>
                 </div>
             </div>
@@ -123,16 +129,14 @@
             </button> -->
 
             <!-- Кнопка Включить/Отключить (стилизована как delete-agent) -->
-            <div style="margin-top:12px;">
-                <button type="button" id="disable-agent-btn" class="delete-agent" data-agent-id="{{ agent_id }}">
-                    {% if agent_active %}
-                        Отключить AI-агента
-                    {% else %}
-                        Включить AI-агента
-                    {% endif %}
-                    <span class="right-icon"><img src="/common/images/logout.svg"></span>
-                </button>
-            </div>
+            <button type="button" id="disable-agent-btn" class="delete-agent" data-agent-id="{{ agent_id }}">
+                {% if agent_active %}
+                    Отключить AI-агента
+                {% else %}
+                    Включить AI-агента
+                {% endif %}
+                <span class="right-icon"><img src="/common/images/logout.svg"></span>
+            </button>
 
             <!-- Форма удаления с подтверждением -->
             <form class="delete-agent-form" method="post" action="/business/agent/{{ agent_id }}/delete"
@@ -162,7 +166,7 @@
                     const resp = await fetch('/business/agent/' + id + '/toggle_active', {
                         method: 'POST',
                         credentials: 'same-origin',
-                        headers: {'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest'}
+                        headers: { 'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest' }
                     });
                     const data = await resp.json();
                     if (resp.ok && data.ok) {
@@ -175,7 +179,7 @@
                             statusEl.classList.remove('active');
                             statusEl.classList.add('inactive');
                             statusEl.textContent = 'Неактивен';
-                            disableBtn.innerHTML = 'Включить AI-агента <span class="right-icon"><img src="/common/images/logout.svg"></span>';
+                            disableBtn.innerHTML = 'Включить AI-агента <span class="right-icon" style="color: #22c55e;"><img src="/common/images/selected-account.svg"></span>';
                         }
                     } else {
                         showNotification('Не удалось переключить состояние агента');
