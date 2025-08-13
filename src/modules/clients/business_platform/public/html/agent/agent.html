@@ -72,21 +72,12 @@
         <h2>AI-агент<br>{{ agent_name }}</h2>
         <div class="tariff-description">
             <div class="tariff-field">
-                <div class="tariff-label">Статус</div>
-                <span id="agent-status" class="agent-status {% if agent_active %}active{% else %}inactive{% endif %}">
-                    {% if agent_active %}Активен{% else %}Неактивен{% endif %}
-                </span>
-                <button id="agent-toggle-btn" class="toggle-active-btn" data-agent-id="{{ agent_id }}" title="Переключить активность" style="margin-left:12px;">
-                    <img src="/common/images/switch-icon.svg" alt="toggle" />
-                </button>
-            </div>
-            <div class="tariff-field">
                 <div class="tariff-label">Тип агента</div>
                 <div class="tariff-value">{{ agent_role }}</div>
             </div>
             <div class="tariff-field">
-                <div class="tariff-label">Статус подключения</div>
-                <div class="tariff-status">{{ agent_active }}</div>
+                <div class="tariff-label">Статус</div>
+                <div class="tariff-status">{% if agent.agent_active %}Активен{% else %}Неактивен{% endif %}</div>
             </div>
         </div>
 
@@ -100,16 +91,12 @@
 
             <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
                 Предоставить доступ AI-агенту
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
+                <span class="right-icon"><img src="/common/images/arrow.svg"></span>
             </button>
 
-            <button class="edit-ai-button" onclick="location.href='/chat'">
+            <button class="test-ai-button" onclick="location.href='/chat'">
                 Протестировать AI-агента
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
+                <span class="right-icon"><img src="/chat/images/chat.png"></span>
             </button>
 
             <!-- <button class="ai-skills-button" onclick="location.href='/business/agent/skills'">

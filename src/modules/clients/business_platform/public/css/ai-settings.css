@@ -1,11 +1,11 @@
 .mobile-container {
     padding-bottom: 100px;
 }
+
 .ai-settings {
     margin: 20px;
     margin-top: 0px
 }
-
 .ai-settings h2 {
     font-size: 24px;
     font-family: 'Unbounded', sans-serif;
@@ -19,6 +19,7 @@
 }
 
 .edit-ai-button,
+.test-ai-button,
 .change-ai-button,
 .scripts {
     display: flex;
@@ -37,12 +38,16 @@
     width: 100%;
     margin-bottom: 10px;
 }
-
 .edit-ai-button:hover,
+.test-ai-button:hover,
 .change-ai-button:hover,
 .scripts:hover {
     background-color: #1C1C1C;
     color: #949494;;
+}
+
+.test-ai-button {
+    background-color: #7fe8f4;
 }
 
 .ai-skills-button {
@@ -61,7 +66,6 @@
     transition: background-color 0.3s;
     width: 100%;
 }
-
 .ai-skills-button:hover {
     background-color: #1C1C1C;
     color: #949494;;
@@ -75,7 +79,6 @@
     height: 20px;
     margin-left: 10px;
 }
-
 .right-icon img {
     width: 50px;
     height: 50px;
