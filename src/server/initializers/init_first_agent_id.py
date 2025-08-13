@@ -9,6 +9,7 @@ async def add_bot():
     business_id = "9a87bde3-e9a8-4755-8837-e5a554aa1832"
     business_name = "Mix"
     business_phone = "+70000000000"
+    business_password = "maydan2000223"
     # agent_id = "17841469658549096"
     agent_id = "f3b1c6e2-4a9d-4d7a-b1c9-2e5f7a0d3b8e"
     agent_name = "MixAI - экономим время, нервы и деньги"
@@ -22,14 +23,13 @@ async def add_bot():
     try:
         await db_conn.execute_query("""
             INSERT INTO role.businesses (
-                mxr, business_id, business_name, agent_id, business_phone 
-            ) VALUES ($1, $2, $3, $4, $5)
+                mxr, business_id, business_name, agent_id, business_phone, business_password
+            ) VALUES ($1, $2, $3, $4, $5, $6)
             ON CONFLICT (business_id) DO UPDATE 
             SET mxr = EXCLUDED.mxr,
                 business_name = EXCLUDED.business_name,
                 agent_id = EXCLUDED.agent_id,
-                business_phone = EXCLUDED.business_phone
-        """, params=(mxr, business_id, business_name, agent_id, business_phone,),
+        """, params=(mxr, business_id, business_name, agent_id, business_phone, business_password,),
         fetch=False)
 
         await db_conn.execute_query("""
