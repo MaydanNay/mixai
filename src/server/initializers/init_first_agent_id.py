@@ -26,7 +26,7 @@ async def add_bot():
             ) VALUES ($1, $2, $3, $4, $5)
             ON CONFLICT (business_id) DO UPDATE 
             SET mxr = EXCLUDED.mxr,
-                business_name = EXCLUDED.business_name
+                business_name = EXCLUDED.business_name,
                 agent_id = EXCLUDED.agent_id,
                 business_phone = EXCLUDED.business_phone
         """, params=(mxr, business_id, business_name, agent_id, business_phone,),
