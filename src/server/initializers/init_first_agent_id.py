@@ -28,9 +28,8 @@ async def add_bot():
             ON CONFLICT (business_id) DO UPDATE 
             SET mxr = EXCLUDED.mxr,
                 business_name = EXCLUDED.business_name,
-                agent_id = EXCLUDED.agent_id,
-        """, params=(mxr, business_id, business_name, agent_id, business_phone, business_password,),
-        fetch=False)
+                agent_id = EXCLUDED.agent_id
+        """, params=(mxr, business_id, business_name, agent_id, business_phone, business_password,), fetch=False)
 
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (
@@ -39,8 +38,7 @@ async def add_bot():
             ON CONFLICT (agent_id) DO UPDATE 
             SET agent_id = EXCLUDED.agent_id,
                 crm = EXCLUDED.crm
-        """, params=(business_id, business_name, agent_id, agent_service, agent_name, crm),
-        fetch=False)
+        """, params=(business_id, business_name, agent_id, agent_service, agent_name, crm), fetch=False)
         
         # Выполняем запрос для services.bot_crm
         await db_conn.execute_query("""
@@ -51,8 +49,7 @@ async def add_bot():
             SET crm = EXCLUDED.crm,
                 crm_username = EXCLUDED.crm_username,
                 crm_password = EXCLUDED.crm_password;
-        """, params=(business_id, business_name, agent_id, agent_name, crm, crm_username, crm_password),
-        fetch=False)
+        """, params=(business_id, business_name, agent_id, agent_name, crm, crm_username, crm_password), fetch=False)
 
         # Выполняем запрос для services.bot_telegram_data
         await db_conn.execute_query("""
@@ -62,8 +59,7 @@ async def add_bot():
             ON CONFLICT (agent_id) DO UPDATE
             SET telegram_token = EXCLUDED.telegram_token,
                 telegram_group_id = EXCLUDED.telegram_group_id;
-        """, params=(business_id, business_name, agent_id, telegram_token, telegram_group_id),
-        fetch=False)
+        """, params=(business_id, business_name, agent_id, telegram_token, telegram_group_id), fetch=False)
 
         logging.info("Bot added successfully.")
         return agent_id, crm, crm_username, crm_password
