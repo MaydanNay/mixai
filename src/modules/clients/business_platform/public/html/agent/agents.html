@@ -122,11 +122,10 @@
                         </div>
                         <div class="agent-body">
                             <div class="agent-main">
-                                <h3 class="agent-name">{{ agent.agent_name or "Без имени" }}
-                                    {% if agent.is_main %}
-                                        <span class="main-badge">Главный агент</span>
-                                    {% endif %}
-                                </h3>
+                                <h3 class="agent-name">{{ agent.agent_name or "Без имени" }}</h3>
+                                {% if agent.is_main %}
+                                    <div class="main-badge" aria-hidden="true">Главный агент</div>
+                                {% endif %}
                                 <div class="agent-role">{{ agent.agent_role or "Роль не указана" }}</div>
                             </div>
                             <div class="agent-meta">

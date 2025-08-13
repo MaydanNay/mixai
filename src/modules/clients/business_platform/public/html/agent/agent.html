@@ -104,14 +104,6 @@
                 <div class="tariff-value">{{ agent.agent_name }}</div>
             </div>
             <div class="tariff-field">
-                <div class="tariff-label">Тип агента</div>
-                <div class="tariff-value">{{ agent.agent_role }}</div>
-            </div>
-            <div class="tariff-field">
-                <div class="tariff-label">Стиль агента</div>
-                <div class="tariff-value">{{ agent.agent_style }}</div>
-            </div>
-            <div class="tariff-field">
                 <div class="tariff-label">Статус</div>
                 <div class="tariff-status">
                     <span id="agent-status" class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
@@ -122,6 +114,14 @@
                         {% endif %}
                     </span>
                 </div>
+            </div>
+            <div class="tariff-field">
+                <div class="tariff-label">Тип агента</div>
+                <div class="tariff-value">{{ agent.agent_role }}</div>
+            </div>
+            <div class="tariff-field">
+                <div class="tariff-label">Стиль агента</div>
+                <div class="tariff-value">{{ agent.agent_style }}</div>
             </div>
         </div>
 
@@ -199,7 +199,7 @@
                             statusEl.classList.remove('active');
                             statusEl.classList.add('inactive');
                             statusEl.textContent = 'Неактивен';
-                            disableBtn.innerHTML = 'Включить AI-агента <span class="right-icon" style="color: #22c55e;"><img src="/common/images/selected-account.svg"></span>';
+                            disableBtn.innerHTML = 'Включить AI-агента <span class="right-icon"><img src="/common/images/selected-account.svg"></span>';
                         }
                     } else {
                         showNotification('Не удалось переключить состояние агента');

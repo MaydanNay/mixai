@@ -10,8 +10,6 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
-now = datetime.datetime.now(datetime.timezone.utc)
-
 class ShopAccess(BaseModel):
     access: bool
 
@@ -53,7 +51,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 FROM bots.agent_configs 
                 WHERE business_id = $1
                 ORDER BY created_at ASC
-                LIMIT 1
+                    LIMIT 1
             """, params=(business_id,), fetch=True)
         except Exception as e:
             logging.error(f"Ошибка при выборке agent_configs для business_id={business_id}: {e}", exc_info=True)
@@ -63,11 +61,12 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         try:
             # Создаем AI-агента
+            created_at = datetime.datetime.now(datetime.timezone.utc)
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
-                    business_id, agent_id, agent_role, agent_name, agent_style, is_main)
+                    business_id, agent_id, agent_role, agent_name, agent_style, is_main, created_at)
                 VALUES ($1, $2, $3, $4, $5, $6)
-            """, params=(business_id, agent_id, agent_role, agent_name, agent_style, is_first), fetch=False)
+            """, params=(business_id, agent_id, agent_role, agent_name, agent_style, is_first, created_at), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при вставке / обновлении agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка создания агента")
@@ -208,7 +207,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 FROM bots.agent_configs
                 WHERE business_id = $1
                 ORDER BY 
-                    is_main DESC, created_at DESC
+                    is_main DESC, created_at ASC
             """, params=(business_id,), fetch=True)
         except Exception as e:
             logging.error(f"Ошибка при получении agents для business_id={business_id}: {e}", exc_info=True)
@@ -274,7 +273,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             UPDATE bots.agent_configs 
                 SET agent_active = $3, updated_at = $4
             WHERE business_id = $1 AND agent_id = $2
-        """, params=(business_id, agent_id, new_val, now,), fetch=False)
+        """, params=(business_id, agent_id, new_val, datetime.datetime.now(datetime.timezone.utc)), fetch=False)
 
         return JSONResponse({"ok": True, "agent_id": agent_id, "agent_active": new_val})
 
