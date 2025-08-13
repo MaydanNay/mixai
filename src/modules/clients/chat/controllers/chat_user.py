@@ -1,36 +1,12 @@
-import os
-import re
-import uuid
 import json
 import logging
-import asyncio
-import mimetypes
-from PIL import Image
-from io import BytesIO
-from unidecode import unidecode
-from cryptography.fernet import Fernet
-from datetime import datetime, timezone
-from fastapi.responses import FileResponse, RedirectResponse
-from fastapi import HTTPException, Response, UploadFile, File
-from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, Request
 
 from src.database.db_connection import db_conn
-from src.modules.clients.chat.controllers.conn_manager import manager_chat
-from src.modules.auth.instagram.send_message_instagram import send_message_user
+from src.modules.clients.chat.utils.chat_utils import normalize_attachments
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
-from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
-
-# Создаём все возможные папки раз и навсегда
-BASE_UPLOAD = ".uploads/user/chats"
-for d in SUBDIRS.values():
-    os.makedirs(os.path.join(BASE_UPLOAD, d), exist_ok=True)
-
-# Настройка шифрования
-key = os.getenv("ENCRYPTION_KEY")
-if not key:
-    raise ValueError("ENCRYPTION_KEY не задан")
-cipher = Fernet(key)
 
 async def a(user_id):
     contacts = await db_conn.execute_query('''
@@ -97,20 +73,6 @@ async def a(user_id):
         })
     return ready
 
-async def insert_contacts(user_id: str, contact_id: str, user_response: dict) -> None:
-    try:
-        await db_conn.execute_query('''
-            INSERT INTO chats.contacts(
-                user_id, contact_id, user_response)
-            VALUES 
-                ($1, $2, $3::jsonb)
-            ON CONFLICT (user_id, contact_id) DO UPDATE
-            SET user_response = EXCLUDED.user_response,
-                updated_at = CURRENT_TIMESTAMP
-        ''', params=(user_id, contact_id, user_response))
-    except Exception as e:
-        logging.exception(f"[insert_bot_customers] {e}")
-
 
 def chat_user(mixs_router: APIRouter, templates):
     @mixs_router.get("/api/chats")
@@ -122,6 +84,7 @@ def chat_user(mixs_router: APIRouter, templates):
         ready = await a(user_id)
 
         return ready
+
 
     @mixs_router.get("/chats")
     async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
@@ -146,6 +109,7 @@ def chat_user(mixs_router: APIRouter, templates):
         return templates.TemplateResponse("chats.html", {
             "request": request, "role": role, "chats": ready, "is_owner": is_owner, "is_manager": is_manager, "is_business": is_business
         })
+
 
     @mixs_router.get("/{service}/{contact_id}/messages")
     async def get_history(request: Request, service: str, contact_id: str, current_user: dict = Depends(get_current_entity)):
@@ -199,168 +163,6 @@ def chat_user(mixs_router: APIRouter, templates):
         return {"history": history}
 
 
-    @mixs_router.post("/api/upload_attachment")
-    async def upload_attachment(file: UploadFile = File(...)):
-        ctype = file.content_type
-        if ctype.startswith("image/"):
-            key = "image"
-        elif ctype.startswith("audio/"):
-            key = "audio"
-        elif ctype.startswith("video/"):
-            key = "video"
-        else:
-            key = "file"
-        folder = SUBDIRS[key]
-        upload_dir = os.path.join(BASE_UPLOAD, folder)
-
-        # Проверяем и создаём
-        os.makedirs(upload_dir, exist_ok=True)
-
-        # Проверка размера файла
-        max_size = 100 * 1024 * 1024
-        content = await file.read()
-        if len(content) > max_size:
-            raise HTTPException(status_code=400, detail="Файл слишком большой, максимум 100 МБ")
-        
-        # Генерируем уникальное имя файла
-        ext = os.path.splitext(file.filename)[1].lower()
-        unique_id = uuid.uuid4().hex
-        base_name = sanitize_filename(os.path.splitext(file.filename)[0])
-
-        # По умолчанию сохраняем под оригинальным расширением
-        new_filename = f"{unique_id}_{base_name}{ext}"
-        file_path = os.path.join(upload_dir, new_filename)
-
-        # Сохраняем, конвертируя изображения в JPEG
-        if key == "image" and ext not in (".svg", ".svgz"):
-            try:
-                image = Image.open(BytesIO(content)).convert("RGB")
-                new_filename = f"{unique_id}_{base_name}.jpg"
-                file_path = os.path.join(upload_dir, new_filename)
-                image.save(file_path, "JPEG")
-            except Exception as e:
-                logging.error(f"Ошибка обработки изображения: {e}")
-                with open(file_path, "wb") as f:
-                    f.write(content)
-        else:
-            with open(file_path, "wb") as f:
-                f.write(content)
-
-        # Формируем URL для ответа
-        url = f"https://mxr.kz/uploads/{folder}/{new_filename}"
-
-        return {"url": url}
-
-    @mixs_router.get("/uploads/{folder}/{filename}")
-    async def serve_uploaded(folder: str, filename: str):
-        # Проверяем, что папка разрешена
-        if folder not in SUBDIRS.values():
-            raise HTTPException(status_code=404, detail="Not found")
-        
-        # Собираем путь
-        path = os.path.join(BASE_UPLOAD, folder, filename)
-        if not os.path.exists(path):
-            logging.error(f"Файл не найден: {path}")
-            raise HTTPException(status_code=404, detail="Not found")
-        
-        # Получаем расширение и определяем media_type
-        ext = os.path.splitext(filename)[1].lower()
-
-        # 1) Жёсткая мапа
-        media_type = EXT_TO_MIME.get(ext)
-        if not media_type:
-            media_type, _ = mimetypes.guess_type(filename)
-        if not media_type:
-            media_type = "application/octet-stream"
-
-        if folder == "images":
-            media_type = "image/jpeg"
-
-        return FileResponse(
-            path, 
-            media_type=media_type, 
-            headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
-                "Access-Control-Allow-Origin": "*"
-            }
-        )
-
-    @mixs_router.websocket("/ws/user")
-    async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
-        if not current_user:
-            await websocket.close(code=1008)
-            return
-        
-        contact_id = None
-        user_id = current_user.get("user_id")
-        if not user_id:
-            await websocket.close(code=1008)
-            return 
-        
-        # Регистрируем и запускаем websocket
-        await manager_chat.connect(websocket, user_id)
-        try:
-            while True:
-                data = await websocket.receive_json()
-                message = data.get("message", {})
-                contact_id = data.get("contact_id")
-                if not contact_id or not isinstance(message, dict):
-                    await manager_chat.send_personal_message({"error": "Invalid data"}, user_id)
-                    continue
-
-                message_content = message.get("text_response", "")
-                raw_atts = message.get("attachments", [])
-                attachments = normalize_attachments(raw_atts)
-
-                if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
-                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, user_id)
-                    continue
-
-                user_response = {
-                    "role": "user",
-                    "content": message_content,
-                    "attachments": attachments
-                }
-                user_response_json = json.dumps(user_response, ensure_ascii=False)
-                    
-                await insert_contacts(user_id, contact_id, user_response_json)
-                await db_conn.execute_query('''
-                    INSERT INTO chats.contact_messages 
-                        (user_id, contact_id, user_response)
-                    VALUES 
-                        ($1, $2, $3::jsonb)
-                ''', params=(user_id, contact_id, user_response_json))
-                
-                rows = await db_conn.execute_query('''
-                    SELECT contact_name, service, access_token, phone_id
-                    FROM chats.contacts
-                    WHERE user_id = $1 AND contact_id = $2
-                ''', params=(user_id, contact_id), fetch=True)
-                if not rows:
-                    logging.error(f"Собеседник с contact_id {contact_id} не найден")
-                    continue
-
-                contact_name, service, encrypted_token, phone_number_id = rows[0]
-                access_token = cipher.decrypt(encrypted_token.encode()).decode()
-            
-                message_data = {
-                    "type": "sent_message",
-                    "contact_id": contact_id,
-                    "message": {
-                        "text_response": message_content,
-                        "attachments": attachments
-                    }
-                }
-                await manager_chat.send_personal_message(message_data, user_id)
-        except WebSocketDisconnect as e:
-            logging.info(f"WebSocketDisconnect: {e}")
-        finally:
-            manager_chat.disconnect(websocket, user_id)
-
-
-
-
-
     @mixs_router.post("/api/chats/{contact_id}/clear")
     async def clear_chat_history(request: Request, contact_id: str, current_user: dict = Depends(get_current_entity)):
         if not current_user:
@@ -375,6 +177,7 @@ def chat_user(mixs_router: APIRouter, templates):
         ''', params=(user_id, contact_id))
 
         return {"status": "ok"}
+
 
     @mixs_router.delete("/api/chats/{contact_id}")
     async def delete_chat(request: Request, contact_id: str, current_user: dict = Depends(get_current_entity)):

@@ -1,9 +1,7 @@
-import signal
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from asyncio import subprocess
 
-
+from src.routers.ws_router import ws_router
 from src.routers.crm_router import crm_router
 from src.routers.web_router import web_router
 from src.routers.user_router import user_router
@@ -18,6 +16,9 @@ from src.routers.business_router import business_router
 async def init_routes(app: FastAPI):
     """Инициализация роутеров"""
     
+    # Инициализация websocket
+    app.include_router(ws_router)
+
     # Инициализация crm 
     app.include_router(crm_router)
 

@@ -108,7 +108,7 @@
 
 {% block content %}
     <div class="header">
-        <div class="header-title">Страница: mxr.kz/{{ mxr }}</div>
+        <div class="header-title">mxr.kz/{{ mxr }}</div>
         <div class="header-right">
             <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
                 <img src="/common/images/notification.svg" alt="Уведомления" />
@@ -308,11 +308,14 @@
                     {% endif %}
 
                     <h3 class="content-divider">Добавить контент</h3>
-                    <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.svg');"
-                        data-type="ai" data-title="AI-сотрудник"
-                        onclick="window.location.href='/business/agent'">
-                        <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
-                    </button>
+                    {% if role == 'business' %}
+                        <button class="widget large" style="background-image: url('/mixlink/basic/images/AI-сотрудник.svg');"
+                            data-type="ai" data-title="AI-сотрудник"
+                            onclick="window.location.href='/business/agent'">
+                            <img class="widget-plus" src="/mixlink/basic/images/plus_black.svg" alt="plus">
+                        </button>
+                    {% endif %}
+
                     <div class="widget small" style="background-image: url('/mixlink/basic/images/ссылки.svg');"
                         data-type="link" data-title="Ссылка" 
                         data-content="Описание для виджета 'Ссылка'">

@@ -47,7 +47,7 @@ class ConnectionAgent:
     def disconnect_agent(self, customer_id: str):
         """Удаляет websocket при отключении.
         """
-        key = str(customer_id)
+        key = str(customer_id) 
         self.active_connections.pop(key, None)
 
     async def send_agent_message(self, access_token, customer_id, assistant_text, assistant_image):
@@ -61,12 +61,12 @@ class ConnectionAgent:
     
         try:
             await websocket.send_json({
-            "type": "ai_response",
-            "message": {
-                "text_response": assistant_text or "",
-                "attachments": assistant_image or []
-            },
-            "created_at": datetime.now(timezone.utc).isoformat()
-        })
+                "type": "ai_response",
+                "message": {
+                    "text_response": assistant_text or "",
+                    "attachments": assistant_image or []
+                },
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
         except Exception:
             logging.exception("Ошибка при отправке сообщения агенту %s", customer_id)

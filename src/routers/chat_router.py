@@ -5,6 +5,7 @@ from jinja2 import ChoiceLoader, FileSystemLoader
 from src.modules.clients.chat.controllers.chat import chat
 from src.modules.clients.chat.controllers.chat_user import chat_user
 from src.modules.clients.chat.controllers.chat_agent import chat_agent
+from src.modules.clients.chat.controllers.media_upload import media_upload
 
 mixs_router = APIRouter()
 
@@ -21,3 +22,4 @@ templates_chat.env.loader = ChoiceLoader([
 chat(mixs_router, templates_chat)
 chat_user(mixs_router, templates_chat)
 chat_agent(mixs_router, templates_chat)
+media_upload(mixs_router, templates_chat)

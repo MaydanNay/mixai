@@ -1,0 +1,430 @@
+import os
+import json
+import asyncio
+import logging
+from cryptography.fernet import Fernet
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+
+from src.database.db_connection import db_conn
+from src.modules.auth.waba.waba_send_message import send_whatsapp_message
+from src.modules.clients.chat.controllers.conn_manager import manager_chat
+from src.modules.clients.chat.controllers.conn_manager import ConnectionAgent
+from src.modules.auth.instagram.send_message_instagram import send_message_user
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
+
+from src.database.db_queries_history import insert_bot_customer_messages
+from src.modules.clients.chat.utils.chat_utils import normalize_attachments
+
+# Настройка шифрования
+key = os.getenv("ENCRYPTION_KEY")
+if not key:
+    raise ValueError("ENCRYPTION_KEY не задан")
+cipher = Fernet(key)
+
+async def insert_bot_customers(agent_id: str, customer_id: str, business_response: dict) -> None:
+    try:
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                agent_id, customer_id, business_response)
+            VALUES 
+                ($1, $2, $3::jsonb)
+            ON CONFLICT (agent_id, customer_id) DO UPDATE
+            SET business_response = EXCLUDED.business_response,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(agent_id, customer_id, business_response))
+    except Exception as e:
+        logging.exception(f"[insert_bot_customers] {e}")
+
+async def insert_contacts(user_id: str, contact_id: str, user_response: dict) -> None:
+    try:
+        await db_conn.execute_query('''
+            INSERT INTO chats.contacts(
+                user_id, contact_id, user_response)
+            VALUES 
+                ($1, $2, $3::jsonb)
+            ON CONFLICT (user_id, contact_id) DO UPDATE
+            SET user_response = EXCLUDED.user_response,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(user_id, contact_id, user_response))
+    except Exception as e:
+        logging.exception(f"[insert_bot_customers] {e}")
+
+def ws_socket(ws_router: APIRouter):
+    @ws_router.websocket("/ws/business")
+    async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            await websocket.close(code=1008)
+            return
+        
+        customer_id = None
+        agent_id = current_user.get("agent_id")
+        await manager_chat.connect(websocket, agent_id)
+
+        try:
+            while True:
+                try:
+                    data = await websocket.receive_json()
+                except WebSocketDisconnect as e:
+                    logging.info("WS disconnect: %s", e)
+                    break
+                except Exception as e:
+                    logging.exception("Ошибка чтения JSON в /ws/business: %s", e)
+                    continue
+
+                # ping / pong поддержка
+                if data.get("type") == "ping":
+                    try:
+                        await websocket.send_json({"type": "pong"})
+                    except Exception:
+                        pass
+                    continue
+
+                message = data.get("message", {})
+                customer_id = data.get("customer_id")
+                if not customer_id or not isinstance(message, dict):
+                    await manager_chat.send_personal_message({"error": "Invalid data"}, agent_id)
+                    continue
+
+                message_content = message.get("text_response", "")
+                raw_atts = message.get("attachments", [])
+                attachments = normalize_attachments(raw_atts)
+
+                if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
+                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, agent_id)
+                    continue
+
+                business_response = {
+                    "role": "business",
+                    "content": message_content,
+                    "attachments": attachments
+                }
+                business_response_json = json.dumps(business_response, ensure_ascii=False)
+                
+                try:
+                    # Сохраняем ответ бизнеса
+                    await insert_bot_customers(agent_id, customer_id, business_response_json)
+                    await db_conn.execute_query('''
+                        INSERT INTO bots.bot_customer_messages (
+                            agent_id, customer_id, business_response)
+                        VALUES ($1, $2, $3::jsonb)
+                    ''', params=(agent_id, customer_id, business_response_json))
+                except Exception:
+                    logging.exception("Ошибка записи business_response в БД")
+
+                try:
+                    # Отправляем внешним каналам (Instagram / WhatsApp) если нужно
+                    rows = await db_conn.execute_query('''
+                        SELECT customer_name, service, access_token, phone_id
+                        FROM bots.bot_customers
+                        WHERE agent_id = $1 AND customer_id = $2
+                    ''', params=(agent_id, customer_id), fetch=True)
+                    if not rows:
+                        logging.error(f"Клиент с customer_id {customer_id} не найден")
+                        continue
+
+                    customer_name, service, encrypted_token, phone_number_id = rows[0]
+                    access_token = cipher.decrypt(encrypted_token.encode()).decode()
+                
+                    if service == "instagram":
+                        try:
+                            business_image = [att["url"] for att in attachments if att.get("type") == "image"]
+                            await send_message_user(
+                                access_token=access_token, 
+                                user_id=customer_id, 
+                                assistant_text=message_content, 
+                                assistant_images=business_image
+                            )
+                        except Exception as e:
+                            await manager_chat.send_personal_message({"error": str(e)}, agent_id)
+                            raise
+                    elif service == "whatsapp_business_account":
+                        if message_content and not attachments:
+                            await send_whatsapp_message(
+                                access_token=access_token,
+                                phone_number_id=phone_number_id,
+                                recipient=customer_id,
+                                text=message_content
+                            )
+                        for attachment in attachments:
+                            url = attachment["url"]
+                            file_ext = os.path.splitext(url)[1].lower()
+                            filename = os.path.basename(url)
+                            if file_ext in ['.jpg', '.jpeg', '.png']:
+                                await send_whatsapp_message(
+                                    access_token=access_token,
+                                    phone_number_id=phone_number_id,
+                                    recipient=customer_id,
+                                    image_url=url,
+                                    caption=message_content if message_content else None
+                                )
+                            elif file_ext in ['.mp4', '.3gp']:
+                                await send_whatsapp_message(
+                                    access_token=access_token,
+                                    phone_number_id=phone_number_id,
+                                    recipient=customer_id,
+                                    video_url=url,
+                                    caption=message_content if message_content else None
+                                )
+                            elif file_ext in ['.mp3', '.ogg', '.aac', '.m4a', '.amr', '.opus']:
+                                await send_whatsapp_message(
+                                    access_token=access_token,
+                                    phone_number_id=phone_number_id,
+                                    recipient=customer_id,
+                                    audio_url=url
+                                )
+                            elif file_ext in ['.pdf', '.doc', '.docx', '.txt', '.xlsx', '.xls', '.ppt', '.pptx']:
+                                await send_whatsapp_message(
+                                    access_token=access_token,
+                                    phone_number_id=phone_number_id,
+                                    recipient=customer_id,
+                                    document_url=url,
+                                    filename=filename
+                                )
+                            else:
+                                logging.warning(f"Неподдерживаемый тип файла: {file_ext}")
+                except Exception:
+                    logging.exception("Ошибка отправки в внешний канал")
+                
+                # Уведомляем UI (агента) что сообщение отправлено
+                message_data = {
+                    "type": "sent_message",
+                    "customer_id": customer_id,
+                    "message": {
+                        "text_response": message_content,
+                        "attachments": attachments
+                    }
+                }
+                try:
+                    await manager_chat.send_personal_message(message_data, agent_id)
+                except Exception:
+                    logging.exception("Ошибка при отправке подтверждения агенту")
+        except WebSocketDisconnect as e:
+            logging.info(f"WebSocketDisconnect: {e}")
+        finally:
+            manager_chat.disconnect(websocket, agent_id)
+
+    @ws_router.websocket("/ws/user")
+    async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            await websocket.close(code=1008)
+            return
+        
+        contact_id = None
+        user_id = current_user.get("user_id")
+        if not user_id:
+            await websocket.close(code=1008)
+            return 
+        
+        # Регистрируем и запускаем websocket
+        await manager_chat.connect(websocket, user_id)
+        try:
+            while True:
+                data = await websocket.receive_json()
+                message = data.get("message", {})
+                contact_id = data.get("contact_id")
+                if not contact_id or not isinstance(message, dict):
+                    await manager_chat.send_personal_message({"error": "Invalid data"}, user_id)
+                    continue
+
+                message_content = message.get("text_response", "")
+                raw_atts = message.get("attachments", [])
+                attachments = normalize_attachments(raw_atts)
+
+                if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
+                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, user_id)
+                    continue
+
+                user_response = {
+                    "role": "user",
+                    "content": message_content,
+                    "attachments": attachments
+                }
+                user_response_json = json.dumps(user_response, ensure_ascii=False)
+                    
+                await insert_contacts(user_id, contact_id, user_response_json)
+                await db_conn.execute_query('''
+                    INSERT INTO chats.contact_messages 
+                        (user_id, contact_id, user_response)
+                    VALUES 
+                        ($1, $2, $3::jsonb)
+                ''', params=(user_id, contact_id, user_response_json))
+                
+                rows = await db_conn.execute_query('''
+                    SELECT contact_name, service, access_token, phone_id
+                    FROM chats.contacts
+                    WHERE user_id = $1 AND contact_id = $2
+                ''', params=(user_id, contact_id), fetch=True)
+                if not rows:
+                    logging.error(f"Собеседник с contact_id {contact_id} не найден")
+                    continue
+
+                contact_name, service, encrypted_token, phone_number_id = rows[0]
+                access_token = cipher.decrypt(encrypted_token.encode()).decode()
+            
+                message_data = {
+                    "type": "sent_message",
+                    "contact_id": contact_id,
+                    "message": {
+                        "text_response": message_content,
+                        "attachments": attachments
+                    }
+                }
+                await manager_chat.send_personal_message(message_data, user_id)
+        except WebSocketDisconnect as e:
+            logging.info(f"WebSocketDisconnect: {e}")
+        finally:
+            manager_chat.disconnect(websocket, user_id)
+
+    @ws_router.websocket("/ws/chat")
+    async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
+        _bot_handlers = {}
+        manager = ConnectionAgent()
+        access_token = "1"
+        customer_name = "Maydan"
+        # agent_id = "17841469658549096"
+        # agent_name = "foryouflowers"
+
+        async def get_bot_handler(agent_id: str, access_token: str, manager: ConnectionAgent, customer_name: str) -> UserMessageHandler:
+            if agent_id not in _bot_handlers:
+                handler = UserMessageHandler(
+                    agent_id, 
+                    process_callback = process_callback, 
+                    access_token = access_token, 
+                    channel = "ws", 
+                    manager = manager,
+                    customer_name = customer_name,
+                )
+                await handler.start()
+                _bot_handlers[agent_id] = handler
+            return _bot_handlers[agent_id]
+
+
+        if not current_user:
+            await websocket.close(code=1008)
+            return
+        
+        business_id = current_user.get("business_id")
+        if not business_id:
+            await websocket.close(code=1008)
+            return 
+        
+        business_id = str(business_id)
+        
+        # Берём agent_id из БД
+        result = await db_conn.execute_query("""
+            SELECT agent_id FROM role.businesses 
+            WHERE business_id = $1
+        """, params=(business_id,))
+        if not result or not result[0]["agent_id"]:
+            await websocket.close(code=1008)
+            return
+        
+        agent_id = result[0]["agent_id"]
+        
+        # Регистрируем и запускаем websocket
+        await manager.connect_agent(websocket, business_id)
+
+        try:
+            while True:
+                try:
+                    data = await websocket.receive_json()
+                except WebSocketDisconnect:
+                    break
+                except Exception as e:
+                    logging.exception("Ошибка чтения websocket JSON: %s", e)
+                    continue
+
+                # Обработка служебных типов (ping/pong и т.д.)
+                msg_type = data.get("type")
+                if msg_type == "ping":
+                    try:
+                        await websocket.send_json({"type": "pong"})
+                    except Exception:
+                        pass
+                    continue
+
+                # Поддерживаем старые/разные формы: payload может быть { message: {...} }
+                raw_message = data.get("message") if isinstance(data.get("message"), (dict, str)) else None
+                if raw_message is None:
+                    raw_message = {
+                        "text_response": data.get("text_response") or data.get("content") or "",
+                        "attachments": data.get("attachments", [])
+                    }
+
+                # Нормализуем текст и вложения
+                if isinstance(raw_message, dict):
+                    user_msg = raw_message.get("text_response") or raw_message.get("content") or raw_message.get("text") or ""
+                    attachments = raw_message.get("attachments") or []
+                elif isinstance(raw_message, str):
+                    user_msg = raw_message
+                    attachments = []
+                else:
+                    user_msg = ""
+                    attachments = []
+
+                if not user_msg and not attachments:
+                    continue
+
+                # Нормализуем формат вложений к единому виду
+                try:
+                    attachments = normalize_attachments(attachments)
+                except Exception:
+                    logging.exception("normalize_attachments failed, falling back to raw attachments")
+                    attachments = attachments if isinstance(attachments, list) else []
+
+                # СОХРАНЯЕМ сообщение пользователя в память
+                try:
+                    await insert_bot_customer_messages(
+                        business_id=business_id,
+                        agent_id=agent_id,
+                        service="ws",
+                        customer_id=business_id,
+                        customer_message={"role": "user", "content": user_msg, "attachments": attachments},
+                    )
+                except Exception:
+                    logging.exception("Ошибка сохранения сообщения в историю")
+                
+                # подготовим списки URL изображений (и, при необходимости, других типов)
+                image_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") == "image"]
+                file_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") != "image"]
+
+                logging.info("WS received message for business_id=%s user_msg=%r attachments=%s", business_id, user_msg, {
+                    "images": len(image_urls), "files": len(file_urls)
+                })
+
+                # Отправляем сообщение в обработчик бота
+                try:
+                    bot_handler = await get_bot_handler(agent_id, access_token, manager, customer_name)
+                    await bot_handler.add_message(
+                        user_id = business_id,
+                        user_text_message = user_msg,
+                        user_url_image = image_urls or None,
+                        user_url_files = file_urls or None,
+                        user_message_id = None
+                    )
+                except asyncio.TimeoutError:
+                    try:
+                        await websocket.send_json({"error": "Превышено время ожидания ответа"})
+                    except Exception:
+                        pass
+                    break
+                except Exception as e:
+                    logging.error(f"Ошибка обработки сообщения: {e}", exc_info=True)
+                    try:
+                        await websocket.send_json({"error": "Внутренняя ошибка сервера"})
+                    except Exception:
+                        pass
+        except Exception as e:
+            logging.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
+        finally:
+            try:
+                manager.disconnect_agent(business_id)
+            except Exception:
+                logging.exception("Ошибка при отключении менеджера")
+            try:
+                await websocket.close()
+            except:
+                pass
+
+

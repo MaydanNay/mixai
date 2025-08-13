@@ -1,0 +1,103 @@
+import os
+import uuid
+import logging
+import mimetypes
+from PIL import Image
+from io import BytesIO
+from fastapi import APIRouter
+from fastapi.responses import FileResponse
+from fastapi import HTTPException, UploadFile, File
+
+from src.database.db_connection import db_conn
+from src.modules.clients.chat.controllers.conn_manager import manager_chat
+from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
+from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
+
+# Создаём все возможные папки раз и навсегда
+BASE_UPLOAD = ".uploads/business/chats"
+for d in SUBDIRS.values():
+    os.makedirs(os.path.join(BASE_UPLOAD, d), exist_ok=True)
+
+
+def media_upload(mixs_router: APIRouter, templates):
+    @mixs_router.post("/api/upload_attachment")
+    async def upload_attachment(file: UploadFile = File(...)):
+        ctype = file.content_type or "application/octet-stream"
+        if ctype.startswith("image/"):
+            key = "image"
+        elif ctype.startswith("audio/"):
+            key = "audio"
+        elif ctype.startswith("video/"):
+            key = "video"
+        else:
+            key = "file"
+        folder = SUBDIRS[key]
+        upload_dir = os.path.join(BASE_UPLOAD, folder)
+        os.makedirs(upload_dir, exist_ok=True)
+
+        # Проверка размера файла
+        max_size = 100 * 1024 * 1024
+        content = await file.read()
+        if len(content) > max_size:
+            raise HTTPException(status_code=400, detail="Файл слишком большой, максимум 100 МБ")
+        
+        # Генерируем уникальное имя файла
+        unique_id = uuid.uuid4().hex
+        base_name = sanitize_filename(os.path.splitext(file.filename)[0])
+        ext = os.path.splitext(file.filename)[1].lower() or ""
+        new_filename = f"{unique_id}_{base_name}{ext or ''}"
+        file_path = os.path.join(upload_dir, new_filename)
+
+        # Сохраняем, конвертируя изображения в JPEG
+        if key == "image" and ext not in (".svg", ".svgz"):
+            try:
+                image = Image.open(BytesIO(content)).convert("RGB")
+                new_filename = f"{unique_id}_{base_name}.jpg"
+                file_path = os.path.join(upload_dir, new_filename)
+                image.save(file_path, "JPEG")
+            except Exception as e:
+                logging.error(f"Ошибка обработки изображения: {e}")
+                with open(file_path, "wb") as f:
+                    f.write(content)
+        else:
+            with open(file_path, "wb") as f:
+                f.write(content)
+
+        # Формируем URL для ответа
+        url = f"https://mxr.kz/uploads/{folder}/{new_filename}"
+
+        return {"url": url}
+
+    @mixs_router.get("/uploads/{folder}/{filename}")
+    async def serve_uploaded(folder: str, filename: str):
+        # Проверяем, что папка разрешена
+        if folder not in SUBDIRS.values():
+            raise HTTPException(status_code=404, detail="Not found")
+        
+        # Собираем путь
+        path = os.path.join(BASE_UPLOAD, folder, filename)
+        if not os.path.exists(path):
+            logging.error(f"Файл не найден: {path}")
+            raise HTTPException(status_code=404, detail="Not found")
+        
+        # Получаем расширение и определяем media_type
+        ext = os.path.splitext(filename)[1].lower()
+
+        # 1) Жёсткая мапа
+        media_type = EXT_TO_MIME.get(ext)
+        if not media_type:
+            media_type, _ = mimetypes.guess_type(filename)
+        if not media_type:
+            media_type = "application/octet-stream"
+
+        if folder == "images":
+            media_type = "image/jpeg"
+
+        return FileResponse(
+            path, 
+            media_type=media_type, 
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Access-Control-Allow-Origin": "*"
+            }
+        )
