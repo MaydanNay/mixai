@@ -10,6 +10,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
+now = datetime.datetime.now(datetime.timezone.utc)
+
 class ShopAccess(BaseModel):
     access: bool
 
@@ -244,15 +246,15 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/agents", status_code=303)
 
         agent = rows[0]
-        # Передаём значения в шаблон
+
         return templates.TemplateResponse("agent/agent.html", {
             "request": request,
             "agent_id": agent.get("agent_id"),
             "agent_name": agent.get("agent_name"),
             "agent_role": agent.get("agent_role"),
-            "agent_active": bool(agent.get("agent_active", False)),
+            "agent_active": agent.get("agent_active", False),
             "agent_icon": agent.get("agent_icon"),
-            "is_main": bool(agent.get("is_main", False))
+            "is_main": agent.get("is_main", False)
         })
     
 
@@ -280,7 +282,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             UPDATE bots.agent_configs 
                 SET agent_active = $3, updated_at = $4
             WHERE business_id = $1 AND agent_id = $2
-        """, params=(business_id, agent_id, new_val, datetime.utcnow(),), fetch=False)
+        """, params=(business_id, agent_id, new_val, now,), fetch=False)
 
         return JSONResponse({"ok": True, "agent_id": agent_id, "agent_active": new_val})
 
