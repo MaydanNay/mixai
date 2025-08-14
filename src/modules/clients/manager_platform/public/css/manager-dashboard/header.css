@@ -1,5 +1,4 @@
-/* Шапка (header) */
-.header {
+/* .header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -19,7 +18,7 @@
     .header-right {
         display: flex;
         align-items: center;
-        gap: 10px; /* Отступ между иконкой уведомлений и аватаркой */
+        gap: 10px;
 }
 
 .user-avatar img {
@@ -58,4 +57,4 @@
         width: 70%;
         height: 70%;
         object-fit: contain;
-}
+} */
