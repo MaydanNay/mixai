@@ -166,23 +166,8 @@
                             <input type="text" id="agent_name" name="agent_name" placeholder="Введите имя" required>
                             
                             <input type="hidden" name="agent_role" value="main">
+                            <input type="hidden" name="agent_style" value="">
                            
-                            <label for="bot_style" class="visible-label">Выберите стиль общения</label>
-                            <div class="input-dropdown-style">
-                                <button type="button" id="bot_style_btn" class="dropdown-btn">
-                                    <span class="btn-text">Стиль общения</span>
-                                    <span class="arrow">
-                                        <img src="/common/images/vector.svg" alt="arrow" />
-                                    </span>
-                                </button>
-                                <input type="hidden" id="bot_style" name="agent_style" required>
-                                <ul id="bot_style_list" class="dropdown-list">
-                                    <li data-value="nonformal">Не формальный (на ты)</li>
-                                    <li data-value="formal">Формальный (на вы)</li>
-                                    <li data-value="personal">Персональный (общается также, как и вы)</li>
-                                </ul>
-                            </div>
-
                             <div class="form-buttons">
                                 <button type="submit" class="submit-btn">Создать</button>
                             </div>
@@ -258,7 +243,7 @@
             // открытие меню по клику на "dots" кнопку (menu-btn)
             document.querySelectorAll('.menu-btn').forEach(function(btn){
                 btn.addEventListener('click', function(e){
-                    e.stopPropagation(); // не переходим на страницу агента
+                    e.stopPropagation();
                     const alreadyVisible = menu.classList.contains('show') && activeAgentId === btn.dataset.agentId;
                     if (alreadyVisible) {
                         hideMenu();
@@ -330,107 +315,6 @@
             // если пользователь ресайзит/скроллит — прячем меню
             window.addEventListener('scroll', hideMenu, {passive:true});
             window.addEventListener('resize', hideMenu);
-        });
-    </script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // --- helpers ---
-            const findLiTextByValue = (listEl, value) => {
-                if (!value) return null;
-                const li = listEl.querySelector(`li[data-value="${value}"]`);
-                return li ? li.textContent.trim() : null;
-            };
-
-            // ---------- TYPE dropdown ----------
-            const btnType = document.getElementById('bot_type_btn');
-            const listType = document.getElementById('bot_type_list');
-            const hiddenType = document.getElementById('bot_type');
-            const btnTextType = btnType.querySelector('.btn-text-type');
-            const containerType = document.querySelector('.input-dropdown-type');
-
-            // Инициализация: если в скрытом поле уже есть machine-value - показать текст
-            if (hiddenType.value && hiddenType.value.trim() !== '') {
-                const found = findLiTextByValue(listType, hiddenType.value);
-                if (found) btnTextType.textContent = found;
-                btnType.classList.add('selected');
-            }
-
-            btnType.addEventListener('click', (e) => {
-                e.stopPropagation();
-                containerType.classList.toggle('open');
-            });
-
-            listType.querySelectorAll('li').forEach(li => {
-                li.addEventListener('click', () => {
-                    const value = li.dataset.value;
-                    const text = li.textContent.trim();
-
-                    hiddenType.value = value;
-                    btnTextType.textContent = text;
-                    btnType.classList.add('selected');
-                    containerType.classList.remove('open');
-                });
-            });
-
-            // ---------- STYLE dropdown ----------
-            const btnStyle = document.getElementById('bot_style_btn');
-            const listStyle = document.getElementById('bot_style_list');
-            const hiddenStyle = document.getElementById('bot_style');
-            const btnTextStyle = btnStyle.querySelector('.btn-text');
-            const containerStyle = document.querySelector('.input-dropdown-style');
-
-            // Инициализация: если скрытое поле уже заполнено — попробуем показать полный текст:
-            if (hiddenStyle.value && hiddenStyle.value.trim() !== '') {
-                // hiddenStyle может содержать либо clean-label ("Не формальный"), либо machine-value.
-                // Сначала ищем по machine-value:
-                const byMachine = findLiTextByValue(listStyle, hiddenStyle.value);
-                if (byMachine) {
-                    btnTextStyle.textContent = byMachine;
-                } else {
-                    // иначе показываем то, что есть в hidden (clean label)
-                    btnTextStyle.textContent = hiddenStyle.value;
-                }
-                btnStyle.classList.add('selected');
-            }
-
-            btnStyle.addEventListener('click', (e) => {
-                e.stopPropagation();
-                containerStyle.classList.toggle('open');
-            });
-
-            listStyle.querySelectorAll('li').forEach(li => {
-                li.addEventListener('click', () => {
-                    const machine = li.dataset.value;        // nonformal / formal / personal
-                    const fullText = li.textContent.trim();  // "Не формальный (на ты)"
-
-                    // В кнопке показываем весь display-текст
-                    btnTextStyle.textContent = fullText;
-                    btnStyle.classList.add('selected');
-
-                    // В скрытое поле записываем CLEAN label (без скобок)
-                    const clean = fullText.replace(/\s*\(.*\)\s*/g, '').trim();
-                    hiddenStyle.value = clean; // <-- в БД сохранится "Не формальный" и т.д.
-
-                    // (опционально) если нужна machine-value где-то — можно сохранить в data-атрибут:
-                    hiddenStyle.dataset.machineValue = machine;
-
-                    containerStyle.classList.remove('open');
-                });
-            });
-
-            // Закрываем любой дропдаун кликом вне
-            document.addEventListener('click', (e) => {
-                if (!containerType.contains(e.target)) containerType.classList.remove('open');
-                if (!containerStyle.contains(e.target)) containerStyle.classList.remove('open');
-            });
-
-            // ESC закрытие
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    containerType.classList.remove('open');
-                    containerStyle.classList.remove('open');
-                }
-            });
         });
     </script>
 {% endblock %}
