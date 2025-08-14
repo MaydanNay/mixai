@@ -189,15 +189,11 @@
     <script src="/business/js/openAuthPopup.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function(){
-            // навигация по клику по карточке
             document.querySelectorAll('.agent-item').forEach(function(item){
                 item.addEventListener('click', function(e){
-                    // если клик был на кнопку меню — не переходить
                     if (e.target.closest('.menu-btn')) return;
                     const id = item.dataset.agentId;
-                    if (id) {
-                        window.location.href = '/business/agent/' + id;
-                    }
+                    if (id) window.location.href = '/business/agent/' + id;
                 });
             });
 
@@ -206,7 +202,7 @@
             menu.className = 'agent-menu';
             menu.innerHTML = `
                 <button type="button" class="menu-toggle-btn"></button>
-                <button type="button" class="menu-delete-btn danger">Удалить AI-агента</button>
+                <button type="button" class="menu-delete-btn danger">Удалить</button>
             `;
             document.body.appendChild(menu);
 
@@ -221,7 +217,7 @@
 
                 const toggleBtn = menu.querySelector('.menu-toggle-btn');
                 const isActive = activeStatusEl && activeStatusEl.classList.contains('active');
-                toggleBtn.textContent = isActive ? 'Отключить агента' : 'Включить агента';
+                toggleBtn.textContent = isActive ? 'Отключить' : 'Включить';
 
                 // позиционируем меню рядом с кнопкой
                 const rect = btn.getBoundingClientRect();
