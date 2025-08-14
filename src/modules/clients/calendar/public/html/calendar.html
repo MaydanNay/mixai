@@ -25,9 +25,9 @@
             <button class="notification-button" id="notification-button" onclick="window.location.href='/notifications'">
                 <img src="/common/images/notification.svg" alt="Уведомления" />
             </button>
-            <a class="user-avatar" id="user-avatar" href="{{ '/profile' if role == 'user' else '/business/profile' }}">
-                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Аватарка">
-            </a> 
+            <button type="button" class="menu-button" id="menu-button">
+                <img src="/mixlink/basic/images/settings-logo.svg" alt="Меню"/>
+            </button>
         </div>
     </div>
 
@@ -209,9 +209,6 @@
                 <a class="nav-btn active">
                     <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
                 </a>
-                <!-- <a class="nav-btn" href="/profile">
-                    <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
-                </a> -->
                 <a class="user-avatar" id="user-avatar" href="/profile">
                     <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Аватарка">
                 </a> 
@@ -230,9 +227,6 @@
                 <a class="nav-btn active">
                     <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
                 </a>
-                <!-- <a class="nav-btn" href="/business/profile">
-                    <img src="/mixlink/basic/images/settings-logo.svg" alt="Настройки">
-                </a> -->
                 <a class="user-avatar" id="user-avatar" href="/business/profile">
                     <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Аватарка">
                 </a> 
