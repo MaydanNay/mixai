@@ -120,8 +120,10 @@
                                 <h3 class="agent-name">{{ agent.agent_name or "Без имени" }}</h3>
                                 {% if agent.is_main %}
                                     <div class="main-badge" aria-hidden="true">Главный агент</div>
+                                    <div class="agent-role"></div>
+                                {% else %}
+                                    <div class="agent-role">{{ agent.agent_role or "Роль не указана" }}</div>
                                 {% endif %}
-                                <div class="agent-role">{{ agent.agent_role or "Роль не указана" }}</div>
                             </div>
                             <div class="agent-meta">
                                 <span class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
