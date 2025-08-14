@@ -72,19 +72,19 @@
 /* Оверлей поиска */
 .search-overlay {
     position: absolute;
-    top: 80px; /* Сразу под окном поиска */
+    top: 50px;
     left: 0;
     width: 100%;
-    height: calc(100% - 70px);
+    height: 100%;
     background-color: rgba(0, 0, 0, 0.9);
-    display: none; /* Изначально скрыто */
+    display: none;
     flex-direction: column;
     padding: 100px 10px;
     box-sizing: border-box;
     overflow-y: auto;
     text-align: center;
     border-radius: 10px;
-    z-index: 9; /* Ниже окна поиска */
+    z-index: 9;
 }
 
 .search-overlay:not(.hidden) {
