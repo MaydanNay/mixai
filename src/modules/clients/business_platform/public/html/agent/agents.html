@@ -117,12 +117,12 @@
                         </div>
                         <div class="agent-body">
                             <div class="agent-main">
-                                <h3 class="agent-name">{{ agent.agent_name or "Без имени" }}</h3>
+                                <h3 class="agent-name">{{ agent.agent_name }}</h3>
                                 {% if agent.is_main %}
                                     <div class="main-badge" aria-hidden="true">Главный агент</div>
                                     <div class="agent-role"></div>
                                 {% else %}
-                                    <div class="agent-role">{{ agent.agent_role or "Роль не указана" }}</div>
+                                    <div class="agent-role">{{ agent.agent_role }}</div>
                                 {% endif %}
                             </div>
                             <div class="agent-meta">
@@ -146,6 +146,13 @@
                     <span class="right-icon"><img src="/common/images/arrow.svg"></span>
                 </button>
 
+                <button class="edit-ai-button" onclick="location.href='/business/agent/edit'">
+                    Основные данные
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+
                 <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
                     Знания всех AI-агентов
                     <span class="right-icon"><img src="/common/images/arrow.svg"></span>
@@ -160,7 +167,8 @@
     {% else %}
         <div class="ai-settings">
             <div class="connect-ai">
-                <h2>Сначала создайте главного AI-агента</h2>
+                <h2>Создайте главного AI-агента</h2>
+                <p>Который будет курировать все процессы вашего бизнеса</p>
                 <div id="ai-modal-step4" class="modal">
                     <div id="agent-create" class="modal-content">
                         <form id="ai-style-form" action="/business/agent/create" method="post">

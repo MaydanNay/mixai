@@ -126,7 +126,7 @@
     </div>
 
     <div class="ai-settings">
-        <h2>{{ agent.agent_role }}<br>«{{ agent.agent_name }}»
+        <h2>«{{ agent.agent_name }}»
             {% if agent.is_main %}
                 <span class="main-badge">Главный агент</span>
             {% endif %}
@@ -159,37 +159,37 @@
         </div>
 
         <div class="buttons">
-            <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
-                Знания AI-агента
-                <span class="right-icon"><img src="/common/images/arrow.svg"></span>
-            </button>
-
-            {% if agent.agent_role == "AI-продавец" %}
-                <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
-                    Воронка и скрипты-продаж
+            {% if not agent.agent_role == "Главный агент" %}
+                <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
+                    Знания AI-агента
                     <span class="right-icon"><img src="/common/images/arrow.svg"></span>
                 </button>
-            {% endif %}
 
-            <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
-                Предоставить доступ AI-агенту
-                <span class="right-icon"><img src="/common/images/arrow.svg"></span>
-            </button>
+                {% if agent.agent_role == "AI-продавец" %}
+                    <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
+                        Воронка и скрипты-продаж
+                        <span class="right-icon"><img src="/common/images/arrow.svg"></span>
+                    </button>
+                {% endif %}
 
-            <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
-                Протестировать AI-агента
-                <span class="right-icon"><img src="/common/images/arrow.svg"></span>
-            </button>
+                <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
+                    Предоставить доступ
+                    <span class="right-icon"><img src="/common/images/arrow.svg"></span>
+                </button>
 
-            <!-- <button class="ai-skills-button" onclick="location.href='/business/agent/skills'">
-                Умения
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
-            </button> -->
+                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
+                    Протестировать
+                    <span class="right-icon"><img src="/common/images/arrow.svg"></span>
+                </button>
 
-            <!-- Кнопка Включить / Отключить агента -->
-            {% if not agent.agent_role == "Главный агент" %}
+                <!-- <button class="ai-skills-button" onclick="location.href='/business/agent/skills'">
+                    Умения
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button> -->
+
+                <!-- Кнопка Включить / Отключить агента -->
                 <button type="button" id="toggle-agent-btn" class="toggle-agent {% if agent.agent_active %}disable{% else %}enable{% endif %}" data-agent-id="{{ agent.agent_id }}">
                     {% if agent.agent_active %}
                         Отключить AI-агента
