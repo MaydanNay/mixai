@@ -53,63 +53,44 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         made_main = False
         agent_id = str(uuid.uuid4())
         business_id = str(current_user.get("business_id"))
-
-        # Очистка agent_style
         agent_style = re.sub(r'\s*\(.*\)\s*', '', (agent_style or '')).strip()
+        created_at = datetime.datetime.now(datetime.timezone.utc)
 
+        # 1) Вставляем агента с is_main = FALSE (по умолчанию считаем, что он не основной)
         try:
-            # Проверяем, есть ли уже агенты у бизнеса
-            existing = await db_conn.execute_query("""
-                SELECT agent_id 
-                FROM bots.agent_configs 
-                WHERE business_id = $1
-                ORDER BY created_at ASC
-                LIMIT 1
-            """, params=(business_id,), fetch=True)
-        except Exception as e:
-            logging.error(f"Ошибка при выборке agent_configs для business_id={business_id}: {e}", exc_info=True)
-            raise HTTPException(status_code=500, detail="Ошибка доступа к базе данных")
-        
-        is_first_guess = not bool(existing)
-        
-        # Если это первый агент - принудительно делаем роль "main"
-        role_key = "main" if is_first_guess else agent_role
-        role_label = ROLE_LABELS.get(role_key, role_key)
-
-        try:
-            # Создаем AI-агента
-            created_at = datetime.datetime.now(datetime.timezone.utc)
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
-                    business_id, agent_id, agent_role, agent_name, agent_style, is_main, created_at)
+                    business_id, agent_id, agent_role, agent_name, agent_style, is_main, created_at) 
                 VALUES ($1, $2, $3, $4, $5, $6, $7)
-            """, params=(business_id, agent_id, role_label, agent_name, agent_style, is_first_guess, created_at), fetch=False)
+            """, params=(business_id, agent_id, agent_role, agent_name, agent_style, False, created_at), fetch=False,)
         except Exception as e:
-            logging.error(f"Ошибка при вставке / обновлении agent_configs для business_id={business_id}: {e}", exc_info=True)
+            logging.error(f"Ошибка при вставке agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка создания агента")
-        
+    
         try:
             # Если это первый агент - делаем его primary в role.businesses
             res = await db_conn.execute_query("""
                 UPDATE role.businesses
                     SET agent_id = $2
-                WHERE business_id = $1
+                WHERE business_id = $1 AND agent_id IS NULL
                 RETURNING agent_id
             """, params=(business_id, agent_id,), fetch=True)
             made_main = bool(res)
         except Exception as e:
+            made_main = False
             logging.error(f"Ошибка при обновлении businesses для business_id={business_id}: {e}", exc_info=True)
-    
-        # На всякий случай: сбросить is_main у других (защита от состояния гонки)
+        
+        # 3) Если мы стали main - пометим это в agent_configs и сбросим у остальных
         if made_main:
             try:
+                # Обновляем только что вставленный агент - ставим is_main = TRUE и корректируем роль
                 await db_conn.execute_query("""
                     UPDATE bots.agent_configs
                         SET is_main = TRUE, agent_role = $1
                     WHERE business_id = $2 AND agent_id = $3
-                """, params=(ROLE_LABELS['main'], business_id, agent_id), fetch=False)
+                """, params=(ROLE_LABELS.get('main', 'main'), business_id, agent_id), fetch=False)
 
-                # Защита от несогласованных записей - сбросить is_main у других
+                # Сбрасываем is_main у всех остальных агентов бизнеса (защита от рассинхронизации)
                 await db_conn.execute_query("""
                     UPDATE bots.agent_configs
                         SET is_main = FALSE
@@ -118,6 +99,16 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             except Exception as e:
                 logging.warning(f"Не удалось сбросить is_main у других агентов для business_id={business_id}: {e}")
                 request.session["warning"] = "Агент создан, но не удалось пометить его как основной"
+        else:
+            # если не main — можно явно убедиться, что is_main = FALSE (опционально)
+            try:
+                await db_conn.execute_query("""
+                    UPDATE bots.agent_configs
+                    SET is_main = FALSE
+                    WHERE business_id = $1 AND agent_id = $2
+                """, params=(business_id, agent_id), fetch=False,)
+            except Exception as e:
+                logging.warning(f"Не удалось установить is_main=False для нового агента business_id={business_id}, agent_id={agent_id}: {e}")
 
         request.session["success"] = "AI-агент успешно создан"
         return RedirectResponse("/business/agents", status_code=303)
