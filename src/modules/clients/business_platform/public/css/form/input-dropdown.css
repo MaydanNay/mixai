@@ -63,8 +63,6 @@
     margin: 0;
     z-index: 1000;
 }
-  
-/* опции списка */
 .dropdown-list li {
     padding: 12px 20px;
     color: #CFCFCF;
@@ -77,35 +75,29 @@
     background-color: #252525;
 }
 
-    /* Открытый дропдаун */
-    .input-dropdown.open .dropdown-list,
-    .input-dropdown-type.open .dropdown-list,
-    .input-dropdown-style.open .dropdown-list {
-        display: block;
-    }
-    
-    /* По‑умолчанию список скрыт */
-    .dropdown-list {
-        display: none;
-        /* остальные ваши правила... */
+/* Открытый дропдаун */
+.input-dropdown.open .dropdown-list,
+.input-dropdown-type.open .dropdown-list,
+.input-dropdown-style.open .dropdown-list {
+    display: block;
 }
-
+    
 .arrow img {
     width: 16px;
-    height: 16px; /* можно добавить, чтобы было точно */
-    object-fit: contain; /* на всякий случай */
+    height: 16px;
+    object-fit: contain;
 }
 
 /* по умолчанию текст-плейсхолдер дропдауна (серый) */
 .dropdown-btn .btn-text,
 .dropdown-btn .btn-text-type {
-    color: #5d5d5d; /* начальный цвет */
+    color: #5d5d5d;
 }
 
 /* когда пользователь уже сделал выбор — светлее */
 .dropdown-btn.selected .btn-text,
 .dropdown-btn.selected .btn-text-type {
-    color: #CDCDCD; /* цвет после выбора */
+    color: #CDCDCD;
 }
 
 /* (опционально) стрелка внутри кнопки — тоже делает визуальную подсказку */

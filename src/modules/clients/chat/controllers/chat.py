@@ -41,20 +41,58 @@ async def a(business_id):
         WHERE bc.agent_id = $1::uuid
         ORDER BY lm.created_at DESC
     ''', params=(business_id,), fetch=True)
-    
     # logging.info(f"[chat_get] customers: {customers}")
 
     ready = []
+    
     for customer in customers:
-        if customer["message"]:
-            try:
-                msg = json.loads(customer["message"])
-            except json.JSONDecodeError:
-                msg = {"content": customer["message"]}
-        else:
-            msg = {"content": ""}
+        raw_msg = customer.get("message")
 
-        text = msg.get("content", "") or ""
+        # Нормализация: raw_msg может быть str (JSON), dict, list или None
+        parsed = None
+        if raw_msg is None:
+            parsed = None
+        elif isinstance(raw_msg, (dict, list)):
+            parsed = raw_msg
+        else:
+            # raw_msg — скорее всего строка
+            try:
+                parsed = json.loads(raw_msg)
+            except Exception:
+                # не-JSON — оставим как есть (строка)
+                parsed = raw_msg
+
+        # Приводим parsed к dict (msg)
+        if parsed is None:
+            msg = {"content": ""}
+        elif isinstance(parsed, dict):
+            msg = parsed
+        elif isinstance(parsed, list):
+            # Если список объектов — возьмём первый словарь с контентом, иначе склеим примитивы
+            first_dict = next((it for it in parsed if isinstance(it, dict)), None)
+            if first_dict is not None:
+                msg = first_dict
+            else:
+                # склеиваем элементы в одну строку
+                msg = {"content": " ".join(str(it) for it in parsed if it is not None)}
+        else:
+            # примитив (int/str)
+            msg = {"content": str(parsed)}
+
+
+
+        # if customer["message"]:
+        #     try:
+        #         msg = json.loads(customer["message"])
+        #     except json.JSONDecodeError:
+        #         msg = {"content": customer["message"]}
+        # else:
+        #     msg = {"content": ""}
+
+        # text = msg.get("content", "") or ""
+        
+        # безопасно вытаскиваем текст и вложения
+        text = (msg.get("content") or "").strip()
 
         # Нормализуем вложения к единому виду [{type, url}, …]
         raw_atts = msg.get("attachments", []) or []
