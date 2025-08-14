@@ -46,7 +46,10 @@ function startHeartbeat() {
 
 function connectWebSocket() {
     const protocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
-    socket = new WebSocket(protocol + location.host + '/ws/chat');
+    // socket = new WebSocket(protocol + location.host + '/ws/chat');
+    const agentId = new URLSearchParams(location.search).get('agent_id');
+    const wsPath = '/ws/chat' + (agentId ? `?agent_id=${encodeURIComponent(agentId)}` : '');
+    socket = new WebSocket(protocol + location.host + wsPath);
 
     socket.onopen = () => {
         console.log("WebSocket открыт");

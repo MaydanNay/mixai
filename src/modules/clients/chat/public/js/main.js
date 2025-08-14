@@ -30,6 +30,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const messageInput = document.getElementById("message-input");
     if (!messageInput) { console.error('message-input not found'); return; }
     
+    const agentId = new URLSearchParams(location.search).get('agent_id') || '';
     const sendBtn = document.querySelector(".send-button");
     const chatApp = document.getElementById("chat-app");
     const customerId = chatApp.dataset.customerId;
@@ -53,7 +54,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     // 1) подтягиваем историю
     try {
-        const res = await fetch(`/chat/history/${customerId}`);
+        const url = `/chat/history/${customerId}` + (agentId ? `?agent_id=${encodeURIComponent(agentId)}` : '');
+        const res = await fetch(url);
         if (res.ok) {
             const history = await res.json();
             const chatMessages = document.getElementById("chat-messages");

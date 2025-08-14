@@ -311,17 +311,48 @@ def ws_socket(ws_router: APIRouter):
         
         business_id = str(business_id)
         
-        # Берём agent_id из БД
-        result = await db_conn.execute_query("""
-            SELECT agent_id FROM role.businesses 
-            WHERE business_id = $1
-        """, params=(business_id,))
-        if not result or not result[0]["agent_id"]:
-            await websocket.close(code=1008)
-            return
+        # # Берём agent_id из БД
+        # result = await db_conn.execute_query("""
+        #     SELECT agent_id FROM role.businesses 
+        #     WHERE business_id = $1
+        # """, params=(business_id,))
+        # if not result or not result[0]["agent_id"]:
+        #     await websocket.close(code=1008)
+        #     return
         
-        agent_id = result[0]["agent_id"]
+        # agent_id = result[0]["agent_id"]
         
+        agent_id = None
+        try:
+            # FastAPI WebSocket имеет атрибут query_params
+            qp = websocket.query_params
+            if 'agent_id' in qp and qp['agent_id']:
+                candidate = str(qp['agent_id'])
+                # проверяем, что агент принадлежит бизнесу (без доверия к клиенту)
+                row = await db_conn.execute_query("""
+                    SELECT agent_id FROM role.business_agents
+                    WHERE business_id = $1 AND agent_id = $2
+                """, params=(business_id, candidate))
+                if row and row[0].get("agent_id"):
+                    agent_id = row[0]["agent_id"]
+                else:
+                    # агент не принадлежит бизнесу — отклоняем
+                    await websocket.close(code=1008)
+                    return
+        except Exception:
+            logging.exception("Ошибка при чтении agent_id из query params")
+
+        # если agent_id не получили из query — fallback на прежнюю логику (главный агент из таблицы businesses)
+        if not agent_id:
+            result = await db_conn.execute_query("""
+                SELECT agent_id FROM role.businesses 
+                WHERE business_id = $1
+            """, params=(business_id,))
+            if not result or not result[0]["agent_id"]:
+                await websocket.close(code=1008)
+                return
+            agent_id = result[0]["agent_id"]
+
         # Регистрируем и запускаем websocket
         await manager.connect_agent(websocket, business_id)
 

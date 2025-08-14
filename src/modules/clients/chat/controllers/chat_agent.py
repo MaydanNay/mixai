@@ -1,8 +1,8 @@
 import json
 import logging
 from fastapi import HTTPException
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Request
-from datetime import datetime as _dt, timezone as _tz
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
@@ -67,7 +67,9 @@ def chat_agent(mixs_router: APIRouter, templates):
 
 
     @mixs_router.get("/chat/history/{customer_id}")
-    async def get_history(request: Request, customer_id: str, current_user: dict = Depends(get_current_entity)):
+    async def get_history(
+        request: Request, customer_id: str, agent_id: str = None, current_user: dict = Depends(get_current_entity)
+    ):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
@@ -76,14 +78,25 @@ def chat_agent(mixs_router: APIRouter, templates):
         if str(business_id) != str(customer_id):
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
-        # Получаем agent_id
-        row = await db_conn.execute_query("""
-            SELECT agent_id FROM role.businesses 
-            WHERE business_id = $1
-        """, params=(business_id,))
-        if not row or not row[0]["agent_id"]:
-            raise HTTPException(404, "Agent not found")
-        agent_id = row[0]["agent_id"]
+        # если пришёл agent_id — проверяем право владения
+        if agent_id:
+            row = await db_conn.execute_query("""
+                SELECT agent_id FROM role.business_agents
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, agent_id))
+            if not row:
+                raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
+        else:
+            # fallback: брать главный агент
+
+            # Получаем agent_id
+            row = await db_conn.execute_query("""
+                SELECT agent_id FROM role.businesses 
+                WHERE business_id = $1
+            """, params=(business_id,))
+            if not row or not row[0]["agent_id"]:
+                raise HTTPException(404, "Agent not found")
+            agent_id = row[0]["agent_id"]
 
         # Читаем историю из БД
         messages = []
@@ -92,23 +105,23 @@ def chat_agent(mixs_router: APIRouter, templates):
         for r in rows:
             created_at_raw = r.get("created_at")
             created_dt = None
-            if isinstance(created_at_raw, _dt):
+            if isinstance(created_at_raw, datetime):
                 created_dt = created_at_raw
             elif isinstance(created_at_raw, str):
                 try:
-                    created_dt = _dt.fromisoformat(created_at_raw)
+                    created_dt = datetime.fromisoformat(created_at_raw)
                 except Exception:
                     try:
-                        created_dt = _dt.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f%z")
+                        created_dt = datetime.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f%z")
                     except Exception:
                         try:
-                            created_dt = _dt.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f")
+                            created_dt = datetime.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f")
                         except Exception:
                             created_dt = None
 
             # Сделаем datetime aware (если он существовал, но был naive)
-            if isinstance(created_dt, _dt) and created_dt.tzinfo is None:
-                created_dt = created_dt.replace(tzinfo=_tz.utc)
+            if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
+                created_dt = created_dt.replace(tzinfo=timezone.utc)
 
             # helper to append message item
             def _append(field, default_role):
@@ -117,7 +130,7 @@ def chat_agent(mixs_router: APIRouter, templates):
                     return
                 
                 parsed = _normalize_msg(raw_msg)
-                iso = created_dt.astimezone(_tz.utc).isoformat() if isinstance(created_dt, _dt) else (str(created_at_raw) if created_at_raw else "")
+                iso = created_dt.astimezone(timezone.utc).isoformat() if isinstance(created_dt, datetime) else (str(created_at_raw) if created_at_raw else "")
                 messages.append({
                     "role": parsed.get("role", default_role),
                     "content": parsed.get("content", ""),
@@ -136,11 +149,11 @@ def chat_agent(mixs_router: APIRouter, templates):
         def _sort_key(m):
             ca = m.get("created_at") or ""
             if not ca:
-                return _dt.min.replace(tzinfo=_tz.utc)
+                return datetime.min.replace(tzinfo=timezone.utc)
             try:
-                return _dt.fromisoformat(ca)
+                return datetime.fromisoformat(ca)
             except Exception:
-                return _dt.min.replace(tzinfo=_tz.utc)
+                return datetime.min.replace(tzinfo=timezone.utc)
 
         messages.sort(key=_sort_key)
 
@@ -148,7 +161,7 @@ def chat_agent(mixs_router: APIRouter, templates):
 
 
     @mixs_router.delete("/chat/history/{customer_id}")
-    async def clear_history(request: Request, customer_id: str, current_user: dict = Depends(get_current_entity)):
+    async def clear_history(request: Request, customer_id: str, agent_id: str = None, current_user: dict = Depends(get_current_entity)):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
@@ -157,15 +170,29 @@ def chat_agent(mixs_router: APIRouter, templates):
         if str(business_id) != str(customer_id):
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
-        # Получаем agent_id
-        result = await db_conn.execute_query("""
-            SELECT agent_id FROM role.businesses 
-            WHERE business_id = $1
-        """, params=(business_id,))
-        if not result or not result[0]["agent_id"]:
-            raise HTTPException(status_code=404, detail="Agent not found")
+        # # Получаем agent_id
+        # result = await db_conn.execute_query("""
+        #     SELECT agent_id FROM role.businesses 
+        #     WHERE business_id = $1
+        # """, params=(business_id,))
+        # if not result or not result[0]["agent_id"]:
+        #     raise HTTPException(status_code=404, detail="Agent not found")
         
-        agent_id = result[0]["agent_id"]
+        # agent_id = result[0]["agent_id"]
+
+        # проверяем agent_id если передан
+        if agent_id:
+            row = await db_conn.execute_query("""
+                SELECT agent_id FROM role.business_agents
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, agent_id))
+            if not row or not row[0].get("agent_id"):
+                raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
+        else:
+            result = await db_conn.execute_query("""SELECT agent_id FROM role.businesses WHERE business_id = $1""", params=(business_id,))
+            if not result or not result[0].get("agent_id"):
+                raise HTTPException(status_code=404, detail="Agent not found")
+            agent_id = result[0]["agent_id"]
 
         # Удаляем из БД
         await delete_bot_customer_history(business_id, agent_id, customer_id)
