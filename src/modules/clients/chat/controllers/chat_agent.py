@@ -81,15 +81,17 @@ def chat_agent(mixs_router: APIRouter, templates):
         # если пришёл agent_id — проверяем право владения
         if agent_id:
             row = await db_conn.execute_query("""
-                SELECT agent_id FROM role.business_agents
+                SELECT agent_id 
+                FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
-            """, params=(business_id, agent_id))
+            """, params=(business_id, agent_id), fetch=True)
             if not row:
                 raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
         else:
             # Получаем главного агента
             row = await db_conn.execute_query("""
-                SELECT agent_id FROM role.businesses 
+                SELECT agent_id 
+                FROM role.businesses 
                 WHERE business_id = $1
             """, params=(business_id,))
             if not row or not row[0]["agent_id"]:
@@ -168,26 +170,21 @@ def chat_agent(mixs_router: APIRouter, templates):
         if str(business_id) != str(customer_id):
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
-        # # Получаем agent_id
-        # result = await db_conn.execute_query("""
-        #     SELECT agent_id FROM role.businesses 
-        #     WHERE business_id = $1
-        # """, params=(business_id,))
-        # if not result or not result[0]["agent_id"]:
-        #     raise HTTPException(status_code=404, detail="Agent not found")
-        
-        # agent_id = result[0]["agent_id"]
-
-        # проверяем agent_id если передан
+        # Проверяем agent_id если передан
         if agent_id:
             row = await db_conn.execute_query("""
-                SELECT agent_id FROM role.business_agents
+                SELECT agent_id 
+                FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
             """, params=(business_id, agent_id))
             if not row or not row[0].get("agent_id"):
                 raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
         else:
-            result = await db_conn.execute_query("""SELECT agent_id FROM role.businesses WHERE business_id = $1""", params=(business_id,))
+            result = await db_conn.execute_query("""
+                SELECT agent_id 
+                FROM role.businesses 
+                WHERE business_id = $1
+            """, params=(business_id,))
             if not result or not result[0].get("agent_id"):
                 raise HTTPException(status_code=404, detail="Agent not found")
             agent_id = result[0]["agent_id"]

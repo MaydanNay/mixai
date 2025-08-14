@@ -308,24 +308,13 @@ def ws_socket(ws_router: APIRouter):
             await websocket.close(code=1008)
             return 
         
+        agent_id = None
         access_token = "1"
         customer_name = "Maydan"
         # agent_id = "17841469658549096"
         # agent_name = "foryouflowers"
         business_id = str(business_id)
         
-        # # Берём agent_id из БД
-        # result = await db_conn.execute_query("""
-        #     SELECT agent_id FROM role.businesses 
-        #     WHERE business_id = $1
-        # """, params=(business_id,))
-        # if not result or not result[0]["agent_id"]:
-        #     await websocket.close(code=1008)
-        #     return
-        
-        # agent_id = result[0]["agent_id"]
-        
-        agent_id = None
         try:
             qp = websocket.query_params
             candidate = qp.get('agent_id')
@@ -337,7 +326,8 @@ def ws_socket(ws_router: APIRouter):
                     return
                 # проверяем, что агент принадлежит бизнесу
                 row = await db_conn.execute_query("""
-                    SELECT agent_id FROM role.business_agents
+                    SELECT agent_id 
+                    FROM bots.agent_configs
                     WHERE business_id = $1 AND agent_id = $2
                 """, params=(business_id, candidate))
                 if row and row[0].get("agent_id"):
@@ -352,7 +342,8 @@ def ws_socket(ws_router: APIRouter):
         # если agent_id не получили из query — fallback на прежнюю логику (главный агент из таблицы businesses)
         if not agent_id:
             result = await db_conn.execute_query("""
-                SELECT agent_id FROM role.businesses 
+                SELECT agent_id 
+                FROM role.businesses 
                 WHERE business_id = $1
             """, params=(business_id,))
             if not result or not result[0]["agent_id"]:
@@ -361,8 +352,7 @@ def ws_socket(ws_router: APIRouter):
             agent_id = result[0]["agent_id"]
 
         # Регистрируем и запускаем websocket
-        conn_key = f"{business_id}:{agent_id}"
-        await agent_manager.connect_agent(websocket, conn_key)
+        await agent_manager.connect_agent(websocket, business_id)
 
         try:
             while True:
@@ -458,7 +448,7 @@ def ws_socket(ws_router: APIRouter):
             logging.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
             try:
-                agent_manager.disconnect_agent(conn_key)
+                agent_manager.disconnect_agent(business_id)
             except Exception:
                 logging.exception("Ошибка при отключении менеджера")
             try:
