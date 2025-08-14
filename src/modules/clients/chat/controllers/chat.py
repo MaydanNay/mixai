@@ -142,7 +142,7 @@ def chat(mixs_router: APIRouter, templates):
         
         is_owner = bool(current_user.get("mxr"))
         business_id = current_user.get("business_id")
-        agent_id = str(current_user.get("agent_id"))
+        agent_id = current_user.get("agent_id")
 
         ready = await a(agent_id)
 
@@ -288,12 +288,13 @@ def chat(mixs_router: APIRouter, templates):
 
     @mixs_router.delete("/api/chats/{customer_id}")
     async def delete_chat(customer_id: str, agent_id: str = Query(...)):
-        # Удаляем записи в обеих таблицах
+        # Удаляем историю диалога
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customer_messages
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id))
-
+        
+        # Удаляем данные пользователя
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customers
             WHERE agent_id = $1 AND customer_id = $2
