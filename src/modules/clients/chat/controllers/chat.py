@@ -157,8 +157,12 @@ def chat(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
 
         role = current_user.get("role")
-        business_id = current_user.get("business_id")
         agent_id = current_user.get("agent_id")
+        if role != "business" or not agent_id:
+            logging.warning("Unauthorized or missing agent_id for business chats: %s", current_user)
+            return []
+
+        business_id = current_user.get("business_id")
 
         # Определяем, владеет ли этой страницей текущий пользователь
         is_owner = False

@@ -343,8 +343,8 @@
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>
         window.initialChats = "{{ chats | tojson }}";
-        window.role = "{{ role | default('') }}";
-        window.agentId = "{{ agent_id | default('') }}";
+        window.role = "{{ role | tojson }}";
+        window.agentId = "{{ agent_id | tojson }}";
         console.log("initialChats:", window.initialChats, "role:", window.role, "agentId:", window.agentId);
     </script>
     <script type="module" src="/chat/js/chats.js"></script>
