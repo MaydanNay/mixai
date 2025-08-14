@@ -87,9 +87,7 @@ def chat_agent(mixs_router: APIRouter, templates):
             if not row:
                 raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
         else:
-            # fallback: брать главный агент
-
-            # Получаем agent_id
+            # Получаем главного агента
             row = await db_conn.execute_query("""
                 SELECT agent_id FROM role.businesses 
                 WHERE business_id = $1

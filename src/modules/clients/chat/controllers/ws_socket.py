@@ -22,6 +22,27 @@ if not key:
     raise ValueError("ENCRYPTION_KEY не задан")
 cipher = Fernet(key)
 
+_bot_handlers = {}
+_bot_handlers_lock = asyncio.Lock()
+agent_manager = ConnectionAgent()
+
+async def get_bot_handler(agent_id: str, access_token: str, manager: ConnectionAgent, customer_name: str) -> UserMessageHandler:
+    async with _bot_handlers_lock:
+        if agent_id in _bot_handlers:
+            return _bot_handlers[agent_id]
+        
+        handler = UserMessageHandler(
+            agent_id, 
+            process_callback = process_callback, 
+            access_token = access_token, 
+            channel = "ws", 
+            manager = manager,
+            customer_name = customer_name,
+        )
+        await handler.start()
+        _bot_handlers[agent_id] = handler
+        return handler
+
 async def insert_bot_customers(agent_id: str, customer_id: str, business_response: dict) -> None:
     try:
         await db_conn.execute_query('''
@@ -278,28 +299,6 @@ def ws_socket(ws_router: APIRouter):
 
     @ws_router.websocket("/ws/chat")
     async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
-        _bot_handlers = {}
-        manager = ConnectionAgent()
-        access_token = "1"
-        customer_name = "Maydan"
-        # agent_id = "17841469658549096"
-        # agent_name = "foryouflowers"
-
-        async def get_bot_handler(agent_id: str, access_token: str, manager: ConnectionAgent, customer_name: str) -> UserMessageHandler:
-            if agent_id not in _bot_handlers:
-                handler = UserMessageHandler(
-                    agent_id, 
-                    process_callback = process_callback, 
-                    access_token = access_token, 
-                    channel = "ws", 
-                    manager = manager,
-                    customer_name = customer_name,
-                )
-                await handler.start()
-                _bot_handlers[agent_id] = handler
-            return _bot_handlers[agent_id]
-
-
         if not current_user:
             await websocket.close(code=1008)
             return
@@ -309,6 +308,10 @@ def ws_socket(ws_router: APIRouter):
             await websocket.close(code=1008)
             return 
         
+        access_token = "1"
+        customer_name = "Maydan"
+        # agent_id = "17841469658549096"
+        # agent_name = "foryouflowers"
         business_id = str(business_id)
         
         # # Берём agent_id из БД
@@ -324,11 +327,15 @@ def ws_socket(ws_router: APIRouter):
         
         agent_id = None
         try:
-            # FastAPI WebSocket имеет атрибут query_params
             qp = websocket.query_params
-            if 'agent_id' in qp and qp['agent_id']:
-                candidate = str(qp['agent_id'])
-                # проверяем, что агент принадлежит бизнесу (без доверия к клиенту)
+            candidate = qp.get('agent_id')
+            if candidate:
+                candidate = str(candidate)
+                if len(candidate) > 128:
+                    logging.warning("Слишком длинный agent_id: %r", candidate)
+                    await websocket.close(code=1008)
+                    return
+                # проверяем, что агент принадлежит бизнесу
                 row = await db_conn.execute_query("""
                     SELECT agent_id FROM role.business_agents
                     WHERE business_id = $1 AND agent_id = $2
@@ -336,7 +343,7 @@ def ws_socket(ws_router: APIRouter):
                 if row and row[0].get("agent_id"):
                     agent_id = row[0]["agent_id"]
                 else:
-                    # агент не принадлежит бизнесу — отклоняем
+                    logging.warning("Попытка доступа к чужому agent_id=%s business=%s", candidate, business_id)
                     await websocket.close(code=1008)
                     return
         except Exception:
@@ -354,7 +361,8 @@ def ws_socket(ws_router: APIRouter):
             agent_id = result[0]["agent_id"]
 
         # Регистрируем и запускаем websocket
-        await manager.connect_agent(websocket, business_id)
+        conn_key = f"{business_id}:{agent_id}"
+        await agent_manager.connect_agent(websocket, conn_key)
 
         try:
             while True:
@@ -366,7 +374,7 @@ def ws_socket(ws_router: APIRouter):
                     logging.exception("Ошибка чтения websocket JSON: %s", e)
                     continue
 
-                # Обработка служебных типов (ping/pong и т.д.)
+                # Обработка служебных типов
                 msg_type = data.get("type")
                 if msg_type == "ping":
                     try:
@@ -426,7 +434,7 @@ def ws_socket(ws_router: APIRouter):
 
                 # Отправляем сообщение в обработчик бота
                 try:
-                    bot_handler = await get_bot_handler(agent_id, access_token, manager, customer_name)
+                    bot_handler = await get_bot_handler(agent_id, access_token, agent_manager, customer_name)
                     await bot_handler.add_message(
                         user_id = business_id,
                         user_text_message = user_msg,
@@ -450,11 +458,12 @@ def ws_socket(ws_router: APIRouter):
             logging.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
             try:
-                manager.disconnect_agent(business_id)
+                agent_manager.disconnect_agent(conn_key)
             except Exception:
                 logging.exception("Ошибка при отключении менеджера")
             try:
-                await websocket.close()
+                await websocket.close(code=1008)
+                logging.info("WebSocket closed (1008) for business=%s agent=%s", business_id, agent_id)
             except:
                 pass
 
