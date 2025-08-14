@@ -24,8 +24,6 @@ templates.env.loader = ChoiceLoader([
     FileSystemLoader("src/modules/mixlink")
 ])
 
-# prefix="/business"
-
 # Регистрируем маршруты роли business
 business_profile(business_router, templates)
 bussiness_notifications(business_router, templates)

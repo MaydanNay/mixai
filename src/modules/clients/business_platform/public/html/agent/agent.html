@@ -127,6 +127,13 @@
                 <span class="right-icon"><img src="/common/images/arrow.svg"></span>
             </button>
 
+            {% if agent.agent_role == "AI-продавец" %}
+                <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
+                    Воронка и скрипты-продаж
+                    <span class="right-icon"><img src="/common/images/arrow.svg"></span>
+                </button>
+            {% endif %}
+
             <button class="edit-ai-button" onclick="location.href='/business/agent/access'">
                 Предоставить доступ AI-агенту
                 <span class="right-icon"><img src="/common/images/arrow.svg"></span>
@@ -144,7 +151,7 @@
                 </span>
             </button> -->
 
-            <!-- Кнопка Включить/Отключить (стилизована как delete-agent) -->
+            <!-- Кнопка Включить / Отключить агента -->
             <button type="button" id="disable-agent-btn" class="delete-agent" data-agent-id="{{ agent.agent_id }}">
                 {% if agent.agent_active %}
                     Отключить AI-агента
