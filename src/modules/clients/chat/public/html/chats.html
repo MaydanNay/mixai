@@ -341,12 +341,33 @@
 
 {% block extra_js %}
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
-    <script>
-        window.initialChats = "{{ chats | tojson }}";
-        window.role = "{{ role | tojson }}";
-        window.agentId = "{{ agent_id | tojson }}";
+    <!-- <script>
+        window.initialChats = {{ chats | tojson | safe }};
+        window.role = {{ role | tojson }};
+        window.agentId = {{ agent_id | tojson }};
         console.log("initialChats:", window.initialChats, "role:", window.role, "agentId:", window.agentId);
+    </script> -->
+    <script id="initial-data" type="application/json">
+        {{ {'chats': chats, 'role': role, 'agentId': agent_id} | tojson | safe }}
     </script>
+
+    <script>
+        // безопасно считываем данные из JSON-скрипта
+        const __initialDataEl = document.getElementById('initial-data');
+        let __initialData = {};
+        try {
+            __initialData = JSON.parse(__initialDataEl && __initialDataEl.textContent ? __initialDataEl.textContent : '{}');
+        } catch (e) {
+            console.error('Cannot parse initial-data JSON', e);
+            __initialData = {};
+        }
+
+        window.initialChats = Array.isArray(__initialData.chats) ? __initialData.chats : (__initialData.chats ? [__initialData.chats] : []);
+        window.role = __initialData.role || '';
+        window.agentId = __initialData.agentId || '';
+        console.log('initialChats:', window.initialChats, 'role:', window.role, 'agentId:', window.agentId);
+    </script>
+
     <script type="module" src="/chat/js/chats.js"></script>
     <script type="module" src="/chat/js/socket.js"></script>
     <script type="module" src="/chat/js/manualResponse.js"></script>

@@ -1,7 +1,7 @@
 import { iconMap } from '/chat/js/iconMap.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
 import { startTimer, stopTimer, enableManualMode, setTimerPrefix } from '/chat/js/manualResponse.js';
-import { agentId, fetchChats } from '/chat/js/chatList.js';
+import { agentId, fetchChats, role } from '/chat/js/chatList.js';
 
 const mainChatList = document.getElementById('main-chat-list');
 const chatDialog = document.getElementById('chat-dialog');

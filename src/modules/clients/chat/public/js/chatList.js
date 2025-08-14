@@ -5,8 +5,10 @@ const mainChatList = document.getElementById('main-chat-list');
 
 export let chatsData = window.initialChats || [];
 let _socialFilter = 'all';
-export const agentId = window.agentId;
-export const role = window.role || '';
+
+// безопасные дефолты для role/agentId
+export const agentId = (typeof window !== 'undefined' && window.agentId) ? window.agentId : '';
+export const role = (typeof window !== 'undefined' && window.role) ? window.role : '';
 
 export function getSocialFilter() {
     return _socialFilter;
