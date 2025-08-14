@@ -164,7 +164,7 @@ def chat(mixs_router: APIRouter, templates):
         ready = await a(agent_id)
 
         return templates.TemplateResponse("chats.html", {
-            "request": request, "role": role, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
+            "request": request, "role": role, "chats": ready, "agent_id": str(agent_id), "is_owner": is_owner
         })
 
     @mixs_router.post("/api/set_manual_response")
