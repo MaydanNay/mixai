@@ -202,6 +202,16 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         )
 
 
+    @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
+    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
+        """Тарифы"""
+        if not current_user or not current_user.get("business_id"):
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+        
+        return templates.TemplateResponse("agent/agent-tariff.html", {"request": request})
+    
+
     @business_router.get("/business/agent/{agent_id}", response_class=HTMLResponse)
     async def get_agent_page(request: Request, agent_id: str, current_user: dict = Depends(get_current_entity)):
         """Страница конкретного агента (просмотр / переключение активности)"""
@@ -393,20 +403,3 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             raise HTTPException(status_code=404, detail="Business not found")
         
         return JSONResponse(content={"access": payload.access})
-    
-
-
-
-
-
-
-    
-
-    @business_router.get("/business/agent/tariff", response_class=HTMLResponse)
-    async def get_agent_tariff(request: Request, current_user: dict = Depends(get_current_entity)):
-        """Тарифы"""
-        if not current_user or not current_user.get("business_id"):
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-        
-        return templates.TemplateResponse("agent/agent-tariff.html", {"request": request})

@@ -153,6 +153,8 @@ def chat(mixs_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
+        logging.info(agent_id)
+
         role = current_user.get("role")
         agent_id = str(current_user.get("agent_id"))
         if role != "business" or not agent_id:
