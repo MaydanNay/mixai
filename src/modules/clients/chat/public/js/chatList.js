@@ -6,6 +6,7 @@ const mainChatList = document.getElementById('main-chat-list');
 export let chatsData = window.initialChats || [];
 let _socialFilter = 'all';
 export const agentId = window.agentId;
+export const role = window.role || '';
 
 export function getSocialFilter() {
     return _socialFilter;
@@ -55,11 +56,17 @@ export function renderChats() {
     });
 }
 
+function getChatsEndpoint() {
+    if (role === 'business') return '/business/api/chats';
+    return '/api/chats';
+}
+
 // Функция для загрузки свежих данных
 export async function fetchChats() {
     try {
-        const resp = await fetch(`/api/chats?agent_id=${agentId}`);
-        if (!resp.ok) throw new Error("Не удалось получить чаты");
+        const endpoint = getChatsEndpoint();
+        const resp = await fetch(endpoint);
+        if (!resp.ok) throw new Error("Не удалось получить чаты: " + resp.status);
         const data = await resp.json();
         chatsData.length = 0;
         chatsData.push(...data);

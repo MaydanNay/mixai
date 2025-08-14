@@ -25,6 +25,11 @@ export let currentChatId = null;
 export let currentChatService = null;
 export let currentCustomerAvatar = null;
 
+// Получаем префикс маршрута по роли: если роль business — все запросы идут под /business
+function routePrefix() {
+    return (role === 'business') ? '/business' : '';
+}
+
 // Функция кнопки назад в список всех чатов
 export async function backToChatList() {
     await fetchChats();
@@ -70,12 +75,17 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         socialIcon.style.display = 'none';
     }
 
+    const prefix = routePrefix();
+    const query = (role === 'business' && agentId) ? `?agent_id=${encodeURIComponent(agentId)}` : '';
+    const url = `${prefix}/${service}/${customerId}/messages${query}`;
+
     try {
-        const resp = await fetch(`/${service}/${customerId}/messages?agent_id=${agentId}`);
-        if (!resp.ok) throw new Error();
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
         const data = await resp.json();
-        data.history.forEach(msg => appendMessage(msg.message, msg.role, msg.created_at));
+        const history = data.history || [];
+        history.forEach(msg => appendMessage(msg.message, msg.role, msg.created_at));
 
         // Ручной ответ
         if (data.manual_response) {
@@ -117,9 +127,9 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         manualResponseBtn.classList.remove('hidden');
         manualResponseTimer.classList.add('hidden');
         toggleContainer.classList.remove('hidden');
-        throw err;
+        return;
     }
-    enableManualMode(currentChatId, agentId);
+    enableManualMode(currentChatId, (role === 'business') ? agentId : undefined);
 }
 
 // Функция для очистки истории диалога
@@ -127,11 +137,15 @@ export async function clearHistory() {
     if (!currentChatId) return;
     if (!confirm("Очистить историю диалога?")) return;
 
+    const prefix = routePrefix();
+    const query = (role === 'business' && agentId) ? `?agent_id=${encodeURIComponent(agentId)}` : '';
+    const url = `${prefix}/api/chats/${currentChatId}/clear${query}`;
+
     try {
-        const resp = await fetch(`/api/chats/${currentChatId}/clear?agent_id=${agentId}`, {
+        const resp = await fetch(url, {
             method: 'POST'
         });
-        if (!resp.ok) throw new Error();
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         chatMessages.innerHTML = '';
         showNotification("История очищена");
     } catch {
@@ -146,11 +160,15 @@ export async function deleteChat() {
     if (!currentChatId) return;
     if (!confirm("Удалить чат с этим контактом?")) return;
 
+    const prefix = routePrefix();
+    const query = (role === 'business' && agentId) ? `?agent_id=${encodeURIComponent(agentId)}` : '';
+    const url = `${prefix}/api/chats/${currentChatId}${query}`;
+
     try {
-        const resp = await fetch(`/api/chats/${currentChatId}?agent_id=${agentId}`, {
+        const resp = await fetch(url, {
             method: 'DELETE'
         });
-        if (!resp.ok) throw new Error();
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         await backToChatList();
         showNotification("Чат удалён");
     } catch {

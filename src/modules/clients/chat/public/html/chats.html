@@ -40,11 +40,10 @@
             color: #cfcfcf
         }
 
-
         .chat-item.unread {
             border-left: 4px solid #ff5b5b;
-            background-color: #2b2b2b; /* уже есть */
-            font-weight: bold;         /* уже есть */
+            background-color: #2b2b2b;
+            font-weight: bold;
             transition: background-color 0.3s, border-color 0.3s;
         }
         @keyframes pulse {
@@ -105,11 +104,9 @@
             box-sizing: border-box;
             border-bottom: 1px solid #333;
         }
-
         .chat-menu-item:last-child {
             border-bottom: none;
         }
-
         .chat-menu-item:hover {
             background: #292929;
         }
@@ -345,9 +342,10 @@
 {% block extra_js %}
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script>
-        window.initialChats = {{ chats|tojson }};
-        window.agentId = "{{ agent_id }}";
-        console.log("initialChats:", window.initialChats);
+        window.initialChats = "{{ chats | tojson }}";
+        window.role = "{{ role | default('') }}";
+        window.agentId = "{{ agent_id | default('') }}";
+        console.log("initialChats:", window.initialChats, "role:", window.role, "agentId:", window.agentId);
     </script>
     <script type="module" src="/chat/js/chats.js"></script>
     <script type="module" src="/chat/js/socket.js"></script>

@@ -19,7 +19,6 @@ const chatMenuButton = document.getElementById('chatMenuButton');
 const chatMenu = document.getElementById('chatMenu');
 const chatMessages = document.getElementById('chat-messages');
 const backButton = document.getElementById('backButton');
-
 const clearHistoryOption = document.getElementById('clearHistoryOption');
 const deleteChatOption = document.getElementById('deleteChatOption');
 
