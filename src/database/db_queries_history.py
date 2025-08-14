@@ -79,10 +79,9 @@ async def insert_bot_customer_messages(
     try:
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
-            INSERT INTO bots.bot_customer_messages 
-                (business_id, agent_id, service, customer_id, customer_message)
-            VALUES 
-                ($1, $2, $3, $4, $5);
+            INSERT INTO bots.bot_customer_messages (
+                business_id, agent_id, service, customer_id, customer_message)
+            VALUES ($1, $2, $3, $4, $5);
         ''', params=(business_id, agent_id, service, customer_id, customer_message_json))
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customer_messages] Ошибка сериализации JSON: {e}")
@@ -109,12 +108,10 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
                     r[field] = json.dumps(norm, ensure_ascii=False)
                 except Exception as e:
                     logging.exception("[get_bot_customer_messages] normalize error for %s: %s", field, e)
-                    # на всякий случай — сохраняем как пустой объект
                     r[field] = json.dumps({"role": "assistant", "content": ""}, ensure_ascii=False)
             out.append(r)
 
         return out or []
-        # return [dict(row) for row in rows] or []
     except Exception as e:
         logging.error(f"[get_bot_customer_messages] Ошибка при чтении из БД: {e}")
         return []

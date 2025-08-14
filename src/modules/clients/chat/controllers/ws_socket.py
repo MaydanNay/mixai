@@ -324,7 +324,8 @@ def ws_socket(ws_router: APIRouter):
                     logging.warning("Слишком длинный agent_id: %r", candidate)
                     await websocket.close(code=1008)
                     return
-                # проверяем, что агент принадлежит бизнесу
+                
+                # Проверяем, что агент принадлежит бизнесу
                 row = await db_conn.execute_query("""
                     SELECT agent_id 
                     FROM bots.agent_configs
@@ -339,7 +340,7 @@ def ws_socket(ws_router: APIRouter):
         except Exception:
             logging.exception("Ошибка при чтении agent_id из query params")
 
-        # если agent_id не получили из query — fallback на прежнюю логику (главный агент из таблицы businesses)
+        # Если agent_id нету - используем главного агента
         if not agent_id:
             result = await db_conn.execute_query("""
                 SELECT agent_id 
@@ -391,19 +392,18 @@ def ws_socket(ws_router: APIRouter):
                 else:
                     user_msg = ""
                     attachments = []
-
                 if not user_msg and not attachments:
                     continue
 
-                # Нормализуем формат вложений к единому виду
                 try:
+                    # Нормализуем формат вложений к единому виду
                     attachments = normalize_attachments(attachments)
                 except Exception:
                     logging.exception("normalize_attachments failed, falling back to raw attachments")
                     attachments = attachments if isinstance(attachments, list) else []
 
-                # СОХРАНЯЕМ сообщение пользователя в память
                 try:
+                    # Сохраняем сообщение пользователя в БД
                     await insert_bot_customer_messages(
                         business_id=business_id,
                         agent_id=agent_id,
@@ -414,16 +414,12 @@ def ws_socket(ws_router: APIRouter):
                 except Exception:
                     logging.exception("Ошибка сохранения сообщения в историю")
                 
-                # подготовим списки URL изображений (и, при необходимости, других типов)
+                # Подготавливаем списки URL изображений и файлов
                 image_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") == "image"]
                 file_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") != "image"]
 
-                logging.info("WS received message for business_id=%s user_msg=%r attachments=%s", business_id, user_msg, {
-                    "images": len(image_urls), "files": len(file_urls)
-                })
-
-                # Отправляем сообщение в обработчик бота
                 try:
+                    # Отправляем сообщение в обработчик AI-агента
                     bot_handler = await get_bot_handler(agent_id, access_token, agent_manager, customer_name)
                     await bot_handler.add_message(
                         user_id = business_id,

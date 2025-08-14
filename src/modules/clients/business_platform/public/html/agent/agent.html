@@ -72,6 +72,51 @@
 
         /* Заголовок: немного уменьшим межстрочный, чтобы кавычки смотрелись аккуратно */
         .ai-settings h2 { line-height: 1.05; margin-bottom: 12px; }
+
+        /* базовый стиль для кнопки-переключателя (не путать с кнопкой удаления) */
+        .toggle-agent {
+            width: 100%;
+            max-width: 383px;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.15s ease, border-color 0.2s;
+        }
+
+        /* состояние: предлагает включить (зелёная) — когда агент в настоящий момент НЕактивен */
+        .toggle-agent.enable {
+            background-color: #16a34a; /* зелёный фон */
+            color: #ffffff;
+            border: 2px solid #16a34a;
+        }
+
+        /* состояние: предлагает отключить (тёмная / красная) — когда агент активен */
+        .toggle-agent.disable {
+            background-color: #101010;
+            color: #953636;
+            border: 2px solid #953636;
+        }
+
+        /* иконка справа — уменьшил размер, чтобы выглядело аккуратно */
+        .toggle-agent .right-icon {
+            margin-left: auto;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .toggle-agent .right-icon img {
+            width: 20px;
+            height: 20px;
+            object-fit: contain;
+        }
     </style>
 {% endblock %}
 
@@ -152,13 +197,14 @@
             </button> -->
 
             <!-- Кнопка Включить / Отключить агента -->
-            <button type="button" id="disable-agent-btn" class="delete-agent" data-agent-id="{{ agent.agent_id }}">
+            <button type="button" id="toggle-agent-btn" class="toggle-agent {% if agent.agent_active %}disable{% else %}enable{% endif %}" data-agent-id="{{ agent.agent_id }}">
                 {% if agent.agent_active %}
                     Отключить AI-агента
+                    <span class="right-icon"><img src="/common/images/logout.svg" alt="logout"></span>
                 {% else %}
                     Включить AI-агента
+                    <span class="right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>
                 {% endif %}
-                <span class="right-icon"><img src="/common/images/logout.svg"></span>
             </button>
 
             <!-- Форма удаления с подтверждением -->
@@ -177,14 +223,14 @@
     <script src="/business/js/openAuthPopup.js"></script>
     <script>
         (function(){
-            const disableBtn = document.getElementById('disable-agent-btn');
+            const btn = document.getElementById('toggle-agent-btn');
             const statusEl = document.getElementById('agent-status');
-            if (!disableBtn || !statusEl) return;
+            if (!btn || !statusEl) return;
 
-            disableBtn.addEventListener('click', async function(e){
+            btn.addEventListener('click', async function(e){
                 e.preventDefault();
-                disableBtn.disabled = true;
-                const id = disableBtn.dataset.agentId;
+                btn.disabled = true;
+                const id = btn.dataset.agentId;
                 try {
                     const resp = await fetch('/business/agent/' + id + '/toggle_active', {
                         method: 'POST',
@@ -194,15 +240,17 @@
                     const data = await resp.json();
                     if (resp.ok && data.ok) {
                         if (data.agent_active) {
-                            statusEl.classList.remove('inactive');
-                            statusEl.classList.add('active');
+                            // Агент теперь активен — показываем кнопку "Отключить" (тёмная/красная)
+                            statusEl.classList.remove('inactive'); statusEl.classList.add('active');
                             statusEl.textContent = 'Активен';
-                            disableBtn.innerHTML = 'Отключить AI-агента <span class="right-icon"><img src="/common/images/logout.svg"></span>';
+                            btn.classList.remove('enable'); btn.classList.add('disable');
+                            btn.innerHTML = 'Отключить AI-агента <span class="right-icon"><img src="/common/images/logout.svg" alt="logout"></span>';
                         } else {
-                            statusEl.classList.remove('active');
-                            statusEl.classList.add('inactive');
+                            // Агент теперь неактивен — показываем кнопку "Включить" (зелёная)
+                            statusEl.classList.remove('active'); statusEl.classList.add('inactive');
                             statusEl.textContent = 'Неактивен';
-                            disableBtn.innerHTML = 'Включить AI-агента <span class="right-icon"><img src="/common/images/selected-account.svg"></span>';
+                            btn.classList.remove('disable'); btn.classList.add('enable');
+                            btn.innerHTML = 'Включить AI-агента <span class="right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>';
                         }
                     } else {
                         showNotification('Не удалось переключить состояние агента');
@@ -211,7 +259,7 @@
                     console.error(err);
                     showNotification('Ошибка сети при переключении агента');
                 } finally {
-                    disableBtn.disabled = false;
+                    btn.disabled = false;
                 }
             });
         })();

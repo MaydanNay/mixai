@@ -36,8 +36,8 @@ class QueriesBotDatabase:
         return [dict(r) for r in rows] or []
 
 
-    async def insert_bot_customer_messages(
-        self, agent_id: str, customer_id: str, assistant_response: Any = None, business_response: Any = None
+    async def insert_bot_customer_messages(self, 
+        agent_id: str, customer_id: str, assistant_response: Any = None, business_response: Any = None
     ) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
@@ -47,10 +47,9 @@ class QueriesBotDatabase:
                 business_response = json.dumps(business_response, ensure_ascii=False)
 
             await self.db.execute_query('''
-                INSERT INTO bots.bot_customer_messages 
-                    (agent_id, customer_id, assistant_response, business_response)
-                VALUES 
-                    ($1, $2, $3::jsonb, $4::jsonb);
+                INSERT INTO bots.bot_customer_messages (
+                    agent_id, customer_id, assistant_response, business_response)
+                VALUES ($1, $2, $3::jsonb, $4::jsonb);
             ''', params=(agent_id, customer_id, assistant_response, business_response))
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
@@ -76,7 +75,8 @@ class QueriesBotDatabase:
         """
         try:
             await self.db.execute_query('''
-                INSERT INTO bots.agent_configs (agent_id, agent_name, agent_service)
+                INSERT INTO bots.agent_configs (
+                    agent_id, agent_name, agent_service)
                 VALUES ($1, $2, $3)
                 ON CONFLICT (agent_id) DO UPDATE SET
                     agent_name = EXCLUDED.agent_name,
