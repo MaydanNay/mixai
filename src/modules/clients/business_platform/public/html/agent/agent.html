@@ -86,6 +86,7 @@
             justify-content: flex-start;
             text-align: left;
             cursor: pointer;
+            margin-bottom: 10px;
             transition: background-color 0.2s ease, transform 0.15s ease, border-color 0.2s;
         }
 
@@ -102,17 +103,7 @@
             color: #953636;
             border: 2px solid #953636;
         }
-
-        /* иконка справа — уменьшил размер, чтобы выглядело аккуратно */
-        .toggle-agent .right-icon {
-            margin-left: auto;
-            width: 28px;
-            height: 28px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .toggle-agent .right-icon img {
+        .toggle-agent .on-right-icon img {
             width: 30px;
             height: 30px;
             object-fit: contain;
@@ -203,7 +194,7 @@
                     <span class="right-icon"><img src="/common/images/logout.svg" alt="logout"></span>
                 {% else %}
                     Включить AI-агента
-                    <span class="right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>
+                    <span class="on-right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>
                 {% endif %}
             </button>
 
