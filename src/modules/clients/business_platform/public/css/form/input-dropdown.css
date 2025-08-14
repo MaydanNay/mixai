@@ -35,12 +35,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0; /* вот это ключевое */
+    flex-shrink: 0;
 }
 .dropdown-btn.selected {
     color: #CFCFCF;
 }
-.dropdown-btn:hover {
+.dropdown-btn:hover,
+.dropdown-btn.selected:hover  {
     background-color: #CFCFCF;
     color: #1C1C1C;
 }  
