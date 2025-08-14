@@ -53,8 +53,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         made_main = False
         agent_id = str(uuid.uuid4())
         business_id = str(current_user.get("business_id"))
-        submitted_role_key = (agent_role or "consultant").strip()
-        submitted_role_label = ROLE_LABELS.get(submitted_role_key, submitted_role_key)
 
         # Очистка agent_style
         agent_style = re.sub(r'\s*\(.*\)\s*', '', (agent_style or '')).strip()
@@ -74,8 +72,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         
         is_first_guess = not bool(existing)
         
-        # Если это первый агент — принудительно делаем роль "main"
-        role_key = "main" if is_first_guess else submitted_role_key
+        # Если это первый агент - принудительно делаем роль "main"
+        role_key = "main" if is_first_guess else agent_role
         role_label = ROLE_LABELS.get(role_key, role_key)
 
         try:
@@ -94,14 +92,13 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             # Если это первый агент - делаем его primary в role.businesses
             res = await db_conn.execute_query("""
                 UPDATE role.businesses
-                    SET agent_id = $1
-                WHERE business_id = $2 AND (agent_id IS NULL OR agent_id = '')
+                    SET agent_id = $2
+                WHERE business_id = $1
                 RETURNING agent_id
-            """, params=(agent_id, business_id), fetch=True)
+            """, params=(business_id, agent_id,), fetch=True)
             made_main = bool(res)
         except Exception as e:
             logging.error(f"Ошибка при обновлении businesses для business_id={business_id}: {e}", exc_info=True)
-            request.session["warning"] = "Агент создан, но не удалось установить его как основной"
     
         # На всякий случай: сбросить is_main у других (защита от состояния гонки)
         if made_main:
