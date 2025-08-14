@@ -103,7 +103,7 @@
             color: #953636;
             border: 2px solid #953636;
         }
-        .toggle-agent .on-right-icon img {
+        .toggle-agent .right-icon img {
             width: 30px;
             height: 30px;
             object-fit: contain;
@@ -126,7 +126,7 @@
     </div>
 
     <div class="ai-settings">
-        <h2>AI-агент «{{ agent.agent_name }}»
+        <h2>{{ agent.agent_role }}<br>«{{ agent.agent_name }}»
             {% if agent.is_main %}
                 <span class="main-badge">Главный агент</span>
             {% endif %}
@@ -195,7 +195,7 @@
                     <span class="right-icon"><img src="/common/images/logout.svg" alt="logout"></span>
                 {% else %}
                     Включить AI-агента
-                    <span class="on-right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>
+                    <span class="right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>
                 {% endif %}
             </button>
 
@@ -242,7 +242,7 @@
                             statusEl.classList.remove('active'); statusEl.classList.add('inactive');
                             statusEl.textContent = 'Неактивен';
                             btn.classList.remove('disable'); btn.classList.add('enable');
-                            btn.innerHTML = 'Включить AI-агента <span class="on-right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>';
+                            btn.innerHTML = 'Включить AI-агента <span class="right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>';
                         }
                     } else {
                         showNotification('Не удалось переключить состояние агента');
