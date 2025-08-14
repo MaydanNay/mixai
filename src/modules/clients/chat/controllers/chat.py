@@ -141,7 +141,7 @@ def chat(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = current_user.get("business_id")
         agent_id = current_user.get("agent_id")
-        agent_id = str(agent_id)
+        # agent_id = agent_id
 
         # Определяем, владеет ли этой страницей текущий пользователь
         is_owner = bool(current_user.get("mxr"))
@@ -197,7 +197,8 @@ def chat(mixs_router: APIRouter, templates):
                 agent_id, customer_id, manual_response, manual_response_expires_at)
             VALUES ($1, $2, $3, $4)
             ON CONFLICT (agent_id, customer_id)
-            DO UPDATE SET manual_response = $3, manual_response_expires_at = $4
+            DO UPDATE 
+                SET manual_response = $3, manual_response_expires_at = $4
         ''', params=(agent_id, customer_id, manual_response, expires_at_dt))
         
         return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
