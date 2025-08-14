@@ -110,76 +110,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         request.session["success"] = "AI-агент успешно создан"
         return RedirectResponse("/business/agents", status_code=303)
 
-
-    @business_router.post("/business/agent/{agent_id}/delete")
-    async def delete_agent(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
-        """Удалить AI-агента"""
-        """Удалить конкретного AI-агента; если удаляем основной — повышаем в статусе самый ранний оставшийся агент"""
-        if not current_user or not current_user.get("business_id"):
-            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
-            return RedirectResponse(url="/business/login", status_code=303)
-
-        agent_id = str(agent_id)
-        business_id = str(current_user["business_id"])
-
-        try:
-            # Убедимся, что агент принадлежит бизнесу
-            row = await db_conn.execute_query("""
-                SELECT agent_id, is_main
-                FROM bots.agent_configs
-                WHERE business_id = $1 AND agent_id = $2
-            """, params=(business_id, agent_id), fetch=True)
-            if not row:
-                request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
-                return RedirectResponse(url="/business/agents", status_code=303)
-
-            was_main = bool(row[0].get("is_main", False))
-
-            # Удаляем все данные агента в bot_configs
-            await db_conn.execute_query("""
-                DELETE FROM bots.agent_configs
-                WHERE business_id = $1 AND agent_id = $2
-            """, params=(business_id, agent_id), fetch=False)
-
-            if was_main:
-                # Находим самый ранний оставшийся агент и делаем его основным
-                new_main = await db_conn.execute_query("""
-                    SELECT agent_id
-                    FROM bots.agent_configs
-                    WHERE business_id = $1
-                    ORDER BY created_at ASC
-                    LIMIT 1
-                """, params=(business_id,), fetch=True)
-
-                if new_main:
-                    new_main_id = new_main[0]["agent_id"]
-                    await db_conn.execute_query("""
-                        UPDATE bots.agent_configs
-                            SET is_main = TRUE
-                        WHERE agent_id = $1
-                    """, params=(new_main_id,), fetch=False)
-
-                    await db_conn.execute_query("""
-                        UPDATE role.businesses
-                            SET agent_id = $1
-                        WHERE business_id = $2
-                    """, params=(new_main_id, business_id), fetch=False)
-                else:
-                    # Агентов больше нет - сбрасываем agent_id в бизнесе
-                    await db_conn.execute_query("""
-                        UPDATE role.businesses
-                            SET agent_id = NULL
-                        WHERE business_id = $1
-                    """, params=(business_id,), fetch=False)
-        except Exception as e:
-            logging.error(f"Ошибка при удалении AI-агента для business_id={business_id}: {e}", exc_info=True)
-            raise HTTPException(status_code=500, detail="Не удалось удалить AI-агента")
-
-        # Сообщение об успешном удалении
-        request.session["success"] = "AI-агент успешно удалён"
-        return RedirectResponse(url="/business/agents", status_code=303)
-
-
     @business_router.get("/business/agent/dashboard", response_class=HTMLResponse)
     async def get_agent_home(request: Request, current_user: dict = Depends(get_current_entity)):
         """Страница агента"""
@@ -285,6 +215,75 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             "request": request, "agent": rows[0]
         })
     
+
+    @business_router.post("/business/agent/{agent_id}/delete")
+    async def delete_agent(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
+        """Удалить AI-агента"""
+        """Удалить конкретного AI-агента; если удаляем основной — повышаем в статусе самый ранний оставшийся агент"""
+        if not current_user or not current_user.get("business_id"):
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        agent_id = str(agent_id)
+        business_id = str(current_user["business_id"])
+
+        try:
+            # Убедимся, что агент принадлежит бизнесу
+            row = await db_conn.execute_query("""
+                SELECT agent_id, is_main
+                FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, agent_id), fetch=True)
+            if not row:
+                request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
+                return RedirectResponse(url="/business/agents", status_code=303)
+
+            was_main = bool(row[0].get("is_main", False))
+
+            # Удаляем все данные агента в bot_configs
+            await db_conn.execute_query("""
+                DELETE FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, agent_id), fetch=False)
+
+            if was_main:
+                # Находим самый ранний оставшийся агент и делаем его основным
+                new_main = await db_conn.execute_query("""
+                    SELECT agent_id
+                    FROM bots.agent_configs
+                    WHERE business_id = $1
+                    ORDER BY created_at ASC
+                    LIMIT 1
+                """, params=(business_id,), fetch=True)
+
+                if new_main:
+                    new_main_id = new_main[0]["agent_id"]
+                    await db_conn.execute_query("""
+                        UPDATE bots.agent_configs
+                            SET is_main = TRUE
+                        WHERE agent_id = $1
+                    """, params=(new_main_id,), fetch=False)
+
+                    await db_conn.execute_query("""
+                        UPDATE role.businesses
+                            SET agent_id = $1
+                        WHERE business_id = $2
+                    """, params=(new_main_id, business_id), fetch=False)
+                else:
+                    # Агентов больше нет - сбрасываем agent_id в бизнесе
+                    await db_conn.execute_query("""
+                        UPDATE role.businesses
+                            SET agent_id = NULL
+                        WHERE business_id = $1
+                    """, params=(business_id,), fetch=False)
+        except Exception as e:
+            logging.error(f"Ошибка при удалении AI-агента для business_id={business_id}: {e}", exc_info=True)
+            raise HTTPException(status_code=500, detail="Не удалось удалить AI-агента")
+
+        # Сообщение об успешном удалении
+        request.session["success"] = "AI-агент успешно удалён"
+        return RedirectResponse(url="/business/agents", status_code=303)
+
 
     @business_router.post("/business/agent/{agent_id}/toggle_active", response_class=JSONResponse)
     async def toggle_agent_active(agent_id: uuid.UUID, request: Request, current_user: dict = Depends(get_current_entity)):

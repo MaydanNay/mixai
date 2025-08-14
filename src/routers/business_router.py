@@ -31,9 +31,9 @@ business_profile(business_router, templates)
 bussiness_notifications(business_router, templates)
 business_update_profile(business_router, templates)
 
-agent(business_router, templates)
 agent_data(business_router, templates)
 agent_instructions(business_router, templates)
+agent(business_router, templates)
 
 connect_crm(business_router, templates)
 social_media(business_router, templates)
