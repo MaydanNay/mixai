@@ -57,8 +57,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         agent_role = ROLE_LABELS.get(agent_role, agent_role)
         created_at = datetime.datetime.now(datetime.timezone.utc)
 
-        # 1) Вставляем агента с is_main = FALSE (по умолчанию считаем, что он не основной)
         try:
+            # 1) Вставляем агента с is_main = FALSE (по умолчанию считаем, что он не основной)
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
                     business_id, agent_id, agent_role, agent_name, agent_style, is_main, created_at) 
