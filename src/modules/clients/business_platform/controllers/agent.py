@@ -4,14 +4,14 @@ import logging
 import datetime
 from pydantic import BaseModel
 from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, HTTPException, Path
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 ROLE_LABELS = {
+    "main": "Главный агент",
     "consultant": "AI-консультант",
     "salesperson": "AI-продавец",
     "marketer": "AI-маркетолог",
@@ -35,6 +35,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             "request": request, "is_owner": is_owner
         })
 
+
     @business_router.post("/business/agent/create")
     async def post_create_agent(
         request: Request,
@@ -48,12 +49,15 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
-        if agent_style:
-            agent_style = re.sub(r'\s*\(.*\)\s*', '', agent_style).strip()
 
+        made_main = False
         agent_id = str(uuid.uuid4())
         business_id = str(current_user.get("business_id"))
+        submitted_role_key = (agent_role or "consultant").strip()
+        submitted_role_label = ROLE_LABELS.get(submitted_role_key, submitted_role_key)
+
+        # Очистка agent_style
+        agent_style = re.sub(r'\s*\(.*\)\s*', '', (agent_style or '')).strip()
 
         try:
             # Проверяем, есть ли уже агенты у бизнеса
@@ -62,43 +66,53 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 FROM bots.agent_configs 
                 WHERE business_id = $1
                 ORDER BY created_at ASC
-                    LIMIT 1
+                LIMIT 1
             """, params=(business_id,), fetch=True)
         except Exception as e:
             logging.error(f"Ошибка при выборке agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка доступа к базе данных")
         
-        is_first = not bool(existing)
+        is_first_guess = not bool(existing)
+        
+        # Если это первый агент — принудительно делаем роль "main"
+        role_key = "main" if is_first_guess else submitted_role_key
+        role_label = ROLE_LABELS.get(role_key, role_key)
 
         try:
             # Создаем AI-агента
-            role_label = ROLE_LABELS.get(agent_role, agent_role)  
             created_at = datetime.datetime.now(datetime.timezone.utc)
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
                     business_id, agent_id, agent_role, agent_name, agent_style, is_main, created_at)
                 VALUES ($1, $2, $3, $4, $5, $6, $7)
-            """, params=(business_id, agent_id, role_label, agent_name, agent_style, is_first, created_at), fetch=False)
+            """, params=(business_id, agent_id, role_label, agent_name, agent_style, is_first_guess, created_at), fetch=False)
         except Exception as e:
             logging.error(f"Ошибка при вставке / обновлении agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка создания агента")
         
-        # Если это первый агент — делаем его primary в role.businesses
-        if is_first:
-            try:
-                # Обновляем таблицу businesses
-                await db_conn.execute_query("""
-                    UPDATE role.businesses
-                        SET agent_id = $1
-                    WHERE business_id = $2;
-                """, params=(agent_id, business_id), fetch=False)
-            except Exception as e:
-                logging.error(f"Ошибка при обновлении businesses для business_id={business_id}: {e}", exc_info=True)
-                request.session["warning"] = "Агент создан, но не удалось установить его как основной"
-        
+        try:
+            # Если это первый агент - делаем его primary в role.businesses
+            res = await db_conn.execute_query("""
+                UPDATE role.businesses
+                    SET agent_id = $1
+                WHERE business_id = $2 AND (agent_id IS NULL OR agent_id = '')
+                RETURNING agent_id
+            """, params=(agent_id, business_id), fetch=True)
+            made_main = bool(res)
+        except Exception as e:
+            logging.error(f"Ошибка при обновлении businesses для business_id={business_id}: {e}", exc_info=True)
+            request.session["warning"] = "Агент создан, но не удалось установить его как основной"
+    
         # На всякий случай: сбросить is_main у других (защита от состояния гонки)
-        if is_first:
+        if made_main:
             try:
+                await db_conn.execute_query("""
+                    UPDATE bots.agent_configs
+                        SET is_main = TRUE, agent_role = $1
+                    WHERE business_id = $2 AND agent_id = $3
+                """, params=(ROLE_LABELS['main'], business_id, agent_id), fetch=False)
+
+                # Защита от несогласованных записей - сбросить is_main у других
                 await db_conn.execute_query("""
                     UPDATE bots.agent_configs
                         SET is_main = FALSE
@@ -106,9 +120,11 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 """, params=(business_id, agent_id), fetch=False)
             except Exception as e:
                 logging.warning(f"Не удалось сбросить is_main у других агентов для business_id={business_id}: {e}")
-                
+                request.session["warning"] = "Агент создан, но не удалось пометить его как основной"
+
         request.session["success"] = "AI-агент успешно создан"
         return RedirectResponse("/business/agents", status_code=303)
+
 
     @business_router.get("/business/agent/dashboard", response_class=HTMLResponse)
     async def get_agent_home(request: Request, current_user: dict = Depends(get_current_entity)):

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/business/css/ai-settings.css">
     <link rel="stylesheet" href="/business/css/connections.css">
     <link rel="stylesheet" href="/business/css/tariff-description.css">
+    <link rel="stylesheet" href="/business/css/form/edit-agent.css">
     <style>
         .agents-container { padding: 16px; }
         .agents-list { display: flex; flex-direction: column; gap: 8px; max-width: 920px; margin-top: 20px; }
@@ -162,18 +163,32 @@
                     <div id="agent-create" class="modal-content">
                         <form id="ai-style-form" action="/business/agent/create" method="post">
                             <label for="agent_name" class="visible-label">Имя</label>
-                            <input type="text" id="agent_name" name="agent_name" required
-                                placeholder="Введите имя" required>
+                            <input type="text" id="agent_name" name="agent_name" placeholder="Введите имя" required>
+                            
+                            <input type="hidden" name="agent_role" value="main">
+                           
+                            <label for="bot_style" class="visible-label">Выберите стиль общения</label>
+                            <div class="input-dropdown-style">
+                                <button type="button" id="bot_style_btn" class="dropdown-btn">
+                                    <span class="btn-text">Стиль общения</span>
+                                    <span class="arrow">
+                                        <img src="/common/images/vector.svg" alt="arrow" />
+                                    </span>
+                                </button>
+                                <input type="hidden" id="bot_style" name="agent_style" required>
+                                <ul id="bot_style_list" class="dropdown-list">
+                                    <li data-value="nonformal">Не формальный (на ты)</li>
+                                    <li data-value="formal">Формальный (на вы)</li>
+                                    <li data-value="personal">Персональный (общается также, как и вы)</li>
+                                </ul>
+                            </div>
+
                             <div class="form-buttons">
                                 <button type="submit" class="submit-btn">Создать</button>
                             </div>
                         </form>
                     </div>
                 </div>
-                <button class="edit-ai-button" onclick="window.location.href='/business/agent/create'">
-                    Подключить
-                    <span class="right-icon"><img src="/common/images/arrow.svg"></span>
-                </button>
             </div>
         </div>
     {% endif %}
@@ -223,14 +238,15 @@
                 let left = rect.left + window.scrollX;
 
                 // если меню выходит за правый край окна — сдвинуть влево
-                const menuWidth = 200; // приблизительно
+                menu.style.visibility = 'hidden';
+                menu.classList.add('show');
+                const menuWidth = menu.offsetWidth || 200;
                 if (left + menuWidth > window.scrollX + window.innerWidth) {
                     left = window.scrollX + window.innerWidth - menuWidth - 12;
                 }
-
                 menu.style.top = top + 'px';
                 menu.style.left = left + 'px';
-                menu.classList.add('show');
+                menu.style.visibility = '';
             }
 
             function hideMenu() {
@@ -262,7 +278,7 @@
                     const resp = await fetch('/business/agent/' + activeAgentId + '/toggle_active', {
                         method: 'POST',
                         credentials: 'same-origin',
-                        headers: {'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest'}
+                        headers: { 'Accept':'application/json', 'X-Requested-With':'XMLHttpRequest' }
                     });
                     const data = await resp.json();
                     if (resp.ok && data.ok) {
@@ -279,11 +295,11 @@
                         }
                         hideMenu();
                     } else {
-                        alert('Не удалось переключить состояние агента');
+                        showNotification('Не удалось переключить состояние агента');
                     }
                 } catch (err) {
                     console.error(err);
-                    alert('Ошибка сети при переключении агента');
+                    showNotification('Ошибка сети при переключении агента');
                 } finally {
                     btn.disabled = false;
                 }
