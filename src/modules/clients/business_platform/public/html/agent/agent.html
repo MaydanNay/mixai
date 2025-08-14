@@ -103,11 +103,12 @@
             color: #953636;
             border: 2px solid #953636;
         }
-        .on-right-icon img {
+        .toggle-agent .on-right-icon img {
             width: 30px;
             height: 30px;
             object-fit: contain;
         }
+
     </style>
 {% endblock %}
 
@@ -181,7 +182,7 @@
             </button>
 
             <!-- <button class="ai-skills-button" onclick="location.href='/business/agent/skills'">
-                Дополнительные умения
+                Умения
                 <span class="right-icon">
                     <img src="/common/images/arrow.svg">
                 </span>
@@ -241,7 +242,7 @@
                             statusEl.classList.remove('active'); statusEl.classList.add('inactive');
                             statusEl.textContent = 'Неактивен';
                             btn.classList.remove('disable'); btn.classList.add('enable');
-                            btn.innerHTML = 'Включить AI-агента <span class="right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>';
+                            btn.innerHTML = 'Включить AI-агента <span class="on-right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>';
                         }
                     } else {
                         showNotification('Не удалось переключить состояние агента');
