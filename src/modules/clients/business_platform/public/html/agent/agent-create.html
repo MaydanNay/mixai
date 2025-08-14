@@ -154,8 +154,8 @@
 
             listStyle.querySelectorAll('li').forEach(li => {
                 li.addEventListener('click', () => {
-                    const machine = li.dataset.value;        // nonformal / formal / personal
-                    const fullText = li.textContent.trim();  // "Не формальный (на ты)"
+                    const machine = li.dataset.value;
+                    const fullText = li.textContent.trim();
 
                     // В кнопке показываем весь display-текст
                     btnTextStyle.textContent = fullText;

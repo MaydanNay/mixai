@@ -141,7 +141,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agents", response_class=HTMLResponse)
-    async def get_agents(request: Request, current_user: dict = Depends(get_current_entity)):
+    async def list_agents(request: Request, current_user: dict = Depends(get_current_entity)):
         """Список всех агентов для текущего бизнеса"""
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
@@ -162,10 +162,15 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             logging.error(f"Ошибка при получении agents для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка получения агентов")
 
+        mapped = []
         agents = rows or []
+        for a in agents:
+            a2 = dict(a)
+            a2['agent_role'] = ROLE_LABELS.get(a2.get('agent_role'), a2.get('agent_role'))
+            mapped.append(a2)
 
         return templates.TemplateResponse("agent/agents.html", {
-            "request": request, "agents": agents, "current_user": current_user,
+            "request": request, "agents": mapped, "current_user": current_user,
         })
 
 
