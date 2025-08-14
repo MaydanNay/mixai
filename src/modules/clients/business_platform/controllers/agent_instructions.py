@@ -13,7 +13,8 @@ from src.modules.auth.auth_mixai.utils.unified_verification import get_current_e
 async def get_business_product(owner_id):
     products_list = []
     row = await db_conn.execute_query("""
-        SELECT products FROM mxr.mixlink
+        SELECT products 
+        FROM mxr.mixlink
         WHERE owner_id = $1
     """, (owner_id,))
     if row is not None:
@@ -188,12 +189,13 @@ async def agent_instruction(business_id, agent_id, cfg):
     INSTRUCTION = "\n\n".join(filter(None, [BASE, BUSINESS_DATA, SCRIPTS]))
     # logging.info(INSTRUCTION)
 
-    # Сохраняем инструкцию агента в БД
     try:
+        # Сохраняем инструкцию агента в БД
         await db_conn.execute_query("""
-            INSERT INTO bots.agent_configs (business_id, agent_id, agent_instructions)
+            INSERT INTO bots.agent_configs (
+                business_id, agent_id, agent_instructions)
             VALUES ($1, $2, $3)
-            ON CONFLICT (business_id, agent_id)
+            ON CONFLICT ON CONSTRAINT agent_configs_business_agent_key
             DO UPDATE 
                 SET agent_instructions = EXCLUDED.agent_instructions;
         """, params=(business_id, agent_id, INSTRUCTION), fetch=False)

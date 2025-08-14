@@ -89,7 +89,9 @@ CREATE_agent_configs_TABLE = '''
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
 
         CONSTRAINT fk_agent_configs_business FOREIGN KEY (business_id)
-            REFERENCES role.businesses(business_id) ON DELETE CASCADE
+            REFERENCES role.businesses(business_id) ON DELETE CASCADE,
+
+        CONSTRAINT agent_configs_business_agent_key UNIQUE (business_id, agent_id)
     );
 '''
 # Индексы: не-unique индекс для быстрого поиска по business_id (и по паре если нужно)
