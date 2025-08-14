@@ -125,7 +125,7 @@
                                     <div class="agent-role">{{ agent.agent_role }}</div>
                                 {% endif %}
                             </div>
-                            {% if agent.is_main %}
+                            {% if not agent.is_main %}
                                 <div class="agent-meta">
                                     <span class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
                                             {% if agent.agent_active %}
