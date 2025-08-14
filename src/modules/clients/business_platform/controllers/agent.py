@@ -11,7 +11,7 @@ from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 ROLE_LABELS = {
-    "main": "Главный агент",
+    "main": "Главный AI-агент",
     "consultant": "AI-консультант",
     "salesperson": "AI-продавец",
     "marketer": "AI-маркетолог",
@@ -54,16 +54,17 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         agent_id = str(uuid.uuid4())
         business_id = current_user.get("business_id")
         agent_style = re.sub(r'\s*\(.*\)\s*', '', (agent_style or '')).strip()
-        agent_role = ROLE_LABELS.get(agent_role, agent_role)
+        agent_role_key = (agent_role or "").strip()
+        agent_role_label = ROLE_LABELS.get(agent_role_key, agent_role_key)
         created_at = datetime.datetime.now(datetime.timezone.utc)
 
         try:
             # 1) Вставляем агента с is_main = FALSE (по умолчанию считаем, что он не основной)
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
-                    business_id, agent_id, agent_role, agent_name, agent_style, is_main, created_at) 
-                VALUES ($1, $2, $3, $4, $5, $6, $7)
-            """, params=(business_id, agent_id, agent_role, agent_name, agent_style, False, created_at), fetch=False,)
+                    business_id, agent_id, agent_role_key, agent_role, agent_name, agent_style, is_main, created_at) 
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            """, params=(business_id, agent_id, agent_role_key, agent_role_label, agent_name, agent_style, False, created_at), fetch=False,)
         except Exception as e:
             logging.error(f"Ошибка при вставке agent_configs для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка создания агента")
@@ -85,11 +86,13 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if made_main:
             try:
                 # Обновляем только что вставленный агент - ставим is_main = TRUE и корректируем роль
+                main_key = 'main'
+                main_label = ROLE_LABELS.get(main_key, main_key)
                 await db_conn.execute_query("""
                     UPDATE bots.agent_configs
-                        SET is_main = TRUE, agent_role = $1
-                    WHERE business_id = $2 AND agent_id = $3
-                """, params=(ROLE_LABELS.get('main', 'main'), business_id, agent_id), fetch=False)
+                        SET is_main = TRUE, agent_role_key = $3, agent_role = $4
+                    WHERE business_id = $1 AND agent_id = $2
+                """, params=(business_id, agent_id, main_key, main_label), fetch=False)
 
                 # Сбрасываем is_main у всех остальных агентов бизнеса (защита от рассинхронизации)
                 await db_conn.execute_query("""
@@ -105,7 +108,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             try:
                 await db_conn.execute_query("""
                     UPDATE bots.agent_configs
-                    SET is_main = FALSE
+                        SET is_main = FALSE
                     WHERE business_id = $1 AND agent_id = $2
                 """, params=(business_id, agent_id), fetch=False,)
             except Exception as e:

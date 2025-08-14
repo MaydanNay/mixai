@@ -66,7 +66,10 @@ CREATE_agent_configs_TABLE = '''
         agent_id UUID NOT NULL PRIMARY KEY,
         agent_name TEXT,
         agent_model TEXT,
+
+        agent_role_key TEXT DEFAULT 'assistant',
         agent_role TEXT DEFAULT 'AI-помощник',
+
         agent_active BOOLEAN DEFAULT TRUE,
         agent_style TEXT,
         agent_icon TEXT DEFAULT '/common/images/mix-logo.png',
