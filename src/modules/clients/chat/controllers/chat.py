@@ -1,6 +1,7 @@
 import os
 import json
 import logging
+import uuid
 from fastapi import HTTPException
 from cryptography.fernet import Fernet
 from datetime import datetime, timezone
@@ -13,6 +14,7 @@ from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
+
 
 async def a(business_id):
     customers = await db_conn.execute_query('''
@@ -90,7 +92,7 @@ async def a(business_id):
         #     msg = {"content": ""}
 
         # text = msg.get("content", "") or ""
-        
+
         # безопасно вытаскиваем текст и вложения
         text = (msg.get("content") or "").strip()
 
@@ -139,7 +141,7 @@ def chat(mixs_router: APIRouter, templates):
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = current_user.get("business_id")
         agent_id = current_user.get("agent_id")
-        agent_id = str(agent_id) if agent_id else None
+        agent_id = str(agent_id)
 
         # Определяем, владеет ли этой страницей текущий пользователь
         is_owner = bool(current_user.get("mxr"))
@@ -169,6 +171,37 @@ def chat(mixs_router: APIRouter, templates):
             "request": request, "role": role, "chats": ready, "agent_id": agent_id, "is_owner": is_owner
         })
 
+    @mixs_router.post("/api/set_manual_response")
+    async def set_manual_response(request: Request):
+        data = await request.json()
+        customer_id = data.get("customer_id")
+        agent_id = data.get("agent_id")
+        manual_response = data.get("manual_response", True)
+        expires_at = data.get("expires_at")
+        
+        if not customer_id or not agent_id:
+            return {"status": "error", "message": "Missing customer_id or agent_id"}
+        
+        if manual_response:
+            if expires_at is not None:
+                if not isinstance(expires_at, (int, float)):
+                    raise HTTPException(status_code=400, detail="expires_at должен быть числом (Unix timestamp)")
+                expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc).replace(tzinfo=None)
+            else:
+                expires_at_dt = None
+        else:
+            expires_at_dt = None
+        
+        await db_conn.execute_query('''
+            INSERT INTO bots.bot_customers(
+                agent_id, customer_id, manual_response, manual_response_expires_at)
+            VALUES ($1, $2, $3, $4)
+            ON CONFLICT (agent_id, customer_id)
+            DO UPDATE SET manual_response = $3, manual_response_expires_at = $4
+        ''', params=(agent_id, customer_id, manual_response, expires_at_dt))
+        
+        return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
+    
     @mixs_router.get("/{service}/{customer_id}/messages")
     async def get_history(service: str, customer_id: str, agent_id: str = Query(...)):
         history = []
@@ -245,37 +278,6 @@ def chat(mixs_router: APIRouter, templates):
         logging.info(f"manual_response: {manual_response}, expires_at: {expires_at}")
         
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
-
-    @mixs_router.post("/api/set_manual_response")
-    async def set_manual_response(request: Request):
-        data = await request.json()
-        customer_id = data.get("customer_id")
-        agent_id = data.get("agent_id")
-        manual_response = data.get("manual_response", True)
-        expires_at = data.get("expires_at")
-        
-        if not customer_id or not agent_id:
-            return {"status": "error", "message": "Missing customer_id or agent_id"}
-        
-        if manual_response:
-            if expires_at is not None:
-                if not isinstance(expires_at, (int, float)):
-                    raise HTTPException(status_code=400, detail="expires_at должен быть числом (Unix timestamp)")
-                expires_at_dt = datetime.fromtimestamp(expires_at, timezone.utc).replace(tzinfo=None)
-            else:
-                expires_at_dt = None
-        else:
-            expires_at_dt = None
-        
-        await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers(
-                agent_id, customer_id, manual_response, manual_response_expires_at)
-            VALUES ($1, $2, $3, $4)
-            ON CONFLICT (agent_id, customer_id)
-            DO UPDATE SET manual_response = $3, manual_response_expires_at = $4
-        ''', params=(agent_id, customer_id, manual_response, expires_at_dt))
-        
-        return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
 
     @mixs_router.post("/api/chats/{customer_id}/clear")
     async def clear_chat_history(customer_id: str, agent_id: str = Query(...)):
