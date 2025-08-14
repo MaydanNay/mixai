@@ -52,8 +52,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         made_main = False
         agent_id = str(uuid.uuid4())
-        business_id = str(current_user.get("business_id"))
+        business_id = current_user.get("business_id")
         agent_style = re.sub(r'\s*\(.*\)\s*', '', (agent_style or '')).strip()
+        agent_role = ROLE_LABELS.get(agent_role, agent_role)
         created_at = datetime.datetime.now(datetime.timezone.utc)
 
         # 1) Вставляем агента с is_main = FALSE (по умолчанию считаем, что он не основной)
