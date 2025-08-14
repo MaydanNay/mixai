@@ -139,9 +139,10 @@ def chat(mixs_router: APIRouter, templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
+        
+        is_owner = bool(current_user.get("mxr"))
         business_id = current_user.get("business_id")
         agent_id = str(current_user.get("agent_id"))
-        is_owner = bool(current_user.get("mxr"))
 
         ready = await a(agent_id)
 
@@ -153,15 +154,12 @@ def chat(mixs_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
-        logging.info(current_user.get("agent_id"))
-
         role = current_user.get("role")
-        agent_id = str(current_user.get("agent_id"))
-        if role != "business" or not agent_id:
-            logging.warning("Unauthorized or missing agent_id for business chats: %s", current_user)
-            return []
-
         is_owner = bool(current_user.get("mxr"))
+        agent_id = str(current_user.get("agent_id"))
+        # if role != "business" or not agent_id:
+        #     logging.warning("Unauthorized or missing agent_id for business chats: %s", current_user)
+        #     return []
 
         ready = await a(agent_id)
 
