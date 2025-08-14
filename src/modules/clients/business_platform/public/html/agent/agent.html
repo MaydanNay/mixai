@@ -167,7 +167,7 @@
                     </button>
                 {% endif %}
 
-                <button class="ai-skills-button" onclick="location.href='/business/agent/skills'">
+                <button class="edit-ai-button" onclick="location.href='/business/agent/skills'">
                     Умения
                     <span class="right-icon">
                         <img src="/common/images/arrow.svg">
@@ -180,7 +180,9 @@
                         <img src="/common/images/arrow.svg">
                     </span>
                 </button>
+            {% endif %}
 
+            {% if not agent.agent_role == "Главный агент" %}
                 <button type="button" id="toggle-agent-btn" class="toggle-agent {% if agent.agent_active %}disable{% else %}enable{% endif %}" data-agent-id="{{ agent.agent_id }}">
                     {% if agent.agent_active %}
                         Отключить AI-агента
