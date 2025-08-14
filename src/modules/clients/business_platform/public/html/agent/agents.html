@@ -157,8 +157,19 @@
     {% else %}
         <div class="ai-settings">
             <div class="connect-ai">
-                <h2>У вас нету подключенных<br>AI-агентов</h2>
-                <p></p>
+                <h2>Сначала создайте главного AI-агента</h2>
+                <div id="ai-modal-step4" class="modal">
+                    <div id="agent-create" class="modal-content">
+                        <form id="ai-style-form" action="/business/agent/create" method="post">
+                            <label for="agent_name" class="visible-label">Имя</label>
+                            <input type="text" id="agent_name" name="agent_name" required
+                                placeholder="Введите имя" required>
+                            <div class="form-buttons">
+                                <button type="submit" class="submit-btn">Создать</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
                 <button class="edit-ai-button" onclick="window.location.href='/business/agent/create'">
                     Подключить
                     <span class="right-icon"><img src="/common/images/arrow.svg"></span>
