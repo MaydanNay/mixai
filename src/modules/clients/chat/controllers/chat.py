@@ -156,7 +156,7 @@ def chat(mixs_router: APIRouter, templates):
 
         role = current_user.get("role")
         is_owner = bool(current_user.get("mxr"))
-        agent_id = str(current_user.get("agent_id"))
+        agent_id = current_user.get("agent_id")
         # if role != "business" or not agent_id:
         #     logging.warning("Unauthorized or missing agent_id for business chats: %s", current_user)
         #     return []
