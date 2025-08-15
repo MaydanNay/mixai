@@ -12,7 +12,7 @@ MAX_QUEUE_SIZE_SEEN = Gauge("bot_max_queue_size_seen", "Max queue size observed 
 def get_metrics_payload():
     return generate_latest(REGISTRY), CONTENT_TYPE_LATEST
 
-def register_metrics_route(router: APIRouter):
+def metrics_router(router: APIRouter):
     """Register /metrics endpoint on given router."""
     @router.get("/metrics")
     async def metrics_endpoint():
