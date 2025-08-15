@@ -34,7 +34,8 @@ def deauth_insta(private_router: APIRouter):
 
         # Удаляет все данные о пользователи из БД
         await db_conn.execute_query("""
-            DELETE * FROM services.instagram_business WHERE auth_instagram_id = $1
+            DELETE * FROM services.instagram_business 
+            WHERE auth_instagram_id = $1
         """, (user_id,))
         logging.info(f"Данные удалены для user_id={user_id}")
 
@@ -58,7 +59,8 @@ def deauth_insta(private_router: APIRouter):
 
         # Удаляет все данные о пользователи из БД
         await db_conn.execute_query("""
-            DELETE * FROM services.instagram_business WHERE auth_instagram_id = $1
+            DELETE * FROM services.instagram_business 
+            WHERE auth_instagram_id = $1
         """, (user_id,))
         logging.info(f"Данные удалены для user_id={user_id}")
         
