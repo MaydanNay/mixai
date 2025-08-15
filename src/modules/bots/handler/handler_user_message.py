@@ -1,7 +1,6 @@
 import time
 import asyncio
 import logging
-from collections import deque
 from tenacity import RetryError
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone, timedelta
@@ -12,199 +11,355 @@ from src.modules.bots.utils.retry import get_processed_message_with_retry
 
 # Тип для пакета пользователя
 UserBatch = Dict[str, Any]
-UserBatchesDict = Dict[str, Dict[str, Any]]
+
+async def is_manual_response(agent_id, customer_id: str) -> bool:
+    rows = await db_conn.execute_query('''
+        SELECT manual_response, manual_response_expires_at
+        FROM bots.bot_customers
+        WHERE agent_id = $1 AND customer_id = $2
+    ''', params=(agent_id, customer_id), fetch=True)
+    if not rows:
+        return False
+
+    row = rows[0]
+    if not row.get("manual_response"):
+        return False
+
+    expires_at = row.get("manual_response_expires_at")
+    if expires_at is None:
+        return True
+
+    # Если пришёл naive datetime - сделаем его aware UTC
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    # Если срок истёк - сбросим и вернём False
+    if datetime.now(timezone.utc) > expires_at:
+        await db_conn.execute_query('''
+            UPDATE bots.bot_customers
+                SET manual_response = FALSE, manual_response_expires_at = NULL
+            WHERE agent_id = $1 AND customer_id = $2
+        ''', params=(agent_id, customer_id))
+        return False
+    
+    return True
 
 class UserMessageHandler:
     def __init__(self, 
-        agent_id: str, 
+        agent_id: str,
+        agent_name: Optional[str] = None,
+        access_token: str = None,
+        channel: str = None,
+        manager: Optional[Any] = None,
+        customer_name: Optional[str] = None,
+        phone_number_id: Optional[str] = None,
+        crm: Optional[str] = None,
+
         process_callback: Optional[Any] = None, 
-        access_token: str = None, 
-        cleanup_timeout: int = 2 * 60, 
-        channel: str = None, 
-        manager: str = None,
-        customer_name: str = None,
-        agent_name: str = None,
-        phone_number_id: str = None
-    ) -> None:
-        self.agent_id: str = agent_id
+        cleanup_timeout: int = 2 * 60,
+        batch_timeout: int = 5,
+        max_concurrent_workers: int = 80,
+        max_queue_size: int = 500
+    ):
+        self.agent_id = agent_id
+        self.agent_name = agent_name
         self.access_token = access_token
-        self.cleanup_timeout = cleanup_timeout
         self.channel = channel
         self.manager=manager
         self.customer_name=customer_name
-        self.agent_name=agent_name
         self.phone_number_id=phone_number_id
+        self.cleanup_timeout = cleanup_timeout
 
         self.dispatcher = Dispatch(
-            agent_id=self.agent_id, 
-            access_token=self.access_token, 
-            crm="Pasiflora",
-            channel=self.channel, 
-            manager=self.manager, 
-            customer_name=self.customer_name, 
-            agent_name=self.agent_name, 
-            phone_number_id=self.phone_number_id
+            agent_id = self.agent_id,
+            agent_name = self.agent_name,
+            access_token = self.access_token, 
+            channel = self.channel, 
+            manager = self.manager, 
+            customer_name = self.customer_name, 
+            phone_number_id = self.phone_number_id,
+            crm = "Pasiflora"
         )
-        asyncio.create_task(self.dispatcher.cleanup_agents())
+        # пул для ограничения параллельной обработки пользователей
+        self.global_semaphore = asyncio.Semaphore(max_concurrent_workers)
         
-        self.user_batches: UserBatchesDict = {}
-        self.last_activity: Dict[str, float] = {}
+        # Структура per-user: { user_id: {"queue": asyncio.Queue(), "task": Task, "last": ts} }
+        self.user_queues: Dict[str, Dict[str, Any]] = {}
 
-        self.lock = asyncio.Lock()
-        self.condition = asyncio.Condition(self.lock)
-
-        self.batch_timeout = 5
+        self.batch_timeout = batch_timeout
         self.process_callback = process_callback
-        self.processor_task: Optional[asyncio.Task] = None
-        self.semaphore = asyncio.Semaphore(10)
 
+        # Параметры управления
+        self.max_queue_size = max_queue_size
+        self._stopping = False
+
+        # Простые метрики для мониторинга (можешь экспортировать в Prometheus позже)
+        self.metrics = {
+            "active_queues": 0,
+            "max_queue_size_seen": 0,
+            "messages_processed": 0,
+            "messages_dropped": 0,
+        }
+        # optional hard limit on total queues (защитный механизм)
+        self.max_total_queues = 5000
+
+        # фоновые задачи можно не создавать сразу — воркеры создаются на первый message
+        asyncio.create_task(self.dispatcher.cleanup_agents())
 
     def is_active(self) -> bool:
-        return self.processor_task is not None and not self.processor_task.done()
+        return any(info.get("task") and not info["task"].done() for info in self.user_queues.values())
 
 
-    async def process_batch(self, user_id, batch):
-        async with self.semaphore:
+    async def process_batch(self, user_id, batch: UserBatch):
+        """Обёртка чтобы использовать глобальный семафор и process_callback.
+        """
+        async with self.global_semaphore:
             try:
                 content = self.get_combined_content(batch)
                 if self.process_callback:
-                    # asyncio.create_task(self.process_callback(
                     await self.process_callback(
-                        self.dispatcher, 
-                        self.access_token, 
-                        self.agent_id, 
-                        user_id, 
-                        content, 
-                        self.channel, 
-                        self.manager, 
-                        self.customer_name, 
-                        self.agent_name, 
-                        self.phone_number_id
+                        dispatcher = self.dispatcher, 
+                        agent_id = self.agent_id, 
+                        user_id = user_id, 
+                        content = content, 
                     )
                 else:
                     logging.info(f"[{user_id}] Нет callback для обработки пакета.")
             except Exception as e:
                 logging.error(f"[{user_id}] Ошибка обработки пакета: {e}")
 
+    async def _process_user_batch_now(self, user_id: str, batch: UserBatch):
+        """Простая обёртка, использует глобальный семафор и одинаковую логику.
+        """
+        await self.process_batch(user_id, batch)
+        self.metrics["messages_processed"] += 1
 
-    async def start(self) -> None:
-        self.processor_task = asyncio.create_task(self._process_batches())
 
-    async def stop(self) -> None:
-        if self.processor_task:
-            self.processor_task.cancel()
+    async def _user_worker(self, user_id: str):
+        """Worker: собирает сообщения в батчи и отправляет на обработку.
+        """
+        info = self.user_queues.get(user_id)
+        if not info:
+            return
+        
+        q: asyncio.Queue = info["queue"]
+        idle_timeout = self.cleanup_timeout
+        batch = {"messages": [], "images": [], "files": []}
+
+        try:
+            while True:
+                try:
+                    # Получаем следующий item с таймаутом batch_timeout
+                    item = await asyncio.wait_for(q.get(), timeout=self.batch_timeout)
+                except asyncio.TimeoutError:
+                    item = None
+
+                # Если пришёл спец-сигнал стоп/flush
+                if item is not None and isinstance(item, dict) and item.get("__stop__"):
+                    # process current batch if есть
+                    if batch["messages"] or batch["images"] or batch["files"]:
+                        await self._process_user_batch_now(user_id, batch)
+                        batch = {"messages": [], "images": [], "files": []}
+                    break
+
+                # Накопление
+                if item:
+                    text = item.get("text")
+                    if text:
+                        batch["messages"].append(text)
+                    batch["images"].extend(item.get("images", []) or [])
+                    batch["files"].extend(item.get("files", []) or [])
+
+                    # Пытаемся быстро осушить очередь (собирать быстрые последовательности)
+                    while True:
+                        try:
+                            next_item = q.get_nowait()
+                        except asyncio.QueueEmpty:
+                            break
+                        if isinstance(next_item, dict) and next_item.get("__stop__"):
+                            if batch["messages"] or batch["images"] or batch["files"]:
+                                await self._process_user_batch_now(user_id, batch)
+                                batch = {"messages": [], "images": [], "files": []}
+                            break
+                        # accumulate
+                        t = next_item.get("text")
+                        if t:
+                            batch["messages"].append(t)
+                        batch["images"].extend(next_item.get("images", []) or [])
+                        batch["files"].extend(next_item.get("files", []) or [])
+
+                    # после сбора — обработать пакет
+                    if batch["messages"] or batch["images"] or batch["files"]:
+                        await self._process_user_batch_now(user_id, batch)
+                        batch = {"messages": [], "images": [], "files": []}
+
+                    # обновим last
+                    if user_id in self.user_queues:
+                        self.user_queues[user_id]["last"] = time.time()
+                else:
+                    # timeout и в batch ничего — проверяем на длительную неактивность
+                    last = self.user_queues.get(user_id, {}).get("last", 0)
+                    if time.time() - last > idle_timeout and q.empty():
+                        logging.info(f"[{user_id}] Worker idle timeout reached; stopping worker.")
+                        break
+
+                    # если timeout, но в batch были данные — обработаем их (путь сюда возможен, если логика сбора и тайм-ауты)
+                    if batch["messages"] or batch["images"] or batch["files"]:
+                        await self._process_user_batch_now(user_id, batch)
+                        batch = {"messages": [], "images": [], "files": []}
+        except asyncio.CancelledError:
+            logging.info(f"Worker for {user_id} cancelled.")
+            raise
+        except Exception as e:
+            logging.exception(f"Worker error for {user_id}: {e}")
+        finally:
+            # cleanup: удаляем воркер из словаря
+            self.user_queues.pop(user_id, None)
+
+            # обновим метрику активных очередей
             try:
-                await self.processor_task
-            except asyncio.CancelledError:
-                logging.info("Фоновая задача успешно отменена.")
-
-
-    async def _start_new_batch(self, user_id: str) -> None:
-        if user_id not in self.user_batches:
-            self.user_batches[user_id] = {"current_batch": None, "batch_queue": deque(), "batch_start": None}
-
-        batch: UserBatch = {"messages": [], "images": [], "files": []}
-        self.user_batches[user_id]["current_batch"] = batch
-        self.user_batches[user_id]["batch_start"] = time.time()
-        self.last_activity[user_id] = time.time()
-
-    async def _finalize_batch(self, user_id: str) -> None:
-        user_data = self.user_batches.get(user_id)
-        if user_data and user_data["current_batch"] is not None:
-            batch = user_data["current_batch"]
-
-            if batch["messages"] or batch["images"] or batch.get("files"):
-                user_data["batch_queue"].append(batch)
-                # async with self.condition:
-                self.condition.notify_all()
-                logging.info(f"[{user_id}] Пакет завершён и добавлен в очередь.")
-            user_data["current_batch"] = None
-            user_data["batch_start"] = None
-
-
-    async def is_manual_response(self, customer_id: str) -> bool:
-        rows = await db_conn.execute_query('''
-            SELECT manual_response, manual_response_expires_at
-            FROM bots.bot_customers
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(self.agent_id, customer_id), fetch=True)
-        if not rows:
-            return False
-
-        row = rows[0]
-        if not row.get("manual_response"):
-            return False
-    
-        expires_at = row.get("manual_response_expires_at")
-        if expires_at is None:
-            return True
-
-        # Если пришёл naive datetime - сделаем его aware UTC
-        if expires_at.tzinfo is None:
-            expires_at = expires_at.replace(tzinfo=timezone.utc)
-
-        # Если срок истёк - сбросим и вернём False
-        if datetime.now(timezone.utc) > expires_at:
-            await db_conn.execute_query('''
-                UPDATE bots.bot_customers
-                SET manual_response = FALSE, manual_response_expires_at = NULL
-                WHERE agent_id = $1 AND customer_id = $2
-            ''', params=(self.agent_id, customer_id))
-            return False
-        return True
-
+                self.metrics["active_queues"] = len(self.user_queues)
+            except Exception:
+                pass
+            logging.info(f"Worker for {user_id} stopped and cleaned up.")
 
     async def add_message(self, user_id: str, 
         user_text_message: Optional[str] = None, 
         user_audio_transcription: str = None,
         user_url_image: Optional[List[str]] = None, 
-        user_url_share: Optional[str] = None, 
-        user_url_story: Optional[str] = None,
+        user_url_share: Optional[List[str]] = None, 
+        user_url_story: Optional[List[str]] = None,
         user_url_files: Optional[List[str]] = None,
         user_message_id: Optional[str] = None,
         access_token: str = None
-    ) -> None:
+    ):
         if not user_id:
             logging.error("add_message: получили пустой user_id!")
             return
         
         # Проверяем флаг manual_response
-        if await self.is_manual_response(user_id):
+        if await is_manual_response(self.agent_id, user_id):
             return
 
-        async with self.lock:
-            if user_id not in self.user_batches or self.user_batches[user_id]["current_batch"] is None:
-                await self._start_new_batch(user_id)
-            current_batch = self.user_batches[user_id]["current_batch"]
-            self.last_activity[user_id] = time.time()
+        # lazy-create queue + worker
+        if user_id not in self.user_queues:
+            if len(self.user_queues) >= self.max_total_queues:
+                self.metrics["messages_dropped"] += 1
+                logging.error("[%s] Cannot create new queue: too many queues (%d >= %d). Dropping message.",
+                    user_id, len(self.user_queues), self.max_total_queues)
+                return
+    
+            q = asyncio.Queue(maxsize=self.max_queue_size)
+            self.user_queues[user_id] = {"queue": q, "task": None, "last": time.time()}
+            task = asyncio.create_task(self._user_worker(user_id))
+            self.user_queues[user_id]["task"] = task
+            logging.info(f"[{user_id}] Created queue and worker.")
 
-            if user_text_message:
-                current_batch["messages"].append(user_text_message)
-            if user_audio_transcription:
-                current_batch["messages"].append(f"Транскрипция аудиосообщения: {user_audio_transcription}")
-            if user_url_image:
-                current_batch["images"].extend(user_url_image)
-            if user_url_share:
-                current_batch["images"].extend(user_url_share)
-            if user_url_story:
-                current_batch["images"].extend(user_url_story)
+        info = self.user_queues[user_id]
+        q: asyncio.Queue = info["queue"]
+        info["last"] = time.time()
 
-            if user_url_files:
-                if isinstance(user_url_files, list):
-                    current_batch["files"].extend(user_url_files)
-                    logging.info(f"[{user_id}] add_message: appended files. files_count={len(current_batch['files'])}")
+        # Обработка типа сообщения
+        item = {"text": None, "images": [], "files": []}
+        if user_text_message:
+            item["text"] = user_text_message
+        if user_audio_transcription:
+            item["text"] = (item["text"] or "") + f"\nТранскрипция аудиосообщения: {user_audio_transcription}"
+        if user_url_image:
+            item["images"].extend(user_url_image)
+        if user_url_share:
+            item["images"].extend(user_url_share)
+        if user_url_story:
+            item["images"].extend(user_url_story)
+        if user_url_files:
+            if isinstance(user_url_files, list):
+                item["files"].extend(user_url_files)
 
-            if user_message_id is not None:
+        if user_message_id is not None:
+            try:
+                processed_message = await get_processed_message_with_retry(self.access_token, user_id, user_message_id)
+                if processed_message is not None:
+                    prev = f"[Предыдущее сообщение ассистента, на которое ответил пользователь: {processed_message}]"
+                    item["text"] = (item["text"] or "") + ("\n" + prev)
+            except RetryError as e:
+                logging.error(f"[{user_id}] RetryError getting message by id {user_message_id}: {e}")
+            except Exception as e:
+                logging.exception(f"[{user_id}] Error getting message by id {user_message_id}: {e}")
+
+        # Обновление метрик
+        self.metrics["active_queues"] = len(self.user_queues)
+        self.metrics["max_queue_size_seen"] = max(self.metrics["max_queue_size_seen"], q.qsize())
+
+        try:
+            # Попытка поставить в очередь
+            q.put_nowait(item)
+        except asyncio.QueueFull:
+            self.metrics["messages_dropped"] += 1
+            logging.warning("[%s] Queue is full (max=%d). messages_dropped=%d", user_id, self.max_queue_size, self.metrics["messages_dropped"])
+            try:
+                await asyncio.wait_for(q.put(item), timeout=1.0)
+            except asyncio.TimeoutError:
+                logging.error(f"[{user_id}] Dropping message because queue is full.")
+                # Опция: можно сохранять в БД или возвращать ошибку — сейчас просто логируем и дропаем
+                return
+            
+
+
+    async def flush_all(self) -> None:
+        """Попросить все воркеры обработать текущие данные (push stop marker).
+        """
+        # Поставим специальный маркер __stop__ в каждую очередь — воркеры обработают текущ и завершатся
+        for user_id, info in list(self.user_queues.items()):
+            try:
+                q = info["queue"]
                 try:
-                    processed_message = await get_processed_message_with_retry(self.access_token, user_id, user_message_id)
-                    if processed_message is not None:
-                        current_batch["messages"].append(
-                            f"[Предыдущее сообщение ассистента, на которое ответил пользователь: {processed_message}]"
-                        )
-                except RetryError as e:
-                    logging.error(f"[{user_id}] Повторные попытки получения сообщения по ID {user_message_id} исчерпаны: {e}")
-                except Exception as e:
-                    logging.error(f"[{user_id}] Ошибка при получении сообщения по ID {user_message_id}: {e}")
+                    q.put_nowait({"__stop__": True})
+                except asyncio.QueueFull:
+                    try:
+                        await q.put({"__stop__": True})
+                    except Exception:
+                        logging.exception("Failed to enqueue stop marker for %s", user_id)
+            except Exception:
+                logging.exception("Failed to enqueue stop marker for %s", user_id)
+        
+        # Ждём пока все воркеры завершатся
+        await self.wait_for_all_batches(timeout=60)
+
+
+    async def wait_for_all_batches(self, timeout: int = 60):
+        start_time = time.time()
+        while time.time() - start_time < timeout:
+            if not self.user_queues:
+                logging.info("Все очереди пусты и воркеры завершены.")
+                return
+            await asyncio.sleep(0.7)
+        logging.info("Ожидание завершения пакетов завершено по таймауту.")
+
+
+    async def stop(self) -> None:
+        """Graceful shutdown: ставим stop-маркеры и отменяем задачи при необходимости.
+        """
+        self._stopping = True
+        for user_id, info in list(self.user_queues.items()):
+            try:
+                q = info["queue"]
+                try:
+                    q.put_nowait({"__stop__": True})
+                except asyncio.QueueFull:
+                    await q.put({"__stop__": True})
+            except Exception:
+                logging.exception("stop: error signaling worker %s", user_id)
+
+        # wait shortly, then cancel surviving tasks
+        await asyncio.sleep(1)
+        for user_id, info in list(self.user_queues.items()):
+            t = info.get("task")
+            if t and not t.done():
+                try:
+                    t.cancel()
+                    await t
+                except Exception:
+                    logging.exception("Error cancelling worker %s", user_id)
 
 
     def get_combined_content(self, batch: UserBatch) -> List[Dict[str, Any]]:
@@ -223,101 +378,12 @@ class UserMessageHandler:
             if file_url:
                 if isinstance(file_url, dict):
                     url = file_url.get("url")
-                    meta = {k: file_url.get(k) for k in ("mime","size","id") if k in file_url}
-                    content.append({"type":"file_url","file_url":{"url":url, **meta}})
+                    meta = {k: file_url.get(k) for k in ("mime", "size", "id") if k in file_url}
+                    content.append({"type": "file_url", "file_url": {"url": url, **meta}})
                 else:
-                    content.append({"type":"file_url","file_url":{"url":file_url}})
+                    content.append({"type": "file_url", "file_url": {"url": file_url}})
 
         return content
-
-
-    async def get_next_batch(self, user_id: str) -> Optional[UserBatch]:
-        async with self.lock:
-            user_data = self.user_batches.get(user_id)
-            if user_data and user_data["batch_queue"]:
-                return user_data["batch_queue"].popleft()
-            else:
-                logging.info(f"[{user_id}] Нет пакетов в очереди.")
-                return None
-
-
-    async def send_message_to_assistant(self, user_id: str, timeout: Optional[int] = None) -> Optional[List[Dict[str, Any]]]:
-        start_wait = time.time()
-        batch = await self.get_next_batch(user_id)
-        async with self.condition:
-            while not batch:
-                remaining: Optional[float] = None
-                if timeout:
-                    elapsed = time.time() - start_wait
-                    remaining = max(0, timeout - elapsed)
-                    if remaining == 0:
-                        break
-                try:
-                    await asyncio.wait_for(self.condition.wait(), timeout=remaining)
-                except asyncio.TimeoutError:
-                    break
-                batch = await self.get_next_batch(user_id)
-        if not batch:
-            return None
-
-        return self.get_combined_content(batch)
-
-
-    async def _process_batches(self) -> None:
-        try:
-            while True:
-                current_time = time.time()
-                batches_to_process: List[tuple[str, UserBatch]] = []
-
-                async with self.lock:
-                    for user_id, user_data in list(self.user_batches.items()):
-                        if user_data["current_batch"] is not None and user_data["batch_start"] is not None:
-                            if current_time - user_data["batch_start"] >= self.batch_timeout:
-                                await self._finalize_batch(user_id)
-                        
-                        while user_data["batch_queue"]:
-                            batch = user_data["batch_queue"].popleft()
-                            batches_to_process.append((user_id, batch))
-                    for user_id in list(self.last_activity.keys()):
-                        if current_time - self.last_activity[user_id] > self.cleanup_timeout:
-                            user_data = self.user_batches.get(user_id)
-                            if user_data and user_data["current_batch"] is None and not user_data["batch_queue"]:
-                                del self.user_batches[user_id]
-                                del self.last_activity[user_id]
-                                logging.info(f"[{user_id}] Данные очищены из памяти (неактивность).")
-                await asyncio.sleep(1)
-                tasks = [self.process_batch(user_id, batch) for user_id, batch in batches_to_process]
-                await asyncio.gather(*tasks)
-        except asyncio.CancelledError:
-            logging.info("Фоновая задача _process_batches отменена.")
-            raise
-
-
-    async def flush_all(self) -> None:
-        async with self.lock:
-            for user_id, user_data in self.user_batches.items():
-                if user_data["current_batch"] is not None:
-                    await self._finalize_batch(user_id)
-            # self.condition.notify(len(self.user_batches))
-            async with self.condition:
-                self.condition.notify_all()
-            logging.info("Все активные пакеты завершены (flush_all).")
-
-
-    async def wait_for_all_batches(self, timeout: int = 60) -> None:
-        start_time = time.time()
-        while time.time() - start_time < timeout:
-            async with self.lock:
-                pending = any(
-                    user_data["current_batch"] is not None or user_data["batch_queue"]
-                    for user_data in self.user_batches.values())
-            if not pending:
-                logging.info("Все пакеты обработаны.")
-                return
-            await asyncio.sleep(1)
-        logging.info("Ожидание завершения пакетов завершено по таймауту.")
-
-
 
 
 
@@ -329,15 +395,9 @@ class UserMessageHandler:
 
 async def process_callback(
     dispatcher: object,
-    access_token: str,
     agent_id: str, 
     user_id: str, 
     content: List[Dict[str, Any]], 
-    channel: str, 
-    manager: str, 
-    customer_name: str, 
-    agent_name: str,
-    phone_number_id: str,
 ) -> Any:
     rk_timezone = timezone(timedelta(hours=5))
     now = datetime.now(rk_timezone)
