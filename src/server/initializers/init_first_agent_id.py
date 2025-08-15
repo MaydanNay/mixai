@@ -23,13 +23,14 @@ async def add_bot():
     try:
         await db_conn.execute_query("""
             INSERT INTO role.businesses (
-                mxr, business_id, business_name, agent_id, business_phone, business_password
-            ) VALUES ($1, $2, $3, $4, $5, $6)
-            ON CONFLICT (business_id) DO UPDATE 
-            SET mxr = EXCLUDED.mxr,
+                mxr, business_id, business_name, agent_id, agent_name, business_phone, business_password) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            ON CONFLICT (business_id) 
+            DO UPDATE SET 
+                mxr = EXCLUDED.mxr,
                 business_name = EXCLUDED.business_name,
                 agent_id = EXCLUDED.agent_id
-        """, params=(mxr, business_id, business_name, agent_id, business_phone, business_password,), fetch=False)
+        """, params=(mxr, business_id, business_name, agent_id, agent_name, business_phone, business_password,), fetch=False)
 
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (

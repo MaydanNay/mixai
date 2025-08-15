@@ -12,7 +12,9 @@ cipher = Fernet(ENCRYPTION_KEY)
 
 THRESHOLD = 15 * 24 * 60 * 60  # 15 дней
 
-async def save_instagram_token(business_id: str, business_name: str, agent_id: str, auth_instagram_id: str, access_token: str, expires_in: int):
+async def save_instagram_token(
+    business_id: str, business_name: str, agent_id: str, agent_name: str, auth_instagram_id: str, access_token: str, expires_in: int
+):
     """Функция сохранения токена Instagram в БД."""
     # Получаем aware-объект и прибавляем expires_in секунд
     expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
@@ -22,16 +24,19 @@ async def save_instagram_token(business_id: str, business_name: str, agent_id: s
 
     try:
         result = await db_conn.execute_query("""
-            INSERT INTO services.instagram_business (business_id, business_name, agent_id, auth_instagram_id, instagram_access_token, instagram_expires_at)
-            VALUES ($1, $2, $3, $4, $5, $6)
-            ON CONFLICT (auth_instagram_id) DO UPDATE 
-                SET business_name = EXCLUDED.business_name,
-                    agent_id = EXCLUDED.agent_id,
-                    instagram_access_token = EXCLUDED.instagram_access_token,
-                    instagram_expires_at = EXCLUDED.instagram_expires_at,
-                    updated_at = CURRENT_TIMESTAMP
+            INSERT INTO services.instagram_business (
+                business_id, business_name, agent_id, agent_name, auth_instagram_id, instagram_access_token, instagram_expires_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            ON CONFLICT (auth_instagram_id) 
+            DO UPDATE SET 
+                business_name = EXCLUDED.business_name,
+                agent_id = EXCLUDED.agent_id,
+                agent_name = EXCLUDED.agent_name,
+                instagram_access_token = EXCLUDED.instagram_access_token,
+                instagram_expires_at = EXCLUDED.instagram_expires_at,
+                updated_at = CURRENT_TIMESTAMP
             RETURNING auth_instagram_id;
-        """, (str(business_id), str(business_name), str(agent_id), str(auth_instagram_id), encrypted_access_token, expires_at))
+        """, (str(business_id), str(business_name), str(agent_id), agent_name, str(auth_instagram_id), encrypted_access_token, expires_at))
         logging.info(f"Токен успешно сохранён для пользователя {auth_instagram_id} (ID записи: {result}).")
         return result
     except Exception as e:
@@ -61,12 +66,12 @@ async def refresh_tokens_periodically(business_id, business_name, auth_instagram
     """Функция, которая периодически проверяет и обновляет токены"""
     try:
         rows = await db_conn.execute_query("""
-            SELECT agent_id, auth_instagram_id, instagram_access_token, instagram_expires_at 
+            SELECT agent_id, agent_name, auth_instagram_id, instagram_access_token, instagram_expires_at 
             FROM services.instagram_business 
             WHERE auth_instagram_id = $1;
         """, (str(auth_instagram_id),))
 
-        for agent_id, auth_id, encrypted_token, expires_at in rows:
+        for agent_id, agent_name, auth_id, encrypted_token, expires_at in rows:
             now = datetime.now(timezone.utc)
             if (expires_at - now).total_seconds() < THRESHOLD:
                 token = cipher.decrypt(encrypted_token.encode()).decode()
@@ -75,6 +80,7 @@ async def refresh_tokens_periodically(business_id, business_name, auth_instagram
                     await save_instagram_token(
                         business_id, business_name,
                         agent_id,
+                        agent_name,
                         auth_id,
                         refreshed["access_token"],
                         refreshed["expires_in"]

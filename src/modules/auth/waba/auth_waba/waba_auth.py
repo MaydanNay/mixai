@@ -174,11 +174,12 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Берём agent_id из БД
         rows = await db_conn.execute_query("""
-            SELECT agent_id 
+            SELECT agent_id, agent_name
             FROM role.businesses 
             WHERE business_id = $1
         """, params=(business_id,))
         agent_id = rows[0]["agent_id"]
+        agent_name = rows[0]["agent_name"]
         if not agent_id:
             return RedirectResponse(url="/business/login", status_code=303)
         
@@ -186,19 +187,22 @@ def auth_whatsapp(private_router: APIRouter):
 
         # Сохранение токена в БД
         await save_whatsapp_token(
-            waba_id=waba_id,
-            business_id=business_id,
-            agent_id=agent_id,
-            waba_access_token=str(user_access_token), 
-            waba_expires_at=expires_in_short)
+            waba_id = waba_id,
+            business_id = business_id,
+            agent_id = agent_id,
+            agent_name = agent_name,
+            waba_access_token = str(user_access_token), 
+            waba_expires_at = expires_in_short
+        )
         logging.info(f"Данные для сохранения токена: {waba_id}")
         
         response = HTMLResponse(content=json.dumps({'success': True}), status_code=200)
         response.set_cookie(
-            key="waba_access_token",
-            value=user_access_token,
-            max_age=60*60*24*30,
-            httponly=True,
-            path='/')
+            key = "waba_access_token",
+            value = user_access_token,
+            max_age = 60*60*24*30,
+            httponly = True,
+            path='/'
+        )
         
         return response

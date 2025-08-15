@@ -13,6 +13,7 @@ from src.database.db_queries_history import db_history
 from src.modules.bots.handler import handler_bot
 from src.modules.auth.utils.verify_signature import verify_signature
 from src.modules.bots.handler.handler_services import handler_services
+from src.modules.bots.handler.handler_user_message import is_manual_response
 
 # Глобальные переменные
 VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
@@ -59,7 +60,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 # Извлекаем данные из БД
                 rows = await db_conn.execute_query('''
-                    SELECT business_id, agent_id, waba_access_token
+                    SELECT business_id, agent_id, agent_name, waba_access_token
                     FROM services.waba
                     WHERE waba_phone_number_id = $1
                 ''', params=(phone_id,))
@@ -70,6 +71,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 rec = rows[0]
                 business_id = rec["business_id"]
                 agent_id = rec["agent_id"]
+                agent_name = rec["agent_name"]
                 enc_token = rec["waba_access_token"]
 
                 # Декодируем токен
@@ -142,32 +144,48 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 # Сохраняем данные в БД
                 asyncio.create_task(db_history(
-                    business_id=business_id,
-                    agent_id=agent_id,
-                    business_name=display_ph,
-                    service=service,
-                    access_token=enc_token,
-                    phone_id=phone_id,
-                    customer_id=from_number,
-                    customer_name=customer_name,
-                    customer_message=customer_message,
-                    customer_avatar=business_avatar_url
+                    business_id = business_id,
+                    agent_id = agent_id,
+                    agent_name = agent_name,
+                    business_name = display_ph,
+                    service = service,
+                    access_token = enc_token,
+                    phone_id = phone_id,
+                    customer_id = from_number,
+                    customer_name = customer_name,
+                    customer_message = customer_message,
+                    customer_avatar = business_avatar_url
                 ))
 
-                # Проверка режима "ручного ответа"
                 bot_handler = await handler_bot.get_bot_handler(
                     business_id = business_id, 
                     access_token = waba_token, 
-                    channel = service,
+                    channel = "waba",
                     manager = None,
                     customer_name = None,
                     phone_number_id = phone_id,
-                    agent_name = None
                 )
-                if not await bot_handler.is_manual_response(from_number):
-                    await bot_handler.add_message(
-                        from_number, text_body, audio_transcripts, image_url, share_url, story_url, reply_id, waba_token
-                    )
+                if not bot_handler:
+                    logging.info("No active agent for business=%s channel=%s — abort", business_id, service)
+                    continue
+            
+                try:
+                    # Если вкл ручной режим - не отправляем агенту
+                    if not await is_manual_response(from_number):
+                        await bot_handler.add_message(
+                            user_id = from_number, 
+                            user_text_message = text_body, 
+                            user_audio_transcription = audio_transcripts, 
+                            user_url_image = image_url, 
+                            user_url_share = share_url, 
+                            user_url_story = story_url,
+                            user_url_files = None,
+                            user_message_id = reply_id, 
+                            access_token = waba_token
+                        )
+                except Exception as e:
+                    logging.exception("Error while processing message with handler for agent=%s: %s", agent_id, e)
+                    continue
             except Exception as e:
                 logging.error(f"[process_whatsapp_event] unexpected error: {e}")
                 errors.append(f"Error processing message: {e}")

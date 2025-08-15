@@ -92,14 +92,16 @@ def mxr_public(mix_link: APIRouter, templates: Jinja2Templates):
         # Определяем, владеет ли этой страницей текущий пользователь
         if role == "user":
             user = await db_conn.execute_query("""
-                SELECT * FROM role.users WHERE mxr = $1
+                SELECT * FROM role.users 
+                WHERE mxr = $1
             """, (mxr,))
             is_manager = user[0].get("is_manager")
             is_business = user[0].get("is_business")
             mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("user_name")
         elif role == "business":
             user = await db_conn.execute_query("""
-                SELECT * FROM role.businesses WHERE mxr = $1
+                SELECT * FROM role.businesses 
+                WHERE mxr = $1
             """, (mxr,))
             mixlink_name = data_mixlink.get("mixlink_name") or user[0].get("business_name")
 

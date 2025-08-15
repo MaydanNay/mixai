@@ -202,14 +202,15 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
 
         # Проверяем, существует ли бизнес с таким ID
         if not await db_conn.execute_query("""
-            SELECT 1 FROM role.businesses WHERE business_id = $1
+            SELECT 1 FROM role.businesses 
+            WHERE business_id = $1
         """, (business_id,)):
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:
             await db_conn.execute_query("""
                 UPDATE role.businesses
-                SET business_profile_avatar_image = NULL
+                    SET business_profile_avatar_image = NULL
                 WHERE business_id = $1
             """, (business_id,), fetch=False)
 
@@ -226,14 +227,15 @@ def business_update_profile(business_router: APIRouter, templates: Jinja2Templat
         
         # Проверяем, существует ли бизнес с таким ID
         if not await db_conn.execute_query("""
-            SELECT 1 FROM role.businesses WHERE business_id = $1
+            SELECT 1 FROM role.businesses 
+            WHERE business_id = $1
         """, (business_id,)):
             raise HTTPException(status_code=404, detail="Профиль не найден")
         
         try:
             await db_conn.execute_query("""
                 UPDATE role.businesses
-                SET business_profile_cover_image = NULL
+                    SET business_profile_cover_image = NULL
                 WHERE business_id = $1
             """, (business_id,), fetch=False)
             

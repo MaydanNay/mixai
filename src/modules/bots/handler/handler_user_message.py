@@ -293,7 +293,8 @@ class UserMessageHandler:
             logging.info(f"Worker for {user_id} stopped and cleaned up.")
 
 
-    async def add_message(self, user_id: str, 
+    async def add_message(self, 
+        user_id: str, 
         user_text_message: Optional[str] = None, 
         user_audio_transcription: str = None,
         user_url_image: Optional[List[str]] = None, 

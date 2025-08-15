@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 from typing import Optional
 
@@ -22,43 +23,66 @@ async def get_bot_handler(
     channel: str, 
     manager = None,
     customer_name: Optional[str] = None,
-    phone_number_id: Optional[str] = None, 
+    phone_number_id: Optional[str] = None,
+
+    agent_id: Optional[str] = None,
     agent_name: Optional[str] = None
 ) -> UserMessageHandler:
-    """Универсальная функция: создаёт один экземпляр UserMessageHandler на agent_id,
-    безопасна для конкурентного доступа (использует lock).
+    """Универсальная функция: выбирает AI-агента по каналу связи 
+    и создаёт один безопасный для конкурентного доступа экземпляр UserMessageHandler на agent_id.
     При повторном вызове возвращает уже созданный handler.
     """
-    result = await db_conn.execute_query("""
-        SELECT agent_id
-        FROM bots.agent_configs
-        WHERE business_id = $1
-    """, params = (business_id,))
+    if channel != "ws":
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT agent_id, agent_name
+                FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_active = TRUE 
+                    AND agent_channels @> $2::jsonb
+                LIMIT 1
+            """, params = (business_id, json.dumps([channel])), fetch=True)
+            if not rows:
+                logging.info("No active agent found for business=%s with channel=%s", business_id, channel)
+                return None
+            
+            agent_id = rows[0].get('agent_id')
+            agent_name = rows[0].get('agent_name')
+            if not agent_id:
+                logging.warning("Query returned empty agent_id for business=%s channel=%s", business_id, channel)
+                return None
+        except Exception:
+            logging.exception("Error while selecting agent for business=%s channel=%s", business_id, channel)
+            return None
 
-    agent_id = result[0].get('agent_id')
-
+    # Если уже есть handler — вернуть его
     if agent_id in _bot_handlers:
         return _bot_handlers[agent_id]
     
+    # Создаём новый handler под lock
     lock = _ensure_bot_handlers_lock()
     async with lock:
         if agent_id in _bot_handlers:
             return _bot_handlers[agent_id]
         
-        handler = UserMessageHandler(
-            agent_id, 
-            process_callback=default_process_callback, 
-            access_token=access_token, 
-            channel=channel,
-            manager=manager,
-            customer_name=customer_name,
-            phone_number_id=phone_number_id,
-            agent_name=agent_name
-        )
-        await handler.start()    
-        _bot_handlers[agent_id] = handler
+        try:
+            handler = UserMessageHandler(
+                agent_id = agent_id,
+                agent_name = agent_name,
+                access_token = access_token, 
+                channel = channel,
+                manager = manager,
+                customer_name = customer_name,
+                phone_number_id = phone_number_id,
+                process_callback = default_process_callback,
+            )
+            await handler.start()    
+            _bot_handlers[agent_id] = handler
+            logging.info("Started new handler for agent %s (business=%s channel=%s)", agent_id, business_id, channel)
 
-        return handler
+            return handler
+        except Exception:
+            logging.exception("Failed to create/start handler for agent %s", agent_id)
+            return None
 
 
 async def cleanup_bot_handlers():

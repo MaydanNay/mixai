@@ -45,7 +45,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         agent_style: str = Form(...),
         current_user: dict = Depends(get_current_entity),
     ):
-        """Создаёт новый агент. Первый агент для business становится is_main=True и записывается в role.businesses.agent_id
+        """Создаёт новый агент. 
+        Первый агент для business становится is_main=True и записывается в role.businesses.agent_id
         """
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
@@ -74,10 +75,10 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             # Если это первый агент - делаем его primary в role.businesses
             res = await db_conn.execute_query("""
                 UPDATE role.businesses
-                    SET agent_id = $2
+                    SET agent_id = $2, agent_name = $3
                 WHERE business_id = $1 AND agent_id IS NULL
                 RETURNING agent_id
-            """, params=(business_id, agent_id,), fetch=True)
+            """, params=(business_id, agent_id, agent_name), fetch=True)
             made_main = bool(res)
         except Exception as e:
             made_main = False
@@ -343,7 +344,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             if was_main:
                 # Находим самый ранний оставшийся агент и делаем его основным
                 new_main = await db_conn.execute_query("""
-                    SELECT agent_id
+                    SELECT agent_id, agent_name
                     FROM bots.agent_configs
                     WHERE business_id = $1
                     ORDER BY created_at ASC
@@ -352,6 +353,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
                 if new_main:
                     new_main_id = new_main[0]["agent_id"]
+                    new_main_name = new_main[0]["agent_name"]
                     await db_conn.execute_query("""
                         UPDATE bots.agent_configs
                             SET is_main = TRUE
@@ -360,14 +362,14 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
                     await db_conn.execute_query("""
                         UPDATE role.businesses
-                            SET agent_id = $1
-                        WHERE business_id = $2
-                    """, params=(new_main_id, business_id), fetch=False)
+                            SET agent_id = $2, agent_name = $3
+                        WHERE business_id = $1
+                    """, params=(business_id, new_main_id, new_main_name), fetch=False)
                 else:
                     # Агентов больше нет - сбрасываем agent_id в бизнесе
                     await db_conn.execute_query("""
                         UPDATE role.businesses
-                            SET agent_id = NULL
+                            SET agent_id = NULL, agent_name = NULL
                         WHERE business_id = $1
                     """, params=(business_id,), fetch=False)
         except Exception as e:

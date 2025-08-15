@@ -122,14 +122,17 @@ def auth_instagram(private_router: APIRouter):
 
         # Берём agent_id из БД
         rows = await db_conn.execute_query("""
-            SELECT agent_id FROM role.businesses WHERE business_id = $1
+            SELECT agent_id, agent_name 
+            FROM role.businesses 
+            WHERE business_id = $1
         """, params=(business_id,))
         agent_id = rows[0]["agent_id"]
+        agent_name = rows[0]["agent_name"]
         if not agent_id:
             return RedirectResponse(url="/business/login", status_code=303)
 
         # Сохраняем долгосрочный токен в БД
-        await save_instagram_token(business_id, business_name, agent_id, auth_instagram_id, access_token, expires_in)
+        await save_instagram_token(business_id, business_name, agent_id, agent_name, auth_instagram_id, access_token, expires_in)
 
         # Демонстрация вызова функции обновления токенов (в продакшене лучше запускать через планировщик)
         await refresh_tokens_periodically(business_id, business_name, auth_instagram_id)

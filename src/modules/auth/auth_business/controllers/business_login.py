@@ -49,7 +49,8 @@ def business_login_router(auth_router: APIRouter, templates) -> APIRouter:
 
         # Находим бизнес по телефону
         result = await db_conn.execute_query("""
-            SELECT * FROM role.businesses WHERE business_phone = $1;
+            SELECT * FROM role.businesses 
+            WHERE business_phone = $1;
         """, params=(business_phone,))
         if not result:
             request.session["error"] = "Бизнес с таким номером не зарегистрирован"

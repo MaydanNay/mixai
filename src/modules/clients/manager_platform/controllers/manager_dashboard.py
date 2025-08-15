@@ -26,7 +26,9 @@ def manager_dashboard(manager_router: APIRouter, templates):
 
         # Получаем список бизнесов из БД
         rows = await db_conn.execute_query("""
-            SELECT business_id, business_tariff FROM role.businesses WHERE manager_id = $1
+            SELECT business_id, business_tariff 
+            FROM role.businesses 
+            WHERE manager_id = $1
         """, params=(manager_id,))
         
         logging.info(f"[mgr dashboard] rows: {rows!r}")
@@ -66,7 +68,8 @@ def manager_dashboard(manager_router: APIRouter, templates):
         
         # Получаем JSON-массив бизнесов из БД
         rows = await db_conn.execute_query("""
-            SELECT * FROM role.businesses WHERE manager_id = $1
+            SELECT * FROM role.businesses 
+            WHERE manager_id = $1
         """, params=(manager_id,))
 
         records = rows or []

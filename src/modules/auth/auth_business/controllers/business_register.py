@@ -60,7 +60,8 @@ def business_register_router(auth_router: APIRouter, templates) -> APIRouter:
         
         # Проверяем свободен ли номер телефона
         if await db_conn.execute_query("""
-            SELECT 1 FROM role.businesses WHERE business_phone = $1;
+            SELECT 1 FROM role.businesses 
+            WHERE business_phone = $1;
         """, params=(business_phone,)):
             request.session["error"] = "Бизнес с таким номером уже существует"
             return RedirectResponse(url="/business/register", status_code=303)

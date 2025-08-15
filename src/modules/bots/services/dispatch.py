@@ -38,14 +38,14 @@ async def insert_bot_customers(
 
 class Dispatch():
     def __init__(self, 
-        agent_id: str = None, 
+        agent_id: str = None,
+        agent_name: str = None,
         access_token: str = None, 
-        crm: str = None, 
         channel: str = None, 
         manager: str = None, 
         customer_name: str = None, 
-        agent_name: str = None,
         phone_number_id: str = None,
+        crm: str = None, 
         max_agents: int = 1000,
         cleanup_interval: int = 1800
     ) -> None:
@@ -158,7 +158,6 @@ class Dispatch():
                     self.channel,
                     self.customer_name
                 )
-
             self._agents[customer_id] = agent
             self._last_used[customer_id] = time.time()
             logging.info(f"Создан новый агент для {customer_id}, id={id(agent)} — agents_in_cache={len(self._agents)}")
@@ -204,8 +203,8 @@ class Dispatch():
             except Exception:
                 logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
 
-            # Отправим пользователю дружелюбный fallback
             try:
+                # Отправим пользователю дружелюбный fallback
                 fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
                 if self.channel == "ws" and self.manager:
                     await self.manager.send_agent_message(
@@ -217,7 +216,6 @@ class Dispatch():
             except Exception:
                 logging.exception("Failed to send fallback message after timeout")
 
-            # поднимем исключение дальше — вызывающий код может это логировать/retry
             raise
         except Exception as e:
             logging.exception("Error invoking agent for customer %s: %s", customer_id, e)

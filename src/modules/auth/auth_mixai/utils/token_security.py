@@ -124,11 +124,13 @@ async def verify_refresh_token_db(jti: str):
     exists = None
     if role == "user":
         exists = await db_conn.execute_query("""
-            SELECT 1 FROM role.users WHERE user_id = $1;
+            SELECT 1 FROM role.users 
+            WHERE user_id = $1;
         """, params=(user_id,))
     elif role == "business":
         exists = await db_conn.execute_query("""
-            SELECT 1 FROM role.businesses WHERE business_id = $1;
+            SELECT 1 FROM role.businesses 
+            WHERE business_id = $1;
         """, params=(user_id,))
     else:
         logging.warning(f"Неизвестная роль в refresh token: {role}")

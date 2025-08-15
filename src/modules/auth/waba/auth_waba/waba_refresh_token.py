@@ -42,28 +42,34 @@ async def save_whatsapp_id(
         raise
 
 # Сохранение waba_access_token и expires_at в БД
-async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name: str=None, agent_id: str=None, waba_access_token: str=None, waba_expires_at: int=None):
+async def save_whatsapp_token(
+    waba_id: int, 
+    business_id: str = None, 
+    business_name: str = None, 
+    agent_id: str = None,
+    agent_name: str = None,
+    waba_access_token: str = None, 
+    waba_expires_at: int = None
+):
     waba_encrypted_token = cipher.encrypt(waba_access_token.encode())
     token_to_store = waba_encrypted_token.decode()
     waba_expires_at = datetime.now(timezone.utc) + timedelta(seconds=waba_expires_at)
-    query = """
-        INSERT INTO services.waba (
-            waba_id, business_id, business_name, agent_id, waba_access_token, waba_expires_at
-        ) VALUES ($1, $2, $3, $4, $5, $6::timestamptz)
-        ON CONFLICT (waba_id) 
-        DO UPDATE SET
-            business_id = EXCLUDED.business_id,
-            agent_id = EXCLUDED.agent_id,
-            business_name = EXCLUDED.business_name,
-            waba_access_token = EXCLUDED.waba_access_token,
-            waba_expires_at = EXCLUDED.waba_expires_at,
-            updated_at = CURRENT_TIMESTAMP
-        RETURNING waba_id;
-    """
     try:
-        result = await db_conn.execute_query(query, (
-            int(waba_id), str(business_id), str(business_name), agent_id, token_to_store, waba_expires_at
-        ))
+        result = await db_conn.execute_query("""
+            INSERT INTO services.waba (
+                waba_id, business_id, business_name, agent_id, agent_name, waba_access_token, waba_expires_at) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz)
+            ON CONFLICT (waba_id) 
+            DO UPDATE SET
+                business_id = EXCLUDED.business_id,
+                agent_id = EXCLUDED.agent_id,
+                agent_name = EXCLUDED.agent_name,
+                business_name = EXCLUDED.business_name,
+                waba_access_token = EXCLUDED.waba_access_token,
+                waba_expires_at = EXCLUDED.waba_expires_at,
+                updated_at = CURRENT_TIMESTAMP
+            RETURNING waba_id;
+        """, params=(int(waba_id), str(business_id), str(business_name), agent_id, agent_name, token_to_store, waba_expires_at))
         logging.info(f"Токен сохранён для waba_id {waba_id}, business_id {business_id}")
         return result
     except Exception as e:

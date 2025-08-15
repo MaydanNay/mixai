@@ -62,7 +62,9 @@ async def _switch_role(
                 raise HTTPException(status_code=403, detail="Нет доступа к этому бизнес аккаунту")
             
             row = await db_conn.execute_query("""
-                SELECT business_phone, mxr FROM role.businesses WHERE business_id = $1
+                SELECT business_phone, mxr 
+                FROM role.businesses 
+                WHERE business_id = $1
             """, params=(biz_id,))
             if not row:
                 raise HTTPException(status_code=404, detail="Бизнес аккаунт не найден")

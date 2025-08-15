@@ -12,6 +12,7 @@ from src.database.db_queries_history import db_history
 from src.modules.bots.handler import handler_bot
 from src.modules.auth.utils.verify_signature import verify_signature
 from src.modules.bots.handler.handler_services import handler_services
+from src.modules.bots.handler.handler_user_message import is_manual_response
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
 
 # Секретный токен, используемый как verify_token для Instagram webhook
@@ -53,7 +54,7 @@ async def process_insta_event(data: dict[str, Any]):
 
                     # Извлекаем данные из БД
                     rows = await db_conn.execute_query("""
-                        SELECT business_id, agent_id, instagram_access_token 
+                        SELECT business_id, agent_id, agent_name, instagram_access_token 
                         FROM services.instagram_business 
                         WHERE auth_instagram_id = $1
                     """, params=(user_agent_id,))
@@ -64,6 +65,7 @@ async def process_insta_event(data: dict[str, Any]):
                     rec = rows[0]
                     business_id = rec["business_id"]
                     agent_id = rec["agent_id"]
+                    agent_name = rec["agent_name"]
                     enc_token = rec["instagram_access_token"]
 
                     # Декодируем токен
@@ -78,17 +80,20 @@ async def process_insta_event(data: dict[str, Any]):
                     # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
-                        result = await handler_services(sender_id, attachments, message.get('reply_to', {}))
-                        audio_urls = result["audio_url"]
-                        audio_transcripts = result["audio_transcription"]
-                        image_url = result["image_url"]
-                        share_url = result["share_url"]
-                        story_url = result["story_url"]
-                        reply_id = result["reply_id"]
+                        result = await handler_services(
+                            sender_id, attachments, message.get('reply_to', {})
+                        )
                     except Exception as e:
                         logging.error(f"Handler error: {e}")
-                        return JSONResponse(status_code=500, content={"status": "error", "message": "Handler error"})
-                    
+                        continue
+
+                    audio_urls = result.get("audio_url")
+                    audio_transcripts = result.get("audio_transcription")
+                    image_url = result.get("image_url")
+                    share_url = result.get("share_url")
+                    story_url = result.get("story_url")
+                    reply_id = result.get("reply_id")
+
                     customer_message = {
                         "role": "customer",
                         "content": text_body or "",
@@ -111,31 +116,49 @@ async def process_insta_event(data: dict[str, Any]):
 
                     # Сохраняем данные в БД
                     asyncio.create_task(db_history(
-                        business_id=business_id, 
-                        agent_id=agent_id,
-                        business_name=customer_username,
-                        service=service, 
-                        access_token=enc_token, 
-                        customer_id=sender_id, 
-                        customer_name=customer_name, 
-                        customer_message=customer_message, 
-                        customer_avatar=customer_avatar
+                        business_id = business_id, 
+                        agent_id = agent_id,
+                        agent_name = agent_name,
+                        business_name = customer_username,
+                        service = service, 
+                        access_token = enc_token, 
+                        customer_id = sender_id, 
+                        customer_name = customer_name, 
+                        customer_message = customer_message, 
+                        customer_avatar = customer_avatar
                     ))
 
-                    # Проверка режима "ручного ответа"
+                    # Активируем обработчик AI-агента
                     bot_handler = await handler_bot.get_bot_handler(
                         business_id = business_id,
                         access_token = instagram_access_token, 
-                        channel = service,
+                        channel = "instagram",
                         manager = None,
                         customer_name = None,
                         phone_number_id = None,
-                        agent_name = None
                     )
-                    if not await bot_handler.is_manual_response(sender_id):
-                        await bot_handler.add_message(sender_id, text_body, audio_transcripts, image_url, share_url, story_url, reply_id)
+                    if not bot_handler:
+                        logging.info("No active agent for business=%s channel=%s — abort", business_id, service)
+                        continue
+
+                    try:
+                        # Если вкл ручной режим - не отправляем агенту
+                        if not await is_manual_response(sender_id):
+                            await bot_handler.add_message(
+                                user_id = sender_id, 
+                                user_text_message = text_body, 
+                                user_audio_transcription = audio_transcripts, 
+                                user_url_image = image_url, 
+                                user_url_share = share_url, 
+                                user_url_story = story_url,
+                                user_url_files = None,
+                                user_message_id = reply_id
+                            )
+                    except Exception as e:
+                        logging.exception("Error while processing message with handler for agent=%s: %s", agent_id, e)
+                        continue
             except Exception as e:
-                    errors.append(f"Error processing message: {e}")
+                errors.append(f"Error processing message: {e}")
         if errors:
             logging.error(f"Errors occurred: {errors}")
 

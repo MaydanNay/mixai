@@ -278,7 +278,7 @@ def ws_socket(ws_router: APIRouter):
         finally:
             manager_chat.disconnect(websocket, user_id)
 
-    @ws_router.websocket("/ws/chat")
+    @ws_router.websocket("/ws/agent")
     async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
         if not current_user:
             await websocket.close(code=1008)
@@ -290,6 +290,7 @@ def ws_socket(ws_router: APIRouter):
             return 
         
         agent_id = None
+        agent_name = None
         access_token = "1"
         customer_name = "Maydan"
         # agent_id = "17841469658549096"
@@ -308,12 +309,13 @@ def ws_socket(ws_router: APIRouter):
                 
                 # Проверяем, что агент принадлежит бизнесу
                 row = await db_conn.execute_query("""
-                    SELECT agent_id 
+                    SELECT agent_id, agent_name
                     FROM bots.agent_configs
                     WHERE business_id = $1 AND agent_id = $2
                 """, params=(business_id, candidate))
                 if row and row[0].get("agent_id"):
                     agent_id = row[0]["agent_id"]
+                    agent_name = row[0]["agent_name"]
                 else:
                     logging.warning("Попытка доступа к чужому agent_id=%s business=%s", candidate, business_id)
                     await websocket.close(code=1008)
@@ -324,7 +326,7 @@ def ws_socket(ws_router: APIRouter):
         # Если agent_id нету - используем главного агента
         if not agent_id:
             result = await db_conn.execute_query("""
-                SELECT agent_id 
+                SELECT agent_id, agent_name 
                 FROM role.businesses 
                 WHERE business_id = $1
             """, params=(business_id,))
@@ -332,6 +334,7 @@ def ws_socket(ws_router: APIRouter):
                 await websocket.close(code=1008)
                 return
             agent_id = result[0]["agent_id"]
+            agent_name = result[0]["agent_name"]
 
         # Регистрируем и запускаем websocket
         await agent_manager.connect_agent(websocket, business_id)
@@ -402,7 +405,8 @@ def ws_socket(ws_router: APIRouter):
                 try:
                     # Отправляем сообщение в обработчик AI-агента
                     bot_handler = await handler_bot.get_bot_handler(
-                        agent_id = agent_id, 
+                        agent_id = agent_id,
+                        agent_name = agent_name,
                         access_token = access_token, 
                         channel = "ws", 
                         manager = agent_manager, 
