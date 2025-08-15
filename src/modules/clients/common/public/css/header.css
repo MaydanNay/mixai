@@ -84,3 +84,9 @@
 .user-avatar img:hover {
     border: #2F2F2F 2px solid;
 }
+
+button#menu-button {
+    background: none;
+    border: none;
+    display: flex;
+}
