@@ -405,12 +405,14 @@ def ws_socket(ws_router: APIRouter):
                 try:
                     # Отправляем сообщение в обработчик AI-агента
                     bot_handler = await handler_bot.get_bot_handler(
-                        agent_id = agent_id,
-                        agent_name = agent_name,
+                        business_id = business_id, 
                         access_token = access_token, 
                         channel = "ws", 
                         manager = agent_manager, 
-                        customer_name = customer_name
+                        customer_name = customer_name,
+
+                        agent_id = agent_id,
+                        agent_name = agent_name
                     )
                     await bot_handler.add_message(
                         user_id = business_id,

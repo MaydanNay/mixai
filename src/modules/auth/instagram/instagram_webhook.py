@@ -3,6 +3,7 @@ import json
 import asyncio
 import logging
 from typing import Any
+import uuid
 from cryptography.fernet import Fernet
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
@@ -114,6 +115,8 @@ async def process_insta_event(data: dict[str, Any]):
                         for url in story_url:
                             attachments_out.append({"type": "image", "payload": { "url": url }})
 
+                    customer_id = str(uuid.uuid4())
+
                     # Сохраняем данные в БД
                     asyncio.create_task(db_history(
                         business_id = business_id, 
@@ -121,8 +124,9 @@ async def process_insta_event(data: dict[str, Any]):
                         agent_name = agent_name,
                         business_name = customer_username,
                         service = service, 
-                        access_token = enc_token, 
-                        customer_id = str(sender_id), 
+                        access_token = enc_token,
+                        phone_id = sender_id,
+                        customer_id = customer_id, 
                         customer_name = customer_name, 
                         customer_message = customer_message, 
                         customer_avatar = customer_avatar
