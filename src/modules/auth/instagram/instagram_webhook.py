@@ -122,7 +122,7 @@ async def process_insta_event(data: dict[str, Any]):
                         business_name = customer_username,
                         service = service, 
                         access_token = enc_token, 
-                        customer_id = sender_id, 
+                        customer_id = str(sender_id), 
                         customer_name = customer_name, 
                         customer_message = customer_message, 
                         customer_avatar = customer_avatar
