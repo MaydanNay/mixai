@@ -222,7 +222,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         try:
             rows = await db_conn.execute_query("""
-                SELECT agent_id, agent_name, agent_style, agent_role, agent_active, agent_icon, is_main, created_at
+                SELECT agent_id, agent_name, agent_style, agent_role, agent_active, agent_icon, is_main, agent_channels, created_at
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
                 LIMIT 1
