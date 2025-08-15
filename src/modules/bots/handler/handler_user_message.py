@@ -58,13 +58,30 @@ class UserMessageHandler:
         self.processor_task: Optional[asyncio.Task] = None
         self.semaphore = asyncio.Semaphore(10)
 
+
+    def is_active(self) -> bool:
+        return self.processor_task is not None and not self.processor_task.done()
+
+
     async def process_batch(self, user_id, batch):
         async with self.semaphore:
             start_time = time.time()
             try:
                 content = self.get_combined_content(batch)
                 if self.process_callback:
-                    asyncio.create_task(self.process_callback(self.dispatcher, self.access_token, self.agent_id, user_id, content, self.channel, self.manager, self.customer_name, self.agent_name, self.phone_number_id))
+                    # asyncio.create_task(self.process_callback(
+                    await self.process_callback(
+                        self.dispatcher, 
+                        self.access_token, 
+                        self.agent_id, 
+                        user_id, 
+                        content, 
+                        self.channel, 
+                        self.manager, 
+                        self.customer_name, 
+                        self.agent_name, 
+                        self.phone_number_id
+                    )
                 else:
                     logging.info(f"[{user_id}] Нет callback для обработки пакета.")
             except Exception as e:
@@ -72,9 +89,11 @@ class UserMessageHandler:
             finally:
                 end_time = time.time()
                 logging.info(f"Обработка пакета для {user_id} заняла {end_time - start_time:.2f} секунд")
-                
+
+
     async def start(self) -> None:
         self.processor_task = asyncio.create_task(self._process_batches())
+
 
     async def stop(self) -> None:
         if self.processor_task:
@@ -83,6 +102,7 @@ class UserMessageHandler:
                 await self.processor_task
             except asyncio.CancelledError:
                 logging.info("Фоновая задача успешно отменена.")
+
 
     async def _start_new_batch(self, user_id: str) -> None:
         if user_id not in self.user_batches:
@@ -93,6 +113,7 @@ class UserMessageHandler:
         self.user_batches[user_id]["batch_start"] = time.time()
         self.last_activity[user_id] = time.time()
 
+
     async def _finalize_batch(self, user_id: str) -> None:
         user_data = self.user_batches.get(user_id)
         if user_data and user_data["current_batch"] is not None:
@@ -100,12 +121,12 @@ class UserMessageHandler:
 
             if batch["messages"] or batch["images"] or batch.get("files"):
                 user_data["batch_queue"].append(batch)
-                self.condition.notify_all()
-                # async with self.condition:
-                    # self.condition.notify_all()
+                async with self.condition:
+                    self.condition.notify_all()
                 logging.info(f"[{user_id}] Пакет завершён и добавлен в очередь.")
             user_data["current_batch"] = None
             user_data["batch_start"] = None
+
 
     async def is_manual_response(self, customer_id: str) -> bool:
         rows = await db_conn.execute_query('''
@@ -137,6 +158,7 @@ class UserMessageHandler:
             ''', params=(self.agent_id, customer_id))
             return False
         return True
+
 
     async def add_message(self, user_id: str, 
         user_text_message: Optional[str] = None, 
@@ -173,6 +195,7 @@ class UserMessageHandler:
                 current_batch["images"].extend(user_url_share)
             if user_url_story:
                 current_batch["images"].extend(user_url_story)
+
             if user_url_files:
                 if isinstance(user_url_files, list):
                     current_batch["files"].extend(user_url_files)
@@ -189,6 +212,7 @@ class UserMessageHandler:
                     logging.error(f"[{user_id}] Повторные попытки получения сообщения по ID {user_message_id} исчерпаны: {e}")
                 except Exception as e:
                     logging.error(f"[{user_id}] Ошибка при получении сообщения по ID {user_message_id}: {e}")
+
 
     def get_combined_content(self, batch: UserBatch) -> List[Dict[str, Any]]:
         combined_text = " | ".join(batch["messages"])
@@ -213,6 +237,7 @@ class UserMessageHandler:
 
         return content
 
+
     async def get_next_batch(self, user_id: str) -> Optional[UserBatch]:
         async with self.lock:
             user_data = self.user_batches.get(user_id)
@@ -221,6 +246,7 @@ class UserMessageHandler:
             else:
                 logging.info(f"[{user_id}] Нет пакетов в очереди.")
                 return None
+
 
     async def send_message_to_assistant(self, user_id: str, timeout: Optional[int] = None) -> Optional[List[Dict[str, Any]]]:
         start_wait = time.time()
@@ -242,6 +268,7 @@ class UserMessageHandler:
             return None
 
         return self.get_combined_content(batch)
+
 
     async def _process_batches(self) -> None:
         try:
@@ -272,15 +299,17 @@ class UserMessageHandler:
             logging.info("Фоновая задача _process_batches отменена.")
             raise
 
+
     async def flush_all(self) -> None:
         async with self.lock:
             for user_id, user_data in self.user_batches.items():
                 if user_data["current_batch"] is not None:
                     await self._finalize_batch(user_id)
-            self.condition.notify(len(self.user_batches))
-            # async with self.condition:
-            #     self.condition.notify_all()
+            # self.condition.notify(len(self.user_batches))
+            async with self.condition:
+                self.condition.notify_all()
             logging.info("Все активные пакеты завершены (flush_all).")
+
 
     async def wait_for_all_batches(self, timeout: int = 60) -> None:
         start_time = time.time()

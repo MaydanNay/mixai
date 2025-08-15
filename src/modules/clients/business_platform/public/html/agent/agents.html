@@ -163,7 +163,7 @@
     {% else %}
         <div class="ai-settings">
             <div class="connect-ai">
-                <h2>Создайте главного AI-агента</h2>
+                <h2>Создайте<br>главного AI-агента</h2>
                 <p>Который будет курировать все процессы вашего бизнеса</p>
                 <div id="ai-modal-step4" class="modal">
                     <div id="agent-create" class="modal-content">
@@ -172,8 +172,24 @@
                             <input type="text" id="agent_name" name="agent_name" placeholder="Введите имя" required>
                             
                             <input type="hidden" name="agent_role" value="main">
-                            <input type="hidden" name="agent_style" value="">
-                           
+                            <!-- <input type="hidden" name="agent_style" value=""> -->
+                            
+                            <label for="bot_style" class="visible-label">Выберите стиль общения</label>
+                            <div class="input-dropdown-style">
+                                <button type="button" id="bot_style_btn" class="dropdown-btn">
+                                    <span class="btn-text">Стиль общения</span>
+                                    <span class="arrow">
+                                        <img src="/common/images/vector.svg" alt="arrow" />
+                                    </span>
+                                </button>
+                                <input type="hidden" id="bot_style" name="agent_style" required>
+                                <ul id="bot_style_list" class="dropdown-list">
+                                    <li data-value="nonformal">Не формальный (на ты)</li>
+                                    <li data-value="formal">Формальный (на вы)</li>
+                                    <li data-value="personal">Персональный (общается в том же стиле, что и клиент)</li>
+                                </ul>
+                            </div>
+
                             <div class="form-buttons">
                                 <button type="submit" class="submit-btn">Создать</button>
                             </div>
@@ -224,7 +240,7 @@
                 let top = rect.bottom + window.scrollY + 8;
                 let left = rect.left + window.scrollX;
 
-                // если меню выходит за правый край окна — сдвинуть влево
+                // если меню выходит за правый край окна - сдвинуть влево
                 menu.style.visibility = 'hidden';
                 menu.classList.add('show');
                 const menuWidth = menu.offsetWidth || 200;
@@ -292,7 +308,7 @@
                 }
             });
 
-            // клик по опции "удалить" -> формой POST
+            // Клик по кнопки из меню "Удалить"
             menu.querySelector('.menu-delete-btn').addEventListener('click', function(e){
                 e.stopPropagation();
                 if (!activeAgentId) return;
@@ -304,17 +320,17 @@
                 form.submit();
             });
 
-            // закрытие при клике вне меню
+            // Закрытие при клике вне меню
             document.addEventListener('click', function(e){
                 if (!menu.contains(e.target)) hideMenu();
             });
 
-            // закрытие при ESC
+            // Закрытие при ESC
             document.addEventListener('keydown', function(e){
                 if (e.key === 'Escape') hideMenu();
             });
 
-            // если пользователь ресайзит/скроллит — прячем меню
+            // Если пользователь ресайзит / скроллит — прячем меню
             window.addEventListener('scroll', hideMenu, {passive:true});
             window.addEventListener('resize', hideMenu);
         });

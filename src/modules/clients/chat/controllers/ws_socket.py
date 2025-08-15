@@ -6,12 +6,12 @@ from cryptography.fernet import Fernet
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
+from src.modules.bots.handler import handler_bot
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.clients.chat.controllers.conn_manager import ConnectionAgent
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
 
 from src.database.db_queries_history import insert_bot_customer_messages
 from src.modules.clients.chat.utils.chat_utils import normalize_attachments
@@ -22,26 +22,7 @@ if not key:
     raise ValueError("ENCRYPTION_KEY не задан")
 cipher = Fernet(key)
 
-_bot_handlers = {}
-_bot_handlers_lock = asyncio.Lock()
 agent_manager = ConnectionAgent()
-
-async def get_bot_handler(agent_id: str, access_token: str, manager: ConnectionAgent, customer_name: str) -> UserMessageHandler:
-    async with _bot_handlers_lock:
-        if agent_id in _bot_handlers:
-            return _bot_handlers[agent_id]
-        
-        handler = UserMessageHandler(
-            agent_id, 
-            process_callback = process_callback, 
-            access_token = access_token, 
-            channel = "ws", 
-            manager = manager,
-            customer_name = customer_name,
-        )
-        await handler.start()
-        _bot_handlers[agent_id] = handler
-        return handler
 
 async def insert_bot_customers(agent_id: str, customer_id: str, business_response: dict) -> None:
     try:
@@ -420,7 +401,13 @@ def ws_socket(ws_router: APIRouter):
 
                 try:
                     # Отправляем сообщение в обработчик AI-агента
-                    bot_handler = await get_bot_handler(agent_id, access_token, agent_manager, customer_name)
+                    bot_handler = await handler_bot.get_bot_handler(
+                        agent_id = agent_id, 
+                        access_token = access_token, 
+                        channel = "ws", 
+                        manager = agent_manager, 
+                        customer_name = customer_name
+                    )
                     await bot_handler.add_message(
                         user_id = business_id,
                         user_text_message = user_msg,

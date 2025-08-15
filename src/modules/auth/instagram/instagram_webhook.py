@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_history import db_history
-from src.modules.bots.handler.handler_bot import get_bot_handler
+from src.modules.bots.handler import handler_bot
 from src.modules.auth.utils.verify_signature import verify_signature
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
@@ -122,7 +122,15 @@ async def process_insta_event(data: dict[str, Any]):
                     ))
 
                     # Проверка режима "ручного ответа"
-                    bot_handler = await get_bot_handler(agent_id=agent_id, access_token=instagram_access_token, channel=service)
+                    bot_handler = await handler_bot.get_bot_handler(
+                        agent_id = agent_id, 
+                        access_token = instagram_access_token, 
+                        channel = service,
+                        manager = None,
+                        customer_name = None,
+                        phone_number_id = None,
+                        agent_name = None
+                    )
                     if not await bot_handler.is_manual_response(sender_id):
                         await bot_handler.add_message(sender_id, text_body, audio_transcripts, image_url, share_url, story_url, reply_id)
             except Exception as e:

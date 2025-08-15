@@ -10,7 +10,7 @@ from fastapi import APIRouter, Query, Request, BackgroundTasks, Header, HTTPExce
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_history import db_history
-from src.modules.bots.handler.handler_bot import get_bot_handler
+from src.modules.bots.handler import handler_bot
 from src.modules.auth.utils.verify_signature import verify_signature
 from src.modules.bots.handler.handler_services import handler_services
 
@@ -156,7 +156,15 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 ))
 
                 # Проверка режима "ручного ответа"
-                bot_handler = await get_bot_handler(agent_id=agent_id, access_token=waba_token, channel=service, phone_number_id=phone_id)
+                bot_handler = await handler_bot.get_bot_handler(
+                    agent_id = agent_id, 
+                    access_token = waba_token, 
+                    channel = service,
+                    manager = None,
+                    customer_name = None,
+                    phone_number_id = phone_id,
+                    agent_name = None
+                )
                 if not await bot_handler.is_manual_response(from_number):
                     await bot_handler.add_message(
                         from_number, text_body, audio_transcripts, image_url, share_url, story_url, reply_id, waba_token
