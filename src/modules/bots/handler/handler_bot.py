@@ -1,7 +1,8 @@
 import asyncio
+import logging
 from typing import Optional
 
-from src.modules.bots.handler.handler_user_message import UserMessageHandler, process_callback
+from src.modules.bots.handler.handler_user_message import UserMessageHandler, default_process_callback
 
 _bot_handlers: dict[str, UserMessageHandler] = {}
 _bot_handlers_lock = asyncio.Lock()
@@ -30,7 +31,7 @@ async def get_bot_handler(
         
         handler = UserMessageHandler(
             agent_id, 
-            process_callback=process_callback, 
+            process_callback=default_process_callback, 
             access_token=access_token, 
             channel=channel,
             manager=manager,
@@ -38,21 +39,36 @@ async def get_bot_handler(
             phone_number_id=phone_number_id,
             agent_name=agent_name
         )
-        await handler.start()
         _bot_handlers[agent_id] = handler
 
         return handler
 
 async def cleanup_bot_handlers():
-    """Удаляем неактивные обработчики из памяти.
+    """Удаляем неактивные обработчики из памяти 
+    и корректно их останавливаем.
     """
     async with _bot_handlers_lock:
         for aid in list(_bot_handlers.keys()):
+            handler = _bot_handlers.get(aid)
             try:
-                if not _bot_handlers[aid].is_active():
+                if handler is None:
                     del _bot_handlers[aid]
+                    continue
+                if not handler.is_active():
+                    try:
+                        await handler.stop()
+                    except Exception:
+                        logging.exception("Error stopping handler %s during cleanup", aid)
+                    del _bot_handlers[aid]
+                    logging.info("Removed inactive handler %s", aid)
             except Exception:
-                del _bot_handlers[aid]
+                logging.exception("Unexpected error cleaning handler %s; removing from cache", aid)
+                try:
+                    await handler.stop()
+                except Exception:
+                    pass
+                _bot_handlers.pop(aid, None)
+
 
 async def _periodic_cleanup_task(interval_seconds: int = 3600):
     while True:
@@ -61,13 +77,3 @@ async def _periodic_cleanup_task(interval_seconds: int = 3600):
         except Exception:
             pass
         await asyncio.sleep(interval_seconds)
-
-
-
-
-# Опция: запускать таск при старте приложения (можно оставить или запускать в событии startup)
-try:
-    asyncio.create_task(_periodic_cleanup_task())
-except Exception:
-    # в некоторых тест/импорт окружениях создание таска может падать — игнорируем
-    pass

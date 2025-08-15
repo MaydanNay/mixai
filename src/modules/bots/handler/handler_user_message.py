@@ -12,6 +12,47 @@ from src.modules.bots.utils.retry import get_processed_message_with_retry
 # Тип для пакета пользователя
 UserBatch = Dict[str, Any]
 
+async def default_process_callback(
+    dispatcher: object,
+    access_token: str,
+    agent_id: str, 
+    user_id: str, 
+    content: List[Dict[str, Any]], 
+    channel: str, 
+    manager: str, 
+    customer_name: str, 
+    agent_name: str,
+    phone_number_id: str,
+) -> Any:
+    rk_timezone = timezone(timedelta(hours=5))
+    now = datetime.now(rk_timezone)
+    current_date = now.strftime("%d-%m-%Y")
+    current_time = now.strftime("%H:%M")
+
+    modified = False
+    for item in content:
+        if item.get("type") == "text":
+            original_text = item.get("text", "")
+            item["text"] = f"[Дата и время: {current_date} - {current_time}] Сообщение от пользователя: {original_text}"
+            modified = True
+            break
+        
+    # Если не было ни одного текстового элемента — выходим, ничего не шлём
+    if not modified:
+        logging.debug(f"[agent_id={agent_id} user_id={user_id}] Текст не найден, вставляем пустую строку.")
+        content.insert(0, {"type": "text", "text": f"[Дата и время: {current_date} - {current_time}]"})
+    
+    # texts = [item["text"] for item in content if item.get("type") == "text"]
+    texts = "\n".join([item["text"] for item in content if item.get("type") == "text"]).strip()
+    images = [item["image_url"]["url"] for item in content if item.get("type") == "image_url"]
+    files  = [item["file_url"]["url"]  for item in content if item.get("type") == "file_url"]
+
+    logging.info(f"[agent_id={agent_id} user_id={user_id}] Callback: получен пакет: {content}")
+    
+    # response = asyncio.create_task(dispatcher.dispatch_user_message(user_id, prompt, images))
+    return await dispatcher.dispatch_user_message(user_id, texts, images=images, files=files)
+
+
 async def is_manual_response(agent_id, customer_id: str) -> bool:
     rows = await db_conn.execute_query('''
         SELECT manual_response, manual_response_expires_at
@@ -87,7 +128,7 @@ class UserMessageHandler:
         self.user_queues: Dict[str, Dict[str, Any]] = {}
 
         self.batch_timeout = batch_timeout
-        self.process_callback = process_callback
+        self.process_callback = process_callback or default_process_callback
 
         # Параметры управления
         self.max_queue_size = max_queue_size
@@ -118,10 +159,16 @@ class UserMessageHandler:
                 content = self.get_combined_content(batch)
                 if self.process_callback:
                     await self.process_callback(
-                        dispatcher = self.dispatcher, 
-                        agent_id = self.agent_id, 
-                        user_id = user_id, 
-                        content = content, 
+                        self.dispatcher, 
+                        self.access_token, 
+                        self.agent_id, 
+                        user_id, 
+                        content, 
+                        self.channel, 
+                        self.manager, 
+                        self.customer_name, 
+                        self.agent_name, 
+                        self.phone_number_id
                     )
                 else:
                     logging.info(f"[{user_id}] Нет callback для обработки пакета.")
@@ -215,7 +262,7 @@ class UserMessageHandler:
         finally:
             # cleanup: удаляем воркер из словаря
             self.user_queues.pop(user_id, None)
-
+            
             # обновим метрику активных очередей
             try:
                 self.metrics["active_queues"] = len(self.user_queues)
@@ -384,45 +431,3 @@ class UserMessageHandler:
                     content.append({"type": "file_url", "file_url": {"url": file_url}})
 
         return content
-
-
-
-
-
-
-
-
-
-async def process_callback(
-    dispatcher: object,
-    agent_id: str, 
-    user_id: str, 
-    content: List[Dict[str, Any]], 
-) -> Any:
-    rk_timezone = timezone(timedelta(hours=5))
-    now = datetime.now(rk_timezone)
-    current_date = now.strftime("%d-%m-%Y")
-    current_time = now.strftime("%H:%M")
-
-    modified = False
-    for item in content:
-        if item.get("type") == "text":
-            original_text = item.get("text", "")
-            item["text"] = f"[Дата и время: {current_date} - {current_time}] Сообщение от пользователя: {original_text}"
-            modified = True
-            break
-        
-    # Если не было ни одного текстового элемента — выходим, ничего не шлём
-    if not modified:
-        logging.debug(f"[agent_id={agent_id} user_id={user_id}] Текст не найден, вставляем пустую строку.")
-        content.insert(0, {"type": "text", "text": f"[Дата и время: {current_date} - {current_time}]"})
-    
-    # texts = [item["text"] for item in content if item.get("type") == "text"]
-    texts = "\n".join([item["text"] for item in content if item.get("type") == "text"]).strip()
-    images = [item["image_url"]["url"] for item in content if item.get("type") == "image_url"]
-    files  = [item["file_url"]["url"]  for item in content if item.get("type") == "file_url"]
-
-    logging.info(f"[agent_id={agent_id} user_id={user_id}] Callback: получен пакет: {content}")
-    
-    # response = asyncio.create_task(dispatcher.dispatch_user_message(user_id, prompt, images))
-    return await dispatcher.dispatch_user_message(user_id, texts, images=images, files=files)

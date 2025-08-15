@@ -12,6 +12,7 @@ from src.server.initializers.init_routes import init_routes
 from src.routers.private.init_crm import run_bot_crm_process
 from src.server.initializers.init_first_agent_id import add_bot
 from src.modules.auth.telegram.telegram_bot import telegram_bot
+from src.modules.bots.handler.handler_bot import _periodic_cleanup_task
 from src.modules.auth.waba.auth_waba.waba_refresh_token import refresh_whatsapp_tokens_periodically
 
 # sub-apps агентов
@@ -57,6 +58,7 @@ async def lifespan(app: FastAPI):
     logging.info("HTTP-клиент инициализирован.")
 
     # Запуск фоновых процессов с сохранением ссылок на задачи
+    asyncio.create_task(_periodic_cleanup_task(interval_seconds=600))
     task_crm = asyncio.create_task(run_bot_crm_process(agent_id, crm, crm_username, crm_password))
     # task_ai = asyncio.create_task(telegram_bot(agent_id))
     
