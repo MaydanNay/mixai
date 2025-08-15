@@ -128,7 +128,8 @@ class AI_consultant(OpenAIAgents):
 
     async def initialize(self):
         config = await db_conn.execute_query("""
-            SELECT * FROM bots.agent_configs WHERE agent_id = $1
+            SELECT * FROM bots.agent_configs 
+            WHERE agent_id = $1
         """, params=(self.agent_id,),)
         if not config:
             raise ValueError(f"Агент с ID {self.agent_id} не найден")

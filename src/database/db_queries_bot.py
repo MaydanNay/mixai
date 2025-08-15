@@ -69,26 +69,27 @@ class QueriesBotDatabase:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
 
-    async def insert_bots(self, agent_id: str, agent_name: str, agent_service: str) -> None:
+    async def insert_bots(self, business_id: str, agent_id: str, agent_name: str, agent_service: str):
         """Добавляет данные в таблицу bots.
         Если запись с данным agent_id уже существует, обновляет поля agent_name и agent_service.
         """
         try:
             await self.db.execute_query('''
                 INSERT INTO bots.agent_configs (
-                    agent_id, agent_name, agent_service)
-                VALUES ($1, $2, $3)
-                ON CONFLICT (agent_id) DO UPDATE SET
+                    business_id, agent_id, agent_name, agent_service)
+                VALUES ($1, $2, $3, $4)
+                ON CONFLICT (agent_id) 
+                DO UPDATE SET
                     agent_name = EXCLUDED.agent_name,
                     agent_service = EXCLUDED.agent_service;
-            ''', params=(agent_id, agent_name, agent_service))
+            ''', params=(business_id, agent_id, agent_name, agent_service))
             logging.debug(f"Запись в bots для agent_id={agent_id} успешно добавлена/обновлена")
         except Exception as e:
             logging.exception(f"Ошибка при вставке/обновлении данных в bots: {e}")
 
 
     async def insert_bot_telegram(self, 
-        agent_id: str, telegram_token: str, telegram_personal_chat_id: str, telegram_group_id: str, telegram_channel_id: str) -> None:
+        agent_id: str, telegram_token: str, telegram_personal_chat_id: str, telegram_group_id: str, telegram_channel_id: str):
         """Добавляет и обновляет данные в таблице bot_telegram"""
         try:
             await self.db.execute_query("""
