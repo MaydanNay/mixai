@@ -76,9 +76,46 @@ services:
             - ./wa_session:/data/wa_session
         networks:
             - default
+
+    prometheus:
+        image: prom/prometheus:latest
+        container_name: mxr_prometheus
+        volumes:
+            - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+            - prometheus_data:/prometheus
+        ports:
+            - "9090:9090"
+        depends_on:
+            - app
+
+    grafana:
+        image: grafana/grafana:9.6.0
+        container_name: mxr_grafana
+        environment:
+            - GF_SECURITY_ADMIN_PASSWORD=admin
+            - GF_SECURITY_ADMIN_USER=maydan2000223
+        volumes:
+            - grafana_data:/var/lib/grafana
+            - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+            - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+            - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+        ports:
+            - "3000:3000"
+        depends_on:
+            - prometheus
+        
+    node_exporter:
+        image: prom/node-exporter:latest
+        container_name: mxr_node_exporter
+        ports:
+            - "9100:9100"
+
+
 networks:
     default:
         name: docker_default
 
 volumes:
     prod_pgdata:
+    prometheus_data:
+    grafana_data:

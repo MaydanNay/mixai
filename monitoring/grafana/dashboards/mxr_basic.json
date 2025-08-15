@@ -1,0 +1,40 @@
+{
+    "annotations": {"list": []},
+    "panels": [
+        {
+            "type": "timeseries",
+            "title": "Throughput (msgs/s)",
+            "gridPos": {"h": 8, "w": 24, "x": 0, "y": 0},
+            "targets": [
+                {"expr": "rate(bot_messages_processed_total[1m])", "refId": "A"}
+            ]
+        },
+        {
+            "type": "stat",
+            "title": "Active queues",
+            "gridPos": {"h": 4, "w": 6, "x": 0, "y": 8},
+            "targets": [
+                {"expr": "bot_active_queues", "refId": "A"}
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Dropped msgs rate",
+            "gridPos": {"h": 6, "w": 12, "x": 6, "y": 8},
+            "targets": [
+                {"expr": "rate(bot_messages_dropped_total[1m])", "refId": "A"}
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "AI invoke timeouts (rate)",
+            "gridPos": {"h": 6, "w": 12, "x": 18, "y": 8},
+            "targets": [
+                {"expr": "rate(ai_invoke_timeouts_total[5m])", "refId": "A"}
+            ]
+        }
+    ],
+    "title": "MXR Basic",
+    "schemaVersion": 36,
+    "version": 1
+}
