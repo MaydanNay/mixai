@@ -1,8 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // клик по карточке — открываем страницу агента
+    // клик по карточке - открываем страницу агента
     document.querySelectorAll('.agent-item').forEach(item => {
         item.addEventListener('click', (e) => {
-            // если клик был по кнопке переключения — не навигируем
+            // если клик был по кнопке переключения - не навигируем
             if (e.target.closest('.toggle-active-btn')) return;
             const id = item.dataset.agentId;
             if (!id) return;

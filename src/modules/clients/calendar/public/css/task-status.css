@@ -24,7 +24,7 @@
 
 /* Контейнер для точек */
 .task-dots {
-    display: flex;              /* FLEX — по горизонтали по умолчанию */
+    display: flex;              /* FLEX - по горизонтали по умолчанию */
     flex-direction: row;        /* <-- ОБЯЗАТЕЛЬНО! горизонтально */
     justify-content: center;
     align-items: center;

@@ -422,7 +422,7 @@
                 inactivityTimer = setTimeout(hideBtn, 2500);
             };
 
-            // Любая активность по странице — показываем кнопку и перезапускаем таймер
+            // Любая активность по странице - показываем кнопку и перезапускаем таймер
             ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt =>
                 document.addEventListener(evt, showBtn, { passive: true })
             );

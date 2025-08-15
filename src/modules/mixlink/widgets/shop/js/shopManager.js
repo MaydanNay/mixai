@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 showNotification('Формат изображения может быть только JPG, JPEG или PNG.', 'error');
                 return;
             }
-            // А иначе — создаём preview
+            // А иначе - создаём preview
             const url = URL.createObjectURL(file);
             allFiles.push({ id: null, url, file });
         });

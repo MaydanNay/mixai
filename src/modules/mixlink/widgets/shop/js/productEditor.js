@@ -78,7 +78,7 @@ function renderThumbnails() {
         shopEditorPreviewImgs.insertBefore(shopEditorAddMoreBtn, shopEditorPreviewImgs.firstChild);
     }
 
-    // 2) Удаляем все старые миниатюры — именно .thumbnail-wrapper, а не все img
+    // 2) Удаляем все старые миниатюры - именно .thumbnail-wrapper, а не все img
     shopEditorPreviewImgs.querySelectorAll('.thumbnail-wrapper').forEach(wrapper => {
         wrapper.remove();
     });
@@ -162,7 +162,7 @@ function openEditModal(product, index) {
     currentEditIndex = index;
     shopEditorModal.dataset.productId = product.id;
 
-    // Если есть уже загруженные URL — передать их в allFiles
+    // Если есть уже загруженные URL - передать их в allFiles
     if (product.images?.length) {
         allFiles = product.images.map(i => ({ id: i.id, url: i.url, file: null }));
         shopEditorPreviewImg.src = allFiles[0].url;

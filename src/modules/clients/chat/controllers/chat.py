@@ -57,11 +57,11 @@ async def a(business_id):
         elif isinstance(raw_msg, (dict, list)):
             parsed = raw_msg
         else:
-            # raw_msg — скорее всего строка
+            # raw_msg - скорее всего строка
             try:
                 parsed = json.loads(raw_msg)
             except Exception:
-                # не-JSON — оставим как есть (строка)
+                # не-JSON - оставим как есть (строка)
                 parsed = raw_msg
 
         # Приводим parsed к dict (msg)
@@ -70,7 +70,7 @@ async def a(business_id):
         elif isinstance(parsed, dict):
             msg = parsed
         elif isinstance(parsed, list):
-            # Если список объектов — возьмём первый словарь с контентом, иначе склеим примитивы
+            # Если список объектов - возьмём первый словарь с контентом, иначе склеим примитивы
             first_dict = next((it for it in parsed if isinstance(it, dict)), None)
             if first_dict is not None:
                 msg = first_dict
@@ -112,10 +112,10 @@ async def a(business_id):
 
         last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
 
-        # Определяем статус "непрочитано" — если последнее сообщение от клиента
+        # Определяем статус "непрочитано" - если последнее сообщение от клиента
         unread = customer["role"] == "customer"
 
-        # Приводим UUID к str — чтобы tojson и json.dumps работали
+        # Приводим UUID к str - чтобы tojson и json.dumps работали
         customer_id = customer["customer_id"]
         if customer_id is not None:
             customer_id = str(customer_id)

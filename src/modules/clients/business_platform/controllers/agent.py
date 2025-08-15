@@ -59,7 +59,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         created_at = datetime.datetime.now(datetime.timezone.utc)
 
         try:
-            # 1) Вставляем агента с is_main = FALSE (по умолчанию считаем, что он не основной)
+            # Вставляем агента с is_main = FALSE (по умолчанию считаем, что он не основной)
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_configs (
                     business_id, agent_id, agent_role_key, agent_role, agent_name, agent_style, is_main, created_at) 
@@ -82,7 +82,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             made_main = False
             logging.error(f"Ошибка при обновлении businesses для business_id={business_id}: {e}", exc_info=True)
         
-        # 3) Если мы стали main - пометим это в agent_configs и сбросим у остальных
+        # Если мы стали main - пометим это в agent_configs и сбросим у остальных
         if made_main:
             try:
                 # Обновляем только что вставленный агент - ставим is_main = TRUE и корректируем роль
@@ -104,7 +104,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 logging.warning(f"Не удалось сбросить is_main у других агентов для business_id={business_id}: {e}")
                 request.session["warning"] = "Агент создан, но не удалось пометить его как основной"
         else:
-            # если не main — можно явно убедиться, что is_main = FALSE (опционально)
+            # Если не main - можно явно убедиться, что is_main = FALSE (опционально)
             try:
                 await db_conn.execute_query("""
                     UPDATE bots.agent_configs
@@ -242,7 +242,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.post("/business/agent/{agent_id}/delete")
     async def delete_agent(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
         """Удалить AI-агента"""
-        """Удалить конкретного AI-агента; если удаляем основной — повышаем в статусе самый ранний оставшийся агент"""
+        """Удалить конкретного AI-агента; если удаляем основной - повышаем в статусе самый ранний оставшийся агент"""
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)

@@ -69,7 +69,7 @@ def auth_pasiflora(auth_router: APIRouter, templates: Jinja2Templates):
             logging.debug(f"Ожидали JSON, но получили Content-Type: {content_type}")
             data = {"detail": resp.text}
 
-        # 401 Unauthorized — неверные учётные данные
+        # 401 Unauthorized - неверные учётные данные
         if resp.status_code == status.HTTP_401_UNAUTHORIZED:
             detail = data.get("detail", "Неверный логин или пароль")
             logging.warning(f"Аутентификация Pasiflora не пройдена: {detail}")

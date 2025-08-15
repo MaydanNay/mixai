@@ -4,7 +4,7 @@ function createProductCard(product, isPreview = false) {
     card.classList.add("shop-item");
     card.dataset.id = product.id;
 
-    // Выбираем URL. Если мы в режиме редактирования этой карточки — берём allFiles[0].url
+    // Выбираем URL. Если мы в режиме редактирования этой карточки - берём allFiles[0].url
     let thumbUrl;
     if (isPreview && currentEditIndex !== null && product.id === shopEditorModal.dataset.productId) {
         thumbUrl = allFiles[0]?.url || '/mixlink/widgets/images/defult_product.svg';
@@ -72,7 +72,7 @@ function updateProductList() {
             if (ao != null && bo != null) return ao - bo;          // оба вручную упорядочены
             if (ao != null) return -1;              // a упорядочен, b нет
             if (bo != null) return  1;              // b упорядочен, a нет
-            // оба без order — по дате (свежие первыми)
+            // оба без order - по дате (свежие первыми)
             return new Date(b.created_at) - new Date(a.created_at);
         })
         .forEach((product) => {

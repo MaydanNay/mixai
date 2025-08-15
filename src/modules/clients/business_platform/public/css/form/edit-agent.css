@@ -11,7 +11,7 @@
         margin-top: 30px;
     }
     
-    /* Когда класс active — показываем */
+    /* Когда класс active - показываем */
     .accordion-content.active {
         max-height: 1000px; /* достаточно большой, чтобы вместить контент */
     }

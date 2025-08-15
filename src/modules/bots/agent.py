@@ -64,7 +64,7 @@ class AI_consultant(OpenAIAgents):
             # Асинхронный метод embed_query
             elif hasattr(self.sparse_embedder, "embed_query") and asyncio.iscoroutinefunction(self.sparse_embedder.embed_query):
                 sparse_vec = await self.sparse_embedder.embed_query(query)
-            # Синхронный embed_query — запускаем в executor
+            # Синхронный embed_query - запускаем в executor
             elif hasattr(self.sparse_embedder, "embed_query"):
                 sparse_vec = await loop.run_in_executor(None, self.sparse_embedder.embed_query, query)
             # Fallback: метод embed (часто встречается)
@@ -186,7 +186,7 @@ class AI_consultant(OpenAIAgents):
             tools.append(self._parse_tool_cached)
             self.AIconsultant = Agent(
                 name = f"AI-рекрутер {AGENT_NAME}",
-                instructions = AGENT_INSTR + RAG + 'Входящие файлы: если в диалоге указано, что есть файлы — они представлены как короткие превью с метаданными (url, mime, size, preview). Если тебе нужен полный текст/таблица/структура файла — вызови инструмент Parse-Document(url) и он вернёт JSON с полем "text" и "tables". Используй этот инструмент только если нужно отвечать точно или обрабатывать таблицы.',
+                instructions = AGENT_INSTR + RAG + 'Входящие файлы: если в диалоге указано, что есть файлы - они представлены как короткие превью с метаданными (url, mime, size, preview). Если тебе нужен полный текст/таблица/структура файла - вызови инструмент Parse-Document(url) и он вернёт JSON с полем "text" и "tables". Используй этот инструмент только если нужно отвечать точно или обрабатывать таблицы.',
                 model = "gpt-4o-mini",
                 tools = tools,
                 mcp_servers = [self.mcp_memory],
@@ -307,11 +307,11 @@ class AI_consultant(OpenAIAgents):
             for f in files_meta:
                 # Если DB/endpoint вернул JSON-строку или dict, попытаться распаковать
                 if isinstance(f, str):
-                    # строка — URL
+                    # строка - URL
                     preview_text = ""
                     try:
                         # Попробуем достать preview из локальной метрики: если URL содержит /uploads/<id><ext>
-                        # (опционально: достаём preview из DB — здесь просто короткое сообщение)
+                        # (опционально: достаём preview из DB - здесь просто короткое сообщение)
                         filename = f.split("/")[-1]
                         preview_text = f"Файл {filename}. Полный текст доступен через инструмент Parse-Document('{f}')."
                     except Exception:

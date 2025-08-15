@@ -16,7 +16,7 @@ def _normalize_msg(raw):
     if raw is None:
         return {"role": "assistant", "content": "", "attachments": []}
 
-    # Если это строка — пробуем распарсить JSON, иначе вернём как текст
+    # Если это строка - пробуем распарсить JSON, иначе вернём как текст
     if isinstance(raw, str):
         try:
             parsed = json.loads(raw)
@@ -31,7 +31,7 @@ def _normalize_msg(raw):
         except Exception:
             return {"role": "assistant", "content": str(raw), "attachments": []}
 
-    # dict — ищем поля role/content/message/text
+    # dict - ищем поля role/content/message/text
     if isinstance(raw, dict):
         role = raw.get("role") or raw.get("sender") or raw.get("actor") or "assistant"
         content = raw.get("content") or raw.get("message") or raw.get("text") or ""
@@ -41,7 +41,7 @@ def _normalize_msg(raw):
 
         return {"role": role, "content": content, "attachments": attachments}
 
-    # list/tuple — ищем dict внутри или [role, content]
+    # list/tuple - ищем dict внутри или [role, content]
     if isinstance(raw, (list, tuple)):
         for item in raw:
             if isinstance(item, dict):
@@ -78,7 +78,7 @@ def chat_agent(mixs_router: APIRouter, templates):
         if str(business_id) != str(customer_id):
             raise HTTPException(status_code=403, detail="Недостаточно прав")
         
-        # если пришёл agent_id — проверяем право владения
+        # если пришёл agent_id - проверяем право владения
         if agent_id:
             row = await db_conn.execute_query("""
                 SELECT agent_id 
@@ -144,7 +144,7 @@ def chat_agent(mixs_router: APIRouter, templates):
             except Exception as e:
                 logging.exception("get_history: error normalizing record id=%r: %s", r.get("id") or "(no id)", e)
 
-        # сортируем — переводим ISO строки обратно в datetime для корректного порядка,
+        # сортируем - переводим ISO строки обратно в datetime для корректного порядка,
         # пустые строки рассматриваем как самый ранний
         def _sort_key(m):
             ca = m.get("created_at") or ""

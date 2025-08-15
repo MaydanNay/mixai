@@ -14,7 +14,7 @@ def _normalize_to_role_content(obj):
     if obj is None:
         return {"role": "assistant", "content": ""}
 
-    # если это строка — попробуем распарсить JSON, иначе возьмём как текст
+    # если это строка - попробуем распарсить JSON, иначе возьмём как текст
     if isinstance(obj, str):
         try:
             parsed = json.loads(obj)
@@ -23,28 +23,28 @@ def _normalize_to_role_content(obj):
 
         obj = parsed  # продолжим обработку ниже
 
-    # если bytes — декодируем и рекурсивно
+    # если bytes - декодируем и рекурсивно
     if isinstance(obj, (bytes, bytearray)):
         try:
             return _normalize_to_role_content(obj.decode("utf-8"))
         except Exception:
             return {"role": "assistant", "content": str(obj)}
 
-    # если dict — ожидаемые поля
+    # если dict - ожидаемые поля
     if isinstance(obj, dict):
         role = obj.get("role") or obj.get("actor") or obj.get("sender") or "assistant"
         # content может быть в разных ключах
         content = obj.get("content") or obj.get("message") or obj.get("text") or ""
         return {"role": role, "content": content}
 
-    # если list/tuple — ищем первый dict внутри, либо интерпретируем как [role, content]
+    # если list/tuple - ищем первый dict внутри, либо интерпретируем как [role, content]
     if isinstance(obj, (list, tuple)):
         for item in obj:
             if isinstance(item, dict):
                 return _normalize_to_role_content(item)
         if len(obj) >= 2 and isinstance(obj[0], str):
             return {"role": obj[0], "content": str(obj[1])}
-        # fallback — склеим элементы
+        # fallback - склеим элементы
         return {"role": "assistant", "content": " ".join(map(str, obj))}
 
     # для любых прочих типов

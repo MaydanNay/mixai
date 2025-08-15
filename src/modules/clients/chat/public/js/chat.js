@@ -80,7 +80,7 @@ export async function sendMessage() {
 
         const ok = await wsSendMessage(text, attachmentUrls);
         if (!ok && typeof showNotification === 'function') {
-            showNotification('Сообщение поставлено в очередь — соединение временно недоступно');
+            showNotification('Сообщение поставлено в очередь - соединение временно недоступно');
         }
     } catch (error) {
         console.error('Ошибка при отправке сообщения:', error);

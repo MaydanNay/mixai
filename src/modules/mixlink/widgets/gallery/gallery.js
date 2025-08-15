@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Привязывает слушатель к inline-inside-widget input (чтобы правка на странице
-    // обновляла dataset и — при открытой модалке — синхронизировала её)
+    // обновляла dataset и - при открытой модалке - синхронизировала её)
     function attachInlineTitleListenersToWidget(widgetEl) {
         if (!widgetEl) return;
         const inline = widgetEl.querySelector('.gallery-title-input-inline');
@@ -384,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (item.isNew) { const nb = document.createElement('div'); nb.className='new-badge'; nb.textContent='Новый'; card.appendChild(nb); }
 
         remove.addEventListener('click', () => {
-            // если у элемента был object URL — очистим его
+            // если у элемента был object URL - очистим его
             if (item._objectUrl) try { URL.revokeObjectURL(item._objectUrl); } catch (e) {}
             images = images.filter(i => i.tempId !== item.tempId);
             renderPreviews();
@@ -411,7 +411,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderPreviews() {
         previews.innerHTML = '';
 
-        // Если единственный элемент — плейсхолдер, показываем большой placeholder
+        // Если единственный элемент - плейсхолдер, показываем большой placeholder
         if (images.length === 1 && images[0].isPlaceholder) {
             if (sortableInstance) { try { sortableInstance.destroy(); } catch (e) {} sortableInstance = null; }
             if (widgetPreview) buildImagePlaceholderInModal(widgetPreview, images[0]);
@@ -529,7 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Хендлеры закрытия модалки — используем registerModalCloseHandlers
+    // Хендлеры закрытия модалки - используем registerModalCloseHandlers
     // ВАЖНО: ожидается, что registerModalCloseHandlers сделает close/cleanup при закрытии.
     registerModalCloseHandlers(modal, resetForm, controller);
 
@@ -644,7 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 imgs.forEach(img => {
                     if (img.complete) onOneLoaded();
                     else img.addEventListener('load', onOneLoaded, { once: true });
-                    // если картинка упала — всё равно считаем её как загруженную (чтобы не вешать forever)
+                    // если картинка упала - всё равно считаем её как загруженную (чтобы не вешать forever)
                     img.addEventListener('error', onOneLoaded, { once: true });
                 });
                 })();

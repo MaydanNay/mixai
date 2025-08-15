@@ -122,7 +122,7 @@
 }
 
 
-/* Контейнер — кнопки в ряд */
+/* Контейнер - кнопки в ряд */
 .display-type-selector {
     display: flex;
     gap: 8px;              /* расстояние между «кнопками» */
@@ -155,7 +155,7 @@
     pointer-events: none;
 }
 
-/* Стиль для активной «кнопки» — когда внутри неё выбран input */
+/* Стиль для активной «кнопки» - когда внутри неё выбран input */
 @supports (selector(:has(*))) {
     .display-type-selector label:has(input:checked) {
         background-color: #df3f33;

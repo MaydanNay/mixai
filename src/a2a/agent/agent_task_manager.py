@@ -65,7 +65,7 @@ class AgentTaskManager(InMemoryTaskManager):
         # Upsert задачи и логирование её реального ID
         update_task = await self.upsert_task(request.params)
         # В объекте Task поле называется `id`, а не `task_id`
-        logger.info(f"[on_send_task] upsert_task done — task.id={update_task.id}, state={update_task.status.state}")
+        logger.info(f"[on_send_task] upsert_task done - task.id={update_task.id}, state={update_task.status.state}")
 
         # Передаём выполнение внутрь
         return await self._invoke(request)
@@ -139,12 +139,12 @@ class AgentTaskManager(InMemoryTaskManager):
             state=(TaskState.INPUT_REQUIRED if "MISSING_INFO:" in result_text else TaskState.COMPLETED),
             message=Message(role="agent", parts=[part])
         )
-        logger.info(f"[ _invoke ] built TaskStatus — state={status.state}")
+        logger.info(f"[ _invoke ] built TaskStatus - state={status.state}")
 
         # Сохраняем в store
         task = await self.update_store(params.id, status, [])
-        # Опять же — поле `id`, не `task_id`
-        logger.info(f"[ _invoke ] update_store done — task.id={task.id}, artifacts={task.artifacts}")
+        # Опять же - поле `id`, не `task_id`
+        logger.info(f"[ _invoke ] update_store done - task.id={task.id}, artifacts={task.artifacts}")
 
         # Возвращаем готовый JSON-RPC ответ
         logger.info(f"[ _invoke ] returning SendTaskResponse id={request.id}")

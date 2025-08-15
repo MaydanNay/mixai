@@ -131,7 +131,7 @@ def social_media(business_router: APIRouter, templates: Jinja2Templates):
         result = await waba_phone_register(waba_phone_number_id, code)
         logging.info(f"register: {result}")
 
-        # Если ошибка — возвращаем HTML с сообщением и 400 статусом
+        # Если ошибка - возвращаем HTML с сообщением и 400 статусом
         if result.startswith("Ошибка"):
             content = f"""
                 <html>

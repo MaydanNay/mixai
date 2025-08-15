@@ -69,7 +69,7 @@
     object-fit: cover;
     border-radius: 5px;
 }
-/* Кнопка удаления (крестик) — абсолютное позиционирование */
+/* Кнопка удаления (крестик) - абсолютное позиционирование */
 .attached-media-container button {
     position: absolute;
     top: -5px;

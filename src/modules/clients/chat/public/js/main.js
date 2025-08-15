@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const chatApp = document.getElementById("chat-app");
     const customerId = chatApp.dataset.customerId;
 
-    // Делегирование клика по картинкам/видео внутри .chat-messages — безопасно, элемент уже есть
+    // Делегирование клика по картинкам/видео внутри .chat-messages - безопасно, элемент уже есть
     const chatMessagesEl = document.getElementById('chat-messages');
     if (chatMessagesEl) {
         chatMessagesEl.addEventListener('click', (e) => {
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             const chatMessages = document.getElementById("chat-messages");
             history.forEach(msg => {
                 // Ожидаемый формат элемента истории: { content/text_response, role, created_at, attachments? }
-                // Если у вас поле content — нормализуем в text_response
+                // Если у вас поле content - нормализуем в text_response
                 const messageObj = {};
                 if (msg.text_response) messageObj.text_response = msg.text_response;
                 else if (msg.content) messageObj.text_response = msg.content;

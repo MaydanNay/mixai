@@ -34,7 +34,7 @@ async def jwt_refresh_middleware(request: Request, call_next):
             try:
                 await _do_refresh(response, refresh_token)
             except HTTPException:
-                logging.info("Не удалось обновить токен — downstream получит 401")
+                logging.info("Не удалось обновить токен - downstream получит 401")
         except PyJWTError:
             pass
 

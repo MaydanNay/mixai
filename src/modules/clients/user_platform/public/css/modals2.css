@@ -52,7 +52,7 @@
         font-weight: 500;
     }
 
-    /* Скрываем все лейблы — останутся только placeholder'ы */
+    /* Скрываем все лейблы - останутся только placeholder'ы */
     .modal-content label {
         display: none !important;
     }

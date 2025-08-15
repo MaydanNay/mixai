@@ -210,7 +210,7 @@ def business_profile(business_router: APIRouter, templates: Jinja2Templates):
                 """, jti)
 
         
-        # Если никого не осталось — полный logout
+        # Если никого не осталось - полный logout
         if not rows:
             redirect_response = RedirectResponse(url="/login", status_code=302)
             redirect_response.delete_cookie("access_token")

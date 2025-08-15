@@ -100,7 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       cart.forEach(item => {
-          // Цена за 1 шт. фиксирована — берем ее из item.unitPrice (если таковой хранится) или item.price, если вы сохраняете цену товара как цену за 1 шт.
+          // Цена за 1 шт. фиксирована - берем ее из item.unitPrice (если таковой хранится) или item.price, если вы сохраняете цену товара как цену за 1 шт.
           const unitPrice = Number(item.unitPrice) || Number(item.price) || 0;
           const itemSubtotal = unitPrice * item.quantity;
           total += itemSubtotal;

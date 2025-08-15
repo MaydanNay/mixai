@@ -85,7 +85,7 @@ export async function saveGallery(modal, formData, signal, onProgress) {
                 reject(new Error('Abort'));
             };
             if (signal && typeof signal.addEventListener === 'function') {
-                // once: true — listener удалится автоматически после срабатывания
+                // once: true - listener удалится автоматически после срабатывания
                 signal.addEventListener('abort', onAbort, { once: true });
             }
 

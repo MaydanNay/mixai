@@ -44,7 +44,7 @@
     user-select: none;
   }
   
-  /* Стрелки «назад» и «вперёд» — только символы, без фона */
+  /* Стрелки «назад» и «вперёд» - только символы, без фона */
   .image-viewer-prev,
   .image-viewer-next {
     position: absolute;
@@ -88,11 +88,11 @@
 
 /* === Выравнивание по сторонам === */
 .chat-message.ai.image {
-  margin-right: auto;    /* AI — слева */
+  margin-right: auto;    /* AI - слева */
   margin-left: 0;
 }
 .chat-message.user.image {
-  margin-left: auto;     /* ты — справа */
+  margin-left: auto;     /* ты - справа */
   margin-right: 0;
 }
 
@@ -138,7 +138,7 @@
 }
 
 .chat-message.user.image {
-  margin-left: auto;     /* ты — справа */
+  margin-left: auto;     /* ты - справа */
   margin-right: 0;
 }
 

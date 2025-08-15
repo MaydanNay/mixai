@@ -25,7 +25,7 @@ export let currentChatId = null;
 export let currentChatService = null;
 export let currentCustomerAvatar = null;
 
-// Получаем префикс маршрута по роли: если роль business — все запросы идут под /business
+// Получаем префикс маршрута по роли: если роль business - все запросы идут под /business
 function routePrefix() {
     return (role === 'business') ? '/business' : '';
 }

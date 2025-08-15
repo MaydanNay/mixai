@@ -59,7 +59,7 @@ async def a(user_id):
 
         last_time = contact["created_at"].isoformat() if contact["created_at"] else ""
 
-        # Определяем статус "непрочитано" — если последнее сообщение от клиента
+        # Определяем статус "непрочитано" - если последнее сообщение от клиента
         unread = contact["role"] == "contact"
 
         ready.append({

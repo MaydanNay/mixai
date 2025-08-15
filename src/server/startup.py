@@ -58,10 +58,16 @@ async def lifespan(app: FastAPI):
     logging.info("HTTP-клиент инициализирован.")
 
     # Запуск фоновых процессов с сохранением ссылок на задачи
-    asyncio.create_task(_periodic_cleanup_task(interval_seconds=600))
+    handler_cleanup_task = asyncio.create_task(_periodic_cleanup_task(interval_seconds=600))
     task_crm = asyncio.create_task(run_bot_crm_process(agent_id, crm, crm_username, crm_password))
     # task_ai = asyncio.create_task(telegram_bot(agent_id))
     
+    # Соберём список background tasks в app.state чтобы управлять ими при shutdown
+    app.state.background_tasks = {
+        "handler_cleanup_task": handler_cleanup_task,
+        "task_crm": task_crm,
+    }
+
     try:
         # Вызов обновления токенов сразу при старте
         await periodic_token_refresh()
@@ -82,11 +88,18 @@ async def lifespan(app: FastAPI):
         await pool_http.aclose()
         logging.info("HTTP-клиент закрыт.")
 
-        for task in (task_crm):
-            task.cancel()
+        # cancel background tasks
+        bg = getattr(app.state, "background_tasks", {})
+        if bg:
+            for name, task in bg.items():
+                try:
+                    task.cancel()
+                except Exception:
+                    logging.exception(f"Failed to cancel task {name}")
 
-        # Дожидаемся завершения задач с подавлением исключений
-        await asyncio.gather(task_crm, return_exceptions=True)
+            # Дожидаемся завершения задач
+            await asyncio.gather(*bg.values(), return_exceptions=True)
+            logging.info("Background tasks cancelled and awaited.")
 
         # Закрытие пула БД
         await pool_db.close()

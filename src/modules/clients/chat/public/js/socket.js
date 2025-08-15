@@ -107,11 +107,11 @@ function attachSocketHandlers() {
                     //     chatItem.classList.remove("unread");
                     // }
                     
-                    // Если пришло новое сообщение — всегда отмечаем как непрочитанное
+                    // Если пришло новое сообщение - всегда отмечаем как непрочитанное
                     if (msg.type === "new_message") {
                         chatItem.classList.add("unread");
                     }
-                    // Если бизнес что‑то отправил — снимаем метку
+                    // Если бизнес что‑то отправил - снимаем метку
                     if (msg.type === "sent_message") {
                         chatItem.classList.remove("unread");
                     }

@@ -1,10 +1,10 @@
 import os
-import logging
 import jwt
+import logging
 from jwt import PyJWTError
+from fastapi.templating import Jinja2Templates
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity, get_optional_entity
 
@@ -12,7 +12,6 @@ ALGORITHM = os.getenv("ALGORITHM")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 def home(web_router: APIRouter, templates: Jinja2Templates):
-    # Маршрут для отображения главной страницы
     @web_router.get("/", response_class=HTMLResponse)
     async def landing_page(request: Request):
         return templates.TemplateResponse("home.html", {"request": request})

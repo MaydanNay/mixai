@@ -122,3 +122,4 @@ striprtf
 odfpy
 pytesseract
 pdf2image
+prometheus_client

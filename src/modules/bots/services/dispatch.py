@@ -2,7 +2,8 @@ import json
 import time
 import logging
 import asyncio
-from typing import List
+from typing import Any, List
+from collections import OrderedDict
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
@@ -15,6 +16,7 @@ from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
+from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 
 async def insert_bot_customers(
     agent_id: str, customer_id: str, assistant_response: dict
@@ -33,6 +35,7 @@ async def insert_bot_customers(
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
 
+
 class Dispatch():
     def __init__(self, 
         agent_id: str = None, 
@@ -42,7 +45,9 @@ class Dispatch():
         manager: str = None, 
         customer_name: str = None, 
         agent_name: str = None,
-        phone_number_id: str = None
+        phone_number_id: str = None,
+        max_agents: int = 1000,
+        cleanup_interval: int = 1800
     ) -> None:
         self.agent_id = agent_id
         self.access_token = access_token
@@ -54,9 +59,12 @@ class Dispatch():
         self.phone_number_id = phone_number_id
 
         # Кэш агентов по customer_id
-        self._agents = {}  # Кэш агентов
-        self._last_used = {}  # Время последнего использования
-        self.cleanup_interval = 1800  # 30 минут в секундах
+        self._agents: OrderedDict[str, Any] = OrderedDict()
+        self._last_used = {}
+        self.max_agents = max_agents
+        self._agents_lock = asyncio.Lock()
+        self.cleanup_interval = cleanup_interval
+
 
     async def cleanup_agents(self):
         while True:
@@ -71,14 +79,54 @@ class Dispatch():
                 del self._last_used[cid]
                 logging.info(f"Удалён агент для {cid} из-за неактивности")
 
-    def _get_agent(self, customer_id: str):
+
+    async def _get_agent(self, customer_id: str):
         """Возвращает существующего агента из кэша 
         или создаёт новый для customer_id.
         """
         self._last_used[customer_id] = time.time()
-        if customer_id not in self._agents:
+        async with self._agents_lock:
+            # если есть в кэше - пометим как недавно использованный
+            if customer_id in self._agents:
+                self._agents.move_to_end(customer_id)
+                self._last_used[customer_id] = time.time()
+                logging.info(f"Используется кешированный агент для {customer_id}, id={id(self._agents[customer_id])}")
+                return self._agents[customer_id]
+
+            # Если кэш переполнен - выпиливаем LRU
+            if len(self._agents) >= self.max_agents:
+                evicted_cid, evicted_agent = self._agents.popitem(last=False)
+                self._last_used.pop(evicted_cid, None)
+                logging.info(f"LRU eviction: removed agent for {evicted_cid} id={id(evicted_agent)}")
+
+                # Попробуем корректно остановить эвиктнутый агент в фоне (если есть stop/close)
+                try:
+                    loop = asyncio.get_running_loop()
+
+                    # если agent.stop возвращает coroutine - запустим её
+                    stop_coro = None
+                    for name in ("stop", "shutdown", "close"):
+                        if hasattr(evicted_agent, name):
+                            maybe = getattr(evicted_agent, name)
+                            if asyncio.iscoroutinefunction(maybe):
+                                stop_coro = maybe()
+                                break
+                            else:
+                                # синхронный close/stop
+                                try:
+                                    maybe()
+                                except Exception:
+                                    logging.exception("Error while closing evicted agent sync")
+                                stop_coro = None
+                                break
+                    if stop_coro:
+                        loop.create_task(stop_coro)
+                except Exception:
+                    logging.exception("Failed to schedule evicted agent cleanup")
+
+            # создаём новый агент и кладём в OrderedDict (move_to_end не нужен — new item уже в конце)
             if self.agent_name == "AI_assistant":
-                self._agents[customer_id] = AI_assistant(
+                agent = AI_assistant(
                     self.agent_id,
                     self.access_token,
                     customer_id,
@@ -86,7 +134,7 @@ class Dispatch():
                     self.customer_name
                 )
             elif self.agent_name == "foryouflowers":
-                self._agents[customer_id] = AI_foryouflowers(
+                agent = AI_foryouflowers(
                     self.agent_id,
                     self.access_token,
                     customer_id,
@@ -94,7 +142,7 @@ class Dispatch():
                     self.customer_name
                 )
             elif self.agent_name == "AI_consultant_a_fasad_07":
-                self._agents[customer_id] = AI_consultant_a_fasad_07(
+                agent = AI_consultant_a_fasad_07(
                     self.agent_id,
                     self.access_token,
                     customer_id,
@@ -102,7 +150,7 @@ class Dispatch():
                     self.customer_name
                 )
             else:
-                self._agents[customer_id] = AI_consultant(
+                agent = AI_consultant(
                     self.agent_id,
                     self.access_token,
                     customer_id,
@@ -110,10 +158,12 @@ class Dispatch():
                     self.channel,
                     self.customer_name
                 )
-            logging.info(f"Создан новый агент для {customer_id}, id={id(self._agents[customer_id])}")
-        else:
-            logging.info(f"Используется кешированный агент для {customer_id}, id={id(self._agents[customer_id])}")
-        return self._agents[customer_id]
+
+            self._agents[customer_id] = agent
+            self._last_used[customer_id] = time.time()
+            logging.info(f"Создан новый агент для {customer_id}, id={id(agent)} — agents_in_cache={len(self._agents)}")
+            
+            return agent
     
 
     async def dispatch_user_message(self, customer_id, content: str, images: List[str] = None, files: List[str] = None) -> str:
@@ -121,24 +171,58 @@ class Dispatch():
         session_id определяет, какой экземпляр агента использовать.
         """
         # Создаем или получаем агента из кэша
-        ai = self._get_agent(customer_id)
+        ai = await self._get_agent(customer_id)
         logging.info(f"Всего агентов в кеше: {len(self._agents)}")
 
         # Инициализируем агента, если он еще не готов
         if isinstance(ai, AI_consultant) and not ai._initialized:
             await ai.agents_setup()
 
-        # Вызываем нужный метод агента
-        if self.agent_name == "AI_assistant":
-            assistant_response = await asyncio.wait_for(
-                ai.invoke(user_message=content, session_id=customer_id),
-                timeout=60
-            )
-        else:
-            assistant_response = await asyncio.wait_for(
-                ai.invoke_for_user(user_message=content, agent_id=self.agent_id, customer_id=customer_id, attachments=images, files_meta=files),
-                timeout=60
-            )
+        # Вызываем нужный метод агента с таймаутом и обрабатываем timeout отдельно
+        try:
+            if self.agent_name == "AI_assistant":
+                assistant_response = await asyncio.wait_for(
+                    ai.invoke(
+                        user_message = content, 
+                        session_id = customer_id
+                    ), timeout=60
+                )
+            else:
+                assistant_response = await asyncio.wait_for(
+                    ai.invoke_for_user(
+                        user_message = content, 
+                        agent_id = self.agent_id, 
+                        customer_id = customer_id, 
+                        attachments = images, 
+                        files_meta = files
+                    ), timeout=60
+                )
+        except asyncio.TimeoutError:
+            logging.error("AI invoke timed out for agent=%s customer=%s", self.agent_id, customer_id)
+            try:
+                AI_INVOKE_TIMEOUTS.inc()
+            except Exception:
+                logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
+
+            # Отправим пользователю дружелюбный fallback
+            try:
+                fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
+                if self.channel == "ws" and self.manager:
+                    await self.manager.send_agent_message(
+                        access_token = self.access_token,
+                        customer_id = customer_id,
+                        assistant_text = fallback_text,
+                        assistant_image = None
+                    )
+            except Exception:
+                logging.exception("Failed to send fallback message after timeout")
+
+            # поднимем исключение дальше — вызывающий код может это логировать/retry
+            raise
+        except Exception as e:
+            logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
+            raise
+
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
@@ -171,7 +255,7 @@ class Dispatch():
                             assistant_images=images
                             # assistant_message.get("image_response") or image_request
                         )
-                    if self.channel == "whatsapp_business_account":
+                    elif self.channel == "whatsapp_business_account":
                         if media_url:
                             await send_whatsapp_message(
                                 access_token=self.access_token,
@@ -187,9 +271,7 @@ class Dispatch():
                                 recipient=customer_id,
                                 text=assistant_message["text_response"]
                             )
-                    if self.channel == "ws":
-                        logging.info("Dispatch: will call manager.send_agent_message(agent_id=%s, customer_id=%s)", self.agent_id, customer_id)
-                        logging.info(f"Сообщение отправляется пользователю")
+                    elif self.channel == "ws":
                         try:
                             await self.manager.send_agent_message(
                                 access_token=self.access_token, 

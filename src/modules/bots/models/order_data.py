@@ -103,7 +103,7 @@ class OrderData(BaseModel):
     # Валидатор для delivery_datetime
     @field_validator("delivery_datetime")
     def validate_delivery_datetime(cls, v: str) -> str:
-        # Если поле пустое — ничего не проверяем
+        # Если поле пустое - ничего не проверяем
         if not v or not v.strip():
             return v
 

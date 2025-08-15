@@ -8,7 +8,7 @@ from src.modules.connections.pasiflora.APIs.POST.create_customer import create_c
 
 async def check_or_create_customer(agent_id, user_name, user_phone, user_gender, user_instagram):
     try:
-        # Извлекаем кэш клиентов (ключ — номер телефона)
+        # Извлекаем кэш клиентов (ключ - номер телефона)
         cache = await get_cache.get_customers_cache()
         result = cache.get(user_phone)
         if result:

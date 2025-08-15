@@ -8,6 +8,8 @@ from datetime import datetime, timezone, timedelta
 from src.database.db_connection import db_conn
 from src.modules.bots.services.dispatch import Dispatch
 from src.modules.bots.utils.retry import get_processed_message_with_retry
+from src.modules.clients.web.controllers.metrics import MSG_PROCESSED, QUEUES_ACTIVE, MSG_DROPPED, MAX_QUEUE_SIZE_SEEN
+
 
 # Тип для пакета пользователя
 UserBatch = Dict[str, Any]
@@ -37,7 +39,7 @@ async def default_process_callback(
             modified = True
             break
         
-    # Если не было ни одного текстового элемента — выходим, ничего не шлём
+    # Если не было ни одного текстового элемента - выходим, ничего не шлём
     if not modified:
         logging.debug(f"[agent_id={agent_id} user_id={user_id}] Текст не найден, вставляем пустую строку.")
         content.insert(0, {"type": "text", "text": f"[Дата и время: {current_date} - {current_time}]"})
@@ -85,6 +87,7 @@ async def is_manual_response(agent_id, customer_id: str) -> bool:
     
     return True
 
+
 class UserMessageHandler:
     def __init__(self, 
         agent_id: str,
@@ -124,6 +127,10 @@ class UserMessageHandler:
         # Пул для ограничения параллельной обработки пользователей
         self.global_semaphore = asyncio.Semaphore(max_concurrent_workers)
         
+        # lifecycle flags
+        self._started = False
+        self._start_lock = asyncio.Lock()
+
         # Структура per-user: { user_id: {"queue": asyncio.Queue(), "task": Task, "last": ts} }
         self.user_queues: Dict[str, Dict[str, Any]] = {}
 
@@ -144,8 +151,16 @@ class UserMessageHandler:
         # optional hard limit on total queues (защитный механизм)
         self.max_total_queues = 5000
 
-        # фоновые задачи можно не создавать сразу — воркеры создаются на первый message
-        asyncio.create_task(self.dispatcher.cleanup_agents())
+        # фоновые задачи можно не создавать сразу - воркеры создаются на первый message
+        self._dispatch_cleanup_task = asyncio.create_task(self.dispatcher.cleanup_agents())
+
+        # инициализируем gauges
+        try:
+            QUEUES_ACTIVE.set(0)
+            MAX_QUEUE_SIZE_SEEN.set(0)
+        except Exception:
+            pass
+
 
     def is_active(self) -> bool:
         return any(info.get("task") and not info["task"].done() for info in self.user_queues.values())
@@ -179,7 +194,13 @@ class UserMessageHandler:
         """Простая обёртка, использует глобальный семафор и одинаковую логику.
         """
         await self.process_batch(user_id, batch)
+
+        # Внутренняя метрика
         self.metrics["messages_processed"] += 1
+        try:
+            MSG_PROCESSED.inc()
+        except Exception:
+            logging.exception("Failed to inc MSG_PROCESSED")
 
 
     async def _user_worker(self, user_id: str):
@@ -235,7 +256,7 @@ class UserMessageHandler:
                         batch["images"].extend(next_item.get("images", []) or [])
                         batch["files"].extend(next_item.get("files", []) or [])
 
-                    # после сбора — обработать пакет
+                    # после сбора - обработать пакет
                     if batch["messages"] or batch["images"] or batch["files"]:
                         await self._process_user_batch_now(user_id, batch)
                         batch = {"messages": [], "images": [], "files": []}
@@ -244,13 +265,13 @@ class UserMessageHandler:
                     if user_id in self.user_queues:
                         self.user_queues[user_id]["last"] = time.time()
                 else:
-                    # timeout и в batch ничего — проверяем на длительную неактивность
+                    # timeout и в batch ничего - проверяем на длительную неактивность
                     last = self.user_queues.get(user_id, {}).get("last", 0)
                     if time.time() - last > idle_timeout and q.empty():
                         logging.info(f"[{user_id}] Worker idle timeout reached; stopping worker.")
                         break
 
-                    # если timeout, но в batch были данные — обработаем их (путь сюда возможен, если логика сбора и тайм-ауты)
+                    # если timeout, но в batch были данные - обработаем их (путь сюда возможен, если логика сбора и тайм-ауты)
                     if batch["messages"] or batch["images"] or batch["files"]:
                         await self._process_user_batch_now(user_id, batch)
                         batch = {"messages": [], "images": [], "files": []}
@@ -266,9 +287,11 @@ class UserMessageHandler:
             # обновим метрику активных очередей
             try:
                 self.metrics["active_queues"] = len(self.user_queues)
+                QUEUES_ACTIVE.set(len(self.user_queues))
             except Exception:
                 pass
             logging.info(f"Worker for {user_id} stopped and cleaned up.")
+
 
     async def add_message(self, user_id: str, 
         user_text_message: Optional[str] = None, 
@@ -301,6 +324,13 @@ class UserMessageHandler:
             task = asyncio.create_task(self._user_worker(user_id))
             self.user_queues[user_id]["task"] = task
             logging.info(f"[{user_id}] Created queue and worker.")
+
+            # Обновим метрику активных очередей
+            try:
+                self.metrics["active_queues"] = len(self.user_queues)
+                QUEUES_ACTIVE.set(len(self.user_queues))
+            except Exception:
+                pass
 
         info = self.user_queues[user_id]
         q: asyncio.Queue = info["queue"]
@@ -335,27 +365,43 @@ class UserMessageHandler:
 
         # Обновление метрик
         self.metrics["active_queues"] = len(self.user_queues)
-        self.metrics["max_queue_size_seen"] = max(self.metrics["max_queue_size_seen"], q.qsize())
 
         try:
             # Попытка поставить в очередь
             q.put_nowait(item)
+
+            # Обновляем пиковый размер после успешной вставки
+            self.metrics["max_queue_size_seen"] = max(self.metrics["max_queue_size_seen"], q.qsize())
+            try:
+                MAX_QUEUE_SIZE_SEEN.set(q.qsize())
+            except Exception:
+                pass
         except asyncio.QueueFull:
             self.metrics["messages_dropped"] += 1
-            logging.warning("[%s] Queue is full (max=%d). messages_dropped=%d", user_id, self.max_queue_size, self.metrics["messages_dropped"])
+            
+            try:
+                MSG_DROPPED.inc()
+            except Exception:
+                logging.exception("Failed to inc MSG_DROPPED")
+
+            logging.warning("[%s] Queue is full (max=%d). messages_dropped=%d",
+                user_id, self.max_queue_size, self.metrics["messages_dropped"])
+            
             try:
                 await asyncio.wait_for(q.put(item), timeout=1.0)
+                try:
+                    MAX_QUEUE_SIZE_SEEN.set(q.qsize())
+                except Exception:
+                    pass
             except asyncio.TimeoutError:
                 logging.error(f"[{user_id}] Dropping message because queue is full.")
-                # Опция: можно сохранять в БД или возвращать ошибку — сейчас просто логируем и дропаем
                 return
             
-
 
     async def flush_all(self) -> None:
         """Попросить все воркеры обработать текущие данные (push stop marker).
         """
-        # Поставим специальный маркер __stop__ в каждую очередь — воркеры обработают текущ и завершатся
+        # Поставим специальный маркер __stop__ в каждую очередь - воркеры обработают текущ и завершатся
         for user_id, info in list(self.user_queues.items()):
             try:
                 q = info["queue"]
@@ -383,6 +429,18 @@ class UserMessageHandler:
         logging.info("Ожидание завершения пакетов завершено по таймауту.")
 
 
+    async def start(self) -> None:
+        """Идемпотентный старт. 
+        Сейчас ничего тяжёлого не делает, но создан для будущих инициализаций.
+        """
+        if self._started:
+            return
+        async with self._start_lock:
+            if self._started:
+                return
+            self._started = True
+
+            
     async def stop(self) -> None:
         """Graceful shutdown: ставим stop-маркеры и отменяем задачи при необходимости.
         """
@@ -407,6 +465,15 @@ class UserMessageHandler:
                     await t
                 except Exception:
                     logging.exception("Error cancelling worker %s", user_id)
+
+        # cancel dispatch cleanup task if exists
+        try:
+            t = getattr(self, "_dispatch_cleanup_task", None)
+            if t and not t.done():
+                t.cancel()
+                await t
+        except Exception:
+            logging.exception("Error cancelling dispatch cleanup task")
 
 
     def get_combined_content(self, batch: UserBatch) -> List[Dict[str, Any]]:

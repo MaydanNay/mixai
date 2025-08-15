@@ -299,7 +299,7 @@ export function initMediaDOM() {
         });
     }
 
-    // зона перетаскивания — весь контейнер ввода
+    // зона перетаскивания - весь контейнер ввода
     const dropZone = document.querySelector('.chat-input-container');
     if (!dropZone) return;
 

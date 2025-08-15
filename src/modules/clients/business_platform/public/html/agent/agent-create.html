@@ -133,7 +133,7 @@
             const btnTextStyle = btnStyle.querySelector('.btn-text');
             const containerStyle = document.querySelector('.input-dropdown-style');
 
-            // Инициализация: если скрытое поле уже заполнено — попробуем показать полный текст:
+            // Инициализация: если скрытое поле уже заполнено - попробуем показать полный текст:
             if (hiddenStyle.value && hiddenStyle.value.trim() !== '') {
                 // hiddenStyle может содержать либо clean-label ("Не формальный"), либо machine-value.
                 // Сначала ищем по machine-value:
@@ -165,7 +165,7 @@
                     const clean = fullText.replace(/\s*\(.*\)\s*/g, '').trim();
                     hiddenStyle.value = clean; // <-- в БД сохранится "Не формальный" и т.д.
 
-                    // (опционально) если нужна machine-value где-то — можно сохранить в data-атрибут:
+                    // (опционально) если нужна machine-value где-то - можно сохранить в data-атрибут:
                     hiddenStyle.dataset.machineValue = machine;
 
                     containerStyle.classList.remove('open');

@@ -70,7 +70,7 @@ window.onload = async () => {
         const div = document.createElement('div');
         div.classList.add(className);
         div.style.visibility = 'hidden';
-        div.textContent = '—';
+        div.textContent = '-';
         return div;
     }
 

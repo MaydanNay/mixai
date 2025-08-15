@@ -45,7 +45,7 @@ INSTRUCTION_ORDER_DATA_COLLECTION = f"""
     - Передай собранные данные в функцию order_data_collection.
 
     #### Шаг 8: Обработка ошибок
-    - Если пользователь передумал: > "Хорошо, если что — я здесь, чтобы помочь!"
+    - Если пользователь передумал: > "Хорошо, если что - я здесь, чтобы помочь!"
 """
 
 # JSON-функция
@@ -120,7 +120,7 @@ tool_order_data_collection = [
                     },
                     "delivery": {
                         "type": "boolean",
-                        "description": "True — доставка, False — самовывоз."
+                        "description": "True - доставка, False - самовывоз."
                     },
                     "delivery_address": {
                         "type": "string",

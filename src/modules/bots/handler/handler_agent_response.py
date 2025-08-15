@@ -18,8 +18,8 @@ class AIResponseHandler:
         for ch in ["*", "'", '"', "|", "#", "<", ">", "«", "»"]:
             text = text.replace(ch, "")
 
-        # Заменяем символ «—» на стандартный дефис «-»
-        text = text.replace("—", "-")
+        # Заменяем символ «-» на стандартный дефис «-»
+        text = text.replace("-", "-")
 
         # Заменяем табуляции на пробелы
         text = text.replace("\t", " ")

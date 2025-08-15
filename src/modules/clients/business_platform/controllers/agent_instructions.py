@@ -104,7 +104,7 @@ async def agent_instruction(business_id, agent_id, cfg):
     # Данные компании
     raw = cfg.get("agent_business_data", {})
 
-    # 1) Если строка — распарсить и затем нормализовать
+    # 1) Если строка - распарсить и затем нормализовать
     if isinstance(raw, str):
         try:
             parsed = json.loads(raw)
@@ -119,11 +119,11 @@ async def agent_instruction(business_id, agent_id, cfg):
             else:
                 bd = {}
 
-    # 2) Если это уже dict — используем сразу
+    # 2) Если это уже dict - используем сразу
     elif isinstance(raw, dict):
         bd = raw
 
-    # 3) Если это список (каким-то образом уже list) — тоже превращаем
+    # 3) Если это список (каким-то образом уже list) - тоже превращаем
     elif isinstance(raw, list):
         bd = {f"item_{i+1}": v for i, v in enumerate(raw)}
 

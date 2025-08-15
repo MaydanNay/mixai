@@ -398,8 +398,8 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                     })
 
 
-        # If order param provided — reorder final_images: order is list of ids or null placeholders;
-        # If order param provided — reorder final_images: order is list of ids or null placeholders;
+        # If order param provided - reorder final_images: order is list of ids or null placeholders;
+        # If order param provided - reorder final_images: order is list of ids or null placeholders;
         if order:
             try:
                 desired = json.loads(order)
@@ -426,7 +426,7 @@ def block(mix_link: APIRouter, templates: Jinja2Templates):
                                 break
                         if next_item:
                             result.append(next_item)
-                        # else — ничего подходящего, пропускаем слот
+                        # else - ничего подходящего, пропускаем слот
 
                 # append any remaining items not yet used
                 for im in final_images:

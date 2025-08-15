@@ -132,7 +132,7 @@ export function appendMessage(message, role, created_at = null) {
 
                     // Обработчик для кнопки воспроизведения
                     playButton.addEventListener('click', () => {
-                        // Если был старый плеер — останавливаем и возвращаем его свою Play-иконку
+                        // Если был старый плеер - останавливаем и возвращаем его свою Play-иконку
                         if (currentAudio && currentAudio !== audio) {
                             currentAudio.pause();
                             if (currentImgElem) {
@@ -142,7 +142,7 @@ export function appendMessage(message, role, created_at = null) {
                             }
                         }
 
-                        // Если свой аудио ещё не создан — создаём
+                        // Если свой аудио ещё не создан - создаём
                         if (!audio) {
                             audio = new Audio(audioUrl);
                             audio.addEventListener('ended', () => {
@@ -273,7 +273,7 @@ export function appendMessage(message, role, created_at = null) {
     // chatMessages.appendChild(frag);
     const container = getChatMessagesEl();
     if (!container) {
-        console.warn('chat-messages element not found — skipping appendMessage');
+        console.warn('chat-messages element not found - skipping appendMessage');
         return;
     }
     container.appendChild(frag);

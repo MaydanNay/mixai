@@ -25,7 +25,7 @@ export async function sendMessage(text, attachments = []) {
 
     if (!sendRaw(payload)) {
         pendingQueue.push(payload);
-        if (typeof showNotification === 'function') showNotification("Сообщение поставлено в очередь — ожидается соединение");
+        if (typeof showNotification === 'function') showNotification("Сообщение поставлено в очередь - ожидается соединение");
         return false;
     }
     return true;

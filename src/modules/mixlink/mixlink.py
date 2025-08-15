@@ -251,7 +251,7 @@ def mix_link(mix_link: APIRouter, templates: Jinja2Templates):
                 mapping = {b["id"]: b for b in blocks}
                 new_blocks = []
 
-                # Cначала — в порядке интерфейса
+                # Cначала - в порядке интерфейса
                 for idx, bid in enumerate(ids):
                     if bid in mapping:
                         mapping[bid]["order"] = idx

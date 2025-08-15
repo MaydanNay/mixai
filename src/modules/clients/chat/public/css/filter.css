@@ -75,21 +75,21 @@
   transform: rotate(0deg) scale(0.8);
 }
 
-/* Активная кнопка "закрыть" — появляется */
+/* Активная кнопка "закрыть" - появляется */
 .filter-toggle.open .filter-close {
   opacity: 1;
   pointer-events: all;
   transform: rotate(90deg) scale(1);
 }
 
-/* Кнопка "фильтр" — исчезает */
+/* Кнопка "фильтр" - исчезает */
 .filter-toggle.open .filter-icon {
   opacity: 0;
   pointer-events: none;
   transform: scale(0.8);
 }
 
-/* Кнопка "фильтр" — нормальное состояние */
+/* Кнопка "фильтр" - нормальное состояние */
 .filter-icon {
   opacity: 1;
   pointer-events: all;

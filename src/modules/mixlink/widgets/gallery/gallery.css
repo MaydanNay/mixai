@@ -1,6 +1,6 @@
 /* gallery-full.css
    Полный набор стилей для превью-карточек и горизонтальной галереи.
-   Переменные в :root — подгоняйте по вкусу.
+   Переменные в :root - подгоняйте по вкусу.
 */
 
 /* ========== Переменные ========== */
@@ -45,7 +45,7 @@
   background: var(--gallery-bg);
 }
 
-/* картинка в карточке — масштабируется по высоте, не обрезается */
+/* картинка в карточке - масштабируется по высоте, не обрезается */
 .gallery-item img {
   height: 100%;
   width: auto;
@@ -192,7 +192,7 @@
   z-index: 30;
 }
 
-/* картинка в слайде — занимает всю высоту слайда, сохраняет пропорции */
+/* картинка в слайде - занимает всю высоту слайда, сохраняет пропорции */
 .widget .gallery-slide img,
 .gallery-preview .gallery-slide img  {
   height: 100%;
@@ -250,14 +250,14 @@
 }
 
 /* ========== Утилитарные / Резервные стили ========== */
-/* если где-то остался старый box-shadow — легко его перекрыть */
+/* если где-то остался старый box-shadow - легко его перекрыть */
 .widget.gallery-preview .gallery-slide,
 .gallery-preview .gallery-slide {
   box-shadow: none !important;
   background: transparent !important;
 }
 
-/* Сброс конфликтующих дубликатов — важно чтобы последние правила применялись */
+/* Сброс конфликтующих дубликатов - важно чтобы последние правила применялись */
 .gallery-item img,
 .widget .gallery-slide img {
   image-rendering: auto;
@@ -269,7 +269,7 @@
 
 
 
-/* картинка в карточке — показываем полностью, сохраняем пропорции */
+/* картинка в карточке - показываем полностью, сохраняем пропорции */
 .gallery-item .thumb img,
 .gallery-item img.preview-thumb-img {
   max-height: calc(var(--gallery-thumb-img-height) - 10px); /* небольшие отступы */
@@ -281,7 +281,7 @@
   display: block;
 }
 
-/* картинка в слайде — занимает всю высоту слайда, сохраняет пропорции */
+/* картинка в слайде - занимает всю высоту слайда, сохраняет пропорции */
 .widget .gallery-slide img,
 .widget .gallery-slide img.gallery-slide-img {
   max-height: calc(var(--gallery-slide-height) - 30px);
@@ -344,7 +344,7 @@
 /* Убираем overlay-стили, делаем заголовок в потоке */
 .gallery-title,
 .widget .gallery-title {
-  position: static !important; /* важно — чтобы снять absolute если где-то осталось */
+  position: static !important; /* важно - чтобы снять absolute если где-то осталось */
   transform: none !important;
   top: auto !important;
   left: auto !important;
@@ -362,7 +362,7 @@
   pointer-events: auto;
 }
 
-/* если хочешь визуально отделять заголовок от слайдов — можно задать фон/тень */
+/* если хочешь визуально отделять заголовок от слайдов - можно задать фон/тень */
 .gallery-title {
   background: rgba(255,255,255,0.03); /* опционально */
 }
@@ -371,7 +371,7 @@
 .drag-handle { z-index: 6; }
 .widget .gallery-dots, .gallery-preview .gallery-dots { z-index: 40; }
 
-/* 1) wrapper растёт по содержимому — заголовок будет в потоке */
+/* 1) wrapper растёт по содержимому - заголовок будет в потоке */
 .gallery-preview,
 .widget.gallery-preview {
   height: auto !important; /* override старые правила */
@@ -406,7 +406,7 @@
   background: transparent;
 }
 
-/* 4) dots — позиционируем относительно .gallery-inner (внутри .gallery-inner) */
+/* 4) dots - позиционируем относительно .gallery-inner (внутри .gallery-inner) */
 .gallery-preview .gallery-dots,
 .widget .gallery-dots {
   position: absolute;

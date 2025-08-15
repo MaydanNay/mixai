@@ -15,7 +15,7 @@
     margin: 0 20px 20px;
   }
   
-  /* Каждый пункт: без .selected — скрываем галочку */
+  /* Каждый пункт: без .selected - скрываем галочку */
   .skill-item {
     display: flex;
     align-items: center;

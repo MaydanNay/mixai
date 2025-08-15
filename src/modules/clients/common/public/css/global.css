@@ -3,7 +3,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Если элементы получают outline при фокусе — тоже гасим */
+/* Если элементы получают outline при фокусе - тоже гасим */
 :focus {
   outline: none;
 }

@@ -102,7 +102,7 @@ class PasifloraServer(MCPServer):
                 comps = [comps]
 
             for item in comps:
-                # Для словарей — склеиваем все строковые поля
+                # Для словарей - склеиваем все строковые поля
                 if isinstance(item, dict):
                     text = " ".join(str(v) for v in item.values())
                 else:
@@ -125,7 +125,7 @@ class PasifloraServer(MCPServer):
         # Фильтруем товары, исключая уже показанные
         new_items = [e for e in entries if str(e[id_key]) not in self.shown_ids]
 
-        # Если новых нет — сбрасываем shown_ids и даём заголовок
+        # Если новых нет - сбрасываем shown_ids и даём заголовок
         if not new_items:
             self.shown_ids.clear()
             formatted.append("Больше товаров нет, я прислал вам все, что было")
