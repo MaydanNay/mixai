@@ -1,3 +1,4 @@
+import json
 import re
 import uuid
 import logging
@@ -234,10 +235,80 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
             return RedirectResponse(url="/business/agents", status_code=303)
 
+        agent_row = dict(rows[0])
+
+        # Нормализация agent_channels
+        try:
+            ch = agent_row.get("agent_channels") or []
+            if isinstance(ch, str):
+                try:
+                    ch = json.loads(ch)
+                except Exception:
+                    ch = []
+            if not isinstance(ch, (list, tuple)):
+                ch = []
+        except Exception:
+            ch = []
+        agent_row["agent_channels"] = ch
+
+        # Маппим роль на метку (если нужно)
+        agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role"), agent_row.get("agent_role"))
+
         return templates.TemplateResponse("agent/agent.html", {
-            "request": request, "agent": rows[0]
+            "request": request, "agent": agent_row
         })
     
+    @business_router.post("/business/agent/{agent_id}/channels", response_class=JSONResponse)
+    async def update_agent_channels(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
+        """AJAX: сохранить список каналов для агента (agent_channels JSONB)"""
+        if not current_user or not current_user.get("business_id"):
+            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+
+        business_id = str(current_user.get("business_id"))
+        agent_id = str(agent_id)
+
+        # Попробуем принять JSON тело, иначе form
+        try:
+            payload = await request.json()
+            channels_raw = payload.get("channels", [])
+        except Exception:
+            form = await request.form()
+            try:
+                channels_raw = form.getlist("agent_channel")
+            except Exception:
+                ch = form.get("agent_channel")
+                if not ch:
+                    channels_raw = []
+                elif isinstance(ch, (list, tuple)):
+                    channels_raw = list(ch)
+                else:
+                    channels_raw = [ch]
+
+        # Нормализация и валидация
+        ALLOWED_CHANNELS = {"waba", "whatsapp", "instagram", "telegram"}
+        channels = []
+        seen = set()
+        for c in (channels_raw or []):
+            if not c: 
+                continue
+            cc = str(c).strip().lower()
+            if cc in ALLOWED_CHANNELS and cc not in seen:
+                channels.append(cc)
+                seen.add(cc)
+
+        try:
+            # Сохраняем в БД
+            await db_conn.execute_query("""
+                UPDATE bots.agent_configs
+                    SET agent_channels = $3::jsonb, updated_at = $4
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, agent_id, json.dumps(channels), datetime.datetime.now(datetime.timezone.utc)), fetch=False)
+        except Exception as e:
+            logging.error(f"Не удалось сохранить agent_channels для business_id={business_id}, agent_id={agent_id}: {e}", exc_info=True)
+            return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
+
+        return JSONResponse({"ok": True, "agent_channels": channels})
+
 
     @business_router.post("/business/agent/{agent_id}/delete")
     async def delete_agent(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
@@ -315,8 +386,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
     
-        # agent_id = str(agent_id)
-        business_id = str(current_user.get("business_id"))
+        business_id = current_user.get("business_id")
         
         # Проверяем принадлежность агента компании и текущий статус
         row = await db_conn.execute_query("""
@@ -339,7 +409,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agent/{agent_id}/shop-access")
-    async def get_shop_access(agent_id: str = Path(...)):
+    async def get_shop_access(agent_id: str = Path(...), current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            return JSONResponse({"access": False}, status_code=401)
         agent_id = str(agent_id)
 
         # Извлекает статус доступа из БД
@@ -347,14 +419,18 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             SELECT is_access_get_shop
             FROM bots.agent_configs 
             WHERE agent_id = $1
-        """, (agent_id,))
+        """, (agent_id,), fetch=True)
         if not row:
-            return {"access": False}
+            return JSONResponse({"access": False})
         
-        return {"access": bool(row[0].get("is_access_get_shop"))}
+        return JSONResponse({"access": bool(row[0].get("is_access_get_shop"))})
 
     @business_router.put("/business/agent/{agent_id}/shop-access")
-    async def set_shop_access(agent_id: str = Path(...), payload: ShopAccess = ...):
+    async def set_shop_access(
+        agent_id: str = Path(...), payload: ShopAccess = ..., current_user: dict = Depends(get_current_entity)
+    ):
+        if not current_user:
+            return JSONResponse({"error": "unauthorized"}, status_code=401)
         agent_id = str(agent_id)
 
         # Обновляем статус доступа в БД
@@ -363,7 +439,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 SET is_access_get_shop = $1 
             WHERE agent_id = $2 
             RETURNING agent_id
-        """, (payload.access, agent_id))
+        """, (payload.access, agent_id), fetch=True)
         if not result:
             raise HTTPException(status_code=404, detail="Business not found")
         
@@ -371,7 +447,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.get("/business/agent/{agent_id}/calendar-access")
-    async def get_shop_access(agent_id: str = Path(...)):
+    async def get_shop_access(agent_id: str = Path(...), current_user: dict = Depends(get_current_entity)):
+        if not current_user:
+            return JSONResponse({"access": False}, status_code=401)
         agent_id = str(agent_id)
 
         # Извлекает статус доступа из БД
@@ -379,14 +457,19 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             SELECT is_access_get_calendar
             FROM bots.agent_configs 
             WHERE agent_id = $1
-        """, (agent_id,))
+        """, (agent_id,), fetch=True)
         if not row:
-            return {"access": False}
+            return JSONResponse({"access": False})
         
-        return {"access": bool(row[0].get("is_access_get_calendar"))}
+        return JSONResponse({"access": bool(row[0].get("is_access_get_calendar"))})
 
     @business_router.put("/business/agent/{agent_id}/calendar-access")
-    async def set_shop_access(agent_id: str = Path(...), payload: ShopAccess = ...):
+    async def set_shop_access(
+        agent_id: str = Path(...), payload: ShopAccess = ..., current_user: dict = Depends(get_current_entity)
+    ):
+        if not current_user:
+            return JSONResponse({"error": "unauthorized"}, status_code=401)
+        
         agent_id = str(agent_id)
 
         # Обновляем статус доступа в БД
@@ -395,8 +478,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 SET is_access_get_calendar = $1 
             WHERE agent_id = $2 
             RETURNING agent_id
-        """, (payload.access, agent_id))
+        """, (payload.access, agent_id), fetch=True)
         if not result:
-            raise HTTPException(status_code=404, detail="Business not found")
+            raise HTTPException(status_code=404, detail="Agent not found")
         
         return JSONResponse(content={"access": payload.access})

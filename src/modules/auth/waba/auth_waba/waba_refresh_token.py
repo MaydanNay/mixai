@@ -50,7 +50,8 @@ async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name
         INSERT INTO services.waba (
             waba_id, business_id, business_name, agent_id, waba_access_token, waba_expires_at
         ) VALUES ($1, $2, $3, $4, $5, $6::timestamptz)
-        ON CONFLICT (waba_id) DO UPDATE SET
+        ON CONFLICT (waba_id) 
+        DO UPDATE SET
             business_id = EXCLUDED.business_id,
             agent_id = EXCLUDED.agent_id,
             business_name = EXCLUDED.business_name,
@@ -71,13 +72,12 @@ async def save_whatsapp_token(waba_id: int, business_id: str=None, business_name
 
 # Извлекаем waba_id, waba_phone_number_id и waba_business_id в БД
 async def get_whatsapp_business(waba_id: str):
-    query = """
-        SELECT waba_id, waba_phone_number_id, waba_business_id
-        FROM services.waba
-        WHERE waba_id = $1;
-    """
     try:
-        result = await db_conn.execute_query(query, (waba_id,))
+        result = await db_conn.execute_query("""
+            SELECT waba_id, waba_phone_number_id, waba_business_id
+            FROM services.waba
+            WHERE waba_id = $1;
+        """, (waba_id,))
         return result
     except Exception as e:
         logging.error(f"Ошибка при получении данных для waba_id {waba_id}: {e}")
@@ -107,12 +107,12 @@ async def refresh_whatsapp_token(short_access_token: str):
 
 # Периодическое обновление токена
 async def refresh_whatsapp_tokens_periodically(whatsapp_id: str, agent_id: str):
+    now = datetime.now(timezone.utc)
     records = await db_conn.execute_query("""
         SELECT waba_id, waba_access_token, waba_expires_at, business_name, business_id
         FROM services.waba
         WHERE waba_id = $1;
     """, (whatsapp_id,))
-    now = datetime.now(timezone.utc)
     for rec in records:
         aid, enc_token, expires_at, biz_name, biz_id = rec
         if now > expires_at - timedelta(days=15):

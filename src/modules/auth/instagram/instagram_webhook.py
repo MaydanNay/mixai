@@ -27,7 +27,8 @@ cipher = Fernet(key)
 
 async def process_insta_event(data: dict[str, Any]):
     service = data.get("object")
-    for entry in data['entry']:
+    # for entry in data['entry']:
+    for entry in data.get("entry", []):
         errors = []
         for msg_event in entry.get('messaging', []):
             try:
@@ -60,13 +61,13 @@ async def process_insta_event(data: dict[str, Any]):
                         logging.error(f"No record for auth_instagram_id={user_agent_id}")
                         return JSONResponse(status_code=404, content={"status": "error", "message": "No token found"})
 
-                    record = rows[0]
-                    business_id = record["business_id"]
-                    agent_id = record["agent_id"]
-                    encrypted_token = record["instagram_access_token"]
+                    rec = rows[0]
+                    business_id = rec["business_id"]
+                    agent_id = rec["agent_id"]
+                    enc_token = rec["instagram_access_token"]
 
-                    # Если как строка, то сначала в байты:
-                    instagram_access_token = cipher.decrypt(encrypted_token.encode()).decode()
+                    # Декодируем токен
+                    instagram_access_token = cipher.decrypt(enc_token.encode()).decode()
 
                     # Получаем информацию о пользователе
                     profile_customer = await fetch_instagram_profile(instagram_access_token, sender_id)
@@ -111,10 +112,10 @@ async def process_insta_event(data: dict[str, Any]):
                     # Сохраняем данные в БД
                     asyncio.create_task(db_history(
                         business_id=business_id, 
-                        agent_id=agent_id, 
+                        agent_id=agent_id,
                         business_name=customer_username,
                         service=service, 
-                        access_token=encrypted_token, 
+                        access_token=enc_token, 
                         customer_id=sender_id, 
                         customer_name=customer_name, 
                         customer_message=customer_message, 
@@ -123,7 +124,7 @@ async def process_insta_event(data: dict[str, Any]):
 
                     # Проверка режима "ручного ответа"
                     bot_handler = await handler_bot.get_bot_handler(
-                        agent_id = agent_id, 
+                        business_id = business_id,
                         access_token = instagram_access_token, 
                         channel = service,
                         manager = None,

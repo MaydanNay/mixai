@@ -147,6 +147,57 @@
                 <div class="tariff-label">Стиль общения</div>
                 <div class="tariff-value">{{ agent.agent_style }}</div>
             </div>
+
+            <!-- Блок: каналы ответов (вставить в agent.html, внутри .tariff-description) -->
+            <div class="tariff-field" id="agent-channels-block">
+                <div class="tariff-label">Каналы ответов</div>
+                <div class="tariff-value">
+                    <div id="channels-display">
+                        {% set channels = agent.agent_channels or [] %}
+                        {% if channels and channels|length > 0 %}
+                            <div class="channels-list" style="display:flex;gap:8px;flex-wrap:wrap;">
+                                {% for ch in channels %}
+                                    <span class="channel-badge" data-channel="{{ ch }}" style="padding:6px 10px;border-radius:12px;background:#0b1220;color:#fff;font-weight:600;font-size:13px;">
+                                        {% if ch == 'waba' %}WABA{% elif ch == 'whatsapp' %}WhatsApp{% elif ch == 'instagram' %}Instagram{% elif ch == 'telegram' %}Telegram{% else %}{{ ch }}{% endif %}
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="no-channels">Не настроено</div>
+                        {% endif %}
+                    </div>
+
+                    <div style="margin-top:10px;">
+                        <button type="button" id="edit-channels-btn" class="edit-ai-button" style="padding:8px 12px;max-width:240px;">
+                            <span id="edit-channels-text">Изменить каналы</span>
+                            <span class="right-icon"><img src="/common/images/arrow.svg" /></span>
+                        </button>
+                    </div>
+
+                    <!-- Редактор каналов (скрыт по умолчанию) -->
+                    <div id="channels-editor" style="display:none;margin-top:12px;">
+                        <div id="channels-wrapper" style="margin-bottom:8px;"></div>
+
+                        <button type="button" id="add-channel-btn" class="edit-ai-button" style="margin-right:8px;">Добавить канал</button>
+                        <button type="button" id="save-channels-btn" class="test-ai-button">Сохранить</button>
+                        <button type="button" id="cancel-channels-btn" class="toggle-agent disable" style="margin-left:8px; padding:8px 12px;">Отмена</button>
+
+                        <template id="channel-select-template">
+                            <div class="channel-row" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+                                <select name="agent_channel" class="agent-channel-select" required style="padding:8px;border-radius:8px;background:#0b0b0b;color:#fff;">
+                                    <option value="">— Выберите канал —</option>
+                                    <option value="waba">WABA (WhatsApp Business API)</option>
+                                    <option value="whatsapp">WhatsApp</option>
+                                    <option value="instagram">Instagram</option>
+                                    <option value="telegram">Telegram</option>
+                                </select>
+                                <button type="button" class="remove-channel-btn" title="Удалить" style="background:none;border:none;color:#ff6b6b;font-weight:700;font-size:16px;">✕</button>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
         <div class="buttons">
@@ -213,6 +264,138 @@
 
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
+    <script>
+        (function(){
+            const agentId = "{{ agent.agent_id }}";
+            if (!agentId) return;
+
+            const editBtn = document.getElementById('edit-channels-btn');
+            const editor = document.getElementById('channels-editor');
+            const wrapper = document.getElementById('channels-wrapper');
+            const tmpl = document.getElementById('channel-select-template');
+            const addBtn = document.getElementById('add-channel-btn');
+            const saveBtn = document.getElementById('save-channels-btn');
+            const cancelBtn = document.getElementById('cancel-channels-btn');
+            const display = document.getElementById('channels-display');
+
+            const ALLOWED = ['waba','whatsapp','instagram','telegram'];
+
+            function createRow(value){
+                const node = tmpl.content.cloneNode(true);
+                const row = node.querySelector('.channel-row');
+                const sel = row.querySelector('select.agent-channel-select');
+                if (value) sel.value = value;
+                const rem = row.querySelector('.remove-channel-btn');
+                rem.addEventListener('click', () => row.remove());
+                wrapper.appendChild(row);
+                return row;
+            }
+
+            function openEditor(){
+                // очистим и заполним текущими значениями
+                wrapper.innerHTML = '';
+                // читаем текущие значения из DOM (badges)
+                const badges = Array.from(display.querySelectorAll('.channel-badge'));
+                if (badges.length > 0) {
+                    badges.forEach(b => createRow(b.dataset.channel));
+                } else {
+                    createRow();
+                }
+                editor.style.display = 'block';
+                editBtn.disabled = true;
+            }
+
+            function closeEditor(){
+                editor.style.display = 'none';
+                editBtn.disabled = false;
+            }
+
+            editBtn && editBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                openEditor();
+            });
+
+            addBtn && addBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                createRow();
+            });
+
+            cancelBtn && cancelBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                closeEditor();
+            });
+
+            saveBtn && saveBtn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                saveBtn.disabled = true;
+                // собираем значения
+                const selects = Array.from(wrapper.querySelectorAll('select.agent-channel-select'));
+                let vals = selects.map(s => s.value).filter(Boolean).map(v => v.toLowerCase());
+                // убираем дубли в сохранении (сохраняем порядок)
+                const seen = new Set();
+                vals = vals.filter(v => { if (seen.has(v)) return false; seen.add(v); return true; });
+                // валидация
+                for (const v of vals) {
+                    if (!ALLOWED.includes(v)) {
+                        alert('Недопустимый канал: ' + v);
+                        saveBtn.disabled = false;
+                        return;
+                    }
+                }
+
+                try {
+                    const resp = await fetch('/business/agent/' + agentId + '/channels', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({channels: vals})
+                    });
+                    const data = await resp.json();
+                    if (resp.ok && data.ok) {
+                        // обновляем отображение badges
+                        if (data.agent_channels && data.agent_channels.length > 0) {
+                            const mapLabel = {
+                                'waba': 'WABA',
+                                'whatsapp': 'WhatsApp',
+                                'instagram': 'Instagram',
+                                'telegram': 'Telegram'
+                            };
+                            const container = document.createElement('div');
+                            container.className = 'channels-list';
+                            container.style.display = 'flex';
+                            container.style.gap = '8px';
+                            container.style.flexWrap = 'wrap';
+                            data.agent_channels.forEach(ch => {
+                                const span = document.createElement('span');
+                                span.className = 'channel-badge';
+                                span.dataset.channel = ch;
+                                span.style.cssText = 'padding:6px 10px;border-radius:12px;background:#0b1220;color:#fff;font-weight:600;font-size:13px;';
+                                span.textContent = mapLabel[ch] || ch;
+                                container.appendChild(span);
+                            });
+                            display.innerHTML = '';
+                            display.appendChild(container);
+                        } else {
+                            display.innerHTML = '<div class="no-channels">Не настроено</div>';
+                        }
+                        closeEditor();
+                    } else {
+                        console.error('Ошибка сохранения', data);
+                        alert('Не удалось сохранить каналы. Попробуйте ещё раз.');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Ошибка сети при сохранении каналов');
+                } finally {
+                    saveBtn.disabled = false;
+                }
+            });
+        })();
+    </script>
     <script>
         (function(){
             const btn = document.getElementById('toggle-agent-btn');

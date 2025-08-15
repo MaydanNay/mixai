@@ -62,16 +62,15 @@ CREATE_agent_configs_TABLE = '''
         crm TEXT,
 
         is_main BOOLEAN NOT NULL DEFAULT FALSE,
-
         agent_id UUID NOT NULL PRIMARY KEY,
         agent_name TEXT,
+        agent_style TEXT,
         agent_model TEXT,
-
         agent_role_key TEXT DEFAULT 'assistant',
         agent_role TEXT DEFAULT 'AI-помощник',
+        agent_channels JSONB DEFAULT '[]'::jsonb,
 
         agent_active BOOLEAN DEFAULT TRUE,
-        agent_style TEXT,
         agent_icon TEXT DEFAULT '/common/images/mix-logo.png',
         agent_service TEXT,
         agent_instructions TEXT,
@@ -106,6 +105,10 @@ CREATE_agent_configs_INDEX = """
 CREATE_agent_configs_COMPOSITE_INDEX = """
     CREATE INDEX IF NOT EXISTS idx_agent_configs_business_agent
         ON bots.agent_configs(business_id, agent_id);
+"""
+CREATE_agent_configs_channels_INDEX = """
+    CREATE INDEX IF NOT EXISTS idx_agent_configs_channels
+        ON bots.agent_configs USING GIN (agent_channels);
 """
 
 # Создание таблицы subagent_configs
@@ -268,6 +271,7 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(CREATE_agent_configs_TABLE)
     await db_conn.execute_query(CREATE_agent_configs_INDEX)
     await db_conn.execute_query(CREATE_agent_configs_COMPOSITE_INDEX)
+    await db_conn.execute_query(CREATE_agent_configs_channels_INDEX)
 
     # 3) subagent_configs (ссылается на agent_configs)
     await db_conn.execute_query(CREATE_subagent_configs_TABLE)

@@ -57,7 +57,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 customer_name = contact.get("profile", {}).get("name", "")
                 from_number = msg.get("from")
 
-                # Получаем токен из БД
+                # Извлекаем данные из БД
                 rows = await db_conn.execute_query('''
                     SELECT business_id, agent_id, waba_access_token
                     FROM services.waba
@@ -73,8 +73,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 enc_token = rec["waba_access_token"]
 
                 # Декодируем токен
-                token_bytes = enc_token.encode()
-                waba_token = cipher.decrypt(token_bytes).decode()
+                waba_token = cipher.decrypt(enc_token.encode()).decode()
 
                 text_body = ""
                 media_data = {}
@@ -157,7 +156,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
 
                 # Проверка режима "ручного ответа"
                 bot_handler = await handler_bot.get_bot_handler(
-                    agent_id = agent_id, 
+                    business_id = business_id, 
                     access_token = waba_token, 
                     channel = service,
                     manager = None,
@@ -174,7 +173,6 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 errors.append(f"Error processing message: {e}")
         if errors:
             logging.error(f"Errors occurred: {errors}")
-
 
 
 def webhook_whatsapp(private_router: APIRouter):
@@ -205,7 +203,7 @@ def webhook_whatsapp(private_router: APIRouter):
         if data.get("object") != "whatsapp_business_account" or not data.get("entry"):
             return JSONResponse(content={"status": "error", "message": "Bad payload structure"}, status_code=400)
 
-        logging.info(f"Данные из WABA: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
+        # logging.info(f"Данные из WABA: {json.dumps(data, indent=4, ensure_ascii=False)}\n\n")
         asyncio.create_task(process_whatsapp_event(data))
 
         return JSONResponse({"status":"success"}, status_code=200)

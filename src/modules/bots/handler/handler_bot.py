@@ -2,6 +2,7 @@ import asyncio
 import logging
 from typing import Optional
 
+from src.database.db_connection import db_conn
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, default_process_callback
 
 _bot_handlers: dict[str, UserMessageHandler] = {}
@@ -16,7 +17,7 @@ def _ensure_bot_handlers_lock():
 
 
 async def get_bot_handler(
-    agent_id: str, 
+    business_id: str, 
     access_token: str, 
     channel: str, 
     manager = None,
@@ -28,6 +29,14 @@ async def get_bot_handler(
     безопасна для конкурентного доступа (использует lock).
     При повторном вызове возвращает уже созданный handler.
     """
+    result = await db_conn.execute_query("""
+        SELECT agent_id
+        FROM bots.agent_configs
+        WHERE business_id = $1
+    """, params = (business_id,))
+
+    agent_id = result[0].get('agent_id')
+
     if agent_id in _bot_handlers:
         return _bot_handlers[agent_id]
     
