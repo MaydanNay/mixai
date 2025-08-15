@@ -65,7 +65,6 @@ class UserMessageHandler:
 
     async def process_batch(self, user_id, batch):
         async with self.semaphore:
-            start_time = time.time()
             try:
                 content = self.get_combined_content(batch)
                 if self.process_callback:
@@ -86,14 +85,10 @@ class UserMessageHandler:
                     logging.info(f"[{user_id}] Нет callback для обработки пакета.")
             except Exception as e:
                 logging.error(f"[{user_id}] Ошибка обработки пакета: {e}")
-            finally:
-                end_time = time.time()
-                logging.info(f"Обработка пакета для {user_id} заняла {end_time - start_time:.2f} секунд")
 
 
     async def start(self) -> None:
         self.processor_task = asyncio.create_task(self._process_batches())
-
 
     async def stop(self) -> None:
         if self.processor_task:
@@ -113,7 +108,6 @@ class UserMessageHandler:
         self.user_batches[user_id]["batch_start"] = time.time()
         self.last_activity[user_id] = time.time()
 
-
     async def _finalize_batch(self, user_id: str) -> None:
         user_data = self.user_batches.get(user_id)
         if user_data and user_data["current_batch"] is not None:
@@ -121,8 +115,8 @@ class UserMessageHandler:
 
             if batch["messages"] or batch["images"] or batch.get("files"):
                 user_data["batch_queue"].append(batch)
-                async with self.condition:
-                    self.condition.notify_all()
+                # async with self.condition:
+                self.condition.notify_all()
                 logging.info(f"[{user_id}] Пакет завершён и добавлен в очередь.")
             user_data["current_batch"] = None
             user_data["batch_start"] = None
@@ -176,7 +170,6 @@ class UserMessageHandler:
         
         # Проверяем флаг manual_response
         if await self.is_manual_response(user_id):
-            logging.info(f"[{user_id}] Ручной ответ активен, AI обработка пропущена.")
             return
 
         async with self.lock:
