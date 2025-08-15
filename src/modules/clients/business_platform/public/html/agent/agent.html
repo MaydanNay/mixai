@@ -124,7 +124,7 @@
                 <div class="tariff-value">{{ agent.agent_name }}</div>
             </div>
 
-            {% if not agent.agent_role == "Главный агент" %}
+            {% if not agent.agent_role_key == "main" %}
                 <div class="tariff-field">
                     <div class="tariff-label">Статус</div>
                     <div class="tariff-status">
@@ -157,8 +157,8 @@
                 </span>
             </button>
 
-            {% if not agent.agent_role == "Главный агент" %}
-                {% if agent.agent_role == "AI-продавец" %}
+            {% if not agent.agent_role_key == "main" %}
+                {% if agent.agent_role_key == "salesperson" %}
                     <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
                         Воронка и скрипты-продаж
                         <span class="right-icon">
@@ -182,7 +182,7 @@
                 </button>
             {% endif %}
 
-            {% if not agent.agent_role == "Главный агент" %}
+            {% if not agent.agent_role_key == "main" %}
                 <button type="button" id="toggle-agent-btn" class="toggle-agent {% if agent.agent_active %}disable{% else %}enable{% endif %}" data-agent-id="{{ agent.agent_id }}">
                     {% if agent.agent_active %}
                         Отключить AI-агента

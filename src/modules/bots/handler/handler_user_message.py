@@ -18,12 +18,12 @@ async def default_process_callback(
     agent_id: str, 
     user_id: str, 
     content: List[Dict[str, Any]], 
-    channel: str, 
+    channel: str,
     manager: str, 
-    customer_name: str, 
+    customer_name: str,
     agent_name: str,
     phone_number_id: str,
-) -> Any:
+):
     rk_timezone = timezone(timedelta(hours=5))
     now = datetime.now(rk_timezone)
     current_date = now.strftime("%d-%m-%Y")
@@ -121,7 +121,7 @@ class UserMessageHandler:
             phone_number_id = self.phone_number_id,
             crm = "Pasiflora"
         )
-        # пул для ограничения параллельной обработки пользователей
+        # Пул для ограничения параллельной обработки пользователей
         self.global_semaphore = asyncio.Semaphore(max_concurrent_workers)
         
         # Структура per-user: { user_id: {"queue": asyncio.Queue(), "task": Task, "last": ts} }
