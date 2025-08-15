@@ -96,6 +96,108 @@
             height: 30px;
             object-fit: contain;
         }
+        /* Channels panel */
+.channels-panel {
+  background: linear-gradient(180deg, #0b0e13 0%, #0f1419 100%);
+  border: 1px solid rgba(255,255,255,0.04);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 10px;
+  width: calc(100% - 0px);
+  box-sizing: border-box;
+}
+
+.channels-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.channels-title {
+  font-weight: 700;
+  color: #AAB3C0;
+  font-size: 14px;
+}
+
+.channels-actions { display:flex; align-items:center; gap:8px; }
+
+/* Buttons used in panel */
+.small-btn {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.04);
+  background: transparent;
+  color: #e6e6e6;
+  font-weight: 600;
+  cursor: pointer;
+}
+.small-btn img { width:16px; height:16px; }
+
+.small-btn.primary {
+  background: #7fe8f4;
+  color: #0b0b0b;
+  border: none;
+}
+.small-btn.outline { background: transparent; }
+.small-btn.neutral {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.04);
+}
+
+/* channels body */
+.channels-body { min-height: 44px; display:flex; align-items:center; }
+
+.channels-list { display:flex; gap:8px; flex-wrap:wrap; }
+
+.channel-badge {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 10px;
+  border-radius: 12px;
+  background: rgba(11,18,32,0.9);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+}
+
+/* empty state */
+.no-channels {
+  color: #6b7280;
+  font-weight: 600;
+  padding: 8px 0;
+}
+
+/* editor */
+.channels-editor { margin-top:10px; border-top:1px dashed rgba(255,255,255,0.03); padding-top:12px; }
+.channels-wrapper { display:flex; flex-direction:column; gap:8px; }
+.channel-row { display:flex; gap:8px; align-items:center; }
+.channel-row select.agent-channel-select {
+  padding:8px 10px;
+  border-radius:10px;
+  background:#0b0b0b;
+  color:#fff;
+  border:1px solid rgba(255,255,255,0.03);
+  min-width:220px;
+}
+.channel-row .remove-channel-btn {
+  background:transparent;
+  border: none;
+  color:#ff6b6b;
+  font-weight:700;
+  cursor:pointer;
+  font-size:16px;
+}
+
+/* actions */
+.channels-editor-actions { margin-top:10px; display:flex; gap:8px; align-items:center; }
+
     </style>
 {% endblock %}
 
@@ -147,58 +249,60 @@
                 <div class="tariff-label">Стиль общения</div>
                 <div class="tariff-value">{{ agent.agent_style }}</div>
             </div>
+        </div>
 
-            <!-- Блок: каналы ответов (вставить в agent.html, внутри .tariff-description) -->
-            <div class="tariff-field" id="agent-channels-block">
-                <div class="tariff-label">Каналы ответов</div>
-                <div class="tariff-value">
-                    <div id="channels-display">
-                        {% set channels = agent.agent_channels or [] %}
-                        {% if channels and channels|length > 0 %}
-                            <div class="channels-list" style="display:flex;gap:8px;flex-wrap:wrap;">
-                                {% for ch in channels %}
-                                    <span class="channel-badge" data-channel="{{ ch }}" style="padding:6px 10px;border-radius:12px;background:#0b1220;color:#fff;font-weight:600;font-size:13px;">
-                                        {% if ch == 'waba' %}WABA{% elif ch == 'whatsapp' %}WhatsApp{% elif ch == 'instagram' %}Instagram{% elif ch == 'telegram' %}Telegram{% else %}{{ ch }}{% endif %}
-                                    </span>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <div class="no-channels">Не настроено</div>
-                        {% endif %}
-                    </div>
-
-                    <div style="margin-top:10px;">
-                        <button type="button" id="edit-channels-btn" class="edit-ai-button" style="padding:8px 12px;max-width:240px;">
-                            <span id="edit-channels-text">Изменить каналы</span>
-                            <span class="right-icon"><img src="/common/images/arrow.svg" /></span>
-                        </button>
-                    </div>
-
-                    <!-- Редактор каналов (скрыт по умолчанию) -->
-                    <div id="channels-editor" style="display:none;margin-top:12px;">
-                        <div id="channels-wrapper" style="margin-bottom:8px;"></div>
-
-                        <button type="button" id="add-channel-btn" class="edit-ai-button" style="margin-right:8px;">Добавить канал</button>
-                        <button type="button" id="save-channels-btn" class="test-ai-button">Сохранить</button>
-                        <button type="button" id="cancel-channels-btn" class="toggle-agent disable" style="margin-left:8px; padding:8px 12px;">Отмена</button>
-
-                        <template id="channel-select-template">
-                            <div class="channel-row" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
-                                <select name="agent_channel" class="agent-channel-select" required style="padding:8px;border-radius:8px;background:#0b0b0b;color:#fff;">
-                                    <option value="">— Выберите канал —</option>
-                                    <option value="waba">WABA (WhatsApp Business API)</option>
-                                    <option value="whatsapp">WhatsApp</option>
-                                    <option value="instagram">Instagram</option>
-                                    <option value="telegram">Telegram</option>
-                                </select>
-                                <button type="button" class="remove-channel-btn" title="Удалить" style="background:none;border:none;color:#ff6b6b;font-weight:700;font-size:16px;">✕</button>
-                            </div>
-                        </template>
-                    </div>
+        <!-- Каналы ответов — новый, более аккуратный блок -->
+        <div id="agent-channels-panel" class="channels-panel">
+            <div class="channels-header">
+                <div class="channels-title">Каналы ответов</div>
+                <div class="channels-actions">
+                <button type="button" id="edit-channels-btn" class="small-btn">
+                    <span id="edit-channels-text">Изменить каналы</span>
+                    <span class="right-icon"><img src="/common/images/arrow.svg" /></span>
+                </button>
                 </div>
             </div>
 
+            <div id="channels-display" class="channels-body">
+                {% set channels = agent.agent_channels or [] %}
+                {% if channels and channels|length > 0 %}
+                <div class="channels-list">
+                    {% for ch in channels %}
+                    <span class="channel-badge" data-channel="{{ ch }}">
+                        {% if ch == 'waba' %}WABA{% elif ch == 'whatsapp' %}WhatsApp{% elif ch == 'instagram' %}Instagram{% elif ch == 'telegram' %}Telegram{% else %}{{ ch }}{% endif %}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-channels">Не настроено</div>
+                {% endif %}
+            </div>
+
+            <!-- Редактор каналов (скрыт по умолчанию) -->
+            <div id="channels-editor" class="channels-editor" style="display:none;">
+                <div id="channels-wrapper" class="channels-wrapper"></div>
+
+                <div class="channels-editor-actions">
+                <button type="button" id="add-channel-btn" class="small-btn outline">Добавить канал</button>
+                <button type="button" id="save-channels-btn" class="small-btn primary">Сохранить</button>
+                <button type="button" id="cancel-channels-btn" class="small-btn neutral">Отмена</button>
+                </div>
+
+                <template id="channel-select-template">
+                <div class="channel-row">
+                    <select name="agent_channel" class="agent-channel-select" required>
+                        <option value="">— Выберите канал —</option>
+                        <option value="waba">WABA (WhatsApp Business API)</option>
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="telegram">Telegram</option>
+                    </select>
+                    <button type="button" class="remove-channel-btn" title="Удалить">✕</button>
+                </div>
+                </template>
+            </div>
         </div>
+
 
         <div class="buttons">
             <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
