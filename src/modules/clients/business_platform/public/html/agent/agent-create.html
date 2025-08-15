@@ -47,10 +47,12 @@
                     <button type="button" id="bot_type_btn" class="dropdown-btn">
                         <span class="btn-text-type">Выберите тип AI-агента</span>
                         <span class="arrow">
-                            <img src="/common/images/vector.svg" alt="arrow" />
+                            <img src="/common/images/vector.svg" alt="arrow"/>
                         </span>
                     </button>
+
                     <input type="hidden" id="bot_type" name="agent_role" required>
+                    <!-- <input type="hidden" id="bot_type_machine" name="agent_role_machine" data-machine-target> -->
                     <ul id="bot_type_list" class="dropdown-list">
                         <li data-value="consultant">AI-консультант</li>
                         <li data-value="salesperson">AI-продавец</li>
@@ -67,11 +69,13 @@
                             <img src="/common/images/vector.svg" alt="arrow" />
                         </span>
                     </button>
+
                     <input type="hidden" id="bot_style" name="agent_style" required>
+                    <input type="hidden" id="bot_style_machine" name="agent_style_machine" data-machine-target>
                     <ul id="bot_style_list" class="dropdown-list">
                         <li data-value="nonformal">Не формальный (на ты)</li>
                         <li data-value="formal">Формальный (на вы)</li>
-                        <li data-value="personal">Персональный (общается в том же стиле, что и клиент)</li>
+                        <li data-value="personal">Персональный (общается также, как и клиент)</li>
                     </ul>
                 </div>
 
@@ -86,105 +90,4 @@
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // --- helpers ---
-            const findLiTextByValue = (listEl, value) => {
-                if (!value) return null;
-                const li = listEl.querySelector(`li[data-value="${value}"]`);
-                return li ? li.textContent.trim() : null;
-            };
-
-            // ---------- TYPE dropdown ----------
-            const btnType = document.getElementById('bot_type_btn');
-            const listType = document.getElementById('bot_type_list');
-            const hiddenType = document.getElementById('bot_type');
-            const btnTextType = btnType.querySelector('.btn-text-type');
-            const containerType = document.querySelector('.input-dropdown-type');
-
-            // Инициализация: если в скрытом поле уже есть machine-value - показать текст
-            if (hiddenType.value && hiddenType.value.trim() !== '') {
-                const found = findLiTextByValue(listType, hiddenType.value);
-                if (found) btnTextType.textContent = found;
-                btnType.classList.add('selected');
-            }
-
-            btnType.addEventListener('click', (e) => {
-                e.stopPropagation();
-                containerType.classList.toggle('open');
-            });
-
-            listType.querySelectorAll('li').forEach(li => {
-                li.addEventListener('click', () => {
-                    const value = li.dataset.value;
-                    const text = li.textContent.trim();
-
-                    hiddenType.value = value;
-                    btnTextType.textContent = text;
-                    btnType.classList.add('selected');
-                    containerType.classList.remove('open');
-                });
-            });
-
-            // ---------- STYLE dropdown ----------
-            const btnStyle = document.getElementById('bot_style_btn');
-            const listStyle = document.getElementById('bot_style_list');
-            const hiddenStyle = document.getElementById('bot_style');
-            const btnTextStyle = btnStyle.querySelector('.btn-text');
-            const containerStyle = document.querySelector('.input-dropdown-style');
-
-            // Инициализация: если скрытое поле уже заполнено - попробуем показать полный текст:
-            if (hiddenStyle.value && hiddenStyle.value.trim() !== '') {
-                // hiddenStyle может содержать либо clean-label ("Не формальный"), либо machine-value.
-                // Сначала ищем по machine-value:
-                const byMachine = findLiTextByValue(listStyle, hiddenStyle.value);
-                if (byMachine) {
-                    btnTextStyle.textContent = byMachine;
-                } else {
-                    // иначе показываем то, что есть в hidden (clean label)
-                    btnTextStyle.textContent = hiddenStyle.value;
-                }
-                btnStyle.classList.add('selected');
-            }
-
-            btnStyle.addEventListener('click', (e) => {
-                e.stopPropagation();
-                containerStyle.classList.toggle('open');
-            });
-
-            listStyle.querySelectorAll('li').forEach(li => {
-                li.addEventListener('click', () => {
-                    const machine = li.dataset.value;
-                    const fullText = li.textContent.trim();
-
-                    // В кнопке показываем весь display-текст
-                    btnTextStyle.textContent = fullText;
-                    btnStyle.classList.add('selected');
-
-                    // В скрытое поле записываем CLEAN label (без скобок)
-                    const clean = fullText.replace(/\s*\(.*\)\s*/g, '').trim();
-                    hiddenStyle.value = clean; // <-- в БД сохранится "Не формальный" и т.д.
-
-                    // (опционально) если нужна machine-value где-то - можно сохранить в data-атрибут:
-                    hiddenStyle.dataset.machineValue = machine;
-
-                    containerStyle.classList.remove('open');
-                });
-            });
-
-            // Закрываем любой дропдаун кликом вне
-            document.addEventListener('click', (e) => {
-                if (!containerType.contains(e.target)) containerType.classList.remove('open');
-                if (!containerStyle.contains(e.target)) containerStyle.classList.remove('open');
-            });
-
-            // ESC закрытие
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    containerType.classList.remove('open');
-                    containerStyle.classList.remove('open');
-                }
-            });
-        });
-    </script>
 {% endblock %}
