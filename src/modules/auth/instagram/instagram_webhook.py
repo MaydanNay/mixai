@@ -69,6 +69,8 @@ async def process_insta_event(data: dict[str, Any]):
                     agent_name = rec["agent_name"]
                     enc_token = rec["instagram_access_token"]
 
+                    # 799d49e2-6e79-4d84-8e84-85219c009aaa
+
                     # Декодируем токен
                     instagram_access_token = cipher.decrypt(enc_token.encode()).decode()
 

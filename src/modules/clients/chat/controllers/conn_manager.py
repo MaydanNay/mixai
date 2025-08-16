@@ -21,14 +21,14 @@ class ConnectionManager:
             self.active_connections[business_id].remove(websocket)
             if not self.active_connections[business_id]:
                 del self.active_connections[business_id]
-        logging.info(f"Отключено WebSocket для agent_id: {business_id}")
+        logging.info(f"Отключено WebSocket для business_id: {business_id}")
 
     async def send_personal_message(self, message: dict, business_id: str):
         if business_id in self.active_connections:
             for connection in self.active_connections[business_id]:
                 await connection.send_json(message)
         else:
-            logging.warning(f"Нет активных соединений для agent_id: {business_id}")
+            logging.warning(f"Нет активных соединений для business_id: {business_id}")
 manager_chat = ConnectionManager()
 
 

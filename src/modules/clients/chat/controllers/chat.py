@@ -173,8 +173,9 @@ def chat(mixs_router: APIRouter, templates):
         
         return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
     
-    @mixs_router.get("/{service}/{customer_id}/messages")
+    @mixs_router.get("/business/{service}/{customer_id}/messages")
     async def get_history(
+        request: Request,
         service: str, 
         customer_id: str, 
         current_user: dict = Depends(get_current_entity)
@@ -266,7 +267,11 @@ def chat(mixs_router: APIRouter, templates):
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
     @mixs_router.post("/api/chats/{customer_id}/clear")
-    async def clear_chat_history(customer_id: str, current_user: dict = Depends(get_current_entity)):
+    async def clear_chat_history(
+        request: Request,
+        customer_id: str, 
+        current_user: dict = Depends(get_current_entity)
+    ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
@@ -282,13 +287,17 @@ def chat(mixs_router: APIRouter, templates):
         return {"status": "ok"}
 
     @mixs_router.delete("/api/chats/{customer_id}")
-    async def delete_chat(customer_id: str, current_user: dict = Depends(get_current_entity)):
+    async def delete_chat(
+        request: Request,
+        customer_id: str, 
+        current_user: dict = Depends(get_current_entity)
+    ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
 
         business_id = str(current_user.get("business_id"))
-        
+
         # Удаляем историю диалога
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customer_messages
