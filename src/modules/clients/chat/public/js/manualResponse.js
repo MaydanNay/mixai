@@ -1,6 +1,5 @@
 let timerInterval = null;
 let currentChatId = null;
-let agentIdGlobal = null;
 let threadId = null;
 
 export function setTimerPrefix(isForever) {

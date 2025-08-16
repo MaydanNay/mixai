@@ -138,15 +138,19 @@ def chat(mixs_router: APIRouter, templates):
 
     @mixs_router.post("/api/set_manual_response")
     async def set_manual_response(request: Request, current_user: dict = Depends(get_current_entity)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        business_id = str(current_user.get("business_id"))
+
         data = await request.json()
         customer_id = data.get("customer_id")
-        agent_id = data.get("agent_id")
-        business_id = current_user.get("business_id")
         manual_response = data.get("manual_response", True)
         expires_at = data.get("expires_at")
         
-        if not customer_id or not agent_id:
-            return {"status": "error", "message": "Missing customer_id or agent_id"}
+        if not customer_id:
+            return {"status": "error", "message": "Missing customer_id"}
         
         if manual_response:
             if expires_at is not None:
@@ -173,11 +177,15 @@ def chat(mixs_router: APIRouter, templates):
     async def get_history(
         service: str, 
         customer_id: str, 
-        agent_id: str = Query(...), 
         current_user: dict = Depends(get_current_entity)
     ):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        business_id = str(current_user.get("business_id"))
+    
         history = []
-        business_id = current_user.get("business_id")
         rows = await db_conn.execute_query('''
             SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
             FROM bots.bot_customer_messages
@@ -240,7 +248,7 @@ def chat(mixs_router: APIRouter, templates):
                 SELECT manual_response, manual_response_expires_at
                 FROM bots.bot_customers
                 WHERE business_id = $1 AND customer_id = $3
-            ''', params=(business_id, agent_id, customer_id), fetch=True)
+            ''', params=(business_id, customer_id), fetch=True)
         except Exception as e:
             logging.exception("[get_history] manual_response query failed")
             return {"history": history, "manual_response": False, "expires_at": None}
@@ -258,7 +266,13 @@ def chat(mixs_router: APIRouter, templates):
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
     @mixs_router.post("/api/chats/{customer_id}/clear")
-    async def clear_chat_history(customer_id: str, business_id: str = Query(...)):
+    async def clear_chat_history(customer_id: str, current_user: dict = Depends(get_current_entity)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        business_id = str(current_user.get("business_id"))
+
         # Удаляем все сообщения этого чата
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customer_messages
@@ -268,7 +282,13 @@ def chat(mixs_router: APIRouter, templates):
         return {"status": "ok"}
 
     @mixs_router.delete("/api/chats/{customer_id}")
-    async def delete_chat(customer_id: str, business_id: str = Query(...)):
+    async def delete_chat(customer_id: str, current_user: dict = Depends(get_current_entity)):
+        if current_user is None:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        business_id = str(current_user.get("business_id"))
+        
         # Удаляем историю диалога
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customer_messages

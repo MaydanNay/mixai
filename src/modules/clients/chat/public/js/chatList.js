@@ -6,7 +6,6 @@ const mainChatList = document.getElementById('main-chat-list');
 export let chatsData = window.initialChats || [];
 let _socialFilter = 'all';
 
-// безопасные дефолты для role/agentId
 export const businessId = (typeof window !== 'undefined' && window.businessId) ? window.businessId : '';
 export const role = (typeof window !== 'undefined' && window.role) ? window.role : '';
 
