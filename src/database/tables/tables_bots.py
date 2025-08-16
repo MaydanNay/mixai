@@ -164,7 +164,6 @@ CREATE_contact_messages_TABLE = '''
     );
 '''
 
-# Создание таблицы bot_customers
 CREATE_bot_customers_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.bot_customers(
         business_id UUID,
@@ -194,12 +193,11 @@ CREATE_bot_customers_TABLE = '''
     );
 '''
 
-# Создание уникального индекса для bot_customers
 CREATE_bot_customers_INDEX ='''
-    CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_bot_customer_unique ON bots.bot_customers("agent_id", "customer_id");
+    CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_bot_customer_unique 
+        ON bots.bot_customers("agent_id", "customer_id");
 '''
 
-# Создание таблицы bot_customer_messages
 CREATE_bot_customer_messages_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.bot_customer_messages(
         business_id UUID,
@@ -225,8 +223,6 @@ CREATE_bot_customer_messages_TABLE = '''
             REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
-
-# Создание триггер-функции для bot_customer_messages
 CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER = '''
     CREATE OR REPLACE FUNCTION bots.bot_customer_messages_duplicate()
         RETURNS trigger
@@ -243,10 +239,9 @@ CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER = '''
     END;
     $function$;
 '''
-
-# Создание триггера для bot_customer_messages
 DROP_bot_customer_messages_TRIGGER = '''
-    DROP TRIGGER IF EXISTS trg_bot_customer_messages_duplicate ON bots.bot_customer_messages;
+    DROP TRIGGER IF EXISTS trg_bot_customer_messages_duplicate 
+        ON bots.bot_customer_messages;
 '''
 
 # Создание триггера для bot_customer_messages
@@ -282,6 +277,10 @@ async def setup_tables_bots(db_conn):
     # 6) Таблицы клиентов/сообщений
     await db_conn.execute_query(CREATE_bot_customers_TABLE)
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
+    await db_conn.execute_query('''
+        CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_agent_thread_unique
+            ON bots.bot_customers(agent_id, thread_id);
+    ''')
 
     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)
     await db_conn.execute_query(CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER)

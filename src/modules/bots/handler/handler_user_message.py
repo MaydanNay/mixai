@@ -348,7 +348,7 @@ class UserMessageHandler:
                 return
     
             q = asyncio.Queue(maxsize=self.max_queue_size)
-            self.user_queues[user_id] = {
+            self.user_queues[session_key] = {
                 "queue": q, 
                 "task": None, 
                 "last": time.time(),
@@ -366,7 +366,7 @@ class UserMessageHandler:
             except Exception:
                 pass
 
-        info = self.user_queues[user_id]
+        info = self.user_queues[session_key]
         q: asyncio.Queue = info["queue"]
         info["last"] = time.time()
 
@@ -434,8 +434,8 @@ class UserMessageHandler:
     async def flush_all(self) -> None:
         """Попросить все воркеры обработать текущие данные (push stop marker).
         """
-        # Поставим специальный маркер __stop__ в каждую очередь - воркеры обработают текущ и завершатся
-        for user_id, info in list(self.user_queues.items()):
+        # Поставим специальный маркер __stop__ в каждую очередь - воркеры обработают текущий и завершатся
+        for session_key, info in list(self.user_queues.items()):
             try:
                 q = info["queue"]
                 try:
@@ -444,9 +444,9 @@ class UserMessageHandler:
                     try:
                         await q.put({"__stop__": True})
                     except Exception:
-                        logging.exception("Failed to enqueue stop marker for %s", user_id)
+                        logging.exception("Failed to enqueue stop marker for %s", session_key)
             except Exception:
-                logging.exception("Failed to enqueue stop marker for %s", user_id)
+                logging.exception("Failed to enqueue stop marker for %s", session_key)
         
         # Ждём пока все воркеры завершатся
         await self.wait_for_all_batches(timeout=60)
