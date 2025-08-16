@@ -16,41 +16,36 @@ from src.modules.auth.auth_mixai.utils.unified_verification import get_current_e
 from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
 
 
+# Теперь агрегируем последние сообщения по business_id (вместо agent_id)
 async def a(business_id):
     customers = await db_conn.execute_query('''
         SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, lm.role, lm.message, lm.created_at
         FROM bots.bot_customers bc
-        LEFT JOIN LATERAL (
-            SELECT role, message, created_at
-            FROM (
-                SELECT 'customer' as role, customer_message as message, created_at
-                FROM bots.bot_customer_messages bcm
-                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.customer_message IS NOT NULL
-                UNION ALL
-                                            
-                SELECT 'assistant' as role, assistant_response as message, created_at
-                FROM bots.bot_customer_messages bcm
-                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.assistant_response IS NOT NULL
-                UNION ALL
-                                            
-                SELECT 'business' as role, business_response as message, created_at
-                FROM bots.bot_customer_messages bcm
-                WHERE bcm.customer_id = bc.customer_id AND bcm.agent_id = bc.agent_id AND bcm.business_response IS NOT NULL
-            ) all_messages
-            ORDER BY created_at DESC
-            LIMIT 1
-        ) lm ON TRUE
-        WHERE bc.agent_id = $1::uuid
+            LEFT JOIN LATERAL (
+                SELECT role, message, created_at
+                FROM (
+                    SELECT 'customer' as role, customer_message as message, created_at
+                    FROM bots.bot_customer_messages bcm
+                    WHERE bcm.customer_id = bc.customer_id AND bcm.business_id = bc.business_id AND bcm.customer_message IS NOT NULL
+                    UNION ALL
+                    SELECT 'assistant' as role, assistant_response as message, created_at
+                    FROM bots.bot_customer_messages bcm
+                    WHERE bcm.customer_id = bc.customer_id AND bcm.business_id = bc.business_id AND bcm.assistant_response IS NOT NULL
+                    UNION ALL
+                    SELECT 'business' as role, business_response as message, created_at
+                    FROM bots.bot_customer_messages bcm
+                    WHERE bcm.customer_id = bc.customer_id AND bcm.business_id = bc.business_id AND bcm.business_response IS NOT NULL
+                ) all_messages
+                ORDER BY created_at DESC
+                LIMIT 1
+            ) lm ON TRUE
+        WHERE bc.business_id = $1::uuid
         ORDER BY lm.created_at DESC
     ''', params=(business_id,), fetch=True)
-    # logging.info(f"[chat_get] customers: {customers}")
 
     ready = []
-    
     for customer in customers:
         raw_msg = customer.get("message")
-
-        # Нормализация: raw_msg может быть str (JSON), dict, list или None
         parsed = None
         if raw_msg is None:
             parsed = None
@@ -62,7 +57,6 @@ async def a(business_id):
             except Exception:
                 parsed = raw_msg
 
-        # Приводим parsed к dict (msg)
         if parsed is None:
             msg = {"content": ""}
         elif isinstance(parsed, dict):
@@ -74,29 +68,12 @@ async def a(business_id):
             else:
                 msg = {"content": " ".join(str(it) for it in parsed if it is not None)}
         else:
-            # примитив (int/str)
             msg = {"content": str(parsed)}
 
-
-
-        # if customer["message"]:
-        #     try:
-        #         msg = json.loads(customer["message"])
-        #     except json.JSONDecodeError:
-        #         msg = {"content": customer["message"]}
-        # else:
-        #     msg = {"content": ""}
-
-        # text = msg.get("content", "") or ""
-
-        # безопасно вытаскиваем текст и вложения
         text = (msg.get("content") or "").strip()
-
-        # Нормализуем вложения к единому виду [{type, url}, …]
         raw_atts = msg.get("attachments", []) or []
         normalized_atts = normalize_attachments(raw_atts)
 
-        # Формируем превью сообщения
         if normalized_atts:
             first_url = normalized_atts[0]["url"]
             ext = first_url.rsplit(".", 1)[-1].lower()
@@ -107,11 +84,7 @@ async def a(business_id):
             preview = "Нет сообщений"
 
         last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
-
-        # Определяем статус "непрочитано" - если последнее сообщение от клиента
         unread = customer["role"] == "customer"
-
-        # Приводим UUID к str - чтобы tojson и json.dumps работали
         customer_id = customer["customer_id"]
         if customer_id is not None:
             customer_id = str(customer_id)
@@ -138,9 +111,8 @@ def chat(mixs_router: APIRouter, templates):
         
         is_owner = bool(current_user.get("mxr"))
         business_id = current_user.get("business_id")
-        agent_id = current_user.get("agent_id")
 
-        ready = await a(agent_id)
+        ready = await a(business_id)
 
         return ready
 
@@ -152,19 +124,20 @@ def chat(mixs_router: APIRouter, templates):
 
         role = current_user.get("role")
         is_owner = bool(current_user.get("mxr"))
-        agent_id = current_user.get("agent_id")
+        business_id = current_user.get("business_id")
 
-        ready = await a(agent_id)
+        ready = await a(business_id)
 
         return templates.TemplateResponse("chats.html", {
-            "request": request, "role": role, "chats": ready, "agent_id": str(agent_id), "is_owner": is_owner
+            "request": request, "role": role, "chats": ready, "is_owner": is_owner
         })
 
     @mixs_router.post("/api/set_manual_response")
-    async def set_manual_response(request: Request):
+    async def set_manual_response(request: Request, current_user: dict = Depends(get_current_entity)):
         data = await request.json()
         customer_id = data.get("customer_id")
         agent_id = data.get("agent_id")
+        business_id = current_user.get("business_id")
         manual_response = data.get("manual_response", True)
         expires_at = data.get("expires_at")
         
@@ -182,13 +155,13 @@ def chat(mixs_router: APIRouter, templates):
             expires_at_dt = None
         
         await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers(
-                agent_id, customer_id, manual_response, manual_response_expires_at)
+            INSERT INTO bots.bot_customers (
+                business_id, customer_id, manual_response, manual_response_expires_at)
             VALUES ($1, $2, $3, $4)
-            ON CONFLICT (agent_id, customer_id)
+            ON CONFLICT (business_id, customer_id)
             DO UPDATE SET 
                 manual_response = $3, manual_response_expires_at = $4
-        ''', params=(agent_id, customer_id, manual_response, expires_at_dt))
+        ''', params=(business_id, customer_id, manual_response, expires_at_dt))
         
         return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
     
@@ -205,6 +178,7 @@ def chat(mixs_router: APIRouter, templates):
             SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
             FROM bots.bot_customer_messages
             WHERE business_id = $1 AND customer_id = $2
+            ORDER BY created_at ASC
         ''', params=(business_id, customer_id), fetch=True)
         if not rows:
             return {"history": [], "manual_response": False, "expires_at": None}
@@ -256,12 +230,16 @@ def chat(mixs_router: APIRouter, templates):
                     "created_at": created_at
                 })
 
-        # Получаем manual_response и manual_response_expires_at
-        manual_response_row = await db_conn.execute_query('''
-            SELECT manual_response, manual_response_expires_at
-            FROM bots.bot_customers
-            WHERE business_id = $1, agent_id = $2 AND customer_id = $3
-        ''', params=(business_id, agent_id, customer_id), fetch=True)
+        try:
+            # Получаем manual_response и manual_response_expires_at
+            manual_response_row = await db_conn.execute_query('''
+                SELECT manual_response, manual_response_expires_at
+                FROM bots.bot_customers
+                WHERE business_id = $1 AND customer_id = $3
+            ''', params=(business_id, agent_id, customer_id), fetch=True)
+        except Exception as e:
+            logging.exception("[get_history] manual_response query failed")
+            return {"history": history, "manual_response": False, "expires_at": None}
         
         manual_response = manual_response_row[0]["manual_response"] if manual_response_row else False
         expires_at = manual_response_row[0]["manual_response_expires_at"]
@@ -276,27 +254,27 @@ def chat(mixs_router: APIRouter, templates):
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
     @mixs_router.post("/api/chats/{customer_id}/clear")
-    async def clear_chat_history(customer_id: str, agent_id: str = Query(...)):
+    async def clear_chat_history(customer_id: str, business_id: str = Query(...)):
         # Удаляем все сообщения этого чата
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customer_messages
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(agent_id, customer_id))
+            WHERE business_id = $1 AND customer_id = $2
+        ''', params=(business_id , customer_id))
 
         return {"status": "ok"}
 
     @mixs_router.delete("/api/chats/{customer_id}")
-    async def delete_chat(customer_id: str, agent_id: str = Query(...)):
+    async def delete_chat(customer_id: str, business_id: str = Query(...)):
         # Удаляем историю диалога
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customer_messages
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(agent_id, customer_id))
+            WHERE business_id  = $1 AND customer_id = $2
+        ''', params=(business_id , customer_id))
         
         # Удаляем данные пользователя
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customers
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(agent_id, customer_id))
+            WHERE business_id = $1 AND customer_id = $2
+        ''', params=(business_id , customer_id))
 
         return {"status": "ok"}

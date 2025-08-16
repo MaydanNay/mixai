@@ -13,9 +13,8 @@ export function setTimerPrefix(isForever) {
     }
 }
 
-export function enableManualMode(chatId, agentId) {
+export function enableManualMode(chatId) {
     currentChatId = chatId;
-    agentIdGlobal = agentId;
 }
 
 async function disableManualMode(updateServer = false) {
@@ -144,7 +143,6 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const body = {
                 customer_id: currentChatId,
-                agent_id: agentIdGlobal,
                 manual_response: true
             };
             if (selectedMinutes !== null) {

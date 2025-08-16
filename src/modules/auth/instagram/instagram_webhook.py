@@ -1,16 +1,16 @@
 import os
 import json
+import uuid
 import asyncio
 import logging
 from typing import Any
-import uuid
 from cryptography.fernet import Fernet
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi import APIRouter, Request, BackgroundTasks, Query, Header
 
 from src.database.db_connection import db_conn
-from src.database.db_queries_history import db_history
 from src.modules.bots.handler import handler_bot
+from src.database.db_queries_history import db_history
 from src.modules.auth.utils.verify_signature import verify_signature
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
@@ -29,8 +29,8 @@ cipher = Fernet(key)
 
 async def process_insta_event(data: dict[str, Any]):
     service = data.get("object")
-    for entry in data['entry']:
-    # for entry in data.get("entry", []):
+    # for entry in data['entry']:
+    for entry in data.get("entry", []):
         errors = []
         for msg_event in entry.get('messaging', []):
             try:

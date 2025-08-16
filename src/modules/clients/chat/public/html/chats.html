@@ -342,7 +342,7 @@
 {% block extra_js %}
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script id="initial-data" type="application/json">
-        {{ {'chats': chats, 'role': role, 'agentId': agent_id} | tojson | safe }}
+        {{ {'chats': chats, 'role': role, 'businessId': business_id} | tojson | safe }}
     </script>
     <script>
         const __initialDataEl = document.getElementById('initial-data');
@@ -355,8 +355,8 @@
         }
         window.initialChats = Array.isArray(__initialData.chats) ? __initialData.chats : (__initialData.chats ? [__initialData.chats] : []);
         window.role = __initialData.role || '';
-        window.agentId = __initialData.agentId || '';
-        console.log('initialChats:', window.initialChats, 'role:', window.role, 'agentId:', window.agentId);
+        window.businessId = __initialData.businessId || '';
+        console.log('initialChats:', window.initialChats, 'role:', window.role, 'businessId:', window.business_id);
     </script>
     <script type="module" src="/chat/js/chats.js"></script>
     <script type="module" src="/chat/js/socket.js"></script>

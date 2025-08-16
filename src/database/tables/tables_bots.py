@@ -192,10 +192,9 @@ CREATE_bot_customers_TABLE = '''
             REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
-
 CREATE_bot_customers_INDEX ='''
-    CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_bot_customer_unique 
-        ON bots.bot_customers("agent_id", "customer_id");
+    CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_business_customer_unique
+        ON bots.bot_customers (business_id, customer_id);
 '''
 
 CREATE_bot_customer_messages_TABLE = '''
@@ -243,8 +242,6 @@ DROP_bot_customer_messages_TRIGGER = '''
     DROP TRIGGER IF EXISTS trg_bot_customer_messages_duplicate 
         ON bots.bot_customer_messages;
 '''
-
-# Создание триггера для bot_customer_messages
 CREATE_bot_customer_messages_TRIGGER = '''
     CREATE TRIGGER trg_bot_customer_messages_duplicate 
     BEFORE INSERT ON bots.bot_customer_messages 
@@ -279,14 +276,18 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
     await db_conn.execute_query('''
         CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_agent_thread_unique
-            ON bots.bot_customers(agent_id, thread_id);
+            ON bots.bot_customers(business_id, thread_id);
     ''')
 
     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)
     await db_conn.execute_query(CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER)
     await db_conn.execute_query(DROP_bot_customer_messages_TRIGGER)
     await db_conn.execute_query(CREATE_bot_customer_messages_TRIGGER)
-
+    await db_conn.execute_query('''
+        CREATE INDEX IF NOT EXISTS idx_bot_customer_messages_business_customer
+            ON bots.bot_customer_messages (business_id, customer_id);
+    ''')
+    
     # 7) Остальные таблицы (контакты и т.д.)
     await db_conn.execute_query(CREATE_contacts_TABLE)
     await db_conn.execute_query(CREATE_contact_messages_TABLE)

@@ -129,7 +129,7 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         toggleContainer.classList.remove('hidden');
         return;
     }
-    enableManualMode(currentChatId, (role === 'business') ? agentId : undefined);
+    enableManualMode(currentChatId);
 }
 
 // Функция для очистки истории диалога

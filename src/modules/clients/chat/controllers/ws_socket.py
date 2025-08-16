@@ -24,33 +24,34 @@ cipher = Fernet(key)
 
 agent_manager = ConnectionAgent()
 
-async def insert_bot_customers(agent_id: str, customer_id: str, business_response: dict) -> None:
+async def insert_bot_customers(business_id: str, customer_id: str, business_response: dict) -> None:
     try:
         await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers(
-                agent_id, customer_id, business_response)
-            VALUES 
-                ($1, $2, $3::jsonb)
-            ON CONFLICT (agent_id, customer_id) DO UPDATE
-            SET business_response = EXCLUDED.business_response,
+            INSERT INTO bots.bot_customers (
+                business_id, customer_id, business_response)
+            VALUES ($1, $2, $3::jsonb)
+            ON CONFLICT (business_id, customer_id) 
+            DO UPDATE SET 
+                business_response = EXCLUDED.business_response,
                 updated_at = CURRENT_TIMESTAMP
-        ''', params=(agent_id, customer_id, business_response))
+        ''', params=(business_id, customer_id, business_response))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
 
 async def insert_contacts(user_id: str, contact_id: str, user_response: dict) -> None:
     try:
         await db_conn.execute_query('''
-            INSERT INTO chats.contacts(
+            INSERT INTO chats.contacts (
                 user_id, contact_id, user_response)
-            VALUES 
-                ($1, $2, $3::jsonb)
-            ON CONFLICT (user_id, contact_id) DO UPDATE
-            SET user_response = EXCLUDED.user_response,
+            VALUES ($1, $2, $3::jsonb)
+            ON CONFLICT (user_id, contact_id) 
+            DO UPDATE SET 
+                user_response = EXCLUDED.user_response,
                 updated_at = CURRENT_TIMESTAMP
         ''', params=(user_id, contact_id, user_response))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
+
 
 def ws_socket(ws_router: APIRouter):
     @ws_router.websocket("/ws/business")
@@ -60,8 +61,8 @@ def ws_socket(ws_router: APIRouter):
             return
         
         customer_id = None
-        agent_id = current_user.get("agent_id")
-        await manager_chat.connect(websocket, agent_id)
+        business_id = current_user.get("business_id")
+        await manager_chat.connect(websocket, business_id)
 
         try:
             while True:
@@ -85,7 +86,7 @@ def ws_socket(ws_router: APIRouter):
                 message = data.get("message", {})
                 customer_id = data.get("customer_id")
                 if not customer_id or not isinstance(message, dict):
-                    await manager_chat.send_personal_message({"error": "Invalid data"}, agent_id)
+                    await manager_chat.send_personal_message({"error": "Invalid data"}, business_id)
                     continue
 
                 message_content = message.get("text_response", "")
@@ -93,7 +94,7 @@ def ws_socket(ws_router: APIRouter):
                 attachments = normalize_attachments(raw_atts)
 
                 if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
-                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, agent_id)
+                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, business_id)
                     continue
 
                 business_response = {
@@ -105,12 +106,12 @@ def ws_socket(ws_router: APIRouter):
                 
                 try:
                     # Сохраняем ответ бизнеса
-                    await insert_bot_customers(agent_id, customer_id, business_response_json)
+                    await insert_bot_customers(business_id, customer_id, business_response_json)
                     await db_conn.execute_query('''
                         INSERT INTO bots.bot_customer_messages (
-                            agent_id, customer_id, business_response)
+                            business_id, customer_id, business_response)
                         VALUES ($1, $2, $3::jsonb)
-                    ''', params=(agent_id, customer_id, business_response_json))
+                    ''', params=(business_id, customer_id, business_response_json))
                 except Exception:
                     logging.exception("Ошибка записи business_response в БД")
 
@@ -119,8 +120,8 @@ def ws_socket(ws_router: APIRouter):
                     rows = await db_conn.execute_query('''
                         SELECT customer_name, service, access_token, phone_id
                         FROM bots.bot_customers
-                        WHERE agent_id = $1 AND customer_id = $2
-                    ''', params=(agent_id, customer_id), fetch=True)
+                        WHERE business_id = $1 AND customer_id = $2
+                    ''', params=(business_id, customer_id), fetch=True)
                     if not rows:
                         logging.error(f"Клиент с customer_id {customer_id} не найден")
                         continue
@@ -138,7 +139,7 @@ def ws_socket(ws_router: APIRouter):
                                 assistant_images=business_image
                             )
                         except Exception as e:
-                            await manager_chat.send_personal_message({"error": str(e)}, agent_id)
+                            await manager_chat.send_personal_message({"error": str(e)}, business_id)
                             raise
                     elif service == "whatsapp_business_account":
                         if message_content and not attachments:
@@ -198,13 +199,14 @@ def ws_socket(ws_router: APIRouter):
                     }
                 }
                 try:
-                    await manager_chat.send_personal_message(message_data, agent_id)
+                    await manager_chat.send_personal_message(message_data, business_id)
                 except Exception:
                     logging.exception("Ошибка при отправке подтверждения агенту")
         except WebSocketDisconnect as e:
             logging.info(f"WebSocketDisconnect: {e}")
         finally:
-            manager_chat.disconnect(websocket, agent_id)
+            manager_chat.disconnect(websocket, business_id)
+
 
     @ws_router.websocket("/ws/user")
     async def websocket_endpoint(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
@@ -246,10 +248,9 @@ def ws_socket(ws_router: APIRouter):
                     
                 await insert_contacts(user_id, contact_id, user_response_json)
                 await db_conn.execute_query('''
-                    INSERT INTO chats.contact_messages 
-                        (user_id, contact_id, user_response)
-                    VALUES 
-                        ($1, $2, $3::jsonb)
+                    INSERT INTO chats.contact_messages (
+                        user_id, contact_id, user_response)
+                    VALUES ($1, $2, $3::jsonb)
                 ''', params=(user_id, contact_id, user_response_json))
                 
                 rows = await db_conn.execute_query('''

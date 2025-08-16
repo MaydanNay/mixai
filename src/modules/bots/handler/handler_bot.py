@@ -1,8 +1,8 @@
-import asyncio
 import json
 import logging
-from typing import Optional
+import asyncio
 from uuid import UUID
+from typing import Optional
 
 from src.database.db_connection import db_conn
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, default_process_callback

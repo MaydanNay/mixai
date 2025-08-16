@@ -312,7 +312,6 @@ class AI_consultant(OpenAIAgents):
             for f in files_meta:
                 # Если DB/endpoint вернул JSON-строку или dict, попытаться распаковать
                 if isinstance(f, str):
-                    # строка - URL
                     preview_text = ""
                     try:
                         # Попробуем достать preview из локальной метрики: если URL содержит /uploads/<id><ext>
