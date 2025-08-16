@@ -57,11 +57,9 @@ async def a(business_id):
         elif isinstance(raw_msg, (dict, list)):
             parsed = raw_msg
         else:
-            # raw_msg - скорее всего строка
             try:
                 parsed = json.loads(raw_msg)
             except Exception:
-                # не-JSON - оставим как есть (строка)
                 parsed = raw_msg
 
         # Приводим parsed к dict (msg)
@@ -70,15 +68,12 @@ async def a(business_id):
         elif isinstance(parsed, dict):
             msg = parsed
         elif isinstance(parsed, list):
-            # Если список объектов - возьмём первый словарь с контентом, иначе склеим примитивы
             first_dict = next((it for it in parsed if isinstance(it, dict)), None)
             if first_dict is not None:
                 msg = first_dict
             else:
-                # склеиваем элементы в одну строку
                 msg = {"content": " ".join(str(it) for it in parsed if it is not None)}
         else:
-            # примитив (int/str)
             msg = {"content": str(parsed)}
 
 
