@@ -7,7 +7,7 @@ export let chatsData = window.initialChats || [];
 let _socialFilter = 'all';
 
 // безопасные дефолты для role/agentId
-export const agentId = (typeof window !== 'undefined' && window.agentId) ? window.agentId : '';
+export const businessId = (typeof window !== 'undefined' && window.businessId) ? window.businessId : '';
 export const role = (typeof window !== 'undefined' && window.role) ? window.role : '';
 
 export function getSocialFilter() {

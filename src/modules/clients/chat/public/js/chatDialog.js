@@ -1,7 +1,7 @@
 import { iconMap } from '/chat/js/iconMap.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
 import { startTimer, stopTimer, enableManualMode, setTimerPrefix } from '/chat/js/manualResponse.js';
-import { agentId, fetchChats, role } from '/chat/js/chatList.js';
+import { businessId, fetchChats, role } from '/chat/js/chatList.js';
 
 const mainChatList = document.getElementById('main-chat-list');
 const chatDialog = document.getElementById('chat-dialog');
@@ -76,8 +76,7 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
     }
 
     const prefix = routePrefix();
-    const query = (role === 'business' && agentId) ? `?agent_id=${encodeURIComponent(agentId)}` : '';
-    const url = `${prefix}/${service}/${customerId}/messages${query}`;
+    const url = `${prefix}/${service}/${customerId}/messages`;
 
     try {
         const resp = await fetch(url);
@@ -138,8 +137,7 @@ export async function clearHistory() {
     if (!confirm("Очистить историю диалога?")) return;
 
     const prefix = routePrefix();
-    const query = (role === 'business' && agentId) ? `?agent_id=${encodeURIComponent(agentId)}` : '';
-    const url = `${prefix}/api/chats/${currentChatId}/clear${query}`;
+    const url = `${prefix}/api/chats/${currentChatId}/clear`;
 
     try {
         const resp = await fetch(url, {
@@ -161,8 +159,7 @@ export async function deleteChat() {
     if (!confirm("Удалить чат с этим контактом?")) return;
 
     const prefix = routePrefix();
-    const query = (role === 'business' && agentId) ? `?agent_id=${encodeURIComponent(agentId)}` : '';
-    const url = `${prefix}/api/chats/${currentChatId}${query}`;
+    const url = `${prefix}/api/chats/${currentChatId}`;
 
     try {
         const resp = await fetch(url, {

@@ -40,7 +40,6 @@ async function disableManualMode(updateServer = false) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     customer_id: currentChatId,
-                    agent_id: agentIdGlobal,
                     manual_response: false
                 })
             });
