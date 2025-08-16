@@ -1,6 +1,7 @@
 let timerInterval = null;
 let currentChatId = null;
 let agentIdGlobal = null;
+let threadId = null;
 
 export function setTimerPrefix(isForever) {
     const timerDiv = document.getElementById("manual-response-timer");

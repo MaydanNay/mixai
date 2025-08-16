@@ -115,6 +115,20 @@ async def process_insta_event(data: dict[str, Any]):
                         for url in story_url:
                             attachments_out.append({"type": "image", "payload": { "url": url }})
 
+                    # Попытаемся найти уже существующий thread_id для (agent_id, sender_id)
+                    rows_thread = await db_conn.execute_query('''
+                        SELECT thread_id
+                        FROM bots.bot_customers
+                        WHERE agent_id = $1 AND customer_id = $2
+                        ORDER BY created_at DESC
+                        LIMIT 1
+                    ''', params=(agent_id, sender_id), fetch=True)
+
+                    if rows_thread and rows_thread[0].get("thread_id"):
+                        thread_id = str(rows_thread[0]["thread_id"])
+                    else:
+                        thread_id = str(uuid.uuid4())
+
                     # Сохраняем данные в БД
                     asyncio.create_task(db_history(
                         business_id = business_id, 
@@ -124,7 +138,7 @@ async def process_insta_event(data: dict[str, Any]):
                         service = service, 
                         access_token = enc_token,
                         phone_id = None,
-                        thread_id = str(uuid.uuid4()),
+                        thread_id = thread_id,
                         customer_id = sender_id,
                         customer_name = customer_name, 
                         customer_message = customer_message, 
@@ -137,8 +151,9 @@ async def process_insta_event(data: dict[str, Any]):
                         access_token = instagram_access_token, 
                         channel = "instagram",
                         manager = None,
-                        customer_name = None,
+                        customer_name = customer_name,
                         phone_number_id = None,
+                        thread_id = thread_id
                     )
                     if not bot_handler:
                         logging.info("No active agent for business=%s channel=%s — abort", business_id, service)
@@ -148,7 +163,8 @@ async def process_insta_event(data: dict[str, Any]):
                         # Если вкл ручной режим - не отправляем агенту
                         if not await is_manual_response(agent_id, sender_id):
                             await bot_handler.add_message(
-                                user_id = sender_id, 
+                                user_id = sender_id,
+                                thread_id = thread_id,
                                 user_text_message = text_body, 
                                 user_audio_transcription = audio_transcripts, 
                                 user_url_image = image_url, 

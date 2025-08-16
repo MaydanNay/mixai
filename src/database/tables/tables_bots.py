@@ -126,37 +126,6 @@ CREATE_subagent_configs_TABLE = """
     );
     """
 
-# Создание таблицы bot_customers
-CREATE_bot_customers_TABLE = '''
-    CREATE TABLE IF NOT EXISTS bots.bot_customers(
-        business_id UUID,
-        business_name TEXT,
-        agent_id UUID NOT NULL,
-        agent_name TEXT,
-        service TEXT,
-        access_token TEXT,
-        phone_id TEXT,
-        customer_id TEXT NOT NULL,
-        customer_name TEXT,
-        customer_avatar TEXT,
-        thread_id UUID,
-        customer_message JSONB DEFAULT '[]'::jsonb,
-        manual_response BOOLEAN DEFAULT FALSE,
-        manual_response_expires_at timestamp,
-        assistant_response JSONB DEFAULT '[]'::jsonb,
-        business_response JSONB DEFAULT '[]'::jsonb,
-
-        created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        
-        CONSTRAINT bot_users_agent_id_fkey FOREIGN KEY (agent_id)
-            REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
-        CONSTRAINT bot_users_business_fkey FOREIGN KEY (business_id)
-            REFERENCES role.businesses(business_id) ON DELETE CASCADE
-    );
-'''
-
-
 # Создание таблицы contacts
 CREATE_contacts_TABLE = '''
     CREATE TABLE IF NOT EXISTS chats.contacts(
@@ -195,8 +164,35 @@ CREATE_contact_messages_TABLE = '''
     );
 '''
 
-# CREATE INDEX idx_bot_customers_agent_id ON bots.bot_customers(agent_id);
-# CREATE INDEX idx_bot_customers_customer_id ON bots.bot_customers(customer_id);
+# Создание таблицы bot_customers
+CREATE_bot_customers_TABLE = '''
+    CREATE TABLE IF NOT EXISTS bots.bot_customers(
+        business_id UUID,
+        business_name TEXT,
+        agent_id UUID NOT NULL,
+        agent_name TEXT,
+        service TEXT,
+        access_token TEXT,
+        phone_id TEXT,
+        customer_id TEXT NOT NULL,
+        customer_name TEXT,
+        customer_avatar TEXT,
+        thread_id UUID,
+        customer_message JSONB DEFAULT '[]'::jsonb,
+        manual_response BOOLEAN DEFAULT FALSE,
+        manual_response_expires_at timestamp,
+        assistant_response JSONB DEFAULT '[]'::jsonb,
+        business_response JSONB DEFAULT '[]'::jsonb,
+
+        created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+        
+        CONSTRAINT bot_users_agent_id_fkey FOREIGN KEY (agent_id)
+            REFERENCES bots.agent_configs(agent_id) ON DELETE CASCADE,
+        CONSTRAINT bot_users_business_fkey FOREIGN KEY (business_id)
+            REFERENCES role.businesses(business_id) ON DELETE CASCADE
+    );
+'''
 
 # Создание уникального индекса для bot_customers
 CREATE_bot_customers_INDEX ='''

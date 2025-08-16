@@ -74,6 +74,7 @@ async def a(business_id):
             else:
                 msg = {"content": " ".join(str(it) for it in parsed if it is not None)}
         else:
+            # примитив (int/str)
             msg = {"content": str(parsed)}
 
 
@@ -185,20 +186,26 @@ def chat(mixs_router: APIRouter, templates):
                 agent_id, customer_id, manual_response, manual_response_expires_at)
             VALUES ($1, $2, $3, $4)
             ON CONFLICT (agent_id, customer_id)
-            DO UPDATE 
-                SET manual_response = $3, manual_response_expires_at = $4
+            DO UPDATE SET 
+                manual_response = $3, manual_response_expires_at = $4
         ''', params=(agent_id, customer_id, manual_response, expires_at_dt))
         
         return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
     
     @mixs_router.get("/{service}/{customer_id}/messages")
-    async def get_history(service: str, customer_id: str, agent_id: str = Query(...)):
+    async def get_history(
+        service: str, 
+        customer_id: str, 
+        agent_id: str = Query(...), 
+        current_user: dict = Depends(get_current_entity)
+    ):
         history = []
+        business_id = current_user.get("business_id")
         rows = await db_conn.execute_query('''
             SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
             FROM bots.bot_customer_messages
-            WHERE customer_id = $1
-        ''', params=(customer_id), fetch=True)
+            WHERE business_id = $1 AND customer_id = $2
+        ''', params=(business_id, customer_id), fetch=True)
         if not rows:
             return {"history": [], "manual_response": False, "expires_at": None}
         
@@ -253,8 +260,8 @@ def chat(mixs_router: APIRouter, templates):
         manual_response_row = await db_conn.execute_query('''
             SELECT manual_response, manual_response_expires_at
             FROM bots.bot_customers
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(agent_id, customer_id), fetch=True)
+            WHERE business_id = $1, agent_id = $2 AND customer_id = $3
+        ''', params=(business_id, agent_id, customer_id), fetch=True)
         
         manual_response = manual_response_row[0]["manual_response"] if manual_response_row else False
         expires_at = manual_response_row[0]["manual_response_expires_at"]

@@ -23,10 +23,14 @@ class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
 
     def __init__(self, 
-        agent_id: str, access_token: str = None, customer_id: str = None, 
-        crm: str = None, channel: str = None, customer_name: str = None
+        agent_id: str, 
+        access_token: str = None, 
+        customer_id: str = None, 
+        crm: str = None, 
+        channel: str = None, 
+        customer_name: str = None
     ):
-        super().__init__(access_token=access_token, agent_id=agent_id, customer_id=customer_id)
+        super().__init__(access_token = access_token, agent_id = agent_id, customer_id = customer_id)
         self.crm = crm
         self.channel = channel
         self.customer_name = customer_name

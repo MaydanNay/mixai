@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 from typing import Optional
+from uuid import UUID
 
 from src.database.db_connection import db_conn
 from src.modules.bots.handler.handler_user_message import UserMessageHandler, default_process_callback
@@ -18,14 +19,15 @@ def _ensure_bot_handlers_lock():
 
 
 async def get_bot_handler(
-    business_id: str, 
+    business_id: str | UUID, 
     access_token: str, 
     channel: str, 
-    manager = None,
+    manager: object = None,
+    thread_id: str | UUID = None,
     customer_name: Optional[str] = None,
     phone_number_id: Optional[str] = None,
 
-    agent_id: Optional[str] = None,
+    agent_id: Optional[str | UUID] = None,
     agent_name: Optional[str] = None
 ) -> UserMessageHandler:
     """Универсальная функция: выбирает AI-агента по каналу связи 

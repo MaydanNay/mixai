@@ -1,6 +1,7 @@
 import time
 import asyncio
 import logging
+from uuid import UUID
 from tenacity import RetryError
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone, timedelta
@@ -17,8 +18,9 @@ UserBatch = Dict[str, Any]
 async def default_process_callback(
     dispatcher: object,
     access_token: str,
-    agent_id: str, 
-    user_id: str, 
+    agent_id: str | UUID, 
+    user_id: str,
+    thread_id: str | UUID,
     content: List[Dict[str, Any]], 
     channel: str,
     manager: str, 
@@ -41,7 +43,6 @@ async def default_process_callback(
         
     # Если не было ни одного текстового элемента - выходим, ничего не шлём
     if not modified:
-        logging.debug(f"[agent_id={agent_id} user_id={user_id}] Текст не найден, вставляем пустую строку.")
         content.insert(0, {"type": "text", "text": f"[Дата и время: {current_date} - {current_time}]"})
     
     # texts = [item["text"] for item in content if item.get("type") == "text"]
@@ -49,7 +50,7 @@ async def default_process_callback(
     images = [item["image_url"]["url"] for item in content if item.get("type") == "image_url"]
     files  = [item["file_url"]["url"]  for item in content if item.get("type") == "file_url"]
 
-    logging.info(f"[agent_id={agent_id} user_id={user_id}] Callback: получен пакет: {content}")
+    logging.info(f"[agent_id={agent_id}, user_id={user_id}, thread_id={thread_id}] Callback: получен пакет: {content}")
     
     # response = asyncio.create_task(dispatcher.dispatch_user_message(user_id, prompt, images))
     return await dispatcher.dispatch_user_message(user_id, texts, images=images, files=files)
@@ -166,7 +167,11 @@ class UserMessageHandler:
         return any(info.get("task") and not info["task"].done() for info in self.user_queues.values())
 
 
-    async def process_batch(self, user_id, batch: UserBatch):
+    async def process_batch(self, 
+        user_id: str | UUID, 
+        batch: UserBatch, 
+        thread_id: str | UUID = None
+    ):
         """Обёртка чтобы использовать глобальный семафор и process_callback.
         """
         async with self.global_semaphore:
@@ -174,26 +179,31 @@ class UserMessageHandler:
                 content = self.get_combined_content(batch)
                 if self.process_callback:
                     await self.process_callback(
-                        self.dispatcher, 
-                        self.access_token, 
-                        self.agent_id, 
-                        user_id, 
-                        content, 
-                        self.channel, 
-                        self.manager, 
-                        self.customer_name, 
-                        self.agent_name, 
-                        self.phone_number_id
+                        dispatcher = self.dispatcher, 
+                        access_token = self.access_token, 
+                        agent_id = self.agent_id, 
+                        user_id = user_id,
+                        thread_id = thread_id,
+                        content = content,
+                        channel = self.channel, 
+                        manager = self.manager, 
+                        customer_name = self.customer_name, 
+                        agent_name = self.agent_name, 
+                        phone_number_id = self.phone_number_id
                     )
                 else:
                     logging.info(f"[{user_id}] Нет callback для обработки пакета.")
             except Exception as e:
                 logging.error(f"[{user_id}] Ошибка обработки пакета: {e}")
 
-    async def _process_user_batch_now(self, user_id: str, batch: UserBatch):
+    async def _process_user_batch_now(self, 
+        user_id: str, 
+        batch: UserBatch,
+        thread_id: str | UUID = None
+    ):
         """Простая обёртка, использует глобальный семафор и одинаковую логику.
         """
-        await self.process_batch(user_id, batch)
+        await self.process_batch(user_id, batch, thread_id)
 
         # Внутренняя метрика
         self.metrics["messages_processed"] += 1
@@ -203,10 +213,10 @@ class UserMessageHandler:
             logging.exception("Failed to inc MSG_PROCESSED")
 
 
-    async def _user_worker(self, user_id: str):
+    async def _user_worker(self, session_key: str):
         """Worker: собирает сообщения в батчи и отправляет на обработку.
         """
-        info = self.user_queues.get(user_id)
+        info = self.user_queues.get(session_key)
         if not info:
             return
         
@@ -222,11 +232,14 @@ class UserMessageHandler:
                 except asyncio.TimeoutError:
                     item = None
 
-                # Если пришёл спец-сигнал стоп/flush
+                # Если пришёл спец-сигнал  / flush
                 if item is not None and isinstance(item, dict) and item.get("__stop__"):
-                    # process current batch if есть
                     if batch["messages"] or batch["images"] or batch["files"]:
-                        await self._process_user_batch_now(user_id, batch)
+                        await self._process_user_batch_now(
+                            user_id = info.get("user_id"), 
+                            batch = batch, 
+                            thread_id = info.get("thread_id")
+                        )
                         batch = {"messages": [], "images": [], "files": []}
                     break
 
@@ -246,55 +259,67 @@ class UserMessageHandler:
                             break
                         if isinstance(next_item, dict) and next_item.get("__stop__"):
                             if batch["messages"] or batch["images"] or batch["files"]:
-                                await self._process_user_batch_now(user_id, batch)
+                                await self._process_user_batch_now(
+                                    user_id = info.get("user_id"), 
+                                    batch = batch,
+                                    thread_id = info.get("thread_id")
+                                )
                                 batch = {"messages": [], "images": [], "files": []}
                             break
-                        # accumulate
                         t = next_item.get("text")
                         if t:
                             batch["messages"].append(t)
                         batch["images"].extend(next_item.get("images", []) or [])
                         batch["files"].extend(next_item.get("files", []) or [])
 
-                    # после сбора - обработать пакет
+                    # После сбора - обработать пакет
                     if batch["messages"] or batch["images"] or batch["files"]:
-                        await self._process_user_batch_now(user_id, batch)
+                        await self._process_user_batch_now(        
+                            user_id = info.get("user_id"), 
+                            batch = batch,
+                            thread_id = info.get("thread_id")
+                        )
                         batch = {"messages": [], "images": [], "files": []}
 
                     # обновим last
-                    if user_id in self.user_queues:
-                        self.user_queues[user_id]["last"] = time.time()
+                    if session_key in self.user_queues:
+                        self.user_queues[session_key]["last"] = time.time()
                 else:
                     # timeout и в batch ничего - проверяем на длительную неактивность
-                    last = self.user_queues.get(user_id, {}).get("last", 0)
+                    last = self.user_queues.get(session_key, {}).get("last", 0)
                     if time.time() - last > idle_timeout and q.empty():
-                        logging.info(f"[{user_id}] Worker idle timeout reached; stopping worker.")
+                        logging.info(f"[{session_key}] Worker idle timeout reached; stopping worker.")
                         break
 
-                    # если timeout, но в batch были данные - обработаем их (путь сюда возможен, если логика сбора и тайм-ауты)
+                    # Если timeout, но в batch были данные - обработаем их
                     if batch["messages"] or batch["images"] or batch["files"]:
-                        await self._process_user_batch_now(user_id, batch)
+                        await self._process_user_batch_now(        
+                            user_id = info.get("user_id"), 
+                            batch = batch,
+                            thread_id = info.get("thread_id")
+                        )
                         batch = {"messages": [], "images": [], "files": []}
         except asyncio.CancelledError:
-            logging.info(f"Worker for {user_id} cancelled.")
+            logging.info(f"Worker for {session_key} cancelled.")
             raise
         except Exception as e:
-            logging.exception(f"Worker error for {user_id}: {e}")
+            logging.exception(f"Worker error for {session_key}: {e}")
         finally:
             # cleanup: удаляем воркер из словаря
-            self.user_queues.pop(user_id, None)
+            self.user_queues.pop(session_key, None)
             
-            # обновим метрику активных очередей
+            # Обновим метрику активных очередей
             try:
                 self.metrics["active_queues"] = len(self.user_queues)
                 QUEUES_ACTIVE.set(len(self.user_queues))
             except Exception:
                 pass
-            logging.info(f"Worker for {user_id} stopped and cleaned up.")
+            logging.info(f"Worker for {session_key} stopped and cleaned up.")
 
 
     async def add_message(self, 
-        user_id: str, 
+        user_id: str,
+        thread_id: str | UUID = None,
         user_text_message: Optional[str] = None, 
         user_audio_transcription: str = None,
         user_url_image: Optional[List[str]] = None, 
@@ -312,19 +337,27 @@ class UserMessageHandler:
         if await is_manual_response(self.agent_id, user_id):
             return
 
+        session_key = thread_id if thread_id else user_id
+
         # lazy-create queue + worker
-        if user_id not in self.user_queues:
+        if session_key not in self.user_queues:
             if len(self.user_queues) >= self.max_total_queues:
                 self.metrics["messages_dropped"] += 1
                 logging.error("[%s] Cannot create new queue: too many queues (%d >= %d). Dropping message.",
-                    user_id, len(self.user_queues), self.max_total_queues)
+                    session_key, len(self.user_queues), self.max_total_queues)
                 return
     
             q = asyncio.Queue(maxsize=self.max_queue_size)
-            self.user_queues[user_id] = {"queue": q, "task": None, "last": time.time()}
-            task = asyncio.create_task(self._user_worker(user_id))
-            self.user_queues[user_id]["task"] = task
-            logging.info(f"[{user_id}] Created queue and worker.")
+            self.user_queues[user_id] = {
+                "queue": q, 
+                "task": None, 
+                "last": time.time(),
+                "user_id": user_id,
+                "thread_id": thread_id
+            }
+            task = asyncio.create_task(self._user_worker(session_key))
+            self.user_queues[session_key]["task"] = task
+            logging.info(f"[{session_key}] Created queue and worker (user_id={user_id}, thread_id={thread_id}).")
 
             # Обновим метрику активных очередей
             try:
@@ -379,14 +412,13 @@ class UserMessageHandler:
                 pass
         except asyncio.QueueFull:
             self.metrics["messages_dropped"] += 1
-            
             try:
                 MSG_DROPPED.inc()
             except Exception:
                 logging.exception("Failed to inc MSG_DROPPED")
 
             logging.warning("[%s] Queue is full (max=%d). messages_dropped=%d",
-                user_id, self.max_queue_size, self.metrics["messages_dropped"])
+                session_key, self.max_queue_size, self.metrics["messages_dropped"])
             
             try:
                 await asyncio.wait_for(q.put(item), timeout=1.0)
@@ -395,7 +427,7 @@ class UserMessageHandler:
                 except Exception:
                     pass
             except asyncio.TimeoutError:
-                logging.error(f"[{user_id}] Dropping message because queue is full.")
+                logging.error(f"[{session_key}] Dropping message because queue is full.")
                 return
             
 

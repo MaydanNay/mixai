@@ -83,8 +83,6 @@ async def insert_bot_customers(
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customers] Ошибка сериализации JSON: {e}")
 
-
-
 async def insert_bot_customer_messages(
     business_id: str | UUID, 
     agent_id: str | UUID, 
@@ -105,15 +103,18 @@ async def insert_bot_customer_messages(
         logging.error(f"[insert_bot_customer_messages] Ошибка сериализации JSON: {e}")
 
 
-
-async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id: str) -> list[dict]:
+async def get_bot_customer_messages(
+    business_id: str | UUID, 
+    agent_id: str | UUID, 
+    thread_id: str | UUID
+) -> list[dict]:
     """Извлекает данные из таблицы bot_customer_messages"""
     try:
         rows = await db_conn.execute_query('''
             SELECT agent_id, customer_id, customer_message, assistant_response, created_at
             FROM bots.bot_customer_messages
-            WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
-        ''', params=(business_id, agent_id, customer_id,), fetch=True)
+            WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
+        ''', params=(business_id, agent_id, thread_id,), fetch=True)
 
         out = []
         for row in rows:
@@ -171,7 +172,7 @@ async def db_history(
         #     WHERE agent_id = $2 AND customer_id = $3
         # ''', params=(customer_message_json, agent_id, customer_id))
 
-        msgs = await get_bot_customer_messages(business_id, agent_id, customer_id)
+        msgs = await get_bot_customer_messages(business_id, agent_id, thread_id)
         if msgs:
             created_at = msgs[-1]["created_at"].isoformat()
         created_at = datetime.now(timezone.utc).isoformat()
@@ -202,25 +203,27 @@ async def db_history(
 
 
 async def delete_bot_customer_history(
-    business_id: str, agent_id: str, customer_id: str
-) -> None:
+    business_id: str | UUID, 
+    agent_id: str | UUID, 
+    thread_id: str | UUID
+):
     """Удаляет все записи о диалоге с данным пользователем:
         - из bots.bot_customer_messages
         - из bots.bot_customers
     """
     try:
-        # 1) Удаляем из истории сообщений
+        # Удаляем из истории сообщений
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customer_messages
-            WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
-        ''', params=(business_id, agent_id, customer_id))
+            WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
+        ''', params=(business_id, agent_id, thread_id))
 
-        # 2) Удаляем запись о самом пользователе
+        # Удаляем запись о самом пользователе
         await db_conn.execute_query('''
             DELETE FROM bots.bot_customers
-            WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
-        ''', params=(business_id, agent_id, customer_id))
-        logging.info(f"История диалога удалена для business_id={business_id}, agent_id={agent_id}, customer_id={customer_id}")
+            WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
+        ''', params=(business_id, agent_id, thread_id))
+        logging.info(f"История диалога удалена для business_id={business_id}, agent_id={agent_id}, thread_id={thread_id}")
     except Exception as e:
         logging.error(f"[delete_bot_customer_history] Ошибка при удалении истории: {e}")
         raise
