@@ -1,5 +1,6 @@
 import json
 import logging
+from uuid import UUID
 from typing import Optional
 from datetime import datetime, timezone
 
@@ -53,38 +54,53 @@ def _normalize_to_role_content(obj):
 
 
 async def insert_bot_customers(
-    business_id: str, agent_id: str, agent_name: str, service: str, access_token: str, phone_id: str,
-    customer_id: str, customer_name: str, customer_message: dict, customer_avatar: str
+    business_id: str | UUID, 
+    agent_id: str | UUID, 
+    agent_name: str, 
+    service: str, 
+    access_token: str, 
+    phone_id: str,
+    thread_id: str | UUID, 
+    customer_id: str, 
+    customer_name: str, 
+    customer_message: dict, 
+    customer_avatar: str
 ):
     try:
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
-                business_id, agent_id, agent_name, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-            ON CONFLICT (agent_id, customer_id) 
+                business_id, agent_id, agent_name, service, access_token, phone_id, thread_id, customer_id, customer_name, customer_avatar, customer_message)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            ON CONFLICT (agent_id, thread_id) 
             DO UPDATE SET 
                 agent_name = EXCLUDED.agent_name,
                 customer_name = EXCLUDED.customer_name,
                 customer_avatar = EXCLUDED.customer_avatar,
                 customer_message = EXCLUDED.customer_message,
                 updated_at = CURRENT_TIMESTAMP
-        ''', params=(business_id, agent_id, agent_name, service, access_token, phone_id, customer_id, customer_name, customer_avatar, customer_message_json))
+        ''', params=(business_id, agent_id, agent_name, service, access_token, phone_id, thread_id, customer_id, customer_name, customer_avatar, customer_message_json))
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customers] Ошибка сериализации JSON: {e}")
 
 
 
 async def insert_bot_customer_messages(
-    business_id: str, agent_id: str, agent_name: str, service: str, customer_id: str, customer_message: dict
+    business_id: str | UUID, 
+    agent_id: str | UUID, 
+    agent_name: str, 
+    service: str, 
+    thread_id: str | UUID, 
+    customer_id: str, 
+    customer_message: dict
 ):
     try:
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customer_messages (
-                business_id, agent_id, agent_name, service, customer_id, customer_message)
-            VALUES ($1, $2, $3, $4, $5, $6);
-        ''', params=(business_id, agent_id, agent_name, service, customer_id, customer_message_json))
+                business_id, agent_id, agent_name, service, thread_id, customer_id, customer_message)
+            VALUES ($1, $2, $3, $4, $5, $6, $7);
+        ''', params=(business_id, agent_id, agent_name, service, thread_id, customer_id, customer_message_json))
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customer_messages] Ошибка сериализации JSON: {e}")
 
@@ -120,15 +136,16 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
 
 
 async def db_history(
-    business_id: str, 
-    agent_id: str,
+    business_id: str | UUID, 
+    agent_id: str | UUID,
     agent_name: str,
-    business_name: str = None, 
+    business_name: str = None,
     service: str = None,
     access_token: str = None, 
-    phone_id: str = None, 
-    customer_id: str = None, 
-    customer_name: str = None, 
+    phone_id: str = None,
+    thread_id: str | UUID = None,
+    customer_id: str = None,
+    customer_name: str = None,
     customer_message: Optional[dict] = None, 
     customer_avatar: Optional[str]  = None
 ):
@@ -139,10 +156,10 @@ async def db_history(
         await bot_db.insert_bots(business_id, agent_id, business_name, service)
         await insert_bot_customers(
             business_id, agent_id, agent_name, service, access_token, phone_id,
-            customer_id, customer_name, customer_message, customer_avatar
+            thread_id, customer_id, customer_name, customer_message, customer_avatar
         )
         await insert_bot_customer_messages(
-            business_id, agent_id, agent_name, service, customer_id, customer_message
+            business_id, agent_id, agent_name, service, thread_id, customer_id, customer_message
         )
         
         # Обновляем последнее сообщение в bots.bot_customers

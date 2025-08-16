@@ -115,8 +115,6 @@ async def process_insta_event(data: dict[str, Any]):
                         for url in story_url:
                             attachments_out.append({"type": "image", "payload": { "url": url }})
 
-                    customer_id = str(uuid.uuid4())
-
                     # Сохраняем данные в БД
                     asyncio.create_task(db_history(
                         business_id = business_id, 
@@ -125,8 +123,9 @@ async def process_insta_event(data: dict[str, Any]):
                         business_name = customer_username,
                         service = service, 
                         access_token = enc_token,
-                        phone_id = sender_id,
-                        customer_id = customer_id, 
+                        phone_id = None,
+                        thread_id = str(uuid.uuid4()),
+                        customer_id = sender_id,
                         customer_name = customer_name, 
                         customer_message = customer_message, 
                         customer_avatar = customer_avatar
@@ -147,7 +146,7 @@ async def process_insta_event(data: dict[str, Any]):
 
                     try:
                         # Если вкл ручной режим - не отправляем агенту
-                        if not await is_manual_response(agent_id, customer_id):
+                        if not await is_manual_response(agent_id, sender_id):
                             await bot_handler.add_message(
                                 user_id = sender_id, 
                                 user_text_message = text_body, 
