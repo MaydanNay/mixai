@@ -197,8 +197,8 @@ def chat(mixs_router: APIRouter, templates):
         rows = await db_conn.execute_query('''
             SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
             FROM bots.bot_customer_messages
-            WHERE agent_id = $1 AND customer_id = $2
-        ''', params=(agent_id, customer_id), fetch=True)
+            WHERE customer_id = $1
+        ''', params=(customer_id), fetch=True)
         if not rows:
             return {"history": [], "manual_response": False, "expires_at": None}
         

@@ -56,8 +56,8 @@ def _normalize_to_role_content(obj):
 async def insert_bot_customers(
     business_id: str | UUID, 
     agent_id: str | UUID, 
-    agent_name: str, 
-    service: str, 
+    agent_name: str,
+    service: str,
     access_token: str, 
     phone_id: str,
     thread_id: str | UUID, 
