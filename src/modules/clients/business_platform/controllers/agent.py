@@ -22,6 +22,25 @@ ROLE_LABELS = {
 class ShopAccess(BaseModel):
     access: bool
 
+
+def _service_candidates_for_channel(channel: str) -> list[str]:
+    """Возвращает набор возможных значений поля service в bot_customers для данного channel.
+    """
+    if not channel:
+        return []
+    c = channel.lower()
+    if c in ("instagram",):
+        return ["instagram"]
+    if c in ("whatsapp", "waba", "waba_business", "whatsapp_business_account"):
+        # охватим все варианты, которые могли сохраниться в service/agent_channels
+        return ["whatsapp", "waba", "whatsapp_business_account"]
+    if c in ("telegram",):
+        return ["telegram"]
+    # Фолбек — вернём сам канал
+    return [c]
+
+
+
 def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent/create", response_class=HTMLResponse)
     async def get_create_agent(request: Request, current_user: dict = Depends(get_current_entity)):
@@ -286,7 +305,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                     channels_raw = [ch]
 
         # Нормализация и валидация
-        ALLOWED_CHANNELS = {"waba", "whatsapp", "instagram", "telegram"}
+        ALLOWED_CHANNELS = {"waba", "whatsapp", "whatsapp_business_account", "instagram", "telegram"}
         channels = []
         seen = set()
         for c in (channels_raw or []):
@@ -389,7 +408,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             return RedirectResponse(url="/business/login", status_code=303)
     
         business_id = current_user.get("business_id")
-        
+        agent_id = str(agent_id)
+
         # Проверяем принадлежность агента компании и текущий статус
         row = await db_conn.execute_query("""
             SELECT agent_active 
@@ -401,6 +421,43 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         current = row[0].get("agent_active", False)
         new_val = not bool(current)
+
+        try:
+            # Нормализация каналов агента (вытаскиваем agent_channels прямо из строки)
+            ch = row[0].get("agent_channels") or []
+            if isinstance(ch, str):
+                ch = json.loads(ch)
+            if not isinstance(ch, (list, tuple)):
+                ch = []
+        except Exception:
+            ch = []
+
+        # Преобразуем каждый канал в список кандидатов service
+        service_candidates = []
+        for c in ch:
+            for cand in _service_candidates_for_channel(c):
+                if cand not in service_candidates:
+                    service_candidates.append(cand)
+
+        try:
+            for svc in service_candidates:
+                # используем ILIKE для гибкого совпадения (если у вас service записан немного иначе)
+                if new_val:
+                    await db_conn.execute_query("""
+                        UPDATE bots.bot_customers
+                        SET manual_response = FALSE, updated_at = CURRENT_TIMESTAMP
+                        WHERE business_id = $1 AND LOWER(service) LIKE $2
+                    """, params=(business_id, f"%{svc.lower()}%"), fetch=False)
+                else:
+                    await db_conn.execute_query("""
+                        UPDATE bots.bot_customers
+                        SET manual_response = TRUE, updated_at = CURRENT_TIMESTAMP
+                        WHERE business_id = $1 AND LOWER(service) LIKE $2
+                    """, params=(business_id, f"%{svc.lower()}%"), fetch=False)
+        except Exception:
+            logging.exception("Failed to update bot_customers manual_response for business=%s agent=%s", business_id, agent_id)
+
+        # Обновляем статус AI-агента
         await db_conn.execute_query("""
             UPDATE bots.agent_configs 
                 SET agent_active = $3, updated_at = $4

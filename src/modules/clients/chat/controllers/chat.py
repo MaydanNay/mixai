@@ -222,8 +222,7 @@ def chat(mixs_router: APIRouter, templates):
         ''', params=(business_id, customer_id), fetch=True)
         if not rows:
             return {"history": [], "manual_response": False, "expires_at": None}
-        
-        logging.info(f"[get_history] rows: {rows}")
+        # logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
             created_at = row["created_at"].isoformat()
@@ -269,6 +268,61 @@ def chat(mixs_router: APIRouter, templates):
                     }, 
                     "created_at": created_at
                 })
+
+        # --- 2) Резолвим channel -> candidate(s) и ищем активного агента ---
+        def channel_candidates(svc: str):
+            s = (svc or "").lower()
+            if "instagram" in s:
+                return ["instagram"]
+            if "whatsapp" in s or "waba" in s or "wa" in s:
+                # попробуем несколько вариантов, которые могут храниться в agent_channels
+                return ["whatsapp", "waba", "whatsapp_business_account"]
+            if "telegram" in s:
+                return ["telegram"]
+            # fallback — попробуем сам service строкой
+            return [svc]
+        
+        agent_id = None
+        agent_active = False
+        found_channel = None
+        for ch in channel_candidates(service):
+            try:
+                rows_agent = await db_conn.execute_query("""
+                    SELECT agent_id, agent_active
+                    FROM bots.agent_configs
+                    WHERE business_id = $1 AND agent_channels @> $2::jsonb
+                    LIMIT 1
+                """, params=(business_id, json.dumps([ch])), fetch=True)
+            except Exception:
+                logging.exception("Error while selecting agent for business=%s channel_candidate=%s", business_id, ch)
+                rows_agent = None
+
+            if rows_agent:
+                agent_id = rows_agent[0].get("agent_id")
+                agent_active = bool(rows_agent[0].get("agent_active", False))
+                found_channel = ch
+                break
+
+        # --- 3) Если нет активного агента, ставим manual_response = True ---
+        manual_mode_flag = not agent_active  # True если нет активного агента
+
+        # --- 4) Upsert записи в bots.bot_customers чтобы UI/другие endpoint-ы видели состояние ---
+        try:
+            await db_conn.execute_query('''
+                INSERT INTO bots.bot_customers (
+                    business_id, agent_id, service, customer_id,
+                    manual_response, manual_response_expires_at, updated_at, created_at
+                ) VALUES ($1,$2,$3,$4,$5,$6,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+                ON CONFLICT (business_id, customer_id)
+                DO UPDATE SET
+                    agent_id = EXCLUDED.agent_id,
+                    service = EXCLUDED.service,
+                    manual_response = EXCLUDED.manual_response,
+                    manual_response_expires_at = EXCLUDED.manual_response_expires_at,
+                    updated_at = CURRENT_TIMESTAMP
+            ''', params=(business_id, agent_id, service, customer_id, manual_mode_flag, None))
+        except Exception:
+            logging.exception("[get_history] failed to upsert bot_customers for business=%s customer=%s", business_id, customer_id)
 
         try:
             # Получаем manual_response и manual_response_expires_at
