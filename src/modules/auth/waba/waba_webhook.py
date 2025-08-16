@@ -171,7 +171,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
             
                 try:
                     # Если вкл ручной режим - не отправляем агенту
-                    if not await is_manual_response(from_number):
+                    if not await is_manual_response(agent_id, from_number):
                         await bot_handler.add_message(
                             user_id = from_number, 
                             user_text_message = text_body, 

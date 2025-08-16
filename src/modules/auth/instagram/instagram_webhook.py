@@ -147,7 +147,7 @@ async def process_insta_event(data: dict[str, Any]):
 
                     try:
                         # Если вкл ручной режим - не отправляем агенту
-                        if not await is_manual_response(agent_id, sender_id):
+                        if not await is_manual_response(agent_id, customer_id):
                             await bot_handler.add_message(
                                 user_id = sender_id, 
                                 user_text_message = text_body, 
