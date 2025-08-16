@@ -20,6 +20,7 @@ const toggleContainer = document.querySelector('.ai-toggle-container');
 const manualResponseTimer = document.getElementById('manual-response-timer');
 const manualResponseBtn = document.getElementById('manual-response-btn');
 const timerCountdown = document.getElementById('timer-countdown');
+const mainHeader = document.getElementById('mainHeader') || document.querySelector('.header');
 
 export let currentChatId = null;
 export let currentChatService = null;
@@ -32,6 +33,9 @@ function routePrefix() {
 
 // Функция кнопки назад в список всех чатов
 export async function backToChatList() {
+    // скрываем главный header
+    if (mainHeader) mainHeader.classList.remove('hidden');
+
     await fetchChats();
     mainChatList.classList.remove('hidden');
     chatDialog.classList.add('hidden');
@@ -41,10 +45,15 @@ export async function backToChatList() {
     chatMessages.innerHTML = '';
     chatMenuButton.style.display = 'none';
     chatMenu.classList.add('hidden');
+
+
 }
 
 // Функция для открытие чата
 export function openChat() {
+    // показываем главный header обратно
+    if (mainHeader) mainHeader.classList.add('hidden');
+
     mainChatList.classList.add('hidden');
     chatDialog.classList.remove('hidden');
     bottomNav.classList.add('hidden');
