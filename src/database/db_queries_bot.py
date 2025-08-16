@@ -37,7 +37,10 @@ class QueriesBotDatabase:
 
 
     async def insert_bot_customer_messages(self, 
-        agent_id: str, customer_id: str, assistant_response: Any = None, business_response: Any = None
+        agent_id: str, 
+        customer_id: str, 
+        assistant_response: Any = None, 
+        business_response: Any = None
     ) -> None:
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
@@ -69,7 +72,12 @@ class QueriesBotDatabase:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
 
-    async def insert_bots(self, business_id: str, agent_id: str, agent_name: str, agent_service: str):
+    async def insert_bots(self, 
+        business_id: str, 
+        agent_id: str, 
+        agent_name: str, 
+        agent_service: str
+    ):
         """Добавляет данные в таблицу bots.
         Если запись с данным agent_id уже существует, обновляет поля agent_name и agent_service.
         """

@@ -117,15 +117,14 @@ async def process_insta_event(data: dict[str, Any]):
                         for url in story_url:
                             attachments_out.append({"type": "image", "payload": { "url": url }})
 
-                    # Попытаемся найти уже существующий thread_id для (agent_id, sender_id)
+                    # Ищем уже существующий thread_id
                     rows_thread = await db_conn.execute_query('''
                         SELECT thread_id
                         FROM bots.bot_customers
-                        WHERE agent_id = $1 AND customer_id = $2
+                        WHERE business_id = $1 AND customer_id = $2
                         ORDER BY created_at DESC
                         LIMIT 1
-                    ''', params=(agent_id, sender_id), fetch=True)
-
+                    ''', params=(business_id, sender_id), fetch=True)
                     if rows_thread and rows_thread[0].get("thread_id"):
                         thread_id = str(rows_thread[0]["thread_id"])
                     else:

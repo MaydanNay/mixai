@@ -1,9 +1,12 @@
+import { currentChatService } from '/chat/js/chatDialog.js';
+
 let timerInterval = null;
 let currentChatId = null;
 let threadId = null;
 
 export function setTimerPrefix(isForever) {
     const timerDiv = document.getElementById("manual-response-timer");
+    if (!timerDiv) return;
     const prefixNode = timerDiv.childNodes[0];
     if (isForever) {
         prefixNode.nodeValue = "AI-агент отключен навсегда";
@@ -39,7 +42,8 @@ async function disableManualMode(updateServer = false) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     customer_id: currentChatId,
-                    manual_response: false
+                    manual_response: false,
+                    channel: currentChatService
                 })
             });
             if (!resp.ok) throw new Error("Ошибка при отключении ручного режима");

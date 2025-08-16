@@ -166,14 +166,14 @@ CREATE_contact_messages_TABLE = '''
 
 CREATE_bot_customers_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.bot_customers(
-        business_id UUID,
+        business_id UUID NOT NULL,
         business_name TEXT,
-        agent_id UUID NOT NULL,
+        agent_id UUID,
         agent_name TEXT,
         service TEXT,
         access_token TEXT,
         phone_id TEXT,
-        thread_id UUID,
+        thread_id UUID NOT NULL,
         customer_id TEXT NOT NULL,
         customer_name TEXT,
         customer_avatar TEXT,
@@ -199,12 +199,12 @@ CREATE_bot_customers_INDEX ='''
 
 CREATE_bot_customer_messages_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.bot_customer_messages(
-        business_id UUID,
+        business_id UUID NOT NULL,
         business_name TEXT,
         agent_id UUID,
         agent_name TEXT,
         service TEXT,
-        thread_id UUID,
+        thread_id UUID NOT NULL,
         customer_id TEXT NOT NULL,
         customer_name TEXT,
         customer_message JSONB DEFAULT '[]'::jsonb,

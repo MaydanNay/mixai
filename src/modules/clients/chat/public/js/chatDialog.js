@@ -33,9 +33,6 @@ function routePrefix() {
 
 // Функция кнопки назад в список всех чатов
 export async function backToChatList() {
-    // скрываем главный header
-    if (mainHeader) mainHeader.classList.remove('hidden');
-
     await fetchChats();
     mainChatList.classList.remove('hidden');
     chatDialog.classList.add('hidden');
@@ -46,7 +43,8 @@ export async function backToChatList() {
     chatMenuButton.style.display = 'none';
     chatMenu.classList.add('hidden');
 
-
+    // скрываем главный header
+    if (mainHeader) mainHeader.classList.remove('hidden');
 }
 
 // Функция для открытие чата

@@ -137,20 +137,23 @@ def chat(mixs_router: APIRouter, templates):
         })
 
     @mixs_router.post("/api/set_manual_response")
-    async def set_manual_response(request: Request, current_user: dict = Depends(get_current_entity)):
+    async def set_manual_response(
+        request: Request,
+        current_user: dict = Depends(get_current_entity)
+    ):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-
-        business_id = str(current_user.get("business_id"))
-
-        data = await request.json()
-        customer_id = data.get("customer_id")
-        manual_response = data.get("manual_response", True)
-        expires_at = data.get("expires_at")
         
+        data = await request.json()
+        business_id = str(current_user.get("business_id"))
+        customer_id = data.get("customer_id")
         if not customer_id:
             return {"status": "error", "message": "Missing customer_id"}
+        
+        channel = data.get('channel')
+        manual_response = data.get("manual_response", True)
+        expires_at = data.get("expires_at")
         
         if manual_response:
             if expires_at is not None:
@@ -162,14 +165,38 @@ def chat(mixs_router: APIRouter, templates):
         else:
             expires_at_dt = None
         
+        try:
+            # Извлекает AI-агента
+            rows = await db_conn.execute_query("""
+                SELECT agent_id, agent_name
+                FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_channels @> $2::jsonb
+                LIMIT 1
+            """, params = (business_id, json.dumps([channel])), fetch=True)
+            if rows:
+                agent_id = rows[0].get('agent_id')
+                agent_active = bool(rows[0].get('agent_active'))
+            else:
+                agent_id = None
+                agent_active = False
+        except Exception:
+            logging.exception("Error while selecting agent for business=%s channel=%s", business_id, channel)
+            return None
+
+        # Если агента нет — включаем ручной режим принудительно
+        if not agent_active:
+            manual_response = True
+
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers (
-                business_id, customer_id, manual_response, manual_response_expires_at)
-            VALUES ($1, $2, $3, $4)
+                business_id, agent_id, customer_id, manual_response, manual_response_expires_at)
+            VALUES ($1, $2, $3, $4, $5)
             ON CONFLICT (business_id, customer_id)
             DO UPDATE SET 
-                manual_response = $3, manual_response_expires_at = $4
-        ''', params=(business_id, customer_id, manual_response, expires_at_dt))
+                manual_response = EXCLUDED.manual_response, 
+                manual_response_expires_at = EXCLUDED.manual_response_expires_at,
+                updated_at = CURRENT_TIMESTAMP
+        ''', params=(business_id, agent_id, customer_id, manual_response, expires_at_dt))
         
         return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
     
