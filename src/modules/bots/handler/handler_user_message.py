@@ -55,7 +55,7 @@ async def default_process_callback(
     return await dispatcher.dispatch_user_message(user_id, texts, images=images, files=files)
 
 
-async def is_manual_response(agent_id, customer_id: str) -> bool:
+async def is_manual_response(agent_id: str, customer_id: str) -> bool:
     rows = await db_conn.execute_query('''
         SELECT manual_response, manual_response_expires_at
         FROM bots.bot_customers

@@ -78,7 +78,7 @@ async def process_insta_event(data: dict[str, Any]):
                     customer_username = profile_customer.get('username')
                     customer_avatar = profile_customer.get('profile_pic')
                     customer_follower_count = profile_customer.get('follower_count')
-                    logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
+                    # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
 
                     try:
                         result = await handler_services(
@@ -147,7 +147,7 @@ async def process_insta_event(data: dict[str, Any]):
 
                     try:
                         # Если вкл ручной режим - не отправляем агенту
-                        if not await is_manual_response(sender_id):
+                        if not await is_manual_response(agent_id, sender_id):
                             await bot_handler.add_message(
                                 user_id = sender_id, 
                                 user_text_message = text_body, 
