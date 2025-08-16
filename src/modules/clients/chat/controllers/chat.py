@@ -13,7 +13,7 @@ from src.modules.clients.chat.controllers.conn_manager import manager_chat
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
-from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
+from src.modules.clients.chat.utils.chat_utils import _normalize_raw_message, normalize_attachments
 
 
 # Теперь агрегируем последние сообщения по business_id (вместо agent_id)
@@ -204,12 +204,12 @@ def chat(mixs_router: APIRouter, templates):
             # Обработка customer_message
             cm = row["customer_message"]
             if cm:
-                cm_dict = json.loads(cm)
-                customer_atts = normalize_attachments(cm_dict.get("attachments"))
+                cm_norm = _normalize_raw_message(cm)
+                customer_atts = normalize_attachments(cm_norm.get("attachments"))
                 history.append({
                     "role": "customer", 
                     "message": {
-                        "text_response": cm_dict.get("content", ""),
+                        "text_response": cm_norm.get("content", ""),
                         "attachments": customer_atts
                     }, 
                     "created_at": created_at
@@ -218,12 +218,12 @@ def chat(mixs_router: APIRouter, templates):
             # Обработка ответа ассистента
             ar = row["assistant_response"]
             if ar:
-                ar_dict = json.loads(ar)
-                assistant_atts = normalize_attachments(ar_dict.get("attachments"))
+                ar_norm = _normalize_raw_message(ar)
+                assistant_atts = normalize_attachments(ar_norm.get("attachments"))
                 history.append({
                     "role": "assistant", 
                     "message": {
-                        "text_response": ar_dict.get("content", ""),
+                        "text_response": ar_norm.get("content", ""),
                         "attachments": assistant_atts
                     }, 
                     "created_at": created_at
@@ -232,12 +232,12 @@ def chat(mixs_router: APIRouter, templates):
             # Обработка ответа бизнеса
             br = row["business_response"]
             if br:
-                br_dict = json.loads(br)
-                business_atts = normalize_attachments(br_dict.get("attachments"))
+                br_norm = _normalize_raw_message(br)
+                business_atts = normalize_attachments(br_norm.get("attachments"))
                 history.append({
                     "role": "business", 
                     "message": {
-                        "text_response": br_dict.get("content", ""),
+                        "text_response": br_norm.get("content", ""),
                         "attachments": business_atts
                     }, 
                     "created_at": created_at
@@ -248,7 +248,7 @@ def chat(mixs_router: APIRouter, templates):
             manual_response_row = await db_conn.execute_query('''
                 SELECT manual_response, manual_response_expires_at
                 FROM bots.bot_customers
-                WHERE business_id = $1 AND customer_id = $3
+                WHERE business_id = $1 AND customer_id = $2
             ''', params=(business_id, customer_id), fetch=True)
         except Exception as e:
             logging.exception("[get_history] manual_response query failed")

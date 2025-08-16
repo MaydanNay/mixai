@@ -66,3 +66,49 @@ def normalize_attachments(raw_atts):
             logging.warning(f"Unknown attachment format in history: {att!r}")
 
     return atts
+
+def _normalize_raw_message(raw):
+    """Преобразует raw (None | str | bytes | dict | list/tuple) -> dict:
+    { "content": str, "attachments": list }
+    """
+    if raw is None:
+        return {"content": "", "attachments": []}
+
+    # если это строка — попробуем парсить как JSON, иначе возьмём как текст
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+        except Exception:
+            return {"content": raw, "attachments": []}
+        raw = parsed  # продолжаем обработку ниже
+
+    # bytes -> декодируем и рекурсивно
+    if isinstance(raw, (bytes, bytearray)):
+        try:
+            return _normalize_raw_message(raw.decode("utf-8"))
+        except Exception:
+            return {"content": str(raw), "attachments": []}
+
+    # dict -> извлекаем поля
+    if isinstance(raw, dict):
+        content = raw.get("content") or raw.get("message") or raw.get("text") or ""
+        # attachments может быть в разных формах
+        atts = raw.get("attachments") or []
+        # старый формат с payload
+        if not atts and isinstance(raw.get("payload"), dict):
+            atts = raw["payload"].get("attachments") or raw["payload"].get("urls") or []
+        return {"content": content, "attachments": atts}
+
+    # list/tuple -> ищем dict внутри или приводим к строке
+    if isinstance(raw, (list, tuple)):
+        # если внутри есть dict — используем его
+        for item in raw:
+            if isinstance(item, dict):
+                return _normalize_raw_message(item)
+        # если нет dict — возможно формат ["role","text"] или просто список строк
+        if len(raw) >= 2 and isinstance(raw[0], str):
+            return {"content": str(raw[1]), "attachments": []}
+        return {"content": " ".join(map(str, raw)), "attachments": []}
+
+    # fallback
+    return {"content": str(raw), "attachments": []}
