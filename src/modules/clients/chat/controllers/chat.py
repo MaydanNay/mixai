@@ -124,7 +124,7 @@ def chat(mixs_router: APIRouter, templates):
 
         role = current_user.get("role")
         is_owner = bool(current_user.get("mxr"))
-        business_id = current_user.get("business_id")
+        business_id = str(current_user.get("business_id"))
 
         ready = await a(business_id)
 
