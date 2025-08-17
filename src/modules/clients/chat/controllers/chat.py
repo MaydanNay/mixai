@@ -428,7 +428,7 @@ def chat(mixs_router: APIRouter, templates):
         
         return {"history": history, "manual_response": manual_response, "expires_at": expires_at}
 
-    @mixs_router.post("/api/chats/{customer_id}/clear")
+    @mixs_router.post("/business/api/chats/{customer_id}/clear")
     async def clear_chat_history(
         request: Request,
         customer_id: str, 
@@ -448,7 +448,7 @@ def chat(mixs_router: APIRouter, templates):
 
         return {"status": "ok"}
 
-    @mixs_router.delete("/api/chats/{customer_id}")
+    @mixs_router.delete("/business/api/chats/{customer_id}")
     async def delete_chat(
         request: Request,
         customer_id: str, 
