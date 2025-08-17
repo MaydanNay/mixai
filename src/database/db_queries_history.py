@@ -201,7 +201,6 @@ async def db_history(
                 "created_at": created_at
             }
         }
-        logging.info(f"[new_message] business_id = {business_id}")
         try:
             await manager_chat.send_personal_message(message_data, business_id)
         except Exception:

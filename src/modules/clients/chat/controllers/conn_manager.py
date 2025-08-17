@@ -9,27 +9,34 @@ class ConnectionManager:
         self.active_connections: Dict[str, List[WebSocket]] = {}
 
     async def connect(self, websocket: WebSocket, business_id: str | UUID):
+        business_key = str(business_id)
         logging.info(f"manager_chat.connect: зарегистрировано соединение для agent={business_id}")
 
         await websocket.accept()
-        if business_id not in self.active_connections:
-            self.active_connections[business_id] = []
-        self.active_connections[business_id].append(websocket)
-        logging.info(f"Подключено WebSocket для business_id: {business_id}")
+        if business_key not in self.active_connections:
+            self.active_connections[business_key] = []
+        self.active_connections[business_key].append(websocket)
+        logging.info(f"Подключено WebSocket для business_id: {business_key}")
 
     def disconnect(self, websocket: WebSocket, business_id: str | UUID):
-        if business_id in self.active_connections:
-            self.active_connections[business_id].remove(websocket)
-            if not self.active_connections[business_id]:
-                del self.active_connections[business_id]
-        logging.info(f"Отключено WebSocket для business_id: {business_id}")
+        business_key = str(business_id)
+        if business_key in self.active_connections:
+            self.active_connections[business_key].remove(websocket)
+            if not self.active_connections[business_key]:
+                del self.active_connections[business_key]
+        logging.info(f"Отключено WebSocket для business_id: {business_key}")
 
     async def send_personal_message(self, message: dict, business_id: str | UUID):
-        if business_id in self.active_connections:
-            for connection in self.active_connections[business_id]:
-                await connection.send_json(message)
+        business_key = str(business_id)
+        if business_key in self.active_connections:
+            conns = list(self.active_connections[business_key])
+            for connection in conns:
+                try:
+                    await connection.send_json(message)
+                except Exception as e:
+                    logging.exception(f"Ошибка отправки WS на connection для {business_key}: {e}")
         else:
-            logging.warning(f"Нет активных соединений для business_id: {business_id}")
+            logging.warning(f"Нет активных соединений для business_id: {business_key}")
 manager_chat = ConnectionManager()
 
 
