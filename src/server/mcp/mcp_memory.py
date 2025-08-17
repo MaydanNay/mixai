@@ -80,6 +80,7 @@ class MemoryServer(MCPServer):
                 return CallToolResult(
                     content=[TextContent(type="text", text="Ошибка: отсутствует business_id")], isError=True
                 )
+            agent_id = parameters.get("agent_id")
             thread_id = parameters.get("thread_id")
             # if not thread_id:
             #     return CallToolResult(
