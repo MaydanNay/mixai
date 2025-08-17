@@ -157,22 +157,6 @@ def chat(mixs_router: APIRouter, templates):
         if not customer_id:
             return {"status": "error", "message": "Missing customer_id"}
         
-        # Нормализация канала связи
-        raw_channel = (data.get('channel') or '').strip().lower()
-        if 'instagram' in raw_channel:
-            channel = 'instagram'
-        elif 'telegram' in raw_channel:
-            channel = 'telegram'
-        elif 'waba' in raw_channel or 'whatsapp_business_account' in raw_channel: 
-            channel = 'waba'
-        elif 'whatsapp':
-            channel = 'whatsapp'
-        else:
-            channel = raw_channel
-        logging.info("[set_manual_response] raw_channel=%s normalized_channel=%s business=%s customer=%s requested_manual=%s",
-            raw_channel, channel, business_id, customer_id, manual_response)
-
-
         # Ручной режим
         manual_response = data.get("manual_response", True)
         expires_at = data.get("expires_at")
@@ -185,7 +169,23 @@ def chat(mixs_router: APIRouter, templates):
                 expires_at_dt = None
         else:
             expires_at_dt = None
+
+        # Нормализация канала связи
+        raw_channel = (data.get('channel') or '').strip().lower()
+        if 'instagram' in raw_channel:
+            channel = 'instagram'
+        elif 'telegram' in raw_channel:
+            channel = 'telegram'
+        elif 'waba' in raw_channel or 'whatsapp_business_account' in raw_channel: 
+            channel = 'waba'
+        elif 'whatsapp':
+            channel = 'whatsapp'
+        else:
+            channel = raw_channel
         
+        logging.info("[set_manual_response] raw_channel=%s normalized_channel=%s business=%s customer=%s requested_manual=%s",
+            raw_channel, channel, business_id, customer_id, manual_response)
+
         try:
             # Попытка найти агентов, которые заявили поддержку этого канала
             rows = await db_conn.execute_query("""
@@ -206,7 +206,7 @@ def chat(mixs_router: APIRouter, templates):
             logging.exception("Error while selecting agent for business=%s channel=%s", business_id, channel)
             return JSONResponse({"status": "error", "message": "agent lookup failed"}, status_code=500)
 
-        # Если пользователь хочет ОТКЛЮЧИТЬ ручной режим - требуем, чтобы был найден активный агент
+        # Нельзя выключить ручной режим без активного агента
         if manual_response is False:
             if not agent_id or not agent_active:
                 return JSONResponse({
