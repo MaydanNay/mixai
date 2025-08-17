@@ -35,6 +35,8 @@ function normalizeAttachment(a) {
 
 // Функция для отрисовки и вставки одного сообщения в чат
 export function appendMessage(message, role, created_at = null) {
+    console.info("[messageRenderer] appendMessage called:", { message, role, created_at });
+
     // Защита от некорректных вызовов
     if (!message || (typeof message !== 'object' && typeof message !== 'string')) {
         console.error('appendMessage called with invalid message:', message, 'role:', role, 'created_at:', created_at);

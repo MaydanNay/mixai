@@ -26,7 +26,6 @@ export let currentChatId = null;
 export let currentChatService = null;
 export let currentCustomerAvatar = null;
 
-
 // Получаем префикс маршрута по роли: если роль business - все запросы идут под /business
 function routePrefix() {
     return (role === 'business') ? '/business' : '';
@@ -34,6 +33,10 @@ function routePrefix() {
 
 export function getCurrentChatId() {
     return currentChatId;
+}
+
+if (typeof window !== 'undefined') {
+    window.getCurrentChatId = getCurrentChatId;
 }
 
 // Функция кнопки назад в список всех чатов
@@ -65,6 +68,8 @@ export function openChat() {
 
 // Функция перехода в чат и загрузка истории
 export async function navigateToChat(customerId, customerName, customerAvatar, service) {
+    console.info("[chatDialog] navigateToChat set currentChatId:", customerId);
+
     currentChatId = customerId;
     currentChatService = service;
     currentCustomerAvatar = customerAvatar;

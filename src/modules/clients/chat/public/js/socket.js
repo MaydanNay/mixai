@@ -1,4 +1,4 @@
-import { currentChatId, navigateToChat } from '/chat/js/chatDialog.js';
+import { navigateToChat, getCurrentChatId } from '/chat/js/chatDialog.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
 import { fetchChats } from '/chat/js/chatList.js';
 import { iconMap } from '/chat/js/iconMap.js';
@@ -70,6 +70,7 @@ function attachSocketHandlers() {
     socket.onmessage = (event) => {
         console.log("Необработанное сообщение:", event.data);
         try {
+            console.debug("[socket] raw incoming:", event.data);
             let msg;
             try {
                 msg = JSON.parse(event.data);
@@ -77,45 +78,53 @@ function attachSocketHandlers() {
                 console.warn("Не удалось распарсить WS payload:", e, event.data);
                 return;
             }
-
             if (!msg || !msg.type) return;
 
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
-                const customerId = String(msg.customer_id);
+                const customerId = String(msg.customer_id || '');
+
+                // безопасно читаем текущий открытый чат через геттер
                 let activeChatId = null;
                 try {
-                    if (typeof window.getCurrentChatId === 'function') {
-                        activeChatId = String(window.getCurrentChatId());
-                    } else {
-                        activeChatId = String(currentChatId);
-                    }
+                    activeChatId = String(getCurrentChatId() || '');
                 } catch (e) {
-                    activeChatId = String(currentChatId || '');
+                    console.warn("[socket] getCurrentChatId() failed:", e);
+                    activeChatId = '';
                 }
+                console.info("[socket] incoming:", { customerId, activeChatId, type: msg.type });
 
-                // найдем существующий item
+                // нормализуем message - сделаем удобный объект для appendMessage
+                const rawMsg = msg.message || {};
+                const normalizedMessage = {
+                    text_response: (rawMsg.text_response || rawMsg.customer_message || rawMsg.content || '').toString(),
+                    attachments: Array.isArray(rawMsg.attachments) ? rawMsg.attachments : (rawMsg.attachments || []),
+                    created_at: rawMsg.created_at || msg.created_at || new Date().toISOString()
+                };
+
+                // Обновляем список чатов (last message / time). Сначала ищем элемент списка
                 let chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
                 const list = document.getElementById("main-chat-list");
-
-                const lastMessage = (msg.message && (msg.message.text_response || (msg.message.attachments ? 'Вложение' : ''))) || '';
-                const lastTime = (msg.message && msg.message.created_at)  
-                    ? new Date(msg.message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+                
+                const lastMessageLabel = normalizedMessage.text_response || (normalizedMessage.attachments && normalizedMessage.attachments.length ? 'Вложение' : '');
+                const lastTimeLabel = normalizedMessage.created_at
+                    ? new Date(normalizedMessage.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                     : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
                 if (chatItem) {
                     const lastMessageEl = chatItem.querySelector('.chat-message');
                     const timeEl = chatItem.querySelector('.chat-time');
-                    if (lastMessageEl) lastMessageEl.textContent = lastMessage;
-                    if (timeEl) timeEl.textContent = lastTime;
+                    if (lastMessageEl) lastMessageEl.textContent = lastMessageLabel;
+                    if (timeEl) timeEl.textContent = lastTimeLabel;
+
                     const nameEl = chatItem.querySelector('.chat-name');
-                    if (msg.customer_name && nameEl.textContent !== msg.customer_name) {
+                    if (msg.customer_name && nameEl && nameEl.textContent !== msg.customer_name) {
                         nameEl.textContent = msg.customer_name;
                     }
                     const avatarEl = chatItem.querySelector('.chat-avatar');
                     if (msg.customer_avatar && avatarEl && avatarEl.src !== msg.customer_avatar) {
                         avatarEl.src = msg.customer_avatar;
                     }
-                    list.prepend(chatItem);
+                    if (list && chatItem.parentNode === list) list.prepend(chatItem);
 
                     // // Управление статусом "непрочитано"
                     // if (msg.type === "new_message" && customerId !== String(currentChatId)) {
@@ -137,34 +146,35 @@ function attachSocketHandlers() {
                         customer_id: customerId,
                         customer_name: msg.customer_name || 'Неизвестный клиент',
                         customer_avatar: msg.customer_avatar || '/chat/images/defaultavatar.png',
-                        last_message: lastMessage,
-                        last_time: msg.message.created_at || new Date().toISOString(),
+                        last_message: lastMessageLabel,
+                        last_time: normalizedMessage.created_at,
                         service: msg.service || 'unknown',
                         unread: true
                     });
                     chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
                 } else {
-                    console.warn(`Чат для ${customerId} не найден и не является новым сообщением`);
+                    console.info("[socket] chatItem not found and message is not new_message, skipping list update");
                 }
 
                 // пометим непрочитано / прочитано - только если элемент найден
                 if (chatItem) {
-                    if (msg.type === "new_message") {
-                        chatItem.classList.add("unread");
-                    }
-                    if (msg.type === "sent_message") {
-                        chatItem.classList.remove("unread");
-                    }
+                    if (msg.type === "new_message") chatItem.classList.add("unread");
+                    if (msg.type === "sent_message") chatItem.classList.remove("unread");
                 }
 
                 // Добавляем сообщение в текущий чат
-                if (customerId === String(currentChatId)) {
-                    const role = (msg.type === "sent_message") ? "business" 
-                        : (msg.type === "ai_response") ? "assistant" 
-                        : (msg.message && msg.message.role) || "customer";
-                    appendMessage(msg.message, role, msg.message && msg.message.created_at);
+                if (customerId && activeChatId && customerId === String(activeChatId)) {
+                    console.info("[socket] appending to open chat:", { customerId, normalizedMessage, rawMsg, msgType: msg.type });
+                    try {
+                        const role = (msg.type === "sent_message") ? "business" 
+                            : (msg.type === "ai_response") ? "assistant" 
+                            : (rawMsg.role || "customer");
+                        appendMessage(normalizedMessage, role, normalizedMessage.created_at);
+                    } catch (err) {
+                        console.error("[socket] appendMessage failed:", err, { normalizedMessage, msg });
+                    }
                 } else if (msg.type === "new_message") {
-                    if (customerId !== String(currentChatId)) {
+                    if (customerId !== String(activeChatId)) {
                         chatItem.classList.add("unread");
                         showNotification(`Поступило новое сообщение от ${msg.customer_name || 'Неизвестного клиента'}`);
                     }
