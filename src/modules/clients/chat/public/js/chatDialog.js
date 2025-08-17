@@ -51,6 +51,13 @@ export async function backToChatList() {
     chatMenuButton.style.display = 'none';
     chatMenu.classList.add('hidden');
     if (mainHeader) mainHeader.classList.remove('hidden');
+
+    const chatDialogEl = document.getElementById('chat-dialog');
+    if (chatDialogEl) delete chatDialogEl.dataset.currentCustomerId;
+    
+    currentChatId = null;
+    currentChatService = null;
+    currentCustomerAvatar = null;
 }
 
 // Функция для открытие чата
@@ -71,11 +78,12 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
     console.info("[chatDialog] navigateToChat set currentChatId:", customerId);
 
     currentChatId = customerId;
+    const chatDialogEl = document.getElementById('chat-dialog');
+    if (chatDialogEl) chatDialogEl.dataset.currentCustomerId = String(customerId);
+
     currentChatService = service;
     currentCustomerAvatar = customerAvatar;
-
     openChat();
-
     chatMessages.innerHTML = '';
     chatTitle.textContent = customerName;
     dialogAvatar.src = customerAvatar;

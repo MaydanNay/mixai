@@ -1,4 +1,4 @@
-import { navigateToChat, getCurrentChatId } from '/chat/js/chatDialog.js';
+import { navigateToChat } from '/chat/js/chatDialog.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
 import { fetchChats } from '/chat/js/chatList.js';
 import { iconMap } from '/chat/js/iconMap.js';
@@ -83,15 +83,22 @@ function attachSocketHandlers() {
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
                 const customerId = String(msg.customer_id || '');
 
-                // безопасно читаем текущий открытый чат через геттер
-                let activeChatId = null;
+                // безопасно читаем текущий открытый чат - сначала из DOM dataset, затем fallback на window.getCurrentChatId()
+                let activeChatId = '';
                 try {
-                    activeChatId = String(getCurrentChatId() || '');
+                    const chatDialogEl = document.getElementById('chat-dialog');
+                    if (chatDialogEl && chatDialogEl.dataset.currentCustomerId) {
+                        activeChatId = String(chatDialogEl.dataset.currentCustomerId);
+                    } else if (typeof window !== 'undefined' && typeof window.getCurrentChatId === 'function') {
+                        activeChatId = String(window.getCurrentChatId() || '');
+                    } else {
+                        activeChatId = '';
+                    }
                 } catch (e) {
-                    console.warn("[socket] getCurrentChatId() failed:", e);
+                    console.warn("[socket] reading current chat id failed:", e);
                     activeChatId = '';
                 }
-                console.info("[socket] incoming:", { customerId, activeChatId, type: msg.type });
+                console.info("[socket] customerId:", customerId, "activeChatId:", activeChatId, "msg.type:", msg.type);
 
                 // нормализуем message - сделаем удобный объект для appendMessage
                 const rawMsg = msg.message || {};
