@@ -69,8 +69,6 @@ async def process_insta_event(data: dict[str, Any]):
                     agent_name = rec["agent_name"]
                     enc_token = rec["instagram_access_token"]
 
-                    # 799d49e2-6e79-4d84-8e84-85219c009aaa
-
                     # Декодируем токен
                     instagram_access_token = cipher.decrypt(enc_token.encode()).decode()
 
@@ -129,6 +127,8 @@ async def process_insta_event(data: dict[str, Any]):
                         thread_id = str(rows_thread[0]["thread_id"])
                     else:
                         thread_id = str(uuid.uuid4())
+
+                    logging.info(f" === business_id {business_id} === ")
 
                     # Сохраняем данные в БД
                     asyncio.create_task(db_history(
