@@ -285,6 +285,11 @@
                     });
                     const data = await resp.json();
                     if (resp.ok && data.ok) {
+                        // обновляем элемент списка
+                        const card = document.querySelector(`[data-agent-id="${activeAgentId}"]`);
+                        const roleEl = card ? card.querySelector('.agent-role') : null;
+                        const roleText = roleEl ? roleEl.textContent.trim() : 'агент';
+
                         if (activeStatusEl) {
                             if (data.agent_active) {
                                 activeStatusEl.classList.remove('inactive');
@@ -297,6 +302,8 @@
                             }
                         }
                         hideMenu();
+                        const verb = data.agent_active ? 'включён' : 'отключён';
+                        showNotification(`Агент «${roleText}» ${verb} для чатов. Список каналов доступен в настройках агента.`);
                     } else {
                         showNotification('Не удалось переключить состояние агента');
                     }
