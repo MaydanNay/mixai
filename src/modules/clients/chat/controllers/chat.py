@@ -226,7 +226,7 @@ def chat(mixs_router: APIRouter, templates):
             if not agent_id or not agent_active:
                 return JSONResponse({
                     "status": "error",
-                    "message": "Нет активных AI-агентов для этого канала. Отключить ручной режим невозможно."
+                    "message": "Нет активных AI-агентов для этого канала.\nОтключить ручной режим невозможно."
                 }, status_code=409)
 
         # Если агента нет - принудительно включаем ручной режим
