@@ -4,6 +4,7 @@ import httpx
 import base64
 import asyncio
 import logging
+from uuid import UUID
 from typing import Dict, List, Optional
 from agents import Agent, Runner, Tool, function_tool
 
@@ -23,7 +24,7 @@ class AI_consultant(OpenAIAgents):
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain", "input_image"]
 
     def __init__(self, 
-        agent_id: str, 
+        agent_id: str | UUID, 
         access_token: str = None, 
         customer_id: str = None, 
         crm: str = None, 
@@ -209,7 +210,13 @@ class AI_consultant(OpenAIAgents):
         return self.AIconsultant
 
     async def invoke_for_user(self, 
-        user_message: str, agent_id: str, customer_id: str, attachments: Optional[List[str]] = None, files_meta: Optional[List[str]] = None
+        user_message: str, 
+        business_id: str | UUID,
+        agent_id: str | UUID, 
+        thread_id: str | UUID,
+        customer_id: str, 
+        attachments: Optional[List[str]] = None, 
+        files_meta: Optional[List[str]] = None
     ) -> str:
         """Вызов агента AI-консультанта для общения с пользователем
         """
@@ -219,7 +226,12 @@ class AI_consultant(OpenAIAgents):
 
         # Загружаем историю диалога из MCP-памяти
         tool_result = await self.mcp_memory.call_tool(
-            "get_memory", {"agent_id": str(agent_id), "customer_id": str(customer_id)}
+            "get_memory", {
+                "business_id": str(business_id),
+                "agent_id": str(agent_id), 
+                "thread_id": str(thread_id),
+                "customer_id": str(customer_id)
+            }
         )
 
         # Преобразуем в список
@@ -310,19 +322,15 @@ class AI_consultant(OpenAIAgents):
         # files_meta может быть либо list of urls, либо list of dicts (id/url/mime/preview)
         if files_meta:
             for f in files_meta:
-                # Если DB/endpoint вернул JSON-строку или dict, попытаться распаковать
                 if isinstance(f, str):
                     preview_text = ""
                     try:
-                        # Попробуем достать preview из локальной метрики: если URL содержит /uploads/<id><ext>
-                        # (опционально: достаём preview из DB - здесь просто короткое сообщение)
                         filename = f.split("/")[-1]
                         preview_text = f"Файл {filename}. Полный текст доступен через инструмент Parse-Document('{f}')."
                     except Exception:
                         preview_text = f"Файл {f}. Вызовите Parse-Document('{f}') для подробного разбора."
                     input_messages.append({"role":"user", "content": preview_text})
                 elif isinstance(f, dict):
-                    # ожидаем: {'url':..., 'preview_text':..., 'mime':..., 'id':...}
                     url = f.get("url") or f.get("id") or str(f)
                     preview = f.get("preview_text") or ""
                     short = preview if preview else f"Файл {url.split('/')[-1]} ({f.get('mime')}). Полный контент: Parse-Document('{url}')"
@@ -333,8 +341,8 @@ class AI_consultant(OpenAIAgents):
             input_messages.append({"role": "user", "content": user_message})
 
         # Обрезаем историю диалога
-        if len(input_messages) > 300:
-            input_messages = input_messages[-300:]
+        if len(input_messages) > 250:
+            input_messages = input_messages[-250:]
 
         # Запускаем агента с заданными входными данными
         result = await Runner.run(self.AIconsultant, input=input_messages, context=self.mcp_memory)

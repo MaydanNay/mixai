@@ -108,12 +108,13 @@ async def insert_bot_customer_messages(
 async def get_bot_customer_messages(
     business_id: str | UUID, 
     agent_id: str | UUID, 
-    thread_id: str | UUID
+    thread_id: str | UUID,
+    customer_id: str = None
 ) -> list[dict]:
     """Извлекает данные из таблицы bot_customer_messages"""
     try:
         rows = await db_conn.execute_query('''
-            SELECT agent_id, customer_id, customer_message, assistant_response, created_at
+            SELECT customer_id, customer_message, assistant_response, business_response, created_at
             FROM bots.bot_customer_messages
             WHERE business_id = $1 AND agent_id = $2 AND thread_id = $3
         ''', params=(business_id, agent_id, thread_id,), fetch=True)
@@ -121,7 +122,7 @@ async def get_bot_customer_messages(
         out = []
         for row in rows:
             r = dict(row)
-            for field in ("customer_message", "assistant_response"):
+            for field in ("customer_message", "assistant_response", "business_response"):
                 raw = r.get(field)
                 try:
                     norm = _normalize_to_role_content(raw)
@@ -158,11 +159,12 @@ async def db_history(
     try:
         # await bot_db.insert_bots(business_id, agent_id, agent_name, service)
         await insert_bot_customers(
-            business_id, agent_id, agent_name, service, access_token, phone_id,
-            thread_id, customer_id, customer_name, customer_message, customer_avatar
+            business_id, business_name, agent_id, agent_name, service, access_token, 
+            phone_id, thread_id, customer_id, customer_name, customer_message, customer_avatar
         )
         await insert_bot_customer_messages(
-            business_id, agent_id, agent_name, service, thread_id, customer_id, customer_message
+            business_id, business_name, agent_id, agent_name, 
+            service, thread_id, customer_id, customer_message
         )
         
         # Обновляем последнее сообщение в bots.bot_customers

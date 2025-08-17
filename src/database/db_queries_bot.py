@@ -1,6 +1,7 @@
 import json
 import logging
 from typing import Any, Dict
+from uuid import UUID
 
 from src.database.db_connection import db_conn
 
@@ -37,11 +38,13 @@ class QueriesBotDatabase:
 
 
     async def insert_bot_customer_messages(self, 
-        agent_id: str, 
+        business_id: str | UUID,
+        agent_id: str | UUID, 
+        thread_id: str | UUID,
         customer_id: str, 
         assistant_response: Any = None, 
         business_response: Any = None
-    ) -> None:
+    ):
         """Добавляет данные в таблицу bot_customer_messages"""
         try:
             if assistant_response:
@@ -51,13 +54,17 @@ class QueriesBotDatabase:
 
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customer_messages (
-                    agent_id, customer_id, assistant_response, business_response)
-                VALUES ($1, $2, $3::jsonb, $4::jsonb);
-            ''', params=(agent_id, customer_id, assistant_response, business_response))
+                    business_id, agent_id, thread_id, customer_id, assistant_response, business_response
+                ) VALUES ($1, $2, $3, #4, $5::jsonb, $6::jsonb);
+            ''', params=(business_id, agent_id, thread_id, customer_id, assistant_response, business_response))
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
 
-    async def get_bot_customer_messages(self, agent_id: str, customer_id: str) -> list[dict]:
+    async def get_bot_customer_messages(self, 
+        business_id: str | UUID,
+        agent_id: str, 
+        customer_id: str,
+    ) -> list[dict]:
         """Извлекает данные из таблицы bot_customer_messages"""
         try:
             rows = await self.db.execute_query('''

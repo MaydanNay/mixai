@@ -4,6 +4,7 @@ import logging
 import asyncio
 from typing import Any, List
 from collections import OrderedDict
+from uuid import UUID
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
@@ -19,25 +20,30 @@ from src.modules.bots.handler.handler_agent_response import assistant_response_h
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 
 async def insert_bot_customers(
-    agent_id: str, customer_id: str, assistant_response: dict
-) -> None:
+    business_id: str | UUID,
+    agent_id: str | UUID,
+    thread_id: str | UUID,
+    customer_id: str, 
+    assistant_response: dict
+):
     try:
         assistant_response_json = json.dumps(assistant_response, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
-                agent_id, customer_id, assistant_response)
-            VALUES 
-                ($1, $2, $3::jsonb)
-            ON CONFLICT (agent_id, customer_id) DO UPDATE
-            SET assistant_response = EXCLUDED.assistant_response,
-                updated_at = CURRENT_TIMESTAMP
-        ''', params=(agent_id, customer_id, assistant_response_json))
+                business_id, agent_id, thread_id, customer_id, assistant_response
+            ) VALUES ($1, $2, $3, $4, $5::jsonb)
+            ON CONFLICT ON CONSTRAINT bot_customers_agent_thread_unique
+            DO UPDATE
+                SET assistant_response = EXCLUDED.assistant_response,
+                    updated_at = CURRENT_TIMESTAMP
+        ''', params=(business_id, agent_id, thread_id, customer_id, assistant_response_json))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
 
 
 class Dispatch():
-    def __init__(self, 
+    def __init__(self,
+        business_id: str | UUID,
         agent_id: str = None,
         agent_name: str = None,
         access_token: str = None, 
@@ -49,6 +55,7 @@ class Dispatch():
         max_agents: int = 1000,
         cleanup_interval: int = 1800
     ) -> None:
+        self.business_id = business_id
         self.agent_id = agent_id
         self.access_token = access_token
         self.crm = crm
@@ -165,7 +172,13 @@ class Dispatch():
             return agent
     
 
-    async def dispatch_user_message(self, customer_id, content: str, images: List[str] = None, files: List[str] = None) -> str:
+    async def dispatch_user_message(self, 
+        thread_id: str | UUID, 
+        customer_id: str, 
+        content: str, 
+        images: List[str] = None, 
+        files: List[str] = None
+    ) -> str:
         """Отправляет ответ агента пользователю
         session_id определяет, какой экземпляр агента использовать.
         """
@@ -189,8 +202,10 @@ class Dispatch():
             else:
                 assistant_response = await asyncio.wait_for(
                     ai.invoke_for_user(
-                        user_message = content, 
-                        agent_id = self.agent_id, 
+                        user_message = content,
+                        business_id = self.business_id,
+                        agent_id = self.agent_id,
+                        thread_id = thread_id,
                         customer_id = customer_id, 
                         attachments = images, 
                         files_meta = files
@@ -297,12 +312,17 @@ class Dispatch():
                     await manager_chat.send_personal_message(message_data, self.agent_id)
 
                     # Сохраняем в БД
-                    await insert_bot_customers(self.agent_id, customer_id, assistant_message["text_response"] or attachments)
+                    await insert_bot_customers(
+                        self.business_id, self.agent_id, thread_id, customer_id, 
+                        assistant_message["text_response"] or attachments
+                    )
                     await bot_db.insert_bot_customer_messages(
-                        agent_id=self.agent_id,
-                        customer_id=customer_id,
-                        assistant_response={"role": "assistant", "content": assistant_message["text_response"] or attachments},
-                        business_response=None
+                        business_id = self.business_id,
+                        agent_id = self.agent_id,
+                        thread_id = thread_id,
+                        customer_id = customer_id,
+                        assistant_response = {"role": "assistant", "content": assistant_message["text_response"] or attachments},
+                        business_response = None
                     )
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break

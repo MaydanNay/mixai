@@ -52,8 +52,13 @@ async def default_process_callback(
 
     logging.info(f"[agent_id={agent_id}, user_id={user_id}, thread_id={thread_id}] Callback: получен пакет: {content}")
     
-    # response = asyncio.create_task(dispatcher.dispatch_user_message(user_id, prompt, images))
-    return await dispatcher.dispatch_user_message(user_id, texts, images=images, files=files)
+    return await dispatcher.dispatch_user_message(
+        thread_id = thread_id, 
+        customer_id = user_id, 
+        content = texts, 
+        images = images, 
+        files = files
+    )
 
 
 async def is_manual_response(agent_id: str, customer_id: str) -> bool:
@@ -90,8 +95,9 @@ async def is_manual_response(agent_id: str, customer_id: str) -> bool:
 
 
 class UserMessageHandler:
-    def __init__(self, 
-        agent_id: str,
+    def __init__(self,
+        business_id: str | UUID,
+        agent_id: str | UUID,
         agent_name: Optional[str] = None,
         access_token: str = None,
         channel: str = None,
@@ -106,6 +112,7 @@ class UserMessageHandler:
         max_concurrent_workers: int = 80,
         max_queue_size: int = 500
     ):
+        self.business_id = business_id
         self.agent_id = agent_id
         self.agent_name = agent_name
         self.access_token = access_token
@@ -116,6 +123,7 @@ class UserMessageHandler:
         self.cleanup_timeout = cleanup_timeout
 
         self.dispatcher = Dispatch(
+            business_id = self.business_id,
             agent_id = self.agent_id,
             agent_name = self.agent_name,
             access_token = self.access_token, 

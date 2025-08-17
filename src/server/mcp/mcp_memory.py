@@ -6,20 +6,23 @@ from agents.mcp.server import MCPServer, CallToolResult
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
+from src.database.db_queries_history import get_bot_customer_messages
 
 async def insert_bot_customers(
-    agent_id: str, customer_id: str, assistant_response: dict
+    agent_id: str, 
+    customer_id: str, 
+    assistant_response: dict
 ) -> None:
     try:
         assistant_response_json = json.dumps(assistant_response, ensure_ascii=False, default=str)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
-                agent_id, customer_id, assistant_response)
-            VALUES 
-                ($1, $2, $3::jsonb)
-            ON CONFLICT (agent_id, customer_id) DO UPDATE
-            SET assistant_response = EXCLUDED.assistant_response,
-                updated_at = CURRENT_TIMESTAMP
+                agent_id, customer_id, assistant_response
+            ) VALUES ($1, $2, $3::jsonb)
+            ON CONFLICT (agent_id, customer_id) 
+            DO UPDATE
+                SET assistant_response = EXCLUDED.assistant_response,
+                    updated_at = CURRENT_TIMESTAMP
         ''', params=(agent_id, customer_id, assistant_response_json))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
@@ -72,15 +75,30 @@ class MemoryServer(MCPServer):
 
     async def call_tool(self, tool_name: str, parameters: dict) -> CallToolResult:
         if tool_name == "get_memory":
-            agent_id = parameters.get("agent_id")
+            business_id = parameters.get("business_id")
+            if not business_id:
+                return CallToolResult(
+                    content=[TextContent(type="text", text="Ошибка: отсутствует business_id")], isError=True
+                )
+            thread_id = parameters.get("thread_id")
+            # if not thread_id:
+            #     return CallToolResult(
+            #         content=[TextContent(type="text", text="Ошибка: отсутствует business_id")], isError=True
+            #     )
             customer_id = parameters.get("customer_id")
             if not customer_id:
                 return CallToolResult(
                     content=[TextContent(type="text", text="Ошибка: отсутствует customer_id")],
                     isError=True
                 )
+            
             # Получаем историю из БД
-            raw_history = await bot_db.get_bot_customer_messages(agent_id, customer_id)
+            raw_history = await get_bot_customer_messages(
+                business_id = business_id, 
+                agent_id = agent_id, 
+                thread_id = thread_id,
+                customer_id = customer_id
+            )
 
             # Преобразуем datetime в строку ISO
             safe_history = []
@@ -88,12 +106,10 @@ class MemoryServer(MCPServer):
                 rec_copy = rec.copy()
                 iso = rec_copy.pop("created_at").isoformat()
                 ordered = {
-                    "created_at": iso,
-                    **rec_copy
+                    "created_at": iso, **rec_copy
                 }
                 safe_history.append(ordered)
                 
-            # Возвращаем агенту JSON-строку
             return CallToolResult(
                 content=[TextContent(type="text", text=json.dumps(safe_history, ensure_ascii=False, default=str))]
             )
@@ -118,10 +134,12 @@ class MemoryServer(MCPServer):
             # await bot_db.insert_bots(agent_id, agent_name, agent_service)
             # await insert_bot_customers(agent_id, customer_id, assistant_msg)
             await bot_db.insert_bot_customer_messages(
-                agent_id=agent_id,
-                customer_id=customer_id,
-                assistant_response={"role": "assistant", "content": assistant_msg},
-                business_response=None
+                business_id = business_id,
+                agent_id = agent_id,
+                thread_id = thread_id,
+                customer_id = customer_id,
+                assistant_response = {"role": "assistant", "content": assistant_msg},
+                business_response = None
             )
 
             return CallToolResult(content=[TextContent(type="text", text="ok")])

@@ -68,6 +68,7 @@ async def get_bot_handler(
         
         try:
             handler = UserMessageHandler(
+                business_id = business_id,
                 agent_id = agent_id,
                 agent_name = agent_name,
                 access_token = access_token, 
