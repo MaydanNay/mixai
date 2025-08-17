@@ -42,16 +42,12 @@ export async function backToChatList() {
     chatMessages.innerHTML = '';
     chatMenuButton.style.display = 'none';
     chatMenu.classList.add('hidden');
-
-    // скрываем главный header
     if (mainHeader) mainHeader.classList.remove('hidden');
 }
 
 // Функция для открытие чата
 export function openChat() {
-    // показываем главный header обратно
     if (mainHeader) mainHeader.classList.add('hidden');
-
     mainChatList.classList.add('hidden');
     chatDialog.classList.remove('hidden');
     bottomNav.classList.add('hidden');

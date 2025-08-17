@@ -68,7 +68,10 @@ def auth_instagram(private_router: APIRouter):
 
     @private_router.get("/auth/instagram/callback")
     async def instagram_callback(
-        code: str = Query(None), state: str = Query(None), error: str = Query(None), current_user: dict = Depends(get_current_entity)
+        code: str = Query(None), 
+        state: str = Query(None), 
+        error: str = Query(None), 
+        current_user: dict = Depends(get_current_entity)
     ):
         business_id = str(current_user.get("business_id"))
         if not business_id:

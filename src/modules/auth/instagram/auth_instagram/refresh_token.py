@@ -13,7 +13,13 @@ cipher = Fernet(ENCRYPTION_KEY)
 THRESHOLD = 15 * 24 * 60 * 60  # 15 дней
 
 async def save_instagram_token(
-    business_id: str, business_name: str, agent_id: str, agent_name: str, auth_instagram_id: str, access_token: str, expires_in: int
+    business_id: str, 
+    business_name: str, 
+    agent_id: str, 
+    agent_name: str, 
+    auth_instagram_id: str, 
+    access_token: str, 
+    expires_in: int
 ):
     """Функция сохранения токена Instagram в БД."""
     # Получаем aware-объект и прибавляем expires_in секунд
@@ -28,13 +34,14 @@ async def save_instagram_token(
                 business_id, business_name, agent_id, agent_name, auth_instagram_id, instagram_access_token, instagram_expires_at)
             VALUES ($1, $2, $3, $4, $5, $6, $7)
             ON CONFLICT (auth_instagram_id) 
-            DO UPDATE SET 
-                business_name = EXCLUDED.business_name,
-                agent_id = EXCLUDED.agent_id,
-                agent_name = EXCLUDED.agent_name,
-                instagram_access_token = EXCLUDED.instagram_access_token,
-                instagram_expires_at = EXCLUDED.instagram_expires_at,
-                updated_at = CURRENT_TIMESTAMP
+            DO UPDATE 
+                SET 
+                    business_name = EXCLUDED.business_name,
+                    agent_id = EXCLUDED.agent_id,
+                    agent_name = EXCLUDED.agent_name,
+                    instagram_access_token = EXCLUDED.instagram_access_token,
+                    instagram_expires_at = EXCLUDED.instagram_expires_at,
+                    updated_at = CURRENT_TIMESTAMP
             RETURNING auth_instagram_id;
         """, (str(business_id), str(business_name), str(agent_id), agent_name, str(auth_instagram_id), encrypted_access_token, expires_at))
         logging.info(f"Токен успешно сохранён для пользователя {auth_instagram_id} (ID записи: {result}).")

@@ -244,46 +244,49 @@ def chat(mixs_router: APIRouter, templates):
             cm = row["customer_message"]
             if cm:
                 cm_norm = _normalize_raw_message(cm)
-                customer_atts = normalize_attachments(cm_norm.get("attachments"))
-                text_resp = (cm_norm.get("content") or "").strip()
-                history.append({
-                    "role": "customer", 
-                    "message": {
-                        "text_response": text_resp,
-                        "attachments": customer_atts
-                    }, 
-                    "created_at": created_at
-                })
+                customer_atts = normalize_attachments(cm_norm.get("attachments") or [])
+                customer_text = (cm_norm.get("content") or "").strip()
+                if customer_text or (isinstance(customer_atts, list) and len(customer_atts) > 0):
+                    history.append({
+                        "role": "customer", 
+                        "message": {
+                            "text_response": customer_text,
+                            "attachments": customer_atts
+                        }, 
+                        "created_at": created_at
+                    })
 
             # Обработка ответа ассистента
             ar = row["assistant_response"]
             if ar:
                 ar_norm = _normalize_raw_message(ar)
-                assistant_atts = normalize_attachments(ar_norm.get("attachments"))
-                text_resp = (ar_norm.get("content") or "").strip()
-                history.append({
-                    "role": "assistant", 
-                    "message": {
-                        "text_response": text_resp,
-                        "attachments": assistant_atts
-                    }, 
-                    "created_at": created_at
-                })
+                assistant_atts = normalize_attachments(ar_norm.get("attachments") or [])
+                assistant_text = (ar_norm.get("content") or "").strip()
+                if assistant_text or (isinstance(assistant_atts, list) and len(assistant_atts) > 0):
+                    history.append({
+                        "role": "assistant", 
+                        "message": {
+                            "text_response": assistant_text,
+                            "attachments": assistant_atts
+                        }, 
+                        "created_at": created_at
+                    })
             
             # Обработка ответа бизнеса
             br = row["business_response"]
             if br:
                 br_norm = _normalize_raw_message(br)
-                business_atts = normalize_attachments(br_norm.get("attachments"))
-                text_resp = (br_norm.get("content") or "").strip(),
-                history.append({
-                    "role": "business", 
-                    "message": {
-                        "text_response": text_resp,
-                        "attachments": business_atts
-                    }, 
-                    "created_at": created_at
-                })
+                business_atts = normalize_attachments(br_norm.get("attachments") or [])
+                business_text = (br_norm.get("content") or "").strip()
+                if business_text or (isinstance(business_atts, list) and len(business_atts) > 0):
+                    history.append({
+                        "role": "business", 
+                        "message": {
+                            "text_response": business_text,
+                            "attachments": business_atts
+                        }, 
+                        "created_at": created_at
+                    })
 
         # --- 2) Резолвим channel -> candidate(s) и ищем активного агента ---
         def channel_candidates(svc: str):
