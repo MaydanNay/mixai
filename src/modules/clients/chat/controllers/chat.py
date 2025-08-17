@@ -5,7 +5,7 @@ import uuid
 from fastapi import HTTPException
 from cryptography.fernet import Fernet
 from datetime import datetime, timezone
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
@@ -166,39 +166,52 @@ def chat(mixs_router: APIRouter, templates):
             expires_at_dt = None
         
         try:
-            # Извлекает AI-агента
+            # Попытка найти агентов, которые заявили поддержку этого канала
             rows = await db_conn.execute_query("""
-                SELECT agent_id, agent_name
+                SELECT agent_id, agent_name, agent_active
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_channels @> $2::jsonb
                 LIMIT 1
             """, params = (business_id, json.dumps([channel])), fetch=True)
             if rows:
                 agent_id = rows[0].get('agent_id')
-                agent_active = bool(rows[0].get('agent_active'))
+                agent_active = bool(rows[0].get('agent_active', False))
             else:
                 agent_id = None
                 agent_active = False
         except Exception:
             logging.exception("Error while selecting agent for business=%s channel=%s", business_id, channel)
-            return None
+            return JSONResponse({"status": "error", "message": "agent lookup failed"}, status_code=500)
 
-        # Если агента нет — включаем ручной режим принудительно
+        # Если пользователь хочет ОТКЛЮЧИТЬ ручной режим - требуем, чтобы был найден активный агент
+        if manual_response is False:
+            if not agent_id or not agent_active:
+                return JSONResponse({
+                    "status": "error",
+                    "message": "Нет активных AI-агентов для этого канала. Отключить ручной режим невозможно."
+                }, status_code=409)
+
+        # Если агента нет - принудительно включаем ручной режим
         if not agent_active:
             manual_response = True
 
-        await db_conn.execute_query('''
-            INSERT INTO bots.bot_customers (
-                business_id, agent_id, customer_id, manual_response, manual_response_expires_at)
-            VALUES ($1, $2, $3, $4, $5)
-            ON CONFLICT (business_id, customer_id)
-            DO UPDATE SET 
-                manual_response = EXCLUDED.manual_response, 
-                manual_response_expires_at = EXCLUDED.manual_response_expires_at,
-                updated_at = CURRENT_TIMESTAMP
-        ''', params=(business_id, agent_id, customer_id, manual_response, expires_at_dt))
-        
-        return {"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None}
+        try:
+            await db_conn.execute_query('''
+                INSERT INTO bots.bot_customers (
+                    business_id, agent_id, customer_id, manual_response, manual_response_expires_at)
+                VALUES ($1, $2, $3, $4, $5)
+                ON CONFLICT (business_id, customer_id)
+                DO UPDATE SET
+                    agent_id = EXCLUDED.agent_id,
+                    manual_response = EXCLUDED.manual_response, 
+                    manual_response_expires_at = EXCLUDED.manual_response_expires_at,
+                    updated_at = CURRENT_TIMESTAMP
+            ''', params=(business_id, agent_id, customer_id, manual_response, expires_at_dt))
+        except Exception:
+            logging.exception("[set_manual_response] failed to upsert bot_customers")
+            return JSONResponse({"status": "error", "message": "db error"}, status_code=500)
+    
+        return JSONResponse({"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None})
     
     @mixs_router.get("/business/{service}/{customer_id}/messages")
     async def get_history(
@@ -312,12 +325,12 @@ def chat(mixs_router: APIRouter, templates):
                 INSERT INTO bots.bot_customers (
                     business_id, agent_id, service, customer_id,
                     manual_response, manual_response_expires_at, updated_at, created_at
-                ) VALUES ($1,$2,$3,$4,$5,$6,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+                ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 ON CONFLICT (business_id, customer_id)
                 DO UPDATE SET
                     agent_id = EXCLUDED.agent_id,
                     service = EXCLUDED.service,
-                    manual_response = EXCLUDED.manual_response,
+                    manual_response = COALESCE(bot_customers.manual_response, EXCLUDED.manual_response),
                     manual_response_expires_at = EXCLUDED.manual_response_expires_at,
                     updated_at = CURRENT_TIMESTAMP
             ''', params=(business_id, agent_id, service, customer_id, manual_mode_flag, None))

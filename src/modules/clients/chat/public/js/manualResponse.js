@@ -28,12 +28,6 @@ async function disableManualMode(updateServer = false) {
     const timerDiv = document.getElementById("manual-response-timer");
     const toggleContainer = document.querySelector('.ai-toggle-container');
     
-    // Обновляем интерфейс
-    chatInputContainer.classList.add('hidden');
-    toggleContainer.classList.remove('hidden');
-    timerDiv.classList.add('hidden');
-    manualResponseBtn.classList.remove('hidden');
-    
     // Отправляем запрос на ручной ввод
     if (updateServer) {
         try {
@@ -46,13 +40,24 @@ async function disableManualMode(updateServer = false) {
                     channel: currentChatService
                 })
             });
-            if (!resp.ok) throw new Error("Ошибка при отключении ручного режима");
+            const data = await resp.json();
+            if (!resp.ok) {
+                showNotification(data.message || "Не удалось включить AI-агента (нет активного агента)");
+                return;
+            }
             showNotification("AI-агент активирован для этого чата");
         } catch (err) {
-            console.error("Ошибка:", err);
+            console.error("Ошибка при отключении ручного режима:", err);
             showNotification("Не удалось отключить ручной режим");
+            return;
         }
     }
+
+    // Обновляем интерфейс
+    chatInputContainer.classList.add('hidden');
+    toggleContainer.classList.remove('hidden');
+    timerDiv.classList.add('hidden');
+    manualResponseBtn.classList.remove('hidden');
 }
 
 export function startTimer(expiresAt, chatInputContainer, manualResponseBtn, timerDiv, timerCountdown) {
@@ -137,32 +142,36 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     replyButton.addEventListener('click', async () => {
-        inputContainer.classList.remove('hidden');
-        toggleContainer.classList.add('hidden');
-        timerDiv.classList.remove('hidden');
-        replyButton.classList.add('hidden');
-        
-        try {
-            const body = {
-                customer_id: currentChatId,
-                manual_response: true
-            };
-            if (selectedMinutes !== null) {
-                body.expires_at = Math.floor((Date.now() + selectedMinutes * 60000) / 1000);
-            }
+        const body = {
+            customer_id: currentChatId,
+            manual_response: true,
+            channel: currentChatService
+        };
+        if (selectedMinutes !== null) {
+            body.expires_at = Math.floor((Date.now() + selectedMinutes * 60000) / 1000);
+        }
 
+        try {
             const resp = await fetch(`/api/set_manual_response`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
             });
-            if (!resp.ok) throw new Error("Ошибка при переключении в ручной режим");
 
             const data = await resp.json();
+            if (!resp.ok) {
+                console.error("Ошибка при переключении в ручной режим:", data);
+                showNotification(data.message || "Не удалось переключиться в ручной режим");
+                return;
+            }
+
+            // Успех - обновляем интерфейс
+            inputContainer.classList.remove('hidden');
+            toggleContainer.classList.add('hidden');
+            timerDiv.classList.remove('hidden');
+            replyButton.classList.add('hidden');
             showNotification("AI-агент отключен для этого чата");
 
-            console.log("Ответ сервера:", data);
-            
             if (data.expires_at) {
                 setTimerPrefix(false);
                 const expiresAt = new Date(data.expires_at * 1000);
@@ -174,13 +183,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (err) {
             console.error("Ошибка:", err);
-            inputContainer.classList.add('hidden');
-            toggleContainer.classList.remove('hidden');
-            timerDiv.classList.add('hidden');
-            replyButton.classList.remove('hidden');
             showNotification("Не удалось переключиться в ручной режим");
         }
     });
+
     // Добавляем обработчик для кнопки отключения
     const disableButton = document.getElementById('disable-manual-mode');
     if (disableButton) {
