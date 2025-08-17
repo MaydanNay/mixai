@@ -1,4 +1,5 @@
 import logging
+from uuid import UUID
 from typing import Dict, List
 from fastapi import Request, WebSocket
 from datetime import datetime, timezone
@@ -7,7 +8,7 @@ class ConnectionManager:
     def __init__(self):
         self.active_connections: Dict[str, List[WebSocket]] = {}
 
-    async def connect(self, websocket: WebSocket, business_id: str):
+    async def connect(self, websocket: WebSocket, business_id: str | UUID):
         logging.info(f"manager_chat.connect: зарегистрировано соединение для agent={business_id}")
 
         await websocket.accept()
@@ -16,14 +17,14 @@ class ConnectionManager:
         self.active_connections[business_id].append(websocket)
         logging.info(f"Подключено WebSocket для business_id: {business_id}")
 
-    def disconnect(self, websocket: WebSocket, business_id: str):
+    def disconnect(self, websocket: WebSocket, business_id: str | UUID):
         if business_id in self.active_connections:
             self.active_connections[business_id].remove(websocket)
             if not self.active_connections[business_id]:
                 del self.active_connections[business_id]
         logging.info(f"Отключено WebSocket для business_id: {business_id}")
 
-    async def send_personal_message(self, message: dict, business_id: str):
+    async def send_personal_message(self, message: dict, business_id: str | UUID):
         if business_id in self.active_connections:
             for connection in self.active_connections[business_id]:
                 await connection.send_json(message)

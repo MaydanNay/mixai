@@ -201,7 +201,11 @@ async def db_history(
                 "created_at": created_at
             }
         }
-        await manager_chat.send_personal_message(message_data, business_id)
+        logging.info(f"[new_message] business_id = {business_id}")
+        try:
+            await manager_chat.send_personal_message(message_data, business_id)
+        except Exception:
+            logging.exception("Ошибка при отправке подтверждения агенту")
     except Exception as bg_task_err:
         logging.error(f"[db_history] {bg_task_err}")
 
