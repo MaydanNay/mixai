@@ -28,7 +28,8 @@ if not all([INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI]):
 state_store = {}
 
 async def get_long_lived_token(access_token: str):
-    """Получение долгосрочного токена на основе короткоживущего токена."""
+    """Получение долгосрочного токена на основе короткоживущего токена.
+    """
     url = "https://graph.instagram.com/access_token"
     params = {
         "grant_type": "ig_exchange_token",
@@ -118,8 +119,8 @@ def auth_instagram(private_router: APIRouter):
 
         # Получаем информацию о профиле пользователя Instagram
         profile_info = await get_instagram_profile(access_token, auth_instagram_id)
-        logger.info(f"\n\n[Auth Instagram] auth_instagram_id: {json.dumps(auth_instagram_id, indent=4, ensure_ascii=False)}")
-        logger.info(f"[get_instagram_profile] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
+        # logger.info(f"\n\n[Auth Instagram] auth_instagram_id: {json.dumps(auth_instagram_id, indent=4, ensure_ascii=False)}")
+        # logger.info(f"[get_instagram_profile] profile_info: {json.dumps(profile_info, indent=4, ensure_ascii=False)}\n\n")
 
         business_name = profile_info.get("username")
 
@@ -131,8 +132,6 @@ def auth_instagram(private_router: APIRouter):
         """, params=(business_id,))
         agent_id = rows[0]["agent_id"]
         agent_name = rows[0]["agent_name"]
-        if not agent_id:
-            return RedirectResponse(url="/business/login", status_code=303)
 
         # Сохраняем долгосрочный токен в БД
         await save_instagram_token(business_id, business_name, agent_id, agent_name, auth_instagram_id, access_token, expires_in)

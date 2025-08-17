@@ -84,12 +84,12 @@ class QueriesBotDatabase:
         try:
             await self.db.execute_query('''
                 INSERT INTO bots.agent_configs (
-                    business_id, agent_id, agent_name, agent_service)
-                VALUES ($1, $2, $3, $4)
+                    business_id, agent_id, agent_name, agent_service
+                ) VALUES ($1, $2, $3, $4)
                 ON CONFLICT (agent_id) 
-                DO UPDATE SET
-                    agent_name = EXCLUDED.agent_name,
-                    agent_service = EXCLUDED.agent_service;
+                DO UPDATE 
+                    SET agent_name = EXCLUDED.agent_name,
+                        agent_service = EXCLUDED.agent_service;
             ''', params=(business_id, agent_id, agent_name, agent_service))
             logging.debug(f"Запись в bots для agent_id={agent_id} успешно добавлена/обновлена")
         except Exception as e:
