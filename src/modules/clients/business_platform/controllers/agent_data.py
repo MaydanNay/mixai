@@ -183,11 +183,11 @@ def agent_data(business_router: APIRouter, templates: Jinja2Templates):
 
         await db_conn.execute_query("""
             INSERT INTO bots.agent_configs (
-                business_id, agent_id, agent_business_data)
-            VALUES ($1, $2, $3::jsonb)
+                business_id, agent_id, agent_business_data
+            ) VALUES ($1, $2, $3::jsonb)
             ON CONFLICT ON CONSTRAINT agent_configs_business_agent_key
-            DO UPDATE SET 
-                agent_business_data = EXCLUDED.agent_business_data;
+            DO UPDATE 
+                SET agent_business_data = EXCLUDED.agent_business_data;
         """, params=(business_id, agent_id, agent_business_data), fetch=False)
 
         return RedirectResponse(url="/business/agent/knowledge", status_code=303)
