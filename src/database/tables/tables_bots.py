@@ -1,4 +1,3 @@
-# Создание таблицы agent_instructions
 CREATE_agent_instructions_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_instructions(
         agent_id UUID NOT NULL,
@@ -24,16 +23,13 @@ CREATE_agent_instructions_TABLE = '''
             REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
-# Дополнительный индекс для быстрого поиска инструкций по business_id
 CREATE_agent_instructions_INDEX = """
     CREATE INDEX IF NOT EXISTS idx_agent_instructions_business_id
         ON bots.agent_instructions(business_id);
 """
-# Удаляем старую версию функции, если есть
 DROP_update_agent_instructions_updated_at_FUNCTION = """
     DROP FUNCTION IF EXISTS bots.update_agent_instructions_updated_at() CASCADE;
 """
-# Создаем новую функцию-триггер
 CREATE_update_agent_instructions_updated_at_FUNCTION ="""
     CREATE OR REPLACE FUNCTION bots.update_agent_instructions_updated_at()
         RETURNS trigger
@@ -54,7 +50,6 @@ CREATE_trg_agent_instructions_before_update_TRIGGER = """
         EXECUTE FUNCTION bots.update_agent_instructions_updated_at();
 """
 
-# Создание таблицы agent_configs
 CREATE_agent_configs_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_configs(
         business_id UUID NOT NULL,
@@ -96,12 +91,10 @@ CREATE_agent_configs_TABLE = '''
         CONSTRAINT agent_configs_business_agent_key UNIQUE (business_id, agent_id)
     );
 '''
-# Индексы: не-unique индекс для быстрого поиска по business_id (и по паре если нужно)
 CREATE_agent_configs_INDEX = """
     CREATE INDEX IF NOT EXISTS idx_agent_configs_business_id
         ON bots.agent_configs(business_id);
 """
-# Индекс по паре business_id + agent_id для сортировки/поиска
 CREATE_agent_configs_COMPOSITE_INDEX = """
     CREATE INDEX IF NOT EXISTS idx_agent_configs_business_agent
         ON bots.agent_configs(business_id, agent_id);
@@ -124,9 +117,8 @@ CREATE_subagent_configs_TABLE = """
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     );
-    """
+"""
 
-# Создание таблицы contacts
 CREATE_contacts_TABLE = '''
     CREATE TABLE IF NOT EXISTS chats.contacts(
         user_id UUID,
@@ -145,7 +137,6 @@ CREATE_contacts_TABLE = '''
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     );
 '''
-# Создание таблицы contact_messages
 CREATE_contact_messages_TABLE = '''
     CREATE TABLE IF NOT EXISTS chats.contact_messages(
         user_id UUID,

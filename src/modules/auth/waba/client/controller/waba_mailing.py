@@ -290,7 +290,7 @@ async def get_bot_customer_messages(business_id: str, agent_id: str, customer_id
             FROM bots.bot_customer_messages
             WHERE business_id = $1 AND agent_id = $2 AND customer_id = $3
             ORDER BY created_at DESC
-            LIMIT 1
+                LIMIT 1
         ''', params=(business_id, agent_id, customer_id,), fetch=True)
         return [dict(row) for row in rows] or []
     except Exception as e:
@@ -492,10 +492,9 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
 
                 # вставляем бизнес-сообщение и сразу возвращаем created_at
                 row = await db_conn.execute_query('''
-                    INSERT INTO bots.bot_customer_messages
-                        (business_id, agent_id, service, customer_id, business_response)
-                    VALUES 
-                        ($1, $2, $3, $4, $5::jsonb)
+                    INSERT INTO bots.bot_customer_messages (
+                        business_id, agent_id, service, customer_id, business_response
+                    ) VALUES ($1, $2, $3, $4, $5::jsonb)
                     RETURNING created_at
                 ''', params=(
                     business_id, agent_id, service, rcp_stripped, json.dumps(biz, ensure_ascii=False)

@@ -26,18 +26,24 @@ async def a(business_id):
                 FROM (
                     SELECT 'customer' as role, customer_message as message, created_at
                     FROM bots.bot_customer_messages bcm
-                    WHERE bcm.customer_id = bc.customer_id AND bcm.business_id = bc.business_id AND bcm.customer_message IS NOT NULL
+                    WHERE bcm.customer_id = bc.customer_id 
+                        AND bcm.business_id = bc.business_id 
+                        AND bcm.customer_message IS NOT NULL
                     UNION ALL
                     SELECT 'assistant' as role, assistant_response as message, created_at
                     FROM bots.bot_customer_messages bcm
-                    WHERE bcm.customer_id = bc.customer_id AND bcm.business_id = bc.business_id AND bcm.assistant_response IS NOT NULL
+                    WHERE bcm.customer_id = bc.customer_id 
+                        AND bcm.business_id = bc.business_id 
+                        AND bcm.assistant_response IS NOT NULL
                     UNION ALL
                     SELECT 'business' as role, business_response as message, created_at
                     FROM bots.bot_customer_messages bcm
-                    WHERE bcm.customer_id = bc.customer_id AND bcm.business_id = bc.business_id AND bcm.business_response IS NOT NULL
+                    WHERE bcm.customer_id = bc.customer_id 
+                        AND bcm.business_id = bc.business_id 
+                        AND bcm.business_response IS NOT NULL
                 ) all_messages
                 ORDER BY created_at DESC
-                LIMIT 1
+                    LIMIT 1
             ) lm ON TRUE
         WHERE bc.business_id = $1::uuid
         ORDER BY lm.created_at DESC
@@ -144,9 +150,9 @@ def chat(mixs_router: APIRouter, templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
-        data = await request.json()
         business_id = str(current_user.get("business_id"))
+
+        data = await request.json()
         customer_id = data.get("customer_id")
         if not customer_id:
             return {"status": "error", "message": "Missing customer_id"}
@@ -198,14 +204,14 @@ def chat(mixs_router: APIRouter, templates):
         try:
             await db_conn.execute_query('''
                 INSERT INTO bots.bot_customers (
-                    business_id, agent_id, customer_id, manual_response, manual_response_expires_at)
-                VALUES ($1, $2, $3, $4, $5)
+                    business_id, agent_id, customer_id, manual_response, manual_response_expires_at
+                ) VALUES ($1, $2, $3, $4, $5)
                 ON CONFLICT (business_id, customer_id)
-                DO UPDATE SET
-                    agent_id = EXCLUDED.agent_id,
-                    manual_response = EXCLUDED.manual_response, 
-                    manual_response_expires_at = EXCLUDED.manual_response_expires_at,
-                    updated_at = CURRENT_TIMESTAMP
+                DO UPDATE 
+                    SET agent_id = EXCLUDED.agent_id,
+                        manual_response = EXCLUDED.manual_response, 
+                        manual_response_expires_at = EXCLUDED.manual_response_expires_at,
+                        updated_at = CURRENT_TIMESTAMP
             ''', params=(business_id, agent_id, customer_id, manual_response, expires_at_dt))
         except Exception:
             logging.exception("[set_manual_response] failed to upsert bot_customers")
@@ -223,7 +229,6 @@ def chat(mixs_router: APIRouter, templates):
         if current_user is None:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-
         business_id = str(current_user.get("business_id"))
     
         history = []
@@ -294,11 +299,10 @@ def chat(mixs_router: APIRouter, templates):
             if "instagram" in s:
                 return ["instagram"]
             if "whatsapp" in s or "waba" in s or "wa" in s:
-                # попробуем несколько вариантов, которые могут храниться в agent_channels
                 return ["whatsapp", "waba", "whatsapp_business_account"]
             if "telegram" in s:
                 return ["telegram"]
-            # fallback — попробуем сам service строкой
+            
             return [svc]
         
         agent_id = None
@@ -310,7 +314,7 @@ def chat(mixs_router: APIRouter, templates):
                     SELECT agent_id, agent_active
                     FROM bots.agent_configs
                     WHERE business_id = $1 AND agent_channels @> $2::jsonb
-                    LIMIT 1
+                        LIMIT 1
                 """, params=(business_id, json.dumps([ch])), fetch=True)
             except Exception:
                 logging.exception("Error while selecting agent for business=%s channel_candidate=%s", business_id, ch)
@@ -323,7 +327,7 @@ def chat(mixs_router: APIRouter, templates):
                 break
 
         # --- 3) Если нет активного агента, ставим manual_response = True ---
-        manual_mode_flag = not agent_active  # True если нет активного агента
+        manual_mode_flag = not agent_active
 
         # --- 4) Upsert записи в bots.bot_customers чтобы UI/другие endpoint-ы видели состояние ---
         try:
@@ -331,7 +335,7 @@ def chat(mixs_router: APIRouter, templates):
                 INSERT INTO bots.bot_customers (
                     business_id, agent_id, service, customer_id,
                     manual_response, manual_response_expires_at, updated_at, created_at
-                ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                ) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 ON CONFLICT (business_id, customer_id)
                 DO UPDATE 
                     SET agent_id = EXCLUDED.agent_id,
