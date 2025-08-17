@@ -8,6 +8,7 @@ class ConnectionManager:
     def __init__(self):
         self.active_connections: Dict[str, List[WebSocket]] = {}
 
+
     async def connect(self, websocket: WebSocket, business_id: str | UUID):
         business_key = str(business_id)
         logging.info(f"manager_chat.connect: зарегистрировано соединение для agent={business_id}")
@@ -18,6 +19,7 @@ class ConnectionManager:
         self.active_connections[business_key].append(websocket)
         logging.info(f"Подключено WebSocket для business_id: {business_key}")
 
+
     def disconnect(self, websocket: WebSocket, business_id: str | UUID):
         business_key = str(business_id)
         if business_key in self.active_connections:
@@ -25,6 +27,7 @@ class ConnectionManager:
             if not self.active_connections[business_key]:
                 del self.active_connections[business_key]
         logging.info(f"Отключено WebSocket для business_id: {business_key}")
+
 
     async def send_personal_message(self, message: dict, business_id: str | UUID):
         business_key = str(business_id)
@@ -37,6 +40,7 @@ class ConnectionManager:
                     logging.exception(f"Ошибка отправки WS на connection для {business_key}: {e}")
         else:
             logging.warning(f"Нет активных соединений для business_id: {business_key}")
+
 manager_chat = ConnectionManager()
 
 

@@ -301,14 +301,14 @@ class Dispatch():
                     # Отправляем в чат через WebSocket
                     message_data = {
                         "type": "ai_response",
-                        "customer_id": customer_id,
+                        "customer_id": str(customer_id),
                         "message": {
                             "role": "assistant",
                             "text_response": assistant_message["text_response"],
                             "attachments": attachments
                         }
                     }
-                    await manager_chat.send_personal_message(message_data, self.agent_id)
+                    await manager_chat.send_personal_message(message_data, self.business_id)
 
                     # Сохраняем в БД
                     await insert_bot_customers(
