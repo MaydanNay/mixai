@@ -157,10 +157,25 @@ def chat(mixs_router: APIRouter, templates):
         if not customer_id:
             return {"status": "error", "message": "Missing customer_id"}
         
-        channel = data.get('channel')
+        # Нормализация канала связи
+        raw_channel = (data.get('channel') or '').strip().lower()
+        if 'instagram' in raw_channel:
+            channel = 'instagram'
+        elif 'telegram' in raw_channel:
+            channel = 'telegram'
+        elif 'waba' in raw_channel or 'whatsapp_business_account' in raw_channel: 
+            channel = 'waba'
+        elif 'whatsapp':
+            channel = 'whatsapp'
+        else:
+            channel = raw_channel
+        logging.info("[set_manual_response] raw_channel=%s normalized_channel=%s business=%s customer=%s requested_manual=%s",
+            raw_channel, channel, business_id, customer_id, manual_response)
+
+
+        # Ручной режим
         manual_response = data.get("manual_response", True)
         expires_at = data.get("expires_at")
-        
         if manual_response:
             if expires_at is not None:
                 if not isinstance(expires_at, (int, float)):
@@ -177,7 +192,9 @@ def chat(mixs_router: APIRouter, templates):
                 SELECT agent_id, agent_name, agent_active
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_channels @> $2::jsonb
-                LIMIT 1
+                ORDER BY 
+                    agent_active DESC NULLS LAST
+                    LIMIT 1
             """, params = (business_id, json.dumps([channel])), fetch=True)
             if rows:
                 agent_id = rows[0].get('agent_id')
@@ -219,6 +236,7 @@ def chat(mixs_router: APIRouter, templates):
     
         return JSONResponse({"status": "ok", "expires_at": int(expires_at_dt.timestamp()) if expires_at_dt else None})
     
+
     @mixs_router.get("/business/{service}/{customer_id}/messages")
     async def get_history(
         request: Request,
@@ -236,17 +254,42 @@ def chat(mixs_router: APIRouter, templates):
             SELECT agent_id, customer_id, customer_message, assistant_response, business_response, created_at
             FROM bots.bot_customer_messages
             WHERE business_id = $1 AND customer_id = $2
-            ORDER BY created_at ASC
+            ORDER BY 
+                created_at ASC
         ''', params=(business_id, customer_id), fetch=True)
         if not rows:
-            return {"history": [], "manual_response": False, "expires_at": None}
+            # если нет сообщений, но возможно уже есть запись в bot_customers - прочитаем её
+            try:
+                manual_row = await db_conn.execute_query('''
+                    SELECT manual_response, manual_response_expires_at
+                    FROM bots.bot_customers
+                    WHERE business_id = $1 AND customer_id = $2
+                ''', params=(business_id, customer_id), fetch=True)
+            except Exception:
+                logging.exception("[get_history] manual_response fallback query failed")
+                return {"history": [], "manual_response": False, "expires_at": None}
+
+            if manual_row:
+                manual_response = manual_row[0]["manual_response"]
+                expires_at = manual_row[0]["manual_response_expires_at"]
+                if expires_at:
+                    expires_at = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
+                else:
+                    expires_at = None
+                return {"history": [], "manual_response": bool(manual_response), "expires_at": expires_at}
+            else:
+                # ни сообщений, ни записи - возвращаем пустую историю с manual=False
+                return {"history": [], "manual_response": False, "expires_at": None}
+
         # logging.info(f"[get_history] rows: {rows}")
 
         for row in rows:
+            cm = row["customer_message"]
+            ar = row["assistant_response"]
+            br = row["business_response"]
             created_at = row["created_at"].isoformat()
 
             # Обработка customer_message
-            cm = row["customer_message"]
             if cm:
                 cm_norm = _normalize_raw_message(cm)
                 customer_atts = normalize_attachments(cm_norm.get("attachments") or [])
@@ -262,7 +305,6 @@ def chat(mixs_router: APIRouter, templates):
                     })
 
             # Обработка ответа ассистента
-            ar = row["assistant_response"]
             if ar:
                 ar_norm = _normalize_raw_message(ar)
                 assistant_atts = normalize_attachments(ar_norm.get("attachments") or [])
@@ -278,7 +320,6 @@ def chat(mixs_router: APIRouter, templates):
                     })
             
             # Обработка ответа бизнеса
-            br = row["business_response"]
             if br:
                 br_norm = _normalize_raw_message(br)
                 business_atts = normalize_attachments(br_norm.get("attachments") or [])
@@ -293,7 +334,7 @@ def chat(mixs_router: APIRouter, templates):
                         "created_at": created_at
                     })
 
-        # --- 2) Резолвим channel -> candidate(s) и ищем активного агента ---
+        # Резолвим channel -> candidate(s) и ищем активного агента
         def channel_candidates(svc: str):
             s = (svc or "").lower()
             if "instagram" in s:
@@ -314,6 +355,8 @@ def chat(mixs_router: APIRouter, templates):
                     SELECT agent_id, agent_active
                     FROM bots.agent_configs
                     WHERE business_id = $1 AND agent_channels @> $2::jsonb
+                    ORDER BY 
+                        agent_active DESC NULLS LAST
                         LIMIT 1
                 """, params=(business_id, json.dumps([ch])), fetch=True)
             except Exception:
@@ -326,10 +369,11 @@ def chat(mixs_router: APIRouter, templates):
                 found_channel = ch
                 break
 
-        # --- 3) Если нет активного агента, ставим manual_response = True ---
+        # Если нет активного агента, ставим manual_response = True
         manual_mode_flag = not agent_active
+        service_to_save = found_channel or service or ''
 
-        # --- 4) Upsert записи в bots.bot_customers чтобы UI/другие endpoint-ы видели состояние ---
+        # Upsert записи в bots.bot_customers чтобы UI/другие endpoint-ы видели состояние
         try:
             await db_conn.execute_query('''
                 INSERT INTO bots.bot_customers (
@@ -341,9 +385,9 @@ def chat(mixs_router: APIRouter, templates):
                     SET agent_id = EXCLUDED.agent_id,
                         service = EXCLUDED.service,
                         manual_response = COALESCE(bot_customers.manual_response, EXCLUDED.manual_response),
-                        manual_response_expires_at = COALESCE(EXCLUDED.manual_response_expires_at, bot_customers.manual_response_expires_at),
+                        manual_response_expires_at = COALESCE(bot_customers.manual_response_expires_at, EXCLUDED.manual_response_expires_at),
                         updated_at = CURRENT_TIMESTAMP
-            ''', params=(business_id, agent_id, service, customer_id, manual_mode_flag, None))
+            ''', params=(business_id, agent_id, service_to_save, customer_id, manual_mode_flag, None))
         except Exception:
             logging.exception("[get_history] failed to upsert bot_customers for business=%s customer=%s", business_id, customer_id)
 
