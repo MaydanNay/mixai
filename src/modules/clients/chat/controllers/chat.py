@@ -327,12 +327,12 @@ def chat(mixs_router: APIRouter, templates):
                     manual_response, manual_response_expires_at, updated_at, created_at
                 ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 ON CONFLICT (business_id, customer_id)
-                DO UPDATE SET
-                    agent_id = EXCLUDED.agent_id,
-                    service = EXCLUDED.service,
-                    manual_response = COALESCE(bot_customers.manual_response, EXCLUDED.manual_response),
-                    manual_response_expires_at = EXCLUDED.manual_response_expires_at,
-                    updated_at = CURRENT_TIMESTAMP
+                DO UPDATE 
+                    SET agent_id = EXCLUDED.agent_id,
+                        service = EXCLUDED.service,
+                        manual_response = COALESCE(bot_customers.manual_response, EXCLUDED.manual_response),
+                        manual_response_expires_at = COALESCE(EXCLUDED.manual_response_expires_at, bot_customers.manual_response_expires_at),
+                        updated_at = CURRENT_TIMESTAMP
             ''', params=(business_id, agent_id, service, customer_id, manual_mode_flag, None))
         except Exception:
             logging.exception("[get_history] failed to upsert bot_customers for business=%s customer=%s", business_id, customer_id)
