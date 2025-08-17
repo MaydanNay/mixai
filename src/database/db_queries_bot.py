@@ -54,7 +54,7 @@ class QueriesBotDatabase:
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customer_messages (
                     business_id, agent_id, thread_id, customer_id, assistant_response, business_response
-                ) VALUES ($1, $2, $3, #4, $5::jsonb, $6::jsonb);
+                ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb);
             ''', params=(business_id, agent_id, thread_id, customer_id, assistant_response, business_response))
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")

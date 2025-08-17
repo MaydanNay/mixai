@@ -178,8 +178,8 @@ class Dispatch():
         content: str, 
         images: List[str] = None, 
         files: List[str] = None
-    ) -> str:
-        """Отправляет ответ агента пользователю
+    ):
+        """Отправляет ответ AI-агента пользователю
         session_id определяет, какой экземпляр агента использовать.
         """
         # Создаем или получаем агента из кэша
@@ -217,7 +217,6 @@ class Dispatch():
                 AI_INVOKE_TIMEOUTS.inc()
             except Exception:
                 logging.exception("Failed to inc AI_INVOKE_TIMEOUTS")
-
             try:
                 # Отправим пользователю дружелюбный fallback
                 fallback_text = "Извините, временные проблемы с ассистентом - попробуйте чуть позже."
@@ -230,7 +229,6 @@ class Dispatch():
                     )
             except Exception:
                 logging.exception("Failed to send fallback message after timeout")
-
             raise
         except Exception as e:
             logging.exception("Error invoking agent for customer %s: %s", customer_id, e)
@@ -239,9 +237,11 @@ class Dispatch():
         if not assistant_response:
             raise RuntimeError("Ответ ассистента не получен.")
         
+        # Обработка ответа AI-агента
         assistant_messages = await assistant_response_handler.process_and_split_block_response(assistant_response, max_length=999)
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
+        # Отправка с попытками
         MAX_RETRIES = 3
         for assistant_message in assistant_messages:
             retries = 0
@@ -260,41 +260,40 @@ class Dispatch():
                             images.append(assistant_message["image_response"])
                         if image_request:
                             images.append(image_request)
-
                         await send_message_user(
-                            access_token=self.access_token, 
-                            user_id=customer_id, 
-                            assistant_text=assistant_message["text_response"], 
-                            assistant_images=images
+                            access_token = self.access_token, 
+                            user_id = customer_id, 
+                            assistant_text = assistant_message["text_response"], 
+                            assistant_images = images
                             # assistant_message.get("image_response") or image_request
                         )
                     elif self.channel == "whatsapp_business_account":
                         if media_url:
                             await send_whatsapp_message(
-                                access_token=self.access_token,
-                                phone_number_id=self.phone_number_id,
-                                recipient=customer_id,
-                                image_url=media_url,
-                                caption=assistant_message["text_response"]
+                                access_token = self.access_token,
+                                phone_number_id = self.phone_number_id,
+                                recipient = customer_id,
+                                image_url = media_url,
+                                caption = assistant_message["text_response"]
                             )
                         else:
                             await send_whatsapp_message(
-                                access_token=self.access_token,
-                                phone_number_id=self.phone_number_id,
-                                recipient=customer_id,
-                                text=assistant_message["text_response"]
+                                access_token = self.access_token,
+                                phone_number_id = self.phone_number_id,
+                                recipient = customer_id,
+                                text = assistant_message["text_response"]
                             )
                     elif self.channel == "ws":
                         try:
                             await self.manager.send_agent_message(
-                                access_token=self.access_token, 
-                                customer_id=customer_id, 
-                                assistant_text=assistant_message["text_response"], 
-                                assistant_image=assistant_message.get("image_response") or image_request
+                                access_token = self.access_token, 
+                                customer_id = customer_id, 
+                                assistant_text = assistant_message["text_response"], 
+                                assistant_image = assistant_message.get("image_response") or image_request
                             )
-                            logging.info(f"=== Сообщение отправлено пользователю ===")
                         except Exception:
                             logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
+                            
                     attachments = []
                     if media_url:
                         attachments.append(media_url)

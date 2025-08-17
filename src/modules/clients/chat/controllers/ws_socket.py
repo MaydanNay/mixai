@@ -28,12 +28,12 @@ async def insert_bot_customers(business_id: str, customer_id: str, business_resp
     try:
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers (
-                business_id, customer_id, business_response)
-            VALUES ($1, $2, $3::jsonb)
+                business_id, customer_id, business_response
+            ) VALUES ($1, $2, $3::jsonb)
             ON CONFLICT (business_id, customer_id) 
-            DO UPDATE SET 
-                business_response = EXCLUDED.business_response,
-                updated_at = CURRENT_TIMESTAMP
+            DO UPDATE 
+                SET business_response = EXCLUDED.business_response,
+                    updated_at = CURRENT_TIMESTAMP
         ''', params=(business_id, customer_id, business_response))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
@@ -42,11 +42,11 @@ async def insert_contacts(user_id: str, contact_id: str, user_response: dict) ->
     try:
         await db_conn.execute_query('''
             INSERT INTO chats.contacts (
-                user_id, contact_id, user_response)
-            VALUES ($1, $2, $3::jsonb)
+                user_id, contact_id, user_response
+            ) VALUES ($1, $2, $3::jsonb)
             ON CONFLICT (user_id, contact_id) 
-            DO UPDATE SET 
-                user_response = EXCLUDED.user_response,
+            DO UPDATE 
+                SET user_response = EXCLUDED.user_response,
                 updated_at = CURRENT_TIMESTAMP
         ''', params=(user_id, contact_id, user_response))
     except Exception as e:
@@ -249,8 +249,8 @@ def ws_socket(ws_router: APIRouter):
                 await insert_contacts(user_id, contact_id, user_response_json)
                 await db_conn.execute_query('''
                     INSERT INTO chats.contact_messages (
-                        user_id, contact_id, user_response)
-                    VALUES ($1, $2, $3::jsonb)
+                        user_id, contact_id, user_response
+                    ) VALUES ($1, $2, $3::jsonb)
                 ''', params=(user_id, contact_id, user_response_json))
                 
                 rows = await db_conn.execute_query('''
