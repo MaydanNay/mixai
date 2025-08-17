@@ -170,8 +170,23 @@ def chat(mixs_router: APIRouter, templates):
         else:
             expires_at_dt = None
 
-        # Нормализация канала связи
+        # Определяем канал связи
         raw_channel = (data.get('channel') or '').strip().lower()
+        if not raw_channel:
+            try:
+                fallback_row = await db_conn.execute_query("""
+                    SELECT service
+                    FROM bots.bot_customers
+                    WHERE business_id = $1 AND customer_id = $2
+                        LIMIT 1
+                """, params=(business_id, customer_id), fetch=True)
+                if fallback_row and fallback_row[0].get('service'):
+                    raw_channel = str(fallback_row[0].get('service')).strip().lower()
+                    logging.info("[set_manual_response] used fallback service from db: %s", raw_channel)
+            except Exception:
+                logging.exception("[set_manual_response] fallback service lookup failed")
+
+        # Нормализация канала связи
         if 'instagram' in raw_channel:
             channel = 'instagram'
         elif 'telegram' in raw_channel:
@@ -278,7 +293,6 @@ def chat(mixs_router: APIRouter, templates):
                     expires_at = None
                 return {"history": [], "manual_response": bool(manual_response), "expires_at": expires_at}
             else:
-                # ни сообщений, ни записи - возвращаем пустую историю с manual=False
                 return {"history": [], "manual_response": False, "expires_at": None}
 
         # logging.info(f"[get_history] rows: {rows}")
