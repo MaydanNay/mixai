@@ -223,7 +223,7 @@ CREATE_bot_customer_messages_TABLE = '''
     );
 '''
 CREATE_bot_customer_messages_UNIQUE_INDEX = '''
-    CREATE UNIQUE INDEX IF NOT EXISTS bot_customer_messages_business_customer_unique
+    CREATE INDEX IF NOT EXISTS idx_bot_customer_messages_business_customer
         ON bots.bot_customer_messages (business_id, customer_id);
 '''
 
