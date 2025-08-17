@@ -178,7 +178,7 @@ def chat(mixs_router: APIRouter, templates):
             channel = 'telegram'
         elif 'waba' in raw_channel or 'whatsapp_business_account' in raw_channel: 
             channel = 'waba'
-        elif 'whatsapp':
+        elif 'whatsapp' in raw_channel:
             channel = 'whatsapp'
         else:
             channel = raw_channel
