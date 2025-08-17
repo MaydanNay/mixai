@@ -73,7 +73,7 @@ async def insert_bot_customers(
             INSERT INTO bots.bot_customers(
                 business_id, business_name, agent_id, agent_name, service, access_token, phone_id, thread_id, customer_id, customer_name, customer_avatar, customer_message
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-            ON CONFLICT ON CONSTRAINT bot_customers_agent_thread_unique
+            ON CONFLICT (business_id, thread_id)
             DO UPDATE 
                 SET agent_name = EXCLUDED.agent_name,
                     customer_name = EXCLUDED.customer_name,

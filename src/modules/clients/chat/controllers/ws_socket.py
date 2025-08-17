@@ -109,8 +109,8 @@ def ws_socket(ws_router: APIRouter):
                     await insert_bot_customers(business_id, customer_id, business_response_json)
                     await db_conn.execute_query('''
                         INSERT INTO bots.bot_customer_messages (
-                            business_id, customer_id, business_response)
-                        VALUES ($1, $2, $3::jsonb)
+                            business_id, customer_id, business_response
+                        ) VALUES ($1, $2, $3::jsonb)
                     ''', params=(business_id, customer_id, business_response_json))
                 except Exception:
                     logging.exception("Ошибка записи business_response в БД")
@@ -390,11 +390,11 @@ def ws_socket(ws_router: APIRouter):
                 try:
                     # Сохраняем сообщение пользователя в БД
                     await insert_bot_customer_messages(
-                        business_id=business_id,
-                        agent_id=agent_id,
-                        service="ws",
-                        customer_id=business_id,
-                        customer_message={"role": "user", "content": user_msg, "attachments": attachments},
+                        business_id = business_id,
+                        agent_id = agent_id,
+                        service = "ws",
+                        customer_id = business_id,
+                        customer_message = {"role": "user", "content": user_msg, "attachments": attachments},
                     )
                 except Exception:
                     logging.exception("Ошибка сохранения сообщения в историю")

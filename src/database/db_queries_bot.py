@@ -19,10 +19,9 @@ class QueriesBotDatabase:
             
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customers(
-                    business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message)
-                VALUES 
-                    ($1, $2, $3, $4, $5, $6, $7, $8)
-                ON CONFLICT (agent_id, customer_id) DO NOTHING;
+                    business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                ON CONFLICT (business_id, thread_id);
             ''', params=(business_id, agent_id, service, access_token, customer_id, customer_name, customer_avatar, customer_message_json))
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")

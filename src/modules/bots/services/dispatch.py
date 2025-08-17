@@ -32,7 +32,7 @@ async def insert_bot_customers(
             INSERT INTO bots.bot_customers(
                 business_id, agent_id, thread_id, customer_id, assistant_response
             ) VALUES ($1, $2, $3, $4, $5::jsonb)
-            ON CONFLICT ON CONSTRAINT bot_customers_agent_thread_unique
+            ON CONFLICT (business_id, thread_id)
             DO UPDATE
                 SET assistant_response = EXCLUDED.assistant_response,
                     updated_at = CURRENT_TIMESTAMP
@@ -54,7 +54,7 @@ class Dispatch():
         crm: str = None, 
         max_agents: int = 1000,
         cleanup_interval: int = 1800
-    ) -> None:
+    ):
         self.business_id = business_id
         self.agent_id = agent_id
         self.access_token = access_token

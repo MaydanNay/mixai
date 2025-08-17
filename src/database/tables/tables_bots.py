@@ -226,7 +226,6 @@ CREATE_bot_customer_messages_UNIQUE_INDEX = '''
     CREATE INDEX IF NOT EXISTS idx_bot_customer_messages_business_customer
         ON bots.bot_customer_messages (business_id, customer_id);
 '''
-
 CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER = '''
     CREATE OR REPLACE FUNCTION bots.bot_customer_messages_duplicate()
         RETURNS trigger
@@ -280,7 +279,7 @@ async def setup_tables_bots(db_conn):
     await db_conn.execute_query(CREATE_bot_customers_TABLE)
     await db_conn.execute_query(CREATE_bot_customers_INDEX)
     await db_conn.execute_query('''
-        CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_agent_thread_unique
+        CREATE UNIQUE INDEX IF NOT EXISTS bot_customers_thread_unique
             ON bots.bot_customers(business_id, thread_id);
     ''')
 
