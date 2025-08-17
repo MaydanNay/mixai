@@ -279,6 +279,7 @@ def ws_socket(ws_router: APIRouter):
         finally:
             manager_chat.disconnect(websocket, user_id)
 
+
     @ws_router.websocket("/ws/agent")
     async def websocket_chat(websocket: WebSocket, current_user: dict = Depends(get_current_entity)):
         if not current_user:
