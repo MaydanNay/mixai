@@ -245,10 +245,11 @@ def chat(mixs_router: APIRouter, templates):
             if cm:
                 cm_norm = _normalize_raw_message(cm)
                 customer_atts = normalize_attachments(cm_norm.get("attachments"))
+                text_resp = (cm_norm.get("content") or "").strip()
                 history.append({
                     "role": "customer", 
                     "message": {
-                        "text_response": cm_norm.get("content", ""),
+                        "text_response": text_resp,
                         "attachments": customer_atts
                     }, 
                     "created_at": created_at
@@ -259,10 +260,11 @@ def chat(mixs_router: APIRouter, templates):
             if ar:
                 ar_norm = _normalize_raw_message(ar)
                 assistant_atts = normalize_attachments(ar_norm.get("attachments"))
+                text_resp = (ar_norm.get("content") or "").strip()
                 history.append({
                     "role": "assistant", 
                     "message": {
-                        "text_response": ar_norm.get("content", ""),
+                        "text_response": text_resp,
                         "attachments": assistant_atts
                     }, 
                     "created_at": created_at
@@ -273,10 +275,11 @@ def chat(mixs_router: APIRouter, templates):
             if br:
                 br_norm = _normalize_raw_message(br)
                 business_atts = normalize_attachments(br_norm.get("attachments"))
+                text_resp = (br_norm.get("content") or "").strip(),
                 history.append({
                     "role": "business", 
                     "message": {
-                        "text_response": br_norm.get("content", ""),
+                        "text_response": text_resp,
                         "attachments": business_atts
                     }, 
                     "created_at": created_at

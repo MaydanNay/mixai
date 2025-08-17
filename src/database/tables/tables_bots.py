@@ -222,6 +222,11 @@ CREATE_bot_customer_messages_TABLE = '''
             REFERENCES role.businesses(business_id) ON DELETE CASCADE
     );
 '''
+CREATE_bot_customer_messages_UNIQUE_INDEX = '''
+    CREATE UNIQUE INDEX IF NOT EXISTS bot_customer_messages_business_customer_unique
+        ON bots.bot_customer_messages (business_id, customer_id);
+'''
+
 CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER = '''
     CREATE OR REPLACE FUNCTION bots.bot_customer_messages_duplicate()
         RETURNS trigger
@@ -280,13 +285,10 @@ async def setup_tables_bots(db_conn):
     ''')
 
     await db_conn.execute_query(CREATE_bot_customer_messages_TABLE)
+    await db_conn.execute_query(CREATE_bot_customer_messages_UNIQUE_INDEX)
     await db_conn.execute_query(CREATE_bot_customer_messages_FUNCTION_AND_TRIGGER)
     await db_conn.execute_query(DROP_bot_customer_messages_TRIGGER)
     await db_conn.execute_query(CREATE_bot_customer_messages_TRIGGER)
-    await db_conn.execute_query('''
-        CREATE INDEX IF NOT EXISTS idx_bot_customer_messages_business_customer
-            ON bots.bot_customer_messages (business_id, customer_id);
-    ''')
     
     # 7) Остальные таблицы (контакты и т.д.)
     await db_conn.execute_query(CREATE_contacts_TABLE)
