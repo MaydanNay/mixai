@@ -113,13 +113,13 @@ class QueriesBotDatabase:
                     telegram_personal_chat_id,
                     telegram_group_id,
                     telegram_channel_id
-                )
-                VALUES ($1, $2, $3, $4, $5)
-                ON CONFLICT (agent_id) DO UPDATE SET
-                    telegram_token = EXCLUDED.telegram_token,
-                    telegram_personal_chat_id = EXCLUDED.telegram_personal_chat_id,
-                    telegram_group_id = EXCLUDED.telegram_group_id,
-                    telegram_channel_id = EXCLUDED.telegram_channel_id;
+                ) VALUES ($1, $2, $3, $4, $5)
+                ON CONFLICT (agent_id) 
+                DO UPDATE 
+                    SET telegram_token = EXCLUDED.telegram_token,
+                        telegram_personal_chat_id = EXCLUDED.telegram_personal_chat_id,
+                        telegram_group_id = EXCLUDED.telegram_group_id,
+                        telegram_channel_id = EXCLUDED.telegram_channel_id;
             """, params=(agent_id, telegram_token, telegram_personal_chat_id, telegram_group_id, telegram_channel_id),
             fetch=False)
             logging.debug(f"Данные для agent_id {agent_id} успешно вставлены/обновлены в bot_telegram.")
