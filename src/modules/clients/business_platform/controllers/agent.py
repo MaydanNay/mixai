@@ -412,15 +412,15 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         # Проверяем принадлежность агента компании и текущий статус
         row = await db_conn.execute_query("""
-            SELECT agent_active 
+            SELECT agent_active, agent_channels
             FROM bots.agent_configs
             WHERE business_id = $1 AND agent_id = $2
-        """, params=(business_id, agent_id,), fetch=True)
+        """, params=(business_id, agent_id), fetch=True)
         if not row:
             raise HTTPException(status_code=404, detail="Agent not found")
 
-        current = row[0].get("agent_active", False)
-        new_val = not bool(current)
+        current = bool(row[0].get("agent_active", False))
+        new_val = not current
 
         try:
             # Нормализация каналов агента (вытаскиваем agent_channels прямо из строки)
@@ -434,25 +434,55 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         # Преобразуем каждый канал в список кандидатов service
         service_candidates = []
+        svc_to_channels = {}
         for c in ch:
             for cand in _service_candidates_for_channel(c):
                 if cand not in service_candidates:
                     service_candidates.append(cand)
+                svc_to_channels.setdefault(cand, set()).add(c)
 
         try:
-            for svc in service_candidates:
-                # используем ILIKE для гибкого совпадения (если у вас service записан немного иначе)
-                if new_val:
+            if new_val:
+                # включаем агента - переводим чаты по соответствующим сервисам в агентский режим
+                for svc in service_candidates:
                     await db_conn.execute_query("""
-                        UPDATE bots.bot_customers
-                        SET manual_response = FALSE, updated_at = CURRENT_TIMESTAMP
-                        WHERE business_id = $1 AND LOWER(service) LIKE $2
+                        UPDATE bots.bot_customers 
+                        SET manual_response = FALSE,
+                            manual_response_expires_at = NULL,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE business_id = $1 AND LOWER(COALESCE(service, '')) LIKE $2
                     """, params=(business_id, f"%{svc.lower()}%"), fetch=False)
-                else:
+            else:
+                # выключаем агента - ставим manual_response = TRUE
+                # НО: делаем это только если НЕТ других активных агентов, поддерживающих тот же канал
+                for svc in service_candidates:
+                    channels_for_svc = list(svc_to_channels.get(svc, []))
+                    # проверим для каждого исходного канала - есть ли другой активный агент, который его поддерживает
+                    other_active_exists = False
+                    for original_channel in channels_for_svc:
+                        rows_other = await db_conn.execute_query("""
+                            SELECT 1 FROM bots.agent_configs
+                            WHERE business_id = $1 
+                                AND agent_active = TRUE 
+                                AND agent_id <> $2
+                                AND agent_channels @> $3::jsonb
+                            LIMIT 1
+                        """, params=(business_id, agent_id, json.dumps([original_channel])), fetch=True)
+                        if rows_other:
+                            other_active_exists = True
+                            break
+
+                    if other_active_exists:
+                        # другой агент поддерживает этот канал - не трогаем чаты для svc
+                        logging.info("Skip setting manual_response=TRUE for service=%s because other active agent found", svc)
+                        continue
+
+                    # нет других активных агентов - безопасно включаем ручной режим для чатов этого сервиса
                     await db_conn.execute_query("""
                         UPDATE bots.bot_customers
-                        SET manual_response = TRUE, updated_at = CURRENT_TIMESTAMP
-                        WHERE business_id = $1 AND LOWER(service) LIKE $2
+                        SET manual_response = TRUE, 
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE business_id = $1 AND LOWER(COALESCE(service, '')) LIKE $2
                     """, params=(business_id, f"%{svc.lower()}%"), fetch=False)
         except Exception:
             logging.exception("Failed to update bot_customers manual_response for business=%s agent=%s", business_id, agent_id)
@@ -460,7 +490,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         # Обновляем статус AI-агента
         await db_conn.execute_query("""
             UPDATE bots.agent_configs 
-                SET agent_active = $3, updated_at = $4
+            SET agent_active = $3, 
+                updated_at = $4
             WHERE business_id = $1 AND agent_id = $2
         """, params=(business_id, agent_id, new_val, datetime.datetime.now(datetime.timezone.utc)), fetch=False)
 
