@@ -191,8 +191,8 @@ async def db_history(
         message_data = {
             "type": "new_message",
             "service": service,
-            "business_id": business_id,
-            "customer_id": customer_id,
+            "business_id": str(business_id),
+            "customer_id": str(customer_id),
             "customer_name": customer_name,
             "message": {
                 "role": "customer",
