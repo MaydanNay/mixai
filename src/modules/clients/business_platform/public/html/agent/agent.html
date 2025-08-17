@@ -504,7 +504,7 @@
             if (!btn || !statusEl) return;
 
             const channelsDisplay = document.getElementById('channels-display');
-            const agentRole = "{{ agent.agent_role|e('js') }}";
+            const agentRole = "{{ agent.agent_role | tojson }}";
 
             // map для дружелюбных названий каналов
             const mapLabel = {
