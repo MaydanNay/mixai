@@ -14,10 +14,9 @@ export function setTimerPrefix(isForever) {
     }
 }
 
-export function enableManualMode(chatId) {
+export function enableManualMode(chatId, service) {
     currentChatId = chatId;
     localCurrentChatService = service || localCurrentChatService || null;
-    console.log("[manualResponse] enableManualMode:", { currentChatId, localCurrentChatService });
 }
 
 async function disableManualMode(updateServer = false) {
