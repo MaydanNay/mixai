@@ -1,7 +1,6 @@
-import { currentChatService } from '/chat/js/chatDialog.js';
-
 let timerInterval = null;
 let currentChatId = null;
+let localCurrentChatService = null; 
 let threadId = null;
 
 export function setTimerPrefix(isForever) {
@@ -17,12 +16,12 @@ export function setTimerPrefix(isForever) {
 
 export function enableManualMode(chatId) {
     currentChatId = chatId;
+    localCurrentChatService = service || localCurrentChatService || null;
 }
 
 async function disableManualMode(updateServer = false) {
     clearInterval(timerInterval);
     timerInterval = null;
-    
     const chatInputContainer = document.querySelector(".chat-input-container");
     const manualResponseBtn = document.getElementById("manual-response-btn");
     const timerDiv = document.getElementById("manual-response-timer");
@@ -37,7 +36,7 @@ async function disableManualMode(updateServer = false) {
                 body: JSON.stringify({
                     customer_id: currentChatId,
                     manual_response: false,
-                    channel: currentChatService
+                    channel: localCurrentChatService
                 })
             });
             const data = await resp.json();
@@ -145,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const body = {
             customer_id: currentChatId,
             manual_response: true,
-            channel: currentChatService
+            channel: localCurrentChatService
         };
         if (selectedMinutes !== null) {
             body.expires_at = Math.floor((Date.now() + selectedMinutes * 60000) / 1000);

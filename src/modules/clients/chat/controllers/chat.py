@@ -183,7 +183,7 @@ def chat(mixs_router: APIRouter, templates):
         else:
             channel = raw_channel
         
-        logging.info("[set_manual_response] raw_channel=%s normalized_channel=%s business=%s customer=%s requested_manual=%s",
+        logging.info("[set_manual_response] raw_channel = %s, normalized_channel = %s, business = %s, customer = %s, requested_manual = %s",
             raw_channel, channel, business_id, customer_id, manual_response)
 
         try:

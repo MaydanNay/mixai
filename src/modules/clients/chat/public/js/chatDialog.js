@@ -131,7 +131,7 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         toggleContainer.classList.remove('hidden');
         return;
     }
-    enableManualMode(currentChatId);
+    enableManualMode(currentChatId, service);
 }
 
 // Функция для очистки истории диалога
