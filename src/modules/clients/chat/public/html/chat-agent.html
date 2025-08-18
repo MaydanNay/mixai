@@ -11,21 +11,72 @@
     <link rel="stylesheet" href="/chat/css/attach.css">
     <link rel="stylesheet" href="/chat/css/gallery.css">
     <style>
-        .clear-history-button {
-            background: none;
-            border: none;
-            font-size: 18px;
-            cursor: pointer;
-            margin-right: 8px;
-            color: #C0C0C0;
-        }
-        .clear-history-button:hover {
-            color: #FFF;
-        }
         .drag-over {
             border: 2px dashed #fff;
             background: rgba(255,255,255,0.1);
         }
+
+
+
+
+        .chat-menu-button {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            position: absolute;
+            right: 15px;
+            color: #9e9e9e;
+        }
+        .chat-menu {
+            position: absolute;
+            top: 50px;
+            right: 10px;
+            background: #202020;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            overflow: hidden;
+            min-width: 120px;
+            max-width: 160px;
+        }
+        .chat-menu.hidden {
+            display: none;
+        }
+        .chat-menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 10px 12px;
+            background: none;
+            border: none;
+            text-align: left;
+            font-size: 14px;
+            color: #949494;
+            cursor: pointer;
+            width: 100%;
+            box-sizing: border-box;
+            border-bottom: 1px solid #333;
+        }
+        .chat-menu-item:last-child {
+            border-bottom: none;
+        }
+        .chat-menu-item:hover {
+            background: #292929;
+        }
+        .chat-menu-item img {
+            width: 15px;
+            height: 15px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .chat-menu-item#deleteChatOption {
+            color: #953636;
+        }
+
     </style>
 {% endblock %}
 
