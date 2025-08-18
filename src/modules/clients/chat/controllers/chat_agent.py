@@ -77,7 +77,7 @@ def chat_agent(mixs_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        agent_name = str(current_user.get("agent_name"))
+        agent_name = ""
         
         return templates.TemplateResponse("chat-agent.html", {
             "request": request, "business_id": business_id, "agent_name": agent_name
@@ -119,12 +119,12 @@ def chat_agent(mixs_router: APIRouter, templates):
                 created_at DESC
             LIMIT 1
         ''', params=(business_id, agent_id), fetch=True)
-        if rows_thread and rows_thread[0].get("thread_id"):
+        if rows_thread:
             thread_id = str(rows_thread[0]["thread_id"])
 
         # Читаем историю из БД
         messages = []
-        rows = await get_bot_customer_messages(business_id, agent_id, thread_id,)
+        rows = await get_bot_customer_messages(business_id, agent_id, thread_id)
         for r in rows:
             created_dt = None
             created_at_raw = r.get("created_at")

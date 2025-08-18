@@ -372,10 +372,7 @@ def ws_socket(ws_router: APIRouter):
                     user_msg = raw_message.get("text_response") or raw_message.get("content") or raw_message.get("text") or ""
                     attachments = raw_message.get("attachments") or []
                 elif isinstance(raw_message, str):
-                    user_msg = raw_message
-                    attachments = []
-                else:
-                    user_msg = ""
+                    user_msg = raw_message or ""
                     attachments = []
                 if not user_msg and not attachments:
                     continue

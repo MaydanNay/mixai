@@ -54,14 +54,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     // 1) подтягиваем историю
     try {
-        const url = `/chat/history/${customerId}` + (agentId ? `?agent_id=${encodeURIComponent(agentId)}` : '');
+        const url = `/chat/history/${agentId}` + (agentId ? `?agent_id=${encodeURIComponent(agentId)}` : '');
         const res = await fetch(url);
         if (res.ok) {
             const history = await res.json();
             const chatMessages = document.getElementById("chat-messages");
             history.forEach(msg => {
-                // Ожидаемый формат элемента истории: { content/text_response, role, created_at, attachments? }
-                // Если у вас поле content - нормализуем в text_response
                 const messageObj = {};
                 if (msg.text_response) messageObj.text_response = msg.text_response;
                 else if (msg.content) messageObj.text_response = msg.content;
