@@ -120,15 +120,14 @@ async def process_insta_event(data: dict[str, Any]):
                         SELECT thread_id
                         FROM bots.bot_customers
                         WHERE business_id = $1 AND customer_id = $2
-                        ORDER BY created_at DESC
-                        LIMIT 1
+                        ORDER BY 
+                            created_at DESC
+                            LIMIT 1
                     ''', params=(business_id, sender_id), fetch=True)
                     if rows_thread and rows_thread[0].get("thread_id"):
                         thread_id = str(rows_thread[0]["thread_id"])
                     else:
                         thread_id = str(uuid.uuid4())
-
-                    logging.info(f" === business_id {business_id} === ")
 
                     # Сохраняем данные в БД
                     asyncio.create_task(db_history(

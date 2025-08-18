@@ -509,7 +509,7 @@
                 console.warn('toggle-agent: status element not found (id="agent-status")');
             }
 
-            const agentName = "{{ agent.agent_name | escapejs }}";
+            const agentName = "{{ agent.agent_name | tojson | safe }}";
 
             async function doToggle(e){
                 e.preventDefault();
