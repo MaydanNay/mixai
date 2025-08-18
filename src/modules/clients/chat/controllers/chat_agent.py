@@ -72,12 +72,28 @@ def _append(field, default_role, r, created_dt, created_at_raw, messages):
 
 def chat_agent(mixs_router: APIRouter, templates):
     @mixs_router.get("/chat")
-    async def chat_get(request: Request, current_user: dict = Depends(get_current_entity)):
+    async def chat_get(
+        request: Request,
+        agent_id: str,
+        current_user: dict = Depends(get_current_entity)
+    ):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        agent_name = ""
+        agent_name = "Нету"
+
+        # если пришёл agent_id - проверяем право владения
+        if agent_id:
+            rows = await db_conn.execute_query("""
+                SELECT agent_id, agent_name
+                FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, agent_id), fetch=True)
+            if rows:
+                agent_id = str(rows[0]["agent_id"])
+                agent_name = rows[0]["agent_name"]
+                raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
         
         return templates.TemplateResponse("chat-agent.html", {
             "request": request, "business_id": business_id, "agent_name": agent_name
@@ -97,12 +113,12 @@ def chat_agent(mixs_router: APIRouter, templates):
         
         # если пришёл agent_id - проверяем право владения
         if agent_id:
-            row = await db_conn.execute_query("""
+            rows = await db_conn.execute_query("""
                 SELECT agent_id, agent_name
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
             """, params=(business_id, agent_id), fetch=True)
-            if not row:
+            if rows:
                 agent_id = str(rows[0]["agent_id"])
                 agent_name = rows[0]["agent_name"]
                 raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
