@@ -29,7 +29,6 @@ cipher = Fernet(key)
 
 async def process_insta_event(data: dict[str, Any]):
     service = data.get("object")
-    # for entry in data['entry']:
     for entry in data.get("entry", []):
         errors = []
         for msg_event in entry.get('messaging', []):

@@ -2,6 +2,7 @@ import os
 import json
 import asyncio
 import logging
+import uuid
 from cryptography.fernet import Fernet
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
@@ -289,7 +290,8 @@ def ws_socket(ws_router: APIRouter):
         if not business_id:
             await websocket.close(code=1008)
             return 
-        
+        business_name = current_user.get("business_name")
+
         agent_id = None
         agent_name = None
         access_token = "1"
@@ -309,14 +311,14 @@ def ws_socket(ws_router: APIRouter):
                     return
                 
                 # Проверяем, что агент принадлежит бизнесу
-                row = await db_conn.execute_query("""
+                rows = await db_conn.execute_query("""
                     SELECT agent_id, agent_name
                     FROM bots.agent_configs
                     WHERE business_id = $1 AND agent_id = $2
                 """, params=(business_id, candidate))
-                if row and row[0].get("agent_id"):
-                    agent_id = row[0]["agent_id"]
-                    agent_name = row[0]["agent_name"]
+                if rows:
+                    agent_id = rows[0]["agent_id"]
+                    agent_name = rows[0]["agent_name"]
                 else:
                     logging.warning("Попытка доступа к чужому agent_id=%s business=%s", candidate, business_id)
                     await websocket.close(code=1008)
@@ -324,22 +326,35 @@ def ws_socket(ws_router: APIRouter):
         except Exception:
             logging.exception("Ошибка при чтении agent_id из query params")
 
-        # Если agent_id нету - используем главного агента
-        if not agent_id:
-            result = await db_conn.execute_query("""
-                SELECT agent_id, agent_name 
-                FROM role.businesses 
-                WHERE business_id = $1
-            """, params=(business_id,))
-            if not result or not result[0]["agent_id"]:
-                await websocket.close(code=1008)
-                return
-            agent_id = result[0]["agent_id"]
-            agent_name = result[0]["agent_name"]
+        # # Если agent_id нету - используем главного агента
+        # if not agent_id:
+        #     result = await db_conn.execute_query("""
+        #         SELECT agent_id, agent_name 
+        #         FROM role.businesses 
+        #         WHERE business_id = $1
+        #     """, params=(business_id,))
+        #     if not result or not result[0]["agent_id"]:
+        #         await websocket.close(code=1008)
+        #         return
+        #     agent_id = result[0]["agent_id"]
+        #     agent_name = result[0]["agent_name"]
 
+        # Ищем уже существующий thread_id
+        rows_thread = await db_conn.execute_query('''
+            SELECT thread_id
+            FROM bots.bot_customers
+            WHERE business_id = $1 AND customer_id = $2
+            ORDER BY
+                created_at DESC
+            LIMIT 1
+        ''', params=(business_id, business_id), fetch=True)
+        if rows_thread and rows_thread[0].get("thread_id"):
+            thread_id = str(rows_thread[0]["thread_id"])
+        else:
+            thread_id = str(uuid.uuid4())
+            
         # Регистрируем и запускаем websocket
         await WSCONN_AGENT.connect_agent(websocket, business_id)
-
         try:
             while True:
                 try:
@@ -359,7 +374,7 @@ def ws_socket(ws_router: APIRouter):
                         pass
                     continue
 
-                # Поддерживаем старые/разные формы: payload может быть { message: {...} }
+                # Поддерживаем разные формы: payload может быть { message: {...} }
                 raw_message = data.get("message") if isinstance(data.get("message"), (dict, str)) else None
                 if raw_message is None:
                     raw_message = {
@@ -392,8 +407,11 @@ def ws_socket(ws_router: APIRouter):
                     # Сохраняем сообщение пользователя в БД
                     await insert_bot_customer_messages(
                         business_id = business_id,
+                        business_name = business_name,
                         agent_id = agent_id,
+                        agent_name = agent_name,
                         service = "ws",
+                        thread_id = thread_id,
                         customer_id = business_id,
                         customer_message = {"role": "user", "content": user_msg, "attachments": attachments},
                     )
