@@ -87,7 +87,7 @@ def chat_agent(mixs_router: APIRouter, templates):
     @mixs_router.get("/chat/history/{agent_id}")
     async def get_history(
         request: Request, 
-        # agent_id: str | UUID = None, 
+        agent_id: str | UUID = None, 
         current_user: dict = Depends(get_current_entity)
     ):
         if not current_user:
