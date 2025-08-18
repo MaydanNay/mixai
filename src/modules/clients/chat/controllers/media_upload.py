@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 from fastapi import HTTPException, UploadFile, File
 
 from src.database.db_connection import db_conn
-from src.modules.clients.chat.controllers.conn_manager import manager_chat
+from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.clients.chat.utils.chat_utils import SUBDIRS, EXT_TO_MIME, sanitize_filename, normalize_attachments
 

@@ -597,7 +597,7 @@
                                 : '<img src="/common/images/selected-account.svg" alt="selected">';
                         }
                         const verb = active ? 'включён' : 'отключён';
-                        showNotification(`Агент «${agentName}» ${verb} для чатов на каналах: ${channelsLabels}`);
+                        showNotification(`Агент «${agentName}» ${verb} для чатов на: ${channelsLabels}`);
                     } else {
                         console.error('toggle-agent: unexpected response', data);
                         showNotification('Не удалось переключить состояние агента (неожиданный ответ).');

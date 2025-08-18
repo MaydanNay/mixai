@@ -199,7 +199,7 @@ class AI_consultant(OpenAIAgents):
             )
         logging.info(f"[agents_setup] Подключённые инструменты: {[tool.name for tool in tools]}")
 
-        # тестовый вызов, только для отладки!
+        # тестовый вызов, только для отладки
         logging.info("[agents_setup] Тестовый запуск hybrid_retrieve …")
         try:
             test_res = await self.hybrid_retrieve("тестовый запрос", top_k=3)
@@ -218,7 +218,7 @@ class AI_consultant(OpenAIAgents):
         attachments: Optional[List[str]] = None, 
         files_meta: Optional[List[str]] = None
     ) -> str:
-        """Вызов агента AI-консультанта для общения с пользователем
+        """Вызов AI-агента для общения с пользователем
         """
         if not self._initialized:
             self.AIconsultant = await self.agents_setup()
@@ -252,14 +252,14 @@ class AI_consultant(OpenAIAgents):
             for rec in history:
                 raw_msg = rec.get("customer_message")
                 if raw_msg:
-                    # 1) Распарсим JSON
+                    # Распарсим JSON
                     parsed = None
                     try:
                         parsed = json.loads(raw_msg)
                     except json.JSONDecodeError:
                         parsed = raw_msg
                         
-                    # 2) Нормализуем любую структуру в dict с role/content
+                    # Нормализуем любую структуру в dict с role/content
                     norm = _normalize_to_role_content(parsed)
                     text = norm["content"]
                     if text:
@@ -287,7 +287,6 @@ class AI_consultant(OpenAIAgents):
                         parsed = json.loads(val)
                     except json.JSONDecodeError:
                         parsed = val
-                        
                     norm = _normalize_to_role_content(parsed)
                     text = norm.get("content")
                     if text:
@@ -303,7 +302,7 @@ class AI_consultant(OpenAIAgents):
                             imgs.append({"type": "input_image", "image_url": url})
                             continue
 
-                        # Обычный HTTP/HTTPS URL
+                        # Обычный HTTP / HTTPS URL
                         resp = await client.get(url)
                         resp.raise_for_status()
                         content = resp.content
@@ -318,7 +317,6 @@ class AI_consultant(OpenAIAgents):
             if imgs:
                 input_messages.append({"role": "user", "content": imgs})
 
-        # --- Новая часть: files_meta -> добавляем краткие превью для агента (не скачиваем) ---
         # files_meta может быть либо list of urls, либо list of dicts (id/url/mime/preview)
         if files_meta:
             for f in files_meta:

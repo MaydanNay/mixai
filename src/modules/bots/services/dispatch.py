@@ -14,7 +14,7 @@ from src.modules.bots.foryouflowers.agent import AI_foryouflowers
 from src.modules.bots.a_fasad_07.agent import AI_consultant_a_fasad_07
 from src.modules.bots.utils.image_processing import process_user_message
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
-from src.modules.clients.chat.controllers.conn_manager import manager_chat
+from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.bots.handler.handler_agent_response import assistant_response_handler
 from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
@@ -308,7 +308,7 @@ class Dispatch():
                             "attachments": attachments
                         }
                     }
-                    await manager_chat.send_personal_message(message_data, self.business_id)
+                    await WSCONN_BUSINESS.send_personal_message(message_data, self.business_id)
 
                     # Сохраняем в БД
                     await insert_bot_customers(

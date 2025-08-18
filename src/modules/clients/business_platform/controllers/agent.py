@@ -1,5 +1,5 @@
-import json
 import re
+import json
 import uuid
 import logging
 import datetime
@@ -447,9 +447,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 for svc in service_candidates:
                     await db_conn.execute_query("""
                         UPDATE bots.bot_customers 
-                        SET manual_response = FALSE,
-                            manual_response_expires_at = NULL,
-                            updated_at = CURRENT_TIMESTAMP
+                            SET manual_response = FALSE,
+                                manual_response_expires_at = NULL,
+                                updated_at = CURRENT_TIMESTAMP
                         WHERE business_id = $1 AND LOWER(COALESCE(service, '')) LIKE $2
                     """, params=(business_id, f"%{svc.lower()}%"), fetch=False)
             else:
@@ -480,8 +480,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                     # нет других активных агентов - безопасно включаем ручной режим для чатов этого сервиса
                     await db_conn.execute_query("""
                         UPDATE bots.bot_customers
-                        SET manual_response = TRUE, 
-                            updated_at = CURRENT_TIMESTAMP
+                            SET manual_response = TRUE, 
+                                updated_at = CURRENT_TIMESTAMP
                         WHERE business_id = $1 AND LOWER(COALESCE(service, '')) LIKE $2
                     """, params=(business_id, f"%{svc.lower()}%"), fetch=False)
         except Exception:
@@ -490,8 +490,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         # Обновляем статус AI-агента
         await db_conn.execute_query("""
             UPDATE bots.agent_configs 
-            SET agent_active = $3, 
-                updated_at = $4
+                SET agent_active = $3, 
+                    updated_at = $4
             WHERE business_id = $1 AND agent_id = $2
         """, params=(business_id, agent_id, new_val, datetime.datetime.now(datetime.timezone.utc)), fetch=False)
 

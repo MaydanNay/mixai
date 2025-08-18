@@ -10,7 +10,7 @@ from src.modules.bots.handler.handler_user_message import UserMessageHandler, de
 _bot_handlers: dict[str, UserMessageHandler] = {}
 _bot_handlers_lock: Optional[asyncio.Lock] = None
 
-def _ensure_bot_handlers_lock():
+def _ensure_bot_handlers_lock() -> asyncio.Lock:
     global _bot_handlers_lock
     if _bot_handlers_lock is None:
         _bot_handlers_lock = asyncio.Lock()
@@ -39,24 +39,25 @@ async def get_bot_handler(
             rows = await db_conn.execute_query("""
                 SELECT agent_id, agent_name
                 FROM bots.agent_configs
-                WHERE business_id = $1 AND agent_active = TRUE 
+                WHERE business_id = $1 
+                    AND agent_active = TRUE 
                     AND agent_channels @> $2::jsonb
                 LIMIT 1
             """, params = (business_id, json.dumps([channel])), fetch=True)
             if not rows:
-                logging.info("No active agent found for business=%s with channel=%s", business_id, channel)
+                logging.info("Нет активных AI-агентов для business = %s с channel = %s", business_id, channel)
                 return None
             
             agent_id = rows[0].get('agent_id')
             agent_name = rows[0].get('agent_name')
             if not agent_id:
-                logging.warning("Query returned empty agent_id for business=%s channel=%s", business_id, channel)
+                logging.warning("Query returned empty agent_id for business = %s channel = %s", business_id, channel)
                 return None
         except Exception:
-            logging.exception("Error while selecting agent for business=%s channel=%s", business_id, channel)
+            logging.exception("Error while selecting agent for business = %s channel = %s", business_id, channel)
             return None
 
-    # Если уже есть handler — вернуть его
+    # Если уже есть handler - вернуть его
     if agent_id in _bot_handlers:
         return _bot_handlers[agent_id]
     
@@ -80,7 +81,6 @@ async def get_bot_handler(
             )
             await handler.start()    
             _bot_handlers[agent_id] = handler
-            logging.info("Started new handler for agent %s (business=%s channel=%s)", agent_id, business_id, channel)
 
             return handler
         except Exception:

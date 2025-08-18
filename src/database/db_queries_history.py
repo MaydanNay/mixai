@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from src.database.db_connection import db_conn
 from src.database.db_queries_bot import bot_db
-from src.modules.clients.chat.controllers.conn_manager import manager_chat
+from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 
 
 def _normalize_to_role_content(obj):
@@ -202,7 +202,7 @@ async def db_history(
             }
         }
         try:
-            await manager_chat.send_personal_message(message_data, business_id)
+            await WSCONN_BUSINESS.send_personal_message(message_data, business_id)
         except Exception:
             logging.exception("Ошибка при отправке подтверждения агенту")
     except Exception as bg_task_err:

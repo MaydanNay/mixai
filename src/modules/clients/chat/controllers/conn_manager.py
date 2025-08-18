@@ -4,14 +4,14 @@ from typing import Dict, List
 from fastapi import Request, WebSocket
 from datetime import datetime, timezone
 
-class ConnectionManager:
+class WSConnectionBusiness:
     def __init__(self):
         self.active_connections: Dict[str, List[WebSocket]] = {}
 
 
     async def connect(self, websocket: WebSocket, business_id: str | UUID):
         business_key = str(business_id)
-        logging.info(f"manager_chat.connect: зарегистрировано соединение для agent={business_id}")
+        logging.info(f"WSCONN_BUSINESS.connect: зарегистрировано соединение для business = {business_id}")
 
         await websocket.accept()
         if business_key not in self.active_connections:
@@ -41,32 +41,31 @@ class ConnectionManager:
         else:
             logging.warning(f"Нет активных соединений для business_id: {business_key}")
 
-manager_chat = ConnectionManager()
+WSCONN_BUSINESS = WSConnectionBusiness()
 
 
 
-class ConnectionAgent:
+class WSConnectionAgent:
     def __init__(self):
         self.active_connections: Dict[str, WebSocket] = {}
 
+
     async def connect_agent(self, websocket: WebSocket, customer_id: str):
-        """Принимает соединение и регистрирует websocket по customer_id.
-        """
+        customer_key = str(customer_id)
+        logging.info(f"WSCONN_BUSINESS.connect: зарегистрировано соединение для agent={customer_key}")
+
         await websocket.accept()
-        key = str(customer_id)
-        self.active_connections[key] = websocket
+        self.active_connections[customer_key] = websocket
+
 
     def disconnect_agent(self, customer_id: str):
-        """Удаляет websocket при отключении.
-        """
-        key = str(customer_id) 
-        self.active_connections.pop(key, None)
+        customer_key = str(customer_id) 
+        self.active_connections.pop(customer_key, None)
+
 
     async def send_agent_message(self, access_token, customer_id, assistant_text, assistant_image):
-        """Отправляет сообщение пользователю по customer_id.
-        """
-        key = str(customer_id)
-        websocket = self.active_connections.get(key)
+        customer_key = str(customer_id)
+        websocket = self.active_connections.get(customer_key)
         if not websocket:
             logging.warning("send_agent_message: websocket for %s not found", customer_id)
             return
@@ -82,3 +81,5 @@ class ConnectionAgent:
             })
         except Exception:
             logging.exception("Ошибка при отправке сообщения агенту %s", customer_id)
+
+WSCONN_AGENT = WSConnectionAgent()

@@ -13,7 +13,7 @@
 
 # from src.database.db_connection import db_conn
 # from src.modules.auth.waba.waba_send_message import send_whatsapp_message
-# from src.modules.clients.chat.controllers.conn_manager import manager_chat
+# from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 # from src.modules.auth.waba.waba_message_templates import get_message_templates
 
 # # Настройка шифрования
@@ -241,7 +241,7 @@
 #                             "created_at": created_at
 #                         }
 #                     }
-#                     await manager_chat.send_personal_message(message_data, agent_id)
+#                     await WSCONN_BUSINESS.send_personal_message(message_data, agent_id)
 #                 else:
 #                     logging.error(f"Ошибка отправки сообщения для {recipient}: {result.get('error')}")
 #             await asyncio.sleep(1)
@@ -273,7 +273,7 @@ from fastapi import APIRouter, Cookie, Form, File, Request, UploadFile
 
 from src.database.db_connection import db_conn
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
-from src.modules.clients.chat.controllers.conn_manager import manager_chat
+from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
 from src.modules.auth.waba.waba_message_templates import get_message_templates
 
 # Настройка шифрования
@@ -509,7 +509,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                 ''', params=(json.dumps(biz, ensure_ascii=False), agent_id, rcp_stripped))
 
                 # Обновляем список чатов
-                await manager_chat.send_personal_message({
+                await WSCONN_BUSINESS.send_personal_message({
                     "type": "new_message",
                     "customer_id": rcp_stripped,
                     "customer_name": customer_name,
@@ -523,7 +523,7 @@ def waba_mailing(business_router: APIRouter, templates: Jinja2Templates):
                 }, agent_id)
 
                 # Если чат открыт - вставляем само сообщение
-                await manager_chat.send_personal_message({
+                await WSCONN_BUSINESS.send_personal_message({
                     "type": "sent_message",
                     "customer_id": rcp_stripped,
                     "message": {

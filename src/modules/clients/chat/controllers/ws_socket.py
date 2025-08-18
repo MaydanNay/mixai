@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from src.database.db_connection import db_conn
 from src.modules.bots.handler import handler_bot
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
-from src.modules.clients.chat.controllers.conn_manager import manager_chat
-from src.modules.clients.chat.controllers.conn_manager import ConnectionAgent
+from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
+from src.modules.clients.chat.controllers.conn_manager import WSCONN_AGENT
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
@@ -22,7 +22,6 @@ if not key:
     raise ValueError("ENCRYPTION_KEY не задан")
 cipher = Fernet(key)
 
-agent_manager = ConnectionAgent()
 
 async def insert_bot_customers(business_id: str, customer_id: str, business_response: dict) -> None:
     try:
@@ -62,7 +61,7 @@ def ws_socket(ws_router: APIRouter):
         
         customer_id = None
         business_id = current_user.get("business_id")
-        await manager_chat.connect(websocket, business_id)
+        await WSCONN_BUSINESS.connect(websocket, business_id)
 
         try:
             while True:
@@ -86,7 +85,7 @@ def ws_socket(ws_router: APIRouter):
                 message = data.get("message", {})
                 customer_id = data.get("customer_id")
                 if not customer_id or not isinstance(message, dict):
-                    await manager_chat.send_personal_message({"error": "Invalid data"}, business_id)
+                    await WSCONN_BUSINESS.send_personal_message({"error": "Invalid data"}, business_id)
                     continue
 
                 message_content = message.get("text_response", "")
@@ -94,7 +93,7 @@ def ws_socket(ws_router: APIRouter):
                 attachments = normalize_attachments(raw_atts)
 
                 if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
-                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, business_id)
+                    await WSCONN_BUSINESS.send_personal_message({"error": "Некорректный формат вложений"}, business_id)
                     continue
 
                 business_response = {
@@ -139,7 +138,7 @@ def ws_socket(ws_router: APIRouter):
                                 assistant_images=business_image
                             )
                         except Exception as e:
-                            await manager_chat.send_personal_message({"error": str(e)}, business_id)
+                            await WSCONN_BUSINESS.send_personal_message({"error": str(e)}, business_id)
                             raise
                     elif service == "whatsapp_business_account":
                         if message_content and not attachments:
@@ -199,13 +198,13 @@ def ws_socket(ws_router: APIRouter):
                     }
                 }
                 try:
-                    await manager_chat.send_personal_message(message_data, business_id)
+                    await WSCONN_BUSINESS.send_personal_message(message_data, business_id)
                 except Exception:
                     logging.exception("Ошибка при отправке подтверждения агенту")
         except WebSocketDisconnect as e:
             logging.info(f"WebSocketDisconnect: {e}")
         finally:
-            manager_chat.disconnect(websocket, business_id)
+            WSCONN_BUSINESS.disconnect(websocket, business_id)
 
 
     @ws_router.websocket("/ws/user")
@@ -221,14 +220,14 @@ def ws_socket(ws_router: APIRouter):
             return 
         
         # Регистрируем и запускаем websocket
-        await manager_chat.connect(websocket, user_id)
+        await WSCONN_BUSINESS.connect(websocket, user_id)
         try:
             while True:
                 data = await websocket.receive_json()
                 message = data.get("message", {})
                 contact_id = data.get("contact_id")
                 if not contact_id or not isinstance(message, dict):
-                    await manager_chat.send_personal_message({"error": "Invalid data"}, user_id)
+                    await WSCONN_BUSINESS.send_personal_message({"error": "Invalid data"}, user_id)
                     continue
 
                 message_content = message.get("text_response", "")
@@ -236,7 +235,7 @@ def ws_socket(ws_router: APIRouter):
                 attachments = normalize_attachments(raw_atts)
 
                 if not all(isinstance(att, dict) and "type" in att and "url" in att for att in attachments):
-                    await manager_chat.send_personal_message({"error": "Некорректный формат вложений"}, user_id)
+                    await WSCONN_BUSINESS.send_personal_message({"error": "Некорректный формат вложений"}, user_id)
                     continue
 
                 user_response = {
@@ -273,11 +272,11 @@ def ws_socket(ws_router: APIRouter):
                         "attachments": attachments
                     }
                 }
-                await manager_chat.send_personal_message(message_data, user_id)
+                await WSCONN_BUSINESS.send_personal_message(message_data, user_id)
         except WebSocketDisconnect as e:
             logging.info(f"WebSocketDisconnect: {e}")
         finally:
-            manager_chat.disconnect(websocket, user_id)
+            WSCONN_BUSINESS.disconnect(websocket, user_id)
 
 
     @ws_router.websocket("/ws/agent")
@@ -339,7 +338,7 @@ def ws_socket(ws_router: APIRouter):
             agent_name = result[0]["agent_name"]
 
         # Регистрируем и запускаем websocket
-        await agent_manager.connect_agent(websocket, business_id)
+        await WSCONN_AGENT.connect_agent(websocket, business_id)
 
         try:
             while True:
@@ -388,6 +387,7 @@ def ws_socket(ws_router: APIRouter):
                     logging.exception("normalize_attachments failed, falling back to raw attachments")
                     attachments = attachments if isinstance(attachments, list) else []
 
+                logging.info(f"[ws_socket -> ws/agent] Сохраняем в БД")
                 try:
                     # Сохраняем сообщение пользователя в БД
                     await insert_bot_customer_messages(
@@ -410,7 +410,7 @@ def ws_socket(ws_router: APIRouter):
                         business_id = business_id, 
                         access_token = access_token, 
                         channel = "ws", 
-                        manager = agent_manager, 
+                        manager = WSCONN_AGENT, 
                         customer_name = customer_name,
 
                         agent_id = agent_id,
@@ -439,12 +439,12 @@ def ws_socket(ws_router: APIRouter):
             logging.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
             try:
-                agent_manager.disconnect_agent(business_id)
+                WSCONN_AGENT.disconnect_agent(business_id)
             except Exception:
                 logging.exception("Ошибка при отключении менеджера")
             try:
                 await websocket.close(code=1008)
-                logging.info("WebSocket closed (1008) for business=%s agent=%s", business_id, agent_id)
+                logging.info("WebSocket closed (1008) for business = %s agent = %s", business_id, agent_id)
             except:
                 pass
 

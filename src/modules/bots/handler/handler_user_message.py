@@ -61,7 +61,7 @@ async def default_process_callback(
     )
 
 
-async def is_manual_response(agent_id: str, customer_id: str) -> bool:
+async def is_manual_response(agent_id: str | UUID, customer_id: str) -> bool:
     rows = await db_conn.execute_query('''
         SELECT manual_response, manual_response_expires_at
         FROM bots.bot_customers
@@ -86,7 +86,8 @@ async def is_manual_response(agent_id: str, customer_id: str) -> bool:
     if datetime.now(timezone.utc) > expires_at:
         await db_conn.execute_query('''
             UPDATE bots.bot_customers
-                SET manual_response = FALSE, manual_response_expires_at = NULL
+                SET manual_response = FALSE, 
+                    manual_response_expires_at = NULL
             WHERE agent_id = $1 AND customer_id = $2
         ''', params=(agent_id, customer_id))
         return False
@@ -160,10 +161,10 @@ class UserMessageHandler:
         # optional hard limit on total queues (защитный механизм)
         self.max_total_queues = 5000
 
-        # фоновые задачи можно не создавать сразу - воркеры создаются на первый message
+        # Фоновые задачи можно не создавать сразу - воркеры создаются на первый message
         self._dispatch_cleanup_task = asyncio.create_task(self.dispatcher.cleanup_agents())
 
-        # инициализируем gauges
+        # Инициализируем gauges
         try:
             QUEUES_ACTIVE.set(0)
             MAX_QUEUE_SIZE_SEEN.set(0)
@@ -176,7 +177,7 @@ class UserMessageHandler:
 
 
     async def process_batch(self, 
-        user_id: str | UUID, 
+        user_id: str, 
         batch: UserBatch, 
         thread_id: str | UUID = None
     ):
@@ -240,7 +241,7 @@ class UserMessageHandler:
                 except asyncio.TimeoutError:
                     item = None
 
-                # Если пришёл спец-сигнал  / flush
+                # Если пришёл спец-сигнал / flush
                 if item is not None and isinstance(item, dict) and item.get("__stop__"):
                     if batch["messages"] or batch["images"] or batch["files"]:
                         await self._process_user_batch_now(
@@ -259,12 +260,13 @@ class UserMessageHandler:
                     batch["images"].extend(item.get("images", []) or [])
                     batch["files"].extend(item.get("files", []) or [])
 
-                    # Пытаемся быстро осушить очередь (собирать быстрые последовательности)
+                    # Пытаемся быстро осушить очередь
                     while True:
                         try:
                             next_item = q.get_nowait()
                         except asyncio.QueueEmpty:
                             break
+
                         if isinstance(next_item, dict) and next_item.get("__stop__"):
                             if batch["messages"] or batch["images"] or batch["files"]:
                                 await self._process_user_batch_now(
@@ -367,8 +369,8 @@ class UserMessageHandler:
             self.user_queues[session_key]["task"] = task
             logging.info(f"[{session_key}] Created queue and worker (user_id={user_id}, thread_id={thread_id}).")
 
-            # Обновим метрику активных очередей
             try:
+                # Обновим метрику активных очередей
                 self.metrics["active_queues"] = len(self.user_queues)
                 QUEUES_ACTIVE.set(len(self.user_queues))
             except Exception:
@@ -439,10 +441,9 @@ class UserMessageHandler:
                 return
             
 
-    async def flush_all(self) -> None:
-        """Попросить все воркеры обработать текущие данные (push stop marker).
-        """
-        # Поставим специальный маркер __stop__ в каждую очередь - воркеры обработают текущий и завершатся
+    async def flush_all(self):
+        """Попросить все воркеры обработать текущие данные."""
+        # Поставим маркер __stop__ в каждую очередь
         for session_key, info in list(self.user_queues.items()):
             try:
                 q = info["queue"]
@@ -464,13 +465,12 @@ class UserMessageHandler:
         start_time = time.time()
         while time.time() - start_time < timeout:
             if not self.user_queues:
-                logging.info("Все очереди пусты и воркеры завершены.")
                 return
             await asyncio.sleep(0.7)
         logging.info("Ожидание завершения пакетов завершено по таймауту.")
 
 
-    async def start(self) -> None:
+    async def start(self):
         """Идемпотентный старт. 
         Сейчас ничего тяжёлого не делает, но создан для будущих инициализаций.
         """
@@ -482,7 +482,7 @@ class UserMessageHandler:
             self._started = True
 
             
-    async def stop(self) -> None:
+    async def stop(self):
         """Graceful shutdown: ставим stop-маркеры и отменяем задачи при необходимости.
         """
         self._stopping = True

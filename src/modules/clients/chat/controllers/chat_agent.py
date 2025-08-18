@@ -1,5 +1,6 @@
 import json
 import logging
+from uuid import UUID
 from fastapi import HTTPException
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Request
@@ -69,7 +70,10 @@ def chat_agent(mixs_router: APIRouter, templates):
 
     @mixs_router.get("/chat/history/{customer_id}")
     async def get_history(
-        request: Request, customer_id: str, agent_id: str = None, current_user: dict = Depends(get_current_entity)
+        request: Request, 
+        customer_id: str, 
+        agent_id: str | UUID = None, 
+        current_user: dict = Depends(get_current_entity)
     ):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
@@ -104,8 +108,8 @@ def chat_agent(mixs_router: APIRouter, templates):
         messages = []
         rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
         for r in rows:
-            created_at_raw = r.get("created_at")
             created_dt = None
+            created_at_raw = r.get("created_at")
             if isinstance(created_at_raw, datetime):
                 created_dt = created_at_raw
             elif isinstance(created_at_raw, str):
@@ -155,7 +159,6 @@ def chat_agent(mixs_router: APIRouter, templates):
                 return datetime.fromisoformat(ca)
             except Exception:
                 return datetime.min.replace(tzinfo=timezone.utc)
-
         messages.sort(key=_sort_key)
 
         return JSONResponse(messages)
