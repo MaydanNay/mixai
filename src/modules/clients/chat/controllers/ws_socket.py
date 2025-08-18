@@ -428,18 +428,25 @@ def ws_socket(ws_router: APIRouter):
                         business_id = business_id, 
                         access_token = access_token, 
                         channel = "ws", 
-                        manager = WSCONN_AGENT, 
+                        manager = WSCONN_AGENT,
+                        thread_id = thread_id,
                         customer_name = customer_name,
+                        phone_number_id = None,
 
                         agent_id = agent_id,
                         agent_name = agent_name
                     )
                     await bot_handler.add_message(
                         user_id = business_id,
+                        thread_id = thread_id,
                         user_text_message = user_msg,
+                        user_audio_transcription = None,
                         user_url_image = image_urls or None,
+                        user_url_share = None,
+                        user_url_story = None,
                         user_url_files = file_urls or None,
-                        user_message_id = None
+                        user_message_id = None,
+                        access_token = None
                     )
                 except asyncio.TimeoutError:
                     try:
