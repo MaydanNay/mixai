@@ -242,10 +242,10 @@ class Dispatch():
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         # Отправка с попытками
+        RETRIES = 0
         MAX_RETRIES = 3
         for assistant_message in assistant_messages:
-            retries = 0
-            while retries < MAX_RETRIES:
+            while RETRIES < MAX_RETRIES:
                 try:
                     image_request = ""
                     # image_request = process_user_message(assistant_message["text_response"])
@@ -262,16 +262,20 @@ class Dispatch():
                                 assistant_text = assistant_message["text_response"], 
                                 assistant_image = assistant_message.get("image_response") or image_request
                             )
+
                             # Сохраняем в БД
                             await insert_bot_customers(
-                                self.business_id, self.agent_id, thread_id, str(self.agent_id), 
-                                assistant_message["text_response"] or attachments
+                                business_id = self.business_id, 
+                                agent_id = self.agent_id, 
+                                thread_id = thread_id, 
+                                customer_id = str(self.agent_id), 
+                                assistant_response = assistant_message["text_response"] or attachments
                             )
                             await bot_db.insert_bot_customer_messages(
                                 business_id = self.business_id,
                                 agent_id = self.agent_id,
                                 thread_id = thread_id,
-                                customer_id = customer_id,
+                                customer_id = str(self.agent_id),
                                 assistant_response = {"role": "assistant", "content": assistant_message["text_response"] or attachments},
                                 business_response = None
                             )
@@ -344,9 +348,9 @@ class Dispatch():
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:
-                    retries += 1
-                    logging.warning(f"Попытка {retries} для {customer_id}: {e}")
-                    if retries == MAX_RETRIES:
+                    RETRIES += 1
+                    logging.warning(f"Попытка {RETRIES} для {customer_id}: {e}")
+                    if RETRIES == MAX_RETRIES:
                         logging.error(f"Не удалось отправить сообщение после {MAX_RETRIES} попыток: {e}")
                         raise
                     await asyncio.sleep(1)

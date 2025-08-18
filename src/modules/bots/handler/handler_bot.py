@@ -26,7 +26,6 @@ async def get_bot_handler(
     thread_id: str | UUID = None,
     customer_name: Optional[str] = None,
     phone_number_id: Optional[str] = None,
-
     agent_id: Optional[str | UUID] = None,
     agent_name: Optional[str] = None
 ) -> UserMessageHandler:
