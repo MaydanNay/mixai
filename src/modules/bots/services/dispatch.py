@@ -254,6 +254,32 @@ class Dispatch():
                     #     raise ValueError("Ответ ассистента должен быть строкой")
                     media_url = assistant_message.get("image_response") or image_request
 
+                    if self.channel == "ws":
+                        try:
+                            await self.manager.send_agent_message(
+                                access_token = self.access_token, 
+                                customer_id = customer_id, 
+                                assistant_text = assistant_message["text_response"], 
+                                assistant_image = assistant_message.get("image_response") or image_request
+                            )
+                            # Сохраняем в БД
+                            await insert_bot_customers(
+                                self.business_id, self.agent_id, thread_id, self.agent_id, 
+                                assistant_message["text_response"] or attachments
+                            )
+                            await bot_db.insert_bot_customer_messages(
+                                business_id = self.business_id,
+                                agent_id = self.agent_id,
+                                thread_id = thread_id,
+                                customer_id = customer_id,
+                                assistant_response = {"role": "assistant", "content": assistant_message["text_response"] or attachments},
+                                business_response = None
+                            )
+                            logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
+                            break
+                        except Exception:
+                            logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
+
                     if self.channel == "instagram":
                         images = []
                         if assistant_message.get("image_response"):
@@ -283,16 +309,8 @@ class Dispatch():
                                 recipient = customer_id,
                                 text = assistant_message["text_response"]
                             )
-                    elif self.channel == "ws":
-                        try:
-                            await self.manager.send_agent_message(
-                                access_token = self.access_token, 
-                                customer_id = customer_id, 
-                                assistant_text = assistant_message["text_response"], 
-                                assistant_image = assistant_message.get("image_response") or image_request
-                            )
-                        except Exception:
-                            logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)
+                    else:
+                        logging.error(f"Логика отправки для канала {self.channel} отсутствует")
                             
                     attachments = []
                     if media_url:

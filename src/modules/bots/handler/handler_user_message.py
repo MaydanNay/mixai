@@ -367,7 +367,7 @@ class UserMessageHandler:
             }
             task = asyncio.create_task(self._user_worker(session_key))
             self.user_queues[session_key]["task"] = task
-            logging.info(f"[{session_key}] Created queue and worker (user_id={user_id}, thread_id={thread_id}).")
+            logging.info(f"[{session_key}] Created queue and worker (user_id = {user_id}, thread_id = {thread_id}).")
 
             try:
                 # Обновим метрику активных очередей

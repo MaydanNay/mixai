@@ -44,7 +44,7 @@ async def process_insta_event(data: dict[str, Any]):
                     profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
                     user_agent_id = profile_user.get("id")
                     if not user_agent_id:
-                        logging.error(f"Не удалось получить user_agent_id для business_account_id={business_account_id}")
+                        logging.error(f"Не удалось получить user_agent_id для business_account_id = {business_account_id}")
                         return JSONResponse(status_code=500, content={"status": "error", "message": "Не удалось получить ID агента"})
 
                     # Извлекаем текст и вложения
@@ -121,7 +121,7 @@ async def process_insta_event(data: dict[str, Any]):
                         WHERE business_id = $1 AND customer_id = $2
                         ORDER BY 
                             created_at DESC
-                            LIMIT 1
+                        LIMIT 1
                     ''', params=(business_id, sender_id), fetch=True)
                     if rows_thread and rows_thread[0].get("thread_id"):
                         thread_id = str(rows_thread[0]["thread_id"])

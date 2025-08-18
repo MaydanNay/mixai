@@ -53,6 +53,20 @@ def _normalize_msg(raw):
 
     return {"role": "assistant", "content": str(raw), "attachments": []}
 
+# helper to append message item
+def _append(field, default_role, r, created_dt, created_at_raw, messages):
+    raw_msg = r.get(field)
+    if not raw_msg:
+        return
+    
+    parsed = _normalize_msg(raw_msg)
+    iso = created_dt.astimezone(timezone.utc).isoformat() if isinstance(created_dt, datetime) else (str(created_at_raw) if created_at_raw else "")
+    messages.append({
+        "role": parsed.get("role", default_role),
+        "content": parsed.get("content", ""),
+        "attachments": parsed.get("attachments", []),
+        "created_at": iso
+    })
 
 def chat_agent(mixs_router: APIRouter, templates):
     @mixs_router.get("/chat")
@@ -128,29 +142,13 @@ def chat_agent(mixs_router: APIRouter, templates):
             if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
                 created_dt = created_dt.replace(tzinfo=timezone.utc)
 
-            # helper to append message item
-            def _append(field, default_role):
-                raw_msg = r.get(field)
-                if not raw_msg:
-                    return
-                
-                parsed = _normalize_msg(raw_msg)
-                iso = created_dt.astimezone(timezone.utc).isoformat() if isinstance(created_dt, datetime) else (str(created_at_raw) if created_at_raw else "")
-                messages.append({
-                    "role": parsed.get("role", default_role),
-                    "content": parsed.get("content", ""),
-                    "attachments": parsed.get("attachments", []),
-                    "created_at": iso
-                })
-
             try:
-                _append("customer_message", "user")
-                _append("assistant_response", "assistant")
+                _append("customer_message", "user", r, created_dt, created_at_raw, messages)
+                _append("assistant_response", "assistant", r, created_dt, created_at_raw, messages)
             except Exception as e:
                 logging.exception("get_history: error normalizing record id=%r: %s", r.get("id") or "(no id)", e)
 
         # сортируем - переводим ISO строки обратно в datetime для корректного порядка,
-        # пустые строки рассматриваем как самый ранний
         def _sort_key(m):
             ca = m.get("created_at") or ""
             if not ca:
