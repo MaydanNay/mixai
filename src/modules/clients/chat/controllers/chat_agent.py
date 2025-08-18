@@ -152,9 +152,9 @@ def chat_agent(mixs_router: APIRouter, templates):
                             created_dt = datetime.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f")
                         except Exception:
                             created_dt = None
-            # # Сделаем datetime aware (если он существовал, но был naive)
-            # if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
-            #     created_dt = created_dt.replace(tzinfo=timezone.utc)
+            # Сделаем datetime aware (если он существовал, но был naive)
+            if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
+                created_dt = created_dt.replace(tzinfo=timezone.utc)
 
             try:
                 _append("customer_message", "user", r, created_dt, created_at_raw, messages)
