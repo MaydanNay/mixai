@@ -53,6 +53,7 @@ def _normalize_msg(raw):
 
     return {"role": "assistant", "content": str(raw), "attachments": []}
 
+
 # helper to append message item
 def _append(field, default_role, r, created_dt, created_at_raw, messages):
     raw_msg = r.get(field)
@@ -67,6 +68,7 @@ def _append(field, default_role, r, created_dt, created_at_raw, messages):
         "attachments": parsed.get("attachments", []),
         "created_at": iso
     })
+
 
 def chat_agent(mixs_router: APIRouter, templates):
     @mixs_router.get("/chat")
@@ -106,21 +108,21 @@ def chat_agent(mixs_router: APIRouter, templates):
             """, params=(business_id, agent_id), fetch=True)
             if not row:
                 raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
-        else:
-            # Получаем главного агента
-            row = await db_conn.execute_query("""
-                SELECT agent_id, agent_name
-                FROM role.businesses 
-                WHERE business_id = $1
-            """, params=(business_id,))
-            if not row or not row[0]["agent_id"]:
-                raise HTTPException(404, "Agent not found")
-            agent_id = row[0]["agent_id"]
-            agent_name = row[0]["agent_name"]
+        # else:
+        #     # Получаем главного агента
+        #     row = await db_conn.execute_query("""
+        #         SELECT agent_id, agent_name
+        #         FROM role.businesses 
+        #         WHERE business_id = $1
+        #     """, params=(business_id,))
+        #     if not row or not row[0]["agent_id"]:
+        #         raise HTTPException(404, "Agent not found")
+        #     agent_id = row[0]["agent_id"]
+        #     agent_name = row[0]["agent_name"]
 
         # Читаем историю из БД
         messages = []
-        rows = await get_bot_customer_messages(business_id, agent_id, customer_id)
+        rows = await get_bot_customer_messages(business_id, agent_id, agent_id)
         for r in rows:
             created_dt = None
             created_at_raw = r.get("created_at")
@@ -137,10 +139,9 @@ def chat_agent(mixs_router: APIRouter, templates):
                             created_dt = datetime.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f")
                         except Exception:
                             created_dt = None
-
-            # Сделаем datetime aware (если он существовал, но был naive)
-            if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
-                created_dt = created_dt.replace(tzinfo=timezone.utc)
+            # # Сделаем datetime aware (если он существовал, но был naive)
+            # if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
+            #     created_dt = created_dt.replace(tzinfo=timezone.utc)
 
             try:
                 _append("customer_message", "user", r, created_dt, created_at_raw, messages)
