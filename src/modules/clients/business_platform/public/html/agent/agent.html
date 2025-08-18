@@ -349,17 +349,20 @@
                     class="toggle-agent {% if agent.agent_active %}disable{% else %}enable{% endif %}" 
                         data-agent-id="{{ agent.agent_id }}"
                         data-agent-name="{{ agent.agent_name | e }}">
-                    {% if agent.agent_active %}
-                        Отключить AI-агента
-                        <span class="right-icon">
+                    <span class="btn-text">
+                        {% if agent.agent_active %}
+                            Отключить AI-агента
+                        {% else %}
+                            Включить AI-агента
+                        {% endif %}
+                    </span>
+                    <span class="right-icon">
+                        {% if agent.agent_active %}
                             <img src="/common/images/logout.svg" alt="logout">
-                        </span>
-                    {% else %}
-                        Включить AI-агента
-                        <span class="right-icon">
+                        {% else %}
                             <img src="/common/images/selected-account.svg" alt="selected">
-                        </span>
-                    {% endif %}
+                        {% endif %}
+                    </span>
                 </button>
 
                 <form class="delete-agent-form" method="post" action="/business/agent/{{ agent.agent_id }}/delete"
@@ -514,23 +517,22 @@
         (function(){
             const btn = document.getElementById('toggle-agent-btn');
             const statusEl = document.getElementById('agent-status');
-            if (!btn) {
-                console.warn('toggle-agent: button not found');
-                return;
-            }
-            if (!statusEl) {
-                console.warn('toggle-agent: status element not found (id="agent-status")');
-            }
+            if (!btn) return;
+
+            // защита от двойной инициализации
+            if (btn.dataset.toggleInitialized === '1') return;
+            btn.dataset.toggleInitialized = '1';
 
             const agentName = btn ? btn.dataset.agentName : 'агент';
 
             async function doToggle(e){
-                e.preventDefault();
+                e?.preventDefault?.();
+
+                if (btn.disabled) return;
                 btn.disabled = true;
 
                 const id = btn.dataset.agentId;
                 if (!id) {
-                    console.error('toggle-agent: data-agent-id not found on button');
                     btn.disabled = false;
                     return;
                 }
@@ -548,7 +550,7 @@
                     'instagram': 'Instagram',
                     'telegram': 'Telegram' 
                 };
-                const channelsLabels = channels.length ? channels.map(c => mapLabel[c]||c).join(', ') : 'не настроено';
+                const channelsLabels = channels.length ? channels.map(c => mapLabel[c] || c).join(', ') : 'не настроено';
 
                 try {
                     const resp = await fetch('/business/agent/' + encodeURIComponent(id) + '/toggle_active', {
@@ -556,9 +558,6 @@
                         credentials: 'same-origin',
                         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
                     });
-
-                    // логирование для дебага
-                    console.log('toggle-agent: response status', resp.status);
 
                     let data = null;
                     try {
@@ -568,66 +567,50 @@
                     }
 
                     if (!resp.ok) {
-                        console.error('toggle-agent: server error', resp.status, data);
-                        showNotification && showNotification('Не удалось переключить состояние агента (серверная ошибка).');
+                        showNotification('Не удалось переключить состояние агента (серверная ошибка).');
                         return;
                     }
 
                     if (data && data.ok) {
                         const active = !!data.agent_active;
 
-                        // безопасно обновляем статус (если элемент есть)
                         if (statusEl) {
                             statusEl.classList.toggle('active', active);
                             statusEl.classList.toggle('inactive', !active);
                             statusEl.textContent = active ? 'Активен' : 'Неактивен';
                         }
 
-                        // обновляем кнопку визуально (не перезаписываем весь элемент)
+                        // обновляем кнопку визуально
                         btn.classList.toggle('disable', active);
                         btn.classList.toggle('enable', !active);
-                        // если нужно сменить текст — меняем текстовый узел, не innerHTML целиком
-                        btn.querySelector('.btn-text')?.remove?.(); // если есть старая текстовая нода
-                        const textNode = document.createElement('span');
-                        textNode.className = 'btn-text';
-                        textNode.textContent = active ? 'Отключить AI-агента' : 'Включить AI-агента';
-                        // картинку оставляем как есть (не затираем)
-                        // удаляем старые подписи внутри right-icon и добавим нужную, если нужно
+
+                        const textSpan = btn.querySelector('.btn-text');
+                        if (textSpan) {
+                            textSpan.textContent = active ? 'Отключить AI-агента' : 'Включить AI-агента';
+                        }
+
+                        // обновляем иконку справа
                         const rightIcon = btn.querySelector('.right-icon');
                         if (rightIcon) {
                             rightIcon.innerHTML = active
                                 ? '<img src="/common/images/logout.svg" alt="logout">'
                                 : '<img src="/common/images/selected-account.svg" alt="selected">';
-                        } else {
-                            // если right-icon нет - добавим
-                            const ri = document.createElement('span');
-                            ri.className = 'right-icon';
-                            ri.innerHTML = active
-                                ? '<img src="/common/images/logout.svg" alt="logout">'
-                                : '<img src="/common/images/selected-account.svg" alt="selected">';
-                            btn.appendChild(ri);
                         }
-
-                        // вставим текст в начало кнопки
-                        btn.insertBefore(textNode, btn.firstChild);
-
                         const verb = active ? 'включён' : 'отключён';
-                        showNotification && showNotification(`Агент «${agentName}» ${verb} для чатов на каналах: ${channelsLabels}`);
+                        showNotification(`Агент «${agentName}» ${verb} для чатов на каналах: ${channelsLabels}`);
                     } else {
                         console.error('toggle-agent: unexpected response', data);
-                        showNotification && showNotification('Не удалось переключить состояние агента (неожиданный ответ).');
+                        showNotification('Не удалось переключить состояние агента (неожиданный ответ).');
                     }
                 } catch (err) {
                     console.error('toggle-agent: network or code error', err);
-                    showNotification && showNotification('Ошибка сети при переключении агента');
+                    showNotification('Ошибка сети при переключении агента');
                 } finally {
                     btn.disabled = false;
                 }
             }
             btn.addEventListener('click', doToggle);
-
-            // полезно: поддержка горячей клавиши для дебага
-            window.toggleAgentForDebug = doToggle;
+            window.toggleAgentForDebug = () => doToggle();
         })();
     </script>
 {% endblock %}
