@@ -285,8 +285,7 @@ def ws_socket(ws_router: APIRouter):
         if not current_user:
             await websocket.close(code=1008)
             return
-        
-        business_id = current_user.get("business_id")
+        business_id = str(current_user.get("business_id"))
         if not business_id:
             await websocket.close(code=1008)
             return 
@@ -298,7 +297,6 @@ def ws_socket(ws_router: APIRouter):
         customer_name = "Maydan"
         # agent_id = "17841469658549096"
         # agent_name = "foryouflowers"
-        business_id = str(business_id)
         
         try:
             qp = websocket.query_params
@@ -317,27 +315,14 @@ def ws_socket(ws_router: APIRouter):
                     WHERE business_id = $1 AND agent_id = $2
                 """, params=(business_id, candidate))
                 if rows:
-                    agent_id = rows[0]["agent_id"]
+                    agent_id = str(rows[0]["agent_id"])
                     agent_name = rows[0]["agent_name"]
                 else:
-                    logging.warning("Попытка доступа к чужому agent_id=%s business=%s", candidate, business_id)
+                    logging.warning("Попытка доступа к чужому agent_id = %s business = %s", candidate, business_id)
                     await websocket.close(code=1008)
                     return
         except Exception:
             logging.exception("Ошибка при чтении agent_id из query params")
-
-        # # Если agent_id нету - используем главного агента
-        # if not agent_id:
-        #     result = await db_conn.execute_query("""
-        #         SELECT agent_id, agent_name 
-        #         FROM role.businesses 
-        #         WHERE business_id = $1
-        #     """, params=(business_id,))
-        #     if not result or not result[0]["agent_id"]:
-        #         await websocket.close(code=1008)
-        #         return
-        #     agent_id = result[0]["agent_id"]
-        #     agent_name = result[0]["agent_name"]
 
         # Ищем уже существующий thread_id
         rows_thread = await db_conn.execute_query('''
@@ -347,7 +332,7 @@ def ws_socket(ws_router: APIRouter):
             ORDER BY
                 created_at DESC
             LIMIT 1
-        ''', params=(business_id, business_id), fetch=True)
+        ''', params=(business_id, agent_id), fetch=True)
         if rows_thread and rows_thread[0].get("thread_id"):
             thread_id = str(rows_thread[0]["thread_id"])
         else:
@@ -402,7 +387,6 @@ def ws_socket(ws_router: APIRouter):
                     logging.exception("normalize_attachments failed, falling back to raw attachments")
                     attachments = attachments if isinstance(attachments, list) else []
 
-                logging.info(f"[ws_socket -> ws/agent] Сохраняем в БД")
                 try:
                     # Сохраняем сообщение пользователя в БД
                     await insert_bot_customer_messages(
@@ -412,7 +396,7 @@ def ws_socket(ws_router: APIRouter):
                         agent_name = agent_name,
                         service = "ws",
                         thread_id = thread_id,
-                        customer_id = business_id,
+                        customer_id = agent_id,
                         customer_message = {"role": "user", "content": user_msg, "attachments": attachments},
                     )
                 except Exception:
@@ -432,12 +416,11 @@ def ws_socket(ws_router: APIRouter):
                         thread_id = thread_id,
                         customer_name = customer_name,
                         phone_number_id = None,
-
                         agent_id = agent_id,
                         agent_name = agent_name
                     )
                     await bot_handler.add_message(
-                        user_id = business_id,
+                        user_id = agent_id,
                         thread_id = thread_id,
                         user_text_message = user_msg,
                         user_audio_transcription = None,

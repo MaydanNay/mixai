@@ -268,14 +268,14 @@ class Dispatch():
                                 business_id = self.business_id, 
                                 agent_id = self.agent_id, 
                                 thread_id = thread_id, 
-                                customer_id = str(self.agent_id), 
+                                customer_id = str(customer_id), 
                                 assistant_response = assistant_message["text_response"] or attachments
                             )
                             await bot_db.insert_bot_customer_messages(
                                 business_id = self.business_id,
                                 agent_id = self.agent_id,
                                 thread_id = thread_id,
-                                customer_id = str(self.agent_id),
+                                customer_id = str(customer_id),
                                 assistant_response = {"role": "assistant", "content": assistant_message["text_response"] or attachments},
                                 business_response = None
                             )

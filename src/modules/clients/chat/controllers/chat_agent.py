@@ -94,7 +94,6 @@ def chat_agent(mixs_router: APIRouter, templates):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
         business_id = current_user.get("business_id")
         if str(business_id) != str(customer_id):
             raise HTTPException(status_code=403, detail="Недостаточно прав")
@@ -107,22 +106,25 @@ def chat_agent(mixs_router: APIRouter, templates):
                 WHERE business_id = $1 AND agent_id = $2
             """, params=(business_id, agent_id), fetch=True)
             if not row:
+                agent_id = str(rows[0]["agent_id"])
+                agent_name = rows[0]["agent_name"]
                 raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
-        # else:
-        #     # Получаем главного агента
-        #     row = await db_conn.execute_query("""
-        #         SELECT agent_id, agent_name
-        #         FROM role.businesses 
-        #         WHERE business_id = $1
-        #     """, params=(business_id,))
-        #     if not row or not row[0]["agent_id"]:
-        #         raise HTTPException(404, "Agent not found")
-        #     agent_id = row[0]["agent_id"]
-        #     agent_name = row[0]["agent_name"]
+
+        # Ищем уже существующий thread_id
+        rows_thread = await db_conn.execute_query('''
+            SELECT thread_id
+            FROM bots.bot_customers
+            WHERE business_id = $1 AND customer_id = $2
+            ORDER BY
+                created_at DESC
+            LIMIT 1
+        ''', params=(business_id, agent_id), fetch=True)
+        if rows_thread and rows_thread[0].get("thread_id"):
+            thread_id = str(rows_thread[0]["thread_id"])
 
         # Читаем историю из БД
         messages = []
-        rows = await get_bot_customer_messages(business_id, agent_id, agent_id)
+        rows = await get_bot_customer_messages(business_id, agent_id, thread_id,)
         for r in rows:
             created_dt = None
             created_at_raw = r.get("created_at")

@@ -166,15 +166,6 @@ async def db_history(
             business_id, business_name, agent_id, agent_name, 
             service, thread_id, customer_id, customer_message
         )
-        
-        # Обновляем последнее сообщение в bots.bot_customers
-        # customer_message_json = json.dumps(customer_message, ensure_ascii=False)
-        # await db_conn.execute_query('''
-        #     UPDATE bots.bot_customers
-        #     SET customer_message = $1,
-        #         updated_at = CURRENT_TIMESTAMP
-        #     WHERE agent_id = $2 AND customer_id = $3
-        # ''', params=(customer_message_json, agent_id, customer_id))
 
         msgs = await get_bot_customer_messages(business_id, agent_id, thread_id)
         if msgs:

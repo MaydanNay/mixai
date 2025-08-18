@@ -348,8 +348,6 @@ class UserMessageHandler:
             return
 
         session_key = thread_id if thread_id else user_id
-
-        # lazy-create queue + worker
         if session_key not in self.user_queues:
             if len(self.user_queues) >= self.max_total_queues:
                 self.metrics["messages_dropped"] += 1
