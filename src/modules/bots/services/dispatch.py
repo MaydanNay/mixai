@@ -264,7 +264,7 @@ class Dispatch():
                             )
                             # Сохраняем в БД
                             await insert_bot_customers(
-                                self.business_id, self.agent_id, thread_id, self.agent_id, 
+                                self.business_id, self.agent_id, thread_id, str(self.agent_id), 
                                 assistant_message["text_response"] or attachments
                             )
                             await bot_db.insert_bot_customer_messages(
