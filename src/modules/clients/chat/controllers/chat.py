@@ -16,7 +16,7 @@ from src.modules.auth.auth_mixai.utils.unified_verification import get_current_e
 from src.modules.clients.chat.utils.chat_utils import _normalize_raw_message, normalize_attachments
 
 
-# Теперь агрегируем последние сообщения по business_id (вместо agent_id)
+# Теперь агрегируем последние сообщения по business_id
 async def a(business_id):
     customers = await db_conn.execute_query('''
         SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, lm.role, lm.message, lm.created_at

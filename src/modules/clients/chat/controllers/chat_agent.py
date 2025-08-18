@@ -84,19 +84,16 @@ def chat_agent(mixs_router: APIRouter, templates):
         })
 
 
-    @mixs_router.get("/chat/history/{customer_id}")
+    @mixs_router.get("/chat/history/{agent_id}")
     async def get_history(
         request: Request, 
-        customer_id: str, 
-        agent_id: str | UUID = None, 
+        # agent_id: str | UUID = None, 
         current_user: dict = Depends(get_current_entity)
     ):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = current_user.get("business_id")
-        if str(business_id) != str(customer_id):
-            raise HTTPException(status_code=403, detail="Недостаточно прав")
         
         # если пришёл agent_id - проверяем право владения
         if agent_id:
@@ -170,29 +167,18 @@ def chat_agent(mixs_router: APIRouter, templates):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
         business_id = current_user.get("business_id")
-        if str(business_id) != str(customer_id):
-            raise HTTPException(status_code=403, detail="Недостаточно прав")
         
         # Проверяем agent_id если передан
         if agent_id:
-            row = await db_conn.execute_query("""
+            result = await db_conn.execute_query("""
                 SELECT agent_id 
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
             """, params=(business_id, agent_id))
-            if not row or not row[0].get("agent_id"):
+            if not result:
+                agent_id = result[0]["agent_id"]
                 raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
-        else:
-            result = await db_conn.execute_query("""
-                SELECT agent_id 
-                FROM role.businesses 
-                WHERE business_id = $1
-            """, params=(business_id,))
-            if not result or not result[0].get("agent_id"):
-                raise HTTPException(status_code=404, detail="Agent not found")
-            agent_id = result[0]["agent_id"]
 
         # Удаляем из БД
         await delete_bot_customer_history(business_id, agent_id, customer_id)

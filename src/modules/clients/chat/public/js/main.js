@@ -54,7 +54,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     // 1) подтягиваем историю
     try {
-        const url = `/chat/history/${agentId}` + (agentId ? `?agent_id=${encodeURIComponent(agentId)}` : '');
+        // const url = `/chat/history/${agentId}` + (agentId ? `?agent_id=${encodeURIComponent(agentId)}` : '');
+        const url = `/chat/history/${agentId}`
         const res = await fetch(url);
         if (res.ok) {
             const history = await res.json();
