@@ -501,63 +501,120 @@
         (function(){
             const btn = document.getElementById('toggle-agent-btn');
             const statusEl = document.getElementById('agent-status');
-            if (!btn || !statusEl) return;
+            if (!btn) {
+                console.warn('toggle-agent: button not found');
+                return;
+            }
+            if (!statusEl) {
+                console.warn('toggle-agent: status element not found (id="agent-status")');
+            }
 
-            const channelsDisplay = document.getElementById('channels-display');
-            const agentRole = "{{ agent.agent_role | tojson }}";
+            const agentName = "{{ agent.agent_name | escapejs }}";
 
-            // map для дружелюбных названий каналов
-            const mapLabel = {
-                'waba': 'WABA',
-                'whatsapp': 'WhatsApp',
-                'instagram': 'Instagram',
-                'telegram': 'Telegram'
-            };
-
-            btn.addEventListener('click', async function(e){
+            async function doToggle(e){
                 e.preventDefault();
                 btn.disabled = true;
+
                 const id = btn.dataset.agentId;
+                if (!id) {
+                    console.error('toggle-agent: data-agent-id not found on button');
+                    btn.disabled = false;
+                    return;
+                }
+
+                // собираем текущие каналы - только для текста нотификации
+                const channelsDisplay = document.getElementById('channels-display');
+                let channels = [];
+                if (channelsDisplay) {
+                    const badges = Array.from(channelsDisplay.querySelectorAll('.channel-badge'));
+                    channels = badges.map(b => b.dataset.channel).filter(Boolean);
+                }
+                const mapLabel = { 
+                    'waba': 'WABA', 
+                    'whatsapp': 'WhatsApp',
+                    'instagram': 'Instagram',
+                    'telegram': 'Telegram' 
+                };
+                const channelsLabels = channels.length ? channels.map(c => mapLabel[c]||c).join(', ') : 'не настроено';
+
                 try {
-                    const resp = await fetch('/business/agent/' + id + '/toggle_active', {
+                    const resp = await fetch('/business/agent/' + encodeURIComponent(id) + '/toggle_active', {
                         method: 'POST',
                         credentials: 'same-origin',
                         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
                     });
-                    const data = await resp.json();
-                    if (resp.ok && data.ok) {
-                        if (data.agent_active) {
-                            statusEl.classList.remove('inactive'); statusEl.classList.add('active');
-                            statusEl.textContent = 'Активен';
-                            btn.classList.remove('enable'); btn.classList.add('disable');
-                            btn.innerHTML = 'Отключить AI-агента<span class="right-icon"><img src="/common/images/logout.svg" alt="logout"></span>';
+
+                    // логирование для дебага
+                    console.log('toggle-agent: response status', resp.status);
+
+                    let data = null;
+                    try {
+                        data = await resp.json();
+                    } catch (errJson) {
+                        console.warn('toggle-agent: failed to parse JSON response', errJson);
+                    }
+
+                    if (!resp.ok) {
+                        console.error('toggle-agent: server error', resp.status, data);
+                        showNotification && showNotification('Не удалось переключить состояние агента (серверная ошибка).');
+                        return;
+                    }
+
+                    if (data && data.ok) {
+                        const active = !!data.agent_active;
+
+                        // безопасно обновляем статус (если элемент есть)
+                        if (statusEl) {
+                            statusEl.classList.toggle('active', active);
+                            statusEl.classList.toggle('inactive', !active);
+                            statusEl.textContent = active ? 'Активен' : 'Неактивен';
+                        }
+
+                        // обновляем кнопку визуально (не перезаписываем весь элемент)
+                        btn.classList.toggle('disable', active);
+                        btn.classList.toggle('enable', !active);
+                        // если нужно сменить текст — меняем текстовый узел, не innerHTML целиком
+                        btn.querySelector('.btn-text')?.remove?.(); // если есть старая текстовая нода
+                        const textNode = document.createElement('span');
+                        textNode.className = 'btn-text';
+                        textNode.textContent = active ? 'Отключить AI-агента' : 'Включить AI-агента';
+                        // картинку оставляем как есть (не затираем)
+                        // удаляем старые подписи внутри right-icon и добавим нужную, если нужно
+                        const rightIcon = btn.querySelector('.right-icon');
+                        if (rightIcon) {
+                            rightIcon.innerHTML = active
+                                ? '<img src="/common/images/logout.svg" alt="logout">'
+                                : '<img src="/common/images/selected-account.svg" alt="selected">';
                         } else {
-                            statusEl.classList.remove('active'); statusEl.classList.add('inactive');
-                            statusEl.textContent = 'Неактивен';
-                            btn.classList.remove('disable'); btn.classList.add('enable');
-                            btn.innerHTML = 'Включить AI-агента<span class="right-icon"><img src="/common/images/selected-account.svg" alt="selected"></span>';
+                            // если right-icon нет - добавим
+                            const ri = document.createElement('span');
+                            ri.className = 'right-icon';
+                            ri.innerHTML = active
+                                ? '<img src="/common/images/logout.svg" alt="logout">'
+                                : '<img src="/common/images/selected-account.svg" alt="selected">';
+                            btn.appendChild(ri);
                         }
 
-                        // собираем список каналов, отображённых на странице
-                        let channels = [];
-                        if (channelsDisplay) {
-                            const badges = Array.from(channelsDisplay.querySelectorAll('.channel-badge'));
-                            channels = badges.map(b => b.dataset.channel).filter(Boolean);
-                        }
-                        const channelsLabels = channels.length ? channels.map(c => mapLabel[c] || c).join(', ') : 'не настроено';
+                        // вставим текст в начало кнопки
+                        btn.insertBefore(textNode, btn.firstChild);
 
-                        const verb = data.agent_active ? 'включён' : 'отключён';
-                        showNotification(`Агент «${agentRole}» ${verb} для чатов на каналах: ${channelsLabels}`);
+                        const verb = active ? 'включён' : 'отключён';
+                        showNotification && showNotification(`Агент «${agentName}» ${verb} для чатов на каналах: ${channelsLabels}`);
                     } else {
-                        showNotification('Не удалось переключить состояние агента');
+                        console.error('toggle-agent: unexpected response', data);
+                        showNotification && showNotification('Не удалось переключить состояние агента (неожиданный ответ).');
                     }
                 } catch (err) {
-                    console.error(err);
-                    showNotification('Ошибка сети при переключении агента');
+                    console.error('toggle-agent: network or code error', err);
+                    showNotification && showNotification('Ошибка сети при переключении агента');
                 } finally {
                     btn.disabled = false;
                 }
-            });
+            }
+            btn.addEventListener('click', doToggle);
+
+            // полезно: поддержка горячей клавиши для дебага
+            window.toggleAgentForDebug = doToggle;
         })();
     </script>
 {% endblock %}

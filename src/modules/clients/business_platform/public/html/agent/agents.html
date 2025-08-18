@@ -285,7 +285,6 @@
                     });
                     const data = await resp.json();
                     if (resp.ok && data.ok) {
-                        // обновляем элемент списка
                         const card = document.querySelector(`[data-agent-id="${activeAgentId}"]`);
                         const roleEl = card ? card.querySelector('.agent-role') : null;
                         const roleText = roleEl ? roleEl.textContent.trim() : 'агент';
