@@ -81,7 +81,7 @@ def chat_agent(mixs_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        agent_name = "Нету"
+        agent_name = "нету"
 
         # если пришёл agent_id - проверяем право владения
         if agent_id:
@@ -93,7 +93,6 @@ def chat_agent(mixs_router: APIRouter, templates):
             if rows:
                 agent_id = str(rows[0]["agent_id"])
                 agent_name = rows[0]["agent_name"]
-                raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
         
         return templates.TemplateResponse("chat-agent.html", {
             "request": request, "business_id": business_id, "agent_name": agent_name
@@ -121,7 +120,6 @@ def chat_agent(mixs_router: APIRouter, templates):
             if rows:
                 agent_id = str(rows[0]["agent_id"])
                 agent_name = rows[0]["agent_name"]
-                raise HTTPException(status_code=403, detail="Нет доступа к этому агенту")
 
         # Ищем уже существующий thread_id
         rows_thread = await db_conn.execute_query('''
