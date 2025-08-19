@@ -173,6 +173,7 @@ CREATE_bot_customers_TABLE = '''
         manual_response_expires_at timestamp,
         assistant_response JSONB DEFAULT '[]'::jsonb,
         business_response JSONB DEFAULT '[]'::jsonb,
+        last_read_at TIMESTAMP WITH TIME ZONE NULL,
 
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,

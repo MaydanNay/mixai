@@ -111,6 +111,18 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         const history = data.history || [];
         history.forEach(msg => appendMessage(msg.message, msg.role, msg.created_at));
 
+        // Пометить чат как прочитанный на сервере
+        try {
+            const markUrl = `${routePrefix()}/api/chats/${encodeURIComponent(customerId)}/mark_read`;
+            fetch(markUrl, { method: 'POST', credentials: 'same-origin' })
+                .then(() => {
+                    try { fetchChats(); } catch (e) { /* ignore */ }
+                })
+                .catch(err => console.warn('mark_read failed', err));
+        } catch (e) {
+            console.warn('mark_read call failed', e);
+        }
+
         // Если чат с агентом
         if ((service || '').toLowerCase() === 'agent') {
             chatInputContainer.classList.remove('hidden');
