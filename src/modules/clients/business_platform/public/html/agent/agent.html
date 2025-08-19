@@ -262,7 +262,7 @@
 
             <div id="channels-display" class="channels-body">
                 {% set channels = agent.agent_channels or [] %}
-                {% if channels and channels|length > 0 %}
+                {% if channels and channels | length > 0 %}
                     <div class="channels-list">
                         {% for ch in channels %}
                             <span class="channel-badge" data-channel="{{ ch }}">

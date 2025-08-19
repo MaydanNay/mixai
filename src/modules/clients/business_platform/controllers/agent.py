@@ -32,11 +32,9 @@ def _service_candidates_for_channel(channel: str) -> list[str]:
     if c in ("instagram",):
         return ["instagram"]
     if c in ("whatsapp", "waba", "waba_business", "whatsapp_business_account"):
-        # охватим все варианты, которые могли сохраниться в service/agent_channels
         return ["whatsapp", "waba", "whatsapp_business_account"]
     if c in ("telegram",):
         return ["telegram"]
-    # Фолбек — вернём сам канал
     return [c]
 
 
@@ -236,13 +234,13 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-
         agent_id = str(agent_id)
         business_id = str(current_user.get("business_id"))
 
         try:
             rows = await db_conn.execute_query("""
-                SELECT agent_id, agent_name, agent_style, agent_role, agent_active, agent_icon, is_main, agent_channels, created_at
+                SELECT agent_id, agent_name, agent_style, agent_role, agent_role_key,
+                    agent_active, agent_icon, is_main, agent_channels, created_at
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
                 LIMIT 1
@@ -250,7 +248,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         except Exception as e:
             logging.error(f"Ошибка при получении агента {agent_id} для business_id={business_id}: {e}", exc_info=True)
             raise HTTPException(status_code=500, detail="Ошибка получения агента")
-
         if not rows:
             request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
             return RedirectResponse(url="/business/agents", status_code=303)
@@ -270,13 +267,10 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         except Exception:
             ch = []
         agent_row["agent_channels"] = ch
-
-        # Маппим роль на метку (если нужно)
         agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role"), agent_row.get("agent_role"))
+        agent_row["agent_role_key"] = agent_row.get("agent_role_key") or ""
 
-        return templates.TemplateResponse("agent/agent.html", {
-            "request": request, "agent": agent_row
-        })
+        return templates.TemplateResponse("agent/agent.html", {"request": request, "agent": agent_row})
     
     @business_router.post("/business/agent/{agent_id}/channels", response_class=JSONResponse)
     async def update_agent_channels(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
