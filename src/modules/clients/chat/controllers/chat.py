@@ -183,7 +183,7 @@ async def a(business_id, agent_id):
             "customer_avatar": customer_avatar,
             "last_message": preview,
             "last_time": last_time_iso,
-            "unread": unread
+            "unread": unread_flag
         })
 
     # Добавляем главного агента в начало списка, только если он ещё не присутствует
