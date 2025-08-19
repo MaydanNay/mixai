@@ -180,16 +180,30 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl.onclick = () => window.open(attachment.url, "_blank");
 
                     // Выбираем иконку по расширению
-                    const ext = attachment.url.split('.').pop().toLowerCase();
+                    // const ext = attachment.url.split('.').pop().toLowerCase();
+                    // const icon = document.createElement("img");
+                    // icon.src = fileIcons[ext] || fileIcons.default;
+                    // icon.style.width = "30px";
+                    // icon.style.height = "30px";
+                    // icon.style.marginRight = "10px";
+
+                    // // Название файла
+                    // const fileName = document.createElement("span");
+                    // fileName.textContent = attachment.url.split('/').pop();
+                    // fileName.style.color = "#fff";
+
+                    // Выбираем иконку по расширению — используем сначала имя файла если есть
+                    const nameForExt = attachment.name || attachment.url || '';
+                    const ext = (nameForExt.split('.').pop() || '').toLowerCase().split('?')[0];
                     const icon = document.createElement("img");
                     icon.src = fileIcons[ext] || fileIcons.default;
                     icon.style.width = "30px";
                     icon.style.height = "30px";
                     icon.style.marginRight = "10px";
 
-                    // Название файла
+                    // Название файла — используем attachment.name если он есть
                     const fileName = document.createElement("span");
-                    fileName.textContent = attachment.url.split('/').pop();
+                    fileName.textContent = attachment.name || (attachment.url || '').split('/').pop();
                     fileName.style.color = "#fff";
 
                     mediaEl.appendChild(icon);
@@ -223,14 +237,25 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl.style.borderRadius = "5px";
                     mediaEl.onclick = () => window.open(attachment, "_blank");
 
+                    // const icon = document.createElement("img");
+                    // icon.src = "/chat/images/pip.png";
+                    // icon.style.width = "30px";
+                    // icon.style.height = "30px";
+                    // icon.style.marginRight = "10px";
+
+                    // const fileName = document.createElement("span");
+                    // fileName.textContent = attachment.split('/').pop();
+                    // fileName.style.color = "#fff";
+
+                    const ext = (attachment.split('.').pop() || '').toLowerCase().split('?')[0];
                     const icon = document.createElement("img");
-                    icon.src = "/chat/images/pip.png";
+                    icon.src = fileIcons[ext] || fileIcons.default;
                     icon.style.width = "30px";
                     icon.style.height = "30px";
                     icon.style.marginRight = "10px";
 
                     const fileName = document.createElement("span");
-                    fileName.textContent = attachment.split('/').pop();
+                    fileName.textContent = (attachment.split('/').pop() || attachment).slice(0, 200);
                     fileName.style.color = "#fff";
 
                     mediaEl.appendChild(icon);
