@@ -41,11 +41,14 @@ def media_upload(mixs_router: APIRouter, templates):
         content = await file.read()
         if len(content) > max_size:
             raise HTTPException(status_code=400, detail="Файл слишком большой, максимум 100 МБ")
-        
+
+        # Название файла
+        orig_name = file.filename
+
         # Генерируем уникальное имя файла
         unique_id = uuid.uuid4().hex
-        base_name = sanitize_filename(os.path.splitext(file.filename)[0])
-        ext = os.path.splitext(file.filename)[1].lower() or ""
+        base_name = sanitize_filename(os.path.splitext(orig_name)[0])
+        ext = os.path.splitext(orig_name)[1].lower() or ""
         new_filename = f"{unique_id}_{base_name}{ext or ''}"
         file_path = os.path.join(upload_dir, new_filename)
 
@@ -67,7 +70,7 @@ def media_upload(mixs_router: APIRouter, templates):
         # Формируем URL для ответа
         url = f"https://mxr.kz/uploads/{folder}/{new_filename}"
 
-        return {"url": url}
+        return {"url": url, "name": orig_name}
 
     @mixs_router.get("/uploads/{folder}/{filename}")
     async def serve_uploaded(folder: str, filename: str):

@@ -23,14 +23,6 @@ export function clearAttachedFiles() {
     renderAttachedPreviews();
 }
 
-// function inferTypeFromUrl(url = '') {
-//     const ext = (url || '').split('.').pop().toLowerCase().split('?')[0];
-//     if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'image';
-//     if (['mp4','webm','mov','3gp'].includes(ext)) return 'video';
-//     if (['mp3','wav','ogg','m4a'].includes(ext)) return 'audio';
-//     return 'file';
-// }
-
 export async function sendMessage() {
     const messageInput = document.getElementById("message-input");
     if (!messageInput) { console.error('message-input not found'); return; }
@@ -66,10 +58,10 @@ export async function sendMessage() {
     let uploadedAttachments = [];
     try {
         if (messageFiles.length > 0) {
-            const uploadedUrls = await uploadAttachments(messageFiles); // ожидаем array of URLs
+            const uploadedUrls = await uploadAttachments(messageFiles);
             uploadedAttachments = uploadedUrls.map((url, i) => ({
-                url,
-                name: messageFiles[i]?.name || url.split('/').pop(),
+                url: it.url,
+                name: it.name || messageFiles[i]?.name || url.split('/').pop(),
                 type: (messageFiles[i] && messageFiles[i].type && messageFiles[i].type.startsWith('image')) ? 'image' : inferTypeFromUrl(url)
             }));
         }
@@ -80,12 +72,10 @@ export async function sendMessage() {
             if (uploadedAttachments.length) {
                 last.__msg.attachments = uploadedAttachments;
             }
-            // Обновляем img.src для single-image или нескольких
             if (uploadedAttachments.length === 1 && uploadedAttachments[0].type === 'image') {
                 const img = last.querySelector('img.message-image');
                 if (img) img.src = uploadedAttachments[0].url;
             } else {
-                // пробуем обновить все image элементы по порядку
                 const imgs = last.querySelectorAll('img.message-image');
                 imgs.forEach((img, idx) => {
                     if (uploadedAttachments[idx]) img.src = uploadedAttachments[idx].url;
