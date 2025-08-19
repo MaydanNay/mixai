@@ -39,6 +39,10 @@ EXT_TO_MIME = {
     ".default": "application/octet-stream"
 }
 
+IMAGE_EXTS = {"jpg", "jpeg", "png", "gif", "webp", "bmp", "heic"}
+VIDEO_EXTS = {"mp4", "mov", "3gp", "webm", "mkv"}
+AUDIO_EXTS = {"mp3", "wav", "ogg", "m4a", "aac", "amr", "opus"}
+
 # Функция очистки имени файла
 def sanitize_filename(filename: str) -> str:
     filename = unidecode(filename)
@@ -62,23 +66,67 @@ def sanitize_payload_field(field):
     return field
 
 
+def _guess_type_from_ext(url_or_name: str) -> str:
+    if not url_or_name:
+        return "file"
+    ext = (url_or_name.split('?')[0].split('.')[-1] or "").lower()
+    if ext in IMAGE_EXTS:
+        return "image"
+    if ext in VIDEO_EXTS:
+        return "video"
+    if ext in AUDIO_EXTS:
+        return "audio"
+    return "file"
+
+
+def _basename_without_uuid(stored_filename: str) -> str:
+    try:
+        raw = stored_filename.split('?')[0]
+        parts = raw.split('_', 1)
+        if len(parts) == 2 and re.fullmatch(r"[0-9a-fA-F]{8,}", parts[0]):
+            return parts[1]
+        return raw
+    except Exception:
+        return stored_filename
+    
+
 def normalize_attachments(raw_atts):
+    """Универсальная нормализация attachments -> список dict {type, url, name}
+    Принимает строки, dict{type,url,name}, dict{payload:{url}}
+    """
     atts = []
     for att in raw_atts or []:
-        if isinstance(att, dict) and "type" in att and isinstance(att.get("payload"), dict) and "url" in att["payload"]:
-            name = att.get("name") or att["payload"].get("name")
-            atts.append({"type": att["type"], "url": att["payload"]["url"], "name": name})
-        elif isinstance(att, dict) and "type" in att and "url" in att:
-            name = att.get("name")
-            atts.append({"type": att["type"], "url": att["url"], "name": name})
-        elif isinstance(att, str):
-            ext = att.rsplit(".", 1)[-1].lower()
-            mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
-            atts.append({"type": mime, "url": att, "name": None})
-        else:
-            logging.warning(f"Unknown attachment format in history: {att!r}")
+        try:
+            # строка — URL
+            if isinstance(att, str):
+                url = att
+                name = _basename_without_uuid(os.path.basename(url))
+                atts.append({"type": _guess_type_from_ext(url), "url": url, "name": name})
+                continue
+
+            # dict с payload.url (старый формат)
+            if isinstance(att, dict) and isinstance(att.get("payload"), dict) and att["payload"].get("url"):
+                url = att["payload"]["url"]
+                typ = att.get("type") or _guess_type_from_ext(url)
+                name = att.get("name") or att["payload"].get("name") or _basename_without_uuid(os.path.basename(url))
+                atts.append({"type": typ, "url": url, "name": name})
+                continue
+
+            # dict с url (включая {'url':..., 'name':...})
+            if isinstance(att, dict) and att.get("url"):
+                url = att.get("url")
+                typ = att.get("type") or _guess_type_from_ext(url)
+                name = att.get("name") or _basename_without_uuid(os.path.basename(url))
+                atts.append({"type": typ, "url": url, "name": name})
+                continue
+
+            # неизвестный формат — логируем как предупреждение (но не ломаем)
+            logging.warning("Unknown attachment format in history (skipped): %r", att)
+        except Exception as e:
+            logging.exception("Error normalizing attachment %r: %s", att, e)
 
     return atts
+
 
 def _normalize_raw_message(raw):
     """Преобразует raw (None | str | bytes | dict | list/tuple) -> dict:
