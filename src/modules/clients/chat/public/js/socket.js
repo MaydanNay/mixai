@@ -115,11 +115,36 @@ function attachSocketHandlers() {
                     activeChatId = '';
                 }
 
+                // helper: извлекает полезный текст из разных форматов
+                function extractText(val) {
+                    if (val === null || typeof val === 'undefined') return '';
+                    if (typeof val === 'string') return val.trim();
+                    if (Array.isArray(val)) {
+                        for (const it of val) {
+                            if (!it) continue;
+                            if (typeof it === 'string' && it.trim()) return it.trim();
+                            if (typeof it === 'object') {
+                                if (it.text_response && String(it.text_response).trim()) return String(it.text_response).trim();
+                                if (it.content && String(it.content).trim()) return String(it.content).trim();
+                                if (it.message && String(it.message).trim()) return String(it.message).trim();
+                            }
+                        }
+                        return '';
+                    }
+                    if (typeof val === 'object') {
+                        return String(val.text_response || val.content || val.message || '').trim();
+                    }
+                    return String(val).trim();
+                }
+
                 // нормализуем message - сделаем удобный объект для appendMessage
                 const rawMsg = msg.message || {};
+                const textFromRaw = extractText(rawMsg.text_response || rawMsg.customer_message || rawMsg.content);
+                const attachmentsFromRaw = Array.isArray(rawMsg.attachments) ? rawMsg.attachments : (rawMsg.attachments ? [rawMsg.attachments] : []);
+
                 const normalizedMessage = {
-                    text_response: (rawMsg.text_response || rawMsg.customer_message || rawMsg.content || '').toString(),
-                    attachments: Array.isArray(rawMsg.attachments) ? rawMsg.attachments : (rawMsg.attachments || []),
+                    text_response: textFromRaw || '',
+                    attachments: attachmentsFromRaw,
                     created_at: rawMsg.created_at || msg.created_at || new Date().toISOString()
                 };
 
@@ -127,7 +152,13 @@ function attachSocketHandlers() {
                 let chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
                 const list = document.getElementById("main-chat-list");
                 
-                const lastMessageLabel = normalizedMessage.text_response || (normalizedMessage.attachments && normalizedMessage.attachments.length ? 'Вложение' : '');
+                let lastMessageLabel = normalizedMessage.text_response || (Array.isArray(normalizedMessage.attachments) && normalizedMessage.attachments.length ? 'Вложение' : '');
+                if (!lastMessageLabel) {
+                    if (msg.type === "ai_response" || msg.type === "assistant") lastMessageLabel = "Агент: сообщение";
+                    else if (msg.type === "sent_message" || msg.type === "business") lastMessageLabel = "Вы: сообщение";
+                    else lastMessageLabel = "Нет текста";
+                }
+
                 const lastTimeLabel = normalizedMessage.created_at
                     ? new Date(normalizedMessage.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                     : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

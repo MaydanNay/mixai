@@ -34,6 +34,8 @@ async def a(business_id, agent_id):
                     WHERE bcm.customer_id = bc.customer_id 
                         AND bcm.business_id = bc.business_id 
                         AND bcm.customer_message IS NOT NULL
+                        AND NULLIF(trim(bcm.customer_message::text), '') IS NOT NULL
+                                            
                     UNION ALL
                                             
                     SELECT 'assistant' as role, assistant_response as message, created_at
@@ -41,6 +43,9 @@ async def a(business_id, agent_id):
                     WHERE bcm.customer_id = bc.customer_id 
                         AND bcm.business_id = bc.business_id 
                         AND bcm.assistant_response IS NOT NULL
+                        AND NULLIF(trim(bcm.assistant_response::text), '') IS NOT NULL
+                        AND NOT (bcm.assistant_response::text IN ('[]','{}','null','""'))
+                    
                     UNION ALL
                                             
                     SELECT 'business' as role, business_response as message, created_at
@@ -48,6 +53,8 @@ async def a(business_id, agent_id):
                     WHERE bcm.customer_id = bc.customer_id 
                         AND bcm.business_id = bc.business_id 
                         AND bcm.business_response IS NOT NULL
+                        AND NULLIF(trim(bcm.business_response::text), '') IS NOT NULL
+                        AND NOT (bcm.business_response::text IN ('[]','{}','null','""'))
                 ) all_messages
                 ORDER BY 
                     created_at DESC
@@ -134,12 +141,29 @@ async def a(business_id, agent_id):
                     parsed = json.loads(r)
                     return _parse_raw_message(parsed)
                 except Exception:
-                    # обычная строка
                     return {"content": r, "attachments": []}
-            # fallback
             return {"content": str(r), "attachments": []}
 
         msg = _parse_raw_message(raw_msg)
+
+        # treat empty list/empty dict as no message
+        def _is_empty_like(m):
+            if m is None:
+                return True
+            if isinstance(m, list) and len(m) == 0:
+                return True
+            if isinstance(m, dict) and not any((k in m and m.get(k)) for k in ("content","text_response","message","attachments")):
+                return True
+            if isinstance(m, str) and not m.strip():
+                return True
+            return False
+
+        if _is_empty_like(msg):
+            # fallback: try to use raw string or mark as empty
+            if isinstance(raw_msg, str) and raw_msg.strip():
+                msg = {"content": raw_msg.strip(), "attachments": []}
+            else:
+                msg = {"content": "", "attachments": []}
 
         # Унифицированный доступ к тексту сообщения: ищем в нескольких ключах
         def _extract_text(m):
@@ -149,12 +173,10 @@ async def a(business_id, agent_id):
                 v = m.get(k)
                 if isinstance(v, str) and v.strip():
                     return v.strip()
-                # nested structures like {"message": {"text_response": "..."}}
                 if isinstance(v, dict):
                     nested = _extract_text(v)
                     if nested:
                         return nested
-            # иногда тело может быть просто список или другое
             return ""
         
         # parsed = None
@@ -182,14 +204,12 @@ async def a(business_id, agent_id):
         #     msg = {"content": str(parsed)}
 
         # Текст и вложения
-        # text = (msg.get("content") or "").strip()
         text = _extract_text(msg) or ""
         raw_atts = msg.get("attachments", []) or []
         normalized_atts = normalize_attachments(raw_atts)
 
         # Базовое превью (файл / изображение / текст / нет сообщений)
         if normalized_atts:
-            # first_url = normalized_atts[0].get("url", "")
             first_url = normalized_atts[0].get("url", "") if isinstance(normalized_atts[0], dict) else ""
             ext = first_url.rsplit(".", 1)[-1].lower() if "." in first_url else ""
             base_preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
@@ -207,7 +227,7 @@ async def a(business_id, agent_id):
                     role = role_from_msg
             except Exception:
                 pass
-            
+
         # Префиксы: Business -> "Вы:", Assistant -> "Агент:", Customer -> ничего
         if role == "business":
             preview = f"Вы: {base_preview}"
