@@ -74,6 +74,9 @@ def ws_socket(ws_router: APIRouter):
                 except WebSocketDisconnect as e:
                     logging.info("WS disconnect: %s", e)
                     break
+                except RuntimeError as e:
+                    logging.error("WebSocket runtime error (probably not accepted or closed): %s", e)
+                    break
                 except Exception as e:
                     logging.exception("Ошибка чтения JSON в /ws/business: %s", e)
                     continue
@@ -288,10 +291,14 @@ def ws_socket(ws_router: APIRouter):
             while True:
                 try:
                     data = await websocket.receive_json()
-                except WebSocketDisconnect:
+                except WebSocketDisconnect as e:
+                    logging.info("WS disconnect: %s", e)
+                    break
+                except RuntimeError as e:
+                    logging.error("WebSocket runtime error (probably not accepted or closed): %s", e)
                     break
                 except Exception as e:
-                    logging.exception("Ошибка чтения websocket JSON: %s", e)
+                    logging.exception("Ошибка чтения JSON в /ws/agent: %s", e)
                     continue
 
                 # Обработка служебных типов
@@ -426,7 +433,18 @@ def ws_socket(ws_router: APIRouter):
         await WSCONN_USER.connect(websocket, user_id)
         try:
             while True:
-                data = await websocket.receive_json()
+                try:
+                    data = await websocket.receive_json()
+                except WebSocketDisconnect as e:
+                    logging.info("WS disconnect: %s", e)
+                    break
+                except RuntimeError as e:
+                    logging.error("WebSocket runtime error (probably not accepted or closed): %s", e)
+                    break
+                except Exception as e:
+                    logging.exception("Ошибка чтения JSON в /ws/user: %s", e)
+                    continue
+
                 message = data.get("message", {})
                 contact_id = data.get("contact_id")
                 if not contact_id or not isinstance(message, dict):

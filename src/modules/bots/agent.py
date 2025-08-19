@@ -50,6 +50,7 @@ class AI_consultant(OpenAIAgents):
         self.collection = "mixlink_shop"
         self.sparse_embedder = SparseTextEmbedding(model_name="prithivida/Splade_PP_en_v1")
 
+
     async def hybrid_retrieve(self, query: str, top_k: int = 5) -> str:
         logging.info(f"[hybrid_retrieve] Запрос в векторную БД: «{query}», top_k={top_k}")
 
@@ -66,12 +67,15 @@ class AI_consultant(OpenAIAgents):
             # Асинхронный метод aembed_query
             if hasattr(self.sparse_embedder, "aembed_query"):
                 sparse_vec = await self.sparse_embedder.aembed_query(query)
+
             # Асинхронный метод embed_query
             elif hasattr(self.sparse_embedder, "embed_query") and asyncio.iscoroutinefunction(self.sparse_embedder.embed_query):
                 sparse_vec = await self.sparse_embedder.embed_query(query)
+
             # Синхронный embed_query - запускаем в executor
             elif hasattr(self.sparse_embedder, "embed_query"):
                 sparse_vec = await loop.run_in_executor(None, self.sparse_embedder.embed_query, query)
+
             # Fallback: метод embed (часто встречается)
             elif hasattr(self.sparse_embedder, "embed"):
                 if asyncio.iscoroutinefunction(self.sparse_embedder.embed):

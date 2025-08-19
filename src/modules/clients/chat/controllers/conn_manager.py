@@ -12,8 +12,10 @@ class WSConnectionBusiness:
     async def connect(self, websocket: WebSocket, business_id: str | UUID):
         business_key = str(business_id)
         logging.info(f"WSCONN_BUSINESS: зарегистрировано соединение для business_id: {business_id}")
-
-        await websocket.accept()
+        try:
+            await websocket.accept()
+        except RuntimeError:
+            pass
         if business_key not in self.active_connections:
             self.active_connections[business_key] = []
         self.active_connections[business_key].append(websocket)
@@ -57,8 +59,10 @@ class WSConnectionAgent:
     async def connect_agent(self, websocket: WebSocket, customer_id: str):
         customer_key = str(customer_id)
         logging.info(f"WSCONN_AGENT: зарегистрировано соединение для {customer_key}")
-
-        await websocket.accept()
+        try:
+            await websocket.accept()
+        except RuntimeError:
+            pass
         self.active_connections[customer_key] = websocket
         if customer_key not in self.message_buffers:
             self.message_buffers[customer_key] = []
@@ -128,8 +132,10 @@ class WSConnectionUser:
     async def connect(self, websocket: WebSocket, user_id: str | UUID):
         user_key = str(user_id)
         logging.info(f"WSCONN_USER: зарегистрировано соединение для user_id: {user_key}")
-
-        await websocket.accept()
+        try:
+            await websocket.accept()
+        except RuntimeError:
+            pass
         if user_key not in self.active_connections:
             self.active_connections[user_key] = []
         self.active_connections[user_key].append(websocket)
