@@ -54,7 +54,7 @@ async def process_insta_event(data: dict[str, Any]):
 
                     # Извлекаем данные из БД
                     rows = await db_conn.execute_query("""
-                        SELECT business_id, agent_id, agent_name, instagram_access_token 
+                        SELECT business_id, business_name, agent_id, agent_name, instagram_access_token 
                         FROM services.instagram_business 
                         WHERE auth_instagram_id = $1
                     """, params=(user_agent_id,))
@@ -64,10 +64,13 @@ async def process_insta_event(data: dict[str, Any]):
 
                     rec = rows[0]
                     business_id = rec["business_id"]
+                    business_name = rec["business_name"]
                     agent_id = rec["agent_id"]
                     agent_name = rec["agent_name"]
                     enc_token = rec["instagram_access_token"]
 
+                    logging.info(f"===== business_name: {business_name} =====")
+                    
                     # Декодируем токен
                     instagram_access_token = cipher.decrypt(enc_token.encode()).decode()
 
@@ -131,9 +134,9 @@ async def process_insta_event(data: dict[str, Any]):
                     # Сохраняем данные в БД
                     asyncio.create_task(db_history(
                         business_id = business_id, 
+                        business_name = business_name,
                         agent_id = agent_id,
                         agent_name = agent_name,
-                        business_name = customer_username,
                         service = service, 
                         access_token = enc_token,
                         phone_id = None,
@@ -147,6 +150,7 @@ async def process_insta_event(data: dict[str, Any]):
                     # Активируем обработчик AI-агента
                     bot_handler = await handler_bot.get_bot_handler(
                         business_id = business_id,
+                        business_name = business_name,
                         access_token = instagram_access_token, 
                         channel = "instagram",
                         manager = None,

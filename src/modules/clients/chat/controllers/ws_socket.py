@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
 from src.modules.bots.handler import handler_bot
+from src.database.db_queries_history import insert_bot_customer_messages
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.clients.chat.utils.chat_utils import normalize_attachments, sanitize_payload_field
 from src.modules.auth.instagram.send_message_instagram import send_message_user

@@ -9,6 +9,7 @@ class QueriesBotDatabase:
     def __init__(self, db = None) -> None:
         self.db = db_conn if db is None else db
     
+    
     async def insert_bot_customers(self, 
         business_id: str, agent_id: str, service: str, access_token: str, 
         customer_id: str, customer_name: str, customer_message: str, customer_avatar: str
@@ -26,6 +27,7 @@ class QueriesBotDatabase:
         except Exception as e:
             logging.exception(f"Ошибка при вставке данных в bot_customers: {e}")
 
+
     async def get_bot_customers(self, agent_id: str) -> list[dict]:
         """Извлекает список customer_id и customer_name для данного agent_id"""
         rows = await self.db.execute_query('''
@@ -38,6 +40,7 @@ class QueriesBotDatabase:
 
     async def insert_bot_customer_messages(self, 
         business_id: str | UUID,
+        business_name: str, 
         agent_id: str | UUID, 
         thread_id: str | UUID,
         customer_id: str, 
@@ -53,11 +56,12 @@ class QueriesBotDatabase:
 
             await self.db.execute_query('''
                 INSERT INTO bots.bot_customer_messages (
-                    business_id, agent_id, thread_id, customer_id, assistant_response, business_response
-                ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb);
-            ''', params=(business_id, agent_id, thread_id, customer_id, assistant_response, business_response))
+                    business_id, business_name, agent_id, thread_id, customer_id, assistant_response, business_response
+                ) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb);
+            ''', params=(business_id, business_name, agent_id, thread_id, customer_id, assistant_response, business_response))
         except Exception as e:
             logging.exception(f"Ошибка при добавлении сообщения пользователя: {e}")
+
 
     async def get_bot_customer_messages(self, 
         business_id: str | UUID,

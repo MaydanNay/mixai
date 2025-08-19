@@ -21,6 +21,7 @@ from src.modules.clients.web.controllers.metrics import AI_INVOKE_TIMEOUTS
 
 async def insert_bot_customers(
     business_id: str | UUID,
+    business_name: str,
     agent_id: str | UUID,
     thread_id: str | UUID,
     customer_id: str, 
@@ -30,13 +31,13 @@ async def insert_bot_customers(
         assistant_response_json = json.dumps(assistant_response, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers(
-                business_id, agent_id, thread_id, customer_id, assistant_response
-            ) VALUES ($1, $2, $3, $4, $5::jsonb)
+                business_id, business_name, agent_id, thread_id, customer_id, assistant_response
+            ) VALUES ($1, $2, $3, $4, $5, $6::jsonb)
             ON CONFLICT (business_id, thread_id)
             DO UPDATE
                 SET assistant_response = EXCLUDED.assistant_response,
                     updated_at = CURRENT_TIMESTAMP
-        ''', params=(business_id, agent_id, thread_id, customer_id, assistant_response_json))
+        ''', params=(business_id, business_name, agent_id, thread_id, customer_id, assistant_response_json))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
 
@@ -44,6 +45,7 @@ async def insert_bot_customers(
 class Dispatch():
     def __init__(self,
         business_id: str | UUID,
+        business_name: str,
         agent_id: str = None,
         agent_name: str = None,
         access_token: str = None, 
@@ -57,6 +59,7 @@ class Dispatch():
         test_mode: bool = False
     ):
         self.business_id = business_id
+        self.business_name = business_name
         self.agent_id = agent_id
         self.access_token = access_token
         self.crm = crm
@@ -206,6 +209,7 @@ class Dispatch():
                     ai.invoke_for_user(
                         user_message = content,
                         business_id = self.business_id,
+                        business_name = self.business_name,
                         agent_id = self.agent_id,
                         thread_id = thread_id,
                         customer_id = customer_id, 
@@ -277,7 +281,8 @@ class Dispatch():
                             if not is_test:
                                 # Сохраняем в БД
                                 await insert_bot_customers(
-                                    business_id = self.business_id, 
+                                    business_id = self.business_id,
+                                    business_name = self.business_name,
                                     agent_id = self.agent_id, 
                                     thread_id = thread_id, 
                                     customer_id = str(customer_id), 
@@ -285,6 +290,7 @@ class Dispatch():
                                 )
                                 await bot_db.insert_bot_customer_messages(
                                     business_id = self.business_id,
+                                    business_name = self.business_name,
                                     agent_id = self.agent_id,
                                     thread_id = thread_id,
                                     customer_id = str(customer_id),
@@ -292,7 +298,6 @@ class Dispatch():
                                     business_response = None
                                 )
                             else:
-                                # Тестовый режим: положим ответ в in-memory буфер если менеджер поддерживает append_to_buffer
                                 try:
                                     if hasattr(self.manager, "append_to_buffer"):
                                         self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": assistant_message["text_response"], "attachments": assistant_images})
@@ -355,11 +360,16 @@ class Dispatch():
 
                     # Сохраняем в БД
                     await insert_bot_customers(
-                        self.business_id, self.agent_id, thread_id, customer_id, 
-                        assistant_message["text_response"] or attachments
+                        business_id = self.business_id, 
+                        business_name = self.business_name,
+                        agent_id = self.agent_id, 
+                        thread_id = thread_id, 
+                        customer_id = customer_id, 
+                        assistant_response = assistant_message["text_response"] or attachments
                     )
                     await bot_db.insert_bot_customer_messages(
                         business_id = self.business_id,
+                        business_name = self.business_name,
                         agent_id = self.agent_id,
                         thread_id = thread_id,
                         customer_id = customer_id,
@@ -369,10 +379,13 @@ class Dispatch():
                     try:
                         # Помечаем сообщение как прочитанное
                         await db_conn.execute_query('''
-                            INSERT INTO bots.bot_customers (business_id, customer_id, last_read_at, created_at, updated_at)
-                            VALUES ($1::uuid, $2::text, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                            INSERT INTO bots.bot_customers (
+                                business_id, customer_id, last_read_at, created_at, updated_at
+                            ) VALUES ($1::uuid, $2::text, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                             ON CONFLICT (business_id, customer_id)
-                            DO UPDATE SET last_read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                            DO UPDATE 
+                                SET last_read_at = CURRENT_TIMESTAMP, 
+                                updated_at = CURRENT_TIMESTAMP
                         ''', params=(self.business_id, str(customer_id)))
                     except Exception:
                         logging.exception("[dispatch] failed to upsert last_read_at after assistant response")
@@ -385,7 +398,6 @@ class Dispatch():
                         }, self.business_id)
                     except Exception:
                         logging.exception("[dispatch] failed to send mark_read ws event")
-
 
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break

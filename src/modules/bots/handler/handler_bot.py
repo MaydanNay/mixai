@@ -19,7 +19,8 @@ def _ensure_bot_handlers_lock() -> asyncio.Lock:
 
 
 async def get_bot_handler(
-    business_id: str | UUID, 
+    business_id: str | UUID,
+    business_name: str,
     access_token: str, 
     channel: str, 
     manager: object = None,
@@ -70,6 +71,7 @@ async def get_bot_handler(
         try:
             handler = UserMessageHandler(
                 business_id = business_id,
+                business_name = business_name,
                 agent_id = agent_id,
                 agent_name = agent_name,
                 access_token = access_token, 

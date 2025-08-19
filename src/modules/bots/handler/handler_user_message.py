@@ -98,6 +98,7 @@ async def is_manual_response(agent_id: str | UUID, customer_id: str) -> bool:
 class UserMessageHandler:
     def __init__(self,
         business_id: str | UUID,
+        business_name: str,
         agent_id: str | UUID,
         agent_name: Optional[str] = None,
         access_token: str = None,
@@ -115,6 +116,7 @@ class UserMessageHandler:
         test_mode: bool = False
     ):
         self.business_id = business_id
+        self.business_name = business_name
         self.agent_id = agent_id
         self.agent_name = agent_name
         self.access_token = access_token
@@ -127,10 +129,11 @@ class UserMessageHandler:
         
         self.dispatcher = Dispatch(
             business_id = self.business_id,
+            business_name = self.business_name,
             agent_id = self.agent_id,
             agent_name = self.agent_name,
             access_token = self.access_token, 
-            channel = self.channel, 
+            channel = self.channel,
             manager = self.manager, 
             customer_name = self.customer_name, 
             phone_number_id = self.phone_number_id,

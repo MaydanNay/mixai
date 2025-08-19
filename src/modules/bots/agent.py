@@ -212,6 +212,7 @@ class AI_consultant(OpenAIAgents):
     async def invoke_for_user(self, 
         user_message: str, 
         business_id: str | UUID,
+        business_name: str,
         agent_id: str | UUID, 
         thread_id: str | UUID,
         customer_id: str, 
@@ -228,6 +229,7 @@ class AI_consultant(OpenAIAgents):
         tool_result = await self.mcp_memory.call_tool(
             "get_memory", {
                 "business_id": str(business_id),
+                "business_name": business_name,
                 "agent_id": str(agent_id), 
                 "thread_id": str(thread_id),
                 "customer_id": str(customer_id)
