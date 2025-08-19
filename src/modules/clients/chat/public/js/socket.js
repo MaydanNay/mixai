@@ -78,6 +78,24 @@ function attachSocketHandlers() {
             }
             if (!msg || !msg.type) return;
 
+            if (msg.type === "mark_read") {
+                try {
+                    const cid = String(msg.customer_id || msg.contact_id || '');
+                    if (cid) {
+                        const item = document.querySelector(`.chat-item[data-customer-id="${cid}"]`);
+                        if (item) item.classList.remove('unread');
+                    }
+                    const chatDialogEl = document.getElementById('chat-dialog');
+                    if (chatDialogEl && String(chatDialogEl.dataset.currentCustomerId) === String(cid)) {
+                        const chatItem = document.querySelector(`.chat-item[data-customer-id="${cid}"]`);
+                        if (chatItem) chatItem.classList.remove('unread');
+                    }
+                } catch (e) {
+                    console.warn('[socket] mark_read handling failed', e);
+                }
+                return;
+            }
+
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
                 const customerId = String(msg.customer_id || '');
 

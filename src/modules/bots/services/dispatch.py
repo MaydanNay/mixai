@@ -366,6 +366,27 @@ class Dispatch():
                         assistant_response = {"role": "assistant", "content": assistant_message["text_response"] or attachments},
                         business_response = None
                     )
+                    try:
+                        # Помечаем сообщение как прочитанное
+                        await db_conn.execute_query('''
+                            UPDATE bots.bot_customers
+                                SET unread = FALSE, 
+                                    updated_at = CURRENT_TIMESTAMP
+                            WHERE business_id = $1 AND (customer_id = $2 OR thread_id = $3)
+                        ''', params=(self.business_id, str(customer_id), str(thread_id)))
+                    except Exception:
+                        logging.exception("Не удалось пометить chat как прочитанный")
+
+                    try:
+                        # Уведомляем фронт мгновенно
+                        await WSCONN_BUSINESS.send_personal_message({
+                            "type": "mark_read",
+                            "customer_id": str(customer_id),
+                            "thread_id": str(thread_id)
+                        }, self.business_id)
+                    except Exception:
+                        logging.exception("Не удалось отправить mark_read")
+
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
                 except Exception as e:
