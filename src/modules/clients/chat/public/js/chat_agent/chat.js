@@ -22,47 +22,79 @@ export function clearAttachedFiles() {
     renderAttachedPreviews();
 }
 
+function inferTypeFromUrl(url = '') {
+    const ext = (url || '').split('.').pop().toLowerCase().split('?')[0];
+    if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'image';
+    if (['mp4','webm','mov','3gp'].includes(ext)) return 'video';
+    if (['mp3','wav','ogg','m4a'].includes(ext)) return 'audio';
+    return 'file';
+}
+
 export async function sendMessage() {
     const messageInput = document.getElementById("message-input");
     if (!messageInput) { console.error('message-input not found'); return; }
 
+    const chatMessages = document.getElementById("chat-messages");
     const text = messageInput.value.trim();
     const messageFiles = getAttachedFiles().slice();
     if (!text && messageFiles.length === 0) return;
 
-    // Собираем объект в формате, который ожидает appendMessage
+    // Собираем объект в формате appendMessage
     const messageObj = {};
     if (text) messageObj.text_response = text;
     if (messageFiles.length) {
-        messageObj.attachments = messageFiles.map(f => ({
-            type: f.type || (f.url ? (f.url.split('.').pop().toLowerCase()) : 'file'),
-            url: f.url,
-            name: f.name
-        }));
+        messageObj.attachments = messageFiles.map(f => {
+            const isImage = !!(f.type && f.type.startsWith('image')) || inferTypeFromUrl(f.name || f.url) === 'image';
+            return { type: isImage ? 'image' : (f.type || 'file'), url: f.url, name: f.name };
+        });
     }
+
+    // Пометим локально и отрисуем через appendMessage
+    messageObj.__local = true;
     appendMessage(messageObj, 'user', Date.now());
+    if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
 
-    // Скроллим
-    const chatMessages = document.getElementById("chat-messages");
-    if (chatMessages) {
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-
-    // Очищаем поле ввода и превью
+    // Сбрасываем UI сразу
     messageInput.value = "";
     clearAttachedFiles();
     const attachedContainer = document.getElementById("attached-media-container");
     if (attachedContainer) attachedContainer.innerHTML = "";
     resizeInput(messageInput);
 
-    // Загрузка файлов и отправка на сервер
+    // Загружаем файлы и обновляем локальное сообщение реальными URL
+    let uploadedAttachments = [];
     try {
-        let attachmentUrls = [];
         if (messageFiles.length > 0) {
-            attachmentUrls = await uploadAttachments(messageFiles);
+            const uploadedUrls = await uploadAttachments(messageFiles); // ожидаем array of URLs
+            uploadedAttachments = uploadedUrls.map((url, i) => ({
+                url,
+                name: messageFiles[i]?.name || url.split('/').pop(),
+                type: (messageFiles[i] && messageFiles[i].type && messageFiles[i].type.startsWith('image')) ? 'image' : inferTypeFromUrl(url)
+            }));
         }
 
-        const ok = await wsSendMessage(text, attachmentUrls);
+        // Найти последнее локальное сообщение и заменить preview на реальные URL + корректный type
+        const last = chatMessages ? chatMessages.querySelector('.chat-message.user:last-child') : null;
+        if (last && last.__msg) {
+            if (uploadedAttachments.length) {
+                last.__msg.attachments = uploadedAttachments;
+            }
+            // Обновляем img.src для single-image или нескольких
+            if (uploadedAttachments.length === 1 && uploadedAttachments[0].type === 'image') {
+                const img = last.querySelector('img.message-image');
+                if (img) img.src = uploadedAttachments[0].url;
+            } else {
+                // пробуем обновить все image элементы по порядку
+                const imgs = last.querySelectorAll('img.message-image');
+                imgs.forEach((img, idx) => {
+                    if (uploadedAttachments[idx]) img.src = uploadedAttachments[idx].url;
+                });
+            }
+        }
+
+        // Отправляем на сервер массив объектов (url,name,type) если есть, иначе отправляем исходные attachments
+        const attachmentsToSend = uploadedAttachments.length ? uploadedAttachments : (messageObj.attachments || []);
+        const ok = await wsSendMessage(text, attachmentsToSend);
         if (!ok && typeof showNotification === 'function') {
             showNotification('Сообщение поставлено в очередь - соединение временно недоступно');
         }
