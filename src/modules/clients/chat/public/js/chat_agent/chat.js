@@ -58,11 +58,12 @@ export async function sendMessage() {
     let uploadedAttachments = [];
     try {
         if (messageFiles.length > 0) {
-            const uploadedUrls = await uploadAttachments(messageFiles);
-            uploadedAttachments = uploadedUrls.map((url, i) => ({
-                url,
-                name: messageFiles[i]?.name || url.split('/').pop(),
-                type: (messageFiles[i] && messageFiles[i].type && messageFiles[i].type.startsWith('image')) ? 'image' : inferTypeFromUrl(url)
+            // const uploadedUrls = await uploadAttachments(messageFiles);
+            const uploaded = await uploadAttachments(messageFiles);
+            uploadedAttachments = uploaded.map((it, i) => ({
+                url: it.url,
+                name: it.name || messageFiles[i]?.name || it.url.split('/').pop(),
+                type: (messageFiles[i] && messageFiles[i].type && messageFiles[i].type.startsWith('image')) ? 'image' : inferTypeFromUrl(it.url)
             }));
         }
 

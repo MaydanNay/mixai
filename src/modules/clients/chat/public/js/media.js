@@ -222,7 +222,7 @@ export function renderAttachedPreviews() {
 // Функция для загрузки прикреплённых файлов и получения их URL
 export async function uploadAttachments(files) {
     LoadingOverlay.show();
-    const uploadedUrls = [];
+    const uploaded = [];
     try {
         await Promise.all(files.map(async ({ file, name }) => {
             try {
@@ -234,12 +234,17 @@ export async function uploadAttachments(files) {
                 });
                 if (!resp.ok) throw new Error("Ошибка загрузки файла");
                 const data = await resp.json();
-                uploadedUrls.push(data.url);
+                // uploadedUrls.push(data.url);
+                uploaded.push({
+                    url: data.url,
+                    name: data.name || name || data.url.split('/').pop()
+                });
             } catch (e) {
                 console.error(e);
             }
         }));
-        return uploadedUrls;
+        return uploaded;
+        // return uploadedUrls;
     } finally {
         LoadingOverlay.hide();
     }
@@ -281,7 +286,7 @@ function handleFiles(files, containerForOverlay) {
     });
 }
 
-// Новая функция, которая навесит слушатели
+// Функция навешивает слушатели
 export function initMediaDOM() {
     const attachBtn = document.querySelector(".attach-button");
     if (attachBtn) {
@@ -298,7 +303,7 @@ export function initMediaDOM() {
         });
     }
 
-    // зона перетаскивания - весь контейнер ввода
+    // Зона перетаскивания - весь контейнер ввода
     const dropZone = document.querySelector('.chat-input-container');
     if (!dropZone) return;
 
