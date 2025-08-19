@@ -1,7 +1,7 @@
 import { openMediaModal, attachedFiles, renderAttachedPreviews, uploadAttachments } from '/chat/js/media.js';
 import { sendMessage as wsSendMessage } from '/chat/js/chat_agent/stream.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
-import { inferTypeFromUrl } from '/chat/js/utils.js';
+import { inferTypeFromUrl } from '/chat/js/chatUtils.js';
 
 // Функция авто-увеличения textarea
 export function resizeInput(textarea) {

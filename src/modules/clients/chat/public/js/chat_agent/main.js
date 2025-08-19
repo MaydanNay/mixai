@@ -1,7 +1,7 @@
 import { sendMessage, resizeInput } from '/chat/js/chat_agent/chat.js';
 import { initMediaDOM, openMediaModal } from '/chat/js/media.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
-import { normalizeAttachments } from '/chat/js/utils.js';
+import { normalizeAttachments } from '/chat/js/chatUtils.js';
 
 
 // // Нормализует attachments в формат {type, url, name?}
