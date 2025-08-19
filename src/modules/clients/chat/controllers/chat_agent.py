@@ -82,21 +82,22 @@ def chat_agent(mixs_router: APIRouter, templates):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
         business_id = str(current_user.get("business_id"))
-        agent_name = "нету"
+        agent_name = ""
 
         # если пришёл agent_id - проверяем право владения
         if agent_id:
             rows = await db_conn.execute_query("""
-                SELECT agent_id, agent_name
+                SELECT agent_id, agent_name, agent_role
                 FROM bots.agent_configs
                 WHERE business_id = $1 AND agent_id = $2
             """, params=(business_id, agent_id), fetch=True)
             if rows:
                 agent_id = str(rows[0]["agent_id"])
                 agent_name = rows[0]["agent_name"]
+                agent_role = rows[0]["agent_role"]
         
         return templates.TemplateResponse("chat-agent.html", {
-            "request": request, "business_id": business_id, "agent_name": agent_name
+            "request": request, "business_id": business_id, "agent_name": agent_name, "agent_role": agent_role
         })
 
 
@@ -159,7 +160,7 @@ def chat_agent(mixs_router: APIRouter, templates):
                                 created_dt = datetime.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f")
                             except Exception:
                                 created_dt = None
-                                
+
                 # Сделаем datetime aware (если он существовал, но был naive)
                 if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
                     created_dt = created_dt.replace(tzinfo=timezone.utc)
