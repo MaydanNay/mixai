@@ -33,21 +33,23 @@
             </div>
         </div>
 
-        <!-- Опциональная шапка диалога -->
-        <div class="chat-dialog-header">
-            <img src="/chat/images/defaultavatar.png" alt="Bot Avatar" class="dialog-avatar">
-            <div class="chat-info">
-                <p class="chat-name" id="chat-title">{{ agent_name }}</p>
-                <p class="chat-status">{{ agent_role }}</p>
-            </div>
+        <div class="chat-dialog hidden" id="chat-dialog">
+            <!-- Опциональная шапка диалога -->
+            <div class="chat-dialog-header">
+                <img src="/chat/images/defaultavatar.png" alt="Bot Avatar" class="dialog-avatar">
+                <div class="chat-info">
+                    <p class="chat-name" id="chat-title">{{ agent_name }}</p>
+                    <p class="chat-status">{{ agent_role }}</p>
+                </div>
 
-            <!-- Кнопка «Очистить историю» -->
-            <button class="chat-menu-button" id="chatMenuButton" title="Меню">⋮</button>
-            <div class="chat-menu hidden" id="chatMenu">
-                <button class="chat-menu-item" id="clearHistoryOption">
-                    Очистить чат
-                    <img src="/common/images/clean.svg" alt="clean" class="popup-icon">
-                </button>
+                <!-- Кнопка «Очистить историю» -->
+                <button class="chat-menu-button" id="chatMenuButton" title="Меню"> ⋮ </button>
+                <div class="chat-menu hidden" id="chatMenu">
+                    <button class="chat-menu-item" id="clearHistoryOption">
+                        Очистить чат
+                        <img src="/common/images/clean.svg" alt="clean" class="popup-icon">
+                    </button>
+                </div>
             </div>
         </div>
 
