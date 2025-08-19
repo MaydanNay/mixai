@@ -193,7 +193,6 @@
             font-size:16px;
         }
 
-        /* actions */
         .channels-editor-actions { margin-top:10px; display:flex; gap:8px; align-items:center; }
     </style>
 {% endblock %}
@@ -248,66 +247,68 @@
             </div>
         </div>
 
-        <!-- Каналы ответов — новый, более аккуратный блок -->
-        <div id="agent-channels-panel" class="channels-panel">
-            <div class="channels-header">
-                <div class="channels-title">Каналы ответов</div>
-                <div class="channels-actions">
-                    <button type="button" id="edit-channels-btn" class="small-btn">
-                        <span id="edit-channels-text">Изменить каналы</span>
-                        <span class="right-icon"><img src="/common/images/arrow.svg" /></span>
-                    </button>
-                </div>
-            </div>
-
-            <div id="channels-display" class="channels-body">
-                {% set channels = agent.agent_channels or [] %}
-                {% if channels and channels | length > 0 %}
-                    <div class="channels-list">
-                        {% for ch in channels %}
-                            <span class="channel-badge" data-channel="{{ ch }}">
-                                {% if ch == 'waba' %}
-                                    WABA
-                                {% elif ch == 'whatsapp' %}
-                                    WhatsApp
-                                {% elif ch == 'instagram' %}
-                                    Instagram
-                                {% elif ch == 'telegram' %}
-                                    Telegram
-                                {% else %}
-                                    {{ ch }}
-                                {% endif %}
-                            </span>
-                        {% endfor %}
+        <!-- Каналы ответов -->
+        {% if not agent.agent_role_key == "main" %}
+            <div id="agent-channels-panel" class="channels-panel">
+                <div class="channels-header">
+                    <div class="channels-title">Каналы ответов</div>
+                    <div class="channels-actions">
+                        <button type="button" id="edit-channels-btn" class="small-btn">
+                            <span id="edit-channels-text">Изменить каналы</span>
+                            <span class="right-icon"><img src="/common/images/arrow.svg" /></span>
+                        </button>
                     </div>
-                {% else %}
-                    <div class="no-channels">Не настроено</div>
-                {% endif %}
-            </div>
-
-            <!-- Редактор каналов (скрыт по умолчанию) -->
-            <div id="channels-editor" class="channels-editor" style="display:none;">
-                <div id="channels-wrapper" class="channels-wrapper"></div>
-
-                <div class="channels-editor-actions">
-                    <button type="button" id="add-channel-btn" class="small-btn outline">Добавить канал</button>
-                    <button type="button" id="save-channels-btn" class="small-btn primary">Сохранить</button>
-                    <button type="button" id="cancel-channels-btn" class="small-btn neutral">Отмена</button>
                 </div>
 
-                <template id="channel-select-template">
-                    <div class="channel-row">
-                        <select name="agent_channel" class="agent-channel-select" required>
-                            <option value="instagram">Instagram</option>
-                            <option value="waba">WABA (WhatsApp Business API)</option>
-                            <option value="whatsapp">WhatsApp</option>
-                            <option value="telegram">Telegram</option>
-                        </select>
-                        <button type="button" class="remove-channel-btn" title="Удалить">✕</button>
+                <div id="channels-display" class="channels-body">
+                    {% set channels = agent.agent_channels or [] %}
+                    {% if channels and channels | length > 0 %}
+                        <div class="channels-list">
+                            {% for ch in channels %}
+                                <span class="channel-badge" data-channel="{{ ch }}">
+                                    {% if ch == 'waba' %}
+                                        WABA
+                                    {% elif ch == 'whatsapp' %}
+                                        WhatsApp
+                                    {% elif ch == 'instagram' %}
+                                        Instagram
+                                    {% elif ch == 'telegram' %}
+                                        Telegram
+                                    {% else %}
+                                        {{ ch }}
+                                    {% endif %}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-channels">Не настроено</div>
+                    {% endif %}
+                </div>
+
+                <!-- Редактор каналов (скрыт по умолчанию) -->
+                <div id="channels-editor" class="channels-editor" style="display:none;">
+                    <div id="channels-wrapper" class="channels-wrapper"></div>
+
+                    <div class="channels-editor-actions">
+                        <button type="button" id="add-channel-btn" class="small-btn outline">Добавить канал</button>
+                        <button type="button" id="save-channels-btn" class="small-btn primary">Сохранить</button>
+                        <button type="button" id="cancel-channels-btn" class="small-btn neutral">Отмена</button>
                     </div>
-                </template>
+
+                    <template id="channel-select-template">
+                        <div class="channel-row">
+                            <select name="agent_channel" class="agent-channel-select" required>
+                                <option value="instagram">Instagram</option>
+                                <option value="waba">WABA (WhatsApp Business API)</option>
+                                <option value="whatsapp">WhatsApp</option>
+                                <option value="telegram">Telegram</option>
+                            </select>
+                            <button type="button" class="remove-channel-btn" title="Удалить">✕</button>
+                        </div>
+                    </template>
+                </div>
             </div>
-        </div>
+        {% endif %}
 
         <div class="buttons">
             <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
