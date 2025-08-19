@@ -222,8 +222,9 @@ def chat(mixs_router: APIRouter, templates):
         role = current_user.get("role")
         is_owner = bool(current_user.get("mxr"))
         business_id = str(current_user.get("business_id"))
+        agent_id = current_user.get("agent_id")
 
-        ready = await a(business_id)
+        ready = await a(business_id, agent_id)
 
         return templates.TemplateResponse("chats.html", {
             "request": request, 
