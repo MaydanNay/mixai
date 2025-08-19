@@ -74,12 +74,33 @@ async function sendMessage() {
         renderAttachedPreviews();
 
         try {
+            // получаем текущий открытый чат (функция из chatDialog.js)
             const activeId = (typeof window.getCurrentChatId === 'function') ? window.getCurrentChatId() : null;
-            const chatItem = activeId ? document.querySelector(`.chat-item[data-customer-id="${activeId}"]`) : null;
-            if (chatItem) chatItem.classList.remove('unread');
-            try { fetchChats(); } catch (e) { console.warn('fetchChats failed', e); }
+            if (activeId) {
+                const prefix = (typeof window.role !== 'undefined' && window.role === 'business') ? '/business' : '';
+                const markUrl = `${prefix}/api/chats/${encodeURIComponent(activeId)}/mark_read`;
+                fetch(markUrl, { 
+                    method: 'POST', 
+                    credentials: 'same-origin' 
+                })
+                .then(async resp => {
+                    if (!resp.ok) {
+                        const txt = await resp.text().catch(()=>'<no body>');
+                        console.error('mark_read failed', resp.status, txt);
+                        return;
+                    }
+                    try {
+                        const existingItem = document.querySelector(`.chat-item[data-customer-id="${activeId}"]`);
+                        if (existingItem) existingItem.classList.remove('unread');
+                    } catch (e) { /* ignore */ }
+                    try { fetchChats(); } catch (e) { console.warn('fetchChats failed', e); }
+                })
+                .catch(err => {
+                    console.error('mark_read network error', err);
+                });
+            }
         } catch (e) {
-            console.warn('post-send UI update failed', e);
+            console.warn('post-send mark_read failed', e);
         }
     } catch (err) {
         console.error("Ошибка при отправке сообщения:", err);

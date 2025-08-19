@@ -43,14 +43,13 @@ if (typeof window !== 'undefined') {
 export async function backToChatList() {
     await fetchChats();
 
-    // Гарантируем, что чат, который только что был открыт, не будет помечен как непрочитанный
-    if (currentChatId) {
-        try {
-            const existingItem = document.querySelector(`.chat-item[data-customer-id="${currentChatId}"]`);
-            if (existingItem) existingItem.classList.remove('unread');
-        } catch (e) { /* ignore */ }
-    }
-
+    // // Гарантируем, что чат, который только что был открыт, не будет помечен как непрочитанный
+    // if (currentChatId) {
+    //     try {
+    //         const existingItem = document.querySelector(`.chat-item[data-customer-id="${currentChatId}"]`);
+    //         if (existingItem) existingItem.classList.remove('unread');
+    //     } catch (e) { /* ignore */ }
+    // }
     mainChatList.classList.remove('hidden');
     chatDialog.classList.add('hidden');
     filterWrapper.classList.remove('hidden');
@@ -103,28 +102,28 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         socialIcon.style.display = 'none';
     }
 
-    try {
-        // Сразу убираем состояние "непрочитано" для открытого чата
-        const existingItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
-        (async () => {
-            try {
-                const markUrl = `${routePrefix()}/api/chats/${encodeURIComponent(customerId)}/mark_read`;
-                const resp = await fetch(markUrl, { method: 'POST', credentials: 'same-origin' });
+    // try {
+    //     // Сразу убираем состояние "непрочитано" для открытого чата
+    //     const existingItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
+    //     (async () => {
+    //         try {
+    //             const markUrl = `${routePrefix()}/api/chats/${encodeURIComponent(customerId)}/mark_read`;
+    //             const resp = await fetch(markUrl, { method: 'POST', credentials: 'same-origin' });
 
-                if (!resp.ok) {
-                    const txt = await resp.text().catch(()=>'<no body>');
-                    console.error('mark_read failed', resp.status, txt);
-                    showNotification('Не удалось пометить чат прочитанным');
-                } else {
-                    if (existingItem) existingItem.classList.remove('unread');
-                    try { fetchChats(); } catch (e) { console.warn('fetchChats failed', e); }
-                }
-            } catch (err) {
-                console.error('mark_read network error', err);
-                showNotification('Сеть: не удалось пометить чат прочитанным');
-            }
-        })();
-    } catch (e) { /* ignore */ }
+    //             if (!resp.ok) {
+    //                 const txt = await resp.text().catch(()=>'<no body>');
+    //                 console.error('mark_read failed', resp.status, txt);
+    //                 showNotification('Не удалось пометить чат прочитанным');
+    //             } else {
+    //                 if (existingItem) existingItem.classList.remove('unread');
+    //                 try { fetchChats(); } catch (e) { console.warn('fetchChats failed', e); }
+    //             }
+    //         } catch (err) {
+    //             console.error('mark_read network error', err);
+    //             showNotification('Сеть: не удалось пометить чат прочитанным');
+    //         }
+    //     })();
+    // } catch (e) { /* ignore */ }
 
     const prefix = routePrefix();
     const url = `${prefix}/${service}/${customerId}/messages`;
@@ -137,29 +136,29 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         const history = data.history || [];
         history.forEach(msg => appendMessage(msg.message, msg.role, msg.created_at));
 
-        // Пометить чат как прочитанный на сервере
-        try {
-            const markUrl = `${routePrefix()}/api/chats/${encodeURIComponent(customerId)}/mark_read`;
-            fetch(markUrl, { 
-                method: 'POST', 
-                credentials: 'same-origin' 
-            })
-            .then(async resp => {
-                if (!resp.ok) {
-                    const text = await resp.text().catch(()=>'<no body>');
-                    console.error('mark_read failed', resp.status, text);
-                    showNotification('Не удалось пометить чат прочитанным');
-                    return;
-                }
-                try { fetchChats(); } catch(e){ console.warn('fetchChats failed', e); }
-            })
-            .catch(err => {
-                console.error('mark_read network error', err);
-                showNotification('Сеть: не удалось пометить прочитанным');
-            });
-        } catch (e) {
-            console.warn('mark_read call failed', e);
-        }
+        // // Пометить чат как прочитанный на сервере
+        // try {
+        //     const markUrl = `${routePrefix()}/api/chats/${encodeURIComponent(customerId)}/mark_read`;
+        //     fetch(markUrl, { 
+        //         method: 'POST', 
+        //         credentials: 'same-origin' 
+        //     })
+        //     .then(async resp => {
+        //         if (!resp.ok) {
+        //             const text = await resp.text().catch(()=>'<no body>');
+        //             console.error('mark_read failed', resp.status, text);
+        //             showNotification('Не удалось пометить чат прочитанным');
+        //             return;
+        //         }
+        //         try { fetchChats(); } catch(e){ console.warn('fetchChats failed', e); }
+        //     })
+        //     .catch(err => {
+        //         console.error('mark_read network error', err);
+        //         showNotification('Сеть: не удалось пометить прочитанным');
+        //     });
+        // } catch (e) {
+        //     console.warn('mark_read call failed', e);
+        // }
 
         // Если чат с агентом
         if ((service || '').toLowerCase() === 'agent') {
