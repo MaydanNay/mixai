@@ -54,12 +54,12 @@ async def a(business_id, agent_id):
                 LIMIT 1
             ) lm ON TRUE
         WHERE bc.business_id = $1::uuid
-        ORDER BY lm.created_at DESC
+        ORDER BY 
+            lm.created_at DESC
     ''', params=(business_id,), fetch=True)
 
-
-    # Подтянем главного AI-агента бизнеса
     try:
+        # Подтянем главного AI-агента бизнеса
         main_rows = await db_conn.execute_query("""
             SELECT agent_id, agent_name, agent_icon
             FROM bots.agent_configs
@@ -93,8 +93,7 @@ async def a(business_id, agent_id):
         except Exception:
             logging.exception("Failed to verify fallback agent_id %s for business %s", agent_id, business_id)
 
-
-    # Мапа агентов - мы хотим работать только с главным агентом (если найден)
+    # Мапа агентов - мы хотим работать только с главным агентом
     agents_map = {}
     if main_agent:
         agents_map[str(main_agent.get("agent_id"))] = {
@@ -137,17 +136,31 @@ async def a(business_id, agent_id):
         else:
             msg = {"content": str(parsed)}
 
+        # Текст и вложения
         text = (msg.get("content") or "").strip()
         raw_atts = msg.get("attachments", []) or []
         normalized_atts = normalize_attachments(raw_atts)
+
+        # Базовое превью (файл / изображение / текст / нет сообщений)
         if normalized_atts:
-            first_url = normalized_atts[0]["url"]
-            ext = first_url.rsplit(".", 1)[-1].lower()
-            preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
-        elif text.strip():
-            preview = text
+            first_url = normalized_atts[0].get("url", "")
+            ext = first_url.rsplit(".", 1)[-1].lower() if "." in first_url else ""
+            base_preview  = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
+        elif text:
+            base_preview  = text
         else:
-            preview = "Нет сообщений"
+            base_preview  = "Нет сообщений"
+
+        # Роль последнего сообщения (берём из lateral join)
+        role = (customer.get("role") or "").lower()
+
+        # Префиксы: Business -> "Вы:", Assistant -> "Агент:", Customer -> ничего
+        if role == "business":
+            preview = f"Вы: {base_preview}"
+        elif role == "assistant":
+            preview = f"Агент: {base_preview}"
+        else:
+            preview = base_preview
 
         last_time = customer.get("created_at")
         last_time_iso = last_time.isoformat() if last_time else ""
@@ -193,7 +206,14 @@ async def a(business_id, agent_id):
             buffer_msgs = WSCONN_AGENT.get_buffer(aid) if WSCONN_AGENT else []
             if buffer_msgs:
                 last = buffer_msgs[-1]
-                preview = (last.get("message", {}).get("text_response") or "")[:120]
+                last_msg_text = (last.get("message", {}).get("text_response") or "")[:120]
+                last_role = (last.get("role") or "").lower()
+                if last_role == "business":
+                    preview = f"Вы: {last_msg_text}"
+                elif last_role == "assistant":
+                    preview = f"Агент: {last_msg_text}"
+                else:
+                    preview = last_msg_text
                 last_time = last.get("created_at") or ""
                 unread = any(m.get("role") == "customer" for m in buffer_msgs)
             else:
