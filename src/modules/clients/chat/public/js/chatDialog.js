@@ -42,6 +42,15 @@ if (typeof window !== 'undefined') {
 // Функция кнопки назад в список всех чатов
 export async function backToChatList() {
     await fetchChats();
+
+    // Гарантируем, что чат, который только что был открыт, не будет помечен как непрочитанный
+    if (currentChatId) {
+        try {
+            const existingItem = document.querySelector(`.chat-item[data-customer-id="${currentChatId}"]`);
+            if (existingItem) existingItem.classList.remove('unread');
+        } catch (e) { /* ignore */ }
+    }
+
     mainChatList.classList.remove('hidden');
     chatDialog.classList.add('hidden');
     filterWrapper.classList.remove('hidden');
@@ -94,8 +103,8 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         socialIcon.style.display = 'none';
     }
 
-    // сразу убираем состояние "непрочитано" для открытого чата
     try {
+        // Сразу убираем состояние "непрочитано" для открытого чата
         const existingItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
         (async () => {
             try {

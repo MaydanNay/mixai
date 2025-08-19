@@ -72,6 +72,15 @@ async function sendMessage() {
         resetInputHeight(messageInput);
         attachedFiles.length = 0;
         renderAttachedPreviews();
+
+        try {
+            const activeId = (typeof window.getCurrentChatId === 'function') ? window.getCurrentChatId() : null;
+            const chatItem = activeId ? document.querySelector(`.chat-item[data-customer-id="${activeId}"]`) : null;
+            if (chatItem) chatItem.classList.remove('unread');
+            try { fetchChats(); } catch (e) { console.warn('fetchChats failed', e); }
+        } catch (e) {
+            console.warn('post-send UI update failed', e);
+        }
     } catch (err) {
         console.error("Ошибка при отправке сообщения:", err);
     } finally {
