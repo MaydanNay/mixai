@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
 from src.modules.bots.handler import handler_bot
-from src.database.db_queries_history import insert_bot_customer_messages
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.clients.chat.utils.chat_utils import normalize_attachments, sanitize_payload_field
 from src.modules.auth.instagram.send_message_instagram import send_message_user
@@ -22,17 +21,22 @@ if not key:
 cipher = Fernet(key)
 
 
-async def insert_bot_customers(business_id: str, customer_id: str, business_response: dict) -> None:
+async def insert_bot_customers(
+    business_id: str, 
+    business_name: str, 
+    customer_id: str, 
+    business_response: dict
+):
     try:
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customers (
-                business_id, customer_id, business_response
-            ) VALUES ($1, $2, $3::jsonb)
+                business_id, business_name, customer_id, business_response
+            ) VALUES ($1, $2, $3, $4::jsonb)
             ON CONFLICT (business_id, customer_id) 
             DO UPDATE 
                 SET business_response = EXCLUDED.business_response,
                     updated_at = CURRENT_TIMESTAMP
-        ''', params=(business_id, customer_id, business_response))
+        ''', params=(business_id, business_name, customer_id, business_response))
     except Exception as e:
         logging.exception(f"[insert_bot_customers] {e}")
 
@@ -62,7 +66,6 @@ def ws_socket(ws_router: APIRouter):
         business_id = current_user.get("business_id")
         business_name = current_user.get("business_name")
         await WSCONN_BUSINESS.connect(websocket, business_id)
-
         try:
             while True:
                 try:
@@ -109,7 +112,7 @@ def ws_socket(ws_router: APIRouter):
                     await db_conn.execute_query('''
                         INSERT INTO bots.bot_customer_messages (
                             business_id, business_name, customer_id, business_response
-                        ) VALUES ($1, $2, $3, $4, $5::jsonb)
+                        ) VALUES ($1, $2, $3, $4::jsonb)
                     ''', params=(business_id, business_name, customer_id, json.dumps(business_response)))
                 except Exception:
                     logging.exception("Ошибка записи business_response в БД")
