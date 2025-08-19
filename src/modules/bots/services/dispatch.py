@@ -98,7 +98,6 @@ class Dispatch():
         """
         self._last_used[customer_id] = time.time()
         async with self._agents_lock:
-            # если есть в кэше - пометим как недавно использованный
             if customer_id in self._agents:
                 self._agents.move_to_end(customer_id)
                 self._last_used[customer_id] = time.time()
@@ -111,8 +110,8 @@ class Dispatch():
                 self._last_used.pop(evicted_cid, None)
                 logging.info(f"LRU eviction: removed agent for {evicted_cid} id={id(evicted_agent)}")
 
-                # Попробуем корректно остановить эвиктнутый агент в фоне (если есть stop/close)
                 try:
+                    # Попробуем корректно остановить эвиктнутый агент в фоне
                     loop = asyncio.get_running_loop()
 
                     # если agent.stop возвращает coroutine - запустим её
@@ -124,7 +123,6 @@ class Dispatch():
                                 stop_coro = maybe()
                                 break
                             else:
-                                # синхронный close/stop
                                 try:
                                     maybe()
                                 except Exception:
@@ -136,7 +134,7 @@ class Dispatch():
                 except Exception:
                     logging.exception("Failed to schedule evicted agent cleanup")
 
-            # создаём новый агент и кладём в OrderedDict (move_to_end не нужен — new item уже в конце)
+            # Создаём новый агент и кладём в OrderedDict
             if self.agent_name == "AI_assistant":
                 agent = AI_assistant(
                     self.agent_id,
@@ -172,7 +170,7 @@ class Dispatch():
                 )
             self._agents[customer_id] = agent
             self._last_used[customer_id] = time.time()
-            logging.info(f"Создан новый агент для {customer_id}, id={id(agent)} — agents_in_cache={len(self._agents)}")
+            logging.info(f"Создан новый агент для {customer_id}, id={id(agent)} - agents_in_cache={len(self._agents)}")
             
             return agent
     
