@@ -112,48 +112,102 @@ async def a(business_id, agent_id):
         existing_ids.add(customer_id)
     
         raw_msg = customer.get("message")
-        parsed = None
-        if raw_msg is None:
-            parsed = None
-        elif isinstance(raw_msg, (dict, list)):
-            parsed = raw_msg
-        else:
-            try:
-                parsed = json.loads(raw_msg)
-            except Exception:
-                parsed = raw_msg
 
-        if parsed is None:
-            msg = {"content": ""}
-        elif isinstance(parsed, dict):
-            msg = parsed
-        elif isinstance(parsed, list):
-            first_dict = next((it for it in parsed if isinstance(it, dict)), None)
-            if first_dict is not None:
-                msg = first_dict
-            else:
-                msg = {"content": " ".join(str(it) for it in parsed if it is not None)}
-        else:
-            msg = {"content": str(parsed)}
+        # Попробуем нормализовать raw_msg в удобную структуру (dict с content/attachments/role)
+        def _parse_raw_message(r):
+            if r is None:
+                return {"content": "", "attachments": [], "role": None}
+            # already python objects
+            if isinstance(r, dict):
+                return r
+            if isinstance(r, list):
+                # поиск первого полезного dict-элемента
+                for it in r:
+                    if isinstance(it, dict):
+                        return it
+                # если нет dict - соберём строки
+                joined = " ".join(str(it) for it in r if it)
+                return {"content": joined, "attachments": []}
+            # строка - попробуем распарсить JSON
+            if isinstance(r, str):
+                try:
+                    parsed = json.loads(r)
+                    return _parse_raw_message(parsed)
+                except Exception:
+                    # обычная строка
+                    return {"content": r, "attachments": []}
+            # fallback
+            return {"content": str(r), "attachments": []}
+
+        msg = _parse_raw_message(raw_msg)
+
+        # Унифицированный доступ к тексту сообщения: ищем в нескольких ключах
+        def _extract_text(m):
+            if not isinstance(m, dict):
+                return str(m or "")
+            for k in ("content", "text_response", "message", "text"):
+                v = m.get(k)
+                if isinstance(v, str) and v.strip():
+                    return v.strip()
+                # nested structures like {"message": {"text_response": "..."}}
+                if isinstance(v, dict):
+                    nested = _extract_text(v)
+                    if nested:
+                        return nested
+            # иногда тело может быть просто список или другое
+            return ""
+        
+        # parsed = None
+        # if raw_msg is None:
+        #     parsed = None
+        # elif isinstance(raw_msg, (dict, list)):
+        #     parsed = raw_msg
+        # else:
+        #     try:
+        #         parsed = json.loads(raw_msg)
+        #     except Exception:
+        #         parsed = raw_msg
+
+        # if parsed is None:
+        #     msg = {"content": ""}
+        # elif isinstance(parsed, dict):
+        #     msg = parsed
+        # elif isinstance(parsed, list):
+        #     first_dict = next((it for it in parsed if isinstance(it, dict)), None)
+        #     if first_dict is not None:
+        #         msg = first_dict
+        #     else:
+        #         msg = {"content": " ".join(str(it) for it in parsed if it is not None)}
+        # else:
+        #     msg = {"content": str(parsed)}
 
         # Текст и вложения
-        text = (msg.get("content") or "").strip()
+        # text = (msg.get("content") or "").strip()
+        text = _extract_text(msg) or ""
         raw_atts = msg.get("attachments", []) or []
         normalized_atts = normalize_attachments(raw_atts)
 
         # Базовое превью (файл / изображение / текст / нет сообщений)
         if normalized_atts:
-            first_url = normalized_atts[0].get("url", "")
+            # first_url = normalized_atts[0].get("url", "")
+            first_url = normalized_atts[0].get("url", "") if isinstance(normalized_atts[0], dict) else ""
             ext = first_url.rsplit(".", 1)[-1].lower() if "." in first_url else ""
-            base_preview  = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
-        elif text:
-            base_preview  = text
+            base_preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
+        elif text.strip():
+            base_preview = (text.strip()[:120]).replace("\n", " ")
         else:
-            base_preview  = "Нет сообщений"
+            base_preview = "Нет сообщений"
 
         # Роль последнего сообщения (берём из lateral join)
         role = (customer.get("role") or "").lower()
-
+        if not role:
+            try:
+                role_from_msg = (msg.get("role") or "").lower() if isinstance(msg, dict) else ""
+                if role_from_msg:
+                    role = role_from_msg
+            except Exception:
+                pass
+            
         # Префиксы: Business -> "Вы:", Assistant -> "Агент:", Customer -> ничего
         if role == "business":
             preview = f"Вы: {base_preview}"
