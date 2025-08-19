@@ -94,10 +94,27 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         socialIcon.style.display = 'none';
     }
 
-    // сразу убираем состояние "непрочитано" для открытого чата (визуально)
+    // сразу убираем состояние "непрочитано" для открытого чата
     try {
         const existingItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
-        if (existingItem) existingItem.classList.remove('unread');
+        (async () => {
+            try {
+                const markUrl = `${routePrefix()}/api/chats/${encodeURIComponent(customerId)}/mark_read`;
+                const resp = await fetch(markUrl, { method: 'POST', credentials: 'same-origin' });
+
+                if (!resp.ok) {
+                    const txt = await resp.text().catch(()=>'<no body>');
+                    console.error('mark_read failed', resp.status, txt);
+                    showNotification('Не удалось пометить чат прочитанным');
+                } else {
+                    if (existingItem) existingItem.classList.remove('unread');
+                    try { fetchChats(); } catch (e) { console.warn('fetchChats failed', e); }
+                }
+            } catch (err) {
+                console.error('mark_read network error', err);
+                showNotification('Сеть: не удалось пометить чат прочитанным');
+            }
+        })();
     } catch (e) { /* ignore */ }
 
     const prefix = routePrefix();
@@ -114,11 +131,23 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         // Пометить чат как прочитанный на сервере
         try {
             const markUrl = `${routePrefix()}/api/chats/${encodeURIComponent(customerId)}/mark_read`;
-            fetch(markUrl, { method: 'POST', credentials: 'same-origin' })
-                .then(() => {
-                    try { fetchChats(); } catch (e) { /* ignore */ }
-                })
-                .catch(err => console.warn('mark_read failed', err));
+            fetch(markUrl, { 
+                method: 'POST', 
+                credentials: 'same-origin' 
+            })
+            .then(async resp => {
+                if (!resp.ok) {
+                    const text = await resp.text().catch(()=>'<no body>');
+                    console.error('mark_read failed', resp.status, text);
+                    showNotification('Не удалось пометить чат прочитанным');
+                    return;
+                }
+                try { fetchChats(); } catch(e){ console.warn('fetchChats failed', e); }
+            })
+            .catch(err => {
+                console.error('mark_read network error', err);
+                showNotification('Сеть: не удалось пометить прочитанным');
+            });
         } catch (e) {
             console.warn('mark_read call failed', e);
         }

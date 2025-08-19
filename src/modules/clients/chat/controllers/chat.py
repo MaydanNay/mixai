@@ -152,7 +152,7 @@ async def a(business_id, agent_id):
         last_time = customer.get("created_at")
         last_time_iso = last_time.isoformat() if last_time else ""
 
-        # Флаг unread: если последняя роль — customer (т.е. сообщение от клиента)
+        # Флаг unread: если последняя роль - customer
         # и при этом last_read_at отсутствует или older, чем last_message.created_at
         last_read = customer.get("last_read_at")
         try:
@@ -570,11 +570,11 @@ def chat(mixs_router: APIRouter, templates):
             await db_conn.execute_query('''
                 INSERT INTO bots.bot_customers (
                     business_id, customer_id, last_read_at, created_at, updated_at
-                ) VALUES ($1::uuid, $2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                ) VALUES ($1::uuid, $2::text, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 ON CONFLICT (business_id, customer_id)
                 DO UPDATE 
                     SET last_read_at = CURRENT_TIMESTAMP, 
-                    updated_at = CURRENT_TIMESTAMP
+                        updated_at = CURRENT_TIMESTAMP
             ''', params=(business_id, customer_id), fetch=False)
         except Exception:
             logging.exception("[mark_chat_read] failed to upsert last_read_at for business=%s customer=%s", business_id, customer_id)
