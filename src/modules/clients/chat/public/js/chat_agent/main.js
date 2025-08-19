@@ -1,4 +1,4 @@
-import { sendMessage, resizeInput } from '/chat/js/chat.js';
+import { sendMessage, resizeInput } from '/chat/js/chat_agent/chat.js';
 import { initMediaDOM, openMediaModal } from '/chat/js/media.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
 
