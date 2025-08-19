@@ -45,23 +45,34 @@ def sanitize_filename(filename: str) -> str:
     filename = re.sub(r'[^\w\.-]', '_', filename)
     return filename[:50]
 
+
+def sanitize_payload_field(field):
+    if field is None:
+        return None
+    if isinstance(field, (list, dict)) and len(field) == 0:
+        return None
+    if isinstance(field, str) and not field.strip():
+        return None
+    try:
+        parsed = json.loads(field) if isinstance(field, str) else field
+        if isinstance(parsed, (list, dict)) and len(parsed) == 0:
+            return None
+    except Exception:
+        pass
+    return field
+
+
 def normalize_attachments(raw_atts):
     atts = []
     for att in raw_atts or []:
-        # старый формат из Instagram / AI API
         if isinstance(att, dict) and "type" in att and isinstance(att.get("payload"), dict) and "url" in att["payload"]:
             atts.append({"type": att["type"], "url": att["payload"]["url"]})
-
-        # новый формат из вашего WebSocket: { type, url }
         elif isinstance(att, dict) and "type" in att and "url" in att:
             atts.append({"type": att["type"], "url": att["url"]})
-
-        # чистый URL-строка
         elif isinstance(att, str):
             ext = att.rsplit(".", 1)[-1].lower()
             mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
             atts.append({"type": mime, "url": att})
-
         else:
             logging.warning(f"Unknown attachment format in history: {att!r}")
 
@@ -80,7 +91,7 @@ def _normalize_raw_message(raw):
             parsed = json.loads(raw)
         except Exception:
             return {"content": raw, "attachments": []}
-        raw = parsed  # продолжаем обработку ниже
+        raw = parsed
 
     # bytes -> декодируем и рекурсивно
     if isinstance(raw, (bytes, bytearray)):
@@ -92,23 +103,18 @@ def _normalize_raw_message(raw):
     # dict -> извлекаем поля
     if isinstance(raw, dict):
         content = raw.get("content") or raw.get("message") or raw.get("text") or ""
-        # attachments может быть в разных формах
         atts = raw.get("attachments") or []
-        # старый формат с payload
         if not atts and isinstance(raw.get("payload"), dict):
             atts = raw["payload"].get("attachments") or raw["payload"].get("urls") or []
         return {"content": content, "attachments": atts}
 
     # list/tuple -> ищем dict внутри или приводим к строке
     if isinstance(raw, (list, tuple)):
-        # если внутри есть dict — используем его
         for item in raw:
             if isinstance(item, dict):
                 return _normalize_raw_message(item)
-        # если нет dict — возможно формат ["role","text"] или просто список строк
         if len(raw) >= 2 and isinstance(raw[0], str):
             return {"content": str(raw[1]), "attachments": []}
         return {"content": " ".join(map(str, raw)), "attachments": []}
 
-    # fallback
     return {"content": str(raw), "attachments": []}

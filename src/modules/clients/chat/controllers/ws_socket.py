@@ -10,7 +10,7 @@ from src.database.db_connection import db_conn
 from src.modules.bots.handler import handler_bot
 from src.database.db_queries_history import insert_bot_customer_messages
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
-from src.modules.clients.chat.utils.chat_utils import normalize_attachments
+from src.modules.clients.chat.utils.chat_utils import normalize_attachments, sanitize_payload_field
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS, WSCONN_AGENT, WSCONN_USER
@@ -95,21 +95,30 @@ def ws_socket(ws_router: APIRouter):
                     await WSCONN_BUSINESS.send_personal_message({"error": "Некорректный формат вложений"}, business_id)
                     continue
 
-                business_response = {
+                business_response_obj = {
                     "role": "business",
                     "content": message_content,
                     "attachments": attachments
                 }
-                business_response_json = json.dumps(business_response, ensure_ascii=False)
-                
+                # business_response_json = json.dumps(business_response, ensure_ascii=False)
+                business_response = sanitize_payload_field(business_response_obj)
                 try:
                     # Сохраняем ответ бизнеса
-                    await insert_bot_customers(business_id, customer_id, business_response_json)
+                    await insert_bot_customers(business_id, customer_id, business_response)
+                    await insert_bot_customer_messages(
+                        business_id = str(business_id),
+                        agent_id = None,
+                        customer_id = str(customer_id),
+                        customer_message = None,
+                        assistant_response = None,
+                        business_response = business_response,
+                        created_at = None  # пусть сервер установит CURRENT_TIMESTAMP, либо передай datetime.utcnow().isoformat()
+                    )
                     await db_conn.execute_query('''
                         INSERT INTO bots.bot_customer_messages (
                             business_id, customer_id, business_response
                         ) VALUES ($1, $2, $3::jsonb)
-                    ''', params=(business_id, customer_id, business_response_json))
+                    ''', params=(business_id, customer_id, business_response))
                 except Exception:
                     logging.exception("Ошибка записи business_response в БД")
 

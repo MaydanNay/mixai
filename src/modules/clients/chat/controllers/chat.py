@@ -24,40 +24,39 @@ async def a(business_id, agent_id):
     # Получаем последние сообщения по bot_customers
     customers = await db_conn.execute_query('''
         SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, bc.last_read_at,
-               lm.role, lm.message, lm.created_at
+            lm.role, lm.message, lm.created_at
         FROM bots.bot_customers bc
             LEFT JOIN LATERAL (
                 SELECT role, message, created_at
                 FROM (
-                    SELECT 'customer' as role, customer_message as message, created_at
+                    SELECT 'customer' as role, customer_message as message, created_at,
+                        CASE WHEN NULLIF(trim(customer_message::text), '') IS NOT NULL
+                            AND NOT (customer_message::text IN ('[]', '{}', 'null', '""')) THEN 1 ELSE 0 END AS has_text
                     FROM bots.bot_customer_messages bcm
                     WHERE bcm.customer_id = bc.customer_id 
                         AND bcm.business_id = bc.business_id 
-                        AND bcm.customer_message IS NOT NULL
-                        AND NULLIF(trim(bcm.customer_message::text), '') IS NOT NULL
                                             
                     UNION ALL
                                             
-                    SELECT 'assistant' as role, assistant_response as message, created_at
+                    SELECT 'assistant' as role, assistant_response as message, created_at,
+                        CASE WHEN NULLIF(trim(assistant_response::text), '') IS NOT NULL
+                            AND NOT (assistant_response::text IN ('[]', '{}', 'null', '""')) THEN 1 ELSE 0 END AS has_text
                     FROM bots.bot_customer_messages bcm
                     WHERE bcm.customer_id = bc.customer_id 
                         AND bcm.business_id = bc.business_id 
-                        AND bcm.assistant_response IS NOT NULL
-                        AND NULLIF(trim(bcm.assistant_response::text), '') IS NOT NULL
-                        AND NOT (bcm.assistant_response::text IN ('[]','{}','null','""'))
                     
                     UNION ALL
                                             
-                    SELECT 'business' as role, business_response as message, created_at
+                    SELECT 'business' as role, business_response as message, created_at,
+                        CASE WHEN NULLIF(trim(business_response::text), '') IS NOT NULL
+                            AND NOT (business_response::text IN ('[]', '{}', 'null', '""')) THEN 1 ELSE 0 END AS has_text
                     FROM bots.bot_customer_messages bcm
                     WHERE bcm.customer_id = bc.customer_id 
                         AND bcm.business_id = bc.business_id 
-                        AND bcm.business_response IS NOT NULL
-                        AND NULLIF(trim(bcm.business_response::text), '') IS NOT NULL
-                        AND NOT (bcm.business_response::text IN ('[]','{}','null','""'))
                 ) all_messages
                 ORDER BY 
-                    created_at DESC
+                    created_at DESC, 
+                    has_text DESC
                 LIMIT 1
             ) lm ON TRUE
         WHERE bc.business_id = $1::uuid
@@ -117,7 +116,6 @@ async def a(business_id, agent_id):
             customer_id = str(customer_id)
 
         existing_ids.add(customer_id)
-    
         raw_msg = customer.get("message")
 
         # Попробуем нормализовать raw_msg в удобную структуру (dict с content/attachments/role)
@@ -143,23 +141,28 @@ async def a(business_id, agent_id):
                 except Exception:
                     return {"content": r, "attachments": []}
             return {"content": str(r), "attachments": []}
-
+       
+        # Нормализуем raw_msg в структуру (dict/list/str) — используем существующую функцию
         msg = _parse_raw_message(raw_msg)
 
-        # treat empty list/empty dict as no message
-        def _is_empty_like(m):
-            if m is None:
+        # Функция: определяет "пустой подобный" элемент (NULL, пустой список/словарь, пустая строка, JSON '[]'/'{}')
+        def is_empty_like(val):
+            if val is None:
                 return True
-            if isinstance(m, list) and len(m) == 0:
-                return True
-            if isinstance(m, dict) and not any((k in m and m.get(k)) for k in ("content","text_response","message","attachments")):
-                return True
-            if isinstance(m, str) and not m.strip():
+            if isinstance(val, str):
+                try:
+                    parsed = json.loads(val)
+                    if isinstance(parsed, (list, dict)) and len(parsed) == 0:
+                        return True
+                except Exception:
+                    if not val.strip():
+                        return True
+            if isinstance(val, (list, dict)) and len(val) == 0:
                 return True
             return False
 
-        if _is_empty_like(msg):
-            # fallback: try to use raw string or mark as empty
+        # Если после парсинга получилось "пусто", попробуем использовать исходную строку или пометим как пустое сообщение
+        if is_empty_like(msg):
             if isinstance(raw_msg, str) and raw_msg.strip():
                 msg = {"content": raw_msg.strip(), "attachments": []}
             else:
@@ -178,30 +181,6 @@ async def a(business_id, agent_id):
                     if nested:
                         return nested
             return ""
-        
-        # parsed = None
-        # if raw_msg is None:
-        #     parsed = None
-        # elif isinstance(raw_msg, (dict, list)):
-        #     parsed = raw_msg
-        # else:
-        #     try:
-        #         parsed = json.loads(raw_msg)
-        #     except Exception:
-        #         parsed = raw_msg
-
-        # if parsed is None:
-        #     msg = {"content": ""}
-        # elif isinstance(parsed, dict):
-        #     msg = parsed
-        # elif isinstance(parsed, list):
-        #     first_dict = next((it for it in parsed if isinstance(it, dict)), None)
-        #     if first_dict is not None:
-        #         msg = first_dict
-        #     else:
-        #         msg = {"content": " ".join(str(it) for it in parsed if it is not None)}
-        # else:
-        #     msg = {"content": str(parsed)}
 
         # Текст и вложения
         text = _extract_text(msg) or ""
