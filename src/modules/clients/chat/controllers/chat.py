@@ -67,9 +67,30 @@ async def a(business_id, agent_id):
     except Exception:
         main_rows = None
         logging.exception("Failed to fetch agent_configs for business %s", business_id)
+    
     main_agent = None
     if main_rows:
         main_agent = main_rows[0]
+        main_agent_id = str(main_agent.get("agent_id"))
+    else:
+        main_agent_id = None
+
+    # Если нет помеченного main, но в current_user передан agent_id — используем его как запасной вариант,
+    # только если он действительно присутствует в agent_configs (для страховки).
+    if not main_agent_id and agent_id:
+        try:
+            fallback = await db_conn.execute_query("""
+                SELECT agent_id, agent_name, agent_icon, is_main
+                FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_id = $2
+                LIMIT 1
+            """, params=(business_id, agent_id), fetch=True)
+            if fallback:
+                main_agent = fallback[0]
+                main_agent_id = str(main_agent.get("agent_id"))
+        except Exception:
+            logging.exception("Failed to verify fallback agent_id %s for business %s", agent_id, business_id)
+
 
     # Мапа агентов - мы хотим работать только с главным агентом (если найден)
     agents_map = {}
