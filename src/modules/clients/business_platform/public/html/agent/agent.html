@@ -298,7 +298,6 @@
                 <template id="channel-select-template">
                     <div class="channel-row">
                         <select name="agent_channel" class="agent-channel-select" required>
-                            <!-- <option value="">— Выберите канал —</option> -->
                             <option value="waba">WABA (WhatsApp Business API)</option>
                             <option value="whatsapp">WhatsApp</option>
                             <option value="instagram">Instagram</option>
@@ -336,7 +335,7 @@
                     </span>
                 </button>
 
-                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
+                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}&test=1'">
                     Протестировать
                     <span class="right-icon">
                         <img src="/common/images/arrow.svg">

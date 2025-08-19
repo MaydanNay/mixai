@@ -48,7 +48,7 @@ WSCONN_BUSINESS = WSConnectionBusiness()
 class WSConnectionAgent:
     def __init__(self):
         self.active_connections: Dict[str, WebSocket] = {}
-
+        self.message_buffers: Dict[str, list] = {}
 
     async def connect_agent(self, websocket: WebSocket, customer_id: str):
         customer_key = str(customer_id)
@@ -56,12 +56,29 @@ class WSConnectionAgent:
 
         await websocket.accept()
         self.active_connections[customer_key] = websocket
-
+        if customer_key not in self.message_buffers:
+            self.message_buffers[customer_key] = []
 
     def disconnect_agent(self, customer_id: str):
         customer_key = str(customer_id) 
         self.active_connections.pop(customer_key, None)
 
+    def append_to_buffer(self, customer_id: str, role: str, message: dict, created_at=None):
+        key = str(customer_id)
+        if key not in self.message_buffers:
+            self.message_buffers[key] = []
+        entry = {
+            "role": role,
+            "message": message,
+            "created_at": created_at or datetime.now(timezone.utc).isoformat()
+        }
+        self.message_buffers[key].append(entry)
+
+    def get_buffer(self, customer_id: str):
+        return list(self.message_buffers.get(str(customer_id), []))
+
+    def clear_buffer(self, customer_id: str):
+        self.message_buffers.pop(str(customer_id), None)
 
     async def send_agent_message(self, access_token, customer_id, assistant_text, assistant_image):
         customer_key = str(customer_id)
@@ -83,3 +100,43 @@ class WSConnectionAgent:
             logging.exception("Ошибка при отправке сообщения агенту %s", customer_id)
 
 WSCONN_AGENT = WSConnectionAgent()
+
+
+class WSConnectionUser:
+    def __init__(self):
+        self.active_connections: Dict[str, List[WebSocket]] = {}
+
+
+    async def connect(self, websocket: WebSocket, user_id: str | UUID):
+        user_key = str(user_id)
+        logging.info(f"WSCONN_USER: зарегистрировано соединение для user_id: {user_key}")
+
+        await websocket.accept()
+        if user_key not in self.active_connections:
+            self.active_connections[user_key] = []
+        self.active_connections[user_key].append(websocket)
+        logging.info(f"Подключено WebSocket для user_id: {user_key}")
+
+
+    def disconnect(self, websocket: WebSocket, user_id: str | UUID):
+        user_key = str(user_id)
+        if user_key in self.active_connections:
+            self.active_connections[user_key].remove(websocket)
+            if not self.active_connections[user_key]:
+                del self.active_connections[user_key]
+        logging.info(f"Отключено WebSocket для user_id: {user_key}")
+
+
+    async def send_personal_message(self, message: dict, user_id: str | UUID):
+        user_key = str(user_id)
+        if user_key in self.active_connections:
+            conns = list(self.active_connections[user_key])
+            for connection in conns:
+                try:
+                    await connection.send_json(message)
+                except Exception as e:
+                    logging.exception(f"Ошибка отправки WS на connection для {user_key}: {e}")
+        else:
+            logging.warning(f"Нет активных соединений для user_id: {user_key}")
+
+WSCONN_USER = WSConnectionUser()

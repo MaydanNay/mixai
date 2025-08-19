@@ -1,12 +1,13 @@
 import json
 import logging
 from uuid import UUID
-from fastapi import HTTPException
+from fastapi import HTTPException, Query
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from src.database.db_connection import db_conn
+from src.modules.clients.chat.controllers.conn_manager import WSCONN_AGENT
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 from src.database.db_queries_history import delete_bot_customer_history, get_bot_customer_messages
 
@@ -102,7 +103,8 @@ def chat_agent(mixs_router: APIRouter, templates):
     @mixs_router.get("/chat/history/{agent_id}")
     async def get_history(
         request: Request, 
-        agent_id: str | UUID = None, 
+        agent_id: str | UUID = None,
+        test: bool = Query(False),
         current_user: dict = Depends(get_current_entity)
     ):
         if not current_user:
@@ -133,34 +135,40 @@ def chat_agent(mixs_router: APIRouter, templates):
         if rows_thread:
             thread_id = str(rows_thread[0]["thread_id"])
 
-        # Читаем историю из БД
-        messages = []
-        rows = await get_bot_customer_messages(business_id, agent_id, thread_id)
-        for r in rows:
-            created_dt = None
-            created_at_raw = r.get("created_at")
-            if isinstance(created_at_raw, datetime):
-                created_dt = created_at_raw
-            elif isinstance(created_at_raw, str):
-                try:
-                    created_dt = datetime.fromisoformat(created_at_raw)
-                except Exception:
+        if test:
+            # Получаем историю из буфера
+            buf = WSCONN_AGENT.get_buffer(agent_id)
+            return buf
+        else:
+            # Читаем историю из БД
+            messages = []
+            rows = await get_bot_customer_messages(business_id, agent_id, thread_id)
+            for r in rows:
+                created_dt = None
+                created_at_raw = r.get("created_at")
+                if isinstance(created_at_raw, datetime):
+                    created_dt = created_at_raw
+                elif isinstance(created_at_raw, str):
                     try:
-                        created_dt = datetime.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f%z")
+                        created_dt = datetime.fromisoformat(created_at_raw)
                     except Exception:
                         try:
-                            created_dt = datetime.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f")
+                            created_dt = datetime.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f%z")
                         except Exception:
-                            created_dt = None
-            # Сделаем datetime aware (если он существовал, но был naive)
-            if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
-                created_dt = created_dt.replace(tzinfo=timezone.utc)
+                            try:
+                                created_dt = datetime.strptime(created_at_raw, "%Y-%m-%d %H:%M:%S.%f")
+                            except Exception:
+                                created_dt = None
+                                
+                # Сделаем datetime aware (если он существовал, но был naive)
+                if isinstance(created_dt, datetime) and created_dt.tzinfo is None:
+                    created_dt = created_dt.replace(tzinfo=timezone.utc)
 
-            try:
-                _append("customer_message", "user", r, created_dt, created_at_raw, messages)
-                _append("assistant_response", "assistant", r, created_dt, created_at_raw, messages)
-            except Exception as e:
-                logging.exception("get_history: error normalizing record id=%r: %s", r.get("id") or "(no id)", e)
+                try:
+                    _append("customer_message", "user", r, created_dt, created_at_raw, messages)
+                    _append("assistant_response", "assistant", r, created_dt, created_at_raw, messages)
+                except Exception as e:
+                    logging.exception("get_history: error normalizing record id=%r: %s", r.get("id") or "(no id)", e)
 
         # сортируем - переводим ISO строки обратно в datetime для корректного порядка,
         def _sort_key(m):

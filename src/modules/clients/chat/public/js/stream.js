@@ -46,8 +46,15 @@ function startHeartbeat() {
 
 function connectWebSocket() {
     const protocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
-    const agentId = new URLSearchParams(location.search).get('agent_id');
-    const wsPath = '/ws/agent' + (agentId ? `?agent_id=${encodeURIComponent(agentId)}` : '');
+    const params = new URLSearchParams(location.search);
+    const agentId = params.get('agent_id');
+    const testMode = params.get('test') === '1' || params.get('test') === 'true';
+    const wsPath = '/ws/agent';
+    const qp = [];
+    if (agentId) qp.push(`agent_id=${encodeURIComponent(agentId)}`);
+    if (testMode) qp.push('test=1');
+    if (qp.length) wsPath += '?' + qp.join('&');
+
     socket = new WebSocket(protocol + location.host + wsPath);
 
     socket.onopen = () => {

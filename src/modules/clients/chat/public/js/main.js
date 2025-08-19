@@ -30,7 +30,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     const messageInput = document.getElementById("message-input");
     if (!messageInput) { console.error('message-input not found'); return; }
     
-    const agentId = new URLSearchParams(location.search).get('agent_id') || '';
     const sendBtn = document.querySelector(".send-button");
     const chatApp = document.getElementById("chat-app");
     const customerId = chatApp.dataset.customerId;
@@ -52,10 +51,13 @@ document.addEventListener("DOMContentLoaded", async function () {
         });
     }
 
+    const agentId = new URLSearchParams(location.search).get('agent_id') || '';
+    const testMode = new URLSearchParams(location.search).get('test') === '1';
+
     // 1) подтягиваем историю
     try {
         // const url = `/chat/history/${agentId}` + (agentId ? `?agent_id=${encodeURIComponent(agentId)}` : '');
-        const url = `/chat/history/${agentId}`
+        const url = `/chat/history/${agentId}` + (testMode ? '?test=1' : '');
         const res = await fetch(url);
         if (res.ok) {
             const history = await res.json();
