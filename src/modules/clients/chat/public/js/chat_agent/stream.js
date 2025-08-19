@@ -83,7 +83,21 @@ function connectWebSocket() {
         }
 
         const msg = payload.message || payload;
-        const role = payload.role || (payload.type === 'ai_response' ? 'assistant' : (payload.type === 'user_message' ? 'user' : 'assistant'));
+        const ROLE_MAP = {
+            ai: 'assistant',
+            assistant: 'assistant',
+            bot: 'assistant',
+            user: 'user',
+            customer: 'user',
+            client: 'user',
+            system: 'system'
+        };
+        let role = (payload.role && ROLE_MAP[payload.role]) || null;
+        if (!role) {
+            if (payload.type === 'ai_response') role = 'assistant';
+            else if (payload.type === 'user_message') role = 'user';
+            else role = 'assistant';
+        }
         const createdAt = payload.created_at || Date.now();
         appendMessage(msg, role, createdAt);
     };

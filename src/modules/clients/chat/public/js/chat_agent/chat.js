@@ -40,8 +40,6 @@ export async function sendMessage() {
             name: f.name
         }));
     }
-
-    // Рендерим через appendMessage чтобы получить тот же DOM/классы что и при загрузке истории
     appendMessage(messageObj, 'user', Date.now());
 
     // Скроллим

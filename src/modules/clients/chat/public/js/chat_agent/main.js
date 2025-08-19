@@ -54,9 +54,8 @@ document.addEventListener("DOMContentLoaded", async function () {
     const agentId = new URLSearchParams(location.search).get('agent_id') || '';
     const testMode = new URLSearchParams(location.search).get('test') === '1';
 
-    // 1) подтягиваем историю
     try {
-        // const url = `/chat/history/${agentId}` + (agentId ? `?agent_id=${encodeURIComponent(agentId)}` : '');
+        // Подтягиваем историю
         const url = `/chat/history/${agentId}` + (testMode ? '?test=1' : '');
         const res = await fetch(url);
         if (res.ok) {
@@ -67,7 +66,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 if (msg.text_response) messageObj.text_response = msg.text_response;
                 else if (msg.content) messageObj.text_response = msg.content;
                 if (msg.attachments) messageObj.attachments = msg.attachments;
-                appendMessage(messageObj, msg.role === 'ai' ? 'assistant' : (msg.role || 'user'), msg.created_at);
+                appendMessage(messageObj, msg.role || 'user', msg.created_at);
             });
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }

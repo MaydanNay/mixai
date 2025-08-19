@@ -97,8 +97,11 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl.className = `audio-message`;
 
                     // Выбираем иконку Play в зависимости от отправителя
-                    const playIcon = sender === 'customer' ? 'gray-play.svg' : 'white-play.svg';
-                    const pauseIcon = sender === 'customer' ? 'gray-pause.svg' : 'white-pause.svg';
+                    const isUserSender = (sender === 'customer' || sender === 'user');
+                    const playIcon = isUserSender ? 'gray-play.svg' : 'white-play.svg';
+                    const pauseIcon = isUserSender ? 'gray-pause.svg' : 'white-pause.svg';
+                    // const playIcon = sender === 'customer' ? 'gray-play.svg' : 'white-play.svg';
+                    // const pauseIcon = sender === 'customer' ? 'gray-pause.svg' : 'white-pause.svg';
 
                     // Вставляем HTML-структуру, соответствующую audio.css
                     mediaEl.innerHTML = `
@@ -200,7 +203,6 @@ export function appendMessage(message, role, created_at = null) {
                     mediaEl = document.createElement("img");
                     mediaEl.src = attachment;
                     mediaEl.className = "message-image";
-                    // mediaEl.onclick = () => openMediaModal([{ type: "image", url: attachment }], 0);
                     mediaEl.onclick = () => {
                         const idx = galleryArr.findIndex(it => it.url === (attachment.url || attachment));
                         openMediaModal(galleryArr, Math.max(0, idx));
@@ -267,7 +269,6 @@ export function appendMessage(message, role, created_at = null) {
     const frag = document.createDocumentFragment();
     frag.appendChild(wrapper);
 
-    // chatMessages.appendChild(frag);
     const container = getChatMessagesEl();
     if (!container) {
         console.warn('chat-messages element not found - skipping appendMessage');
