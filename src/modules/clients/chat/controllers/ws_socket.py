@@ -211,11 +211,11 @@ def ws_socket(ws_router: APIRouter):
         if not current_user:
             await websocket.close(code=1008)
             return
+        business_name = current_user.get("business_name")
         business_id = str(current_user.get("business_id"))
         if not business_id:
             await websocket.close(code=1008)
             return 
-        business_name = current_user.get("business_name")
 
         agent_id = None
         agent_name = None
@@ -269,7 +269,7 @@ def ws_socket(ws_router: APIRouter):
             thread_id = str(uuid.uuid4())
 
         # Регистрируем и запускаем websocket
-        await WSCONN_AGENT.connect_agent(websocket, business_id)
+        await WSCONN_AGENT.connect_agent(websocket, agent_id)
         try:
             while True:
                 try:
@@ -329,7 +329,6 @@ def ws_socket(ws_router: APIRouter):
                         )
                     else:
                         # Тестовый режим: пушим в in-memory буфер для этого agent-connection
-                        from src.modules.clients.chat.controllers.conn_manager import WSCONN_AGENT
                         WSCONN_AGENT.append_to_buffer(agent_id, role="user", message={"text_response": user_msg, "attachments": attachments})
                 except Exception:
                     logging.exception("Ошибка сохранения сообщения в историю")
@@ -340,11 +339,13 @@ def ws_socket(ws_router: APIRouter):
                     file_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") != "image"]
 
                     try:
+                        handler_channel = "ws_test" if test_flag else "ws"
+
                         # Отправляем сообщение в обработчик AI-агента
                         bot_handler = await handler_bot.get_bot_handler(
                             business_id = business_id, 
                             access_token = access_token, 
-                            channel = "ws", 
+                            channel = handler_channel, 
                             manager = WSCONN_AGENT,
                             thread_id = thread_id,
                             customer_name = customer_name,
@@ -352,18 +353,21 @@ def ws_socket(ws_router: APIRouter):
                             agent_id = agent_id,
                             agent_name = agent_name
                         )
-                        await bot_handler.add_message(
-                            user_id = agent_id,
-                            thread_id = thread_id,
-                            user_text_message = user_msg,
-                            user_audio_transcription = None,
-                            user_url_image = image_urls or None,
-                            user_url_share = None,
-                            user_url_story = None,
-                            user_url_files = file_urls or None,
-                            user_message_id = None,
-                            access_token = None
-                        )
+                        if bot_handler is None:
+                            logging.error("No bot_handler available for agent %s (channel=%s)", agent_id, handler_channel)
+                        else:
+                            await bot_handler.add_message(
+                                user_id = agent_id,
+                                thread_id = thread_id,
+                                user_text_message = user_msg,
+                                user_audio_transcription = None,
+                                user_url_image = image_urls or None,
+                                user_url_share = None,
+                                user_url_story = None,
+                                user_url_files = file_urls or None,
+                                user_message_id = None,
+                                access_token = None
+                            )
                     except asyncio.TimeoutError:
                         try:
                             await websocket.send_json({"error": "Превышено время ожидания ответа"})
@@ -382,7 +386,7 @@ def ws_socket(ws_router: APIRouter):
             logging.error(f"Unexpected error in websocket_chat: {e}", exc_info=True)
         finally:
             try:
-                WSCONN_AGENT.disconnect_agent(business_id)
+                WSCONN_AGENT.disconnect_agent(agent_id)
             except Exception:
                 logging.exception("Ошибка при отключении менеджера")
             try:

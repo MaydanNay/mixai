@@ -50,6 +50,7 @@ class WSConnectionAgent:
         self.active_connections: Dict[str, WebSocket] = {}
         self.message_buffers: Dict[str, list] = {}
 
+
     async def connect_agent(self, websocket: WebSocket, customer_id: str):
         customer_key = str(customer_id)
         logging.info(f"WSCONN_AGENT: зарегистрировано соединение для {customer_key}")
@@ -59,9 +60,11 @@ class WSConnectionAgent:
         if customer_key not in self.message_buffers:
             self.message_buffers[customer_key] = []
 
+
     def disconnect_agent(self, customer_id: str):
         customer_key = str(customer_id) 
         self.active_connections.pop(customer_key, None)
+
 
     def append_to_buffer(self, customer_id: str, role: str, message: dict, created_at=None):
         key = str(customer_id)
@@ -74,11 +77,23 @@ class WSConnectionAgent:
         }
         self.message_buffers[key].append(entry)
 
+
     def get_buffer(self, customer_id: str):
-        return list(self.message_buffers.get(str(customer_id), []))
+        out = []
+        for e in self.message_buffers.get(str(customer_id), []):
+            msg = e.get("message", {})
+            out.append({
+                "role": e.get("role"),
+                "text_response": msg.get("text_response") or msg.get("content") or "",
+                "attachments": msg.get("attachments", []),
+                "created_at": e.get("created_at")
+            })
+        return out
+
 
     def clear_buffer(self, customer_id: str):
         self.message_buffers.pop(str(customer_id), None)
+
 
     async def send_agent_message(self, access_token, customer_id, assistant_text, assistant_image):
         customer_key = str(customer_id)

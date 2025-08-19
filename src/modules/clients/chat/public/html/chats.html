@@ -236,7 +236,7 @@
 {% block extra_js %}
     <script src="/mixlink/basic/js/buttom-nav.js"></script>
     <script id="initial-data" type="application/json">
-        {{ {'chats': chats, 'role': role, 'businessId': business_id} | tojson | safe }}
+        {{ { 'chats': chats, 'role': role, 'businessId': business_id } | tojson | safe }}
     </script>
     <script>
         const __initialDataEl = document.getElementById('initial-data');

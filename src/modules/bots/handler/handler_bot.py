@@ -27,7 +27,8 @@ async def get_bot_handler(
     customer_name: Optional[str] = None,
     phone_number_id: Optional[str] = None,
     agent_id: Optional[str | UUID] = None,
-    agent_name: Optional[str] = None
+    agent_name: Optional[str] = None,
+    test_mode: bool = False
 ) -> UserMessageHandler:
     """Универсальная функция: выбирает AI-агента по каналу связи 
     и создаёт один безопасный для конкурентного доступа экземпляр UserMessageHandler на agent_id.
@@ -77,6 +78,7 @@ async def get_bot_handler(
                 customer_name = customer_name,
                 phone_number_id = phone_number_id,
                 process_callback = default_process_callback,
+                test_mode = test_mode,
             )
             await handler.start()    
             _bot_handlers[agent_id] = handler

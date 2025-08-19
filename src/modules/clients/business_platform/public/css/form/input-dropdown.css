@@ -7,6 +7,12 @@
     margin-top: 10px;
     padding-right: 0px;
 }
+#registerForm .input-dropdown {
+    margin-top: -20px;
+}
+#edit-profile-form .input-dropdown {
+    margin-top: 0; 
+}
 
 /* кнопка‑дропдаун */
 .dropdown-btn {

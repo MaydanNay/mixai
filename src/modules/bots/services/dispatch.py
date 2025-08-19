@@ -254,32 +254,41 @@ class Dispatch():
                     #     raise ValueError("Ответ ассистента должен быть строкой")
                     media_url = assistant_message.get("image_response") or image_request
 
-                    if self.channel == "ws":
+                    if self.channel in ("ws", "ws_test"):
                         try:
+                            # Отправляем ответ ассистента через WSCONN_AGENT
                             await self.manager.send_agent_message(
                                 access_token = self.access_token, 
-                                customer_id = customer_id, 
+                                customer_id = self.agent_id if self.channel in ("ws", "ws_test") else str(customer_id),
                                 assistant_text = assistant_message["text_response"], 
                                 assistant_image = assistant_message.get("image_response") or image_request
                             )
-
-                            # Сохраняем в БД
-                            await insert_bot_customers(
-                                business_id = self.business_id, 
-                                agent_id = self.agent_id, 
-                                thread_id = thread_id, 
-                                customer_id = str(customer_id), 
-                                assistant_response = assistant_message["text_response"] or attachments
-                            )
-                            await bot_db.insert_bot_customer_messages(
-                                business_id = self.business_id,
-                                agent_id = self.agent_id,
-                                thread_id = thread_id,
-                                customer_id = str(customer_id),
-                                assistant_response = {"role": "assistant", "content": assistant_message["text_response"] or attachments},
-                                business_response = None
-                            )
                             logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
+
+                            if self.channel == "ws":
+                                # Сохраняем в БД
+                                await insert_bot_customers(
+                                    business_id = self.business_id, 
+                                    agent_id = self.agent_id, 
+                                    thread_id = thread_id, 
+                                    customer_id = str(customer_id), 
+                                    assistant_response = assistant_message["text_response"] or attachments
+                                )
+                                await bot_db.insert_bot_customer_messages(
+                                    business_id = self.business_id,
+                                    agent_id = self.agent_id,
+                                    thread_id = thread_id,
+                                    customer_id = str(customer_id),
+                                    assistant_response = {"role": "assistant", "content": assistant_message["text_response"] or attachments},
+                                    business_response = None
+                                )
+                            else:
+                                # Тестовый режим: положим ответ в in-memory буфер если менеджер поддерживает append_to_buffer
+                                try:
+                                    if hasattr(self.manager, "append_to_buffer"):
+                                        self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": assistant_message["text_response"], "attachments": attachments})
+                                except Exception:
+                                    logging.exception("Не удалось добавить assistant_message в тестовый буфер")
                             break
                         except Exception:
                             logging.exception("Dispatch: manager.send_agent_message failed for %s", customer_id)

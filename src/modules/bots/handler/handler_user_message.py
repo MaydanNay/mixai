@@ -111,7 +111,8 @@ class UserMessageHandler:
         cleanup_timeout: int = 2 * 60,
         batch_timeout: int = 5,
         max_concurrent_workers: int = 80,
-        max_queue_size: int = 500
+        max_queue_size: int = 500,
+        test_mode: bool = False
     ):
         self.business_id = business_id
         self.agent_id = agent_id
