@@ -23,7 +23,10 @@ class WSConnectionBusiness:
     def disconnect(self, websocket: WebSocket, business_id: str | UUID):
         business_key = str(business_id)
         if business_key in self.active_connections:
-            self.active_connections[business_key].remove(websocket)
+            try:
+                self.active_connections[business_key].remove(websocket)
+            except ValueError:
+                logging.warning("disconnect: websocket not found in list for %s", business_key)
             if not self.active_connections[business_key]:
                 del self.active_connections[business_key]
         logging.info(f"Отключено WebSocket для business_id: {business_key}")
@@ -136,7 +139,10 @@ class WSConnectionUser:
     def disconnect(self, websocket: WebSocket, user_id: str | UUID):
         user_key = str(user_id)
         if user_key in self.active_connections:
-            self.active_connections[user_key].remove(websocket)
+            try:
+                self.active_connections[user_key].remove(websocket)
+            except ValueError:
+                logging.warning("disconnect: websocket not found in list for %s", user_key)
             if not self.active_connections[user_key]:
                 del self.active_connections[user_key]
         logging.info(f"Отключено WebSocket для user_id: {user_key}")

@@ -53,7 +53,8 @@ class Dispatch():
         phone_number_id: str = None,
         crm: str = None, 
         max_agents: int = 1000,
-        cleanup_interval: int = 1800
+        cleanup_interval: int = 1800,
+        test_mode: bool = False
     ):
         self.business_id = business_id
         self.agent_id = agent_id
@@ -72,6 +73,7 @@ class Dispatch():
         self._agents_lock = asyncio.Lock()
         self.cleanup_interval = cleanup_interval
 
+        self.test_mode = test_mode
 
     async def cleanup_agents(self):
         while True:
@@ -242,9 +244,9 @@ class Dispatch():
         logging.info(f"assistant_messages перед отправкой пользователю: {json.dumps(assistant_messages, indent=4, ensure_ascii=False)}")
 
         # Отправка с попытками
-        RETRIES = 0
         MAX_RETRIES = 3
         for assistant_message in assistant_messages:
+            RETRIES = 0
             while RETRIES < MAX_RETRIES:
                 try:
                     image_request = ""
@@ -254,18 +256,30 @@ class Dispatch():
                     #     raise ValueError("Ответ ассистента должен быть строкой")
                     media_url = assistant_message.get("image_response") or image_request
 
+                    if self.channel == "ws":
+                        is_test = bool(self.test_mode)
+                    else:
+                        # если по какой-то причине channel == "ws_test" - тоже считаем тестом
+                        is_test = (self.channel == "ws_test") or bool(self.test_mode)
+
                     if self.channel in ("ws", "ws_test"):
                         try:
+                            # Приводим assistant_image к списку
+                            assistant_images = []
+                            img = assistant_message.get("image_response") or image_request
+                            if img:
+                                assistant_images = [img] if isinstance(img, str) else list(img)
+
                             # Отправляем ответ ассистента через WSCONN_AGENT
                             await self.manager.send_agent_message(
                                 access_token = self.access_token, 
-                                customer_id = self.agent_id if self.channel in ("ws", "ws_test") else str(customer_id),
+                                customer_id = self.agent_id,
                                 assistant_text = assistant_message["text_response"], 
-                                assistant_image = assistant_message.get("image_response") or image_request
+                                assistant_image = assistant_images
                             )
                             logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
 
-                            if self.channel == "ws":
+                            if not is_test:
                                 # Сохраняем в БД
                                 await insert_bot_customers(
                                     business_id = self.business_id, 
@@ -286,7 +300,7 @@ class Dispatch():
                                 # Тестовый режим: положим ответ в in-memory буфер если менеджер поддерживает append_to_buffer
                                 try:
                                     if hasattr(self.manager, "append_to_buffer"):
-                                        self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": assistant_message["text_response"], "attachments": attachments})
+                                        self.manager.append_to_buffer(self.agent_id, role="assistant", message={"text_response": assistant_message["text_response"], "attachments": assistant_images})
                                 except Exception:
                                     logging.exception("Не удалось добавить assistant_message в тестовый буфер")
                             break

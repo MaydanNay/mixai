@@ -227,6 +227,10 @@ def ws_socket(ws_router: APIRouter):
         try:
             qp = websocket.query_params
             agent_candidate = qp.get('agent_id')
+            if not agent_candidate:
+                await websocket.close(code=1008)
+                return 
+
             test_flag = qp.get('test') in ('1', 'true', 'True') 
             if agent_candidate:
                 agent_id = str(agent_candidate)
@@ -267,6 +271,11 @@ def ws_socket(ws_router: APIRouter):
                 thread_id = str(uuid.uuid4())
         else:
             thread_id = str(uuid.uuid4())
+
+        if not agent_id:
+            logging.warning("ws/agent: agent_id not provided or invalid; closing")
+            await websocket.close(code=1008)
+            return
 
         # Регистрируем и запускаем websocket
         await WSCONN_AGENT.connect_agent(websocket, agent_id)
@@ -339,22 +348,21 @@ def ws_socket(ws_router: APIRouter):
                     file_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") != "image"]
 
                     try:
-                        handler_channel = "ws_test" if test_flag else "ws"
-
                         # Отправляем сообщение в обработчик AI-агента
                         bot_handler = await handler_bot.get_bot_handler(
                             business_id = business_id, 
                             access_token = access_token, 
-                            channel = handler_channel, 
+                            channel = "ws", 
                             manager = WSCONN_AGENT,
                             thread_id = thread_id,
                             customer_name = customer_name,
                             phone_number_id = None,
                             agent_id = agent_id,
-                            agent_name = agent_name
+                            agent_name = agent_name,
+                            test_mode = test_flag
                         )
                         if bot_handler is None:
-                            logging.error("No bot_handler available for agent %s (channel=%s)", agent_id, handler_channel)
+                            logging.error("No bot_handler available for agent %s", agent_id)
                         else:
                             await bot_handler.add_message(
                                 user_id = agent_id,

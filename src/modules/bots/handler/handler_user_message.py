@@ -123,7 +123,8 @@ class UserMessageHandler:
         self.customer_name=customer_name
         self.phone_number_id=phone_number_id
         self.cleanup_timeout = cleanup_timeout
-
+        self.test_mode = test_mode
+        
         self.dispatcher = Dispatch(
             business_id = self.business_id,
             agent_id = self.agent_id,
@@ -133,7 +134,8 @@ class UserMessageHandler:
             manager = self.manager, 
             customer_name = self.customer_name, 
             phone_number_id = self.phone_number_id,
-            crm = "Pasiflora"
+            crm = "Pasiflora",
+            test_mode = self.test_mode
         )
         # Пул для ограничения параллельной обработки пользователей
         self.global_semaphore = asyncio.Semaphore(max_concurrent_workers)
