@@ -60,6 +60,7 @@ def ws_socket(ws_router: APIRouter):
         
         customer_id = None
         business_id = current_user.get("business_id")
+        business_name = current_user.get("business_name")
         await WSCONN_BUSINESS.connect(websocket, business_id)
 
         try:
@@ -104,21 +105,12 @@ def ws_socket(ws_router: APIRouter):
                 business_response = sanitize_payload_field(business_response_obj)
                 try:
                     # Сохраняем ответ бизнеса
-                    await insert_bot_customers(business_id, customer_id, business_response)
-                    await insert_bot_customer_messages(
-                        business_id = str(business_id),
-                        agent_id = None,
-                        customer_id = str(customer_id),
-                        customer_message = None,
-                        assistant_response = None,
-                        business_response = business_response,
-                        created_at = None  # пусть сервер установит CURRENT_TIMESTAMP, либо передай datetime.utcnow().isoformat()
-                    )
+                    await insert_bot_customers(business_id, business_name, customer_id, json.dumps(business_response))
                     await db_conn.execute_query('''
                         INSERT INTO bots.bot_customer_messages (
-                            business_id, customer_id, business_response
-                        ) VALUES ($1, $2, $3::jsonb)
-                    ''', params=(business_id, customer_id, business_response))
+                            business_id, business_name, customer_id, business_response
+                        ) VALUES ($1, $2, $3, $4, $5::jsonb)
+                    ''', params=(business_id, business_name, customer_id, json.dumps(business_response)))
                 except Exception:
                     logging.exception("Ошибка записи business_response в БД")
 

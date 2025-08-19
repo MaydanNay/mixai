@@ -84,6 +84,7 @@ async def insert_bot_customers(
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customers] Ошибка сериализации JSON: {e}")
 
+
 async def insert_bot_customer_messages(
     business_id: str | UUID,
     business_name: str,
