@@ -42,7 +42,7 @@ export async function sendMessage() {
     }
 
     // Рендерим через appendMessage чтобы получить тот же DOM/классы что и при загрузке истории
-    appendMessage(messageObj, 'customer', Date.now());
+    appendMessage(messageObj, 'user', Date.now());
 
     // Скроллим
     const chatMessages = document.getElementById("chat-messages");
