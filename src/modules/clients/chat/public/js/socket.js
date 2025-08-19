@@ -114,6 +114,19 @@ function attachSocketHandlers() {
                     ? new Date(normalizedMessage.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                     : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+                if (!chatItem) {
+                    addChatListItem({
+                        customer_id: customerId,
+                        customer_name: msg.customer_name || 'Неизвестный клиент',
+                        customer_avatar: msg.customer_avatar || '/chat/images/defaultavatar.png',
+                        last_message: lastMessageLabel,
+                        last_time: normalizedMessage.created_at,
+                        service: msg.service || 'unknown',
+                        unread: (msg.type === "new_message")
+                    });
+                    chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
+                }
+                
                 if (chatItem) {
                     const lastMessageEl = chatItem.querySelector('.chat-message');
                     const timeEl = chatItem.querySelector('.chat-time');
@@ -137,10 +150,7 @@ function attachSocketHandlers() {
                         } else {
                             chatItem.classList.remove("unread");
                         }
-                    }
-                    
-                    // Если пришёл ответ от бизнеса или агента - снимаем "непрочитано"
-                    if (msg.type === "sent_message" || msg.type === "ai_response") {
+                    } else if (msg.type === "sent_message" || msg.type === "ai_response") {
                         chatItem.classList.remove("unread");
                         try { 
                             fetchChats(); 
@@ -148,25 +158,20 @@ function attachSocketHandlers() {
                             console.warn("fetchChats failed", e); 
                         }
                     }
-                } else if (msg.type === "new_message") {
-                    addChatListItem({
-                        customer_id: customerId,
-                        customer_name: msg.customer_name || 'Неизвестный клиент',
-                        customer_avatar: msg.customer_avatar || '/chat/images/defaultavatar.png',
-                        last_message: lastMessageLabel,
-                        last_time: normalizedMessage.created_at,
-                        service: msg.service || 'unknown',
-                        unread: true
-                    });
-                    chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
                 }
 
                 // Добавляем сообщение в текущий чат
                 if (customerId && activeChatId && customerId === String(activeChatId)) {
                     try {
-                        const role = (msg.type === "sent_message") ? "business" 
-                            : (msg.type === "ai_response") ? "assistant" 
-                            : (rawMsg.role || "customer");
+                        let role;
+                        if (msg.type === "sent_message") {
+                            role = "business";
+                        } else if (msg.type === "ai_response") {
+                            role = "assistant";
+                            normalizedMessage.role = "assistant";
+                        } else {
+                            role = rawMsg.role || "customer";
+                        }
                         appendMessage(normalizedMessage, role, normalizedMessage.created_at);
 
                         // Пользователь видит сообщение - помечаем как прочитанное визуально

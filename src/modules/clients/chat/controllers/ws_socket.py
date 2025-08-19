@@ -114,7 +114,7 @@ def ws_socket(ws_router: APIRouter):
                     logging.exception("Ошибка записи business_response в БД")
 
                 try:
-                    # Отправляем внешним каналам (Instagram / WhatsApp) если нужно
+                    # Отправляем внешним каналам (Instagram / WhatsApp)
                     rows = await db_conn.execute_query('''
                         SELECT customer_name, service, access_token, phone_id
                         FROM bots.bot_customers
@@ -131,10 +131,10 @@ def ws_socket(ws_router: APIRouter):
                         try:
                             business_image = [att["url"] for att in attachments if att.get("type") == "image"]
                             await send_message_user(
-                                access_token=access_token, 
-                                user_id=customer_id, 
-                                assistant_text=message_content, 
-                                assistant_images=business_image
+                                access_token = access_token, 
+                                user_id = customer_id, 
+                                assistant_text = message_content, 
+                                assistant_images = business_image
                             )
                         except Exception as e:
                             await WSCONN_BUSINESS.send_personal_message({"error": str(e)}, business_id)
@@ -142,10 +142,10 @@ def ws_socket(ws_router: APIRouter):
                     elif service == "whatsapp_business_account":
                         if message_content and not attachments:
                             await send_whatsapp_message(
-                                access_token=access_token,
-                                phone_number_id=phone_number_id,
-                                recipient=customer_id,
-                                text=message_content
+                                access_token = access_token,
+                                phone_number_id = phone_number_id,
+                                recipient = customer_id,
+                                text = message_content
                             )
                         for attachment in attachments:
                             url = attachment["url"]
@@ -153,34 +153,34 @@ def ws_socket(ws_router: APIRouter):
                             filename = os.path.basename(url)
                             if file_ext in ['.jpg', '.jpeg', '.png']:
                                 await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    image_url=url,
-                                    caption=message_content if message_content else None
+                                    access_token = access_token,
+                                    phone_number_id = phone_number_id,
+                                    recipient = customer_id,
+                                    image_url = url,
+                                    caption = message_content if message_content else None
                                 )
                             elif file_ext in ['.mp4', '.3gp']:
                                 await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    video_url=url,
-                                    caption=message_content if message_content else None
+                                    access_token = access_token,
+                                    phone_number_id = phone_number_id,
+                                    recipient = customer_id,
+                                    video_url = url,
+                                    caption = message_content if message_content else None
                                 )
                             elif file_ext in ['.mp3', '.ogg', '.aac', '.m4a', '.amr', '.opus']:
                                 await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    audio_url=url
+                                    access_token = access_token,
+                                    phone_number_id = phone_number_id,
+                                    recipient = customer_id,
+                                    audio_url = url
                                 )
                             elif file_ext in ['.pdf', '.doc', '.docx', '.txt', '.xlsx', '.xls', '.ppt', '.pptx']:
                                 await send_whatsapp_message(
-                                    access_token=access_token,
-                                    phone_number_id=phone_number_id,
-                                    recipient=customer_id,
-                                    document_url=url,
-                                    filename=filename
+                                    access_token = access_token,
+                                    phone_number_id = phone_number_id,
+                                    recipient = customer_id,
+                                    document_url = url,
+                                    filename = filename
                                 )
                             else:
                                 logging.warning(f"Неподдерживаемый тип файла: {file_ext}")
@@ -190,7 +190,7 @@ def ws_socket(ws_router: APIRouter):
                 # Уведомляем UI (агента) что сообщение отправлено
                 message_data = {
                     "type": "sent_message",
-                    "customer_id": customer_id,
+                    "customer_id": str(customer_id),
                     "message": {
                         "text_response": message_content,
                         "attachments": attachments

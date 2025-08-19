@@ -348,7 +348,10 @@ class Dispatch():
                             "attachments": attachments
                         }
                     }
-                    await WSCONN_BUSINESS.send_personal_message(message_data, self.business_id)
+                    try:
+                        await WSCONN_BUSINESS.send_personal_message(message_data, self.business_id)
+                    except Exception:
+                        logging.exception("Ошибка при отправке подтверждения агенту")
 
                     # Сохраняем в БД
                     await insert_bot_customers(

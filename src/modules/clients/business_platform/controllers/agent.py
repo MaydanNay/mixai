@@ -314,7 +314,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             # Сохраняем в БД
             await db_conn.execute_query("""
                 UPDATE bots.agent_configs
-                    SET agent_channels = $3::jsonb, updated_at = $4
+                    SET agent_channels = $3::jsonb, 
+                        updated_at = $4
                 WHERE business_id = $1 AND agent_id = $2
             """, params=(business_id, agent_id, json.dumps(channels), datetime.datetime.now(datetime.timezone.utc)), fetch=False)
         except Exception as e:
