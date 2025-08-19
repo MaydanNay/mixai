@@ -63,7 +63,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
     });
 
-    // Инициализируем общую логику медиа (initMediaDOM сам повесит обработчик на .attach-button)
+    // Инициализируем общую логику медиа
     initMediaDOM();
 
     // Обработчик кнопки "Отправить" - используем sendMessage из chat.js

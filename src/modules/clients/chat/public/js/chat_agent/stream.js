@@ -21,7 +21,24 @@ function sendRaw(payload) {
 // sendMessage: используется UI-код -> отправляет или ставит в очередь
 export async function sendMessage(text, attachments = []) {
     if (!text && (!attachments || attachments.length === 0)) return false;
-    const payload = { message: { text_response: text, attachments }, type: 'user_message' };
+
+    const normAtts = (attachments || []).map(att => {
+        if (att && typeof att === 'object' && att.url) {
+            return {
+                url: att.url,
+                name: att.name || (att.file && att.file.name) || (att.url.split('/').pop().split('?')[0]),
+                type: att.type || (att.url || '').split('.').pop().toLowerCase()
+            };
+        }
+        if (typeof att === 'string') {
+            const url = att;
+            const raw = url.split('/').pop().split('?')[0];
+            return { url, name: decodeURIComponent(raw), type: (raw.split('.').pop() || '').toLowerCase() };
+        }
+        return null;
+    }).filter(a => a && a.url);
+
+    const payload = { message: { text_response: text, attachments: normAtts }, type: 'user_message' };
 
     if (!sendRaw(payload)) {
         pendingQueue.push(payload);
@@ -30,6 +47,7 @@ export async function sendMessage(text, attachments = []) {
     }
     return true;
 }
+
 
 function startHeartbeat() {
     clearInterval(heartbeatTimer);
@@ -117,9 +135,12 @@ function connectWebSocket() {
     };
 }
 
-// автоматически стартуем при загрузке страницы
+// Автоматически стартуем при загрузке страницы
 window.addEventListener("load", () => {
-    try { connectWebSocket(); } catch(e) { console.error(e); }
+    try { 
+        connectWebSocket(); 
+    } catch(e) { 
+        console.error(e); 
+    }
 });
-
 export { connectWebSocket };

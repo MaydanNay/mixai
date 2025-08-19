@@ -1,5 +1,7 @@
 import json
 import logging
+import os
+import re
 from uuid import UUID
 from typing import Optional
 from datetime import datetime, timezone
@@ -52,6 +54,35 @@ def _normalize_to_role_content(obj):
     return {"role": "assistant", "content": str(obj)}
 
 
+def _basename_without_uuid(stored_filename: str) -> str:
+    parts = stored_filename.split('_', 1)
+    if len(parts) == 2 and re.fullmatch(r"[0-9a-fA-F]{8,}", parts[0]):
+        return parts[1]
+    return stored_filename
+
+async def _ensure_attachments_have_names(atts: list) -> list:
+    """Приводим все attachments к объектам {url, name, type}.
+    Если name отсутствует — используем basename(url) (и убираем uuid_ префикс, если есть).
+    """
+    out = []
+    for att in atts or []:
+        if isinstance(att, str):
+            url = att
+            stored = os.path.basename(url).split('?')[0]
+            name = _basename_without_uuid(stored)
+            out.append({"url": url, "name": name, "type": ""})
+            continue
+        if isinstance(att, dict):
+            url = att.get("url") or att.get("payload", {}).get("url") or ""
+            name = att.get("name")
+            atype = att.get("type") or ""
+            if not name and url:
+                stored = os.path.basename(url).split('?')[0]
+                name = _basename_without_uuid(stored)
+            out.append({"url": url, "name": name, "type": atype})
+            continue
+    return out
+
 
 async def insert_bot_customers(
     business_id: str | UUID,
@@ -96,6 +127,12 @@ async def insert_bot_customer_messages(
     customer_message: dict
 ):
     try:
+        # Нормализуем attachments внутри customer_message
+        if isinstance(customer_message, dict):
+            atts = customer_message.get("attachments")
+            if atts:
+                customer_message["attachments"] = await _ensure_attachments_have_names(atts)
+
         customer_message_json = json.dumps(customer_message, ensure_ascii=False)
         await db_conn.execute_query('''
             INSERT INTO bots.bot_customer_messages (
@@ -104,7 +141,8 @@ async def insert_bot_customer_messages(
         ''', params=(business_id, business_name, agent_id, agent_name, service, thread_id, customer_id, customer_message_json))
     except (TypeError, ValueError) as e:
         logging.error(f"[insert_bot_customer_messages] Ошибка сериализации JSON: {e}")
-
+    except Exception:
+        logging.exception("[insert_bot_customer_messages] unexpected error")
 
 async def get_bot_customer_messages(
     business_id: str | UUID, 

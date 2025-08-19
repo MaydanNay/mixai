@@ -66,13 +66,15 @@ def normalize_attachments(raw_atts):
     atts = []
     for att in raw_atts or []:
         if isinstance(att, dict) and "type" in att and isinstance(att.get("payload"), dict) and "url" in att["payload"]:
-            atts.append({"type": att["type"], "url": att["payload"]["url"]})
+            name = att.get("name") or att["payload"].get("name")
+            atts.append({"type": att["type"], "url": att["payload"]["url"], "name": name})
         elif isinstance(att, dict) and "type" in att and "url" in att:
-            atts.append({"type": att["type"], "url": att["url"]})
+            name = att.get("name")
+            atts.append({"type": att["type"], "url": att["url"], "name": name})
         elif isinstance(att, str):
             ext = att.rsplit(".", 1)[-1].lower()
             mime = "image" if ext in ("jpg","jpeg","png","gif") else "file"
-            atts.append({"type": mime, "url": att})
+            atts.append({"type": mime, "url": att, "name": None})
         else:
             logging.warning(f"Unknown attachment format in history: {att!r}")
 

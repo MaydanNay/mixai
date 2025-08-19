@@ -72,9 +72,9 @@ def media_upload(mixs_router: APIRouter, templates):
 
         return {"url": url, "name": orig_name}
 
+
     @mixs_router.get("/uploads/{folder}/{filename}")
     async def serve_uploaded(folder: str, filename: str):
-        # Проверяем, что папка разрешена
         if folder not in SUBDIRS.values():
             raise HTTPException(status_code=404, detail="Not found")
         
