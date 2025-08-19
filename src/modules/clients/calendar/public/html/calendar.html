@@ -238,6 +238,9 @@
 
 {% block extra_js %}
     <script src="https://unpkg.com/rolldate/dist/rolldate.min.js"></script>
+    <script id="initial-data" type="application/json">
+        {{ {'tasks': initial_tasks} | tojson | safe }}
+    </script>
     <script src="/calendar/js/calendarRender.js"></script>
     <script src="/calendar/js/taskManager.js"></script>
     <script src="/calendar/js/calendar.js"></script>

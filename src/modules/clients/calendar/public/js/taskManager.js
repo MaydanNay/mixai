@@ -1,6 +1,22 @@
 const addTaskModal = document.getElementById('addTaskModal');
 let tasksByDate = {};
 
+(function () {
+    try {
+        const el = document.getElementById('initial-data');
+        if (el && el.textContent) {
+            const parsed = JSON.parse(el.textContent);
+            window.__initialCalendarTasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+        } else {
+            window.__initialCalendarTasks = [];
+        }
+    } catch (e) {
+        console.error('Cannot parse initial-data for calendar', e);
+        window.__initialCalendarTasks = [];
+    }
+})();
+
+
 function toIsoDate(localDateStr) {
     if (/^\d{2}\.\d{2}\.\d{4}$/.test(localDateStr)) {
         const [day, month, year] = localDateStr.split('.');
@@ -15,15 +31,19 @@ function isoToLocal(iso) {
     return `${day}.${month}.${year}`;
 }
 
-
 async function loadTasks() {
     try {
-        const response = await fetch('/calendar/tasks', {
-            credentials: 'include'
-        });
-        if (!response.ok) throw new Error('Failed to load tasks');
+        let tasks = [];
+        if (window.__initialCalendarTasks && window.__initialCalendarTasks.length) {
+            tasks = window.__initialCalendarTasks;
+            window.__initialCalendarTasks = [];
+        } else {
+            const response = await fetch('/calendar/tasks', { credentials: 'include' });
+            if (!response.ok) throw new Error('Failed to load tasks');
+            tasks = await response.json();
+        }
 
-        const tasks = await response.json();
+        // Построение tasksByDate
         tasksByDate = {};
         tasks.forEach(task => {
             const key = task.start_date.split('-').reverse().join('.');

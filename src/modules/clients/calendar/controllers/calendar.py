@@ -1,3 +1,4 @@
+import logging
 import uuid
 from uuid import UUID
 from fastapi import status
@@ -63,6 +64,25 @@ def calendar(calendar_router: APIRouter, templates):
             context["entity_id"] = str(current_user.get("manager_id"))
         else:
             context["entity_id"] = str(current_user.get("user_id"))
+
+        try:
+            # Получаем задачи роли / пользователя
+            rows = await db_conn.execute_query("""
+                SELECT task_id, user_id, role, title, description,
+                    start_date::text AS start_date, end_date::text AS end_date,
+                    start_time::text AS start_time, end_time::text AS end_time,
+                    status
+                FROM mxr.calendar
+                WHERE user_id = $1 AND role = $2
+                ORDER BY 
+                    start_date, 
+                    start_time;
+            """, (context["entity_id"], role), fetch=True)
+            initial_tasks = [dict(r) for r in rows]
+            context["initial_tasks"] = jsonable_encoder(initial_tasks)
+        except Exception as e:
+            logging.exception("Failed to preload calendar tasks for page: %s", e)
+            context["initial_tasks"] = []
 
         return templates.TemplateResponse("calendar.html", context)
 
