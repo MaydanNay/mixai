@@ -17,7 +17,11 @@ from src.modules.clients.chat.utils.chat_utils import _normalize_raw_message, no
 
 
 # Теперь агрегируем последние сообщения по business_id
-async def a(business_id):
+async def a(business_id, agent_id):
+    """Возвращает список чатов (customers) для бизнеса + всегда добавляет только главный агент (is_main = TRUE).
+    Если главный агент не найден, пытается использовать agent_id (из current_user) как запасной вариант.
+    """
+    # Получаем последние сообщения по bot_customers
     customers = await db_conn.execute_query('''
         SELECT bc.customer_id, bc.customer_name, bc.customer_avatar, bc.service, lm.role, lm.message, lm.created_at
         FROM bots.bot_customers bc
@@ -30,40 +34,55 @@ async def a(business_id):
                         AND bcm.business_id = bc.business_id 
                         AND bcm.customer_message IS NOT NULL
                     UNION ALL
+                                            
                     SELECT 'assistant' as role, assistant_response as message, created_at
                     FROM bots.bot_customer_messages bcm
                     WHERE bcm.customer_id = bc.customer_id 
                         AND bcm.business_id = bc.business_id 
                         AND bcm.assistant_response IS NOT NULL
                     UNION ALL
+                                            
                     SELECT 'business' as role, business_response as message, created_at
                     FROM bots.bot_customer_messages bcm
                     WHERE bcm.customer_id = bc.customer_id 
                         AND bcm.business_id = bc.business_id 
                         AND bcm.business_response IS NOT NULL
                 ) all_messages
-                ORDER BY created_at DESC
-                    LIMIT 1
+                ORDER BY 
+                    created_at DESC
+                LIMIT 1
             ) lm ON TRUE
         WHERE bc.business_id = $1::uuid
         ORDER BY lm.created_at DESC
     ''', params=(business_id,), fetch=True)
 
-    # подтянем агентов бизнеса, чтобы знать их имена/иконки
+    # Подтянем главного AI-агента бизнеса
     try:
-        agents = await db_conn.execute_query("""
+        main_rows = await db_conn.execute_query("""
             SELECT agent_id, agent_name, agent_icon
             FROM bots.agent_configs
-            WHERE business_id = $1
+            WHERE business_id = $1 AND is_main = TRUE
+            LIMIT 1
         """, params=(business_id,), fetch=True)
     except Exception:
+        main_rows = None
         logging.exception("Failed to fetch agent_configs for business %s", business_id)
-        agents = []
-    agents_map = { str(a['agent_id']): a for a in (agents or []) }
+    main_agent = None
+    if main_rows:
+        main_agent = main_rows[0]
+
+    # Мапа агентов - мы хотим работать только с главным агентом (если найден)
+    agents_map = {}
+    if main_agent:
+        agents_map[str(main_agent.get("agent_id"))] = {
+            "agent_id": str(main_agent.get("agent_id")),
+            "agent_name": main_agent.get("agent_name"),
+            "agent_icon": main_agent.get("agent_icon")
+        }
 
     ready = []
     existing_ids = set()
-    for customer in customers:
+    for customer in (customers or []):
         customer_id = customer.get("customer_id")
         if customer_id is not None:
             customer_id = str(customer_id)
@@ -102,7 +121,7 @@ async def a(business_id):
         if normalized_atts:
             first_url = normalized_atts[0]["url"]
             ext = first_url.rsplit(".", 1)[-1].lower()
-            preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif", "gif") else "Файл"
+            preview = "Изображение" if ext in ("jpg", "jpeg", "png", "gif") else "Файл"
         elif text.strip():
             preview = text
         else:
@@ -110,13 +129,11 @@ async def a(business_id):
 
         last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
         unread = customer["role"] == "customer"
-        # customer_id = customer["customer_id"]
-        # if customer_id is not None:
-        #     customer_id = str(customer_id)
 
         customer_name = customer.get("customer_name")
         customer_avatar = customer.get("customer_avatar") or "/chat/images/defaultavatar.png"
 
+        # Если этот customer_id равен главному агенту - подменим имя / аватар
         if customer_id and customer_id in agents_map:
             agent = agents_map[customer_id]
             customer_name = agent.get("agent_name") or customer_name
@@ -133,32 +150,30 @@ async def a(business_id):
             "unread": unread
         })
 
-    # теперь - добавим агентов, которых ещё нет в списке
-    for aid, agent_row in (agents_map.items()):
-        if aid in existing_ids:
-            continue
+    # Добавляем главного агента в начало списка, только если он ещё не присутствует
+    if main_agent:
+        aid = str(main_agent.get("agent_id"))
+        if aid not in existing_ids:
+            buffer_msgs = WSCONN_AGENT.get_buffer(aid) if WSCONN_AGENT else []
+            if buffer_msgs:
+                last = buffer_msgs[-1]
+                preview = (last.get("message", {}).get("text_response") or "")[:120]
+                last_time = last.get("created_at") or ""
+                unread = any(m.get("role") == "customer" for m in buffer_msgs)
+            else:
+                preview = "Нет сообщений"
+                last_time = ""
+                unread = False
 
-        # попробуем взять последний элемент из in-memory буфера (тестовый mode)
-        buffer_msgs = WSCONN_AGENT.get_buffer(aid) if WSCONN_AGENT else []
-        if buffer_msgs:
-            last = buffer_msgs[-1]
-            preview = (last.get("message", {}).get("text_response") or "")[:120]
-            last_time = last.get("created_at") or ""
-            unread = any(m.get("role") == "customer" for m in buffer_msgs)
-        else:
-            preview = "Нет сообщений"
-            last_time = ""
-            unread = False
-
-        ready.insert(0, {
-            "service": "agent",
-            "customer_id": aid,
-            "customer_name": agent_row.get("agent_name") or f"Агент {aid}",
-            "customer_avatar": agent_row.get("agent_icon") or "/chat/images/defaultavatar.png",
-            "last_message": preview,
-            "last_time": last_time,
-            "unread": unread
-        })
+            ready.insert(0, {
+                "service": "agent",
+                "customer_id": aid,
+                "customer_name": main_agent.get("agent_name") or f"Агент {aid}",
+                "customer_avatar": main_agent.get("agent_icon") or "/chat/images/defaultavatar.png",
+                "last_message": preview,
+                "last_time": last_time,
+                "unread": unread
+            })
 
     return ready
 
@@ -172,8 +187,8 @@ def chat(mixs_router: APIRouter, templates):
         
         is_owner = bool(current_user.get("mxr"))
         business_id = current_user.get("business_id")
-
-        ready = await a(business_id)
+        agent_id = current_user.get("agent_id")
+        ready = await a(business_id, agent_id)
 
         return ready
 

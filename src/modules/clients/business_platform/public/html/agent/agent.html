@@ -318,6 +318,15 @@
                 </span>
             </button>
 
+            {% if agent.agent_role_key == "main" %}
+                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
+                    Перейти в чат
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+            {% endif %}
+            
             {% if not agent.agent_role_key == "main" %}
                 {% if agent.agent_role_key == "salesperson" %}
                     <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
