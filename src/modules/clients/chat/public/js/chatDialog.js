@@ -75,8 +75,6 @@ export function openChat() {
 
 // Функция перехода в чат и загрузка истории
 export async function navigateToChat(customerId, customerName, customerAvatar, service) {
-    console.info("[chatDialog] navigateToChat set currentChatId:", customerId);
-
     currentChatId = customerId;
     const chatDialogEl = document.getElementById('chat-dialog');
     if (chatDialogEl) chatDialogEl.dataset.currentCustomerId = String(customerId);
@@ -98,7 +96,6 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
 
     const prefix = routePrefix();
     const url = `${prefix}/${service}/${customerId}/messages`;
-
     try {
         const resp = await fetch(url);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -106,6 +103,20 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         const data = await resp.json();
         const history = data.history || [];
         history.forEach(msg => appendMessage(msg.message, msg.role, msg.created_at));
+
+        // special-case: agent chat UI
+        if ((service || '').toLowerCase() === 'agent') {
+            chatInputContainer.classList.remove('hidden');
+            toggleContainer.classList.add('hidden');
+            manualResponseTimer.classList.add('hidden');
+            manualResponseBtn.classList.add('hidden');
+            setTimerPrefix(true);
+            timerCountdown.textContent = "";
+            stopTimer();
+            enableManualMode(currentChatId, service);
+
+            return;
+        }
 
         // Ручной ответ
         if (data.manual_response) {

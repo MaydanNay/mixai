@@ -365,7 +365,6 @@ def chat(mixs_router: APIRouter, templates):
                 created_at ASC
         ''', params=(business_id, customer_id), fetch=True)
         if not rows:
-            # если нет сообщений, но возможно уже есть запись в bot_customers - прочитаем её
             try:
                 manual_row = await db_conn.execute_query('''
                     SELECT manual_response, manual_response_expires_at
@@ -440,6 +439,28 @@ def chat(mixs_router: APIRouter, templates):
                         "created_at": created_at
                     })
 
+        if (service or '').lower() == 'agent':
+            logging.info("[get_history] service == 'agent' - forcing manual_response = False for agent chat")
+
+            try:
+                await db_conn.execute_query('''
+                    INSERT INTO bots.bot_customers (
+                        business_id, agent_id, service, customer_id,
+                        manual_response, manual_response_expires_at, updated_at, created_at
+                    ) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                    ON CONFLICT (business_id, customer_id)
+                    DO UPDATE 
+                        SET agent_id = EXCLUDED.agent_id,
+                            service = EXCLUDED.service,
+                            manual_response = EXCLUDED.manual_response,
+                            manual_response_expires_at = EXCLUDED.manual_response_expires_at,
+                            updated_at = CURRENT_TIMESTAMP
+                ''', params=(business_id, customer_id, 'agent', customer_id, False, None))
+            except Exception:
+                logging.exception("[get_history] failed to upsert bot_customers for agent chat business=%s customer=%s", business_id, customer_id)
+
+            return {"history": history, "manual_response": False, "expires_at": None}
+        
         # Резолвим channel -> candidate(s) и ищем активного агента
         def channel_candidates(svc: str):
             s = (svc or "").lower()
@@ -463,7 +484,7 @@ def chat(mixs_router: APIRouter, templates):
                     WHERE business_id = $1 AND agent_channels @> $2::jsonb
                     ORDER BY 
                         agent_active DESC NULLS LAST
-                        LIMIT 1
+                    LIMIT 1
                 """, params=(business_id, json.dumps([ch])), fetch=True)
             except Exception:
                 logging.exception("Error while selecting agent for business=%s channel_candidate=%s", business_id, ch)

@@ -130,7 +130,11 @@
             </div>
             <div class="chat-info">
                 <p class="chat-name" id="chat-title"></p>
-                <p class="chat-status">Был(а) недавно</p>
+                {% if type == agent %}
+                    <p class="chat-status">{{ agent_role }}</p>
+                {% else %}
+                    <p class="chat-status">Был(а) недавно</p>
+                {% endif %}
             </div>
 
             <button class="chat-menu-button" id="chatMenuButton" title="Меню"> ⋮ </button>
