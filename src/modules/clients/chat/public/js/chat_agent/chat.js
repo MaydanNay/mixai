@@ -59,31 +59,11 @@ export async function sendMessage() {
     try {
         if (messageFiles.length > 0) {
             const uploadedUrls = await uploadAttachments(messageFiles);
-            // uploadedAttachments = uploadedUrls.map((url, i) => ({
-            //     url: it.url,
-            //     name: it.name || messageFiles[i]?.name || url.split('/').pop(),
-            //     type: (messageFiles[i] && messageFiles[i].type && messageFiles[i].type.startsWith('image')) ? 'image' : inferTypeFromUrl(url)
-            // }));
-            uploadedAttachments = uploaded.map((u, i) => {
-                // если сервер вернул строку
-                if (typeof u === 'string') {
-                    return {
-                    url: u,
-                    name: messageFiles[i]?.name || u.split('/').pop(),
-                    type: (messageFiles[i] && messageFiles[i].type && messageFiles[i].type.startsWith('image'))
-                        ? 'image'
-                        : inferTypeFromUrl(u)
-                    };
-                }
-                // если сервер вернул объект {url,name}
-                return {
-                    url: u.url,
-                    name: u.name || messageFiles[i]?.name || u.url.split('/').pop(),
-                    type: (messageFiles[i] && messageFiles[i].type && messageFiles[i].type.startsWith('image'))
-                        ? 'image'
-                        : inferTypeFromUrl(u.url)
-                };
-            });
+            uploadedAttachments = uploadedUrls.map((url, i) => ({
+                url,
+                name: messageFiles[i]?.name || url.split('/').pop(),
+                type: (messageFiles[i] && messageFiles[i].type && messageFiles[i].type.startsWith('image')) ? 'image' : inferTypeFromUrl(url)
+            }));
         }
 
         // Найти последнее локальное сообщение и заменить preview на реальные URL + корректный type

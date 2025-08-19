@@ -234,8 +234,7 @@ export async function uploadAttachments(files) {
                 });
                 if (!resp.ok) throw new Error("Ошибка загрузки файла");
                 const data = await resp.json();
-                // uploadedUrls.push(data.url);
-                uploadedUrls.push({ url: data.url, name: data.name || name });
+                uploadedUrls.push(data.url);
             } catch (e) {
                 console.error(e);
             }
