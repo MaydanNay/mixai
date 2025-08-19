@@ -94,8 +94,15 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         socialIcon.style.display = 'none';
     }
 
+    // сразу убираем состояние "непрочитано" для открытого чата (визуально)
+    try {
+        const existingItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
+        if (existingItem) existingItem.classList.remove('unread');
+    } catch (e) { /* ignore */ }
+
     const prefix = routePrefix();
     const url = `${prefix}/${service}/${customerId}/messages`;
+
     try {
         const resp = await fetch(url);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -104,16 +111,19 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
         const history = data.history || [];
         history.forEach(msg => appendMessage(msg.message, msg.role, msg.created_at));
 
-        // special-case: agent chat UI
+        // Если чат с агентом
         if ((service || '').toLowerCase() === 'agent') {
             chatInputContainer.classList.remove('hidden');
             toggleContainer.classList.add('hidden');
             manualResponseTimer.classList.add('hidden');
             manualResponseBtn.classList.add('hidden');
+
             setTimerPrefix(true);
             timerCountdown.textContent = "";
             stopTimer();
+
             enableManualMode(currentChatId, service);
+            try { fetchChats(); } catch (e) { console.warn('fetchChats failed', e); }
 
             return;
         }
@@ -142,7 +152,7 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
                     manualResponseTimer.classList.remove('hidden');
                     manualResponseBtn.classList.add('hidden');
                     setTimerPrefix(true);
-                    timerCountdown.textContent = "";
+                    if (timerCountdown) timerCountdown.textContent = "";
                     stopTimer();
                 }
         } else {
@@ -151,6 +161,8 @@ export async function navigateToChat(customerId, customerName, customerAvatar, s
             manualResponseTimer.classList.add('hidden');
             manualResponseBtn.classList.remove('hidden');
         }
+        enableManualMode(currentChatId, service);
+        try { fetchChats(); } catch (e) { console.warn('fetchChats after open chat failed', e); }
     } catch (err) {
         console.error("Ошибка загрузки истории:", err);
         showNotification("Не удалось загрузить файлы");

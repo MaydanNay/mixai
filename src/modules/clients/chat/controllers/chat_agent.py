@@ -1,10 +1,9 @@
 import json
 import logging
 from uuid import UUID
-from fastapi import HTTPException, Query
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi import APIRouter, Depends, Request, HTTPException, Query
 
 from src.database.db_connection import db_conn
 from src.modules.clients.chat.controllers.conn_manager import WSCONN_AGENT
@@ -55,7 +54,6 @@ def _normalize_msg(raw):
     return {"role": "assistant", "content": str(raw), "attachments": []}
 
 
-# helper to append message item
 def _append(field, default_role, r, created_dt, created_at_raw, messages):
     raw_msg = r.get(field)
     if not raw_msg:

@@ -68,9 +68,7 @@ function attachSocketHandlers() {
         fetchChats();
     };
     socket.onmessage = (event) => {
-        console.log("Необработанное сообщение:", event.data);
         try {
-            console.debug("[socket] raw incoming:", event.data);
             let msg;
             try {
                 msg = JSON.parse(event.data);
@@ -83,7 +81,7 @@ function attachSocketHandlers() {
             if (msg.type === "new_message" || msg.type === "sent_message" || msg.type === "ai_response") {
                 const customerId = String(msg.customer_id || '');
 
-                // безопасно читаем текущий открытый чат - сначала из DOM dataset, затем fallback на window.getCurrentChatId()
+                // безопасно читаем открытый чат
                 let activeChatId = '';
                 try {
                     const chatDialogEl = document.getElementById('chat-dialog');
@@ -98,7 +96,6 @@ function attachSocketHandlers() {
                     console.warn("[socket] reading current chat id failed:", e);
                     activeChatId = '';
                 }
-                console.info("[socket] customerId:", customerId, "activeChatId:", activeChatId, "msg.type:", msg.type);
 
                 // нормализуем message - сделаем удобный объект для appendMessage
                 const rawMsg = msg.message || {};
@@ -133,21 +130,24 @@ function attachSocketHandlers() {
                     }
                     if (list && chatItem.parentNode === list) list.prepend(chatItem);
 
-                    // // Управление статусом "непрочитано"
-                    // if (msg.type === "new_message" && customerId !== String(currentChatId)) {
-                    //     chatItem.classList.add("unread");
-                    // } else {
-                    //     chatItem.classList.remove("unread");
-                    // }
+                    // Управление статусом "непрочитано"
+                    if (msg.type === "new_message") {
+                        if (customerId !== String(activeChatId)) {
+                            chatItem.classList.add("unread");
+                        } else {
+                            chatItem.classList.remove("unread");
+                        }
+                    }
                     
-                    // // Если пришло новое сообщение - всегда отмечаем как непрочитанное
-                    // if (msg.type === "new_message") {
-                    //     chatItem.classList.add("unread");
-                    // }
-                    // // Если бизнес что‑то отправил - снимаем метку
-                    // if (msg.type === "sent_message") {
-                    //     chatItem.classList.remove("unread");
-                    // }
+                    // Если пришёл ответ от бизнеса или агента - снимаем "непрочитано"
+                    if (msg.type === "sent_message" || msg.type === "ai_response") {
+                        chatItem.classList.remove("unread");
+                        try { 
+                            fetchChats(); 
+                        } catch (e) { 
+                            console.warn("fetchChats failed", e); 
+                        }
+                    }
                 } else if (msg.type === "new_message") {
                     addChatListItem({
                         customer_id: customerId,
@@ -159,30 +159,27 @@ function attachSocketHandlers() {
                         unread: true
                     });
                     chatItem = document.querySelector(`.chat-item[data-customer-id="${customerId}"]`);
-                } else {
-                    console.info("[socket] chatItem not found and message is not new_message, skipping list update");
-                }
-
-                // пометим непрочитано / прочитано - только если элемент найден
-                if (chatItem) {
-                    if (msg.type === "new_message") chatItem.classList.add("unread");
-                    if (msg.type === "sent_message") chatItem.classList.remove("unread");
                 }
 
                 // Добавляем сообщение в текущий чат
                 if (customerId && activeChatId && customerId === String(activeChatId)) {
-                    console.info("[socket] appending to open chat:", { customerId, normalizedMessage, rawMsg, msgType: msg.type });
                     try {
                         const role = (msg.type === "sent_message") ? "business" 
                             : (msg.type === "ai_response") ? "assistant" 
                             : (rawMsg.role || "customer");
                         appendMessage(normalizedMessage, role, normalizedMessage.created_at);
+
+                        // Пользователь видит сообщение - помечаем как прочитанное визуально
+                        if (chatItem) chatItem.classList.remove("unread");
+                        
+                        // Синхронизируем список чатов
+                        fetchChats(); 
                     } catch (err) {
                         console.error("[socket] appendMessage failed:", err, { normalizedMessage, msg });
                     }
                 } else if (msg.type === "new_message") {
                     if (customerId !== String(activeChatId)) {
-                        chatItem.classList.add("unread");
+                        if (chatItem) chatItem.classList.add("unread");
                         showNotification(`Поступило новое сообщение от ${msg.customer_name || 'Неизвестного клиента'}`);
                     }
                 }
