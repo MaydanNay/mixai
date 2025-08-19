@@ -369,23 +369,23 @@ class Dispatch():
                     try:
                         # Помечаем сообщение как прочитанное
                         await db_conn.execute_query('''
-                            UPDATE bots.bot_customers
-                                SET unread = FALSE, 
-                                    updated_at = CURRENT_TIMESTAMP
-                            WHERE business_id = $1 AND (customer_id = $2 OR thread_id = $3)
-                        ''', params=(self.business_id, str(customer_id), str(thread_id)))
+                            INSERT INTO bots.bot_customers (business_id, customer_id, last_read_at, created_at, updated_at)
+                            VALUES ($1::uuid, $2::text, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                            ON CONFLICT (business_id, customer_id)
+                            DO UPDATE SET last_read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                        ''', params=(self.business_id, str(customer_id)))
                     except Exception:
-                        logging.exception("Не удалось пометить chat как прочитанный")
+                        logging.exception("[dispatch] failed to upsert last_read_at after assistant response")
 
                     try:
-                        # Уведомляем фронт мгновенно
                         await WSCONN_BUSINESS.send_personal_message({
-                            "type": "mark_read",
+                            "type":"mark_read",
                             "customer_id": str(customer_id),
                             "thread_id": str(thread_id)
                         }, self.business_id)
                     except Exception:
-                        logging.exception("Не удалось отправить mark_read")
+                        logging.exception("[dispatch] failed to send mark_read ws event")
+
 
                     logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
                     break
