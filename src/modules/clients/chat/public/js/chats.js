@@ -74,7 +74,7 @@ async function sendMessage() {
         renderAttachedPreviews();
 
         try {
-            // получаем текущий открытый чат (функция из chatDialog.js)
+            // Получаем текущий открытый чат
             const activeId = (typeof window.getCurrentChatId === 'function') ? window.getCurrentChatId() : null;
             if (activeId) {
                 const prefix = (typeof window.role !== 'undefined' && window.role === 'business') ? '/business' : '';

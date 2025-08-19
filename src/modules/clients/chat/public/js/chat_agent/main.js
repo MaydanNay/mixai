@@ -1,30 +1,32 @@
 import { sendMessage, resizeInput } from '/chat/js/chat_agent/chat.js';
 import { initMediaDOM, openMediaModal } from '/chat/js/media.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
+import { normalizeAttachments } from '/chat/js/utils.js';
 
-// Нормализует attachments в формат {type, url, name?}
-function normalizeAttachments(atts = []) {
-    return atts.map(a => {
-        if (!a) return null;
-        if (typeof a === 'string') {
-            const ext = a.split('.').pop().toLowerCase();
-            if (['jpg','jpeg','png','gif','webp'].includes(ext)) return { type: 'image', url: a };
-            if (['mp4','webm','mov'].includes(ext)) return { type: 'video', url: a };
-            if (['mp3','wav','ogg','m4a'].includes(ext)) return { type: 'audio', url: a };
-            return { type: 'file', url: a, name: a.split('/').pop() };
-        } else {
-            return { type: a.type || inferTypeFromUrl(a.url), url: a.url, name: a.name };
-        }
-    }).filter(Boolean);
-}
 
-function inferTypeFromUrl(url = '') {
-    const ext = url.split('.').pop().toLowerCase();
-    if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'image';
-    if (['mp4','webm','mov'].includes(ext)) return 'video';
-    if (['mp3','wav','ogg','m4a'].includes(ext)) return 'audio';
-    return 'file';
-}
+// // Нормализует attachments в формат {type, url, name?}
+// function normalizeAttachments(atts = []) {
+//     return atts.map(a => {
+//         if (!a) return null;
+//         if (typeof a === 'string') {
+//             const ext = a.split('.').pop().toLowerCase();
+//             if (['jpg','jpeg','png','gif','webp'].includes(ext)) return { type: 'image', url: a };
+//             if (['mp4','webm','mov'].includes(ext)) return { type: 'video', url: a };
+//             if (['mp3','wav','ogg','m4a'].includes(ext)) return { type: 'audio', url: a };
+//             return { type: 'file', url: a, name: a.split('/').pop() };
+//         } else {
+//             return { type: a.type || inferTypeFromUrl(a.url), url: a.url, name: a.name };
+//         }
+//     }).filter(Boolean);
+// }
+
+// function inferTypeFromUrl(url = '') {
+//     const ext = url.split('.').pop().toLowerCase();
+//     if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'image';
+//     if (['mp4','webm','mov'].includes(ext)) return 'video';
+//     if (['mp3','wav','ogg','m4a'].includes(ext)) return 'audio';
+//     return 'file';
+// }
 
 document.addEventListener("DOMContentLoaded", async function () {
     const messageInput = document.getElementById("message-input");
@@ -34,7 +36,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const chatApp = document.getElementById("chat-app");
     const customerId = chatApp.dataset.customerId;
 
-    // Делегирование клика по картинкам/видео внутри .chat-messages - безопасно, элемент уже есть
+    // Делегирование клика по картинкам / видео внутри .chat-messages
     const chatMessagesEl = document.getElementById('chat-messages');
     if (chatMessagesEl) {
         chatMessagesEl.addEventListener('click', (e) => {

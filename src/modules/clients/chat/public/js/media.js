@@ -181,7 +181,7 @@ export function renderAttachedPreviews() {
             el.style.cursor = "pointer";
             el.onclick = () => window.open(f.url, "_blank");
 
-            // узнаём расширение из имени
+            // Узнаём расширение из названии файла
             const ext = (f.name || "").split(".").pop().toLowerCase();
             const iconSrc = fileIcons[ext] || fileIcons.default;
             const icon = document.createElement("img");
@@ -213,7 +213,6 @@ export function renderAttachedPreviews() {
             attachedFiles.splice(i, 1);
             renderAttachedPreviews();
         };
-
         wr.appendChild(el);
         wr.appendChild(btn);
         container.appendChild(wr);
@@ -246,7 +245,7 @@ export async function uploadAttachments(files) {
     }
 }
 
-// --- вспомогательная функция для валидации и загрузки превью ---
+// Вспомогательная функция для валидации и загрузки превью
 function handleFiles(files, containerForOverlay) {
     const maxSize = 100 * 1024 * 1024;
     const oversized = files.filter(f => f.size > maxSize);
@@ -282,7 +281,7 @@ function handleFiles(files, containerForOverlay) {
     });
 }
 
-// новая функция, которая навесит слушатели
+// Новая функция, которая навесит слушатели
 export function initMediaDOM() {
     const attachBtn = document.querySelector(".attach-button");
     if (attachBtn) {
@@ -321,7 +320,7 @@ export function initMediaDOM() {
         });
     });
 
-    // 3) Обработка упавших файлов
+    // Обработка упавших файлов
     dropZone.addEventListener('drop', ev => {
         const files = Array.from(ev.dataTransfer.files);
         handleFiles(files, dropZone);

@@ -42,7 +42,6 @@ if (typeof window !== 'undefined') {
 // Функция кнопки назад в список всех чатов
 export async function backToChatList() {
     await fetchChats();
-
     mainChatList.classList.remove('hidden');
     chatDialog.classList.add('hidden');
     filterWrapper.classList.remove('hidden');

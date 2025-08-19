@@ -18,11 +18,11 @@ function applySocialFilter(btn) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    // навешиваем клик на заголовок фильтра
+    // Навешиваем клик на заголовок фильтра
     const header = document.querySelector('.filter-header');
     if (header) header.addEventListener('click', toggleFilter);
 
-    // кнопки соцсетей
+    // Кнопки соцсетей
     document.querySelectorAll(".filter-buttons .filter-btn").forEach(btn => {
         btn.addEventListener("click", () => applySocialFilter(btn));
     });

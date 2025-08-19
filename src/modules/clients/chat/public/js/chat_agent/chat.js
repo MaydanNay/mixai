@@ -1,6 +1,7 @@
 import { openMediaModal, attachedFiles, renderAttachedPreviews, uploadAttachments } from '/chat/js/media.js';
 import { sendMessage as wsSendMessage } from '/chat/js/chat_agent/stream.js';
 import { appendMessage } from '/chat/js/messageRenderer.js';
+import { inferTypeFromUrl } from '/chat/js/utils.js';
 
 // Функция авто-увеличения textarea
 export function resizeInput(textarea) {
@@ -22,13 +23,13 @@ export function clearAttachedFiles() {
     renderAttachedPreviews();
 }
 
-function inferTypeFromUrl(url = '') {
-    const ext = (url || '').split('.').pop().toLowerCase().split('?')[0];
-    if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'image';
-    if (['mp4','webm','mov','3gp'].includes(ext)) return 'video';
-    if (['mp3','wav','ogg','m4a'].includes(ext)) return 'audio';
-    return 'file';
-}
+// function inferTypeFromUrl(url = '') {
+//     const ext = (url || '').split('.').pop().toLowerCase().split('?')[0];
+//     if (['jpg','jpeg','png','gif','webp'].includes(ext)) return 'image';
+//     if (['mp4','webm','mov','3gp'].includes(ext)) return 'video';
+//     if (['mp3','wav','ogg','m4a'].includes(ext)) return 'audio';
+//     return 'file';
+// }
 
 export async function sendMessage() {
     const messageInput = document.getElementById("message-input");
