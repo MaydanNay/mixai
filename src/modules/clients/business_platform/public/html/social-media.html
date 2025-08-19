@@ -39,18 +39,6 @@
                 </button>
             {% endif %}
 
-            {% if waba_connected %}
-                <button class="small-button" onclick="window.location.href='/business/waba'">
-                    <img class="button-background" src="/common/images/waba_on.svg" alt="Войти в соцсети">
-                    <span class="button-text">WABA<br>подключен</span>
-                </button>
-            {% else %}
-                <button class="small-button" onclick="openWhatsAppAuthPopup()">
-                    <img class="button-background" src="/common/images/waba_off.svg" alt="Войти в соцсети">
-                    <span class="button-text">Войти в<br>WABA</span>
-                </button>
-            {% endif %}
-
             {% if whatsapp_connected %}
                 <button class="small-button" onclick="window.location.href='/business/whatsapp'">
                     <img class="button-background" src="/common/images/whatsapp_on.svg" alt="Войти в соцсети">
@@ -60,6 +48,18 @@
                 <button class="small-button" onclick="window.location.href='/wa/connect/{{ user_id }}'">
                     <img class="button-background" src="/common/images/whatsapp_off.svg" alt="Войти в соцсети">
                     <span class="button-text">Войти в<br>WhatsApp</span>
+                </button>
+            {% endif %}
+
+            {% if waba_connected %}
+                <button class="small-button" onclick="window.location.href='/business/waba'">
+                    <img class="button-background" src="/common/images/waba_on.svg" alt="Войти в соцсети">
+                    <span class="button-text">WABA<br>подключен</span>
+                </button>
+            {% else %}
+                <button class="small-button" onclick="openWhatsAppAuthPopup()">
+                    <img class="button-background" src="/common/images/waba_off.svg" alt="Войти в соцсети">
+                    <span class="button-text">Войти в<br>WABA</span>
                 </button>
             {% endif %}
 

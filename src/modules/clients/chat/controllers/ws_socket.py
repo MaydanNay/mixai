@@ -354,7 +354,8 @@ def ws_socket(ws_router: APIRouter):
                 try:
                     # Отправляем сообщение в обработчик AI-агента
                     bot_handler = await handler_bot.get_bot_handler(
-                        business_id = business_id, 
+                        business_id = business_id,
+                        business_name = business_name,
                         access_token = access_token, 
                         channel = "ws", 
                         manager = WSCONN_AGENT,

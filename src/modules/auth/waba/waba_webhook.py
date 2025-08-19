@@ -158,7 +158,7 @@ async def process_whatsapp_event(data: dict[str, Any]):
                 ))
 
                 bot_handler = await handler_bot.get_bot_handler(
-                    business_id = business_id, 
+                    business_id = business_id,
                     access_token = waba_token, 
                     channel = "waba",
                     manager = None,
