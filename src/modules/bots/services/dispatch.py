@@ -256,20 +256,16 @@ class Dispatch():
                     #     raise ValueError("Ответ ассистента должен быть строкой")
                     media_url = assistant_message.get("image_response") or image_request
 
-                    if self.channel == "ws":
-                        is_test = bool(self.test_mode)
-                    else:
-                        # если по какой-то причине channel == "ws_test" - тоже считаем тестом
-                        is_test = (self.channel == "ws_test") or bool(self.test_mode)
+                    is_test = getattr(self, "test_mode", False)
+
+                    # подготовка attachments / images
+                    assistant_images = []
+                    img = assistant_message.get("image_response") or image_request
+                    if img:
+                        assistant_images = [img] if isinstance(img, str) else list(img)
 
                     if self.channel in ("ws", "ws_test"):
                         try:
-                            # Приводим assistant_image к списку
-                            assistant_images = []
-                            img = assistant_message.get("image_response") or image_request
-                            if img:
-                                assistant_images = [img] if isinstance(img, str) else list(img)
-
                             # Отправляем ответ ассистента через WSCONN_AGENT
                             await self.manager.send_agent_message(
                                 access_token = self.access_token, 
@@ -277,7 +273,6 @@ class Dispatch():
                                 assistant_text = assistant_message["text_response"], 
                                 assistant_image = assistant_images
                             )
-                            logging.info(f"Отправка сообщения пользователю {customer_id}: {assistant_message}\n")
 
                             if not is_test:
                                 # Сохраняем в БД

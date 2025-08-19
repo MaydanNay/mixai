@@ -342,52 +342,51 @@ def ws_socket(ws_router: APIRouter):
                 except Exception:
                     logging.exception("Ошибка сохранения сообщения в историю")
                 
-                if not test_flag:
-                    # Подготавливаем списки URL изображений и файлов
-                    image_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") == "image"]
-                    file_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") != "image"]
+                # Подготавливаем списки URL изображений и файлов
+                image_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") == "image"]
+                file_urls = [att.get("url") for att in attachments if isinstance(att, dict) and att.get("type") != "image"]
 
-                    try:
-                        # Отправляем сообщение в обработчик AI-агента
-                        bot_handler = await handler_bot.get_bot_handler(
-                            business_id = business_id, 
-                            access_token = access_token, 
-                            channel = "ws", 
-                            manager = WSCONN_AGENT,
+                try:
+                    # Отправляем сообщение в обработчик AI-агента
+                    bot_handler = await handler_bot.get_bot_handler(
+                        business_id = business_id, 
+                        access_token = access_token, 
+                        channel = "ws", 
+                        manager = WSCONN_AGENT,
+                        thread_id = thread_id,
+                        customer_name = customer_name,
+                        phone_number_id = None,
+                        agent_id = agent_id,
+                        agent_name = agent_name,
+                        test_mode = test_flag
+                    )
+                    if bot_handler is None:
+                        logging.error("No bot_handler available for agent %s", agent_id)
+                    else:
+                        await bot_handler.add_message(
+                            user_id = agent_id,
                             thread_id = thread_id,
-                            customer_name = customer_name,
-                            phone_number_id = None,
-                            agent_id = agent_id,
-                            agent_name = agent_name,
-                            test_mode = test_flag
+                            user_text_message = user_msg,
+                            user_audio_transcription = None,
+                            user_url_image = image_urls or None,
+                            user_url_share = None,
+                            user_url_story = None,
+                            user_url_files = file_urls or None,
+                            user_message_id = None,
+                            access_token = None
                         )
-                        if bot_handler is None:
-                            logging.error("No bot_handler available for agent %s", agent_id)
-                        else:
-                            await bot_handler.add_message(
-                                user_id = agent_id,
-                                thread_id = thread_id,
-                                user_text_message = user_msg,
-                                user_audio_transcription = None,
-                                user_url_image = image_urls or None,
-                                user_url_share = None,
-                                user_url_story = None,
-                                user_url_files = file_urls or None,
-                                user_message_id = None,
-                                access_token = None
-                            )
-                    except asyncio.TimeoutError:
-                        try:
-                            await websocket.send_json({"error": "Превышено время ожидания ответа"})
-                        except Exception:
-                            pass
-                        break
-                    except Exception as e:
-                        logging.error(f"Ошибка обработки сообщения: {e}", exc_info=True)
-                        try:
-                            await websocket.send_json({"error": "Внутренняя ошибка сервера"})
-                        except Exception:
-                            pass
+                except asyncio.TimeoutError:
+                    try:
+                        await websocket.send_json({"error": "Превышено время ожидания ответа"})
+                    except Exception:
+                        pass
+                    break
+                except Exception as e:
+                    logging.error(f"Ошибка обработки сообщения: {e}", exc_info=True)
+                    try:
+                        await websocket.send_json({"error": "Внутренняя ошибка сервера"})
+                    except Exception:
+                        pass
                 else:
                     logging.info("test_mode: skip sending to external channels")
         except Exception as e:
