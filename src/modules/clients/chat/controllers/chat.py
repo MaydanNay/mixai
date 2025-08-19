@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi import APIRouter, Depends, Query, Request, WebSocket, WebSocketDisconnect
 
 from src.database.db_connection import db_conn
-from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS
+from src.modules.clients.chat.controllers.conn_manager import WSCONN_BUSINESS, WSCONN_AGENT
 from src.modules.auth.waba.waba_send_message import send_whatsapp_message
 from src.modules.auth.instagram.send_message_instagram import send_message_user
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
@@ -49,8 +49,27 @@ async def a(business_id):
         ORDER BY lm.created_at DESC
     ''', params=(business_id,), fetch=True)
 
+    # подтянем агентов бизнеса, чтобы знать их имена/иконки
+    try:
+        agents = await db_conn.execute_query("""
+            SELECT agent_id, agent_name, agent_icon
+            FROM bots.agent_configs
+            WHERE business_id = $1
+        """, params=(business_id,), fetch=True)
+    except Exception:
+        logging.exception("Failed to fetch agent_configs for business %s", business_id)
+        agents = []
+    agents_map = { str(a['agent_id']): a for a in (agents or []) }
+
     ready = []
+    existing_ids = set()
     for customer in customers:
+        customer_id = customer.get("customer_id")
+        if customer_id is not None:
+            customer_id = str(customer_id)
+
+        existing_ids.add(customer_id)
+    
         raw_msg = customer.get("message")
         parsed = None
         if raw_msg is None:
@@ -91,15 +110,51 @@ async def a(business_id):
 
         last_time = customer["created_at"].isoformat() if customer["created_at"] else ""
         unread = customer["role"] == "customer"
-        customer_id = customer["customer_id"]
-        if customer_id is not None:
-            customer_id = str(customer_id)
+        # customer_id = customer["customer_id"]
+        # if customer_id is not None:
+        #     customer_id = str(customer_id)
+
+        customer_name = customer.get("customer_name")
+        customer_avatar = customer.get("customer_avatar") or "/chat/images/defaultavatar.png"
+
+        if customer_id and customer_id in agents_map:
+            agent = agents_map[customer_id]
+            customer_name = agent.get("agent_name") or customer_name
+            if agent.get("agent_icon"):
+                customer_avatar = agent.get("agent_icon")
 
         ready.append({
             "service": customer["service"],
             "customer_id": customer_id,
-            "customer_name": customer["customer_name"],
-            "customer_avatar": customer["customer_avatar"] or "/chat/images/defaultavatar.png",
+            "customer_name": customer_name,
+            "customer_avatar": customer_avatar,
+            "last_message": preview,
+            "last_time": last_time,
+            "unread": unread
+        })
+
+    # теперь - добавим агентов, которых ещё нет в списке
+    for aid, agent_row in (agents_map.items()):
+        if aid in existing_ids:
+            continue
+
+        # попробуем взять последний элемент из in-memory буфера (тестовый mode)
+        buffer_msgs = WSCONN_AGENT.get_buffer(aid) if WSCONN_AGENT else []
+        if buffer_msgs:
+            last = buffer_msgs[-1]
+            preview = (last.get("message", {}).get("text_response") or "")[:120]
+            last_time = last.get("created_at") or ""
+            unread = any(m.get("role") == "customer" for m in buffer_msgs)
+        else:
+            preview = "Нет сообщений"
+            last_time = ""
+            unread = False
+
+        ready.insert(0, {
+            "service": "agent",
+            "customer_id": aid,
+            "customer_name": agent_row.get("agent_name") or f"Агент {aid}",
+            "customer_avatar": agent_row.get("agent_icon") or "/chat/images/defaultavatar.png",
             "last_message": preview,
             "last_time": last_time,
             "unread": unread
