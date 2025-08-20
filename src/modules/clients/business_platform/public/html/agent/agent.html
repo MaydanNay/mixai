@@ -8,82 +8,7 @@
     <link rel="stylesheet" href="/business/css/ai-settings.css">
     <link rel="stylesheet" href="/business/css/connections.css">
     <link rel="stylesheet" href="/business/css/tariff-description.css">
-    <style>
-        /* --- сохранил твои стили + добавил новые для KPI, messages, подсказок --- */
-
-        /* KPI panel */
-        .kpi-panel { display:flex; gap:8px; margin-top:12px; align-items:stretch; }
-        .kpi-card {
-            flex:1 1 0;
-            background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
-            border:1px solid rgba(255,255,255,0.03);
-            padding:12px;
-            border-radius:12px;
-            display:flex;
-            flex-direction:column;
-            gap:6px;
-            min-width:96px;
-            cursor:default;
-            position:relative;
-        }
-        .kpi-title { color: #9ca3af; font-size:12px; font-weight:700; }
-        .kpi-value { font-size:18px; font-weight:800; color: var(--text); display:flex; gap:8px; align-items:center; }
-        .kpi-trend {
-            display:inline-flex;
-            align-items:center;
-            gap:6px;
-            font-size:12px;
-            padding:4px 8px;
-            border-radius:999px;
-            font-weight:700;
-        }
-        .kpi-trend.up { background: rgba(34,197,94,0.08); color:#22c55e; }
-        .kpi-trend.down { background: rgba(239,68,68,0.06); color:#ef4444; }
-        .kpi-sub { color:var(--muted); font-size:12px; }
-
-        /* tooltip for KPI hover */
-        .kpi-tooltip {
-            position:fixed;
-            z-index:3000;
-            background:var(--panel);
-            color:var(--text);
-            border:1px solid var(--card-border);
-            padding:8px 10px;
-            border-radius:8px;
-            box-shadow: var(--shadow);
-            font-size:13px;
-            display:none;
-            min-width:180px;
-        }
-
-        /* messages list */
-        .messages-panel { margin-top:14px; border:1px solid var(--card-border); border-radius:12px; padding:10px; background:#09090a; }
-        .messages-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
-        .messages-list { display:flex; flex-direction:column; gap:8px; max-height:280px; overflow:auto; padding-right:6px; }
-        .msg-item { display:flex; gap:10px; align-items:flex-start; padding:8px; border-radius:10px; background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); border:1px solid rgba(255,255,255,0.02); cursor:pointer; }
-        .msg-avatar { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; background:#1f2937; flex:0 0 40px; }
-        .msg-body { flex:1; min-width:0; }
-        .msg-meta { font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; }
-        .msg-text { color:var(--subtext); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
-
-        /* full chat modal (reuses modal styles) */
-        .chat-message { margin-bottom:8px; }
-        .chat-message .who { font-weight:800; margin-right:6px; }
-        .chat-controls { display:flex; gap:8px; margin-top:8px; }
-
-        /* last activity line */
-        .last-activity { color:var(--muted); font-size:13px; margin-top:8px; }
-
-        /* edit button style */
-        .edit-agent-btn { padding:10px 12px; border-radius:12px; background:#111; border:1px solid var(--card-border); color:var(--text); font-weight:700; cursor:pointer; }
-
-        /* remove archive button: nothing (we removed markup) */
-
-        /* keep responsive same as before */
-        @media (max-width:420px){
-            .kpi-panel{ flex-direction:column; }
-        }
-    </style>
+    <link rel="stylesheet" href="/business/css/agent.css">
 {% endblock %}
 
 {% block content %}
@@ -114,7 +39,7 @@
             <span class="snapshot-note" id="snapshots-count"></span>
 
             <button id="quick-test-open-btn" class="small-action primary">Протестировать (Quick test)</button>
-            <button id="clone-agent-btn" class="small-action">Клонировать (экспорт)</button>
+            <!-- Кнопка "Клонировать" удалена -->
             <button id="export-agent-btn" class="small-action">Экспорт JSON</button>
             <label class="small-action" style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
                 Импорт
@@ -235,17 +160,17 @@
             </div>
         {% endif %}
 
-        <!-- Messages panel: последние 10 обращений от разных пользователей -->
+        <!-- Messages panel: последние обращения -->
         <div class="messages-panel" id="messages-panel">
             <div class="messages-header">
                 <div style="font-weight:800; color:var(--subtext)">Последние обращения</div>
                 <div style="display:flex; gap:8px; align-items:center;">
-                    <button id="open-all-chat" class="small-btn">Открыть общий чат</button>
-                    <button id="clear-msgs-btn" class="small-btn outline">Очистить (локально)</button>
+                    <button id="open-all-chat" class="small-btn" disabled>Открыть общий чат</button>
+                    <button id="clear-msgs-btn" class="small-btn outline" disabled>Очистить (локально)</button>
                 </div>
             </div>
             <div class="messages-list" id="messages-list">
-                <!-- render via JS -->
+                <!-- если нет обращений — JS покажет заглушку -->
             </div>
         </div>
 
@@ -362,7 +287,7 @@
     <div id="full-chat-modal" class="modal-backdrop" style="display:none;">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="chat-title">
             <span class="close-x" id="full-chat-close">✕</span>
-            <h3 id="chat-title">Чат — {{ agent.agent_name }}</h3>
+            <h3 id="chat-title">Чат - {{ agent.agent_name }}</h3>
             <div style="margin-top:10px;">
                 <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
                     <label>Показывать: 
@@ -385,7 +310,7 @@
     <div id="diff-modal" class="modal-backdrop" style="display:none;">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="diff-title">
             <span class="close-x" id="diff-close">✕</span>
-            <h3 id="diff-title">Сравнение версий — {{ agent.agent_name }}</h3>
+            <h3 id="diff-title">Сравнение версий - {{ agent.agent_name }}</h3>
             <div style="display:flex; gap:12px; margin-top:10px;">
                 <div style="flex:1;">
                     <label>Версия A</label>
@@ -447,46 +372,48 @@
         return day + ' дн назад';
     }
 
-    // ---------- load or seed messages ----------
+    // ---------- load messages (no seeding, backend should provide data) ----------
     function loadMessages(){
         try {
             const raw = localStorage.getItem(MSG_KEY);
-            if (raw) return JSON.parse(raw);
-            // seed mock: multiple users
-            const users = [
-                {id:'u1', name:'Алексей'},
-                {id:'u2', name:'Марина'},
-                {id:'u3', name:'Сергей'},
-                {id:'u4', name:'Ольга'}
-            ];
-            const msgs = [];
-            for (let i=0;i<12;i++){
-                const user = users[Math.floor(Math.random()*users.length)];
-                const role = Math.random() > 0.6 ? 'agent' : 'user';
-                const text = role==='user' ? 
-                    ['Какой статус заказа?', 'Сколько стоит подписка?', 'Не могу зайти','Есть ли скидки?'][Math.floor(Math.random()*4)]
-                    : ['Отправлю ссылку', 'Готово, проверьте','Подскажите ещё детали'][Math.floor(Math.random()*3)];
-                msgs.push({
-                    id: 'm' + i,
-                    user_id: user.id,
-                    user_name: user.name,
-                    role: role,
-                    text: text,
-                    created_at: new Date(Date.now() - (Math.random()*24*3600*1000)).toISOString()
-                });
-            }
-            localStorage.setItem(MSG_KEY, JSON.stringify(msgs));
-            return msgs;
+            return raw ? JSON.parse(raw) : []; // если данных нет — пустой массив
         } catch(e){ return []; }
     }
     function saveMessages(arr){ localStorage.setItem(MSG_KEY, JSON.stringify(arr)); }
 
-    // ---------- render messages list (last 10 unique by message order) ----------
-    (function renderMessagesList(){
+    // ---------- render messages list (shows placeholder if пусто) ----------
+    function renderMessagesList(){
         const listEl = document.getElementById('messages-list');
         const msgs = loadMessages().sort((a,b)=> new Date(b.created_at) - new Date(a.created_at));
         const recent = msgs.slice(0,10);
         listEl.innerHTML = '';
+
+        const openAllBtn = document.getElementById('open-all-chat');
+        const clearBtn = document.getElementById('clear-msgs-btn');
+
+        if (!recent.length){
+            // placeholder when no messages
+            const empty = document.createElement('div');
+            empty.className = 'no-channels';
+            empty.style.padding = '12px';
+            empty.style.fontWeight = '700';
+            empty.textContent = 'К агенту не было обращений';
+            listEl.appendChild(empty);
+
+            // disable buttons
+            if (openAllBtn) openAllBtn.disabled = true;
+            if (clearBtn) clearBtn.disabled = true;
+
+            // clear chat-filter
+            const filter = document.getElementById('chat-filter');
+            if (filter) filter.innerHTML = '<option value="all">Все пользователи</option>';
+            return;
+        }
+
+        // enable buttons
+        if (openAllBtn) openAllBtn.disabled = false;
+        if (clearBtn) clearBtn.disabled = false;
+
         recent.forEach(m=>{
             const item = document.createElement('div'); item.className = 'msg-item';
             const initials = (m.user_name || m.user_id || 'U').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
@@ -512,7 +439,10 @@
                 filter.appendChild(opt);
             });
         }
-    })();
+    }
+
+    // initial render
+    renderMessagesList();
 
     // ---------- full chat modal ----------
     function openFullChat(userId){
@@ -539,6 +469,17 @@
         const msgs = loadMessages().sort((a,b)=> new Date(a.created_at) - new Date(b.created_at));
         const shown = val === 'all' ? msgs : msgs.filter(m=> m.user_id === val);
         log.innerHTML = '';
+
+        if (!shown.length){
+            const empty = document.createElement('div');
+            empty.className = 'no-channels';
+            empty.style.padding = '12px';
+            empty.style.fontWeight = '700';
+            empty.textContent = 'Нет сообщений для выбранного пользователя';
+            log.appendChild(empty);
+            return;
+        }
+
         shown.forEach(m=>{
             const div = document.createElement('div'); div.className = 'chat-message';
             div.innerHTML = `<span class="who" style="color:${m.role==='user'? '#7fe8f4':'#fefefe'}">${m.role==='user'? (m.user_name || m.user_id) : 'Агент'}</span>
@@ -549,7 +490,7 @@
     }
     document.getElementById('chat-filter').addEventListener('change', ()=> renderFullChat());
 
-    // send message in full chat (local)
+    // send message in full chat (local) — will create local entry; backend integration can replace this
     document.getElementById('chat-send').addEventListener('click', ()=>{
         const input = document.getElementById('chat-input');
         const text = (input.value || '').trim();
@@ -569,8 +510,7 @@
         saveMessages(arr);
         input.value = '';
         renderFullChat();
-        // update list panel
-        (function(){ const listEl = document.getElementById('messages-list'); renderMessagesList(); })();
+        renderMessagesList();
     });
 
     // open all chat button
@@ -585,34 +525,27 @@
 
     // ---------- KPI: compute and render + tooltip on hover ----------
     (function(){
-        // Try to use server-provided metrics if available, else fallback to mock
         const metricsRaw = (function(){
             try { return JSON.parse(document.getElementById('sparkline').dataset.metrics || 'null'); } catch(e) { return null; }
         })();
 
-        // compute 24h series
         const series24 = Array.isArray(metricsRaw) && metricsRaw.length === 24 ? metricsRaw : (new Array(24).fill(0).map((_,i)=> Math.round(Math.random()*20 + (i%5)*5)));
         const requestsToday = series24.reduce((s,v)=>s+v,0);
         const avgLatency = ({{ agent.avg_latency | default(0) }} || Math.round(200 + Math.random()*300));
         const convRate = ({{ agent.conv_rate | default('null') }} !== 'null') ? Number({{ agent.conv_rate }}) : +(Math.random()*5 + 1).toFixed(1);
         const csat = ({{ agent.csat | default('null') }} !== 'null') ? Number({{ agent.csat }}) : +(Math.random()*20 + 80).toFixed(1);
 
-        // 7/30 day mock aggregates (if more data available you should pass it from backend)
         const series7 = new Array(7).fill(0).map(()=> Math.round(Math.random()*200 + 20));
         const series30 = new Array(30).fill(0).map(()=> Math.round(Math.random()*200 + 20));
         const sum7 = series7.reduce((s,v)=>s+v,0);
         const sum30 = series30.reduce((s,v)=>s+v,0);
 
-        // render main values
         document.getElementById('kpi-requests').textContent = requestsToday;
         document.getElementById('kpi-requests-sub').textContent = 'за 24 часа';
         document.getElementById('kpi-latency').textContent = avgLatency + ' ms';
         document.getElementById('kpi-conv').textContent = convRate + '%';
         document.getElementById('kpi-csat').textContent = csat + '%';
 
-        // small trend: compare to 7-day avg (mock). If current > avg -> up else down
-        const avg7 = Math.round(sum7 / 7);
-        const avg30 = Math.round(sum30 / 30);
         function setTrend(id, value, ref){
             const el = document.getElementById(id);
             if (!el) return;
@@ -620,19 +553,17 @@
             el.className = 'kpi-trend ' + (up ? 'up' : 'down');
             el.textContent = (up ? '↑' : '↓') + ' ' + Math.abs(Math.round(((value - ref)/ (ref || 1)) * 100)) + '%';
         }
-        setTrend('kpi-requests-trend', requestsToday, avg7);
+        setTrend('kpi-requests-trend', requestsToday, Math.round(sum7/7));
         setTrend('kpi-latency-trend', avgLatency, Math.round( (series7.reduce((s,v)=>s+v,0) / 7) || 200 ));
         setTrend('kpi-conv-trend', convRate, +(Math.random()*3 + 1).toFixed(1));
         setTrend('kpi-csat-trend', csat, +(80).toFixed(1));
 
-        // last-activity line
         const lastActivityText = "{{ agent.last_activity | default('') }}";
         const lastText = lastActivityText ? timeAgoISO("{{ agent.last_activity }}") : timeAgoISO(new Date().toISOString() - (12*60*1000));
         document.getElementById('last-activity-text').textContent = lastText;
         document.getElementById('requests-today-inline').textContent = requestsToday;
         document.getElementById('conv-inline').textContent = convRate;
 
-        // KPI hover tooltip: show 7/30 day aggregates
         const tooltip = document.getElementById('kpi-tooltip');
         document.querySelectorAll('.kpi-card').forEach(card=>{
             card.addEventListener('mouseenter', (e)=>{
@@ -663,7 +594,6 @@
             });
             card.addEventListener('mouseleave', ()=> tooltip.style.display = 'none');
         });
-
     })();
 
     // ---------- Sparkline draw (unchanged) ----------
@@ -677,7 +607,6 @@
         const h = c.height = c.clientHeight;
         ctx.clearRect(0,0,w,h);
         const max = Math.max(...a) || 1;
-        // gradient stroke
         const grad = ctx.createLinearGradient(0,0,w,0);
         grad.addColorStop(0,'#7fe8f4');
         grad.addColorStop(1,'#3b82f6');
@@ -772,11 +701,10 @@
         });
     })();
 
-    // ---------- Export / Import / Clone (unchanged) ----------
+    // ---------- Export / Import (clone removed) ----------
     (function(){
         const exportBtn = document.getElementById('export-agent-btn');
         const importInput = document.getElementById('import-file-input');
-        const cloneBtn = document.getElementById('clone-agent-btn');
 
         function preparePayload(){
             const payload = {
@@ -801,23 +729,6 @@
             a.remove();
             URL.revokeObjectURL(url);
             showNotification('Экспортирован JSON агента');
-        });
-
-        cloneBtn && cloneBtn.addEventListener('click', (e)=>{
-            e.preventDefault();
-            const payload = preparePayload();
-            payload.agent.name = `Copy of ${payload.agent.name}`;
-            const dataStr = JSON.stringify(payload, null, 2);
-            const blob = new Blob([dataStr], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${AGENT_NAME || 'agent'}-clone.json`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            showNotification('Скачан клон агента (локальный файл)');
         });
 
         importInput && importInput.addEventListener('change', async (e)=>{
@@ -918,48 +829,5 @@
         }
         btn.addEventListener('click', doToggle);
     })();
-
-    // ---------- Remove archive functionality (we removed markup) ----------
-    // nothing to do here
-
-    // ---------- utility: re-render messages when snapshots change etc. ----------
-    function renderMessagesList(){ 
-        // call the previously defined function via re-evaluating the IIFE: simpler to just reload
-        const evt = new Event('renderMessagesListCustom');
-        document.dispatchEvent(evt);
-    }
-    // rebind renderMessagesList custom event to original implementation (we used IIFE earlier to render first time)
-    document.addEventListener('renderMessagesListCustom', ()=>{
-        const listEl = document.getElementById('messages-list');
-        const msgs = loadMessages().sort((a,b)=> new Date(b.created_at) - new Date(a.created_at));
-        const recent = msgs.slice(0,10);
-        listEl.innerHTML = '';
-        recent.forEach(m=>{
-            const item = document.createElement('div'); item.className = 'msg-item';
-            const initials = (m.user_name || m.user_id || 'U').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
-            const avatar = document.createElement('div'); avatar.className='msg-avatar'; avatar.textContent = initials;
-            const body = document.createElement('div'); body.className='msg-body';
-            const meta = document.createElement('div'); meta.className='msg-meta';
-            meta.innerHTML = `<span style="font-weight:800;color:#fff">${m.user_name||m.user_id}</span> <span>${timeAgoISO(m.created_at)}</span> <span style="margin-left:auto;color:var(--muted);font-weight:700">${m.role==='user' ? 'Пользователь' : 'Агент'}</span>`;
-            const text = document.createElement('div'); text.className='msg-text'; text.textContent = m.text;
-            body.appendChild(meta); body.appendChild(text);
-            item.appendChild(avatar); item.appendChild(body);
-            item.addEventListener('click', ()=> openFullChat(m.user_id));
-            listEl.appendChild(item);
-        });
-        // refresh chat filter
-        const filter = document.getElementById('chat-filter');
-        if (filter){
-            const users = Array.from(new Set(loadMessages().map(m=> m.user_id + '|' + (m.user_name||m.user_id))));
-            filter.innerHTML = '<option value="all">Все пользователи</option>';
-            users.forEach(u=>{
-                const [id,name] = u.split('|');
-                const opt = document.createElement('option'); opt.value = id; opt.textContent = name;
-                filter.appendChild(opt);
-            });
-        }
-    });
-    // trigger initial render (also used earlier)
-    document.dispatchEvent(new Event('renderMessagesListCustom'));
     </script>
 {% endblock %}
