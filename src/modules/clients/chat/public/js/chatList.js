@@ -19,8 +19,15 @@ function createEmptyStateNode() {
     const el = document.createElement('div');
     el.className = 'chat-empty';
     el.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;color:#9a9a9a;">
-            <div style="font-size:36px;margin-bottom:12px;">💬</div>
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; color: #9a9a9a;">
+            <div style="font-size: 36px; margin-bottom: 12px;">💬
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chat">
+                    <path d="M7 8.5h10M7 12h6" 
+                        stroke="#9CA3AF" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M12 3.75c-4.97 0-9 3.18-9 7.1 0 2.12 1.14 3.98 2.98 5.25l-.6 3.6a.6.6 0 0 0 .86.63l3.7-1.72c.65.12 1.33.18 2.06.18 4.97 0 9-3.18 9-7.1s-4.03-7.1-9-7.1Z"
+                        stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round" fill="none"/>
+                </svg>
+            </div>
             <div style="font-size:16px;margin-bottom:10px;">У вас еще нет ни одного чата</div>
         </div>
     `;
