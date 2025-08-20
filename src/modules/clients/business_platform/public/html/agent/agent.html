@@ -197,8 +197,12 @@
             cursor:pointer;
             font-size:16px;
         }
-
-        .channels-editor-actions { margin-top:10px; display:flex; gap:8px; align-items:center; }
+        .channels-editor-actions { 
+            margin-top: 10px; 
+            display: flex; 
+            gap: 8px; 
+            align-items: center; 
+        }
     </style>
 {% endblock %}
 
@@ -222,10 +226,10 @@
         <h2>{{ agent.agent_name }}</h2>
 
         <div class="tariff-description">
-            <div class="tariff-field">
+            <!-- <div class="tariff-field">
                 <div class="tariff-label">Имя</div>
                 <div class="tariff-value">{{ agent.agent_name }}</div>
-            </div>
+            </div> -->
 
             {% if not agent.agent_role_key == "main" %}
                 <div class="tariff-field">
@@ -256,7 +260,7 @@
         {% if not agent.agent_role_key == "main" %}
             <div id="agent-channels-panel" class="channels-panel">
                 <div class="channels-header">
-                    <div class="channels-title">Каналы ответов</div>
+                    <div class="channels-title">Каналы связей</div>
                     <div class="channels-actions">
                         <button type="button" id="edit-channels-btn" class="small-btn">
                             <span id="edit-channels-text">Изменить каналы</span>
@@ -285,7 +289,7 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <div class="no-channels">Не настроено</div>
+                        <div class="no-channels">Канал не указан</div>
                     {% endif %}
                 </div>
 
