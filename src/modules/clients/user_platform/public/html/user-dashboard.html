@@ -38,9 +38,9 @@
             <a class="nav-btn" href="/calendar">
                 <img src="/mixlink/basic/images/calendar-logo.svg" alt="Календарь">
             </a>
-            <a class="nav-btn" href="/profile">
-                <img src="/common/images/menu.svg" alt="Настройки">
-            </a>
+            <a class="user-avatar" id="user-avatar" href="/profile">
+                <img src="{{ avatar_image if avatar_image else '/common/images/default-avatar.svg' }}" alt="Аватарка">
+            </a> 
         </div>
     {% endif %}
 {% endblock %}
