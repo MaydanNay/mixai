@@ -219,7 +219,7 @@
         {% if agent.is_main %}
             <span class="main-badge">Главный агент</span>
         {% endif %}
-        <h2>«{{ agent.agent_name }}»</h2>
+        <h2>{{ agent.agent_name }}</h2>
 
         <div class="tariff-description">
             <div class="tariff-field">
@@ -260,7 +260,6 @@
                     <div class="channels-actions">
                         <button type="button" id="edit-channels-btn" class="small-btn">
                             <span id="edit-channels-text">Изменить каналы</span>
-                            <span class="right-icon"><img src="/common/images/arrow.svg" /></span>
                         </button>
                     </div>
                 </div>
