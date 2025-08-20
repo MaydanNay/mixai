@@ -21,11 +21,11 @@ function createEmptyStateNode() {
     el.innerHTML = `
         <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; color: #9a9a9a;">
             <div style="font-size: 36px; margin-bottom: 12px;">
-                <svg width="50" height="50" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chat">
-                    <path d="M7 8.5h10M7 12h6" 
-                        stroke="#9CA3AF" stroke-width="1.8" stroke-linecap="round"/>
-                    <path d="M12 3.75c-4.97 0-9 3.18-9 7.1 0 2.12 1.14 3.98 2.98 5.25l-.6 3.6a.6.6 0 0 0 .86.63l3.7-1.72c.65.12 1.33.18 2.06.18 4.97 0 9-3.18 9-7.1s-4.03-7.1-9-7.1Z"
-                        stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round" fill="none"/>
+                <svg width="21" height="19" viewBox="0 0 21 19" fill="none" xmlns="http://www.w3.org/2000/svg"> 
+                    <path 
+                        d="M0.975586 3.34673C0.975586 1.65156 2.3498 0.277344 4.04497 0.277344H17.8572C19.5524 0.277344 20.9266 1.65156 20.9266 3.34673V11.7875C20.9266 13.4827 19.5507 14.8569 17.8556 14.8569C12.8822 14.8569 9.08809 14.8569 4.04671 14.8569C2.35153 14.8569 0.975586 13.4827 0.975586 11.7875V3.34673Z" fill="#4B4C4E"/> 
+                    <path 
+                        d="M14.0192 13.3183C14.4041 13.3221 20.5416 12.5548 20.4847 13.3183C20.4277 14.0817 14.4041 18.8804 14.0192 18.6897C13.6343 18.499 13.6343 13.3144 14.0192 13.3183Z" fill="#4B4C4E"/> 
                 </svg>
             </div>
             <div style="font-size:16px;margin-bottom:10px;">У вас еще нет ни одного чата</div>
