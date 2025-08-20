@@ -1,0 +1,1009 @@
+{% extends "business-base.html" %}
+
+{% block title %}
+    AI-агент {{ agent_name }} | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/ai-settings.css">
+    <link rel="stylesheet" href="/business/css/connections.css">
+    <link rel="stylesheet" href="/business/css/tariff-description.css">
+    <style>
+        /* --- сохранил твои стили + добавил новые для модалей/кнопок/спарклайна --- */
+        .actions-top { display:flex; gap:8px; align-items:center; margin-top:10px; margin-bottom:16px; }
+        .small-action { padding:8px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.04); background:#111; color:#fff; cursor:pointer; }
+        .small-action.primary { background:#7fe8f4; color:#000; border:none; }
+        .versions-select { padding:8px 12px; border-radius:10px; background:#0b0b0b; color:#fff; border:1px solid rgba(255,255,255,0.04); }
+        .snapshot-note { color:#9ca3af; font-size:13px; margin-left:8px; }
+
+        .mini-metrics { width:200px; height:48px; display:inline-block; vertical-align:middle; }
+        .modal-backdrop { position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; z-index:2000; }
+        .modal { width:920px; max-width:calc(100% - 40px); background:#0f0f10; border-radius:12px; padding:18px; box-shadow:0 10px 30px rgba(0,0,0,0.6); color:#e5e7eb; }
+        .modal h3 { margin:0 0 12px 0; }
+        .modal .row { display:flex; gap:8px; align-items:center; }
+        .modal .col { flex:1; }
+        .close-x { position:absolute; right:16px; top:16px; cursor:pointer; color:#9ca3af; }
+        .btn-ghost { background:transparent; border:1px solid rgba(255,255,255,0.06); padding:8px 12px; border-radius:10px; cursor:pointer; color:#d1d5db; }
+
+        .popover { position:absolute; min-width:220px; background:#0b0b0b; border-radius:10px; padding:10px; border:1px solid rgba(255,255,255,0.04); box-shadow:0 10px 30px rgba(0,0,0,0.5); z-index:1500; }
+        .popover .p-title { font-weight:700; margin-bottom:6px; color:#e5e7eb; }
+        .diff-added { background:rgba(34,197,94,0.08); color:#22c55e; padding:2px 6px; border-radius:6px; }
+        .diff-removed { background:rgba(239,68,68,0.06); color:#ef4444; padding:2px 6px; border-radius:6px; }
+
+        /* agent-page.css
+   Dark theme, mobile-width layout for desktop (centered narrow column)
+   Author: для MixNet / AI-agent page
+*/
+
+/* Цветовые переменные */
+:root{
+  --bg: #0b0b0b;
+  --panel: #101010;
+  --muted: #9ca3af;
+  --accent: #7fe8f4;
+  --accent-dark: #16a34a;
+  --danger: #ef4444;
+  --card-border: rgba(255,255,255,0.03);
+  --glass: rgba(255,255,255,0.02);
+  --text: #e5e7eb;
+  --subtext: #cfcfcf;
+  --shadow: 0 8px 30px rgba(0,0,0,0.6);
+  --radius: 12px;
+  --max-width: 480px; /* "ПК-размер в мобильной ширине" */
+}
+
+/* Page wrapper: центрируем и ограничиваем ширину */
+.ai-settings{
+  max-width: var(--max-width);
+  margin: 20px auto;
+  padding: 18px;
+  background: transparent;
+  color: var(--text);
+  box-sizing: border-box;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Header */
+.header{
+  max-width: var(--max-width);
+  margin: 8px auto 18px auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.header-title{
+  font-size:18px;
+  font-weight:800;
+  color:var(--subtext);
+}
+.header-right button{
+  background:transparent;
+  border:none;
+  padding:6px;
+  cursor:pointer;
+}
+
+/* Main badge and title */
+.main-badge{
+  display:inline-block;
+  padding:4px 8px;
+  border-radius:999px;
+  background: rgba(59,130,246,0.08);
+  color: #3b82f6;
+  font-weight:700;
+  font-size:12px;
+  margin-bottom:8px;
+}
+.ai-settings h2{
+  margin:6px 0 12px 0;
+  font-size:20px;
+  line-height:1.05;
+  color:var(--text);
+}
+
+/* Actions top: horizontal scroll if overflow */
+.actions-top{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  margin:10px 0 16px 0;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:6px;
+}
+.actions-top::-webkit-scrollbar{ height:6px; }
+.actions-top::-webkit-scrollbar-thumb{ background:var(--glass); border-radius:6px; }
+
+/* Generic small action button */
+.small-action{
+  padding:8px 12px;
+  border-radius:12px;
+  border:1px solid var(--card-border);
+  background:#0f0f10;
+  color:var(--text);
+  cursor:pointer;
+  font-weight:600;
+  white-space:nowrap;
+  flex:0 0 auto;
+  transition: transform .12s ease, background .12s ease, opacity .12s;
+}
+.small-action:active{ transform:translateY(1px); }
+.small-action.primary{
+  background:var(--accent);
+  color:#0b0b0b;
+  border:none;
+}
+
+/* Versions select */
+.versions-select{
+  padding:8px 12px;
+  border-radius:10px;
+  background:#080808;
+  color:var(--text);
+  border:1px solid var(--card-border);
+  font-weight:600;
+}
+
+/* Snapshot note */
+.snapshot-note{ color:var(--muted); font-size:13px; margin-left:6px; }
+
+/* Mini metrics sparkline canvas */
+.mini-metrics{ width:160px; height:44px; flex:0 0 auto; border-radius:8px; background:transparent; }
+
+/* Tariff block (reuse your existing classes) */
+.tariff-description{
+  margin-top:10px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.tariff-field{ display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.tariff-label{ color:var(--muted); font-size:13px; font-weight:700; }
+.tariff-value{ color:var(--subtext); font-weight:700; }
+.tariff-status .agent-status{ font-weight:800; }
+.tariff-status .agent-status.active{ color: #22c55e; }
+.tariff-status .agent-status.inactive{ color: var(--danger); }
+
+/* Channels panel */
+.channels-panel{
+  border:1px solid var(--card-border);
+  border-radius:18px;
+  padding:12px;
+  margin-top:12px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+}
+.channels-header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.channels-title{ font-weight:700; color:var(--subtext); font-size:14px; margin-left:6px; }
+.channels-actions{ display:flex; gap:8px; align-items:center; }
+
+/* small button styles reused */
+.small-btn{ padding:8px 10px; border-radius:16px; border:1px solid var(--card-border); background:transparent; color:var(--text); cursor:pointer; font-weight:700; }
+.small-btn.primary{ background:var(--accent); color:#000; border:none; }
+.small-btn.outline{ background:transparent; }
+.small-btn.neutral{ background:transparent; border:1px solid var(--card-border); }
+
+/* Channels list and badges */
+.channels-body{ min-height:44px; display:flex; align-items:center; }
+.channels-list{ display:flex; gap:8px; flex-wrap:wrap; }
+.channel-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:12px;
+  background:#0c1220;
+  color: #fff;
+  font-weight:700;
+  font-size:13px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  cursor:pointer;
+  transition: transform .12s ease, box-shadow .12s;
+}
+.channel-badge:active{ transform: translateY(1px); }
+.no-channels{ color:var(--muted); font-weight:600; padding:8px 0; }
+
+/* Channels editor */
+.channels-editor{ margin-top:10px; border-top:1px dashed var(--card-border); padding-top:12px; }
+.channels-wrapper{ display:flex; flex-direction:column; gap:8px; }
+.channel-row{ display:flex; gap:8px; align-items:center; }
+.agent-channel-select{
+  padding:8px 10px;
+  border-radius:10px;
+  background:#0b0b0b;
+  color:var(--text);
+  border:1px solid var(--card-border);
+  min-width:220px;
+}
+.remove-channel-btn{ background:transparent; border:none; color:#ff6b6b; font-weight:800; cursor:pointer; font-size:16px; }
+
+/* Primary action buttons block */
+.buttons{ display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+.edit-ai-button, .test-ai-button{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px;
+  border-radius:14px;
+  background:var(--panel);
+  color:var(--subtext);
+  border:1px solid var(--card-border);
+  font-weight:700;
+  cursor:pointer;
+}
+.edit-ai-button:hover, .test-ai-button:hover{ transform:translateY(-2px); box-shadow:var(--shadow); }
+
+/* Toggle and delete */
+.toggle-agent{
+  width:100%;
+  padding:14px 16px;
+  border-radius:14px;
+  font-size:15px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  cursor:pointer;
+  border:2px solid transparent;
+  transition: background .15s, color .12s, transform .08s;
+}
+.toggle-agent.enable{
+  background:var(--accent-dark);
+  color:#0b0b0b;
+  border-color:var(--accent-dark);
+}
+.toggle-agent.disable{
+  background:var(--panel);
+  color:var(--danger);
+  border-color:var(--danger);
+}
+.delete-agent{
+  padding:12px 14px;
+  border-radius:14px;
+  background:transparent;
+  color:var(--danger);
+  border:2px solid var(--danger);
+  font-weight:700;
+  cursor:pointer;
+}
+
+/* right icon */
+.right-icon{ display:flex; align-items:center; justify-content:center; width:34px; height:34px; margin-left:8px; }
+.right-icon img{ width:22px; height:22px; object-fit:contain; }
+
+/* Modals */
+.modal-backdrop{
+  position:fixed; left:0; top:0; right:0; bottom:0;
+  background:rgba(0,0,0,0.6);
+  display:flex; align-items:center; justify-content:center;
+  z-index:2000;
+}
+.modal{
+  width:92%;
+  max-width:920px;
+  background:var(--panel);
+  border-radius:var(--radius);
+  padding:18px;
+  box-shadow:var(--shadow);
+  color:var(--text);
+  position:relative;
+}
+.modal h3{ margin:0 0 12px 0; font-size:18px; }
+.modal .row{ display:flex; gap:12px; align-items:flex-start; }
+.modal .col{ flex:1; }
+.close-x{ position:absolute; right:14px; top:12px; cursor:pointer; color:var(--muted); font-size:18px; }
+
+/* Modal content specifics */
+#qt-log{
+  height:240px; overflow:auto; background:#070708; padding:10px; border-radius:8px; border:1px solid var(--glass);
+}
+#qt-input{
+  flex:1; padding:10px; border-radius:8px; background:#0b0b0b; border:1px solid var(--card-border); color:var(--text);
+}
+.btn-ghost{ background:transparent; border:1px solid rgba(255,255,255,0.06); padding:8px 12px; border-radius:10px; color:var(--text); cursor:pointer; }
+
+/* Diff badges */
+.diff-added{ background:rgba(34,197,94,0.08); color:#22c55e; padding:2px 6px; border-radius:6px; }
+.diff-removed{ background:rgba(239,68,68,0.06); color:var(--danger); padding:2px 6px; border-radius:6px; }
+
+/* Popover */
+.popover{
+  position:absolute; min-width:220px; background:var(--panel);
+  border-radius:10px; padding:10px; border:1px solid var(--card-border);
+  box-shadow:var(--shadow); z-index:1500; color:var(--text);
+}
+.popover .p-title{ font-weight:700; margin-bottom:6px; color:var(--text); }
+
+/* Toast notification style (used by showNotification) */
+.toast {
+  position:fixed; right:18px; bottom:18px; background:#111; padding:12px 16px; border-radius:10px; z-index:9999; color:#fff; border:1px solid var(--card-border);
+}
+
+/* Accessibility focus */
+button:focus, .channel-badge:focus, .small-action:focus, .agent-channel-select:focus{
+  outline: 3px solid rgba(127,232,244,0.14);
+  outline-offset: 2px;
+  border-radius:10px;
+}
+
+/* Small screens tweaks (if user resizes even narrower) */
+@media (max-width:420px){
+  :root{ --max-width: 420px; }
+  .ai-settings{ padding:14px; margin:12px auto; }
+  .mini-metrics{ width:120px; height:38px; }
+  .modal{ width:95%; padding:12px; }
+  .modal .row{ flex-direction:column; }
+  .channels-panel{ padding:10px; }
+}
+
+/* Utility */
+.hidden{ display:none !important; }
+.center{ text-align:center; }
+
+
+        /* responsive tweaks */
+        @media (max-width:900px) {
+            .modal { width:92%; padding:12px; }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Мои AI-агенты</div>
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" />
+            </button>
+            <button class="close-button" id="close-button" onclick="history.back()">
+                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+
+    <div class="ai-settings">
+        {% if agent.is_main %}
+            <span class="main-badge">Главный агент</span>
+        {% endif %}
+        <h2>{{ agent.agent_name }}</h2>
+
+        <div class="actions-top">
+            <!-- Versions / Snapshot -->
+            <select id="versions-select" class="versions-select">
+                <option value="">Текущая версия</option>
+            </select>
+            <button id="save-snapshot-btn" class="small-action">Сохранить snapshot</button>
+            <span class="snapshot-note" id="snapshots-count"></span>
+
+            <!-- Quick actions -->
+            <button id="quick-test-open-btn" class="small-action primary">Протестировать (Quick test)</button>
+            <button id="clone-agent-btn" class="small-action">Клонировать (экспорт)</button>
+            <button id="export-agent-btn" class="small-action">Экспорт JSON</button>
+            <label class="small-action" style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+                Импорт
+                <input id="import-file-input" type="file" accept="application/json" style="display:none" />
+            </label>
+
+            <!-- Mini-metrics -->
+            <canvas id="sparkline" class="mini-metrics" data-metrics='{{ agent.metrics | default([]) | tojson | e }}'></canvas>
+
+            <!-- versions actions: compare -->
+            <button id="compare-versions-btn" class="small-action">Сравнить версии</button>
+        </div>
+
+        <div class="tariff-description">
+            {% if not agent.agent_role_key == "main" %}
+                <div class="tariff-field">
+                    <div class="tariff-label">Статус</div>
+                    <div class="tariff-status">
+                        <span id="agent-status" class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
+                            {% if agent.agent_active %}Активен{% else %}Неактивен{% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div class="tariff-field">
+                    <div class="tariff-label">Тип</div>
+                    <div class="tariff-value">{{ agent.agent_role }}</div>
+                </div>
+            {% endif %}
+
+            <div class="tariff-field">
+                <div class="tariff-label">Стиль общения</div>
+                <div class="tariff-value">{{ agent.agent_style }}</div>
+            </div>
+        </div>
+
+        <!-- Каналы связи -->
+        {% if not agent.agent_role_key == "main" %}
+            <div id="agent-channels-panel" class="channels-panel">
+                <div class="channels-header">
+                    <div class="channels-title">Каналы связей</div>
+                    <div class="channels-actions">
+                        <button type="button" id="edit-channels-btn" class="small-btn">
+                            <span id="edit-channels-text">Изменить каналы</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="channels-display" class="channels-body" style="position:relative;">
+                    {% set channels = agent.agent_channels or [] %}
+                    {% if channels and channels | length > 0 %}
+                        <div class="channels-list">
+                            {% for ch in channels %}
+                                <span class="channel-badge" data-channel="{{ ch }}" tabindex="0">
+                                    {% if ch == 'waba' %}WABA
+                                    {% elif ch == 'whatsapp' %}WhatsApp
+                                    {% elif ch == 'instagram' %}Instagram
+                                    {% elif ch == 'telegram' %}Telegram
+                                    {% else %}{{ ch }}{% endif %}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-channels">Ни один канал не указан</div>
+                    {% endif %}
+                </div>
+
+                <!-- Редактор каналов (скрыт по умолчанию) -->
+                <div id="channels-editor" class="channels-editor" style="display:none;">
+                    <div id="channels-wrapper" class="channels-wrapper"></div>
+
+                    <div class="channels-editor-actions">
+                        <button type="button" id="add-channel-btn" class="small-btn outline">Добавить канал</button>
+                        <button type="button" id="save-channels-btn" class="small-btn primary">Сохранить</button>
+                        <button type="button" id="cancel-channels-btn" class="small-btn neutral">Отмена</button>
+                    </div>
+
+                    <template id="channel-select-template">
+                        <div class="channel-row">
+                            <select name="agent_channel" class="agent-channel-select" required>
+                                <option value="instagram">Instagram</option>
+                                <option value="telegram">Telegram</option>
+                                <option value="whatsapp">WhatsApp</option>
+                                <option value="waba">WABA (WhatsApp Business)</option>
+                            </select>
+                            <button type="button" class="remove-channel-btn" title="Удалить">✕</button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="buttons" style="margin-top:16px;">
+            <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
+                Знания
+                <span class="right-icon">
+                    <img src="/common/images/arrow.svg">
+                </span>
+            </button>
+
+            {% if not agent.agent_role_key == "main" %}
+                {% if agent.agent_role_key == "salesperson" %}
+                    <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
+                        Воронка
+                        <span class="right-icon">
+                            <img src="/common/images/arrow.svg">
+                        </span>
+                    </button>
+
+                    <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
+                        Скрипты-продаж
+                        <span class="right-icon">
+                            <img src="/common/images/arrow.svg">
+                        </span>
+                    </button>
+                {% endif %}
+
+                <button class="edit-ai-button" onclick="location.href='/business/agent/skills'">
+                    Умения
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+
+                <button class="test-ai-button" id="full-test-btn" data-agent-id="{{ agent.agent_id }}">
+                    Протестировать
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+            {% endif %}
+
+            {% if agent.agent_role_key == "main" %}
+                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
+                    Перейти в чат
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+            {% endif %}
+
+            {% if not agent.agent_role_key == "main" %}
+                <button type="button" id="toggle-agent-btn" 
+                    class="toggle-agent {% if agent.agent_active %}disable{% else %}enable{% endif %}" 
+                        data-agent-id="{{ agent.agent_id }}"
+                        data-agent-name="{{ agent.agent_name | e }}">
+                    <span class="btn-text">
+                        {% if agent.agent_active %}Отключить AI-агента{% else %}Включить AI-агента{% endif %}
+                    </span>
+                    <span class="right-icon">
+                        {% if agent.agent_active %}
+                            <img src="/common/images/logout.svg" alt="logout">
+                        {% else %}
+                            <img src="/common/images/selected-account.svg" alt="selected">
+                        {% endif %}
+                    </span>
+                </button>
+
+                <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+                    <button id="archive-agent-btn" class="toggle-agent disable" style="max-width:200px;">Архивировать агент</button>
+                    <form class="delete-agent-form" method="post" action="/business/agent/{{ agent.agent_id }}/delete"
+                        onsubmit="return confirm('Вы уверены, что хотите удалить AI-агента? Это действие будет необратимым.');">
+                        <button type="submit" class="delete-agent">
+                            Удалить AI-агента
+                            <span class="right-icon">
+                                <img src="/common/images/logout.svg">
+                            </span>
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Test Modal (client-only mock) -->
+    <div id="quick-test-modal" class="modal-backdrop" style="display:none;">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="qt-title">
+            <span class="close-x" id="quick-test-close">✕</span>
+            <h3 id="qt-title">Быстрый тест агента — {{ agent.agent_name }}</h3>
+            <div class="row" style="margin-top:10px;">
+                <div class="col" style="min-width:260px;">
+                    <div id="qt-log" style="height:240px; overflow:auto; background:#070708; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.02);"></div>
+                    <div style="display:flex; gap:8px; margin-top:8px;">
+                        <input id="qt-input" placeholder="Напишите сообщение для агента..." style="flex:1; padding:8px 10px; border-radius:8px; background:#0b0b0b; border:1px solid rgba(255,255,255,0.03); color:#fff;">
+                        <button id="qt-send" class="btn-ghost">Отправить</button>
+                        <button id="qt-stop" class="btn-ghost">Остановить</button>
+                    </div>
+                    <div style="margin-top:8px; color:#9ca3af; font-size:13px;">Тест выполняется только локально, лог хранится в браузере.</div>
+                </div>
+                <div class="col" style="max-width:320px;">
+                    <div style="margin-bottom:8px;"><strong>Параметры теста</strong></div>
+                    <label>Версия: <select id="qt-version-select"><option>Текущая</option></select></label>
+                    <div style="margin-top:10px;">
+                        <label>Temperature: <input id="qt-temp" type="range" min="0" max="1" step="0.1" value="0.3"></label>
+                    </div>
+                    <div style="margin-top:12px;">
+                        <button id="qt-save-session" class="small-action">Сохранить сессию</button>
+                        <button id="qt-clear-log" class="small-action">Очистить лог</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Versions compare modal -->
+    <div id="diff-modal" class="modal-backdrop" style="display:none;">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="diff-title">
+            <span class="close-x" id="diff-close">✕</span>
+            <h3 id="diff-title">Сравнение версий — {{ agent.agent_name }}</h3>
+            <div style="display:flex; gap:12px; margin-top:10px;">
+                <div style="flex:1;">
+                    <label>Версия A</label>
+                    <select id="diff-a" class="versions-select" style="width:100%"></select>
+                </div>
+                <div style="flex:1;">
+                    <label>Версия B</label>
+                    <select id="diff-b" class="versions-select" style="width:100%"></select>
+                </div>
+                <div style="min-width:160px; display:flex; align-items:flex-end;">
+                    <button id="do-diff" class="small-action primary">Показать отличия</button>
+                </div>
+            </div>
+
+            <div id="diff-result" style="margin-top:16px; max-height:420px; overflow:auto; background:#070708; padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.02);"></div>
+        </div>
+    </div>
+
+    <!-- channels popover (reused) -->
+    <div id="channel-popover" class="popover" style="display:none;">
+        <div class="p-title">Канал</div>
+        <div id="popover-body">Loading…</div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="/business/js/openAuthPopup.js"></script>
+    <script>
+    // ---------- helper: notifications ----------
+    function showNotification(text){
+        // lightweight toast
+        const el = document.createElement('div');
+        el.style.cssText = 'position:fixed;right:18px;bottom:18px;background:#111;padding:12px 16px;border-radius:10px;z-index:9999;color:#fff;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 20px rgba(0,0,0,0.6);';
+        el.textContent = text;
+        document.body.appendChild(el);
+        setTimeout(()=> el.style.opacity = '0.01', 2600);
+        setTimeout(()=> el.remove(), 3000);
+    }
+
+    // ---------- data helpers ----------
+    const AGENT_ID = "{{ agent.agent_id }}";
+    const AGENT_NAME = "{{ agent.agent_name | e }}";
+    const SNAPSHOT_KEY = 'agent_snapshots_' + AGENT_ID;
+
+    function loadSnapshots(){
+        try {
+            const raw = localStorage.getItem(SNAPSHOT_KEY);
+            return raw ? JSON.parse(raw) : [];
+        } catch(e){ return []; }
+    }
+    function saveSnapshots(arr){
+        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(arr || []));
+    }
+    function currentAgentState(){
+        // собираем публичные данные страницы как snapshot
+        const state = {
+            id: AGENT_ID,
+            name: AGENT_NAME,
+            style: "{{ agent.agent_style | e }}",
+            role: "{{ agent.agent_role_key }}",
+            channels: Array.from(document.querySelectorAll('#channels-display .channel-badge')).map(b=>b.dataset.channel),
+            ts: (new Date()).toISOString()
+        };
+        return state;
+    }
+
+    // ---------- snapshot UI ----------
+    (function(){
+        const saveBtn = document.getElementById('save-snapshot-btn');
+        const select = document.getElementById('versions-select');
+        const countEl = document.getElementById('snapshots-count');
+
+        function renderList(){
+            const arr = loadSnapshots();
+            select.innerHTML = '<option value="">Текущая версия</option>';
+            arr.forEach((s,idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = `${s.ts} — ${s.name || 'snapshot #' + (idx+1)}`;
+                select.appendChild(opt);
+            });
+            countEl.textContent = arr.length ? `${arr.length} snapshot(ов)` : 'Нет snapshot';
+        }
+
+        saveBtn && saveBtn.addEventListener('click', (e)=>{
+            e.preventDefault();
+            const arr = loadSnapshots();
+            const state = currentAgentState();
+            arr.unshift(state); // latest first
+            if (arr.length > 20) arr.pop();
+            saveSnapshots(arr);
+            renderList();
+            showNotification('Snapshot сохранён локально');
+        });
+
+        // load on start
+        renderList();
+    })();
+
+    // ---------- Export / Import / Clone ----------
+    (function(){
+        const exportBtn = document.getElementById('export-agent-btn');
+        const importInput = document.getElementById('import-file-input');
+        const cloneBtn = document.getElementById('clone-agent-btn');
+
+        function preparePayload(){
+            const payload = {
+                meta: { exported_at: (new Date()).toISOString(), source: 'mixlink-frontend' },
+                agent: currentAgentState(),
+                snapshots: loadSnapshots()
+            };
+            return payload;
+        }
+
+        exportBtn && exportBtn.addEventListener('click', (e)=>{
+            e.preventDefault();
+            const payload = preparePayload();
+            const dataStr = JSON.stringify(payload, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${AGENT_NAME || 'agent'}-${AGENT_ID}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showNotification('Экспортирован JSON агента');
+        });
+
+        cloneBtn && cloneBtn.addEventListener('click', (e)=>{
+            e.preventDefault();
+            // делает export под именем "Copy of ..."
+            const payload = preparePayload();
+            payload.agent.name = `Copy of ${payload.agent.name}`;
+            const dataStr = JSON.stringify(payload, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${AGENT_NAME || 'agent'}-clone.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showNotification('Скачан клон агента (локальный файл)');
+        });
+
+        importInput && importInput.addEventListener('change', async (e)=>{
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            try {
+                const txt = await f.text();
+                const json = JSON.parse(txt);
+                // безопасно читаем agent snapshot и добавляем в local snapshots
+                const snaps = loadSnapshots();
+                snaps.unshift({ ts: (new Date()).toISOString(), name: json.agent.name || 'imported', imported: true, ...json.agent });
+                saveSnapshots(snaps.slice(0,20));
+                showNotification('Импорт завершён — snapshot добавлен локально');
+                // обновляем versions selector
+                document.getElementById('save-snapshot-btn').click(); // quick refresh
+            } catch (err) {
+                console.error(err);
+                showNotification('Ошибка импорта: неверный JSON');
+            } finally {
+                importInput.value = '';
+            }
+        });
+    })();
+
+    // ---------- Sparkline draw ----------
+    (function(){
+        const c = document.getElementById('sparkline');
+        if (!c) return;
+        const raw = c.dataset.metrics ? JSON.parse(c.dataset.metrics) : null;
+        // если нет данных — имитируем
+        const a = (Array.isArray(raw) && raw.length>0) ? raw : (new Array(24).fill(0).map((_,i)=> Math.round(Math.random()*20 + (i%5)*5)));
+        const ctx = c.getContext('2d');
+        const w = c.width = c.clientWidth;
+        const h = c.height = c.clientHeight;
+        ctx.clearRect(0,0,w,h);
+        const max = Math.max(...a) || 1;
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#7fe8f4';
+        ctx.beginPath();
+        a.forEach((v,i) => {
+            const x = (i/(a.length-1)) * (w-4) + 2;
+            const y = h - (v/max) * (h-6) - 3;
+            if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        });
+        ctx.stroke();
+    })();
+
+    // ---------- Quick Test Modal (mock streaming) ----------
+    (function(){
+        const openBtn = document.getElementById('quick-test-open-btn');
+        const modal = document.getElementById('quick-test-modal');
+        const close = document.getElementById('quick-test-close');
+        const send = document.getElementById('qt-send');
+        const stop = document.getElementById('qt-stop');
+        const input = document.getElementById('qt-input');
+        const log = document.getElementById('qt-log');
+        const clearBtn = document.getElementById('qt-clear-log');
+        let running = false;
+        let lastTimer = null;
+
+        function appendLog(role, text){
+            const div = document.createElement('div');
+            div.style.marginBottom = '8px';
+            div.innerHTML = `<strong style="color:${role==='user'?'#7fe8f4':'#fefefe'}">${role=== 'user' ? 'Вы' : 'Агент'}</strong>: <span style="color:#d1d5db">${text}</span>`;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function mockAgentReply(userText){
+            // простой имитатор — отвечает через промежутки, можно подкорректировать
+            const replies = [
+                `Понял: «${userText}». Могу помочь с этим.`,
+                `Проверю, какие варианты есть по запросу «${userText}».`,
+                `Вот краткий ответ по теме: (примерная выдача).`
+            ];
+            let i=0;
+            function step(){
+                if (!running) return;
+                if (i >= replies.length) { running = false; return; }
+                appendLog('agent', replies[i]);
+                i++;
+                lastTimer = setTimeout(step, 600 + Math.random()*700);
+            }
+            lastTimer = setTimeout(step, 400);
+        }
+
+        openBtn && openBtn.addEventListener('click', (e)=>{
+            e.preventDefault();
+            modal.style.display = 'flex';
+            // fill versions
+            const sel = document.getElementById('qt-version-select');
+            sel.innerHTML = '<option>Текущая</option>';
+            const snaps = loadSnapshots();
+            snaps.slice(0,10).forEach((s,idx)=> {
+                const o = document.createElement('option'); o.value = idx; o.textContent = `${s.ts} ${s.name?'— '+s.name:''}`; sel.appendChild(o);
+            });
+        });
+        close && close.addEventListener('click', ()=> modal.style.display = 'none');
+
+        send && send.addEventListener('click', ()=>{
+            const t = input.value && input.value.trim();
+            if (!t) return;
+            appendLog('user', t);
+            input.value = '';
+            // start mock stream
+            running = true;
+            mockAgentReply(t);
+        });
+
+        stop && stop.addEventListener('click', ()=>{
+            running = false;
+            if (lastTimer) { clearTimeout(lastTimer); lastTimer = null; }
+            appendLog('agent','(ответ остановлен)');
+        });
+
+        clearBtn && clearBtn.addEventListener('click', ()=> { log.innerHTML = ''; });
+
+        // save session
+        const saveSess = document.getElementById('qt-save-session');
+        saveSess && saveSess.addEventListener('click', ()=>{
+            const content = log.innerText.trim();
+            if (!content) { showNotification('Лог пуст'); return; }
+            const name = prompt('Имя сессии (опционально):');
+            const key = 'agent_test_sessions_' + AGENT_ID;
+            const existing = JSON.parse(localStorage.getItem(key) || '[]');
+            existing.unshift({ ts: (new Date()).toISOString(), name: name || 'quick', log: content });
+            localStorage.setItem(key, JSON.stringify(existing.slice(0,30)));
+            showNotification('Сессия сохранена локально');
+        });
+    })();
+
+    // ---------- Versions compare (visual diff) ----------
+    (function(){
+        const diffBtn = document.getElementById('compare-versions-btn');
+        const modal = document.getElementById('diff-modal');
+        const close = document.getElementById('diff-close');
+        const selectA = document.getElementById('diff-a');
+        const selectB = document.getElementById('diff-b');
+        const doDiff = document.getElementById('do-diff');
+        const result = document.getElementById('diff-result');
+
+        function renderSelects(){
+            const snaps = loadSnapshots();
+            [selectA, selectB].forEach(s=>{
+                s.innerHTML = '<option value="">Текущая версия</option>';
+                snaps.forEach((snap, idx)=>{
+                    const o = document.createElement('option'); o.value = idx; o.textContent = `${snap.ts} ${snap.name?'— '+snap.name:''}`; s.appendChild(o);
+                });
+            });
+        }
+
+        function simpleDiff(a,b){
+            // a and b are objects; returns html with added/removed/changed keys shallow
+            const keys = new Set([ ...Object.keys(a||{}), ...Object.keys(b||{}) ]);
+            let out = '';
+            keys.forEach(k=>{
+                const va = a && (k in a) ? JSON.stringify(a[k]) : undefined;
+                const vb = b && (k in b) ? JSON.stringify(b[k]) : undefined;
+                if (va === vb) {
+                    out += `<div><strong>${k}</strong>: <span>${va===undefined?'<i>нет</i>': escapeHtml(va)}</span></div>`;
+                } else {
+                    if (va !== undefined) out += `<div><strong>${k}</strong>: <span class="diff-removed">${escapeHtml(va)}</span></div>`;
+                    if (vb !== undefined) out += `<div><strong>${k}</strong>: <span class="diff-added">${escapeHtml(vb)}</span></div>`;
+                }
+            });
+            return out || '<div>Различий не обнаружено</div>';
+        }
+        function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+        diffBtn && diffBtn.addEventListener('click', (e)=>{
+            e.preventDefault();
+            renderSelects();
+            modal.style.display = 'flex';
+        });
+        close && close.addEventListener('click', ()=> modal.style.display = 'none');
+
+        doDiff && doDiff.addEventListener('click', ()=>{
+            const aIdx = selectA.value;
+            const bIdx = selectB.value;
+            const snaps = loadSnapshots();
+            const cur = currentAgentState();
+            const A = aIdx === '' ? cur : snaps[Number(aIdx)];
+            const B = bIdx === '' ? cur : snaps[Number(bIdx)];
+            result.innerHTML = simpleDiff(A,B);
+        });
+    })();
+
+    // ---------- Channels popover (click badge) ----------
+    (function(){
+        const pop = document.getElementById('channel-popover');
+        const popBody = document.getElementById('popover-body');
+
+        function showPopover(anchor, html){
+            const rect = anchor.getBoundingClientRect();
+            popBody.innerHTML = html;
+            pop.style.display = 'block';
+            // position under the anchor
+            pop.style.left = (rect.left + window.scrollX) + 'px';
+            pop.style.top = (rect.bottom + window.scrollY + 8) + 'px';
+        }
+        function hidePopover(){ pop.style.display = 'none'; }
+
+        document.addEventListener('click', (e)=>{
+            const badge = e.target.closest('.channel-badge');
+            if (badge) {
+                const ch = badge.dataset.channel;
+                const html = `<div style="margin-bottom:8px;"><strong>${ch.toUpperCase()}</strong></div>
+                    <div style="margin-bottom:8px;color:#9ca3af;font-size:13px;">Статус: <strong>Подключён (mock)</strong></div>
+                    <div style="display:flex;gap:8px;"><button class="btn-ghost" data-action="test-send">Отправить тест</button><button class="btn-ghost" data-action="goto">Настроить</button></div>`;
+                showPopover(badge, html);
+                return;
+            }
+            // click elsewhere -> hide
+            hidePopover();
+        });
+
+        pop.addEventListener('click', (e)=>{
+            const act = e.target.closest('button[data-action]');
+            if (!act) return;
+            const action = act.dataset.action;
+            if (action === 'test-send') {
+                showNotification('Отправлен тестовое сообщение (mock) в канал');
+                hidePopover();
+            } else if (action === 'goto') {
+                showNotification('Открыть страницу настройки канала (mock)');
+                hidePopover();
+            }
+        });
+
+        window.addEventListener('scroll', hidePopover);
+        window.addEventListener('resize', hidePopover);
+    })();
+
+    // ---------- Toggle agent (existing code preserved) ----------
+    (function(){
+        const btn = document.getElementById('toggle-agent-btn');
+        const statusEl = document.getElementById('agent-status');
+        if (!btn) return;
+        if (btn.dataset.toggleInitialized === '1') return;
+        btn.dataset.toggleInitialized = '1';
+        const agentName = btn ? btn.dataset.agentName : 'агент';
+
+        async function doToggle(e){
+            e?.preventDefault?.();
+            if (btn.disabled) return;
+            btn.disabled = true;
+            // локальное переключение UI-only (без бэкенда)
+            const active = btn.classList.contains('enable'); // enable means currently disabled visually
+            const willBeActive = active;
+            // apply UI change
+            statusEl.classList.toggle('active', willBeActive);
+            statusEl.classList.toggle('inactive', !willBeActive);
+            statusEl.textContent = willBeActive ? 'Активен' : 'Неактивен';
+            btn.classList.toggle('disable', willBeActive);
+            btn.classList.toggle('enable', !willBeActive);
+            const textSpan = btn.querySelector('.btn-text');
+            if (textSpan) textSpan.textContent = willBeActive ? 'Отключить AI-агента' : 'Включить AI-агента';
+            showNotification(`Агент «${agentName}» ${willBeActive ? 'включён' : 'отключён'} (локально)`);
+            setTimeout(()=> btn.disabled = false, 400);
+        }
+        btn.addEventListener('click', doToggle);
+    })();
+
+    // ---------- Archive button (UI-only) ----------
+    (function(){
+        const btn = document.getElementById('archive-agent-btn');
+        if (!btn) return;
+        btn.addEventListener('click', (e)=>{
+            e.preventDefault();
+            if (!confirm('Архивировать агента? В архиве агент будет недоступен в списке.')) return;
+            btn.textContent = 'В архиве';
+            btn.disabled = true;
+            showNotification('Агент архивирован (локально)');
+        });
+    })();
+    </script>
+{% endblock %}
