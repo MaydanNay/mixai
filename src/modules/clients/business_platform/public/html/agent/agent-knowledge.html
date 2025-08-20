@@ -13,6 +13,8 @@
         .progress-bar { height:8px; background:rgba(255,255,255,0.03); border-radius:6px; overflow:hidden; width:200px; }
         .progress-fill { height:100%; width:0%; background:#7fe8f4; transition:width 0.4s; }
         .add-source { display:flex; gap:8px; margin-top:12px; }
+        .small-muted { color: #9ca3af; font-size:13px; margin-top:8px; }
+        .btn-ghost { background:transparent; border:1px solid rgba(255,255,255,0.06); padding:6px 10px; border-radius:8px; cursor:pointer; color:#ddd; }
     </style>
 {% endblock %}
 
@@ -38,121 +40,205 @@
             <button id="add-src-btn" class="small-action primary">Добавить</button>
         </div>
 
-        <div class="source-list" id="source-list">
-            <!-- items render client-side -->
+        <div class="source-list" id="source-list" aria-live="polite">
+            <!-- items render server-side via fetch -->
+            <div class="small-muted" id="sources-loading">Загрузка…</div>
         </div>
 
         <div style="margin-top:12px;">
-            <button id="reindex-all-btn" class="small-action">Переиндексировать все (mock)</button>
+            <button id="reindex-all-btn" class="small-action">Переиндексировать все</button>
             <button id="export-knowledge-btn" class="small-action">Экспорт знаний (JSON)</button>
         </div>
 
-        <div style="margin-top:18px; color:#9ca3af; font-size:13px;">Примечание: в этой демо-версии индексация выполняется локально (симуляция).</div>
+        <div class="small-muted">Примечание: индексация выполняется на сервере — прогресс обновляется периодически.</div>
     </div>
 {% endblock %}
 
 {% block extra_js %}
-    <script>
-    (function(){
-        const listEl = document.getElementById('source-list');
-        const addBtn = document.getElementById('add-src-btn');
-        const urlInput = document.getElementById('src-url');
-        const fileInput = document.getElementById('src-file');
-        const reindexBtn = document.getElementById('reindex-all-btn');
-        const exportBtn = document.getElementById('export-knowledge-btn');
+<script>
+(function(){
+    // agent id passed from server (get_agent_knowledge should inject agent_id)
+    const AGENT_ID = "{{ agent_id | default('') }}";
+    if (!AGENT_ID) console.warn('AGENT_ID is empty in template context');
 
-        function load(){
-            try { return JSON.parse(localStorage.getItem('agent_knowledge_' + "{{ agent.agent_id }}") || '[]'); } catch(e){ return []; }
+    const apiBase = `/business/agent/${encodeURIComponent(AGENT_ID)}/knowledge`;
+    const listEl = document.getElementById('source-list');
+    const addBtn = document.getElementById('add-src-btn');
+    const urlInput = document.getElementById('src-url');
+    const fileInput = document.getElementById('src-file');
+    const reindexBtn = document.getElementById('reindex-all-btn');
+    const exportBtn = document.getElementById('export-knowledge-btn');
+    const loadingHint = document.getElementById('sources-loading');
+
+    function showNotification(text){
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = text;
+        document.body.appendChild(el);
+        setTimeout(()=> el.style.opacity = '0.01', 2600);
+        setTimeout(()=> el.remove(), 3000);
+    }
+
+    async function fetchJSON(path, opts){
+        try {
+            const r = await fetch(path, opts);
+            if (!r.ok) {
+                const txt = await r.text().catch(()=>null);
+                throw new Error(txt || r.statusText);
+            }
+            return await r.json();
+        } catch(e){
+            console.error('fetchJSON error', e);
+            throw e;
         }
-        function save(arr){ localStorage.setItem('agent_knowledge_' + "{{ agent.agent_id }}", JSON.stringify(arr)); }
-        function render(){
-            const arr = load();
-            listEl.innerHTML = '';
-            if (!arr.length) { listEl.innerHTML = '<div style="color:#9ca3af">Источники не добавлены</div>'; return; }
-            arr.forEach((s, idx)=>{
-                const div = document.createElement('div'); div.className = 'source-item';
-                div.innerHTML = `<div>
-                    <div style="font-weight:700">${s.title || s.uri || ('Файл ' + (idx+1))}</div>
-                    <div class="source-meta">${s.type || 'url'} • ${s.status || 'ready'} • ${s.last || ''}</div>
+    }
+
+    // render list
+    function renderSources(arr){
+        listEl.innerHTML = '';
+        if (!arr || !arr.length) {
+            const empty = document.createElement('div');
+            empty.style.color = '#9ca3af';
+            empty.textContent = 'Источники не добавлены';
+            listEl.appendChild(empty);
+            return;
+        }
+        arr.forEach(s => {
+            const div = document.createElement('div');
+            div.className = 'source-item';
+            const title = s.title || s.uri || s.source_id;
+            const metaText = `${s.type || 'url'} • ${s.status || 'unknown'} ${s.last_updated ? '• ' + s.last_updated : ''}`;
+            const progress = Number(s.progress || 0);
+
+            div.innerHTML = `<div style="max-width:60%">
+                    <div style="font-weight:700; word-break:break-all">${escapeHtml(title)}</div>
+                    <div class="source-meta">${escapeHtml(metaText)}</div>
                 </div>
                 <div style="display:flex; gap:8px; align-items:center;">
-                    <div class="progress-bar" title="Индексация"><div class="progress-fill" style="width:${s.progress||0}%"></div></div>
-                    <button class="btn-ghost" data-action="reindex" data-idx="${idx}">Reindex</button>
-                    <button class="btn-ghost" data-action="remove" data-idx="${idx}">Удалить</button>
+                    <div class="progress-bar" title="Индексация">
+                        <div class="progress-fill" style="width:${progress}%"></div>
+                    </div>
+                    <button class="btn-ghost" data-action="reindex" data-id="${s.source_id}">Reindex</button>
+                    <button class="btn-ghost" data-action="remove" data-id="${s.source_id}">Удалить</button>
                 </div>`;
-                listEl.appendChild(div);
-            });
-        }
 
-        function addSource(obj){
-            const arr = load();
-            arr.unshift(obj);
-            save(arr.slice(0,40));
-            render();
-        }
+            listEl.appendChild(div);
+        });
+    }
 
-        addBtn && addBtn.addEventListener('click', async (e)=>{
-            e.preventDefault();
-            const url = urlInput.value && urlInput.value.trim();
-            const file = fileInput.files && fileInput.files[0];
-            if (!url && !file) { showNotification('Укажите URL или загрузите файл'); return; }
+    function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // load sources from backend
+    async function loadSources(){
+        loadingHint && (loadingHint.style.display = 'block');
+        try {
+            const data = await fetchJSON(apiBase + '/list', { method: 'GET', credentials:'same-origin' });
+            renderSources(data.sources || []);
+        } catch (err){
+            listEl.innerHTML = '<div style="color:#f66">Ошибка загрузки</div>';
+            console.error(err);
+        } finally {
+            loadingHint && (loadingHint.style.display = 'none');
+        }
+    }
+
+    // add URL source
+    addBtn && addBtn.addEventListener('click', async (e)=>{
+        e.preventDefault();
+        const url = (urlInput.value || '').trim();
+        const file = fileInput.files && fileInput.files[0];
+        if (!url && !file) { showNotification('Укажите URL или загрузите файл'); return; }
+
+        try {
             if (url) {
-                addSource({ type: 'url', uri: url, title: url, status: 'pending', progress: 0, last: (new Date()).toLocaleString() });
+                await fetchJSON(apiBase + '/add', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'url', uri: url, title: url })
+                });
                 urlInput.value = '';
-                showNotification('URL добавлен — начата локальная индексация (симуляция)');
-                // simulate progress
-                simulateIndex();
+                showNotification('URL добавлен, индексация начнётся на сервере');
             }
             if (file) {
-                addSource({ type: 'file', uri: file.name, title: file.name, status: 'pending', progress: 0, last:(new Date()).toLocaleString() });
+                const fd = new FormData();
+                fd.append('file', file);
+                const r = await fetch(apiBase + '/upload', { method: 'POST', body: fd, credentials:'same-origin' });
+                if (!r.ok) throw new Error('Ошибка загрузки файла');
                 fileInput.value = '';
-                showNotification('Файл добавлен — начата локальная индексация (симуляция)');
-                simulateIndex();
+                showNotification('Файл загружен и поставлен в индексирование');
             }
-        });
-
-        listEl && listEl.addEventListener('click', (e)=>{
-            const btn = e.target.closest('button[data-action]');
-            if (!btn) return;
-            const idx = Number(btn.dataset.idx);
-            const arr = load();
-            if (btn.dataset.action === 'reindex'){
-                arr[idx].status = 'pending'; arr[idx].progress = 0; save(arr); render(); simulateIndex();
-                showNotification('Переиндексация запущена (симуляция)');
-            } else if (btn.dataset.action === 'remove'){
-                if (!confirm('Удалить источник?')) return;
-                arr.splice(idx,1); save(arr); render(); showNotification('Источник удалён');
-            }
-        });
-
-        reindexBtn && reindexBtn.addEventListener('click', ()=> {
-            const arr = load();
-            arr.forEach(s => { s.status='pending'; s.progress=0; });
-            save(arr); render(); simulateIndex();
-            showNotification('Переиндексация всех источников (симуляция)');
-        });
-
-        exportBtn && exportBtn.addEventListener('click', ()=>{
-            const payload = { agent_id: "{{ agent.agent_id }}", sources: load() };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `knowledge-{{ agent.agent_id }}.json`; document.body.appendChild(a); a.click(); a.remove();
-            showNotification('Экспорт знаний (JSON)');
-        });
-
-        function simulateIndex(){
-            // increment progress for pending sources
-            const arr = load();
-            let changed = false;
-            arr.forEach((s, idx)=>{
-                if (s.status === 'pending') {
-                    s.progress = (s.progress || 0) + Math.round(10 + Math.random()*30);
-                    if (s.progress >= 100) { s.progress = 100; s.status = 'ready'; }
-                    changed = true;
-                }
-            });
-            if (changed) { save(arr); render(); setTimeout(simulateIndex, 600 + Math.random()*1000); }
+            // немедленная перезагрузка списка
+            await loadSources();
+        } catch(err){
+            console.error(err);
+            showNotification('Ошибка добавления источника');
         }
-        render();
-    })();
-    </script>
+    });
+
+    // delegated click actions (reindex / remove)
+    listEl && listEl.addEventListener('click', async (e)=>{
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        if (!id) return;
+        if (action === 'reindex') {
+            try {
+                await fetchJSON(apiBase + '/reindex', { method: 'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
+                showNotification('Переиндексация запущена');
+                await loadSources();
+            } catch(e){
+                showNotification('Ошибка запуска переиндексации');
+            }
+        } else if (action === 'remove') {
+            if (!confirm('Удалить источник?')) return;
+            try {
+                await fetchJSON(apiBase + '/remove', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
+                showNotification('Источник удалён');
+                await loadSources();
+            } catch(e){
+                showNotification('Ошибка удаления');
+            }
+        }
+    });
+
+    // reindex all
+    reindexBtn && reindexBtn.addEventListener('click', async ()=>{
+        if (!confirm('Переиндексировать все источники?')) return;
+        try {
+            await fetchJSON(apiBase + '/reindex', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all: true }) });
+            showNotification('Перезапуск переиндексации всех источников');
+            await loadSources();
+        } catch(e){
+            showNotification('Ошибка');
+        }
+    });
+
+    // export (download) — redirect to export endpoint which returns JSON
+    exportBtn && exportBtn.addEventListener('click', ()=>{
+        const url = apiBase + '/export';
+        // open in new tab to download
+        window.open(url, '_blank');
+    });
+
+    // polling for status every 2.5s
+    let pollTimer = null;
+    function startPolling(){
+        if (pollTimer) return;
+        pollTimer = setInterval(() => {
+            loadSources().catch(()=>{ /* swallow */ });
+        }, 2500);
+    }
+    function stopPolling(){
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    }
+
+    // initial load + start poll
+    loadSources().then(startPolling).catch(startPolling);
+
+    // cleanup on unload
+    window.addEventListener('beforeunload', stopPolling);
+})();
+</script>
 {% endblock %}

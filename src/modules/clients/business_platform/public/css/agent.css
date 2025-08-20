@@ -52,27 +52,6 @@ Author: для MixNet / AI-agent page
   font-family: Inter, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Header */
-.header{
-  max-width: var(--max-width);
-  margin: 8px auto 18px auto;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-}
-.header-title{
-  font-size:18px;
-  font-weight:800;
-  color:var(--subtext);
-}
-.header-right button{
-  background:transparent;
-  border:none;
-  padding:6px;
-  cursor:pointer;
-}
-
 /* Main badge and title */
 .main-badge{
   display:inline-block;

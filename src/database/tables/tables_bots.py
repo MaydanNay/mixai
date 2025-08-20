@@ -1,3 +1,24 @@
+CREATE_agent_knowledge_TABLE = """
+    CREATE TABLE IF NOT EXISTS bots.agent_knowledge (
+        business_id text NOT NULL,
+        agent_id text NOT NULL,
+        source_id text PRIMARY KEY,
+        type text,
+        uri text,
+        title text,
+        status text,
+        progress int,
+        metadata jsonb,
+        created_at timestamptz DEFAULT now(),
+        updated_at timestamptz DEFAULT now()
+    );
+"""
+CREATE_agent_knowledge_INDEX = """
+    CREATE INDEX IF NOT EXISTS
+        ON bots.agent_knowledge (business_id, agent_id);
+"""
+
+
 CREATE_agent_instructions_TABLE = '''
     CREATE TABLE IF NOT EXISTS bots.agent_instructions(
         agent_id UUID NOT NULL,
@@ -247,6 +268,9 @@ CREATE_bot_customer_messages_TRIGGER = '''
 async def setup_tables_bots(db_conn):
     """Создает таблицы в БД внутри схемы bots, если они еще не существуют.
     """
+    await db_conn.execute_query(CREATE_agent_knowledge_TABLE)
+    await db_conn.execute_query(CREATE_agent_knowledge_INDEX)
+
     # 1) Триггер-функции можно создать раньше, но триггер на таблицу создаём после таблицы.
     await db_conn.execute_query(DROP_update_agent_instructions_updated_at_FUNCTION)
     await db_conn.execute_query(CREATE_update_agent_instructions_updated_at_FUNCTION)
