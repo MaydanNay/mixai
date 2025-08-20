@@ -17,6 +17,7 @@
   
   /* Каждый пункт: без .selected - скрываем галочку */
   .skill-item {
+    width: 100%;
     display: flex;
     align-items: center;
     background-color: #CFCFCF;
