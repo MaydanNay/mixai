@@ -59,6 +59,25 @@
         .chat-item.unread .chat-message {
             color: #fff;
         }
+
+
+
+        /* пустой стейт списка чатов */
+        .chat-empty {
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:40px 20px;
+            color:#9a9a9a;
+            font-size:16px;
+            text-align:center;
+        }
+
+        /* чуть более заметный вариант с иконкой (опционально) */
+        .chat-empty .emoji {
+            font-size: 28px;
+            margin-right: 10px;
+        }
     </style>
     <link rel="stylesheet" href="/mixlink/basic/css/ai-toggle.css">
 {% endblock %}
