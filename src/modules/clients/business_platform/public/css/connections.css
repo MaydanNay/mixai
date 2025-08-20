@@ -24,27 +24,27 @@
     padding: 10px;
 }
 
-.connect-social-media,
-.connect-srm{
+.connect-social-media, 
+.connect-srm {
     position: relative;
     width: 100%;
-    height: 130px; /* Задайте нужную высоту кнопки */
+    height: 130px;
     background-color: #000000;
     border: none;
     border-radius: 30px;
     overflow: hidden;
     cursor: pointer;
-    transition: background-color 0.3s, transform 0.3s; /* Плавное изменение фона и размера */
-    display: flex;
+    transition: background-color 0.3s,      transform 0.3s;
+    display: flex;    
     flex-direction: column;
-    align-items: center;
+    align-items: center;    
     justify-content: center;
+    margin-top: 10px;
 }
-
 .connect-social-media:hover,
 .connect-srm:hover {
     background-color: #2F2F2F;
-    transform: scale(1.02); /* Лёгкое увеличение */
+    transform: scale(1.02);
 }
 
 .button-background {
