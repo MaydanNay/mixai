@@ -14,7 +14,7 @@ CREATE_agent_knowledge_TABLE = """
     );
 """
 CREATE_agent_knowledge_INDEX = """
-    CREATE INDEX IF NOT EXISTS
+    CREATE INDEX IF NOT EXISTS agent_knowledge_business_agent_idx
         ON bots.agent_knowledge (business_id, agent_id);
 """
 
