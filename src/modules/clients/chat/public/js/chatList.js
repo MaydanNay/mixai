@@ -21,26 +21,9 @@ function createEmptyStateNode() {
     el.innerHTML = `
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;color:#9a9a9a;">
             <div style="font-size:36px;margin-bottom:12px;">💬</div>
-            <div style="font-size:16px;margin-bottom:10px;">У вас нет ни одного чата</div>
-            <button class="chat-refresh-btn" style="padding:8px 12px;border-radius:6px;border:1px solid #333;background:#222;color:#fff;cursor:pointer;">
-                Обновить
-            </button>
+            <div style="font-size:16px;margin-bottom:10px;">У вас еще нет ни одного чата</div>
         </div>
     `;
-
-    // Делегируем кнопку
-    const btn = el.querySelector('.chat-refresh-btn');
-    if (btn) btn.addEventListener('click', () => {
-        if (typeof window.fetchChats === 'function') {
-            window.fetchChats();
-        } else {
-            try { 
-                fetchChats();
-            } catch (e) {
-                console.warn('fetchChats not available', e); 
-            }
-        }
-    });
     return el;
 }
 
