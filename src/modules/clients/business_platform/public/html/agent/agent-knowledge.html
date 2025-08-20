@@ -6,28 +6,153 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/ai-settings.css">
+    <style>
+        .source-list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+        .source-item { padding:10px; background:#0b0b0b; border-radius:10px; border:1px solid rgba(255,255,255,0.03); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+        .source-meta { color:#9ca3af; font-size:13px; }
+        .progress-bar { height:8px; background:rgba(255,255,255,0.03); border-radius:6px; overflow:hidden; width:200px; }
+        .progress-fill { height:100%; width:0%; background:#7fe8f4; transition:width 0.4s; }
+        .add-source { display:flex; gap:8px; margin-top:12px; }
+    </style>
 {% endblock %}
 
 {% block content %}
     <div class="header">
         <div class="header-title">Знания AI-агента</div>
         <div class="header-right">
-            <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
+            <button class="notification-button" onclick="window.location.href='/business/notifications'">
                 <img src="/common/images/notification.svg" alt="Уведомления" />
             </button>
-            <button class="close-button" id="close-button" onclick="history.back()">
+            <button class="close-button" onclick="history.back()">
                 <img src="/common/images/close_button.svg" alt="Закрыть" />
             </button>
         </div>
     </div>
+
     <div class="ai-settings">
-        <div class="buttons">
-            <button class="edit-ai-button" onclick="location.href='/business/agent/instructions'">
-                Вся инструкция AI-агента
-                <span class="right-icon">
-                    <img src="/common/images/arrow.svg">
-                </span>
-            </button>
+        <h2>Источники знаний</h2>
+
+        <div class="add-source">
+            <input id="src-url" placeholder="Добавить URL (https://...)" style="flex:1; padding:8px; border-radius:8px; background:#0b0b0b; border:1px solid rgba(255,255,255,0.03); color:#fff;">
+            <input id="src-file" type="file" accept=".pdf,.docx,.txt" />
+            <button id="add-src-btn" class="small-action primary">Добавить</button>
         </div>
+
+        <div class="source-list" id="source-list">
+            <!-- items render client-side -->
+        </div>
+
+        <div style="margin-top:12px;">
+            <button id="reindex-all-btn" class="small-action">Переиндексировать все (mock)</button>
+            <button id="export-knowledge-btn" class="small-action">Экспорт знаний (JSON)</button>
+        </div>
+
+        <div style="margin-top:18px; color:#9ca3af; font-size:13px;">Примечание: в этой демо-версии индексация выполняется локально (симуляция).</div>
     </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+    (function(){
+        const listEl = document.getElementById('source-list');
+        const addBtn = document.getElementById('add-src-btn');
+        const urlInput = document.getElementById('src-url');
+        const fileInput = document.getElementById('src-file');
+        const reindexBtn = document.getElementById('reindex-all-btn');
+        const exportBtn = document.getElementById('export-knowledge-btn');
+
+        function load(){
+            try { return JSON.parse(localStorage.getItem('agent_knowledge_' + "{{ agent.agent_id }}") || '[]'); } catch(e){ return []; }
+        }
+        function save(arr){ localStorage.setItem('agent_knowledge_' + "{{ agent.agent_id }}", JSON.stringify(arr)); }
+        function render(){
+            const arr = load();
+            listEl.innerHTML = '';
+            if (!arr.length) { listEl.innerHTML = '<div style="color:#9ca3af">Источники не добавлены</div>'; return; }
+            arr.forEach((s, idx)=>{
+                const div = document.createElement('div'); div.className = 'source-item';
+                div.innerHTML = `<div>
+                    <div style="font-weight:700">${s.title || s.uri || ('Файл ' + (idx+1))}</div>
+                    <div class="source-meta">${s.type || 'url'} • ${s.status || 'ready'} • ${s.last || ''}</div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <div class="progress-bar" title="Индексация"><div class="progress-fill" style="width:${s.progress||0}%"></div></div>
+                    <button class="btn-ghost" data-action="reindex" data-idx="${idx}">Reindex</button>
+                    <button class="btn-ghost" data-action="remove" data-idx="${idx}">Удалить</button>
+                </div>`;
+                listEl.appendChild(div);
+            });
+        }
+
+        function addSource(obj){
+            const arr = load();
+            arr.unshift(obj);
+            save(arr.slice(0,40));
+            render();
+        }
+
+        addBtn && addBtn.addEventListener('click', async (e)=>{
+            e.preventDefault();
+            const url = urlInput.value && urlInput.value.trim();
+            const file = fileInput.files && fileInput.files[0];
+            if (!url && !file) { showNotification('Укажите URL или загрузите файл'); return; }
+            if (url) {
+                addSource({ type: 'url', uri: url, title: url, status: 'pending', progress: 0, last: (new Date()).toLocaleString() });
+                urlInput.value = '';
+                showNotification('URL добавлен — начата локальная индексация (симуляция)');
+                // simulate progress
+                simulateIndex();
+            }
+            if (file) {
+                addSource({ type: 'file', uri: file.name, title: file.name, status: 'pending', progress: 0, last:(new Date()).toLocaleString() });
+                fileInput.value = '';
+                showNotification('Файл добавлен — начата локальная индексация (симуляция)');
+                simulateIndex();
+            }
+        });
+
+        listEl && listEl.addEventListener('click', (e)=>{
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const idx = Number(btn.dataset.idx);
+            const arr = load();
+            if (btn.dataset.action === 'reindex'){
+                arr[idx].status = 'pending'; arr[idx].progress = 0; save(arr); render(); simulateIndex();
+                showNotification('Переиндексация запущена (симуляция)');
+            } else if (btn.dataset.action === 'remove'){
+                if (!confirm('Удалить источник?')) return;
+                arr.splice(idx,1); save(arr); render(); showNotification('Источник удалён');
+            }
+        });
+
+        reindexBtn && reindexBtn.addEventListener('click', ()=> {
+            const arr = load();
+            arr.forEach(s => { s.status='pending'; s.progress=0; });
+            save(arr); render(); simulateIndex();
+            showNotification('Переиндексация всех источников (симуляция)');
+        });
+
+        exportBtn && exportBtn.addEventListener('click', ()=>{
+            const payload = { agent_id: "{{ agent.agent_id }}", sources: load() };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `knowledge-{{ agent.agent_id }}.json`; document.body.appendChild(a); a.click(); a.remove();
+            showNotification('Экспорт знаний (JSON)');
+        });
+
+        function simulateIndex(){
+            // increment progress for pending sources
+            const arr = load();
+            let changed = false;
+            arr.forEach((s, idx)=>{
+                if (s.status === 'pending') {
+                    s.progress = (s.progress || 0) + Math.round(10 + Math.random()*30);
+                    if (s.progress >= 100) { s.progress = 100; s.status = 'ready'; }
+                    changed = true;
+                }
+            });
+            if (changed) { save(arr); render(); setTimeout(simulateIndex, 600 + Math.random()*1000); }
+        }
+        render();
+    })();
+    </script>
 {% endblock %}

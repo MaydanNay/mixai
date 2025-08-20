@@ -1,0 +1,643 @@
+{% extends "business-base.html" %}
+
+{% block title %}
+    AI-агент {{ agent_name }} | MixNet
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/business/css/ai-settings.css">
+    <link rel="stylesheet" href="/business/css/connections.css">
+    <link rel="stylesheet" href="/business/css/tariff-description.css">
+    <style>
+        .right-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            margin-left: auto;
+        }
+        .right-icon img {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+        }
+        .delete-agent-form {
+            width: 100%;
+            max-width: 383px;
+            margin: 0;
+            padding: 0;
+            display: flex;
+        }
+        .delete-agent {
+            width: 100%;
+            max-width: 383px;
+            padding: 18px 20px;
+            background-color: #101010;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #953636; 
+            border: 2px solid #953636;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            justify-content: flex-start;
+            padding-left: 20px;
+            margin-bottom: 10px;
+        }
+        .delete-agent:hover{
+            border-color: #5a1e1e;
+            color: #5a1e1e;
+        }
+        .tariff-status .agent-status.active { color: #22c55e; }
+        .tariff-status .agent-status.inactive { color: #ef4444; }
+        .main-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: rgba(59,130,246,0.08);
+            color: #3b82f6;
+            font-weight: 700;
+            font-size: 12px;
+            vertical-align: middle;
+        }
+        .ai-settings h2 { line-height: 1.05; margin-bottom: 12px; }
+        .toggle-agent {
+            width: 100%;
+            max-width: 383px;
+            padding: 18px 20px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            text-align: left;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: background-color 0.2s ease, transform 0.15s ease, border-color 0.2s;
+        }
+        .toggle-agent.enable {
+            background-color: #16a34a;
+            color: #101010;
+            border: 2px solid #16a34a;
+        }
+        .toggle-agent.disable {
+            background-color: #101010;
+            color: #953636;
+            border: 2px solid #953636;
+        }
+        .toggle-agent .right-icon img {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+        }
+        /* Channels panel */
+        .channels-panel {
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 25px;    padding: 14px;
+            margin-bottom: 10px;
+            width: calc(100% - 0px);
+            box-sizing: border-box;
+            background-color: #1C1C1C;
+        }
+        .channels-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .channels-title {
+            font-weight: 700;
+            color: #cfcfcf;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .channels-actions { display:flex; align-items:center; gap:8px; }
+
+        /* Buttons used in panel */
+        .small-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            background: transparent;
+            color: #000000;
+            font-weight: 500;
+            cursor: pointer;
+            background-color: #cdcdcd;
+        }
+
+        .small-btn img {
+            width: 30px;
+            height: 30px;
+            margin-left: 7px;
+        }
+
+
+        .small-btn.primary {
+            background: #7fe8f4;
+            color: #0b0b0b;
+            border: none;
+        }
+        .small-btn.outline { background: transparent; }
+        .small-btn.neutral {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+
+        /* channels body */
+        .channels-body { min-height: 44px; display:flex; align-items:center; }
+        .channels-list { display:flex; gap:8px; flex-wrap:wrap; }
+        .channel-badge {
+            display:inline-flex;
+            align-items:center;
+            gap:8px;
+            padding:6px 10px;
+            border-radius: 12px;
+            background: rgba(11,18,32,0.9);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 13px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+
+        /* empty state */
+        .no-channels {
+            color: #6b7280;
+            font-weight: 600;
+            padding: 8px 0;
+        }
+
+        /* editor */
+        .channels-editor { margin-top:10px; border-top:1px dashed rgba(255,255,255,0.03); padding-top:12px; }
+        .channels-wrapper { display:flex; flex-direction:column; gap:8px; }
+        .channel-row { display:flex; gap:8px; align-items:center; }
+        .channel-row select.agent-channel-select {
+            padding:8px 10px;
+            border-radius:10px;
+            background:#0b0b0b;
+            color:#fff;
+            border:1px solid rgba(255,255,255,0.03);
+            min-width:220px;
+        }
+        .channel-row .remove-channel-btn {
+            background:transparent;
+            border: none;
+            color:#ff6b6b;
+            font-weight:700;
+            cursor:pointer;
+            font-size:16px;
+        }
+        .channels-editor-actions { 
+            margin-top: 10px; 
+            display: flex; 
+            gap: 8px; 
+            align-items: center; 
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="header">
+        <div class="header-title">Мои AI-агенты</div>
+        <div class="header-right">
+            <button class="notification-button" id="notification-button" onclick="window.location.href='/business/notifications'">
+                <img src="/common/images/notification.svg" alt="Уведомления" />
+            </button>
+            <button class="close-button" id="close-button" onclick="history.back()">
+                <img src="/common/images/close_button.svg" alt="Закрыть" />
+            </button>
+        </div>
+    </div>
+
+    <div class="ai-settings">
+        {% if agent.is_main %}
+            <span class="main-badge">Главный агент</span>
+        {% endif %}
+        <h2>{{ agent.agent_name }}</h2>
+
+        <div class="tariff-description">
+            <!-- <div class="tariff-field">
+                <div class="tariff-label">Имя</div>
+                <div class="tariff-value">{{ agent.agent_name }}</div>
+            </div> -->
+
+            {% if not agent.agent_role_key == "main" %}
+                <div class="tariff-field">
+                    <div class="tariff-label">Статус</div>
+                    <div class="tariff-status">
+                        <span id="agent-status" class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
+                            {% if agent.agent_active %}
+                                Активен
+                            {% else %}
+                                Неактивен
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div class="tariff-field">
+                    <div class="tariff-label">Тип</div>
+                    <div class="tariff-value">{{ agent.agent_role }}</div>
+                </div>
+            {% endif %}
+
+            <div class="tariff-field">
+                <div class="tariff-label">Стиль общения</div>
+                <div class="tariff-value">{{ agent.agent_style }}</div>
+            </div>
+        </div>
+
+        <!-- Каналы связи -->
+        {% if not agent.agent_role_key == "main" %}
+            <div id="agent-channels-panel" class="channels-panel">
+                <div class="channels-header">
+                    <div class="channels-title">Каналы связей</div>
+                    <div class="channels-actions">
+                        <button type="button" id="edit-channels-btn" class="small-btn">
+                            <span id="edit-channels-text">Изменить каналы</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="channels-display" class="channels-body">
+                    {% set channels = agent.agent_channels or [] %}
+                    {% if channels and channels | length > 0 %}
+                        <div class="channels-list">
+                            {% for ch in channels %}
+                                <span class="channel-badge" data-channel="{{ ch }}">
+                                    {% if ch == 'waba' %}
+                                        WABA
+                                    {% elif ch == 'whatsapp' %}
+                                        WhatsApp
+                                    {% elif ch == 'instagram' %}
+                                        Instagram
+                                    {% elif ch == 'telegram' %}
+                                        Telegram
+                                    {% else %}
+                                        {{ ch }}
+                                    {% endif %}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-channels">Ни один канал не указан</div>
+                    {% endif %}
+                </div>
+
+                <!-- Редактор каналов (скрыт по умолчанию) -->
+                <div id="channels-editor" class="channels-editor" style="display:none;">
+                    <div id="channels-wrapper" class="channels-wrapper"></div>
+
+                    <div class="channels-editor-actions">
+                        <button type="button" id="add-channel-btn" class="small-btn outline">Добавить канал</button>
+                        <button type="button" id="save-channels-btn" class="small-btn primary">Сохранить</button>
+                        <button type="button" id="cancel-channels-btn" class="small-btn neutral">Отмена</button>
+                    </div>
+
+                    <template id="channel-select-template">
+                        <div class="channel-row">
+                            <select name="agent_channel" class="agent-channel-select" required>
+                                <option value="instagram">Instagram</option>
+                                <option value="telegram">Telegram</option>
+                                <option value="whatsapp">WhatsApp</option>
+                                <option value="waba">WABA (WhatsApp Business)</option>
+                            </select>
+                            <button type="button" class="remove-channel-btn" title="Удалить">✕</button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="buttons">
+            <button class="edit-ai-button" onclick="location.href='/business/agent/knowledge'">
+                Знания
+                <span class="right-icon">
+                    <img src="/common/images/arrow.svg">
+                </span>
+            </button>
+            
+            {% if not agent.agent_role_key == "main" %}
+                {% if agent.agent_role_key == "salesperson" %}
+                    <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
+                        Воронка
+                        <span class="right-icon">
+                            <img src="/common/images/arrow.svg">
+                        </span>
+                    </button>
+
+                    <button class="edit-ai-button" onclick="location.href='/business/agent/scripts'">
+                        Скрипты-продаж
+                        <span class="right-icon">
+                            <img src="/common/images/arrow.svg">
+                        </span>
+                    </button>
+                {% endif %}
+
+                <button class="edit-ai-button" onclick="location.href='/business/agent/skills'">
+                    Умения
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+
+                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}&test=1'">
+                    Протестировать
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+            {% endif %}
+
+
+
+
+
+            {% if agent.agent_role_key == "main" %}
+                <button class="test-ai-button" onclick="location.href='/chat?agent_id={{ agent.agent_id }}'">
+                    Перейти в чат
+                    <span class="right-icon">
+                        <img src="/common/images/arrow.svg">
+                    </span>
+                </button>
+            {% endif %}
+
+            {% if not agent.agent_role_key == "main" %}
+                <button type="button" id="toggle-agent-btn" 
+                    class="toggle-agent {% if agent.agent_active %}disable{% else %}enable{% endif %}" 
+                        data-agent-id="{{ agent.agent_id }}"
+                        data-agent-name="{{ agent.agent_name | e }}">
+                    <span class="btn-text">
+                        {% if agent.agent_active %}
+                            Отключить AI-агента
+                        {% else %}
+                            Включить AI-агента
+                        {% endif %}
+                    </span>
+                    <span class="right-icon">
+                        {% if agent.agent_active %}
+                            <img src="/common/images/logout.svg" alt="logout">
+                        {% else %}
+                            <img src="/common/images/selected-account.svg" alt="selected">
+                        {% endif %}
+                    </span>
+                </button>
+
+                <form class="delete-agent-form" method="post" action="/business/agent/{{ agent.agent_id }}/delete"
+                    onsubmit="return confirm('Вы уверены, что хотите удалить AI-агента? Это действие будет необратимым.');">
+                    <button type="submit" class="delete-agent">
+                        Удалить AI-агента
+                        <span class="right-icon">
+                            <img src="/common/images/logout.svg">
+                        </span>
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="/business/js/openAuthPopup.js"></script>
+    <script>
+        (function(){
+            const agentId = "{{ agent.agent_id }}";
+            if (!agentId) return;
+            
+            const ALLOWED = ['waba', 'whatsapp', 'instagram', 'telegram'];
+            const editBtn = document.getElementById('edit-channels-btn');
+            const editor = document.getElementById('channels-editor');
+            const wrapper = document.getElementById('channels-wrapper');
+            const tmpl = document.getElementById('channel-select-template');
+            const addBtn = document.getElementById('add-channel-btn');
+            const saveBtn = document.getElementById('save-channels-btn');
+            const cancelBtn = document.getElementById('cancel-channels-btn');
+            const display = document.getElementById('channels-display');
+
+            function createRow(value){
+                const node = tmpl.content.cloneNode(true);
+                const row = node.querySelector('.channel-row');
+                const sel = row.querySelector('select.agent-channel-select');
+                if (value) sel.value = value;
+                const rem = row.querySelector('.remove-channel-btn');
+                rem.addEventListener('click', () => row.remove());
+                wrapper.appendChild(row);
+                return row;
+            }
+
+            function openEditor(){
+                wrapper.innerHTML = '';
+                const badges = Array.from(display.querySelectorAll('.channel-badge'));
+                if (badges.length > 0) {
+                    badges.forEach(b => createRow(b.dataset.channel));
+                } else {
+                    createRow();
+                }
+                editor.style.display = 'block';
+                editBtn.disabled = true;
+            }
+
+            function closeEditor(){
+                editor.style.display = 'none';
+                editBtn.disabled = false;
+            }
+
+            editBtn && editBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                openEditor();
+            });
+
+            addBtn && addBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                createRow();
+            });
+
+            cancelBtn && cancelBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                closeEditor();
+            });
+
+            saveBtn && saveBtn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                saveBtn.disabled = true;
+                
+                // собираем значения
+                const selects = Array.from(wrapper.querySelectorAll('select.agent-channel-select'));
+                let vals = selects.map(s => s.value).filter(Boolean).map(v => v.toLowerCase());
+                
+                // убираем дубли в сохранении (сохраняем порядок)
+                const seen = new Set();
+                vals = vals.filter(v => { if (seen.has(v)) return false; seen.add(v); return true; });
+                
+                // валидация
+                for (const v of vals) {
+                    if (!ALLOWED.includes(v)) {
+                        showNotification('Недопустимый канал: ' + v);
+                        saveBtn.disabled = false;
+                        return;
+                    }
+                }
+
+                try {
+                    const resp = await fetch('/business/agent/' + agentId + '/channels', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({channels: vals})
+                    });
+                    const data = await resp.json();
+                    if (resp.ok && data.ok) {
+                        // обновляем отображение badges
+                        if (data.agent_channels && data.agent_channels.length > 0) {
+                            const mapLabel = {
+                                'waba': 'WABA',
+                                'whatsapp': 'WhatsApp',
+                                'instagram': 'Instagram',
+                                'telegram': 'Telegram'
+                            };
+                            const container = document.createElement('div');
+                            container.className = 'channels-list';
+                            container.style.display = 'flex';
+                            container.style.gap = '8px';
+                            container.style.flexWrap = 'wrap';
+                            data.agent_channels.forEach(ch => {
+                                const span = document.createElement('span');
+                                span.className = 'channel-badge';
+                                span.dataset.channel = ch;
+                                span.style.cssText = 'padding:6px 10px;border-radius:12px;background:#0b1220;color:#fff;font-weight:600;font-size:13px;';
+                                span.textContent = mapLabel[ch] || ch;
+                                container.appendChild(span);
+                            });
+                            display.innerHTML = '';
+                            display.appendChild(container);
+                        } else {
+                            display.innerHTML = '<div class="no-channels">Не настроено</div>';
+                        }
+                        closeEditor();
+                    } else {
+                        console.error('Ошибка сохранения', data);
+                        showNotification('Не удалось сохранить каналы. Попробуйте ещё раз.');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showNotification('Ошибка сети при сохранении каналов');
+                } finally {
+                    saveBtn.disabled = false;
+                }
+            });
+        })();
+    </script>
+    <script>
+        (function(){
+            const btn = document.getElementById('toggle-agent-btn');
+            const statusEl = document.getElementById('agent-status');
+            if (!btn) return;
+
+            // защита от двойной инициализации
+            if (btn.dataset.toggleInitialized === '1') return;
+            btn.dataset.toggleInitialized = '1';
+
+            const agentName = btn ? btn.dataset.agentName : 'агент';
+
+            async function doToggle(e){
+                e?.preventDefault?.();
+
+                if (btn.disabled) return;
+                btn.disabled = true;
+
+                const id = btn.dataset.agentId;
+                if (!id) {
+                    btn.disabled = false;
+                    return;
+                }
+
+                // собираем текущие каналы - только для текста нотификации
+                const channelsDisplay = document.getElementById('channels-display');
+                let channels = [];
+                if (channelsDisplay) {
+                    const badges = Array.from(channelsDisplay.querySelectorAll('.channel-badge'));
+                    channels = badges.map(b => b.dataset.channel).filter(Boolean);
+                }
+                const mapLabel = { 
+                    'waba': 'WABA', 
+                    'whatsapp': 'WhatsApp',
+                    'instagram': 'Instagram',
+                    'telegram': 'Telegram' 
+                };
+                const channelsLabels = channels.length ? channels.map(c => mapLabel[c] || c).join(', ') : 'не настроено';
+
+                try {
+                    const resp = await fetch('/business/agent/' + encodeURIComponent(id) + '/toggle_active', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    let data = null;
+                    try {
+                        data = await resp.json();
+                    } catch (errJson) {
+                        console.warn('toggle-agent: failed to parse JSON response', errJson);
+                    }
+
+                    if (!resp.ok) {
+                        showNotification('Не удалось переключить состояние агента (серверная ошибка).');
+                        return;
+                    }
+
+                    if (data && data.ok) {
+                        const active = !!data.agent_active;
+
+                        if (statusEl) {
+                            statusEl.classList.toggle('active', active);
+                            statusEl.classList.toggle('inactive', !active);
+                            statusEl.textContent = active ? 'Активен' : 'Неактивен';
+                        }
+
+                        // обновляем кнопку визуально
+                        btn.classList.toggle('disable', active);
+                        btn.classList.toggle('enable', !active);
+
+                        const textSpan = btn.querySelector('.btn-text');
+                        if (textSpan) {
+                            textSpan.textContent = active ? 'Отключить AI-агента' : 'Включить AI-агента';
+                        }
+
+                        // обновляем иконку справа
+                        const rightIcon = btn.querySelector('.right-icon');
+                        if (rightIcon) {
+                            rightIcon.innerHTML = active
+                                ? '<img src="/common/images/logout.svg" alt="logout">'
+                                : '<img src="/common/images/selected-account.svg" alt="selected">';
+                        }
+                        const verb = active ? 'включён' : 'отключён';
+                        showNotification(`Агент «${agentName}» ${verb} для чатов на: ${channelsLabels}`);
+                    } else {
+                        console.error('toggle-agent: unexpected response', data);
+                        showNotification('Не удалось переключить состояние агента (неожиданный ответ).');
+                    }
+                } catch (err) {
+                    console.error('toggle-agent: network or code error', err);
+                    showNotification('Ошибка сети при переключении агента');
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+            btn.addEventListener('click', doToggle);
+            window.toggleAgentForDebug = () => doToggle();
+        })();
+    </script>
+{% endblock %}
