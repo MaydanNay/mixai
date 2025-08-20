@@ -46,6 +46,30 @@
         {% endif %}
         <h2>{{ agent.agent_name }}</h2>
 
+        <div class="tariff-description">
+            {% if not agent.agent_role_key == "main" %}
+                <div class="tariff-field">
+                    <div class="tariff-label">Статус</div>
+                    <div class="tariff-status">
+                        <span id="agent-status" class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
+                            {% if agent.agent_active %}Активен{% else %}Неактивен{% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div class="tariff-field">
+                    <div class="tariff-label">Тип</div>
+                    <div class="tariff-value">{{ agent.agent_role }}</div>
+                </div>
+            {% endif %}
+
+            <div class="tariff-field">
+                <div class="tariff-label">Стиль общения</div>
+                <div class="tariff-value">{{ agent.agent_style }}</div>
+            </div>
+
+            <button id="edit-agent-btn" class="small-action" onclick="location.href='/business/agent/edit?agent_id={{ agent.agent_id }}'">Редактировать</button>
+        </div>
+
         <!-- Actions top -->
         <div class="actions-top">
             <select id="versions-select" class="versions-select">
@@ -55,14 +79,12 @@
             <span class="snapshot-note" id="snapshots-count"></span>
 
             <button id="quick-test-open-btn" class="small-action primary">Протестировать (Quick test)</button>
-            <!-- Кнопка "Клонировать" удалена -->
+            
             <button id="export-agent-btn" class="small-action">Экспорт JSON</button>
             <label class="small-action" style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
                 Импорт
                 <input id="import-file-input" type="file" accept="application/json" style="display:none" />
             </label>
-
-            <button id="edit-agent-btn" class="small-action" onclick="location.href='/business/agent/edit?agent_id={{ agent.agent_id }}'">Редактировать</button>
 
             <button id="compare-versions-btn" class="small-action">Сравнить версии</button>
         </div>
@@ -99,28 +121,6 @@
         <div class="last-activity" id="last-activity-line">
             <!-- populated by JS -->
             Последняя активность: <span id="last-activity-text">—</span> • <span id="requests-today-inline">—</span> запросов сегодня • <span id="conv-inline">—</span> % конверсия
-        </div>
-
-        <div class="tariff-description">
-            {% if not agent.agent_role_key == "main" %}
-                <div class="tariff-field">
-                    <div class="tariff-label">Статус</div>
-                    <div class="tariff-status">
-                        <span id="agent-status" class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
-                            {% if agent.agent_active %}Активен{% else %}Неактивен{% endif %}
-                        </span>
-                    </div>
-                </div>
-                <div class="tariff-field">
-                    <div class="tariff-label">Тип</div>
-                    <div class="tariff-value">{{ agent.agent_role }}</div>
-                </div>
-            {% endif %}
-
-            <div class="tariff-field">
-                <div class="tariff-label">Стиль общения</div>
-                <div class="tariff-value">{{ agent.agent_style }}</div>
-            </div>
         </div>
 
         <!-- Каналы связи -->
