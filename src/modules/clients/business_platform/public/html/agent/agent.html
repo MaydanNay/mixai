@@ -327,10 +327,11 @@
         const AGENT_ID = "{{ agent.agent_id }}";
         const AGENT_NAME = "{{ agent.agent_name | e }}";
         const SNAPSHOT_KEY = 'agent_snapshots_' + AGENT_ID;
-        const AGENT_AVG_LATENCY = {{ agent.avg_latency | default('null') }};
-        const AGENT_CONV_RATE = {{ agent.conv_rate | default('null') }};
-        const AGENT_CSAT = {{ agent.csat | default('null') }};
-        const AGENT_LAST_ACTIVITY = {{ (agent.last_activity | tojson) | default('null') }};
+
+        const AGENT_AVG_LATENCY = {{ agent.avg_latency | default(None) | tojson }};
+        const AGENT_CONV_RATE = {{ agent.conv_rate | default(None) | tojson }};
+        const AGENT_CSAT = {{ agent.csat | default(None) | tojson }};
+        const AGENT_LAST_ACTIVITY = {{ agent.last_activity | default(None) | tojson }};
     </script>
 
     <script src="/business/js/agent/agentUtils.js"></script>
