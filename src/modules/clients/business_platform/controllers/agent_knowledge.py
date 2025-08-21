@@ -26,7 +26,6 @@ ROLE_LABELS = {
     "main": "Главный AI-агент",
     "consultant": "AI-консультант",
     "salesperson": "AI-продавец",
-    "marketer": "AI-маркетолог",
     "recruiter": "AI-рекрутер",
 }
 

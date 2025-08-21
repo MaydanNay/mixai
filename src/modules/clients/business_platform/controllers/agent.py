@@ -17,7 +17,6 @@ ROLE_LABELS = {
     "main": "Главный AI-агент",
     "consultant": "AI-консультант",
     "salesperson": "AI-продавец",
-    "marketer": "AI-маркетолог",
     "recruiter": "AI-рекрутер",
 }
 
@@ -297,6 +296,128 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
         return templates.TemplateResponse("agent/agent.html", {"request": request, "agent": agent_row})
     
+
+    @business_router.get("/business/agent/{agent_id}/edit", response_class=HTMLResponse)
+    async def get_agent_edit(request: Request, agent_id: UUID, current_user: dict = Depends(get_current_entity)):
+        """Опциональная страница редактирования агента (если нужно)"""
+        if not current_user:
+            request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
+            return RedirectResponse(url="/business/login", status_code=303)
+
+        agent_id = str(agent_id)
+        business_id = str(current_user.get("business_id"))
+
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT agent_id, agent_name, agent_style, agent_role, agent_role_key, agent_active, agent_channels
+                FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_id = $2
+                LIMIT 1
+            """, params=(business_id, agent_id), fetch=True)
+        except Exception as e:
+            logging.error("Ошибка получения агента для редактирования: %s", e, exc_info=True)
+            request.session["error"] = "Ошибка получения данных"
+            return RedirectResponse(url=f"/business/agent/{agent_id}", status_code=303)
+
+        if not rows:
+            request.session["error"] = "Агент не найден"
+            return RedirectResponse(url="/business/agents", status_code=303)
+
+        agent_row = dict(rows[0])
+        try:
+            ch = agent_row.get("agent_channels") or []
+            if isinstance(ch, str):
+                ch = json.loads(ch)
+            if not isinstance(ch, (list, tuple)):
+                ch = []
+        except Exception:
+            ch = []
+        agent_row["agent_channels"] = ch
+        agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role_key"), agent_row.get("agent_role"))
+
+        return templates.TemplateResponse("agent/agent-edit.html", {"request": request, "agent": agent_row})
+
+
+    @business_router.post("/business/agent/{agent_id}/edit", response_class=JSONResponse)
+    async def post_agent_edit(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
+        """AJAX: сохранить изменения агента (имя, роль, стиль)"""
+        if not current_user:
+            return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+
+        business_id = str(current_user.get("business_id"))
+        agent_id = str(agent_id)
+
+        # принять JSON или form
+        try:
+            payload = await request.json()
+        except Exception:
+            form = await request.form()
+            payload = dict(form)
+
+        agent_name = (payload.get("agent_name") or "").strip()
+        agent_role_key = (payload.get("agent_role_key") or "").strip()
+        agent_style = (payload.get("agent_style") or "").strip()
+
+        if not agent_name:
+            return JSONResponse({"ok": False, "error": "agent_name_required"}, status_code=400)
+
+        # Ограничим возможность выставлять main только владельцу (mxr)
+        if agent_role_key == "main" and not bool(current_user.get("mxr")):
+            return JSONResponse({"ok": False, "error": "forbidden_role_change"}, status_code=403)
+
+        # Подготовка лейбла
+        agent_role_label = ROLE_LABELS.get(agent_role_key, agent_role_key)
+
+        try:
+            now = datetime.datetime.now(datetime.timezone.utc)
+            await db_conn.execute_query("""
+                UPDATE bots.agent_configs
+                    SET agent_name = $3,
+                        agent_role_key = $4,
+                        agent_role = $5,
+                        agent_style = $6,
+                        updated_at = $7
+                WHERE business_id = $1 AND agent_id = $2
+            """, params=(business_id, agent_id, agent_name, agent_role_key, agent_role_label, agent_style, now), fetch=False)
+        except Exception as e:
+            logging.exception("Не удалось обновить агента %s для бизнеса %s", agent_id, business_id)
+            return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
+
+        # Если роль стала main и пользователь имеет право — пометить остальные is_main=False и is_main=True у этого
+        if agent_role_key == "main" and bool(current_user.get("mxr")):
+            try:
+                await db_conn.execute_query("""
+                    UPDATE bots.agent_configs 
+                        SET is_main = FALSE 
+                    WHERE business_id = $1 AND agent_id <> $2
+                """, params=(business_id, agent_id), fetch=False)
+                await db_conn.execute_query("""
+                    UPDATE bots.agent_configs 
+                        SET is_main = TRUE 
+                    WHERE business_id = $1 AND agent_id = $2
+                """, params=(business_id, agent_id), fetch=False)
+                await db_conn.execute_query("""
+                    UPDATE role.businesses 
+                        SET agent_id = $2, agent_name = $3 
+                    WHERE business_id = $1
+                """, params=(business_id, agent_id, agent_name), fetch=False)
+            except Exception:
+                logging.exception("Не удалось пометить агента как главный после изменения роли")
+
+        try:
+            # Вернем актуальные данные в ответе
+            rows = await db_conn.execute_query("""
+                SELECT agent_id, agent_name, agent_style, agent_role, agent_role_key
+                FROM bots.agent_configs
+                WHERE business_id = $1 AND agent_id = $2
+                LIMIT 1
+            """, params=(business_id, agent_id), fetch=True)
+            agent_row = dict(rows[0]) if rows else {}
+        except Exception:
+            agent_row = {"agent_id": agent_id, "agent_name": agent_name, "agent_style": agent_style, "agent_role": agent_role_label, "agent_role_key": agent_role_key}
+
+        return JSONResponse({"ok": True, "agent": agent_row})
+
 
     @business_router.post("/business/agent/{agent_id}/channels", response_class=JSONResponse)
     async def update_agent_channels(agent_id: str, request: Request, current_user: dict = Depends(get_current_entity)):
