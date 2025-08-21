@@ -120,7 +120,7 @@ def serialize_record(rec):
 def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent/knowledge", response_class=HTMLResponse)
     async def get_agent_knowledge(request: Request, current_user: dict = Depends(get_current_entity)):
-        """Знания AI-агента — отдаём шаблон + agent_id для JS"""
+        """Знания AI-агента - отдаём шаблон + agent_id для JS"""
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
@@ -294,7 +294,7 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.post("/business/agent/{agent_id}/knowledge/reindex", response_class=JSONResponse)
     async def knowledge_reindex(agent_id: UUID, request: Request, current_user: dict = Depends(get_current_entity)):
         """Запуск переиндексации: body { source_id: <id> } или { all: true }.
-        В этой реализации мы просто ставим status='pending', progress=0 — worker должен подобрать задания.
+        В этой реализации мы просто ставим status='pending', progress=0 - worker должен подобрать задания.
         """
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
@@ -560,7 +560,7 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         # return FileResponse(saved_path, filename=rec.get("title") or os.path.basename(saved_path))
 
         def _content_disposition_inline(fname: str) -> str:
-            # если filename ascii — простая форма, иначе RFC5987
+            # если filename ascii - простая форма, иначе RFC5987
             try:
                 fname.encode('ascii')
                 return f'inline; filename="{fname}"'
@@ -623,7 +623,7 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
                 if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved:
                     return PlainTextResponse("Preview not available", status_code=400)
             except Exception:
-                # если не получилось распарсить IP — запрещаем
+                # если не получилось распарсить IP - запрещаем
                 return PlainTextResponse("Preview not available", status_code=400)
 
         # безопасный запрос с таймаутом и лимитом

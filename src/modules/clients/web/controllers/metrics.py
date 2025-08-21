@@ -2,7 +2,7 @@ import logging
 from fastapi import APIRouter, Response
 from prometheus_client import Counter, Gauge, generate_latest, REGISTRY, CONTENT_TYPE_LATEST
 
-# Метрики (дефолтный REGISTRY — подходит для single-process)
+# Метрики (дефолтный REGISTRY - подходит для single-process)
 MSG_PROCESSED = Counter("bot_messages_processed_total", "Messages processed by user workers")
 QUEUES_ACTIVE = Gauge("bot_active_queues", "Number of active user queues")
 MSG_DROPPED = Counter("bot_messages_dropped_total", "Messages dropped due to full queues")

@@ -97,7 +97,7 @@ def normalize_attachments(raw_atts):
     atts = []
     for att in raw_atts or []:
         try:
-            # строка — URL
+            # строка - URL
             if isinstance(att, str):
                 url = att
                 name = _basename_without_uuid(os.path.basename(url))
@@ -120,7 +120,7 @@ def normalize_attachments(raw_atts):
                 atts.append({"type": typ, "url": url, "name": name})
                 continue
 
-            # неизвестный формат — логируем как предупреждение (но не ломаем)
+            # неизвестный формат - логируем как предупреждение (но не ломаем)
             logging.warning("Unknown attachment format in history (skipped): %r", att)
         except Exception as e:
             logging.exception("Error normalizing attachment %r: %s", att, e)
@@ -135,7 +135,7 @@ def _normalize_raw_message(raw):
     if raw is None:
         return {"content": "", "attachments": []}
 
-    # если это строка — попробуем парсить как JSON, иначе возьмём как текст
+    # если это строка - попробуем парсить как JSON, иначе возьмём как текст
     if isinstance(raw, str):
         try:
             parsed = json.loads(raw)

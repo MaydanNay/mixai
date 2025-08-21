@@ -83,7 +83,7 @@ async def a(business_id, agent_id):
     else:
         main_agent_id = None
 
-    # Если нет помеченного main, но в current_user передан agent_id — используем его как запасной вариант,
+    # Если нет помеченного main, но в current_user передан agent_id - используем его как запасной вариант,
     # только если он действительно присутствует в agent_configs (для страховки).
     if not main_agent_id and agent_id:
         try:
@@ -142,7 +142,7 @@ async def a(business_id, agent_id):
                     return {"content": r, "attachments": []}
             return {"content": str(r), "attachments": []}
        
-        # Нормализуем raw_msg в структуру (dict/list/str) — используем существующую функцию
+        # Нормализуем raw_msg в структуру (dict/list/str) - используем существующую функцию
         msg = _parse_raw_message(raw_msg)
 
         # Функция: определяет "пустой подобный" элемент (NULL, пустой список/словарь, пустая строка, JSON '[]'/'{}')

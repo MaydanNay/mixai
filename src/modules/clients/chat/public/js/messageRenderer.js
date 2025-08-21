@@ -192,7 +192,7 @@ export function appendMessage(message, role, created_at = null) {
                     // fileName.textContent = attachment.url.split('/').pop();
                     // fileName.style.color = "#fff";
 
-                    // Выбираем иконку по расширению — используем сначала имя файла если есть
+                    // Выбираем иконку по расширению - используем сначала имя файла если есть
                     const nameForExt = attachment.name || attachment.url || '';
                     const ext = (nameForExt.split('.').pop() || '').toLowerCase().split('?')[0];
                     const icon = document.createElement("img");
@@ -201,7 +201,7 @@ export function appendMessage(message, role, created_at = null) {
                     icon.style.height = "30px";
                     icon.style.marginRight = "10px";
 
-                    // Название файла — используем attachment.name если он есть
+                    // Название файла - используем attachment.name если он есть
                     const fileName = document.createElement("span");
                     fileName.textContent = attachment.name || (attachment.url || '').split('/').pop();
                     fileName.style.color = "#fff";

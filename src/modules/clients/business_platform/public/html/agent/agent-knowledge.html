@@ -467,14 +467,14 @@
                                 try {
                                     const data = await fetchJSON(apiBase + '/view?source_id=' + encodeURIComponent(source_id), { method: 'GET', credentials:'same-origin' });
                                     if (data && data.ok) {
-                                        // если вернулся текст — показать и выйти
+                                        // если вернулся текст - показать и выйти
                                         if (data.type === 'text') {
                                             viewerTitle.textContent = data.title || 'Источник';
                                             viewerBody.innerHTML = `<pre>${escapeHtml(data.content || '')}</pre>`;
                                             return;
                                         }
 
-                                        // если файл — показать iframe или ссылку
+                                        // если файл - показать iframe или ссылку
                                         if (data.type === 'file' && data.file_url) {
                                             viewerTitle.textContent = data.title || 'Файл';
                                             viewerDownload = setupDownloadLink(data.file_url, data.filename || data.title || 'file');

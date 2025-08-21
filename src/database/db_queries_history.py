@@ -62,7 +62,7 @@ def _basename_without_uuid(stored_filename: str) -> str:
 
 async def _ensure_attachments_have_names(atts: list) -> list:
     """Приводим все attachments к объектам {url, name, type}.
-    Если name отсутствует — используем basename(url) (и убираем uuid_ префикс, если есть).
+    Если name отсутствует - используем basename(url) (и убираем uuid_ префикс, если есть).
     """
     out = []
     for att in atts or []:

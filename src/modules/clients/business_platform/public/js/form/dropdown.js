@@ -45,7 +45,7 @@
     // ---- Инициализация: поддерживаем три варианта начального состояния ----
     // 1) Есть machineTarget.value (сервер/JS уже положил machine) -> используем его, покажем label
     // 2) hidden.value совпадает с data-value (значит в hidden хранится machine) -> скопируем в machineTarget и положим clean в hidden
-    // 3) hidden.value — читабельная метка -> показываем её
+    // 3) hidden.value - читабельная метка -> показываем её
     (function tryInit() {
       const listItems = Array.from(list.querySelectorAll('li'));
       // case 1
@@ -65,7 +65,7 @@
         const hv = hidden.value.trim();
         const foundByMachine = list.querySelector(`li[data-value="${hv}"]`);
         if (foundByMachine) {
-          // hidden содержит machine — переместим machine в machineTarget (если есть) и положим clean в hidden
+          // hidden содержит machine - переместим machine в machineTarget (если есть) и положим clean в hidden
           if (machineTarget) machineTarget.value = hv;
           hidden.value = cleanLabel(foundByMachine.textContent.trim());
           btnText && (btnText.textContent = foundByMachine.textContent.trim());

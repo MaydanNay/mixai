@@ -159,7 +159,7 @@ async def process_insta_event(data: dict[str, Any]):
                         thread_id = thread_id
                     )
                     if not bot_handler:
-                        logging.info("No active agent for business=%s channel=%s — abort", business_id, service)
+                        logging.info("No active agent for business=%s channel=%s - abort", business_id, service)
                         continue
 
                     try:

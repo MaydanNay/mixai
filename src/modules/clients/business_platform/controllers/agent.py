@@ -214,7 +214,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 except Exception:
                     a2['agent_channels'] = []
             else:
-                # если это уже list/tuple — привести к list
+                # если это уже list/tuple - привести к list
                 a2['agent_channels'] = list(ch)
 
             mapped.append(a2)
@@ -257,7 +257,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     @business_router.get("/business/agent/skills", response_class=HTMLResponse)
     async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
         """Страница управления умениями.
-        Поддерживает вызов без явного agent_id — в этом случае берём текущий agent_id из current_user
+        Поддерживает вызов без явного agent_id - в этом случае берём текущий agent_id из current_user
         или первый available agent для бизнеса.
         """
         if not current_user or not current_user.get("business_id"):
@@ -282,7 +282,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             except Exception:
                 agent_id = None
 
-        # Если всё ещё нет agent_id — пытаемся взять любой первый агент из bots.agent_configs
+        # Если всё ещё нет agent_id - пытаемся взять любой первый агент из bots.agent_configs
         if not agent_id:
             try:
                 rows = await db_conn.execute_query("""
@@ -310,10 +310,10 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                         "request": request, "agent": agent_row, "current_user": current_user
                     })
             except Exception:
-                # если чтение сломалось — логируем, но всё равно рендерим страницу с ошибкой
+                # если чтение сломалось - логируем, но всё равно рендерим страницу с ошибкой
                 logging.exception("Не удалось получить первый agent для business %s", business_id)
 
-        # Если есть agent_id — получим данные агента через вашу вспомогательную функцию
+        # Если есть agent_id - получим данные агента через вашу вспомогательную функцию
         if agent_id:
             agent_row = await _ensure_agent_belongs_to_business(business_id, str(agent_id))
             if not agent_row:
@@ -326,8 +326,8 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 "request": request, "agent": agent_row, "current_user": current_user
             })
 
-        # Если до сих пор не удалось получить agent — покажем страницу с понятным сообщением (без agent)
-        request.session["error"] = "У вас нет настроенных AI-агентов — создайте сначала агента"
+        # Если до сих пор не удалось получить agent - покажем страницу с понятным сообщением (без agent)
+        request.session["error"] = "У вас нет настроенных AI-агентов - создайте сначала агента"
         return RedirectResponse(url="/business/agents", status_code=303)
 
     @business_router.get("/business/agent/{agent_id}", response_class=HTMLResponse)
@@ -445,7 +445,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             request.session["error"] = "Агент не найден или не принадлежит вашему бизнесу"
             return RedirectResponse(url="/business/agents", status_code=303)
 
-        # Передаём agent в шаблон — frontend использует agent.agent_id в JS
+        # Передаём agent в шаблон - frontend использует agent.agent_id в JS
         return templates.TemplateResponse("agent/agent-skills.html", {
             "request": request, "agent": agent_row, "current_user": current_user
         })
@@ -488,7 +488,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     async def post_agent_skills_api(agent_id: UUID, payload: dict = Body(...), current_user: dict = Depends(get_current_entity)):
         """
         Сохраняет skills/draft.
-        Ожидаемый payload: { "skills": [...], "draft": {...} } — оба поля опциональны.
+        Ожидаемый payload: { "skills": [...], "draft": {...} } - оба поля опциональны.
         Делает UPSERT по (business_id, agent_id).
         """
         if not current_user or not current_user.get("business_id"):
