@@ -436,7 +436,12 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
                 meta = {"raw": meta}
 
         saved_path = meta.get("saved_path") or rec.get("uri")
-        if not saved_path or not os.path.exists(saved_path):
+        logging.info("knowledge_file request: agent=%s source=%s saved_path=%s uri=%s", agent_id, source_id, saved_path, rec.get("uri"))
+        if not saved_path:
+            logging.warning("knowledge_file: no saved_path for %s/%s", agent_id, source_id)
+            raise HTTPException(status_code=404)
+        if not os.path.exists(saved_path):
+            logging.warning("knowledge_file: file not found on disk: %s (agent=%s source=%s)", saved_path, agent_id, source_id)
             raise HTTPException(status_code=404)
 
         return FileResponse(saved_path, filename=rec.get("title") or os.path.basename(saved_path))
