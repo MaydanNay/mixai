@@ -18,6 +18,23 @@ CREATE_agent_knowledge_INDEX = """
     CREATE INDEX IF NOT EXISTS agent_knowledge_business_agent_idx
         ON bots.agent_knowledge (business_id, agent_id);
 """
+CREATE_agent_skills_TABLE = """
+    CREATE TABLE IF NOT EXISTS bots.agent_skills (
+        business_id UUID NOT NULL,
+        agent_id UUID NOT NULL,
+        skills jsonb NOT NULL DEFAULT '[]'::jsonb,    -- сохранённые умения
+        draft jsonb NULL,                              -- локальный черновик / промежуточное состояние
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (business_id, agent_id)
+    );
+"""
+CREATE_agent_skills_agent_id_INDEX = """
+    CREATE INDEX IF NOT EXISTS idx_agent_skills_agent_id ON bots.agent_skills (agent_id);
+"""
+CREATE_agent_skills_business_id_INDEX = """
+    CREATE INDEX IF NOT EXISTS idx_agent_skills_business_id ON bots.agent_skills (business_id);
+"""
 
 
 CREATE_agent_instructions_TABLE = '''
@@ -271,6 +288,10 @@ async def setup_tables_bots(db_conn):
     """
     await db_conn.execute_query(CREATE_agent_knowledge_TABLE)
     await db_conn.execute_query(CREATE_agent_knowledge_INDEX)
+
+    await db_conn.execute_query(CREATE_agent_skills_TABLE)
+    await db_conn.execute_query(CREATE_agent_skills_agent_id_INDEX)
+    await db_conn.execute_query(CREATE_agent_skills_business_id_INDEX)
 
     # 1) Триггер-функции можно создать раньше, но триггер на таблицу создаём после таблицы.
     await db_conn.execute_query(DROP_update_agent_instructions_updated_at_FUNCTION)
