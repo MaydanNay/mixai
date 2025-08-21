@@ -245,6 +245,37 @@
     let currentBlock = 'file';
     let currentFileMode = 'upload';
 
+    function setupOpenLink(url) {
+        const existing = document.getElementById('open-file-link');
+        if (existing) {
+            existing.href = url;
+            existing.style.display = '';
+            return existing;
+        }
+        // создаём <a> и вставляем перед кнопкой загрузки (viewer-download)
+        const vd = document.getElementById('viewer-download');
+        const a = document.createElement('a');
+        a.id = 'open-file-link';
+        a.className = 'btn-ghost';
+        a.textContent = 'Открыть';
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.style.marginRight = '8px';
+        if (vd && vd.parentNode) {
+            vd.parentNode.insertBefore(a, vd);
+        } else {
+            // fallback: вставим в начало viewer-body
+            const vb = document.getElementById('viewer-body');
+            if (vb) vb.prepend(a);
+        }
+        return a;
+    }
+    function hideOpenLink(){
+        const el = document.getElementById('open-file-link');
+        if (el) el.style.display = 'none';
+    }
+
     async function fetchJSON(path, opts){
         try {
             const r = await fetch(path, opts);
@@ -399,6 +430,7 @@
         viewerTitle.textContent = 'Просмотр источника';
         viewerDownload.href = '#';
         viewerDownload.style.display = 'none';
+        hideOpenLink();
     }
     viewerClose && viewerClose.addEventListener('click', closeViewer);
     viewerBackdrop && viewerBackdrop.addEventListener('click', (e)=>{ if (e.target === viewerBackdrop) closeViewer(); });
@@ -549,13 +581,18 @@
                 const data = await fetchJSON(apiBase + '/view?source_id=' + encodeURIComponent(id), { method: 'GET', credentials:'same-origin' });
                 if (!data.ok) throw new Error('no data');
                 viewerTitle.textContent = data.title || 'Источник';
+
                 if (data.type === 'text'){
                     viewerBody.innerHTML = `<pre>${escapeHtml(data.content || '')}</pre>`;
                     if (data.file_url) {
+                        // кнопка скачать уже настраивается setupDownloadLink
                         setupDownloadLink(data.file_url, data.filename || data.title || 'file');
+                        setupOpenLink(data.file_url);
                     } else {
+                        // прячем элементы
+                        hideOpenLink();
                         const vd = document.getElementById('viewer-download');
-                        if (vd) { vd.style.display = 'none'; vd.removeAttribute('href'); }
+                        if (vd) vd.style.display = 'none';
                     }
                     return;
                 }
@@ -597,6 +634,7 @@
                     });
                     return;
                 }
+
                 if (data.type === 'file'){
                     if (data.file_url){
                         viewerBody.innerHTML = `
@@ -608,6 +646,7 @@
                             <div id="file-preview-container"></div>
                         `;
                         viewerDownload = setupDownloadLink(data.file_url, data.filename || data.title || 'file');
+                        setupOpenLink(data.file_url);
 
                         document.getElementById('preview-file-btn').addEventListener('click', async (ev)=>{
                             const btn = ev.currentTarget;
@@ -619,7 +658,10 @@
                                 if (!fileUrl) throw new Error('no file url');
                                 let ctype = '';
                                 try {
-                                    const head = await fetch(fileUrl, { method: 'HEAD', credentials: 'same-origin' });
+                                    const head = await fetch(fileUrl, { 
+                                        method: 'HEAD', 
+                                        credentials: 'same-origin' 
+                                    });
                                     if (head && head.ok) ctype = head.headers.get('content-type') || '';
                                 } catch(e) {}
                                 if (ctype.includes('application/pdf') || ctype.includes('text/html') || ctype.includes('text/plain') || fileUrl.toLowerCase().endsWith('.pdf')) {
@@ -636,6 +678,7 @@
                         });
                     } else {
                         viewerBody.innerHTML = `<div style="color:#9ca3af">Файл недоступен для предпросмотра</div>`;
+                        hideOpenLink();
                     }
                     return;
                 }
