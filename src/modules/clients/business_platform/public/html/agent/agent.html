@@ -614,7 +614,7 @@ background: linear-gradient(180deg,#0b0b0b 0%, #070708 100%);
         const AGENT_ID = "{{ agent.agent_id }}";
         const AGENT_NAME = "{{ agent.agent_name | e }}";
         const AGENT_ROLE_KEY = "{{ agent.agent_role_key | e }}";
-        const AGENT_STYLE_VAL = "{{ agent.agent_style | e }}";
+        const AGENT_STYLE_VAL = "{{ agent.agent_style_key | e }}";
 
         const SNAPSHOT_KEY = 'agent_snapshots_' + AGENT_ID;
         const AGENT_AVG_LATENCY = {{ agent.avg_latency | default(None) | tojson }};
