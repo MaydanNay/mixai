@@ -550,6 +550,12 @@
     const MSG_KEY = 'agent_messages_' + AGENT_ID;
     const SNAPSHOT_KEY = 'agent_snapshots_' + AGENT_ID;
 
+    function q(id){ return document.getElementById(id); }
+    function safeAddListener(id, evt, fn){
+        const el = q(id);
+        if (el) el.addEventListener(evt, fn);
+    }
+
     // ---------- helper: format time relative ----------
     function timeAgoISO(iso){
         if(!iso) return 'только что';
@@ -568,7 +574,7 @@
     function loadMessages(){
         try {
             const raw = localStorage.getItem(MSG_KEY);
-            return raw ? JSON.parse(raw) : []; // если данных нет — пустой массив
+            return raw ? JSON.parse(raw) : [];
         } catch(e){ return []; }
     }
     function saveMessages(arr){ localStorage.setItem(MSG_KEY, JSON.stringify(arr)); }
@@ -581,10 +587,8 @@
         listEl.innerHTML = '';
 
         const openAllBtn = document.getElementById('open-all-chat');
-        const clearBtn = document.getElementById('clear-msgs-btn');
 
         if (!recent.length){
-            // placeholder when no messages
             const empty = document.createElement('div');
             empty.className = 'no-channels';
             empty.style.padding = '12px';
@@ -592,19 +596,13 @@
             empty.textContent = 'К агенту не было обращений';
             listEl.appendChild(empty);
 
-            // disable buttons
             if (openAllBtn) openAllBtn.disabled = true;
-            if (clearBtn) clearBtn.disabled = true;
 
-            // clear chat-filter
             const filter = document.getElementById('chat-filter');
             if (filter) filter.innerHTML = '<option value="all">Все пользователи</option>';
             return;
         }
-
-        // enable buttons
         if (openAllBtn) openAllBtn.disabled = false;
-        if (clearBtn) clearBtn.disabled = false;
 
         recent.forEach(m=>{
             const item = document.createElement('div'); item.className = 'msg-item';
@@ -649,7 +647,11 @@
         renderFullChat();
         meta.textContent = `Показывает: ${filter.options[filter.selectedIndex].text}`;
     }
-    document.getElementById('full-chat-close').addEventListener('click', ()=> document.getElementById('full-chat-modal').style.display = 'none');
+    safeAddListener('full-chat-close', 'click', ()=> {
+        const modal = q('full-chat-modal');
+        if (modal) modal.style.display = 'none';
+    });
+
 
     function renderFullChat(){
         const log = document.getElementById('full-chat-log');
@@ -704,13 +706,6 @@
 
     // open all chat button
     document.getElementById('open-all-chat').addEventListener('click', ()=> openFullChat(null));
-    // clear local msgs
-    document.getElementById('clear-msgs-btn').addEventListener('click', ()=>{
-        if (!confirm('Очистить локальные данные сообщений?')) return;
-        localStorage.removeItem(MSG_KEY);
-        renderMessagesList();
-        showNotification('Локальные сообщения удалены');
-    });
 
     // ---------- KPI: compute and render + tooltip on hover ----------
     (function(){
