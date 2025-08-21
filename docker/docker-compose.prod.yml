@@ -50,6 +50,12 @@ services:
             - ./logs/whatsapp:/app/logs
         networks:
             - default
+        sysctls:
+            net.ipv6.conf.all.disable_ipv6: 1
+            net.ipv6.conf.default.disable_ipv6: 1
+        dns:
+            - 8.8.8.8
+            - 1.1.1.1
 
     app:
         build:
