@@ -1,11 +1,15 @@
-{% extends "business-base.html" %}
-
-{% block title %}Знания AI-агента{% endblock %}
-
 {% block extra_css %}
     <link rel="stylesheet" href="/business/css/ai-settings.css">
     <style>
         /* MOBILE-FIRST */
+        .block-toggle { display:flex; gap:8px; margin-bottom:12px; }
+        .block-toggle button { padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.06); background:transparent; color:#ddd; cursor:pointer; }
+        .block-toggle button.active { background:#111827; border-color:#3b82f6; color:#fff; }
+
+        .inner-toggle { display:flex; gap:6px; margin-bottom:8px; }
+        .inner-toggle button { padding:8px 10px; border-radius:8px; cursor:pointer; border:1px solid rgba(255,255,255,0.06); background:transparent; color:#ddd; font-size:14px; }
+        .inner-toggle button.active { background:#1f2937; border-color:#3b82f6; }
+
         .source-list { display:flex; flex-direction:column; gap:12px; margin-top:12px; padding-bottom:16px; }
         .source-item {
             padding:12px;
@@ -56,17 +60,12 @@
         textarea { min-height:120px; padding:10px; border-radius:10px; background:#0b0b0b; border:1px solid rgba(255,255,255,0.03); color:#fff; width:100%; font-size:15px; }
         input[type="text"], input[type="url"], input[type="search"] { padding:10px; border-radius:10px; font-size:15px; }
 
-        .type-toggle { display:flex; gap:6px; flex-wrap:wrap; }
-        .type-toggle button { padding:8px 10px; border-radius:8px; cursor:pointer; border:1px solid rgba(255,255,255,0.06); background:transparent; color:#ddd; font-size:14px; }
-        .type-toggle button.active { background:#1f2937; border-color:#3b82f6; }
-
         .file-chooser { display:flex; gap:8px; align-items:center; }
         .file-name { color:#9ca3af; font-size:13px; max-width:320px; word-break:break-all; }
 
-        /* simple toast */
+        /* viewer modal and other styles left unchanged... */
         .toast { position:fixed; right:16px; bottom:24px; background:#111827; color:#fff; padding:10px 14px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.5); z-index:9999; }
 
-        /* viewer modal */
         .viewer-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; z-index:10000; padding:12px; }
         .viewer {
             background:#0b0b0b;
@@ -84,7 +83,6 @@
         .viewer pre { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-size:13px; }
         .viewer iframe { width:100%; height:60vh; border:0; min-height:320px; }
 
-        /* desktop tweaks */
         @media (min-width: 920px) {
             .source-item { flex-direction:row; align-items:center; gap:12px; }
             .source-item .left { max-width:65%; }
@@ -92,11 +90,6 @@
             .controls .actions { margin-left:12px; }
             .viewer { width:90%; max-width:1000px; border-radius:10px; }
             .viewer iframe { height:70vh; }
-        }
-
-        /* extra small screens */
-        @media (max-width: 360px) {
-            .btn-ghost, .small-action { padding:12px 14px; font-size:16px; }
         }
     </style>
 {% endblock %}
@@ -117,32 +110,60 @@
     <div class="ai-settings">
         <h2>Источники знаний</h2>
 
-        <div class="add-source">
-            <div class="type-toggle" id="type-toggle">
-                <button data-type="url" class="active">URL</button>
-                <button data-type="file">Файл</button>
-                <button data-type="site">Сайт (парсинг)</button>
-                <button data-type="text">Текст</button>
-            </div>
+        <!-- top block toggles -->
+        <div class="block-toggle" id="block-toggle">
+            <button data-block="file" class="active">Файл</button>
+            <button data-block="site">Ссылка сайта</button>
+            <button data-block="text">Текст</button>
+        </div>
 
-            <div class="add-row" id="input-row" style="margin-top:8px;">
-                <input id="src-url" placeholder="Добавить URL (https://...)" style="flex:1; padding:8px; border-radius:8px; background:#0b0b0b; border:1px solid rgba(255,255,255,0.03); color:#fff;">
-                <input id="src-file" type="file" accept=".pdf,.docx,.txt" style="display:none;" />
-                <div class="file-chooser" style="display:none;" id="file-chooser">
-                    <button type="button" id="choose-file" class="btn-ghost">Выбрать файл</button>
-                    <span id="chosen-filename" class="file-name"></span>
+        <div class="add-source">
+            <!-- FILE BLOCK -->
+            <div id="block-file">
+                <div class="inner-toggle" id="file-mode-toggle">
+                    <button data-mode="upload" class="active">Загрузить</button>
+                    <button data-mode="url">URL</button>
+                </div>
+
+                <div class="add-row" id="file-upload-row" style="margin-top:8px;">
+                    <input id="src-file" type="file" accept=".pdf,.docx,.txt" />
+                    <div class="file-chooser" style="display:flex;">
+                        <button type="button" id="choose-file" class="btn-ghost">Выбрать файл</button>
+                        <span id="chosen-filename" class="file-name"></span>
+                    </div>
+                </div>
+
+                <div class="add-row" id="file-url-row" style="margin-top:8px; display:none;">
+                    <input id="file-url-input" placeholder="Ссылка на файл (https://...)" style="flex:1;">
+                </div>
+
+                <div style="display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap;">
+                    <button id="upload-btn" class="small-action primary" disabled>Загрузить</button>
+                    <div style="align-self:center;color:#9ca3af;font-size:13px;">
+                        (файл сохраняется отдельно, ссылка на файл — будет поставлена в очередь)</div>
                 </div>
             </div>
 
-            <div id="text-row" style="display:none; margin-top:8px;">
-                <input id="text-title" placeholder="Краткий заголовок" style="width:100%; padding:8px; border-radius:8px; background:#0b0b0b; border:1px solid rgba(255,255,255,0.03); color:#fff; margin-bottom:8px;">
-                <textarea id="src-text" placeholder="Вставьте текстовые знания сюда..."></textarea>
+            <!-- SITE BLOCK -->
+            <div id="block-site" style="display:none;">
+                <div class="add-row" style="margin-top:8px;">
+                    <input id="site-url-input" placeholder="Укажите адрес сайта для парсинга (https://...)" style="flex:1;">
+                </div>
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button id="site-add-btn" class="small-action primary" disabled>Добавить сайт</button>
+                    <div style="align-self:center;color:#9ca3af;font-size:13px;">(ставится в очередь парсинга)</div>
+                </div>
             </div>
 
-            <div style="display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap;">
-                <button id="upload-btn" class="small-action primary" disabled>Загрузить</button>
-                <div style="align-self:center;color:#9ca3af;font-size:13px;">
-                    (файл сохраняется отдельно, URL и сайт - ставятся в очередь парсинга)</div>
+            <!-- TEXT BLOCK -->
+            <div id="block-text" style="display:none;">
+                <div id="text-row" style="margin-top:8px;">
+                    <input id="text-title" placeholder="Краткий заголовок" style="width:100%; padding:8px;">
+                    <textarea id="src-text" placeholder="Вставьте текстовые знания сюда..."></textarea>
+                </div>
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button id="text-add-btn" class="small-action primary" disabled>Добавить текст</button>
+                </div>
             </div>
         </div>
 
@@ -156,7 +177,7 @@
         </div>
     </div>
 
-    <!-- viewer modal -->
+    <!-- viewer modal (unchanged) -->
     <div class="viewer-backdrop" id="viewer-backdrop" role="dialog" aria-modal="true">
         <div class="viewer" id="viewer">
             <div class="v-header">
@@ -172,458 +193,455 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script>
-        (function(){
-        const listEl = document.getElementById('source-list');
-        const AGENT_ID = "{{ agent_id | default('') }}";
-        if (!AGENT_ID) {
-            listEl.innerHTML = '<div style="color:#f66">Agent_id не задан. Откройте страницу агента.</div>';
-            return;
-        }
+<script>
+(function(){
+    const listEl = document.getElementById('source-list');
+    const AGENT_ID = "{{ agent_id | default('') }}";
+    if (!AGENT_ID) {
+        listEl.innerHTML = '<div style="color:#f66">Agent_id не задан. Откройте страницу агента.</div>';
+        return;
+    }
 
-        const apiBase = `/business/agent/${encodeURIComponent(AGENT_ID)}/knowledge`;
-        const uploadBtn = document.getElementById('upload-btn');
-        const urlInput = document.getElementById('src-url');
-        const fileInput = document.getElementById('src-file');
-        const fileChooser = document.getElementById('file-chooser');
-        const chooseFileBtn = document.getElementById('choose-file');
-        const chosenFilename = document.getElementById('chosen-filename');
-        const textRow = document.getElementById('text-row');
-        const srcText = document.getElementById('src-text');
-        const textTitle = document.getElementById('text-title');
-        const reindexBtn = document.getElementById('reindex-all-btn');
-        const exportBtn = document.getElementById('export-knowledge-btn');
-        const loadingHint = document.getElementById('sources-loading');
-        const typeToggle = document.getElementById('type-toggle');
+    const apiBase = `/business/agent/${encodeURIComponent(AGENT_ID)}/knowledge`;
 
-        const viewerBackdrop = document.getElementById('viewer-backdrop');
-        const viewerBody = document.getElementById('viewer-body');
-        const viewerTitle = document.getElementById('viewer-title');
-        const viewerClose = document.getElementById('viewer-close');
-        const viewerDownload = document.getElementById('viewer-download');
+    // top blocks
+    const blockToggle = document.getElementById('block-toggle');
+    const blockFile = document.getElementById('block-file');
+    const blockSite = document.getElementById('block-site');
+    const blockText = document.getElementById('block-text');
 
-        let currentType = 'url';
+    // file inner mode
+    const fileModeToggle = document.getElementById('file-mode-toggle');
+    const fileUploadRow = document.getElementById('file-upload-row');
+    const fileUrlRow = document.getElementById('file-url-row');
+    const fileInput = document.getElementById('src-file');
+    const chooseFileBtn = document.getElementById('choose-file');
+    const chosenFilename = document.getElementById('chosen-filename');
+    const fileUrlInput = document.getElementById('file-url-input');
 
-        function showNotification(text){
-            const el = document.createElement('div');
-            el.className = 'toast';
-            el.textContent = text;
-            document.body.appendChild(el);
-            setTimeout(()=> el.style.opacity = '0.01', 2600);
-            setTimeout(()=> el.remove(), 3000);
-        }
+    // site/text inputs
+    const siteUrlInput = document.getElementById('site-url-input');
+    const siteAddBtn = document.getElementById('site-add-btn');
+    const srcText = document.getElementById('src-text');
+    const textTitle = document.getElementById('text-title');
+    const textAddBtn = document.getElementById('text-add-btn');
 
-        async function fetchJSON(path, opts){
-            try {
-                const r = await fetch(path, opts);
-                if (!r.ok) {
-                    const txt = await r.text().catch(()=>null);
-                    throw new Error(txt || r.statusText);
-                }
-                return await r.json();
-            } catch(e){
-                console.error('fetchJSON error', e);
-                throw e;
+    const uploadBtn = document.getElementById('upload-btn');
+    const reindexBtn = document.getElementById('reindex-all-btn');
+    const exportBtn = document.getElementById('export-knowledge-btn');
+    const loadingHint = document.getElementById('sources-loading');
+
+    // viewer
+    const viewerBackdrop = document.getElementById('viewer-backdrop');
+    const viewerBody = document.getElementById('viewer-body');
+    const viewerTitle = document.getElementById('viewer-title');
+    const viewerClose = document.getElementById('viewer-close');
+    const viewerDownload = document.getElementById('viewer-download');
+
+    let currentBlock = 'file';
+    let currentFileMode = 'upload';
+
+    function showNotification(text){
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = text;
+        document.body.appendChild(el);
+        setTimeout(()=> el.style.opacity = '0.01', 2600);
+        setTimeout(()=> el.remove(), 3000);
+    }
+    async function fetchJSON(path, opts){
+        try {
+            const r = await fetch(path, opts);
+            if (!r.ok) {
+                const txt = await r.text().catch(()=>null);
+                throw new Error(txt || r.statusText);
             }
+            return await r.json();
+        } catch(e){
+            console.error('fetchJSON error', e);
+            throw e;
         }
+    }
+    function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-        function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    // block toggle
+    blockToggle.addEventListener('click', (ev)=>{
+        const btn = ev.target.closest('button[data-block]');
+        if (!btn) return;
+        Array.from(blockToggle.querySelectorAll('button')).forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        setBlock(btn.dataset.block);
+    });
+    function setBlock(b){
+        currentBlock = b;
+        blockFile.style.display = (b === 'file') ? '' : 'none';
+        blockSite.style.display = (b === 'site') ? '' : 'none';
+        blockText.style.display = (b === 'text') ? '' : 'none';
+        updateActionButtons();
+    }
 
-        typeToggle.addEventListener('click', (ev)=>{
-            const btn = ev.target.closest('button[data-type]');
-            if (!btn) return;
-            Array.from(typeToggle.querySelectorAll('button')).forEach(b=>b.classList.remove('active'));
-            btn.classList.add('active');
-            setType(btn.dataset.type);
-        });
+    // file inner mode toggle
+    fileModeToggle && fileModeToggle.addEventListener('click', (ev)=>{
+        const btn = ev.target.closest('button[data-mode]');
+        if (!btn) return;
+        Array.from(fileModeToggle.querySelectorAll('button')).forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        setFileMode(btn.dataset.mode);
+    });
+    function setFileMode(m){
+        currentFileMode = m;
+        fileUploadRow.style.display = (m === 'upload') ? '' : 'none';
+        fileUrlRow.style.display = (m === 'url') ? '' : 'none';
+        updateActionButtons();
+    }
 
-        function setType(t){
-            currentType = t;
-            urlInput.style.display = 'none';
-            fileInput.style.display = 'none';
-            fileChooser.style.display = 'none';
-            textRow.style.display = 'none';
+    // inputs events
+    chooseFileBtn && chooseFileBtn.addEventListener('click', ()=> fileInput.click());
+    fileInput && fileInput.addEventListener('change', ()=> {
+        const f = fileInput.files && fileInput.files[0];
+        chosenFilename.textContent = f ? f.name : '';
+        updateActionButtons();
+    });
+    fileUrlInput && fileUrlInput.addEventListener('input', updateActionButtons);
+    siteUrlInput && siteUrlInput.addEventListener('input', updateActionButtons);
+    srcText && srcText.addEventListener('input', updateActionButtons);
+    textTitle && textTitle.addEventListener('input', updateActionButtons);
 
-            if (t === 'url') {
-                urlInput.placeholder = 'Добавить URL (https://...)';
-                urlInput.style.display = 'block';
-            } else if (t === 'file') {
-                fileInput.style.display = 'none';
-                fileChooser.style.display = 'flex';
-                urlInput.placeholder = 'Или вставьте ссылку на файл (https://...)';
-                urlInput.style.display = 'block';
-            } else if (t === 'site') {
-                urlInput.placeholder = 'Укажите адрес сайта для парсинга (https://...)';
-                urlInput.style.display = 'block';
-            } else if (t === 'text') {
-                textRow.style.display = 'block';
-            }
-            updateUploadButtonState();
-        }
-
-        // render sources with left/right blocks (mobile-first column)
-        function renderSources(arr){
-            listEl.innerHTML = '';
-            if (!arr || !arr.length) {
-                const empty = document.createElement('div');
-                empty.style.color = '#9ca3af';
-                empty.textContent = 'Источники не добавлены';
-                listEl.appendChild(empty);
-                return;
-            }
-            arr.forEach(s => {
-                const div = document.createElement('div');
-                div.className = 'source-item';
-                const title = s.title || s.uri || s.source_id;
-                const metaText = `${s.type || 'url'} • ${s.status || 'unknown'} ${s.last_updated ? '• ' + s.last_updated : ''}`;
-                const progress = Number(s.progress || 0);
-
-                div.innerHTML = `
-                    <div class="left">
-                        <div class="title">${escapeHtml(title)}</div>
-                        <div class="source-meta">${escapeHtml(metaText)}</div>
-                    </div>
-                    <div class="controls">
-                        <div class="progress-bar" title="Индексация">
-                            <div class="progress-fill" style="width:${progress}%"></div>
-                        </div>
-                        <div class="actions">
-                            <button class="btn-ghost" data-action="open" data-id="${s.source_id}">Открыть</button>
-                            <button class="btn-ghost" data-action="reindex" data-id="${s.source_id}">Reindex</button>
-                            <button class="btn-ghost" data-action="remove" data-id="${s.source_id}">Удалить</button>
-                        </div>
-                    </div>
-                `;
-                listEl.appendChild(div);
-            });
-        }
-
-        async function loadSources(){
-            loadingHint && (loadingHint.style.display = 'block');
-            try {
-                const data = await fetchJSON(apiBase + '/list', { method: 'GET', credentials:'same-origin' });
-                renderSources(data.sources || []);
-            } catch (err){
-                listEl.innerHTML = '<div style="color:#f66">Ошибка загрузки</div>';
-                console.error(err);
-            } finally {
-                loadingHint && (loadingHint.style.display = 'none');
-            }
-        }
-
-        function hasInputForCurrentType(){
-            if (currentType === 'file'){
-                const fileSelected = fileInput.files && fileInput.files.length > 0;
-                const link = (urlInput.value || '').trim();
-                return fileSelected || !!link;
-            }
-            if (currentType === 'url' || currentType === 'site'){
-                return (urlInput.value || '').trim().length > 0;
-            }
-            if (currentType === 'text'){
-                return (srcText.value || '').trim().length > 0;
-            }
-            return false;
-        }
-
-        function updateUploadButtonState(){
-            const ok = hasInputForCurrentType();
-            if (ok){
-                uploadBtn.removeAttribute('disabled');
-                uploadBtn.classList.remove('disabled');
+    function hasInputForCurrentState(){
+        if (currentBlock === 'file'){
+            if (currentFileMode === 'upload'){
+                return fileInput.files && fileInput.files.length > 0;
             } else {
-                uploadBtn.setAttribute('disabled','true');
-                uploadBtn.classList.add('disabled');
+                return (fileUrlInput.value || '').trim().length > 0;
             }
         }
-
-        chooseFileBtn && chooseFileBtn.addEventListener('click', ()=> fileInput.click());
-        fileInput && fileInput.addEventListener('change', ()=>{
-            const f = fileInput.files && fileInput.files[0];
-            chosenFilename.textContent = f ? f.name : '';
-            updateUploadButtonState();
-        });
-
-        urlInput && urlInput.addEventListener('input', updateUploadButtonState);
-        srcText && srcText.addEventListener('input', updateUploadButtonState);
-        textTitle && textTitle.addEventListener('input', updateUploadButtonState);
-
-        function openViewer(){
-            viewerBackdrop.style.display = 'flex';
-            viewerBody.innerHTML = '<div style="color:#9ca3af">Загрузка...</div>';
-            viewerDownload.style.display = 'none';
-            viewerDownload.removeAttribute('onclick');
-            viewerTitle.textContent = 'Просмотр источника';
-            // make backdrop scroll to top for mobile UX
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (currentBlock === 'site'){
+            return (siteUrlInput.value || '').trim().length > 0;
         }
-        function closeViewer(){
-            viewerBackdrop.style.display = 'none';
-            viewerBody.innerHTML = '';
-            viewerTitle.textContent = 'Просмотр источника';
-            viewerDownload.href = '#';
-            viewerDownload.style.display = 'none';
+        if (currentBlock === 'text'){
+            return (srcText.value || '').trim().length > 0;
+        }
+        return false;
+    }
+    function updateActionButtons(){
+        const ok = hasInputForCurrentState();
+        // uploadBtn controls file-block actions; other blocks have their own buttons
+        if (ok && currentBlock === 'file'){
+            uploadBtn.removeAttribute('disabled');
+            uploadBtn.classList.remove('disabled');
+        } else {
+            uploadBtn.setAttribute('disabled','true');
+            uploadBtn.classList.add('disabled');
         }
 
-        viewerClose && viewerClose.addEventListener('click', closeViewer);
-        viewerBackdrop && viewerBackdrop.addEventListener('click', (e)=>{ if (e.target === viewerBackdrop) closeViewer(); });
+        if ((siteUrlInput && siteUrlInput.value.trim().length>0)){
+            siteAddBtn.removeAttribute('disabled');
+            siteAddBtn.classList.remove('disabled');
+        } else {
+            siteAddBtn.setAttribute('disabled','true');
+            siteAddBtn.classList.add('disabled');
+        }
 
-        uploadBtn && uploadBtn.addEventListener('click', async (e)=>{
-            e.preventDefault();
+        if ((srcText && srcText.value.trim().length>0)){
+            textAddBtn.removeAttribute('disabled');
+            textAddBtn.classList.remove('disabled');
+        } else {
+            textAddBtn.setAttribute('disabled','true');
+            textAddBtn.classList.add('disabled');
+        }
+    }
+
+    // viewer helpers (unchanged)
+    function openViewer(){
+        viewerBackdrop.style.display = 'flex';
+        viewerBody.innerHTML = '<div style="color:#9ca3af">Загрузка...</div>';
+        viewerDownload.style.display = 'none';
+        viewerDownload.removeAttribute('onclick');
+        viewerTitle.textContent = 'Просмотр источника';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function closeViewer(){
+        viewerBackdrop.style.display = 'none';
+        viewerBody.innerHTML = '';
+        viewerTitle.textContent = 'Просмотр источника';
+        viewerDownload.href = '#';
+        viewerDownload.style.display = 'none';
+    }
+    viewerClose && viewerClose.addEventListener('click', closeViewer);
+    viewerBackdrop && viewerBackdrop.addEventListener('click', (e)=>{ if (e.target === viewerBackdrop) closeViewer(); });
+
+    // main upload/add handler
+    uploadBtn && uploadBtn.addEventListener('click', async (e)=>{
+        e.preventDefault();
+        try {
+            if (currentBlock === 'file') {
+                if (currentFileMode === 'upload') {
+                    const file = fileInput.files && fileInput.files[0];
+                    if (!file) { showNotification('Выберите файл'); return; }
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    const r = await fetch(apiBase + '/upload', { method: 'POST', body: fd, credentials:'same-origin' });
+                    if (!r.ok) throw new Error('Ошибка загрузки файла');
+                    showNotification('Файл загружен и поставлен в индексирование');
+                    fileInput.value = '';
+                    chosenFilename.textContent = '';
+                } else {
+                    const link = (fileUrlInput.value || '').trim();
+                    if (!link) { showNotification('Укажите ссылку на файл'); return; }
+                    await fetchJSON(apiBase + '/add', {
+                        method: 'POST', credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ type: 'url', uri: link, title: link })
+                    });
+                    fileUrlInput.value = '';
+                    showNotification('Ссылка на файл добавлена');
+                }
+            }
+            await loadSources();
+            updateActionButtons();
+        } catch(err){
+            console.error(err);
+            showNotification('Ошибка добавления источника');
+        }
+    });
+
+    siteAddBtn && siteAddBtn.addEventListener('click', async (e)=>{
+        e.preventDefault();
+        try {
+            const site = (siteUrlInput.value || '').trim();
+            if (!site) { showNotification('Укажите адрес сайта для парсинга'); return; }
+            await fetchJSON(apiBase + '/add', {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: 'site', uri: site, title: site })
+            });
+            siteUrlInput.value = '';
+            showNotification('Сайт добавлен в очередь парсинга');
+            await loadSources();
+        } catch (err){
+            console.error(err);
+            showNotification('Ошибка добавления сайта');
+        }
+    });
+
+    textAddBtn && textAddBtn.addEventListener('click', async (e)=>{
+        e.preventDefault();
+        try {
+            const text = (srcText.value || '').trim();
+            const title = (textTitle.value || '').trim() || (text.slice(0,80) || 'text-source');
+            if (!text) { showNotification('Вставьте текст'); return; }
+            await fetchJSON(apiBase + '/add', {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: 'text', content: text, title })
+            });
+            srcText.value = '';
+            textTitle.value = '';
+            showNotification('Текст добавлен в знания и поставлен в индексирование');
+            await loadSources();
+        } catch (err){
+            console.error(err);
+            showNotification('Ошибка добавления текста');
+        }
+    });
+
+    // delegated actions for list (unchanged)
+    listEl && listEl.addEventListener('click', async (e)=>{
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        if (!id) return;
+
+        if (action === 'open') {
             try {
-                if (!hasInputForCurrentType()){
-                    if (currentType === 'file') showNotification('Выберите файл или вставьте ссылку на файл');
-                    else if (currentType === 'url' || currentType === 'site') showNotification('Укажите URL');
-                    else if (currentType === 'text') showNotification('Вставьте текст');
+                openViewer();
+                const data = await fetchJSON(apiBase + '/view?source_id=' + encodeURIComponent(id), { method: 'GET', credentials:'same-origin' });
+                if (!data.ok) throw new Error('no data');
+                viewerTitle.textContent = data.title || 'Источник';
+                // existing preview logic (kept the same as before)
+                if (data.type === 'text'){
+                    viewerBody.innerHTML = `<pre>${escapeHtml(data.content || '')}</pre>`;
                     return;
                 }
-
-                if (currentType === 'file') {
-                    const file = fileInput.files && fileInput.files[0];
-                    const link = (urlInput.value || '').trim();
-                    if (file) {
-                        const fd = new FormData();
-                        fd.append('file', file);
-                        const r = await fetch(apiBase + '/upload', {
-                            method: 'POST',
-                            body: fd,
-                            credentials:'same-origin'
-                        });
-                        if (!r.ok) throw new Error('Ошибка загрузки файла');
-                        showNotification('Файл загружен и поставлен в индексирование');
-                        fileInput.value = '';
-                        chosenFilename.textContent = '';
-                    } else {
-                        await fetchJSON(apiBase + '/add', {
-                            method: 'POST',
-                            credentials: 'same-origin',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ type: 'url', uri: link, title: link })
-                        });
-                        showNotification('Ссылка на файл добавлена');
-                        urlInput.value = '';
-                    }
-
-                } else if (currentType === 'url') {
-                    const url = (urlInput.value || '').trim();
-                    if (!url) { showNotification('Укажите URL'); return; }
-                    await fetchJSON(apiBase + '/add', {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ type: 'url', uri: url, title: url })
+                if (data.type === 'url'){
+                    viewerBody.innerHTML = `
+                        <div style="margin-bottom:8px;color:#9ca3af">
+                        URL: <a href="${escapeHtml(data.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.uri)}</a>
+                        </div>
+                        <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                        <button class="btn-ghost" id="open-url-btn">Открыть в новой вкладке</button>
+                        <button class="btn-ghost" id="preview-url-btn">Попробовать предпросмотр</button>
+                        </div>
+                        <div id="preview-container"></div>
+                    `;
+                    document.getElementById('open-url-btn').addEventListener('click', () => {
+                        window.open(data.uri, '_blank', 'noopener');
                     });
-                    urlInput.value = '';
-                    showNotification('URL добавлен, индексация начнётся на сервере');
-
-                } else if (currentType === 'site') {
-                    const site = (urlInput.value || '').trim();
-                    if (!site) { showNotification('Укажите адрес сайта для парсинга'); return; }
-                    await fetchJSON(apiBase + '/add', {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ type: 'site', uri: site, title: site })
+                    document.getElementById('preview-url-btn').addEventListener('click', async (ev) => {
+                        const btn = ev.currentTarget;
+                        btn.setAttribute('disabled','true');
+                        const previewContainer = document.getElementById('preview-container');
+                        previewContainer.innerHTML = '<div style="color:#9ca3af">Запрос предпросмотра...</div>';
+                        try {
+                            const resp = await fetch(`${apiBase}/preview?url=${encodeURIComponent(data.uri)}`, { credentials: 'same-origin' });
+                            if (!resp.ok) {
+                                const txt = await resp.text().catch(()=>null);
+                                console.error('preview failed', resp.status, txt);
+                                throw new Error(txt || resp.statusText || 'no preview');
+                            }
+                            const html = await resp.text();
+                            previewContainer.innerHTML = `<iframe sandbox="allow-same-origin allow-forms" srcdoc="${html.replace(/<\/script>/gi,'<\\/script>')}" style="width:100%; height:60vh; border:0;"></iframe>`;
+                        } catch (err) {
+                            console.error(err);
+                            previewContainer.innerHTML = '<div style="color:#f66">Предпросмотр недоступен</div>';
+                        } finally {
+                            btn.removeAttribute('disabled');
+                        }
                     });
-                    urlInput.value = '';
-                    showNotification('Сайт добавлен в очередь парсинга');
-
-                } else if (currentType === 'text') {
-                    const text = (srcText.value || '').trim();
-                    const title = (textTitle.value || '').trim() || (text.slice(0,80) || 'text-source');
-                    if (!text) { showNotification('Вставьте текст'); return; }
-                    await fetchJSON(apiBase + '/add', {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ type: 'text', content: text, title })
-                    });
-                    srcText.value = '';
-                    textTitle.value = '';
-                    showNotification('Текст добавлен в знания и поставлен в индексирование');
+                    return;
                 }
-                await loadSources();
-                updateUploadButtonState();
-            } catch(err){
-                console.error(err);
-                showNotification('Ошибка добавления источника');
-            }
-        });
-
-        // delegated actions
-        listEl && listEl.addEventListener('click', async (e)=>{
-            const btn = e.target.closest('button[data-action]');
-            if (!btn) return;
-            const id = btn.dataset.id;
-            const action = btn.dataset.action;
-            if (!id) return;
-
-            if (action === 'open') {
-                try {
-                    openViewer();
-                    const data = await fetchJSON(apiBase + '/view?source_id=' + encodeURIComponent(id), { method: 'GET', credentials:'same-origin' });
-                    if (!data.ok) throw new Error('no data');
-                    viewerTitle.textContent = data.title || 'Источник';
-
-                    // TEXT
-                    if (data.type === 'text'){
-                        viewerBody.innerHTML = `<pre>${escapeHtml(data.content || '')}</pre>`;
-                        return;
-                    }
-
-                    // URL preview (server-side preview)
-                    if (data.type === 'url'){
+                if (data.type === 'file'){
+                    if (data.file_url){
                         viewerBody.innerHTML = `
-                            <div style="margin-bottom:8px;color:#9ca3af">
-                            URL: <a href="${escapeHtml(data.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.uri)}</a>
-                            </div>
-                            <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-                            <button class="btn-ghost" id="open-url-btn">Открыть в новой вкладке</button>
-                            <button class="btn-ghost" id="preview-url-btn">Попробовать предпросмотр</button>
-                            </div>
-                            <div id="preview-container"></div>
+                        <div style="margin-bottom:8px;color:#9ca3af">Файл: <strong>${escapeHtml(data.filename || '')}</strong></div>
+                        <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
+                            <a class="btn-ghost" id="open-file-link" href="${escapeHtml(data.file_url)}" target="_blank" rel="noopener noreferrer">Открыть / Скачать</a>
+                            <button class="btn-ghost" id="preview-file-btn">Попробовать предпросмотр</button>
+                        </div>
+                        <div id="file-preview-container"></div>
                         `;
-
-                        document.getElementById('open-url-btn').addEventListener('click', () => {
-                            window.open(data.uri, '_blank', 'noopener');
-                        });
-
-                        document.getElementById('preview-url-btn').addEventListener('click', async (ev) => {
+                        viewerDownload.style.display = '';
+                        viewerDownload.onclick = ()=> window.open(data.file_url, '_blank');
+                        document.getElementById('preview-file-btn').addEventListener('click', async (ev)=>{
                             const btn = ev.currentTarget;
                             btn.setAttribute('disabled','true');
-                            const previewContainer = document.getElementById('preview-container');
-                            previewContainer.innerHTML = '<div style="color:#9ca3af">Запрос предпросмотра...</div>';
+                            const pc = document.getElementById('file-preview-container');
+                            pc.innerHTML = '<div style="color:#9ca3af">Загрузка предпросмотра...</div>';
                             try {
-                                const resp = await fetch(`${apiBase}/preview?url=${encodeURIComponent(data.uri)}`, { credentials: 'same-origin' });
-                                if (!resp.ok) {
-                                    const txt = await resp.text().catch(()=>null);
-                                    console.error('preview failed', resp.status, txt);
-                                    throw new Error(txt || resp.statusText || 'no preview');
+                                const fileUrl = data.file_url;
+                                if (!fileUrl) throw new Error('no file url');
+                                let ctype = '';
+                                try {
+                                    const head = await fetch(fileUrl, { method: 'HEAD', credentials: 'same-origin' });
+                                    if (head && head.ok) ctype = head.headers.get('content-type') || '';
+                                } catch(e) {}
+                                if (ctype.includes('application/pdf') || ctype.includes('text/html') || ctype.includes('text/plain') || fileUrl.toLowerCase().endsWith('.pdf')) {
+                                    pc.innerHTML = `<iframe src="${fileUrl}" style="width:100%; height:60vh; border:0;"></iframe>`;
+                                } else {
+                                    pc.innerHTML = `<div style="color:#9ca3af">Предпросмотр недоступен для этого типа файла. <a href="${fileUrl}" target="_blank" rel="noopener">Открыть / скачать</a></div>`;
                                 }
-                                const html = await resp.text();
-                                previewContainer.innerHTML = `<iframe sandbox="allow-same-origin allow-forms" srcdoc="${html.replace(/<\/script>/gi,'<\\/script>')}" style="width:100%; height:60vh; border:0;"></iframe>`;
                             } catch (err) {
                                 console.error(err);
-                                previewContainer.innerHTML = '<div style="color:#f66">Предпросмотр недоступен</div>';
+                                pc.innerHTML = '<div style="color:#f66">Предпросмотр недоступен</div>';
                             } finally {
                                 btn.removeAttribute('disabled');
                             }
                         });
-                        return;
+                    } else {
+                        viewerBody.innerHTML = `<div style="color:#9ca3af">Файл недоступен для предпросмотра</div>`;
                     }
-
-                    // FILE: use data.file_url (if provided) directly for preview/download
-                    if (data.type === 'file'){
-                        if (data.file_url){
-                            viewerBody.innerHTML = `
-                            <div style="margin-bottom:8px;color:#9ca3af">Файл: <strong>${escapeHtml(data.filename || '')}</strong></div>
-                            <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap;">
-                                <a class="btn-ghost" id="open-file-link" href="${escapeHtml(data.file_url)}" target="_blank" rel="noopener noreferrer">Открыть / Скачать</a>
-                                <button class="btn-ghost" id="preview-file-btn">Попробовать предпросмотр</button>
-                            </div>
-                            <div id="file-preview-container"></div>
-                            `;
-                            viewerDownload.style.display = '';
-                            viewerDownload.onclick = ()=> window.open(data.file_url, '_blank');
-
-                            document.getElementById('preview-file-btn').addEventListener('click', async (ev)=>{
-                                const btn = ev.currentTarget;
-                                btn.setAttribute('disabled','true');
-                                const pc = document.getElementById('file-preview-container');
-                                pc.innerHTML = '<div style="color:#9ca3af">Загрузка предпросмотра...</div>';
-                                try {
-                                    const fileUrl = data.file_url;
-                                    if (!fileUrl) throw new Error('no file url');
-
-                                    // Попробуем HEAD, чтобы понять content-type (если сервер позволяет)
-                                    let ctype = '';
-                                    try {
-                                        const head = await fetch(fileUrl, { method: 'HEAD', credentials: 'same-origin' });
-                                        if (head && head.ok) ctype = head.headers.get('content-type') || '';
-                                    } catch(e) {
-                                        // ignore head errors — попытаемся встраивать всё равно
-                                    }
-
-                                    // Если PDF / HTML / text — встраиваем iframe
-                                    if (ctype.includes('application/pdf') || ctype.includes('text/html') || ctype.includes('text/plain') || fileUrl.toLowerCase().endsWith('.pdf')) {
-                                        // просто iframe на прямой файл (браузер сам отобразит PDF если поддерживает)
-                                        pc.innerHTML = `<iframe src="${fileUrl}" style="width:100%; height:60vh; border:0;"></iframe>`;
-                                    } else {
-                                        // fallback: предложим открыть/скачать
-                                        pc.innerHTML = `<div style="color:#9ca3af">Предпросмотр недоступен для этого типа файла. <a href="${fileUrl}" target="_blank" rel="noopener">Открыть / скачать</a></div>`;
-                                    }
-                                } catch (err) {
-                                    console.error(err);
-                                    pc.innerHTML = '<div style="color:#f66">Предпросмотр недоступен</div>';
-                                } finally {
-                                    btn.removeAttribute('disabled');
-                                }
-                            });
-                        } else {
-                            viewerBody.innerHTML = `<div style="color:#9ca3af">Файл недоступен для предпросмотра</div>`;
-                        }
-                        return;
-                    }
-                    viewerBody.innerHTML = `<div style="color:#9ca3af">Невозможно отобразить данный тип источника</div>`;
-                } catch(err){
-                    console.error(err);
-                    viewerBody.innerHTML = '<div style="color:#f66">Ошибка загрузки содержимого</div>';
+                    return;
                 }
-                return;
+                viewerBody.innerHTML = `<div style="color:#9ca3af">Невозможно отобразить данный тип источника</div>`;
+            } catch(err){
+                console.error(err);
+                viewerBody.innerHTML = '<div style="color:#f66">Ошибка загрузки содержимого</div>';
             }
+            return;
+        }
 
-            if (action === 'reindex') {
-                try {
-                    await fetchJSON(apiBase + '/reindex', { method: 'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
-                    showNotification('Переиндексация запущена');
-                    await loadSources();
-                } catch(e){
-                    showNotification('Ошибка запуска переиндексации');
-                }
-                return;
-            }
-
-            if (action === 'remove') {
-                if (!confirm('Удалить источник?')) return;
-                try {
-                    await fetchJSON(apiBase + '/remove', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
-                    showNotification('Источник удалён');
-                    await loadSources();
-                } catch(e){
-                    showNotification('Ошибка удаления');
-                }
-                return;
-            }
-        });
-
-        reindexBtn && reindexBtn.addEventListener('click', async ()=>{
-            if (!confirm('Переиндексировать все источники?')) return;
+        if (action === 'reindex') {
             try {
-                await fetchJSON(apiBase + '/reindex', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all: true }) });
-                showNotification('Перезапуск переиндексации всех источников');
+                await fetchJSON(apiBase + '/reindex', { method: 'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
+                showNotification('Переиндексация запущена');
                 await loadSources();
             } catch(e){
-                showNotification('Ошибка');
+                showNotification('Ошибка запуска переиндексации');
             }
-        });
-
-        exportBtn && exportBtn.addEventListener('click', ()=>{
-            const url = apiBase + '/export';
-            window.open(url, '_blank');
-        });
-
-        let pollTimer = null;
-        function startPolling(){
-            if (pollTimer) return;
-            pollTimer = setInterval(() => { loadSources().catch(()=>{}); }, 2500);
-        }
-        function stopPolling(){
-            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            return;
         }
 
-        setType('url');
-        loadSources().then(startPolling).catch(startPolling);
-        window.addEventListener('beforeunload', stopPolling);
-        })();
-    </script>
+        if (action === 'remove') {
+            if (!confirm('Удалить источник?')) return;
+            try {
+                await fetchJSON(apiBase + '/remove', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ source_id: id }) });
+                showNotification('Источник удалён');
+                await loadSources();
+            } catch(e){
+                showNotification('Ошибка удаления');
+            }
+            return;
+        }
+    });
+
+    reindexBtn && reindexBtn.addEventListener('click', async ()=> {
+        if (!confirm('Переиндексировать все источники?')) return;
+        try {
+            await fetchJSON(apiBase + '/reindex', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all: true }) });
+            showNotification('Перезапуск переиндексации всех источников');
+            await loadSources();
+        } catch(e){ showNotification('Ошибка'); }
+    });
+
+    exportBtn && exportBtn.addEventListener('click', ()=> {
+        const url = apiBase + '/export';
+        window.open(url, '_blank');
+    });
+
+    async function loadSources(){
+        loadingHint && (loadingHint.style.display = 'block');
+        try {
+            const data = await fetchJSON(apiBase + '/list', { method: 'GET', credentials:'same-origin' });
+            renderSources(data.sources || []);
+        } catch (err){
+            listEl.innerHTML = '<div style="color:#f66">Ошибка загрузки</div>';
+            console.error(err);
+        } finally {
+            loadingHint && (loadingHint.style.display = 'none');
+        }
+    }
+
+    function renderSources(arr){
+        listEl.innerHTML = '';
+        if (!arr || !arr.length) {
+            const empty = document.createElement('div');
+            empty.style.color = '#9ca3af';
+            empty.textContent = 'Источники не добавлены';
+            listEl.appendChild(empty);
+            return;
+        }
+        arr.forEach(s => {
+            const div = document.createElement('div');
+            div.className = 'source-item';
+            const title = s.title || s.uri || s.source_id;
+            const metaText = `${s.type || 'url'} • ${s.status || 'unknown'} ${s.last_updated ? '• ' + s.last_updated : ''}`;
+            const progress = Number(s.progress || 0);
+            div.innerHTML = `
+                <div class="left">
+                    <div class="title">${escapeHtml(title)}</div>
+                    <div class="source-meta">${escapeHtml(metaText)}</div>
+                </div>
+                <div class="controls">
+                    <div class="progress-bar" title="Индексация">
+                        <div class="progress-fill" style="width:${progress}%"></div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-ghost" data-action="open" data-id="${s.source_id}">Открыть</button>
+                        <button class="btn-ghost" data-action="reindex" data-id="${s.source_id}">Reindex</button>
+                        <button class="btn-ghost" data-action="remove" data-id="${s.source_id}">Удалить</button>
+                    </div>
+                </div>
+            `;
+            listEl.appendChild(div);
+        });
+    }
+
+    // init
+    setBlock('file');
+    setFileMode('upload');
+    loadSources();
+    window.addEventListener('beforeunload', ()=>{});
+})();
+</script>
 {% endblock %}
