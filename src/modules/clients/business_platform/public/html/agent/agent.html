@@ -224,7 +224,11 @@
                     <div class="tariff-label">Статус</div>
                     <div class="tariff-status">
                         <span id="agent-status" class="agent-status {% if agent.agent_active %}active{% else %}inactive{% endif %}">
-                            {% if agent.agent_active %}Активен{% else %}Неактивен{% endif %}
+                            {% if agent.agent_active %}
+                                Активен
+                            {% else %}
+                                Неактивен
+                            {% endif %}
                         </span>
                     </div>
                 </div>

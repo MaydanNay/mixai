@@ -114,20 +114,6 @@
 /* Mini metrics sparkline canvas */
 .mini-metrics{ width:160px; height:44px; flex:0 0 auto; border-radius:8px; background:transparent; }
 
-/* Tariff block (reuse your existing classes) */
-.tariff-description{
-  margin-top:10px;
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-.tariff-field{ display:flex; justify-content:space-between; gap:8px; align-items:center; }
-.tariff-label{ color:var(--muted); font-size:13px; font-weight:700; }
-.tariff-value{ color:var(--subtext); font-weight:700; }
-.tariff-status .agent-status{ font-weight:800; }
-.tariff-status .agent-status.active{ color: #22c55e; }
-.tariff-status .agent-status.inactive{ color: var(--danger); }
-
 /* Channels panel */
 .channels-panel{
   border:1px solid var(--card-border);
