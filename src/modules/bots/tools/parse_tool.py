@@ -56,6 +56,7 @@ async def _download_to_tempfile(url_or_datauri: str, max_bytes: int = 10_000_000
 
     return tf.name
 
+
 def make_parse_document_tool(function_tool) -> Callable:
     """Возвращает декорированный инструмент - вызывать в agents_setup."""
     @function_tool(name_override="Parse-Document",

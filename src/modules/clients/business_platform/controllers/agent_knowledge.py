@@ -19,6 +19,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Red
 from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request, UploadFile, File, BackgroundTasks, Query
 
 from src.database.db_connection import db_conn
+from src.modules.bots.utils.parse_file import parse_document
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
 ROLE_LABELS = {
@@ -55,35 +56,31 @@ def extract_text_from_docx(path):
 
 async def process_and_update_metadata(business_id, agent_id, source_id, saved_path, title):
     try:
-        ext = os.path.splitext(saved_path)[1].lower()
-        extracted = None
-        if ext == '.pdf':
-            extracted = await extract_text_from_pdf(saved_path)
-        elif ext in ('.docx',):
-            extracted = extract_text_from_docx(saved_path)
-        elif ext in ('.txt','.md'):
-            try:
-                with open(saved_path, 'r', encoding='utf-8', errors='replace') as fh:
-                    extracted = fh.read(MAX_PREVIEW_CHARS)
-            except:
-                extracted = None
+        loop = asyncio.get_running_loop()
+        try:
+            text = await loop.run_in_executor(None, parse_document, saved_path)
+        except Exception as exc:
+            logging.exception("parse_document failed for %s: %s", saved_path, exc)
+            text = None
 
         meta = {"saved_path": saved_path}
-        if extracted:
-            meta["extracted_text"] = extracted
-            # update DB: set metadata, status ready, progress 100
-            await db_conn.execute_query("""
-                UPDATE bots.agent_knowledge
-                SET metadata = $4::jsonb, status = 'ready', progress = 100, updated_at = $5
-                WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
-            """, params=(business_id, agent_id, source_id, json.dumps(meta), datetime.datetime.now(datetime.timezone.utc)), fetch=False)
+        if text:
+            meta["extracted_text"] = text[:MAX_PREVIEW_CHARS]
+            status = 'ready'
+            progress = 100
         else:
-            # update only saved_path (keep pending for worker)
-            await db_conn.execute_query("""
-                UPDATE bots.agent_knowledge
-                SET metadata = jsonb_strip_nulls(coalesce(metadata::jsonb, '{}'::jsonb) || $4::jsonb), updated_at = $5
-                WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
-            """, params=(business_id, agent_id, source_id, json.dumps({"saved_path": saved_path}), datetime.datetime.now(datetime.timezone.utc)), fetch=False)
+            meta["tried_parse"] = True
+            status = 'pending'
+            progress = 0
+
+        await db_conn.execute_query("""
+            UPDATE bots.agent_knowledge
+                SET metadata = jsonb_strip_nulls(coalesce(metadata::jsonb, '{}'::jsonb) || $4::jsonb),
+                    status = $5, 
+                    progress = $6, 
+                    updated_at = $7
+            WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
+        """, params=(business_id, agent_id, source_id, json.dumps(meta), status, progress, datetime.datetime.now(datetime.timezone.utc)), fetch=False)
     except Exception:
         logging.exception("process_and_update_metadata failed for %s/%s", agent_id, source_id)
 
@@ -222,10 +219,16 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.post("/business/agent/{agent_id}/knowledge/upload", response_class=JSONResponse)
-    async def knowledge_upload(agent_id: UUID, file: UploadFile = File(...), background_tasks: BackgroundTasks = None, current_user: dict = Depends(get_current_entity)):
+    async def knowledge_upload(
+        agent_id: UUID, 
+        file: UploadFile = File(...), 
+        background_tasks: BackgroundTasks = None, 
+        current_user: dict = Depends(get_current_entity)
+    ):
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
         business_id = str(current_user.get("business_id"))
+
         agent_id = str(agent_id)
         if agent_id != str(current_user.get("agent_id")):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
@@ -248,17 +251,18 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
         now = datetime.datetime.now(datetime.timezone.utc)
 
         # attempt quick extraction synchronously for common types
-        ext = os.path.splitext(dest)[1].lower()
+        # ext = os.path.splitext(dest)[1].lower()
         extracted = None
+        loop = asyncio.get_running_loop()
         try:
-            if ext == '.txt' or ext == '.md':
-                with open(dest, 'r', encoding='utf-8', errors='replace') as fh:
-                    extracted = fh.read(MAX_PREVIEW_CHARS)
-            elif ext == '.pdf':
-                extracted = await extract_text_from_pdf(dest)
-            elif ext == '.docx':
-                extracted = extract_text_from_docx(dest)
+            # parse_document может вызывать внешние утилиты, поэтому в executor
+            extracted = await loop.run_in_executor(None, parse_document, dest)
+            if extracted:
+                extracted = extracted[:MAX_PREVIEW_CHARS]
+        except FileNotFoundError:
+            extracted = None
         except Exception:
+            logging.exception("parse_document failed for %s", dest)
             extracted = None
 
         metadata = {"saved_path": dest}
@@ -270,6 +274,7 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
             progress = 100
         else:
             if background_tasks is not None:
+                # background task will try heavier extraction including OCR/soffice
                 background_tasks.add_task(process_and_update_metadata, business_id, agent_id, source_id, dest, file.filename)
 
         try:
