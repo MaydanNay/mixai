@@ -269,17 +269,13 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     async def knowledge_add(
         agent_id: UUID, 
         request: Request, 
-        payload: dict = Depends(lambda request: None), 
         current_user: dict = Depends(get_current_entity)
     ):
-        """Добавить источник (JSON body):
-        { type: 'url'|'file', uri: 'https://...', title: '...' }
-        """
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
-        business_id = str(current_user.get("business_id"))
 
         agent_id = str(agent_id)
+        business_id = str(current_user.get("business_id"))
         if agent_id != str(current_user.get("agent_id")):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
@@ -291,7 +287,27 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         src_type = body.get("type", "url")
         uri = body.get("uri")
         title = body.get("title") or uri or 'source'
-        if not uri:
+        metadata = {}
+
+        # handle text source
+        if src_type == "text":
+            content = body.get("content", "")
+            if not content:
+                return JSONResponse({"ok": False, "error": "missing_content"}, status_code=400)
+            # можно сохранить текст прямо в metadata (или сохранить файл и положить путь)
+            metadata["text"] = content
+            # uri can be null for text
+            uri = None
+
+        # site is treated as special url that worker will crawl deeply
+        if src_type == "site":
+            if not uri:
+                return JSONResponse({"ok": False, "error": "missing_uri"}, status_code=400)
+            # mark intent to crawl site
+            metadata["crawl_type"] = "site"
+
+        # basic validation for url-type when required
+        if src_type in ("url", "site") and not uri:
             return JSONResponse({"ok": False, "error": "missing_uri"}, status_code=400)
 
         source_id = str(uuid.uuid4())
@@ -302,12 +318,13 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                     business_id, agent_id, source_id, type, uri, title, 
                     status, progress, metadata, created_at, updated_at
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-            """, params=(business_id, agent_id, source_id, src_type, uri, title, 'pending', 0, json.dumps({}), now, now), fetch=False)
+            """, params=(business_id, agent_id, source_id, src_type, uri, title, 'pending', 0, json.dumps(metadata), now, now), fetch=False)
         except Exception:
             logging.exception("Failed to insert knowledge source for %s/%s", business_id, agent_id)
             return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
 
         return JSONResponse({"ok": True, "source_id": source_id})
+
 
 
     @business_router.post("/business/agent/{agent_id}/knowledge/upload", response_class=JSONResponse)
