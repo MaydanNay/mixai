@@ -269,7 +269,6 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
             status = 'ready'
             progress = 100
         else:
-            # schedule background task to attempt extraction later
             if background_tasks is not None:
                 background_tasks.add_task(process_and_update_metadata, business_id, agent_id, source_id, dest, file.filename)
 
@@ -468,7 +467,18 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
                             content = content.decode("utf-8", errors="replace")
                         except:
                             content = str(content)
-                    return JSONResponse({"ok": True, "type": "text", "content": content, "title": title, "truncated": truncated, "source_id": rec.get("source_id")})
+                    file_url = f"/business/agent/{agent_id}/knowledge/file/{rec.get('source_id')}"
+                    return JSONResponse({
+                        "ok": True,
+                        "type": "text",
+                        "content": content,
+                        "title": title,
+                        "truncated": truncated,
+                        "source_id": rec.get("source_id"),
+                        "file_url": file_url,
+                        "filename": rec.get("title")
+                    })
+
             
             # если metadata содержит публичную ссылку на файл, вернуть её
             if isinstance(meta, dict) and meta.get("file_url"):

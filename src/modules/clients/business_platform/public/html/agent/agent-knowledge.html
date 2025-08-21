@@ -551,8 +551,15 @@
                 viewerTitle.textContent = data.title || 'Источник';
                 if (data.type === 'text'){
                     viewerBody.innerHTML = `<pre>${escapeHtml(data.content || '')}</pre>`;
+                    if (data.file_url) {
+                        setupDownloadLink(data.file_url, data.filename || data.title || 'file');
+                    } else {
+                        const vd = document.getElementById('viewer-download');
+                        if (vd) { vd.style.display = 'none'; vd.removeAttribute('href'); }
+                    }
                     return;
                 }
+
                 if (data.type === 'url'){
                     viewerBody.innerHTML = `
                         <div style="margin-bottom:8px;color:#9ca3af">
