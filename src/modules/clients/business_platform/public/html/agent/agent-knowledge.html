@@ -59,7 +59,10 @@
 (function(){
     // agent id passed from server (get_agent_knowledge should inject agent_id)
     const AGENT_ID = "{{ agent_id | default('') }}";
-    if (!AGENT_ID) console.warn('AGENT_ID is empty in template context');
+    if (!AGENT_ID) {
+        listEl.innerHTML = '<div style="color:#f66">Agent_id не задан. Откройте страницу агента.</div>';
+        return;
+    }
 
     const apiBase = `/business/agent/${encodeURIComponent(AGENT_ID)}/knowledge`;
     const listEl = document.getElementById('source-list');
