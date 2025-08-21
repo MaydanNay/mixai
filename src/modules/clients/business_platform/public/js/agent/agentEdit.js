@@ -1,9 +1,9 @@
 (() => {
     console.log("DEBUG agentEdit init:",
-        "AGENT_ID=", window.AGENT_ID,
-        "AGENT_NAME=", window.AGENT_NAME,
-        "AGENT_ROLE_KEY=", window.AGENT_ROLE_KEY,
-        "AGENT_STYLE_VAL=", window.AGENT_STYLE_VAL
+        "AGENT_ID=", AGENT_ID,
+        "AGENT_NAME=", AGENT_NAME,
+        "AGENT_ROLE_KEY=", AGENT_ROLE_KEY,
+        "AGENT_STYLE_VAL=", AGENT_STYLE_VAL
     );
 
     console.log("DOM refs:",
@@ -53,13 +53,12 @@
 
     // Инициализация: подставляем значения из server variables (AGENT_*)
     function openModal() {
-        nameInput.value = (window.AGENT_NAME || '') ;
-        const initialRole = (typeof window.AGENT_ROLE_KEY !== 'undefined' && window.AGENT_ROLE_KEY && window.AGENT_ROLE_KEY !== 'None')
-            ? window.AGENT_ROLE_KEY
-            : (botTypeHidden.value || '');
+        nameInput.value = (AGENT_NAME || '') ;
+        const initialRole = (typeof AGENT_ROLE_KEY !== 'undefined' && AGENT_ROLE_KEY && AGENT_ROLE_KEY !== 'None')
+            ? AGENT_ROLE_KEY : (botTypeHidden.value || '');
 
         setBotTypeUI(initialRole);
-        const initialStyle = (window.AGENT_STYLE_VAL && window.AGENT_STYLE_VAL !== 'None') ? window.AGENT_STYLE_VAL : (botStyleHidden.value || '');
+        const initialStyle = (AGENT_STYLE_VAL && AGENT_STYLE_VAL !== 'None') ? AGENT_STYLE_VAL : (botStyleHidden.value || '');
         let styleKey = initialStyle;
         if (!STYLE_LABELS[initialStyle]) {
         for (const k of Object.keys(STYLE_LABELS)) {
@@ -121,7 +120,7 @@
         };
 
         try {
-            const resp = await fetch(`/business/agent/${encodeURIComponent(window.AGENT_ID)}/edit`, {
+            const resp = await fetch(`/business/agent/${encodeURIComponent(AGENT_ID)}/edit`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
