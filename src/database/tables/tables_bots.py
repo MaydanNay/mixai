@@ -1,7 +1,7 @@
 CREATE_agent_knowledge_TABLE = """
     CREATE TABLE IF NOT EXISTS bots.agent_knowledge (
-        business_id text NOT NULL,
-        agent_id text NOT NULL,
+        business_id UUID NOT NULL,
+        agent_id UUID NOT NULL,
         source_id text PRIMARY KEY,
         type text,
         uri text,
@@ -9,6 +9,7 @@ CREATE_agent_knowledge_TABLE = """
         status text,
         progress int,
         metadata jsonb,
+        
         created_at timestamptz DEFAULT now(),
         updated_at timestamptz DEFAULT now()
     );

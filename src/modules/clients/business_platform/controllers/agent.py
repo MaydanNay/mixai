@@ -232,7 +232,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user or not current_user.get("business_id"):
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-
         agent_id = str(current_user.get("agent_id"))
         
         return templates.TemplateResponse("agent/agent-knowledge.html", {"request": request, "agent_id": agent_id})
@@ -243,10 +242,10 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
     async def knowledge_list(agent_id: str | UUID, request: Request, current_user: dict = Depends(get_current_entity)):
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+        business_id = str(current_user.get("business_id"))
 
         agent_id = str(agent_id)
-        business_id = current_user.get("business_id")
-        if business_id is None or agent_id != str(current_user.get("agent_id")):
+        if agent_id != str(current_user.get("agent_id")):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
         try:
@@ -258,7 +257,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
                 WHERE business_id = $1 AND agent_id = $2
                 ORDER BY 
                     created_at DESC
-            """, params=(business_id, agent_id), fetch=True)
+            """, params=((business_id), agent_id), fetch=True)
         except Exception as e:
             logging.exception("Failed to load knowledge list for %s/%s", business_id, agent_id)
             return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
@@ -278,9 +277,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         """
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
-        
-        agent_id = str(agent_id)
         business_id = str(current_user.get("business_id"))
+
+        agent_id = str(agent_id)
         if agent_id != str(current_user.get("agent_id")):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
@@ -318,9 +317,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         """
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+        business_id = str(current_user.get("business_id"))
         
         agent_id = str(agent_id)
-        business_id = str(current_user.get("business_id"))
         if agent_id != str(current_user.get("agent_id")):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
@@ -361,9 +360,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         """
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+        business_id = str(current_user.get("business_id"))
         
         agent_id = str(agent_id)
-        business_id = str(current_user.get("business_id"))
         if agent_id != str(current_user.get("agent_id")):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
@@ -408,9 +407,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         """
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
-        
-        agent_id = str(agent_id)
         business_id = str(current_user.get("business_id"))
+
+        agent_id = str(agent_id)
         if agent_id != str(current_user.get("agent_id")):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
@@ -440,9 +439,9 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         """
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
+        business_id = str(current_user.get("business_id"))
         
         agent_id = str(agent_id)
-        business_id = str(current_user.get("business_id"))
         if agent_id != str(current_user.get("agent_id")):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
