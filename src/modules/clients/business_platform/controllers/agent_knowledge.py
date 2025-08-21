@@ -11,6 +11,7 @@ import datetime
 import ipaddress
 import urllib.parse
 from uuid import UUID
+from urllib.parse import quote
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, FileResponse
 from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request, UploadFile, File, BackgroundTasks, Query
@@ -463,7 +464,37 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
             logging.warning("knowledge_file: file not found on disk: %s (agent=%s source=%s)", saved_path, agent_id, source_id)
             raise HTTPException(status_code=404)
 
-        return FileResponse(saved_path, filename=rec.get("title") or os.path.basename(saved_path))
+        # return FileResponse(saved_path, filename=rec.get("title") or os.path.basename(saved_path))
+
+        def _content_disposition_inline(fname: str) -> str:
+            # если filename ascii — простая форма, иначе RFC5987
+            try:
+                fname.encode('ascii')
+                return f'inline; filename="{fname}"'
+            except UnicodeEncodeError:
+                return "inline; filename*=UTF-8''{}".format(quote(fname))
+
+        # --- в конце функции knowledge_file после проверки существования файла ---
+        # определяем media type по расширению
+        ext = os.path.splitext(saved_path)[1].lower()
+        media_type = None
+        if ext == '.pdf':
+            media_type = 'application/pdf'
+        elif ext in ('.html', '.htm'):
+            media_type = 'text/html'
+        elif ext in ('.txt', '.md'):
+            media_type = 'text/plain'
+        # иначе оставить media_type = None чтобы Starlette догадался
+
+        # корректный заголовок для inline просмотра
+        filename = rec.get('title') or os.path.basename(saved_path)
+        headers = {
+            'Content-Disposition': _content_disposition_inline(filename)
+        }
+
+        # возвращаем FileResponse с явно заданным media_type и заголовком
+        return FileResponse(saved_path, media_type=media_type, filename=filename, headers=headers)
+
 
 
     @business_router.get("/business/agent/{agent_id}/knowledge/preview")
