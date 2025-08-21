@@ -24,6 +24,200 @@
       .chart-wrapper {
         margin: 12px 0 18px 0;
       }
+              .right-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            margin-left: auto;
+        }
+        .right-icon img {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+        }
+        .delete-agent-form {
+            width: 100%;
+            max-width: 383px;
+            margin: 0;
+            padding: 0;
+            display: flex;
+        }
+        .delete-agent {
+            width: 100%;
+            max-width: 383px;
+            padding: 18px 20px;
+            background-color: #101010;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #953636; 
+            border: 2px solid #953636;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            justify-content: flex-start;
+            padding-left: 20px;
+            margin-bottom: 10px;
+        }
+        .delete-agent:hover{
+            border-color: #5a1e1e;
+            color: #5a1e1e;
+        }
+        .tariff-status .agent-status.active { color: #22c55e; }
+        .tariff-status .agent-status.inactive { color: #ef4444; }
+        .main-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: rgba(59,130,246,0.08);
+            color: #3b82f6;
+            font-weight: 700;
+            font-size: 12px;
+            vertical-align: middle;
+        }
+        .ai-settings h2 { line-height: 1.05; margin-bottom: 12px; }
+        .toggle-agent {
+            width: 100%;
+            max-width: 383px;
+            padding: 18px 20px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            text-align: left;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: background-color 0.2s ease, transform 0.15s ease, border-color 0.2s;
+        }
+        .toggle-agent.enable {
+            background-color: #16a34a;
+            color: #101010;
+            border: 2px solid #16a34a;
+        }
+        .toggle-agent.disable {
+            background-color: #101010;
+            color: #953636;
+            border: 2px solid #953636;
+        }
+        .toggle-agent .right-icon img {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+        }
+        /* Channels panel */
+        .channels-panel {
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 25px;    padding: 14px;
+            margin-bottom: 10px;
+            width: calc(100% - 0px);
+            box-sizing: border-box;
+            background-color: #1C1C1C;
+        }
+        .channels-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .channels-title {
+            font-weight: 700;
+            color: #cfcfcf;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .channels-actions { display:flex; align-items:center; gap:8px; }
+
+        /* Buttons used in panel */
+        .small-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            background: transparent;
+            color: #000000;
+            font-weight: 500;
+            cursor: pointer;
+            background-color: #cdcdcd;
+        }
+
+        .small-btn img {
+            width: 30px;
+            height: 30px;
+            margin-left: 7px;
+        }
+
+
+        .small-btn.primary {
+            background: #7fe8f4;
+            color: #0b0b0b;
+            border: none;
+        }
+        .small-btn.outline { background: transparent; }
+        .small-btn.neutral {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+
+        /* channels body */
+        .channels-body { min-height: 44px; display:flex; align-items:center; }
+        .channels-list { display:flex; gap:8px; flex-wrap:wrap; }
+        .channel-badge {
+            display:inline-flex;
+            align-items:center;
+            gap:8px;
+            padding:6px 10px;
+            border-radius: 12px;
+            background: rgba(11,18,32,0.9);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 13px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+
+        /* empty state */
+        .no-channels {
+            color: #6b7280;
+            font-weight: 600;
+            padding: 8px 0;
+        }
+
+        /* editor */
+        .channels-editor { margin-top:10px; border-top:1px dashed rgba(255,255,255,0.03); padding-top:12px; }
+        .channels-wrapper { display:flex; flex-direction:column; gap:8px; }
+        .channel-row { display:flex; gap:8px; align-items:center; }
+        .channel-row select.agent-channel-select {
+            padding:8px 10px;
+            border-radius:10px;
+            background:#0b0b0b;
+            color:#fff;
+            border:1px solid rgba(255,255,255,0.03);
+            min-width:220px;
+        }
+        .channel-row .remove-channel-btn {
+            background:transparent;
+            border: none;
+            color:#ff6b6b;
+            font-weight:700;
+            cursor:pointer;
+            font-size:16px;
+        }
+        .channels-editor-actions { 
+            margin-top: 10px; 
+            display: flex; 
+            gap: 8px; 
+            align-items: center; 
+        }
     </style>
 {% endblock %}
 
@@ -141,11 +335,17 @@
                         <div class="channels-list">
                             {% for ch in channels %}
                                 <span class="channel-badge" data-channel="{{ ch }}" tabindex="0">
-                                    {% if ch == 'waba' %}WABA
-                                    {% elif ch == 'whatsapp' %}WhatsApp
-                                    {% elif ch == 'instagram' %}Instagram
-                                    {% elif ch == 'telegram' %}Telegram
-                                    {% else %}{{ ch }}{% endif %}
+                                    {% if ch == 'waba' %}
+                                        WABA
+                                    {% elif ch == 'whatsapp' %}
+                                        WhatsApp
+                                    {% elif ch == 'instagram' %}
+                                        Instagram
+                                    {% elif ch == 'telegram' %}
+                                        Telegram
+                                    {% else %}
+                                        {{ ch }}
+                                    {% endif %}
                                 </span>
                             {% endfor %}
                         </div>
