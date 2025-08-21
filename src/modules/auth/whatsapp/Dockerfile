@@ -15,7 +15,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 
 # Устанавливаем ВСЕ зависимости 
-RUN npm ci
+RUN npm install
 
 COPY whatsapp.js ./
 
