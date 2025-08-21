@@ -1,5 +1,6 @@
 import re
 import os
+import docx
 import json
 import uuid
 import httpx
@@ -11,6 +12,7 @@ import datetime
 import ipaddress
 import urllib.parse
 from uuid import UUID
+from PyPDF2 import PdfReader
 from urllib.parse import quote
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, FileResponse
@@ -27,36 +29,89 @@ ROLE_LABELS = {
     "recruiter": "AI-рекрутер",
 }
 
+MAX_PREVIEW_CHARS = 200_000
+
+async def extract_text_from_pdf(path):
+    try:
+        reader = PdfReader(path)
+        pages = []
+        for p in reader.pages:
+            try:
+                pages.append(p.extract_text() or '')
+            except Exception:
+                pages.append('')
+        text = "\n".join(pages)
+        return text[:MAX_PREVIEW_CHARS]
+    except Exception:
+        return None
+
+def extract_text_from_docx(path):
+    try:
+        doc = docx.Document(path)
+        parts = [p.text for p in doc.paragraphs if p.text]
+        return "\n".join(parts)[:MAX_PREVIEW_CHARS]
+    except Exception:
+        return None
+
+async def process_and_update_metadata(business_id, agent_id, source_id, saved_path, title):
+    try:
+        ext = os.path.splitext(saved_path)[1].lower()
+        extracted = None
+        if ext == '.pdf':
+            extracted = await extract_text_from_pdf(saved_path)
+        elif ext in ('.docx',):
+            extracted = extract_text_from_docx(saved_path)
+        elif ext in ('.txt','.md'):
+            try:
+                with open(saved_path, 'r', encoding='utf-8', errors='replace') as fh:
+                    extracted = fh.read(MAX_PREVIEW_CHARS)
+            except:
+                extracted = None
+
+        meta = {"saved_path": saved_path}
+        if extracted:
+            meta["extracted_text"] = extracted
+            # update DB: set metadata, status ready, progress 100
+            await db_conn.execute_query("""
+                UPDATE bots.agent_knowledge
+                SET metadata = $4::jsonb, status = 'ready', progress = 100, updated_at = $5
+                WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
+            """, params=(business_id, agent_id, source_id, json.dumps(meta), datetime.datetime.now(datetime.timezone.utc)), fetch=False)
+        else:
+            # update only saved_path (keep pending for worker)
+            await db_conn.execute_query("""
+                UPDATE bots.agent_knowledge
+                SET metadata = jsonb_strip_nulls(coalesce(metadata::jsonb, '{}'::jsonb) || $4::jsonb), updated_at = $5
+                WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
+            """, params=(business_id, agent_id, source_id, json.dumps({"saved_path": saved_path}), datetime.datetime.now(datetime.timezone.utc)), fetch=False)
+    except Exception:
+        logging.exception("process_and_update_metadata failed for %s/%s", agent_id, source_id)
+
+
 def sanitize_html(raw_html: str) -> str:
-    # Очень простая санитизация: удаляем <script>...</script> и on* атрибуты.
-    # В проде — используйте библиотеку bleach или аналог.
-    # remove script blocks
     no_scripts = re.sub(r'<script.*?>.*?</script>', '', raw_html, flags=re.IGNORECASE | re.DOTALL)
-    # remove on* attributes like onclick
     no_events = re.sub(r'\s(on\w+)=(".*?"|\'.*?\'|[^\s>]+)', '', no_scripts, flags=re.IGNORECASE | re.DOTALL)
     return no_events
 
 
 def serialize_record(rec):
-    d = dict(rec)  # asyncpg.Record -> dict
-    # parse metadata if stored as JSON-string
+    d = dict(rec)
     meta = d.get("metadata")
     if isinstance(meta, str):
         try:
             d["metadata"] = json.loads(meta)
         except Exception:
             d["metadata"] = meta
+
     # normalize common non-serializable types
     for k, v in list(d.items()):
         if isinstance(v, datetime.datetime):
-            # форматируем в UTC строкой
             try:
                 d[k] = v.astimezone(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
             except Exception:
                 d[k] = str(v)
         elif isinstance(v, UUID):
             d[k] = str(v)
-        # если вдруг bytes
         elif isinstance(v, (bytes, bytearray)):
             try:
                 d[k] = v.decode()
@@ -167,19 +222,14 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
 
 
     @business_router.post("/business/agent/{agent_id}/knowledge/upload", response_class=JSONResponse)
-    async def knowledge_upload(agent_id: UUID, file: UploadFile = File(...), current_user: dict = Depends(get_current_entity)):
-        """Загружает файл и создаёт запись источника.
-        Файл сохраняется во временную директорию (пример).
-        """
+    async def knowledge_upload(agent_id: UUID, file: UploadFile = File(...), background_tasks: BackgroundTasks = None, current_user: dict = Depends(get_current_entity)):
         if not current_user or not current_user.get("business_id"):
             return JSONResponse({"ok": False, "error": "unauthorized"}, status_code=401)
         business_id = str(current_user.get("business_id"))
-        
         agent_id = str(agent_id)
         if agent_id != str(current_user.get("agent_id")):
             return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
 
-        # save file to /tmp (или другой storage)
         tmpdir = "/tmp/agent_knowledge_uploads"
         os.makedirs(tmpdir, exist_ok=True)
         filename = f"{uuid.uuid4().hex}_{file.filename}"
@@ -196,17 +246,45 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
 
         source_id = str(uuid.uuid4())
         now = datetime.datetime.now(datetime.timezone.utc)
+
+        # attempt quick extraction synchronously for common types
+        ext = os.path.splitext(dest)[1].lower()
+        extracted = None
+        try:
+            if ext == '.txt' or ext == '.md':
+                with open(dest, 'r', encoding='utf-8', errors='replace') as fh:
+                    extracted = fh.read(MAX_PREVIEW_CHARS)
+            elif ext == '.pdf':
+                extracted = await extract_text_from_pdf(dest)
+            elif ext == '.docx':
+                extracted = extract_text_from_docx(dest)
+        except Exception:
+            extracted = None
+
+        metadata = {"saved_path": dest}
+        status = 'pending'
+        progress = 0
+        if extracted:
+            metadata["extracted_text"] = extracted
+            status = 'ready'
+            progress = 100
+        else:
+            # schedule background task to attempt extraction later
+            if background_tasks is not None:
+                background_tasks.add_task(process_and_update_metadata, business_id, agent_id, source_id, dest, file.filename)
+
         try:
             await db_conn.execute_query("""
                 INSERT INTO bots.agent_knowledge (
                     business_id, agent_id, source_id, type, uri, title, status, progress, metadata, created_at, updated_at
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-            """, params=(business_id, agent_id, source_id, 'file', dest, file.filename, 'pending', 0, json.dumps({"saved_path": dest}), now, now), fetch=False)
+            """, params=(business_id, agent_id, source_id, 'file', dest, file.filename, status, progress, json.dumps(metadata), now, now), fetch=False)
         except Exception:
             logging.exception("Failed to insert uploaded knowledge source")
             return JSONResponse({"ok": False, "error": "db_error"}, status_code=500)
 
         return JSONResponse({"ok": True, "source_id": source_id})
+
 
 
     @business_router.post("/business/agent/{agent_id}/knowledge/reindex", response_class=JSONResponse)
