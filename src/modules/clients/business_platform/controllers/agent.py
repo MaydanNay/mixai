@@ -183,7 +183,6 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         if not current_user:
             request.session["error"] = "Авторизуйтесь как бизнес-аккаунт пожалуйста"
             return RedirectResponse(url="/business/login", status_code=303)
-        
         business_id = str(current_user.get("business_id"))
 
         try:
@@ -206,8 +205,16 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
             a2['agent_role'] = ROLE_LABELS.get(a2.get('agent_role'), a2.get('agent_role'))
             mapped.append(a2)
 
+        icon_map = {
+            'instagram': '/mixlink/basic/images/instagram-color-icon.svg',
+            'waba': '/mixlink/basic/images/whatsapp-color-icon.svg',
+            'whatsapp_business_account': '/mixlink/basic/images/whatsapp-color-icon.svg',
+            'whatsapp': '/mixlink/basic/images/whatsapp-color-icon.svg',
+            'telegram': '/mixlink/basic/images/telegram-color-icon.svg',
+        }
+
         return templates.TemplateResponse("agent/agents.html", {
-            "request": request, "agents": mapped, "current_user": current_user,
+            "request": request, "agents": mapped, "current_user": current_user, "agent_service": icon_map
         })
 
 
@@ -234,8 +241,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
 
     @business_router.get("/business/agent/skills", response_class=HTMLResponse)
     async def get_agent_skills(request: Request, current_user: dict = Depends(get_current_entity)):
-        """
-        Страница управления умениями.
+        """Страница управления умениями.
         Поддерживает вызов без явного agent_id — в этом случае берём текущий agent_id из current_user
         или первый available agent для бизнеса.
         """

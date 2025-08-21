@@ -82,6 +82,11 @@
             font-weight: 700;
             font-size: 12px;
         }
+
+        
+        .channel-icons { display:inline-flex; gap:6px; align-items:center; margin-left:8px; }
+        .channel-icon { width:18px; height:18px; display:inline-block; object-fit:contain; opacity:0.95; }
+
     </style>
 {% endblock %}
 
@@ -102,13 +107,23 @@
         <div class="agents-container">
             <div class="agents-list">
                 {% for agent in agents %}
-                    <div class="agent-item" data-agent-id="{{ agent.agent_id }}">
+                    <div class="agent-item" data-agent-id="{{ agent.agent_id }}" data-agent-channels='{{ (agent.agent_channels or []) | tojson | e }}'>
                         <div class="agent-avatar">
                             <img src="{{ agent.agent_icon }}" alt="avatar-{{ agent.agent_id }}" loading="lazy">
                         </div>
                         <div class="agent-body">
                             <div class="agent-main">
-                                <h3 class="agent-name">{{ agent.agent_name }}</h3>
+                                <div style="display:flex; align-items:center; gap:8px">
+                                    <h3 class="agent-name">{{ agent.agent_name }}</h3>
+                                    <div class="channel-icons">
+                                        {% for ch in (agent.agent_channels or []) %}
+                                            {% set key = ch %}
+                                            {% if agent_service.get(key) %}
+                                                <img class="channel-icon" src="{{ agent_service[key] }}" alt="{{ key }}" title="{{ key }}">
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
                                 {% if agent.is_main %}
                                     <div class="main-badge" aria-hidden="true">Главный агент</div>
                                     <div class="agent-role"></div>
@@ -341,4 +356,66 @@
             window.addEventListener('resize', hideMenu);
         });
     </script>
+    <script>
+(function(){
+    const ICON_MAP = {
+        instagram: '/mixlink/basic/images/instagram-color-icon.svg',
+        telegram: '/mixlink/basic/images/telegram-color-icon.svg',
+        waba: '/mixlink/basic/images/whatsapp-color-icon.svg',
+        whatsapp: '/mixlink/basic/images/whatsapp-color-icon.svg',
+        whatsapp_business_account: '/mixlink/basic/images/whatsapp-color-icon.svg'
+    };
+
+    function renderChannelIconsForAgent(agentId, channels){
+        const card = document.querySelector(`[data-agent-id="${agentId}"]`);
+        if (!card) return;
+        let iconsWrap = card.querySelector('.channel-icons');
+        if (!iconsWrap) {
+            const nameEl = card.querySelector('.agent-name');
+            iconsWrap = document.createElement('div');
+            iconsWrap.className = 'channel-icons';
+            nameEl.parentNode.insertBefore(iconsWrap, nameEl.nextSibling);
+        }
+        iconsWrap.innerHTML = '';
+        if (!Array.isArray(channels) || channels.length === 0) return;
+        channels.forEach(ch => {
+            const key = String(ch || '').toLowerCase();
+            const src = ICON_MAP[key];
+            if (!src) return;
+            const img = document.createElement('img');
+            img.className = 'channel-icon';
+            img.src = src;
+            img.alt = key;
+            img.title = key;
+            iconsWrap.appendChild(img);
+        });
+    }
+
+    // initial hydration from data-agent-channels attribute (при загрузке страницы)
+    document.addEventListener('DOMContentLoaded', function(){
+        document.querySelectorAll('.agent-item').forEach(function(item){
+            const ch = item.dataset.agentChannels;
+            if (!ch) return;
+            try {
+                const arr = JSON.parse(ch);
+                if (Array.isArray(arr) && arr.length) renderChannelIconsForAgent(item.dataset.agentId, arr);
+            } catch(e){}
+        });
+    });
+
+    // слушаем изменения из других вкладок/страниц
+    window.addEventListener('storage', function(e){
+        if (e.key !== 'agent_channels_update') return;
+        try {
+            const payload = JSON.parse(e.newValue);
+            if (!payload || !payload.agent_id) return;
+            renderChannelIconsForAgent(payload.agent_id, payload.channels || []);
+        } catch (err) { console.error(err); }
+    });
+
+    // optional: expose for manual call
+    window.updateAgentChannelsUI = renderChannelIconsForAgent;
+})();
+</script>
+
 {% endblock %}
