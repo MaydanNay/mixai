@@ -173,11 +173,6 @@
         <div class="source-list" id="source-list" aria-live="polite">
             <div class="small-muted" id="sources-loading">Загрузка…</div>
         </div>
-
-        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="reindex-all-btn" class="small-action">Переиндексировать все</button>
-            <button id="export-knowledge-btn" class="small-action">Экспорт знаний (JSON)</button>
-        </div>
     </div>
 
     <!-- viewer modal (unchanged) -->
@@ -250,7 +245,6 @@
             existing.style.display = '';
             return existing;
         }
-        // создаём <a> и вставляем перед кнопкой загрузки (viewer-download)
         const vd = document.getElementById('viewer-download');
         const a = document.createElement('a');
         a.id = 'open-file-link';
