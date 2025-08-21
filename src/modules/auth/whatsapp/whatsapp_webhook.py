@@ -14,7 +14,6 @@ from src.database.db_queries_history import db_history
 from src.modules.auth.utils.verify_signature import verify_signature
 from src.modules.bots.handler.handler_services import handler_services
 from src.modules.bots.handler.handler_user_message import is_manual_response
-from src.modules.auth.instagram.fetch_instagram.fetch_instagram_profile import fetch_instagram_profile, get_instagram_profile, get_instagram_media
 
 # Секретный токен, используемый как verify_token для Instagram webhook
 VERIFY_TOKEN = os.getenv('VERIFY_TOKEN')
@@ -40,13 +39,10 @@ async def process_insta_event(data: dict[str, Any]):
 
                     business_account_id = entry.get('id')
                     sender_id = msg_event.get('sender', {}).get('id')
-
-                    profile_user = await get_instagram_profile(INSTAGRAM_ACCESS_TOKEN, business_account_id)
-                    user_agent_id = profile_user.get("id")
-                    if not user_agent_id:
-                        logging.error(f"Не удалось получить user_agent_id для business_account_id = {business_account_id}")
-                        return JSONResponse(status_code=500, content={"status": "error", "message": "Не удалось получить ID агента"})
-
+                    user_agent_id = ""
+                    customer_name = ""
+                    customer_avatar = ""
+                    
                     # Извлекаем текст и вложения
                     text_body = message.get('text')
                     attachments = message.get('attachments', [])
@@ -54,9 +50,9 @@ async def process_insta_event(data: dict[str, Any]):
 
                     # Извлекаем данные из БД
                     rows = await db_conn.execute_query("""
-                        SELECT business_id, business_name, agent_id, agent_name, instagram_access_token 
-                        FROM services.instagram_business 
-                        WHERE auth_instagram_id = $1
+                        SELECT business_id, business_name, agent_id, agent_name, whatsapp_access_token 
+                        FROM services.whatsapp 
+                        WHERE whatsapp_id = $1
                     """, params=(user_agent_id,))
                     if not rows:
                         logging.error(f"No record for auth_instagram_id={user_agent_id}")
@@ -74,18 +70,8 @@ async def process_insta_event(data: dict[str, Any]):
                     # Декодируем токен
                     instagram_access_token = cipher.decrypt(enc_token.encode()).decode()
 
-                    # Получаем информацию о пользователе
-                    profile_customer = await fetch_instagram_profile(instagram_access_token, sender_id)
-                    customer_name = profile_customer.get('name')
-                    customer_username = profile_customer.get('username')
-                    customer_avatar = profile_customer.get('profile_pic')
-                    customer_follower_count = profile_customer.get('follower_count')
-                    # logging.info(f"[fetch_instagram_profile] profile_customer: {json.dumps(profile_customer, indent=4, ensure_ascii=False)}\n\n")
-
                     try:
-                        result = await handler_services(
-                            sender_id, attachments, message.get('reply_to', {})
-                        )
+                        result = await handler_services(sender_id, attachments, message.get('reply_to', {}))
                     except Exception as e:
                         logging.error(f"Handler error: {e}")
                         continue

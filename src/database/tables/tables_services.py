@@ -65,11 +65,11 @@ CREATE_whatsapp_TABLE = """
         business_name TEXT,
         agent_id UUID UNIQUE,
         agent_name TEXT,
+
         whatsapp_id BIGSERIAL UNIQUE,
         whatsapp_name TEXT,
         whatsapp_phone TEXT,
         whatsapp_contacts JSONB DEFAULT '[]'::jsonb,
-
         whatsapp_is_business BOOLEAN DEFAULT FALSE,
         whatsapp_avatar_url TEXT,
         whatsapp_avatar_local TEXT,
@@ -80,7 +80,7 @@ CREATE_whatsapp_TABLE = """
 
         session_data JSONB DEFAULT '[]'::jsonb,
         session_ts TIMESTAMPTZ,
-        
+
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
