@@ -545,6 +545,84 @@
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
     <script>
+// ---- Snapshot helpers & UI ----
+(function(){
+    // SNAPSHOT_KEY должен быть объявлен раньше: const SNAPSHOT_KEY = 'agent_snapshots_' + AGENT_ID;
+    if (typeof SNAPSHOT_KEY === 'undefined') return;
+
+    function loadSnapshots(){
+        try { return JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || '[]'); }
+        catch(e){ console.warn('loadSnapshots parse error', e); return []; }
+    }
+    function saveSnapshots(arr){
+        try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(arr || [])); }
+        catch(e){ console.warn('saveSnapshots error', e); }
+    }
+
+    function currentAgentState(){
+        // Собираем публичное состояние страницы
+        const channels = Array.from(document.querySelectorAll('#channels-display .channel-badge')).map(b => b.dataset.channel);
+        return {
+            id: AGENT_ID || null,
+            name: AGENT_NAME || null,
+            style: (document.getElementById('bot_style') && document.getElementById('bot_style').value) || "{{ agent.agent_style | e }}",
+            role: "{{ agent.agent_role_key }}",
+            channels: channels,
+            ts: (new Date()).toISOString()
+        };
+    }
+
+    function renderSnapshotList(){
+        const select = document.getElementById('versions-select');
+        const countEl = document.getElementById('snapshots-count');
+        if (!select) return;
+        const arr = loadSnapshots();
+        select.innerHTML = '<option value="">Текущая версия</option>';
+        arr.forEach((s, idx) => {
+            const o = document.createElement('option');
+            o.value = idx;
+            const name = s.name ? ` — ${s.name}` : '';
+            o.textContent = `${s.ts}${name}`;
+            select.appendChild(o);
+        });
+        if (countEl) countEl.textContent = arr.length ? `${arr.length} snapshot(ов)` : 'Нет snapshot';
+    }
+
+    // навешиваем обработчик "Сохранить snapshot"
+    const saveBtn = document.getElementById('save-snapshot-btn');
+    if (saveBtn){
+        saveBtn.addEventListener('click', function(e){
+            e.preventDefault();
+            try {
+                const arr = loadSnapshots();
+                const state = currentAgentState();
+                // optional: prompt for name
+                const name = prompt('Имя snapshot (опционально):', '');
+                if (name && name.trim()) state.name = name.trim();
+                arr.unshift(state);
+                // лимит на количество snapshot (например 20)
+                if (arr.length > 20) arr.length = 20;
+                saveSnapshots(arr);
+                renderSnapshotList();
+                // визуальный отклик
+                if (typeof showNotification === 'function') showNotification('Snapshot сохранён локально');
+            } catch (err) {
+                console.error('save snapshot failed', err);
+                if (typeof showNotification === 'function') showNotification('Ошибка при сохранении snapshot');
+            }
+        });
+    }
+
+    // при загрузке страницы заполним селект
+    document.addEventListener('DOMContentLoaded', renderSnapshotList);
+    // если скрипт уже выполняется после DOMContentLoaded
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        renderSnapshotList();
+    }
+})();
+</script>
+
+    <script>
     const AGENT_ID = "{{ agent.agent_id }}";
     const AGENT_NAME = "{{ agent.agent_name | e }}";
     const MSG_KEY = 'agent_messages_' + AGENT_ID;
