@@ -19,6 +19,12 @@ ROLE_LABELS = {
     "salesperson": "AI-продавец",
     "recruiter": "AI-рекрутер",
 }
+STYLE_LABELS = {
+    "nonformal": "Не формальный",
+    "formal": "Формальный",
+    "personal": "Персональный"
+}
+STYLE_LABELS_REVERSE = {v: k for k, v in STYLE_LABELS.items()}
 
 class ShopAccess(BaseModel):
     access: bool
@@ -291,8 +297,21 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         except Exception:
             ch = []
         agent_row["agent_channels"] = ch
-        agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role"), agent_row.get("agent_role"))
+        # agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role"), agent_row.get("agent_role"))
+        # agent_row["agent_role_key"] = agent_row.get("agent_role_key") or ""
+
+        agent_row["agent_role"] = ROLE_LABELS.get(agent_row.get("agent_role_key"), agent_row.get("agent_role"))
         agent_row["agent_role_key"] = agent_row.get("agent_role_key") or ""
+        raw_style = agent_row.get("agent_style") or ""
+        # если raw_style — уже ключ (например "nonformal"), оставим; иначе, если это метка, найдем ключ
+        if raw_style in STYLE_LABELS:
+            style_key = raw_style
+        else:
+            style_key = STYLE_LABELS_REVERSE.get(raw_style, "")
+        agent_row["agent_style"] = style_key
+        # если хочется оставить и метку в шаблоне, можно:
+        agent_row["agent_style_label"] = STYLE_LABELS.get(style_key, raw_style)
+
 
         return templates.TemplateResponse("agent/agent.html", {"request": request, "agent": agent_row})
     
