@@ -632,8 +632,6 @@
             });
         }
     }
-
-    // initial render
     renderMessagesList();
 
     // ---------- full chat modal ----------
@@ -643,7 +641,6 @@
         const filter = document.getElementById('chat-filter');
         const meta = document.getElementById('chat-meta');
         modal.style.display = 'flex';
-        // if userId provided, set filter to that user
         if (userId && filter) {
             filter.value = userId;
         } else if (filter) {
@@ -1192,8 +1189,6 @@
                 } else {
                     display.innerHTML = '<div class="no-channels">Не настроено</div>';
                 }
-                closeEditor();
-                showNotification('Каналы обновлены');
                 try {
                     localStorage.setItem('agent_channels_update', JSON.stringify({
                         agent_id: agentId,
@@ -1203,6 +1198,8 @@
                 } catch (e) {
                     console.warn('localStorage unavailable', e);
                 }
+                closeEditor();
+                showNotification('Каналы обновлены');
             } else {
                 console.error('save channels: unexpected response', data);
                 showNotification('Не удалось сохранить каналы (ответ сервера)');

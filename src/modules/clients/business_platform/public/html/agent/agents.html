@@ -117,7 +117,7 @@
                                     <h3 class="agent-name">{{ agent.agent_name }}</h3>
                                     <div class="channel-icons">
                                         {% for ch in (agent.agent_channels or []) %}
-                                            {% set key = ch %}
+                                            {% set key = ch | lower %}
                                             {% if agent_service.get(key) %}
                                                 <img class="channel-icon" src="{{ agent_service[key] }}" alt="{{ key }}" title="{{ key }}">
                                             {% endif %}

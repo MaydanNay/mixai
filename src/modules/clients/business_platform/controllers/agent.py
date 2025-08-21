@@ -188,7 +188,7 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         try:
             # Проверяем, есть ли AI-агент
             rows = await db_conn.execute_query("""
-                SELECT agent_id, agent_name, agent_role, agent_active, agent_icon, is_main, created_at
+                SELECT agent_id, agent_name, agent_role, agent_active, agent_channels, agent_icon, is_main, created_at
                 FROM bots.agent_configs
                 WHERE business_id = $1
                 ORDER BY 
@@ -203,7 +203,22 @@ def agent(business_router: APIRouter, templates: Jinja2Templates):
         for a in agents:
             a2 = dict(a)
             a2['agent_role'] = ROLE_LABELS.get(a2.get('agent_role'), a2.get('agent_role'))
+            
+            # Нормализация agent_channels: может быть None, строка JSON, либо уже список
+            ch = a2.get('agent_channels')
+            if ch is None:
+                a2['agent_channels'] = []
+            elif isinstance(ch, str):
+                try:
+                    a2['agent_channels'] = json.loads(ch)
+                except Exception:
+                    a2['agent_channels'] = []
+            else:
+                # если это уже list/tuple — привести к list
+                a2['agent_channels'] = list(ch)
+
             mapped.append(a2)
+            
 
         icon_map = {
             'instagram': '/mixlink/basic/images/instagram-color-icon.svg',
