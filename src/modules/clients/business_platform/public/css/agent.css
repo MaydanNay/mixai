@@ -36,17 +36,6 @@
   --max-width: 480px;
 }
 
-/* Page wrapper: центрируем и ограничиваем ширину */
-.ai-settings{
-  max-width: var(--max-width);
-  margin: 20px auto;
-  padding: 18px;
-  background: transparent;
-  color: var(--text);
-  box-sizing: border-box;
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-}
-
 /* Main badge and title */
 .main-badge{
   display:inline-block;
@@ -57,12 +46,6 @@
   font-weight:700;
   font-size:12px;
   margin-bottom:8px;
-}
-.ai-settings h2{
-  margin:6px 0 12px 0;
-  font-size:20px;
-  line-height:1.05;
-  color:var(--text);
 }
 
 /* Actions top: horizontal scroll if overflow */

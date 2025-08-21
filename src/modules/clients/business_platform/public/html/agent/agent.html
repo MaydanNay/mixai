@@ -80,7 +80,6 @@
             font-size: 12px;
             vertical-align: middle;
         }
-        .ai-settings h2 { line-height: 1.05; margin-bottom: 12px; }
         .toggle-agent {
             width: 100%;
             max-width: 383px;
@@ -213,6 +212,25 @@
     </div>
 
     <div class="ai-settings">
+        <!-- Actions top -->
+        <div class="actions-top">
+            <select id="versions-select" class="versions-select">
+                <option value="">Текущая версия</option>
+            </select>
+            <button id="save-snapshot-btn" class="small-action">Сохранить snapshot</button>
+            <span class="snapshot-note" id="snapshots-count"></span>
+
+            <button id="quick-test-open-btn" class="small-action primary">Протестировать (Quick test)</button>
+
+            <button id="export-agent-btn" class="small-action">Экспорт JSON</button>
+            <label class="small-action" style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+                Импорт
+                <input id="import-file-input" type="file" accept="application/json" style="display:none" />
+            </label>
+
+            <button id="compare-versions-btn" class="small-action">Сравнить версии</button>
+        </div>
+
         {% if agent.is_main %}
             <span class="main-badge">Главный агент</span>
         {% endif %}
@@ -246,23 +264,11 @@
             <button id="edit-agent-btn" class="small-action" onclick="location.href='/business/agent/edit?agent_id={{ agent.agent_id }}'">Редактировать</button>
         </div>
 
-        <!-- Actions top -->
-        <div class="actions-top">
-            <select id="versions-select" class="versions-select">
-                <option value="">Текущая версия</option>
-            </select>
-            <button id="save-snapshot-btn" class="small-action">Сохранить snapshot</button>
-            <span class="snapshot-note" id="snapshots-count"></span>
-
-            <button id="quick-test-open-btn" class="small-action primary">Протестировать (Quick test)</button>
-
-            <button id="export-agent-btn" class="small-action">Экспорт JSON</button>
-            <label class="small-action" style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
-                Импорт
-                <input id="import-file-input" type="file" accept="application/json" style="display:none" />
-            </label>
-
-            <button id="compare-versions-btn" class="small-action">Сравнить версии</button>
+        <div class="last-activity" id="last-activity-line">
+            Последняя активность: 
+            <span id="last-activity-text">-</span>
+             • <span id="requests-today-inline">-</span> 
+            запросов сегодня • <span id="conv-inline">—</span> % конверсия
         </div>
 
         <div class="chart-wrapper">
@@ -292,11 +298,6 @@
                 <div class="kpi-value"><span id="kpi-csat">—</span><span class="kpi-trend" id="kpi-csat-trend">—</span></div>
                 <div class="kpi-sub" id="kpi-csat-sub">оценки пользователей</div>
             </div>
-        </div>
-
-        <div class="last-activity" id="last-activity-line">
-            Последняя активность: 
-            <span id="last-activity-text">-</span> • <span id="requests-today-inline">-</span> запросов сегодня • <span id="conv-inline">—</span> % конверсия
         </div>
 
         <!-- Каналы связи -->
