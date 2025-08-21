@@ -545,17 +545,6 @@
 {% block extra_js %}
     <script src="/business/js/openAuthPopup.js"></script>
     <script>
-    // ---------- helper: notifications ----------
-    function showNotification(text){
-        const el = document.createElement('div');
-        el.className = 'toast';
-        el.textContent = text;
-        document.body.appendChild(el);
-        setTimeout(()=> el.style.opacity = '0.01', 2600);
-        setTimeout(()=> el.remove(), 3000);
-    }
-
-    // ---------- context & storage keys ----------
     const AGENT_ID = "{{ agent.agent_id }}";
     const AGENT_NAME = "{{ agent.agent_name | e }}";
     const MSG_KEY = 'agent_messages_' + AGENT_ID;
@@ -1085,7 +1074,7 @@
     })();
     </script>
 
-    
+
     <script>
 (function(){
     // защита от повторной инициализации
@@ -1205,6 +1194,15 @@
                 }
                 closeEditor();
                 showNotification('Каналы обновлены');
+                try {
+                    localStorage.setItem('agent_channels_update', JSON.stringify({
+                        agent_id: agentId,
+                        channels: data.agent_channels || [],
+                        ts: Date.now()
+                    }));
+                } catch (e) {
+                    console.warn('localStorage unavailable', e);
+                }
             } else {
                 console.error('save channels: unexpected response', data);
                 showNotification('Не удалось сохранить каналы (ответ сервера)');
