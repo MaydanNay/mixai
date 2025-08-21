@@ -89,6 +89,11 @@
             <button id="compare-versions-btn" class="small-action">Сравнить версии</button>
         </div>
 
+        <div class="chart-wrapper">
+            <!-- Большой график: последние 24 часа -->
+            <canvas id="main-chart" class="main-chart" data-metrics='{{ agent.metrics | default([]) | tojson | e }}'></canvas>
+        </div>
+
         <!-- KPI panel -->
         <div class="kpi-panel" id="kpi-panel">
             <div class="kpi-card" data-kpi="requests">
@@ -111,11 +116,6 @@
                 <div class="kpi-value"><span id="kpi-csat">—</span><span class="kpi-trend" id="kpi-csat-trend">—</span></div>
                 <div class="kpi-sub" id="kpi-csat-sub">оценки пользователей</div>
             </div>
-        </div>
-
-        <div class="chart-wrapper">
-          <!-- Большой график: последние 24 часа -->
-          <canvas id="main-chart" class="main-chart" data-metrics='{{ agent.metrics | default([]) | tojson | e }}'></canvas>
         </div>
 
         <div class="last-activity" id="last-activity-line">

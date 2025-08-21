@@ -1,24 +1,20 @@
 import re
+import os
 import json
 import uuid
-import logging
-import datetime
-import asyncio
+import httpx
 import socket
+import shutil
+import logging
+import asyncio
+import datetime
 import ipaddress
 import urllib.parse
-
-from pydantic import BaseModel
-from fastapi.templating import Jinja2Templates
-from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
-from fastapi import UploadFile, File, BackgroundTasks
-import os
-import shutil
 from uuid import UUID
-from fastapi.responses import FileResponse
-import httpx
-from fastapi import Query
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, FileResponse
+from fastapi import APIRouter, Depends, Form, Path, HTTPException, Request, UploadFile, File, BackgroundTasks, Query
+
 from src.database.db_connection import db_conn
 from src.modules.auth.auth_mixai.utils.unified_verification import get_current_entity
 
@@ -33,7 +29,6 @@ ROLE_LABELS = {
 def sanitize_html(raw_html: str) -> str:
     # Очень простая санитизация: удаляем <script>...</script> и on* атрибуты.
     # В проде — используйте библиотеку bleach или аналог.
-    import re
     # remove script blocks
     no_scripts = re.sub(r'<script.*?>.*?</script>', '', raw_html, flags=re.IGNORECASE | re.DOTALL)
     # remove on* attributes like onclick
@@ -504,3 +499,58 @@ def agent_knowledge(business_router: APIRouter, templates: Jinja2Templates):
 
         sanitized = sanitize_html(html)
         return HTMLResponse(sanitized)
+
+
+    @business_router.get("/business/agent/{agent_id}/knowledge/file_preview")
+    async def knowledge_file_preview(
+        agent_id: UUID,
+        source_id: str = Query(...),
+        current_user: dict = Depends(get_current_entity)
+    ):
+        # проверка авторизации/доступа
+        if not current_user or not current_user.get("business_id"):
+            return PlainTextResponse("unauthorized", status_code=401)
+        if str(agent_id) != str(current_user.get("agent_id")):
+            return PlainTextResponse("forbidden", status_code=403)
+
+        # получаем запись, как в knowledge_file
+        try:
+            rows = await db_conn.execute_query("""
+                SELECT source_id, type, uri, title, metadata
+                FROM bots.agent_knowledge
+                WHERE business_id = $1 AND agent_id = $2 AND source_id = $3
+                LIMIT 1
+            """, params=(str(current_user.get("business_id")), str(agent_id), source_id), fetch=True
+            )
+        except Exception:
+            logging.exception("Failed to load knowledge source for file_preview %s", source_id)
+            return PlainTextResponse("error", status_code=500)
+
+        if not rows:
+            return PlainTextResponse("not found", status_code=404)
+
+        rec = dict(rows[0])
+        meta = rec.get("metadata") or {}
+        if isinstance(meta, str):
+            try:
+                meta = json.loads(meta)
+            except Exception:
+                meta = {"raw": meta}
+
+        saved_path = meta.get("saved_path") or rec.get("uri")
+        if not saved_path or not os.path.exists(saved_path):
+            return PlainTextResponse("not found", status_code=404)
+
+        # Создаём безопасную обёртку. Встраиваем прямой файл-эндпойнт (knowledge_file),
+        # браузер сам отобразит PDF/HTML/plain если умеет.
+        file_endpoint = f"/business/agent/{agent_id}/knowledge/file/{source_id}"
+        html = f"""
+        <!doctype html>
+        <html>
+          <head><meta charset="utf-8"><title>{sanitize_html(rec.get('title') or '')}</title></head>
+          <body style="margin:0;background:#000;color:#fff">
+            <iframe src="{file_endpoint}" style="width:100%;height:100vh;border:0;"></iframe>
+          </body>
+        </html>
+        """
+        return HTMLResponse(html)
